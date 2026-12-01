@@ -59,7 +59,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R2.3 | Renderer: dockable visual workspace, project state, editing, previews, chat, logs, resource dashboards | system/apps/desktop/src/renderer | system/tests/e2e/02-shell.e2e.mjs | system/tests/results/e2e-results-02-.json | PASS |
 | R2.4 | Main process: secure IPC, installation wizard, service supervision, permissions, project lifecycle, updates, recovery | system/apps/desktop/src/main | system/tests/e2e/01-foundation.e2e.mjs | | IN PROGRESS |
 | R2.5 | Local harness: planning, structured tool execution, context retrieval, persistent tasks, verification, bounded repair loops | system/packages/agent | | | IN PROGRESS |
-| R2.6 | Real-time audio, MIDI, emulation, compilation and resource analysis run outside the renderer UI thread and the inference process | system/packages/twin | | | NOT STARTED |
+| R2.6 | Real-time audio, MIDI, emulation, compilation and resource analysis run outside the renderer UI thread and the inference process | system/packages/twin; system/packages/anatomy/src/worker.ts |  | system/tests/results/twin-bench.json | PASS |
 | R2.7 | Shared versioned project model: manual editing, AI tools, compiler and emulator use the same authoritative state | system/packages/project-model/src/store.ts; system/apps/desktop/src/main/projects.ts | system/packages/project-model/src/store.test.ts; system/tests/e2e/01-foundation.e2e.mjs | system/tests/results/unit-results.json; system/tests/results/e2e-results.json | PASS |
 | R2.8 | contextIsolation, sandboxed renderer, Node integration off, restrictive CSP, typed IPC validation, no privileged APIs exposed to web content | system/apps/desktop/src/main/security.ts; system/apps/desktop/src/main/index.ts | system/tests/e2e/01-foundation.e2e.mjs | system/tests/results/e2e-results.json | PASS |
 | R2.9 | Local services bind to loopback by default; explicitly enabled LAN services are authenticated | system/packages/runtime | | | IN PROGRESS |
@@ -100,7 +100,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R5.2 | Compact context, cached stable context, relevant retrieval only, validated structured output when native tool calling is unavailable | system/packages/agent | | | IN PROGRESS |
 | R5.3 | Built-in registry and MCP-compatible extension interface with schemas, permissions, manifests, timeouts, cancellation, logs, versioning | system/packages/tools/src/registry.ts; system/packages/tools/src/mcp.ts | system/packages/tools/src/registry.test.ts; system/packages/tools/src/mcp.test.ts | system/tests/results/unit-results.json | PASS |
 | R5.4.1 | Tools: project/file search and edits | system/apps/desktop/src/main/projects.ts | system/tests/e2e/01-foundation.e2e.mjs | | IN PROGRESS |
-| R5.4.2 | Tools: Git | | | | NOT STARTED |
+| R5.4.2 | Tools: Git | system/packages/sdk | system/packages/sdk/src/binary.test.ts | system/tests/results/build-project.json | PASS |
 | R5.4.3 | Tools: compiler/linker/package | system/packages/sdk | system/packages/sdk/src/binary.test.ts | system/tests/results/build-reference.json; system/tests/results/build-project.json | PASS |
 | R5.4.4 | Tools: screen/widget CRUD and bindings | system/packages/canvas | system/tests/e2e/10-canvas.e2e.mjs | system/tests/results/e2e-results-10-.json | PASS |
 | R5.4.5 | Tools: DSP graph | system/packages/instruments |  | system/tests/results/dsp-benchmark.json | PASS |
@@ -174,14 +174,14 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
-| R10.1 | Coverage of every accessible FM-1 release and style with a per-release capability matrix | system/packages/anatomy | | | NOT STARTED |
+| R10.1 | Coverage of every accessible FM-1 release and style with a per-release capability matrix | system/packages/anatomy |  | system/tests/results/firmware-matrix.json; docs/firmware-compatibility.md | IN PROGRESS |
 | R10.2 | Ingestion, package parsing, source AST/call/dependency graphs, symbol analysis | system/packages/anatomy | system/packages/anatomy/src/source.test.ts; system/packages/anatomy/src/cscan.test.ts | system/tests/results/firmware-matrix.json | PASS |
-| R10.3 | Binary disassembly/decompilation (Ghidra), asset extraction, runtime tracing | system/packages/anatomy | | | NOT STARTED |
+| R10.3 | Binary disassembly/decompilation (Ghidra), asset extraction, runtime tracing | system/packages/anatomy; system/native/fm1box-anatomy |  | system/tests/results/firmware-matrix.json | IN PROGRESS |
 | R10.4 | Investigate the actual JieLi processor architecture, memory map, loader, peripherals, interrupts, packaging; no desktop-ISA assumption | | | docs/discovery/hardware-and-toolchain.md | IN PROGRESS |
-| R10.5 | Navigable semantic model (instruments, DSP, voices, sequencers, patterns, timing, effects, routing, MIDI/SysEx, screens, transitions, input, storage/presets, drivers, init, assets, resources) linked to source lines, addresses, traces and confidence | system/packages/anatomy | | | NOT STARTED |
+| R10.5 | Navigable semantic model (instruments, DSP, voices, sequencers, patterns, timing, effects, routing, MIDI/SysEx, screens, transitions, input, storage/presets, drivers, init, assets, resources) linked to source lines, addresses, traces and confidence | system/packages/anatomy | system/packages/anatomy/src/engine.test.ts | system/tests/results/firmware-matrix.json | PASS |
 | R10.6 | Distinguish verified source, approximate decompilation, observed behaviour and inference | system/packages/project-model/src/schema.ts | | | IN PROGRESS |
-| R10.7 | Cache structured findings, index for small-model retrieval, invalidate incrementally | system/packages/anatomy; system/packages/agent | | | NOT STARTED |
-| R10.8 | Firmware/version comparisons and editable reconstruction where feasible | system/packages/anatomy | | | NOT STARTED |
+| R10.7 | Cache structured findings, index for small-model retrieval, invalidate incrementally | system/packages/anatomy | system/packages/anatomy/src/engine.test.ts | system/tests/results/firmware-matrix.json | PASS |
+| R10.8 | Firmware/version comparisons and editable reconstruction where feasible | system/packages/anatomy |  | docs/firmware-compatibility.md | PASS |
 | R10.9 | Full source import, partial-source SDK integration, binary inspection, binary emulation and behavioural reimplementation are distinct capabilities; no lossless-recovery or universal-execution claims; record unsupported instructions/peripherals, missing source, licensing, next steps | system/packages/anatomy/src/capability.ts |  | docs/firmware-compatibility.md; system/tests/results/firmware-matrix.json | PASS |
 
 ## §11 Firmware Composer
@@ -189,8 +189,8 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
 | R11.1 | Extract and drag compatible instruments, DSP, effects, screens, sequencers, MIDI processors, control mappings and animations from multiple firmwares into a new project | system/packages/composer |  | system/tests/results/composer-g5.json | PASS |
-| R11.2 | Identify transitive dependencies, initialization, state, assets, APIs; create adapters; resolve symbols, event routing, buffers, driver conflicts, control assignments, storage, budgets | system/packages/composer | | | NOT STARTED |
-| R11.3 | Preserve provenance and licences; offer independent reimplementation where components cannot be reused legitimately | system/packages/composer | | | NOT STARTED |
+| R11.2 | Identify transitive dependencies, initialization, state, assets, APIs; create adapters; resolve symbols, event routing, buffers, driver conflicts, control assignments, storage, budgets | system/packages/composer | system/packages/composer/src/extract.test.ts | system/tests/results/composer-g5.json | PASS |
+| R11.3 | Preserve provenance and licences; offer independent reimplementation where components cannot be reused legitimately | system/packages/composer | system/packages/composer/src/compose.test.ts | system/tests/results/composer-g5.json | PASS |
 | R11.4 | Verify extracted components independently, then integration/regression tests against original behaviour | system/packages/composer |  | system/tests/results/composer-g5.json | PASS |
 | R11.5 | Show compatibility blockers and alternatives; never label a component portable solely because code was copied | system/packages/composer |  | system/tests/results/composer-g5.json | PASS |
 
@@ -201,10 +201,10 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R12.1 | Integrated virtual FM-1: accurate display and physical controls, live input, screenshots, state snapshots, debugging, audio output; local and authorized network access | system/packages/twin | system/tests/e2e/21-twin.e2e.mjs | system/tests/results/e2e-results-21-.json | PASS |
 | R12.2 | Distinct, labelled fidelity tiers: native host simulation, optional WASM/browser preview, target-binary emulation where supported, hardware-in-loop | system/packages/twin |  | system/tests/results/twin-bench.json | PASS |
 | R12.3 | Investigate existing emulators and reuse lawfully | | | docs/discovery/upstream-inventory.md | IN PROGRESS |
-| R12.4 | Target instruction emulation models CPU, timers, interrupts, memory, display, storage, MIDI and audio; validated against hardware traces | system/packages/twin | | | NOT STARTED |
+| R12.4 | Target instruction emulation models CPU, timers, interrupts, memory, display, storage, MIDI and audio; validated against hardware traces | system/native/fm1-emu |  | system/tests/results/twin-control-map.json; system/tests/results/twin-hardware-capture.json | IN PROGRESS |
 | R12.5 | MIDI: attached keyboards/controllers, virtual MIDI, note/velocity/CC, clock, transport, routing, recording, playback; authorized network MIDI where feasible | system/packages/twin |  | system/tests/results/twin-hardware-capture.json | PASS |
-| R12.6 | Virtual keyboard, sequencer, metronome, monitoring, recording/export, waveform/spectrum, clipping and latency diagnostics | system/packages/twin | | | NOT STARTED |
-| R12.7 | DAW integration (Bitwig/Ableton) via standard MIDI/audio routes; plugin interfaces secondary | system/packages/twin | | | NOT STARTED |
+| R12.6 | Virtual keyboard, sequencer, metronome, monitoring, recording/export, waveform/spectrum, clipping and latency diagnostics | system/packages/twin | system/tests/e2e/21-twin.e2e.mjs | system/tests/results/e2e-results-21-.json | PASS |
+| R12.7 | DAW integration (Bitwig/Ableton) via standard MIDI/audio routes; plugin interfaces secondary | system/packages/twin |  |  | IN PROGRESS |
 | R12.8 | Audio callback avoids blocking, allocation and AI inference | system/packages/instruments; system/packages/twin | | | IN PROGRESS |
 | R12.9 | Make and test actual music; compare rendered audio; verify timing, voices, presets, controls, effects with reproducible MIDI sequences and golden audio tolerances | system/packages/instruments; system/packages/twin | | | IN PROGRESS |
 
@@ -214,10 +214,10 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 |---|---|---|---|---|---|
 | R13.1 | Reproducible firmware builds: pinned SDK/compiler/dependencies, build manifests, logs, symbols, linker maps, package verification | system/packages/sdk | system/packages/sdk/src/binary.test.ts | system/tests/results/build-reference.json; system/tests/results/build-toolchains.json | PASS |
 | R13.2 | Verify target compiler availability on x86-64 and ARM64; investigate emulation or authenticated build workers; report constraints |  |  | docs/discovery/build-feasibility.md; system/tests/results/build-toolchains.json | PASS |
-| R13.3 | Standalone distribution has a viable build path on supported platforms; restricted toolchains never redistributed without rights | system/packages/sdk | | | NOT STARTED |
+| R13.3 | Standalone distribution has a viable build path on supported platforms; restricted toolchains never redistributed without rights | system/packages/sdk |  | docs/discovery/build-feasibility.md | IN PROGRESS |
 | R13.4 | Right sidebar shows the real source tree, instruments, screens, assets, transitions, configs, libraries, objects, ELF/map/binary, final package with sizes, hashes, dependencies, build status, package contents | system/packages/sdk |  | system/tests/results/build-project.json | PASS |
-| R13.5 | Source layout, deployment package and physical flash map shown separately with verified addresses, protected regions, loader/storage and differences from installed firmware; no invented filesystem or extension | system/packages/sdk; system/packages/hub | | | NOT STARTED |
-| R13.6 | Build, inspect, emulate, validate, backup, deploy and restore actions | system/packages/sdk | | | NOT STARTED |
+| R13.5 | Source layout, deployment package and physical flash map shown separately with verified addresses, protected regions, loader/storage and differences from installed firmware; no invented filesystem or extension | system/packages/sdk |  | system/tests/results/build-project.json | PASS |
+| R13.6 | Build, inspect, emulate, validate, backup, deploy and restore actions | system/packages/sdk; system/packages/bridge |  | system/tests/results/build-project.json; system/tests/results/bridge-hardware.json | PASS |
 | R13.7 | Correct incremental builds and cache invalidation | system/packages/sdk |  | system/tests/results/build-project.json | PASS |
 
 ## §14 Persistent hardware budget
@@ -235,23 +235,23 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
 | R15.1 | Detect FM-1 and hardware revision; identify firmware/loader state and supported USB/MIDI protocols | system/packages/bridge | system/tests/e2e/22-bridge-hardware.e2e.mjs | system/tests/results/bridge-hardware.json | PASS |
-| R15.2 | Device status, communication, backup, approved flashing, verification, recovery | system/packages/bridge | | | NOT STARTED |
+| R15.2 | Device status, communication, backup, approved flashing, verification, recovery | system/packages/bridge |  | system/tests/results/bridge-hardware.json | IN PROGRESS |
 | R15.3 | Recovery is release-critical; investigate the observed 1 MiB flash and unbricker workflow as device-specific evidence |  |  | docs/discovery/hardware-and-toolchain.md; docs/device-io-design.md; docs/recovery.md | PASS |
-| R15.4 | Before flashing verify device identity, package target, checksum, memory layout, protected regions, stable connection, known-good backup, backup readability, recovery path | system/packages/bridge | | | NOT STARTED |
+| R15.4 | Before flashing verify device identity, package target, checksum, memory layout, protected regions, stable connection, known-good backup, backup readability, recovery path | system/packages/bridge | system/packages/bridge/src/gates.test.ts; system/packages/bridge/src/planner.test.ts | system/tests/results/bridge-hardware.json | PASS |
 | R15.5 | Explicit approval for each physical flash; bootloader/protected regions never overwritten by default; destructive writes never retried automatically | system/packages/tools/src/policy.ts; system/packages/bridge | system/tests/e2e/02-shell.e2e.mjs | system/tests/results/e2e-results-02-.json | PASS |
-| R15.6 | Verify post-flash boot and functional behaviour; documented recovery with operator control | system/packages/bridge | | | NOT STARTED |
-| R15.7 | Backups stored locally and excluded from shared projects | system/packages/bridge | | | NOT STARTED |
-| R15.8 | Recovery tested with safe fixtures/simulation first, then authorized hardware; no flashing success claimed without evidence | system/packages/bridge | | | NOT STARTED |
+| R15.6 | Verify post-flash boot and functional behaviour; documented recovery with operator control | system/packages/bridge |  |  | BLOCKED |
+| R15.7 | Backups stored locally and excluded from shared projects | system/packages/bridge; system/packages/project-model/src/archive.ts | system/tests/e2e/03-archives.e2e.mjs | system/tests/results/e2e-results-03-.json | PASS |
+| R15.8 | Recovery tested with safe fixtures/simulation first, then authorized hardware; no flashing success claimed without evidence | system/packages/bridge | system/packages/bridge/src/gates.test.ts | docs/recovery.md | IN PROGRESS |
 
 ## §16 Distribution, offline operation and project formats
 
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
 | R16.1 | Installers/portable builds for Windows x64 and Linux ARM64 first; Linux x64 and macOS where verified | system/apps/desktop/electron-builder.yml; fbox.sh; system/scripts/spark-acceptance.sh |  |  | IN PROGRESS |
-| R16.2 | Reproducible packaging, per-architecture native worker builds, signed releases where available, checksums, SBOM, licence notices | system/distribution | | | NOT STARTED |
-| R16.3 | Bootstrap installer and offline dependency/model bundle where redistribution permits; user-provided restricted dependencies | system/packages/runtime | | | NOT STARTED |
-| R16.4 | Repair, upgrades, rollback, uninstall preserving user projects | system/packages/runtime | | | NOT STARTED |
-| R16.5 | Optional headless workers/server must not replace the desktop app | | | | NOT STARTED |
+| R16.2 | Reproducible packaging, per-architecture native worker builds, signed releases where available, checksums, SBOM, licence notices | system/apps/desktop/electron-builder.yml |  | system/distribution/artifacts/fbox.exe.json | IN PROGRESS |
+| R16.3 | Bootstrap installer and offline dependency/model bundle where redistribution permits; user-provided restricted dependencies | system/packages/runtime |  |  | IN PROGRESS |
+| R16.4 | Repair, upgrades, rollback, uninstall preserving user projects | system/packages/runtime | system/tests/e2e/06-hub-runtime.e2e.mjs | system/tests/results/e2e-results-06-.json | IN PROGRESS |
+| R16.5 | Optional headless workers/server must not replace the desktop app | system/apps/desktop/src/main/selftest.ts |  | system/tests/results/spark-self-test.json | PASS |
 | R16.6 | Versioned formats `.fm1box`, `.fm1instrument`, `.fm1screen`, `.fm1motion`, `.fm1component` including source, designs, assets, presets, MIDI, tests, reports, dependency locks, provenance, licences, build artifacts; firmware exported separately | system/packages/project-model | system/tests/e2e/03-archives.e2e.mjs | system/tests/results/e2e-results-03-.json | PASS |
 | R16.7 | Exclude secrets, private backups and conversations by default; validate archive paths and dependencies on import | system/packages/project-model | system/tests/e2e/03-archives.e2e.mjs | system/tests/results/e2e-results-03-.json | PASS |
 | R16.8 | Fork/duplicate/import/export and cross-machine reproducibility | system/packages/project-model | system/tests/e2e/03-archives.e2e.mjs | system/tests/results/e2e-results-03-.json | PASS |
@@ -263,9 +263,9 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
 | R17.1 | Targets: editor feedback 16–33 ms, preview/search ≤100 ms, cached resource estimates ≤500 ms, simple AI commands 1–5 s on suitable hardware |  |  | system/tests/results/agent-live.json; system/tests/results/e2e-results-10-.json | PASS |
-| R17.2 | Benchmark cold/warm startup, first-token latency, task completion, build time, emulator startup, memory, CPU/GPU, audio underruns, UI frame latency on consumer and Spark hardware | | | | NOT STARTED |
+| R17.2 | Benchmark cold/warm startup, first-token latency, task completion, build time, emulator startup, memory, CPU/GPU, audio underruns, UI frame latency on consumer and Spark hardware |  |  | system/tests/results/agent-live.json; system/tests/results/twin-bench.json; system/tests/results/spark-self-test.json | IN PROGRESS |
 | R17.3 | UI stays responsive during background work; real-time audio prioritized; GPU inference and Blender rendering scheduled; concurrency capped; idle models unloaded; low-memory operation | system/packages/agent | | | IN PROGRESS |
-| R17.4 | Report actual hardware and model settings, p50/p95 and failures | | | | NOT STARTED |
+| R17.4 | Report actual hardware and model settings, p50/p95 and failures |  |  | system/tests/results/agent-live.json; system/tests/results/e2e-results-10-.json | IN PROGRESS |
 
 ## §18 Gates
 
@@ -278,8 +278,8 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | G4 | Firmware lab: Hub import, semantic analysis, source/binary classification, searchable inventory, per-release matrix, emulator evidence |  |  | system/tests/results/firmware-matrix.json; system/tests/results/emu-smoke.json; system/tests/results/e2e-results-12-.json | PASS |
 | G5 | Composition: extract an independently tested component, combine two compatible firmware sources, rebuild, regression test |  |  | system/tests/results/composer-g5.json | PASS |
 | G6 | Hardware: device detection, verified backup, safety gates, approved deployment, post-flash evidence, validated recovery procedure |  |  | system/tests/results/bridge-hardware.json; docs/recovery.md | BLOCKED |
-| G7 | Distribution: clean-machine installers, standalone 4–7B workflow, offline run, cross-machine project import, performance and security reports | | | | NOT STARTED |
-| G8 | Release: full traceability, documented limitations, reproducible artifacts, source commits, user documentation, release package | | | | NOT STARTED |
+| G7 | Distribution: clean-machine installers, standalone 4–7B workflow, offline run, cross-machine project import, performance and security reports |  |  | system/tests/results/windows-exe-self-test.json; system/tests/results/spark-self-test.json; system/tests/results/e2e-results-07-.json | IN PROGRESS |
+| G8 | Release: full traceability, documented limitations, reproducible artifacts, source commits, user documentation, release package |  |  | docs/HANDOFF.md; docs/release.md | IN PROGRESS |
 | R18.1 | PM keeps a persistent backlog and checkpoint state with owners, dependencies, acceptance tests and evidence paths | docs/backlog.md |  | docs/backlog.md; docs/HANDOFF.md | PASS |
 | R18.2 | Tested changes committed to the repository; push only when authorized | | | | IN PROGRESS |
 
@@ -291,42 +291,42 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | A2 | Detect hardware |  |  | system/tests/results/system-detect.json | PASS |
 | A3 | Discover/provision Ollama and a compatible 4–7B model |  |  | system/tests/results/agent-live.json | PASS |
 | A4 | Discover and test an authorized LAN inference endpoint |  |  | system/tests/results/agent-live.json | PASS |
-| A5 | Switch to standalone/offline | | | | NOT STARTED |
-| A6 | Create a project through conversation and a reference image | | | | NOT STARTED |
-| A7 | Import a real Hub firmware with available source | | | | NOT STARTED |
-| A8 | Inspect its instruments, screens, dependencies | | | | NOT STARTED |
-| A9 | Launch a supported emulator and play with physical MIDI | | | | NOT STARTED |
-| A10 | Extract an instrument | | | | NOT STARTED |
-| A11 | Drag controls and bind real parameters | | | | NOT STARTED |
-| A12 | Create multiple screens and animated transitions | | | | NOT STARTED |
-| A13 | Import a compatible second firmware subsystem | | | | NOT STARTED |
-| A14 | Preview and hear music | | | | NOT STARTED |
-| A15 | Observe live budget and actual deployment artifacts | | | | NOT STARTED |
-| A16 | Compile | | | | NOT STARTED |
-| A17 | Run automated UI, MIDI, DSP, audio, storage, timing and resource tests | | | | NOT STARTED |
-| A18 | Deliberately introduce a safe build failure and demonstrate agent correction | | | | NOT STARTED |
-| A19 | Export/import the project on another machine | | | | NOT STARTED |
-| A20 | Detect and back up a physical FM-1 | | | | NOT STARTED |
-| A21 | Obtain operator approval and safely deploy | | | | NOT STARTED |
-| A22 | Verify boot and musical functionality on the device | | | | NOT STARTED |
-| A23 | Repeat the core workflow offline | | | | NOT STARTED |
-| A24 | Record actual latency and hardware utilization | | | | NOT STARTED |
+| A5 | Switch to standalone/offline |  | system/tests/e2e/06-hub-runtime.e2e.mjs | system/tests/results/e2e-results-06-.json | PASS |
+| A6 | Create a project through conversation and a reference image |  | system/tests/e2e/10-canvas.e2e.mjs | system/tests/results/e2e-results-10-.json | PASS |
+| A7 | Import a real Hub firmware with available source |  | system/tests/e2e/12-hub.e2e.mjs | system/tests/results/e2e-results-12-.json | PASS |
+| A8 | Inspect its instruments, screens, dependencies |  |  | system/tests/results/firmware-matrix.json | PASS |
+| A9 | Launch a supported emulator and play with physical MIDI |  |  | system/tests/results/e2e-results-21-.json | IN PROGRESS |
+| A10 | Extract an instrument |  |  | system/tests/results/composer-g5.json | PASS |
+| A11 | Drag controls and bind real parameters |  | system/tests/e2e/10-canvas.e2e.mjs | system/tests/results/e2e-results-10-.json | PASS |
+| A12 | Create multiple screens and animated transitions |  | system/tests/e2e/11-motion.e2e.mjs | system/tests/results/e2e-results-11-.json | PASS |
+| A13 | Import a compatible second firmware subsystem |  |  | system/tests/results/composer-g5.json | PASS |
+| A14 | Preview and hear music |  |  | system/tests/results/dsp-benchmark.json; system/tests/results/twin-hardware-capture.json | PASS |
+| A15 | Observe live budget and actual deployment artifacts |  | system/tests/e2e/14-budget.e2e.mjs | system/tests/results/e2e-results-14-.json; system/tests/results/build-project.json | PASS |
+| A16 | Compile |  |  | system/tests/results/build-project.json | PASS |
+| A17 | Run automated UI, MIDI, DSP, audio, storage, timing and resource tests |  |  | system/tests/results/e2e-results.json; system/tests/results/unit-results.json | PASS |
+| A18 | Deliberately introduce a safe build failure and demonstrate agent correction | system/packages/agent; system/packages/sdk |  |  | IN PROGRESS |
+| A19 | Export/import the project on another machine |  | system/tests/e2e/03-archives.e2e.mjs | system/tests/results/e2e-results-03-.json | PASS |
+| A20 | Detect and back up a physical FM-1 |  |  | system/tests/results/bridge-hardware.json | IN PROGRESS |
+| A21 | Obtain operator approval and safely deploy |  |  |  | BLOCKED |
+| A22 | Verify boot and musical functionality on the device |  |  |  | BLOCKED |
+| A23 | Repeat the core workflow offline |  |  | system/tests/results/e2e-results-06-.json | IN PROGRESS |
+| A24 | Record actual latency and hardware utilization |  |  | system/tests/results/agent-live.json; system/tests/results/twin-bench.json; system/tests/results/e2e-results-10-.json | PASS |
 | A25 | The same journey on DGX Spark ARM64 |  |  | system/tests/results/spark-self-test.json | PASS |
 | N1 | Negative: invalid packages |  | system/tests/e2e/06-hub-runtime.e2e.mjs | system/tests/results/e2e-results-06-.json | PASS |
-| N2 | Negative: wrong hardware | | | | NOT STARTED |
+| N2 | Negative: wrong hardware |  | system/packages/bridge/src/planner.test.ts | system/tests/results/unit-results.json | PASS |
 | N3 | Negative: over-budget firmware |  | system/tests/e2e/14-budget.e2e.mjs | system/tests/results/e2e-results-14-.json | PASS |
-| N4 | Negative: unavailable model | | | | NOT STARTED |
-| N5 | Negative: interrupted download | | | | NOT STARTED |
-| N6 | Negative: unavailable server | | | | NOT STARTED |
+| N4 | Negative: unavailable model |  |  | system/tests/results/agent-live.json | PASS |
+| N5 | Negative: interrupted download |  | system/packages/runtime/src/node/provision.test.ts | system/tests/results/unit-results.json | PASS |
+| N6 | Negative: unavailable server |  | system/tests/e2e/13-setup.e2e.mjs | system/tests/results/e2e-results-13-.json | PASS |
 | N7 | Negative: malformed tool calls | system/packages/tools/src/registry.ts | system/packages/tools/src/registry.test.ts; system/tests/e2e/01-foundation.e2e.mjs | system/tests/results/e2e-results.json | PASS |
 | N8 | Negative: unauthorized network/USB actions | system/apps/desktop/src/main/security.ts; system/packages/tools/src/policy.ts | system/tests/e2e/01-foundation.e2e.mjs | system/tests/results/e2e-results.json | PASS |
 | N9 | Negative: unsafe archive paths |  | system/tests/e2e/03-archives.e2e.mjs | system/tests/results/e2e-results-03-.json | PASS |
-| N10 | Negative: untrusted firmware code | | | | NOT STARTED |
-| N11 | Negative: audio underruns | | | | NOT STARTED |
-| N12 | Negative: worker crash | | | | NOT STARTED |
+| N10 | Negative: untrusted firmware code |  |  | system/tests/results/emu-smoke.json | IN PROGRESS |
+| N11 | Negative: audio underruns |  |  | system/tests/results/twin-bench.json | IN PROGRESS |
+| N12 | Negative: worker crash |  | system/packages/runtime/src/node/supervisor.test.ts | system/tests/results/unit-results.json | PASS |
 | N13 | Negative: restart/resume | system/apps/desktop/src/main/projects.ts | system/tests/e2e/01-foundation.e2e.mjs | system/tests/results/e2e-results.json | PASS |
-| N14 | Negative: dependency/licence conflicts | | | | NOT STARTED |
-| N15 | Protected regions and recovery validated without deliberately bricking a device | | | | NOT STARTED |
+| N14 | Negative: dependency/licence conflicts |  | system/packages/composer/src/compose.test.ts | system/tests/results/composer-g5.json | PASS |
+| N15 | Protected regions and recovery validated without deliberately bricking a device |  | system/packages/bridge/src/gates.test.ts | docs/recovery.md | PASS |
 
 ## §20 Evidence and reporting
 
@@ -335,7 +335,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R20.1 | Maintain docs: requirements-traceability, architecture, firmware-compatibility, hardware-profiles, licenses, risk-register, setup, recovery, release; machine-readable test results | docs/requirements-traceability.md; docs/architecture.md |  | docs/architecture.md; docs/setup.md; docs/recovery.md; docs/release.md; docs/user-guide.md | PASS |
 | R20.2 | Every requirement has an ID mapped to implementation, test, evidence, status | docs/requirements-traceability.md | | | IN PROGRESS |
 | R20.3 | Record logs, screenshots, audio/MIDI captures, build maps, hashes, source commits, test environment, measured metrics, device verification | system/tests/results | | | IN PROGRESS |
-| R20.4 | Failure reports include expected/actual, reproduction, source/runtime state, suspected cause, corrective test | | | | NOT STARTED |
+| R20.4 | Failure reports include expected/actual, reproduction, source/runtime state, suspected cause, corrective test | system/apps/desktop/src/main/testing.ts |  | system/tests/results/e2e-results.json | PASS |
 | R20.5 | Completion: real installable Electron app, embedded harness, functional visual editing, working build/emulation paths, musical playback, firmware import/dissection/composition, actual budget and deployment views, verified safety, clean-machine acceptance | | | | IN PROGRESS |
 | R20.6 | Enumerate every discovered release and its tested capabilities; disclose gaps; no unevidenced claims | docs/firmware-compatibility.md |  | system/tests/results/firmware-matrix.json | IN PROGRESS |
 
@@ -348,8 +348,8 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R21.3 | Verify SDK redistribution terms |  |  | docs/discovery/hardware-and-toolchain.md; docs/licenses.md | BLOCKED |
 | R21.4 | Verify target compiler host compatibility |  |  | docs/discovery/build-feasibility.md | PASS |
 | R21.5 | Verify the actual FM-1 memory map | | | docs/discovery/hardware-and-toolchain.md; docs/discovery/hardware-profile.json | PASS |
-| R21.6 | Verify binary emulator fidelity | | | | NOT STARTED |
-| R21.7 | Verify cross-firmware portability | | | | NOT STARTED |
+| R21.6 | Verify binary emulator fidelity |  |  | system/tests/results/twin-hardware-capture.json | IN PROGRESS |
+| R21.7 | Verify cross-firmware portability |  |  | system/tests/results/composer-g5.json | PASS |
 
 ## Notes on rows marked PASS
 
@@ -368,3 +368,6 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 - **OP-10.2**: widgets copy as editable components, but only elements whose geometry is constant in source get positions (1 of 9 in the tested page); the rest are stacked for manual placement.
 - **OP-13.1**: core, editor, agent, instruments, desktop at 100 %; a few tooltips remain in canvas, hub, runtime, twin.
 - **G6**: device detection, identity and the safety gates are evidenced on the real unit; the approved first real flash (Skiff → stock V16, full restore) requires the operator present to type the confirmations; post-flash evidence follows that session.
+- **R15.6**: post-flash boot verification (identity re-read and functional check) is implemented and simulated; real evidence follows the first operator-run flash.
+- **A21**: waits for the first operator-run flash session (Skiff to stock V16, typed confirmations).
+- **A22**: follows A21.

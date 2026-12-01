@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-01T19:05:38.229Z",
+  "generatedAt": "2026-12-01T19:07:12.578Z",
   "total": 232,
   "counts": {
-    "PASS": 109,
-    "IN PROGRESS": 56,
-    "BLOCKED": 5,
-    "NOT STARTED": 62
+    "PASS": 145,
+    "IN PROGRESS": 77,
+    "BLOCKED": 8,
+    "NOT STARTED": 2
   },
   "problems": [],
   "requirements": [
@@ -545,11 +545,14 @@
       "section": "§2 Electron application and architecture",
       "requirement": "Real-time audio, MIDI, emulation, compilation and resource analysis run outside the renderer UI thread and the inference process",
       "implementation": [
-        "system/packages/twin"
+        "system/packages/twin",
+        "system/packages/anatomy/src/worker.ts"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/twin-bench.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R2.7",
@@ -872,10 +875,16 @@
       "id": "R5.4.2",
       "section": "§5 Small-model harness and tool system",
       "requirement": "Tools: Git",
-      "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "implementation": [
+        "system/packages/sdk"
+      ],
+      "tests": [
+        "system/packages/sdk/src/binary.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/build-project.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.3",
@@ -1538,8 +1547,11 @@
         "system/packages/anatomy"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/firmware-matrix.json",
+        "docs/firmware-compatibility.md"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R10.2",
@@ -1562,11 +1574,14 @@
       "section": "§10 Firmware Anatomy",
       "requirement": "Binary disassembly/decompilation (Ghidra), asset extraction, runtime tracing",
       "implementation": [
-        "system/packages/anatomy"
+        "system/packages/anatomy",
+        "system/native/fm1box-anatomy"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/firmware-matrix.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R10.4",
@@ -1586,9 +1601,13 @@
       "implementation": [
         "system/packages/anatomy"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/anatomy/src/engine.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/firmware-matrix.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R10.6",
@@ -1606,12 +1625,15 @@
       "section": "§10 Firmware Anatomy",
       "requirement": "Cache structured findings, index for small-model retrieval, invalidate incrementally",
       "implementation": [
-        "system/packages/anatomy",
-        "system/packages/agent"
+        "system/packages/anatomy"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/anatomy/src/engine.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/firmware-matrix.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R10.8",
@@ -1621,8 +1643,10 @@
         "system/packages/anatomy"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "docs/firmware-compatibility.md"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R10.9",
@@ -1658,9 +1682,13 @@
       "implementation": [
         "system/packages/composer"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/composer/src/extract.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R11.3",
@@ -1669,9 +1697,13 @@
       "implementation": [
         "system/packages/composer"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/composer/src/compose.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R11.4",
@@ -1743,11 +1775,14 @@
       "section": "§12 fBox Twin",
       "requirement": "Target instruction emulation models CPU, timers, interrupts, memory, display, storage, MIDI and audio; validated against hardware traces",
       "implementation": [
-        "system/packages/twin"
+        "system/native/fm1-emu"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/twin-control-map.json",
+        "system/tests/results/twin-hardware-capture.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R12.5",
@@ -1769,9 +1804,13 @@
       "implementation": [
         "system/packages/twin"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/21-twin.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-21-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R12.7",
@@ -1782,7 +1821,7 @@
       ],
       "tests": [],
       "evidence": [],
-      "status": "NOT STARTED"
+      "status": "IN PROGRESS"
     },
     {
       "id": "R12.8",
@@ -1844,8 +1883,10 @@
         "system/packages/sdk"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "docs/discovery/build-feasibility.md"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R13.4",
@@ -1865,23 +1906,28 @@
       "section": "§13 SDK, builds and deployment explorer",
       "requirement": "Source layout, deployment package and physical flash map shown separately with verified addresses, protected regions, loader/storage and differences from installed firmware; no invented filesystem or extension",
       "implementation": [
-        "system/packages/sdk",
-        "system/packages/hub"
+        "system/packages/sdk"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/build-project.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R13.6",
       "section": "§13 SDK, builds and deployment explorer",
       "requirement": "Build, inspect, emulate, validate, backup, deploy and restore actions",
       "implementation": [
-        "system/packages/sdk"
+        "system/packages/sdk",
+        "system/packages/bridge"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/build-project.json",
+        "system/tests/results/bridge-hardware.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R13.7",
@@ -1993,8 +2039,10 @@
         "system/packages/bridge"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/bridge-hardware.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R15.3",
@@ -2016,9 +2064,14 @@
       "implementation": [
         "system/packages/bridge"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/bridge/src/gates.test.ts",
+        "system/packages/bridge/src/planner.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/bridge-hardware.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R15.5",
@@ -2045,18 +2098,23 @@
       ],
       "tests": [],
       "evidence": [],
-      "status": "NOT STARTED"
+      "status": "BLOCKED"
     },
     {
       "id": "R15.7",
       "section": "§15 Physical bridge and safety",
       "requirement": "Backups stored locally and excluded from shared projects",
       "implementation": [
-        "system/packages/bridge"
+        "system/packages/bridge",
+        "system/packages/project-model/src/archive.ts"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/03-archives.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-03-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R15.8",
@@ -2065,9 +2123,13 @@
       "implementation": [
         "system/packages/bridge"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/bridge/src/gates.test.ts"
+      ],
+      "evidence": [
+        "docs/recovery.md"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R16.1",
@@ -2087,11 +2149,13 @@
       "section": "§16 Distribution, offline operation and project formats",
       "requirement": "Reproducible packaging, per-architecture native worker builds, signed releases where available, checksums, SBOM, licence notices",
       "implementation": [
-        "system/distribution"
+        "system/apps/desktop/electron-builder.yml"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/distribution/artifacts/fbox.exe.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R16.3",
@@ -2102,7 +2166,7 @@
       ],
       "tests": [],
       "evidence": [],
-      "status": "NOT STARTED"
+      "status": "IN PROGRESS"
     },
     {
       "id": "R16.4",
@@ -2111,18 +2175,26 @@
       "implementation": [
         "system/packages/runtime"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/06-hub-runtime.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-06-.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R16.5",
       "section": "§16 Distribution, offline operation and project formats",
       "requirement": "Optional headless workers/server must not replace the desktop app",
-      "implementation": [],
+      "implementation": [
+        "system/apps/desktop/src/main/selftest.ts"
+      ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/spark-self-test.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R16.6",
@@ -2216,8 +2288,12 @@
       "requirement": "Benchmark cold/warm startup, first-token latency, task completion, build time, emulator startup, memory, CPU/GPU, audio underruns, UI frame latency on consumer and Spark hardware",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/agent-live.json",
+        "system/tests/results/twin-bench.json",
+        "system/tests/results/spark-self-test.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R17.3",
@@ -2236,8 +2312,11 @@
       "requirement": "Report actual hardware and model settings, p50/p95 and failures",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/agent-live.json",
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "G0",
@@ -2345,8 +2424,12 @@
       "requirement": "Distribution: clean-machine installers, standalone 4–7B workflow, offline run, cross-machine project import, performance and security reports",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/windows-exe-self-test.json",
+        "system/tests/results/spark-self-test.json",
+        "system/tests/results/e2e-results-07-.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "G8",
@@ -2354,8 +2437,11 @@
       "requirement": "Release: full traceability, documented limitations, reproducible artifacts, source commits, user documentation, release package",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "docs/HANDOFF.md",
+        "docs/release.md"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R18.1",
@@ -2429,27 +2515,39 @@
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Switch to standalone/offline",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/06-hub-runtime.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-06-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A6",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Create a project through conversation and a reference image",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/10-canvas.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A7",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Import a real Hub firmware with available source",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/12-hub.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-12-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A8",
@@ -2457,8 +2555,10 @@
       "requirement": "Inspect its instruments, screens, dependencies",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/firmware-matrix.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A9",
@@ -2466,8 +2566,10 @@
       "requirement": "Launch a supported emulator and play with physical MIDI",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/e2e-results-21-.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "A10",
@@ -2475,26 +2577,36 @@
       "requirement": "Extract an instrument",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A11",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Drag controls and bind real parameters",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/10-canvas.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A12",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Create multiple screens and animated transitions",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/11-motion.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-11-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A13",
@@ -2502,8 +2614,10 @@
       "requirement": "Import a compatible second firmware subsystem",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A14",
@@ -2511,17 +2625,25 @@
       "requirement": "Preview and hear music",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/dsp-benchmark.json",
+        "system/tests/results/twin-hardware-capture.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A15",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Observe live budget and actual deployment artifacts",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/14-budget.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-14-.json",
+        "system/tests/results/build-project.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A16",
@@ -2529,8 +2651,10 @@
       "requirement": "Compile",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/build-project.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A17",
@@ -2538,26 +2662,36 @@
       "requirement": "Run automated UI, MIDI, DSP, audio, storage, timing and resource tests",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/e2e-results.json",
+        "system/tests/results/unit-results.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A18",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Deliberately introduce a safe build failure and demonstrate agent correction",
-      "implementation": [],
+      "implementation": [
+        "system/packages/agent",
+        "system/packages/sdk"
+      ],
       "tests": [],
       "evidence": [],
-      "status": "NOT STARTED"
+      "status": "IN PROGRESS"
     },
     {
       "id": "A19",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Export/import the project on another machine",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/03-archives.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-03-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A20",
@@ -2565,8 +2699,10 @@
       "requirement": "Detect and back up a physical FM-1",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/bridge-hardware.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "A21",
@@ -2575,7 +2711,7 @@
       "implementation": [],
       "tests": [],
       "evidence": [],
-      "status": "NOT STARTED"
+      "status": "BLOCKED"
     },
     {
       "id": "A22",
@@ -2584,7 +2720,7 @@
       "implementation": [],
       "tests": [],
       "evidence": [],
-      "status": "NOT STARTED"
+      "status": "BLOCKED"
     },
     {
       "id": "A23",
@@ -2592,8 +2728,10 @@
       "requirement": "Repeat the core workflow offline",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/e2e-results-06-.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "A24",
@@ -2601,8 +2739,12 @@
       "requirement": "Record actual latency and hardware utilization",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/agent-live.json",
+        "system/tests/results/twin-bench.json",
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A25",
@@ -2633,9 +2775,13 @@
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Negative: wrong hardware",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/bridge/src/planner.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/unit-results.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N3",
@@ -2656,26 +2802,36 @@
       "requirement": "Negative: unavailable model",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/agent-live.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N5",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Negative: interrupted download",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/runtime/src/node/provision.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/unit-results.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N6",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Negative: unavailable server",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/13-setup.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-13-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N7",
@@ -2728,8 +2884,10 @@
       "requirement": "Negative: untrusted firmware code",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/emu-smoke.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "N11",
@@ -2737,17 +2895,23 @@
       "requirement": "Negative: audio underruns",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/twin-bench.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "N12",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Negative: worker crash",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/runtime/src/node/supervisor.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/unit-results.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N13",
@@ -2769,18 +2933,26 @@
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Negative: dependency/licence conflicts",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/composer/src/compose.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N15",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Protected regions and recovery validated without deliberately bricking a device",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/bridge/src/gates.test.ts"
+      ],
+      "evidence": [
+        "docs/recovery.md"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R20.1",
@@ -2826,10 +2998,14 @@
       "id": "R20.4",
       "section": "§20 Evidence and reporting",
       "requirement": "Failure reports include expected/actual, reproduction, source/runtime state, suspected cause, corrective test",
-      "implementation": [],
+      "implementation": [
+        "system/apps/desktop/src/main/testing.ts"
+      ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R20.5",
@@ -2916,8 +3092,10 @@
       "requirement": "Verify binary emulator fidelity",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/twin-hardware-capture.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R21.7",
@@ -2925,8 +3103,10 @@
       "requirement": "Verify cross-firmware portability",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     }
   ]
 }
