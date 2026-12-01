@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "test": "tests/e2e/22-bridge-hardware.e2e.mjs",
-  "ranAt": "2026-12-01T16:37:25.703Z",
+  "ranAt": "2026-12-01T18:10:51.653Z",
   "host": {
     "platform": "win32",
     "arch": "x64",
@@ -12,8 +12,8 @@
     "usb": "4C4A:C755",
     "midiPortName": "FM-1 Midi"
   },
-  "status": "BLOCKED",
-  "reason": "USB shows 1209:0001 but no MIDI port with a name the official updater matches (inputs: none).",
+  "status": "PASS",
+  "reason": "\"FM-1_727\" answered on \"Felucca\": felucca-family (Skiff 2.7 (Felucca fork)), app, confidence high.",
   "usb": {
     "queried": true,
     "reason": null,
@@ -40,18 +40,200 @@
   },
   "midi": {
     "sysexEnabled": true,
-    "inputs": [],
-    "outputs": []
+    "inputs": [
+      {
+        "id": "input-0",
+        "name": "EP-136",
+        "manufacturer": "Teenage Engineering",
+        "state": "connected"
+      },
+      {
+        "id": "input-1",
+        "name": "Felucca",
+        "manufacturer": "Generic",
+        "state": "connected"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output-1",
+        "name": "EP-136",
+        "manufacturer": "Teenage Engineering",
+        "state": "connected"
+      },
+      {
+        "id": "output-2",
+        "name": "Felucca",
+        "manufacturer": "Generic",
+        "state": "connected"
+      }
+    ]
   },
-  "candidates": [],
-  "exchanges": [],
-  "identity": null,
-  "stability": null,
-  "appTools": null,
-  "commandsSent": [],
+  "candidates": [
+    {
+      "inputId": "input-1",
+      "outputId": "output-2",
+      "name": "Felucca"
+    }
+  ],
+  "exchanges": [
+    {
+      "port": "Felucca",
+      "error": null,
+      "wire": [
+        {
+          "t": 0,
+          "dir": "tx",
+          "hex": "f0 00 32 45 00 00 00 40 7f f7",
+          "summary": "identity len=0"
+        },
+        {
+          "t": 6,
+          "dir": "rx",
+          "hex": "f0 00 32 45 58 01 00 00 23 4d 5a 44 79 75 46 4c 1b 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 03 f7",
+          "summary": "identity \"FM-1_727\""
+        },
+        {
+          "t": 0,
+          "dir": "tx",
+          "hex": "f0 00 32 45 08 00 00 40 00 7e 01 f7",
+          "summary": "identity len=1"
+        }
+      ],
+      "realtimeBytesIgnored": 56,
+      "fullIdentityQueryAnswered": false
+    }
+  ],
+  "identity": {
+    "port": "Felucca",
+    "identityText": "FM-1_727",
+    "product": "FM-1",
+    "firmwareFamily": "felucca-family",
+    "firmwareName": "Skiff 2.7 (Felucca fork)",
+    "version": "727",
+    "loaderState": "app",
+    "confidence": "high",
+    "flashJedecId": null,
+    "hardwareRevisionHints": [
+      "flash part: not reported over MIDI by this firmware (readable only in mask-ROM mode with an external tool)"
+    ],
+    "notes": [
+      "FM-1_7XY on a port named \"Felucca\" is read as Skiff 2.7 (skiff BUILDING.md:46, README.md:137); Optimist uses the same identity range (fm1-dev wiki Update-Protocol-and-Installers.md:188)."
+    ],
+    "deviceKey": "FM-1__felucca-family__FM-1_727",
+    "rawReplyText": "FM-1_727"
+  },
+  "stability": {
+    "attempts": 3,
+    "replies": 3,
+    "identical": true,
+    "texts": [
+      "FM-1_727"
+    ]
+  },
+  "appTools": {
+    "wired": true,
+    "scan": {
+      "candidates": [
+        {
+          "midiInputId": "input-1",
+          "midiOutputId": "output-2",
+          "portName": "Felucca"
+        }
+      ]
+    },
+    "identify": {
+      "identity": "FM-1_727",
+      "firmwareFamily": "felucca-family",
+      "version": "727",
+      "loaderState": "app",
+      "confidence": "high",
+      "state": "app-running",
+      "wire": [
+        {
+          "t": 0,
+          "dir": "tx",
+          "hex": "f0 00 32 45 00 00 00 40 7f f7",
+          "summary": "identity len=0"
+        },
+        {
+          "t": 16,
+          "dir": "rx",
+          "hex": "f0 00 32 45 58 01 00 00 23 4d 5a 44 79 75 46 4c 1b 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 03 f7",
+          "summary": "identity \"FM-1_727\""
+        },
+        {
+          "t": 16,
+          "dir": "tx",
+          "hex": "f0 00 32 45 08 00 00 40 00 7e 01 f7",
+          "summary": "identity len=1"
+        }
+      ]
+    }
+  },
+  "commandsSent": [
+    "identity len=0",
+    "identity len=1"
+  ],
   "onlyIdentityQueriesSent": true,
   "discrepancies": [
-    "The operator stated USB 4C4A:C755; the OS reports 1209:0001 (Felucca-family firmware running (Felucca, SLOOP, Dinghy, fm1-base, RemoteFM1))."
+    "The operator stated USB 4C4A:C755; the OS reports 1209:0001 (Felucca-family firmware running (Felucca, SLOOP, Dinghy, fm1-base, RemoteFM1)).",
+    "No MIDI port is named \"FM-1 Midi\"; inputs: \"EP-136\", \"Felucca\"."
   ],
-  "notes": []
+  "notes": [
+    "USB 1209:0001 = Felucca-family firmware running (Felucca, SLOOP, Dinghy, fm1-base, RemoteFM1); identity \"FM-1_727\" = Skiff 2.7 (Felucca fork) (app)."
+  ],
+  "planToStockV16": {
+    "package": {
+      "path": "C:\\_tools\\Fbox\\vendor\\firmware-sources\\m-vave\\fm-1-V16\\FM-1.fwsc",
+      "identity": "FM-1_016",
+      "sha256": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5"
+    },
+    "route": "felucca-equal-head->stock",
+    "feasibility": "direct",
+    "entry": "legacy",
+    "expectedLoaderIdentity": "ota-FM-1_015",
+    "risk": {
+      "class": "boot-head-rewrite",
+      "mode": "full-restore",
+      "detail": "M-VAVE's loader writes flash.bin from 0x00000, the boot head included [wiki Update-Protocol-and-Installers.md:60-62]: a FULL RESTORE (typed phrase, operator only). A power loss while 0x0000–0x3FFF is written leaves only mask-ROM recovery."
+    },
+    "steps": [
+      "fm1box: Identify",
+      "fm1box: Upgrade command → stage 1 in the running firmware",
+      "device: Restart into the update loader",
+      "fm1box: Stage 2: the loader pulls and writes",
+      "device: Loader verifies",
+      "device: Reboot",
+      "fm1box: Verify identity"
+    ],
+    "operatorActions": [
+      "Save what you need from the unit with the running firmware's own tools (projects, patterns, samples, settings): FM1box cannot read them over MIDI.",
+      "Charge the battery; connect the unit with a USB data cable directly to the computer; close every other MIDI program.",
+      "Prepare the mask-ROM fallback: MvaveFM1Unbricker set up and tested with `info`, stock V15 (and V16) packages at hand; know how to enter download mode — Skiff: hold OCT− and OCT+ for 5 s (USB disk \"WL82 UBOOT1.00\") [skiff README.md:146-147].",
+      "Select FULL RESTORE and type \"OVERWRITE BOOT HEAD ON FM-1_727\" — the boot head will be written.",
+      "Approve the flash by typing FLASH in the approval dialog (one attempt; no automatic retry).",
+      "Do not unplug or switch off the unit while it writes; never power-cycle it twice in a row in update mode.",
+      "Afterwards: check sound, keys, encoders and display on the unit yourself."
+    ],
+    "mayRefuse": [
+      "Skiff 2.7 compares the package's 16 KiB boot head with the unit's own and refuses with -5 when they differ [skiff ota.c:466-475]. Only the stock version the unit ran before Skiff 2.7 matches (\"An FM-1 that ran V16 before Skiff goes back to V16, one that only ever ran V15 to V15\", skiff README.md:114-117). FM1box cannot read the boot head over MIDI. A refusal writes nothing: stage 1 stops within the head's reads (after 4–35 requests, skiff web/fm1ota.js:34-40); then flash FM-1_015 (V15) instead.",
+      "Skiff before 2.0.2 refuses V16 by its size (stops after 2 requests) [skiff ota.c:446-448, web/fm1ota.js:37]: update Skiff or use V15.",
+      "If M-Flasher put m-bootloader on the unit, the head is neither V15's nor V16's and every official file is refused (FAILED -5 on the screen): put the stock bootloader back with M-Flasher first [skiff README.md:119-122]."
+    ],
+    "dataLoss": [
+      "Back on stock, presets look garbled after Felucca-family firmware: stock menu System > Reset Patches [wiki Recovery.md:190-191]. Stock writes its Bluetooth settings anew on first start: pair again [skiff README.md:118-119].",
+      "Switching between V16 and Felucca-family firmware erases the Felucca-family firmware's saved projects and samples (V16 uses the flash differently) [wiki Recovery.md:180-182]."
+    ],
+    "recovery": {
+      "summary": "Full-restore route: a power loss during the boot-head write leaves only mask-ROM recovery with the external tool; later cuts are resumed from the update loader.",
+      "steps": [
+        "Cut while the boot head (0x0000–0x3FFF) is written: no USB device / mask-ROM only → external MvaveFM1Unbricker `restore` with stock V15 or V16 (docs/recovery.md section E).",
+        "Cut in stage 1: the running firmware discards the staging and carries on; scan again.",
+        "Cut in stage 2 after the head: the update record keeps the unit in its loader (ota-FM-1_015) — flash the SAME package again with a new approval (section C).",
+        "The loader does not come back either: enter mask-ROM download mode (Skiff: hold OCT− and OCT+ for 5 s (USB disk \"WL82 UBOOT1.00\") [skiff README.md:146-147]) and restore stock with the external unbricker (section E); nothing on USB at all: USB_KEY dongle (section F)."
+      ]
+    },
+    "sentToDevice": "nothing (planning is pure)"
+  }
 }

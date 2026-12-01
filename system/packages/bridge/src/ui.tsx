@@ -17,8 +17,8 @@ import {
 import { parseMarkdown } from '@fm1box/hub';
 import { MarkdownView } from '@fm1box/hub/ui';
 import {
-  READBACK_PATHS, RECOVERY_TREE, ROM_RECOVERY_FEASIBILITY, VALIDATION_STATEMENT,
-  type Check, type ObservedState, type RecoveryStep, type UpdateProgress,
+  READBACK_PATHS, RECOVERY_TREE, ROM_RECOVERY_FEASIBILITY, STOCK_V15_SHA256, STOCK_V16_SHA256, VALIDATION_STATEMENT, firmwareLineOf,
+  type Check, type FlashPlan, type ObservedState, type RecoveryStep, type UpdateProgress,
 } from './index';
 import { createBridgeRendererServices } from './renderer';
 import { ROM_EXTRACT_DIALOG, registerRomHelperUi, romHelperCss } from './romhelper/ui';
@@ -84,6 +84,8 @@ export interface GateView {
   notPreserved: string[];
   fullRestorePhrase: string | null;
   note: string;
+  /** The cross-firmware route (planner.ts) for this device and package; null without both. */
+  plan?: FlashPlan | null;
 }
 /** `device.flash` / `device.simulate.flash` result as the panel uses it. */
 export interface FlashOutcome {
@@ -92,7 +94,26 @@ export interface FlashOutcome {
   stages: { verify: { requests: number; bytes: number; finished: boolean }; write: { requests: number; bytes: number; finished: boolean } };
 }
 /** A simulated device created for rehearsal. */
-export interface SimInfo { sim: string; packages: Record<string, { path: string; sha256: string; identity: string }> }
+export interface SimInfo { sim: string; packages: Record<string, { path: string; sha256: string; identity: string; buildId?: string }> }
+
+/** One package the firmware picker offers: from the hub library, the simulator, or a local file. */
+export interface PickablePackage {
+  /** Where it comes from, shown to the operator. */
+  source: string;
+  name: string;
+  version: string;
+  identity: string | null;
+  sha256: string;
+  path: string;
+  buildId?: string;
+}
+
+/** Firmware a rehearsal device can run. */
+export type RehearsalVariant = 'stock' | 'fm1-open' | 'felucca-family' | 'skiff' | 'other-firmware';
+const REHEARSAL_OPTIONS: Array<{ value: RehearsalVariant; label: string }> = [
+  { value: 'stock', label: 'stock' }, { value: 'skiff', label: 'Skiff (like the attached unit)' }, { value: 'felucca-family', label: 'Felucca' },
+  { value: 'fm1-open', label: 'FM1 Open' }, { value: 'other-firmware', label: 'other firmware' },
+];
 
 /** Panel tabs. */
 export type BridgeTab = 'device' | 'flash' | 'backups' | 'recovery';
@@ -113,17 +134,20 @@ export interface BridgeUiState {
   recoveryState: ObservedState | null;
   /** docs/recovery.md as served by `app.docs.read`, or the reason it could not be loaded. */
   recoveryDoc: { markdown: string; updatedAt: string } | { error: string } | null;
-  form: { packagePath: string; expectedSha256: string; buildId: string; origin: 'project-build' | 'external'; mode: 'app-only' | 'full-restore'; phrase: string; ackPower: boolean; ackRom: boolean; backupPath: string; backupLabel: string };
+  /** Packages offered by the firmware picker (hub library or simulator); null = not loaded yet. */
+  library: { items: PickablePackage[]; error: string | null } | null;
+  form: { packagePath: string; expectedSha256: string; buildId: string; origin: 'project-build' | 'external'; mode: 'app-only' | 'full-restore'; phrase: string; ackPower: boolean; ackRom: boolean; ackRoute: boolean; ackNoReadback: boolean; filter: string; backupPath: string; backupLabel: string };
   set: (patch: Partial<BridgeUiState>) => void;
   setForm: (patch: Partial<BridgeUiState['form']>) => void;
 }
 
 /** A blank flash form. */
-export const EMPTY_FORM: BridgeUiState['form'] = { packagePath: '', expectedSha256: '', buildId: '', origin: 'project-build', mode: 'app-only', phrase: '', ackPower: false, ackRom: false, backupPath: '', backupLabel: '' };
+export const EMPTY_FORM: BridgeUiState['form'] = { packagePath: '', expectedSha256: '', buildId: '', origin: 'project-build', mode: 'app-only', phrase: '', ackPower: false, ackRom: false, ackRoute: false, ackNoReadback: false, filter: '', backupPath: '', backupLabel: '' };
 
 /** The panel's store. */
 export const useBridgeUi = create<BridgeUiState>((set) => ({
   tab: 'device', sim: null, busy: null, error: null, device: null, backups: [], gates: null, progress: null, outcome: null, boot: null, recoveryState: null, recoveryDoc: null,
+  library: null,
   form: { ...EMPTY_FORM },
   set: (patch) => set(patch),
   setForm: (patch) => set((s) => ({ form: { ...s.form, ...patch } })),
@@ -152,7 +176,7 @@ function flashInput() {
   return {
     packagePath: form.packagePath.trim(), expectedSha256: form.expectedSha256.trim() || undefined, buildId: form.buildId.trim() || undefined,
     packageOrigin: form.origin, mode: form.mode, fullRestoreConfirmation: form.mode === 'full-restore' ? form.phrase : undefined,
-    acknowledge: { power: form.ackPower, romFallback: form.ackRom },
+    acknowledge: { power: form.ackPower, romFallback: form.ackRom, route: form.ackRoute, noReadback: form.ackNoReadback },
     ...(device?.midi && !useBridgeUi.getState().sim ? { midiInputId: device.midi.inputId, midiOutputId: device.midi.outputId } : {}),
   };
 }
@@ -195,7 +219,7 @@ export const bridgeActions = {
   async restore(backupId: string): Promise<void> {
     const st = useBridgeUi.getState();
     if (!st.device?.identity) return;
-    const input = { backupId, expectDeviceIdentity: st.device.identity, mode: st.form.mode, fullRestoreConfirmation: st.form.mode === 'full-restore' ? st.form.phrase : undefined, acknowledge: { power: st.form.ackPower, romFallback: st.form.ackRom } };
+    const input = { backupId, expectDeviceIdentity: st.device.identity, mode: st.form.mode, fullRestoreConfirmation: st.form.mode === 'full-restore' ? st.form.phrase : undefined, acknowledge: { power: st.form.ackPower, romFallback: st.form.ackRom, route: st.form.ackRoute, noReadback: st.form.ackNoReadback } };
     const r = await run(st.sim ? 'SIMULATION: restoring…' : 'Waiting for approval, then restoring…', () => callTool<FlashOutcome>(st.sim ? 'device.simulate.restore' : 'device.restore', { ...simArg(), ...input }));
     useBridgeUi.getState().set({ outcome: r, tab: 'flash' });
     await bridgeActions.identify();
@@ -204,17 +228,18 @@ export const bridgeActions = {
     const r = await run('Checking the device after the flash…', () => callTool<NonNullable<BridgeUiState['boot']>>('device.verifyBoot', { ...simArg(), probe: true }));
     useBridgeUi.getState().set({ boot: r });
   },
-  async startRehearsal(): Promise<void> {
-    const r = await run('Creating a simulated device…', () => callTool<SimInfo>('device.simulate.create', { variant: 'stock', label: 'rehearsal' }));
+  /** Create a simulated unit running `variant` (e.g. `skiff` to rehearse the route of the attached Skiff unit). */
+  async startRehearsal(variant: RehearsalVariant = 'stock'): Promise<void> {
+    const r = await run('Creating a simulated device…', () => callTool<SimInfo>('device.simulate.create', { variant, label: `rehearsal (${variant})` }));
     if (!r) return;
     const up = r.packages.update;
-    useBridgeUi.getState().set({ sim: r, device: null, gates: null, outcome: null, progress: null, boot: null, backups: [], form: { ...EMPTY_FORM, origin: 'external', packagePath: up?.path ?? '', expectedSha256: up?.sha256 ?? '', backupPath: r.packages.installed?.path ?? '', backupLabel: 'simulated unit' } });
+    useBridgeUi.getState().set({ sim: r, library: null, device: null, gates: null, outcome: null, progress: null, boot: null, backups: [], form: { ...EMPTY_FORM, origin: 'external', packagePath: up?.path ?? '', expectedSha256: up?.sha256 ?? '', backupPath: r.packages.installed?.path ?? '', backupLabel: 'simulated unit' } });
     await bridgeActions.identify();
   },
   async stopRehearsal(): Promise<void> {
     const s = useBridgeUi.getState().sim;
     if (s) await run('Removing the simulated device…', () => callTool('device.simulate.destroy', { sim: s.sim }));
-    useBridgeUi.getState().set({ sim: null, device: null, gates: null, outcome: null, progress: null, boot: null, backups: [], form: { ...EMPTY_FORM } });
+    useBridgeUi.getState().set({ sim: null, library: null, device: null, gates: null, outcome: null, progress: null, boot: null, backups: [], form: { ...EMPTY_FORM } });
   },
   async simPower(action: 'power-cycle' | 'unplug' | 'plug'): Promise<void> {
     const s = useBridgeUi.getState().sim;
@@ -239,7 +264,60 @@ export const bridgeActions = {
   },
   /** Open the read-only mask-ROM extraction dialog. */
   openExtraction(): void { useDialog.getState().show(ROM_EXTRACT_DIALOG); },
+  /** Fill the firmware picker: the simulator's packages in rehearsal, else every package present in the hub library. */
+  async loadLibrary(): Promise<void> {
+    const st = useBridgeUi.getState();
+    if (st.sim) {
+      st.set({ library: { items: Object.entries(st.sim.packages).map(([k, p]) => ({ source: 'simulator', name: k, version: '', identity: p.identity, sha256: p.sha256, path: p.path, buildId: p.buildId })), error: null } });
+      return;
+    }
+    try {
+      const r = await callTool<{ items: LibraryItem[]; root: string }>('hub.library', {});
+      const items: PickablePackage[] = [];
+      for (const it of r.items) for (const p of it.packages) if (p.present) items.push({ source: 'hub library', name: it.name, version: p.version, identity: p.identity, sha256: p.sha256, path: libraryBlobPath(r.root, p.sha256) });
+      st.set({ library: { items, error: null } });
+    } catch (err) {
+      st.set({ library: { items: [], error: (err as { message?: string }).message ?? String(err) } });
+    }
+  },
+  /** Choose a package (any firmware) and plan it against the connected device. */
+  async pick(p: PickablePackage): Promise<void> {
+    const st = useBridgeUi.getState();
+    st.setForm({ packagePath: p.path, expectedSha256: p.sha256, origin: 'external', buildId: p.buildId ?? '', ackRoute: false });
+    st.set({ tab: 'flash', gates: null, outcome: null });
+    if (!useBridgeUi.getState().device) await bridgeActions.identify();
+    await bridgeActions.preflight();
+  },
+  /** "Go back to stock": stock V16 from the library (M-VAVE's current download), else V15. */
+  async goStock(): Promise<void> {
+    const items = useBridgeUi.getState().library?.items ?? [];
+    const p = stockCandidates(items)[0];
+    if (!p) { useBridgeUi.getState().set({ error: 'No stock package (FM-1_016 / FM-1_015) is in the library. Download M-VAVE\'s FM-1.fwsc (V16) or FM-1_015.fwsc (V15) in the firmware hub first.' }); return; }
+    await bridgeActions.pick(p);
+  },
+  /** "Update current firmware": the newest library package of the line the device runs. */
+  async updateCurrent(): Promise<void> {
+    const st = useBridgeUi.getState();
+    const p = st.device ? sameLineCandidates(st.library?.items ?? [], st.device)[0] : undefined;
+    if (!p) { st.set({ error: `No other package of ${st.device?.firmwareName ?? 'the installed firmware'} is in the library. Download its newest release in the firmware hub first.` }); return; }
+    await bridgeActions.pick(p);
+  },
 };
+
+/** Stock packages in the picker, V16 first (its hash is the published one), then V15. */
+export function stockCandidates(items: PickablePackage[]): PickablePackage[] {
+  const rank = (p: PickablePackage): number => (p.sha256 === STOCK_V16_SHA256 ? 0 : /^FM-1_(SIM)?016$/.test(p.identity ?? '') ? 1 : p.sha256 === STOCK_V15_SHA256 ? 2 : /^FM-1_(SIM)?015$/.test(p.identity ?? '') ? 3 : 9);
+  return items.filter((p) => rank(p) < 9).sort((a, b) => rank(a) - rank(b));
+}
+
+/** Packages of the device's own firmware line other than the installed one, newest identity first. */
+export function sameLineCandidates(items: PickablePackage[], device: Pick<DeviceInfo, 'identity' | 'midi'>): PickablePackage[] {
+  const line = firmwareLineOf(device.identity, { portName: device.midi?.portName ?? null });
+  if (line.id === 'none') return [];
+  return items
+    .filter((p) => p.identity && p.identity !== device.identity && firmwareLineOf(p.identity, { portName: device.midi?.portName ?? null, loaderKind: line.id === 'skiff' ? 'felucca-family' : undefined }).id === line.id)
+    .sort((a, b) => (b.identity ?? '').localeCompare(a.identity ?? '') || b.version.localeCompare(a.version));
+}
 
 // ---------------------------------------------------------------------------------------------
 // Views
@@ -380,19 +458,109 @@ function RecoveryTab() {
   );
 }
 
+const FEASIBILITY: Record<FlashPlan['feasibility'], { tone: 'ok' | 'warn' | 'danger'; label: string }> = {
+  direct: { tone: 'ok', label: 'direct route' }, 'via-intermediate': { tone: 'warn', label: 'needs another firmware first' },
+  'nothing-to-do': { tone: 'warn', label: 'nothing to do' }, none: { tone: 'danger', label: 'no documented path' },
+};
+const RISK: Record<FlashPlan['risk']['class'], string> = {
+  'app-area': 'app area only — the boot head is never written',
+  'boot-head-rewrite': 'FULL RESTORE — the boot head (bootloader) is rewritten',
+  'unknown-loader': 'unclassified loader — whole image assumed (full restore)',
+};
+
+/** The plan for the chosen package: route, risk, ordered steps, what the operator does, refusals and recovery. */
+export function PlanView({ plan, items, mode }: { plan: FlashPlan | null | undefined; items: PickablePackage[]; mode: 'app-only' | 'full-restore' }) {
+  if (!plan) return <div className="fm-empty">Pick a firmware and run the checks to see the plan.</div>;
+  const f = FEASIBILITY[plan.feasibility];
+  const list = (title: string, xs: string[], testid?: string): ReactNode => (xs.length ? <><h4>{title}</h4><ul data-testid={testid}>{xs.map((x, i) => <li key={i}>{x}</li>)}</ul></> : null);
+  const hopPackage = (h: FlashPlan['hops'][number]): PickablePackage | undefined => {
+    if (h.needs.kind === 'stock-v15') return items.find((p) => p.sha256 === h.needs.sha256) ?? items.find((p) => /^FM-1_(SIM)?015$/.test(p.identity ?? ''));
+    if (h.needs.kind === 'felucca-loader-firmware') return items.find((p) => /^FM-1_(SIM)?91\d$/.test(p.identity ?? ''));
+    return undefined;
+  };
+  return (
+    <div className="fm-col fm-bridge-step" data-testid="bridge-plan" data-feasibility={plan.feasibility} data-risk={plan.risk.class}>
+      <div>
+        <strong>{plan.from.line.name}</strong> ({plan.from.identity ?? '?'}) → <strong>{plan.to.line.name}</strong> ({plan.to.identity}){' '}
+        <Badge tone={f.tone} title="Whether a documented path leads from the firmware on the unit to this package">{f.label}</Badge>{' '}
+        {plan.feasibility === 'direct' ? <Badge tone={plan.risk.class === 'app-area' ? 'ok' : 'danger'} title={plan.risk.detail}>{RISK[plan.risk.class]}</Badge> : null}
+      </div>
+      <div className="fm-bridge-note" title="How the firmware on the unit treats a package (the running firmware decides, not FM1box)">{plan.from.updaterNote}</div>
+      {plan.refusal ? <div className="fm-bridge-refusal" data-testid="bridge-plan-refusal"><strong>{plan.refusal.reason}</strong> {plan.refusal.action}</div> : null}
+      {plan.feasibility === 'direct' && plan.risk.mode !== mode ? (
+        <div className="fm-bridge-danger">This route needs <strong>{plan.risk.mode === 'full-restore' ? 'FULL RESTORE' : 'app-only'}</strong> mode.{' '}
+          <Button onClick={() => useBridgeUi.getState().setForm({ mode: plan.risk.mode, phrase: '' })} title="Switch the flash mode to what this route requires; a full restore still needs the typed phrase">{`Use ${plan.risk.mode === 'full-restore' ? 'FULL RESTORE' : 'app-only'} mode`}</Button>
+        </div>
+      ) : null}
+      {plan.routeWarning ? <div className="fm-bridge-warn" data-testid="bridge-plan-warning"><strong>Route warning.</strong> {plan.routeWarning}</div> : null}
+      {plan.hops.length ? (
+        <>
+          <h4>{plan.feasibility === 'direct' ? 'Alternative route' : 'Route through another firmware (one flash and one approval each)'}</h4>
+          <ol>{plan.hops.map((h) => { const p = hopPackage(h); return (
+            <li key={h.n}>{h.title} — <span className="fm-bridge-note">{h.why}</span>{' '}
+              {p ? <Button onClick={() => void bridgeActions.pick(p)} title={`Plan ${p.identity} (${p.sha256.slice(0, 12)}…) for this step`}>{`Use ${p.identity}`}</Button> : h.needs.kind !== 'this-package' ? <span className="fm-bridge-note">(not in the library — download it in the firmware hub)</span> : null}
+            </li>); })}</ol>
+        </>
+      ) : null}
+      {plan.steps.length ? <><h4>Steps</h4><ol data-testid="bridge-plan-steps">{plan.steps.map((s) => <li key={s.id} data-step={s.id}><Badge tone="muted" title="Who acts in this step">{s.actor}</Badge> <strong>{s.title}</strong> — <span className="fm-bridge-note">{s.detail}</span></li>)}</ol></> : null}
+      {list('You do', plan.operatorActions, 'bridge-plan-operator')}
+      {list('The firmware on the unit may refuse (nothing is written)', plan.mayRefuse)}
+      {list('Lost or changed on the unit', plan.dataLoss)}
+      {list(`Recovery on this route — ${plan.recovery.summary}`, plan.recovery.steps)}
+      <p className="fm-bridge-note">Route {plan.route}. Sources: {plan.sources.join('; ')}.</p>
+    </div>
+  );
+}
+
+/** Pick ANY firmware: hub library (or the simulator's packages), shortcuts, or a local file. */
+function FirmwarePicker() {
+  const { library, form, setForm, device, busy, sim } = useUi();
+  useEffect(() => { if (!useBridgeUi.getState().library) void bridgeActions.loadLibrary(); }, [sim]);
+  const items = library?.items ?? [];
+  const q = form.filter.trim().toLowerCase();
+  const shown = items.filter((p) => !q || `${p.name} ${p.version} ${p.identity ?? ''} ${p.sha256}`.toLowerCase().includes(q)).slice(0, 60);
+  return (
+    <div className="fm-col" data-testid="bridge-firmware-picker">
+      <div className="fm-row">
+        <Button onClick={() => void bridgeActions.goStock()} disabled={!!busy || !device?.identity} data-testid="bridge-go-stock" title="Plan M-VAVE's official firmware (V16, else V15) from the library for the connected device">Go back to stock</Button>
+        <Button onClick={() => void bridgeActions.updateCurrent()} disabled={!!busy || !device?.identity} data-testid="bridge-update-current" title="Plan the newest library package of the firmware line the device runs now">Update current firmware</Button>
+        <Button onClick={() => void bridgeActions.loadLibrary()} disabled={!!busy} title="Read the firmware library again">Reload library</Button>
+      </div>
+      <Field label="Any firmware" hint={`${items.length} package(s) ${sim ? 'of the simulator' : 'in the offline hub library'}`} title="Filter by name, version, identity or hash"><TextInput value={form.filter} onChange={(v) => setForm({ filter: v })} placeholder="e.g. felucca, FM-1_016, skiff" title="Filter the list" /></Field>
+      {library?.error ? <div className="fm-bridge-warn">The library could not be read ({library.error}). Use a local file below.</div> : null}
+      {shown.length ? (
+        <ul className="fm-list">
+          {shown.map((p) => (
+            <li className="fm-list-item" key={`${p.sha256}-${p.name}`} data-identity={p.identity ?? ''}>
+              <span><strong>{p.identity ?? 'package'}</strong> {p.name} {p.version ? <Badge tone="muted" title="Version">{p.version}</Badge> : null} <span className="fm-bridge-note">{p.source} · {p.sha256.slice(0, 12)}…</span></span>{' '}
+              <Button onClick={() => void bridgeActions.pick(p)} disabled={!!busy} title="Plan this firmware for the connected device and run every safety gate (sends only identity queries)">{form.expectedSha256 === p.sha256 ? 'Selected — plan again' : 'Plan this'}</Button>
+            </li>
+          ))}
+        </ul>
+      ) : <div className="fm-empty">{items.length ? 'No package matches the filter.' : 'The library has no packages yet: download firmware in the firmware hub, or give a local file below.'}</div>}
+    </div>
+  );
+}
+
 function FlashTab() {
-  const { device, gates, progress, outcome, boot, form, setForm, sim, busy } = useUi();
+  const { device, gates, progress, outcome, boot, form, setForm, sim, busy, library } = useUi();
   const canFlash = !!gates?.allowed && !!device?.identity && !busy;
   return (
     <div className="fm-col">
-      <Section title="1 · Package">
+      <Section title="1 · Firmware — any FM-1 firmware">
+        <FirmwarePicker />
+      </Section>
+      <Section title="2 · Plan" actions={<Button icon={<ShieldCheck size={14} />} onClick={() => void bridgeActions.preflight()} disabled={!!busy || !form.packagePath.trim()} title="Identify the device, plan the route and evaluate every gate (sends only identity queries)">Plan and check</Button>}>
+        <PlanView plan={gates?.plan} items={library?.items ?? []} mode={form.mode} />
+      </Section>
+      <Section title="3 · Package details and confirmations">
         {sim ? (
           <Field label="Synthetic package" title="Packages built for the simulated device; never flashable to hardware">
-            <Select value={form.packagePath} title="Synthetic package to rehearse with" onChange={(v) => { const p = Object.values(sim.packages).find((x) => x.path === v); setForm({ packagePath: v, expectedSha256: p?.sha256 ?? '' }); }}
+            <Select value={form.packagePath} title="Synthetic package to rehearse with" onChange={(v) => { const p = Object.values(sim.packages).find((x) => x.path === v); setForm({ packagePath: v, expectedSha256: p?.sha256 ?? '', buildId: p?.buildId ?? '' }); }}
               options={Object.entries(sim.packages).map(([k, p]) => ({ value: p.path, label: `${k} — ${p.identity}` }))} />
           </Field>
         ) : (
-          <Field label="Package (.fwsc)" hint="Absolute path, e.g. from the firmware library or the build output" title="The .fwsc package to write"><TextInput value={form.packagePath} onChange={(v) => setForm({ packagePath: v })} placeholder="C:\\…\\firmware.fwsc" title="Absolute path of the .fwsc package" /></Field>
+          <Field label="Package (.fwsc) — or a local file" hint="Absolute path; filled in by the picker above" title="The .fwsc package to write"><TextInput value={form.packagePath} onChange={(v) => setForm({ packagePath: v })} placeholder="C:\\…\\firmware.fwsc" title="Absolute path of the .fwsc package" /></Field>
         )}
         <Field label="Expected SHA-256" hint="From the library record or the build report" title="The flash is refused unless the package has exactly this hash"><TextInput value={form.expectedSha256} onChange={(v) => setForm({ expectedSha256: v })} title="64 hex digits" /></Field>
         {!sim ? <Field label="Origin" title="Project builds need a budget verdict; official/community releases do not"><Select value={form.origin} title="Where the package comes from" onChange={(v) => setForm({ origin: v as 'project-build' | 'external' })} options={[{ value: 'project-build', label: 'Built from this project (budget verdict required)' }, { value: 'external', label: 'Official / community release' }]} /></Field> : null}
@@ -406,11 +574,13 @@ function FlashTab() {
         ) : null}
         <Checkbox checked={form.ackPower} onChange={(v) => setForm({ ackPower: v })} label="Battery is charged and the device is on a direct USB port" title="Battery level cannot be read over MIDI; you confirm it" />
         <Checkbox checked={form.ackRom} onChange={(v) => setForm({ ackRom: v })} label="The mask-ROM fallback is prepared (unbricker tool, stock package, data cable) — see Recovery" title="FM1box cannot write in mask-ROM mode; the external tool is the fallback" />
+        <Checkbox checked={form.ackNoReadback} onChange={(v) => setForm({ ackNoReadback: v })} label="I understand there is no read-back over MIDI: FM1box cannot back up the firmware, patches or settings on the unit" title="Without a registered backup this acknowledgement is required; your own data must be saved with the firmware's own tools" />
+        {gates?.plan?.requiresRouteAcknowledgement ? <Checkbox checked={form.ackRoute} onChange={(v) => setForm({ ackRoute: v })} label={`I accept this route: ${gates.plan.routeWarning ?? ''}`} title="This route is not the community's recommended one, or the running firmware's updater is undocumented" /> : null}
       </Section>
-      <Section title="2 · Safety gates" actions={<Button icon={<ShieldCheck size={14} />} onClick={() => void bridgeActions.preflight()} disabled={!!busy} title="Identify the device and evaluate every gate (sends only identity queries)">Run checks</Button>}>
+      <Section title="4 · Safety gates" actions={<Button icon={<ShieldCheck size={14} />} onClick={() => void bridgeActions.preflight()} disabled={!!busy} title="Identify the device and evaluate every gate (sends only identity queries)">Run checks</Button>}>
         <GateTable gates={gates} />
       </Section>
-      <Section title="3 · Flash">
+      <Section title="5 · Flash">
         <div className="fm-row">
           <Button variant={sim ? 'primary' : 'danger'} disabled={!canFlash} onClick={() => void bridgeActions.flash()} data-testid="bridge-flash-button" title={sim ? 'Rehearse the flash on the simulated device' : 'One attempt; the approval dialog asks you to type FLASH; every gate is checked again before writing'}>
             {sim ? 'Flash the SIMULATED device' : 'Flash the device… (asks for approval)'}
@@ -419,7 +589,7 @@ function FlashTab() {
         </div>
         <ProgressView progress={progress} outcome={outcome} simulated={!!sim} />
       </Section>
-      <Section title="4 · After the flash">
+      <Section title="6 · After the flash — identity verification">
         <Button onClick={() => void bridgeActions.verifyBoot()} disabled={!!busy} title="Identify again and compare with the flashed package; sound, keys and display must be checked by you">Verify boot</Button>
         {boot ? (
           <div className={boot.verified ? 'fm-bridge-warn' : 'fm-bridge-refusal'} data-testid="bridge-boot">
@@ -511,6 +681,7 @@ export function DevicePanel() {
     if (e.type === 'backups-changed') void bridgeActions.loadBackups();
   });
   const [started, setStarted] = useState(false);
+  const [rehearseAs, setRehearseAs] = useState<RehearsalVariant>('stock');
   useEffect(() => { if (!started) { setStarted(true); void bridgeActions.loadBackups(); } }, [started]);
   return (
     <div className={cx('fm-bridge', sim && 'is-sim')} data-testid="bridge-panel" data-mode={sim ? 'simulation' : 'hardware'}>
@@ -526,7 +697,12 @@ export function DevicePanel() {
         ]} />
         {sim
           ? <Button onClick={() => void bridgeActions.stopRehearsal()} disabled={!!busy} title="Remove the simulated device and return to hardware">Leave rehearsal</Button>
-          : <Button icon={<FlaskConical size={14} />} onClick={() => void bridgeActions.startRehearsal()} disabled={!!busy} title="Practise the whole flash and recovery flow on a simulated FM-1; no hardware is touched">Rehearse with simulated device</Button>}
+          : (
+            <>
+              <Select<RehearsalVariant> value={rehearseAs} onChange={(v) => setRehearseAs(v)} options={REHEARSAL_OPTIONS} title="Firmware the simulated FM-1 starts with; every route from it can be rehearsed with the simulator's cross-firmware packages" />
+              <Button icon={<FlaskConical size={14} />} onClick={() => void bridgeActions.startRehearsal(rehearseAs)} disabled={!!busy} title="Practise the whole flash and recovery flow on a simulated FM-1; no hardware is touched">Rehearse with simulated device</Button>
+            </>
+          )}
       </div>
       <div className="fm-bridge-body">
         {busy ? <div><ProgressBar /> {busy}</div> : null}

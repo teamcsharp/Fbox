@@ -4,7 +4,8 @@ import { getDialog, listPanels, listRendererServices, listWorkbenchTabs } from '
 import { getHardwareProfile } from '@fm1box/project-model';
 import { RECOVERY_TREE, analyzePackage, hardwareFacts, packageFactsJson, preflightChecks, preflightVerdict, readDeviceIdentity, type ObservedState } from './index';
 import { rehearsalSet } from './testkit';
-import { DeployTab, DeviceCard, DevicePanel, EMPTY_FORM, GateTable, RecoveryDocView, RecoveryStepView, bridgeCss, libraryBlobPath, registerBridgeUi, useBridgeUi, type DeviceInfo, type GateView } from './ui';
+import { DeployTab, DeviceCard, DevicePanel, EMPTY_FORM, GateTable, PlanView, RecoveryDocView, RecoveryStepView, bridgeCss, libraryBlobPath, registerBridgeUi, sameLineCandidates, stockCandidates, useBridgeUi, type DeviceInfo, type GateView, type PickablePackage } from './ui';
+import { STOCK_V15_SHA256, STOCK_V16_SHA256, decodeFrame, decodeIdentityReply, encodeIdentityReply, planFlash, type PackageFacts } from './index';
 
 const device: DeviceInfo = {
   simulated: false, identity: 'FM-1_015', product: 'FM-1', firmwareFamily: 'stock', firmwareName: 'M-VAVE stock', version: '015', loaderState: 'app', confidence: 'high',
@@ -23,7 +24,7 @@ function gates(): GateView {
 }
 
 beforeEach(() => {
-  useBridgeUi.setState({ tab: 'device', sim: null, busy: null, error: null, device: null, backups: [], gates: null, progress: null, outcome: null, boot: null, recoveryState: null, recoveryDoc: null, form: { ...EMPTY_FORM } });
+  useBridgeUi.setState({ tab: 'device', sim: null, busy: null, error: null, device: null, backups: [], gates: null, progress: null, outcome: null, boot: null, recoveryState: null, recoveryDoc: null, library: { items: [], error: null }, form: { ...EMPTY_FORM } });
 });
 
 describe('bridge UI', () => {
@@ -120,5 +121,43 @@ describe('bridge UI', () => {
     }
     useBridgeUi.setState({ sim: { sim: 'sim1', packages: {} }, tab: 'device' });
     for (const ctl of renderToString(<DevicePanel />).match(/<(button|input|select)\b[^>]*>/g) ?? []) if (!/fm-section-toggle/.test(ctl)) expect(ctl).toMatch(/title="[^"]+"/);
+  });
+
+  it('the Flash tab offers ANY firmware, the shortcuts and the plan with steps, risk, operator actions and recovery', () => {
+    const skiffDevice: DeviceInfo = { ...device, identity: 'FM-1_727', firmwareFamily: 'felucca-family', firmwareName: 'Skiff 2.7 (Felucca fork)', version: '727', midi: { inputId: 'i', outputId: 'o', portName: 'Felucca' } };
+    const v16Facts = { ...(packageFactsJson(analyzePackage(rehearsalSet().update.fwsc)) as PackageFacts), identity: 'FM-1_016', family: 'stock' as const, loaderKind: 'vendor' as const, flashBytes: 0xa9000, sha256: STOCK_V16_SHA256 };
+    const plan = planFlash(readDeviceIdentity({ portName: 'Felucca', reply: decodeIdentityReply(decodeFrame(encodeIdentityReply('FM-1_727'))!.payload) }), v16Facts);
+    useBridgeUi.setState({ tab: 'flash', device: skiffDevice, gates: { ...gates(), plan }, library: { items: [{ source: 'hub library', name: 'M-VAVE stock', version: 'V16', identity: 'FM-1_016', sha256: STOCK_V16_SHA256, path: '/lib/blobs/v16' }], error: null } });
+    const html = renderToString(<DevicePanel />);
+    expect(html).toContain('data-testid="bridge-firmware-picker"');
+    expect(html).toContain('Go back to stock');
+    expect(html).toContain('Update current firmware');
+    expect(html).toMatch(/data-testid="bridge-plan" data-feasibility="direct" data-risk="boot-head-rewrite"/);
+    expect(html).toMatch(/FULL RESTORE — the boot head/);
+    expect(html).toMatch(/Use FULL RESTORE mode/);
+    expect(html).toMatch(/data-step="enter-loader"/);
+    expect(html).toMatch(/OVERWRITE BOOT HEAD ON FM-1_727/);
+    expect(html).toMatch(/ran V16 before Skiff/);
+    expect(html).toMatch(/no read-back over MIDI/);
+    // every button and input carries a tooltip
+    expect(html.match(/<button(?![^>]*title=)[^>]*>/g) ?? []).toEqual([]);
+    // a route through another firmware offers the package for its first hop
+    const v15: PickablePackage = { source: 'hub library', name: 'M-VAVE stock', version: 'V15', identity: 'FM-1_015', sha256: STOCK_V15_SHA256, path: '/lib/blobs/v15' };
+    const via = planFlash(readDeviceIdentity({ portName: 'Felucca', reply: decodeIdentityReply(decodeFrame(encodeIdentityReply('FM-1_727'))!.payload) }), { ...v16Facts, identity: 'FM-1_8000014', family: 'fm1-open', flashBytes: 0x73000, sha256: 'ee'.repeat(32) });
+    const hop = renderToString(<PlanView plan={via} items={[v15]} mode="app-only" />);
+    expect(hop).toMatch(/data-feasibility="via-intermediate"/);
+    expect(hop).toContain('Use FM-1_015');
+  });
+
+  it('shortcut candidates: stock V16 before V15; the same firmware line for an update', () => {
+    const items: PickablePackage[] = [
+      { source: 'l', name: 'stock', version: 'V15', identity: 'FM-1_015', sha256: STOCK_V15_SHA256, path: 'a' },
+      { source: 'l', name: 'stock', version: 'V16', identity: 'FM-1_016', sha256: STOCK_V16_SHA256, path: 'b' },
+      { source: 'l', name: 'Skiff', version: '2.8', identity: 'FM-1_728', sha256: 'aa'.repeat(32), path: 'c' },
+      { source: 'l', name: 'Felucca', version: '1.8.4', identity: 'FM-1_918', sha256: 'bb'.repeat(32), path: 'd' },
+    ];
+    expect(stockCandidates(items).map((p) => p.identity)).toEqual(['FM-1_016', 'FM-1_015']);
+    expect(sameLineCandidates(items, { identity: 'FM-1_727', midi: { inputId: 'i', outputId: 'o', portName: 'Felucca' } }).map((p) => p.identity)).toEqual(['FM-1_728']);
+    expect(sameLineCandidates(items, { identity: 'FM-1_917', midi: null }).map((p) => p.identity)).toEqual(['FM-1_918']);
   });
 });

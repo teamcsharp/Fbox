@@ -6,7 +6,7 @@ version: 0.1.0
 
 # FM1box API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2491 of 3318 exports are documented (75.1%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2534 of 3367 exports are documented (75.3%).
 
 ## @fm1box/agent
 
@@ -2726,6 +2726,12 @@ Exported functions, types and constants of every package, with their docstrings 
 - **SimInfo** (interface) — A simulated device created for rehearsal.
   `interface SimInfo`
 
+- **PickablePackage** (interface) — One package the firmware picker offers: from the hub library, the simulator, or a local file.
+  `interface PickablePackage`
+
+- **RehearsalVariant** (type) — Firmware a rehearsal device can run.
+  `type RehearsalVariant`
+
 - **BridgeTab** (type) — Panel tabs.
   `type BridgeTab`
 
@@ -2741,6 +2747,12 @@ Exported functions, types and constants of every package, with their docstrings 
 - **bridgeActions** (const) — Panel actions; each one is one or more tool calls.
   `const bridgeActions`
 
+- **stockCandidates** (function) — Stock packages in the picker, V16 first (its hash is the published one), then V15.
+  `function stockCandidates(items: PickablePackage[]): PickablePackage[]`
+
+- **sameLineCandidates** (function) — Packages of the device's own firmware line other than the installed one, newest identity first.
+  `function sameLineCandidates(items: PickablePackage[], device: Pick<DeviceInfo, 'identity' | 'midi'>): PickablePackage[]`
+
 - **DeviceCard** (function) — Identity card: what the device said and how sure FM1box is.
   `function DeviceCard({ device }: { device: DeviceInfo | null })`
 
@@ -2752,6 +2764,9 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **RecoveryDocView** (function) — docs/recovery.md, rendered as text (never as HTML).
   `function RecoveryDocView({ doc }: { doc: BridgeUiState['recoveryDoc'] })`
+
+- **PlanView** (function) — The plan for the chosen package: route, risk, ordered steps, what the operator does, refusals and recovery.
+  `function PlanView({ plan, items, mode }: { plan: FlashPlan | null | undefined; items: PickablePackage[]; mode: 'app-only' | 'full-restore' })`
 
 - **DevicePanel** (function) — The Device panel (id \`bridge.device\`, deployment workspace).
   `function DevicePanel()`
@@ -5190,6 +5205,137 @@ Exported functions, types and constants of every package, with their docstrings 
 - **resumableDownload** (function) — _undocumented_
   `async function resumableDownload(lib: Library, req: DownloadRequest): Promise<DownloadResult>`
 
+### packages/hub/src/media.ts
+
+- **MediaRole** (type) — What a picture is used for on the product page.
+  `type MediaRole`
+
+- **MediaSource** (type) — Where FM1box found a picture (all of them are the maker's own sources).
+  `type MediaSource`
+
+- **ImageType** (type) — Image formats FM1box shows (recognised by content, never by extension).
+  `type ImageType`
+
+- **IMAGE\_MIME** (const) — _undocumented_
+  `const IMAGE_MIME: Readonly<Record<ImageType, string>> = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' }; /** One cached picture. */ export interface MediaItem { /** SHA-256 of the source `
+
+- **MediaItem** (interface) — One cached picture.
+  `interface MediaItem`
+
+- **MediaRefusal** (interface) — A URL FM1box decided not to fetch, with the reason.
+  `interface MediaRefusal`
+
+- **FirmwareMedia** (interface) — Everything cached for one firmware.
+  `interface FirmwareMedia`
+
+- **MEDIA\_LIMITS** (const) — Caps for everything fetched for imagery.
+  `const MEDIA_LIMITS`
+
+- **mediaCredit** (function) — Credit line shown with a picture or text block.
+  `function mediaCredit(maker: string, sourcePage: string | null): string`
+
+- **MAKER\_OWNERSHIP\_NOTE** (const) — The ownership note FM1box shows next to maker imagery and text.
+  `const MAKER_OWNERSHIP_NOTE`
+
+- **isDeniedHost** (function) — True when the URL is on a host in DENIED\_HOSTS (or a subdomain).
+  `function isDeniedHost(url: string, deny: Readonly<Record<string, string>> = DENIED_HOSTS): boolean { try { const h = new URL(url).hostname.toLowerCase(); return Object.keys(deny).some((d) => h === d || h.endsWith('.' + d)); } catch { return`
+
+- **mediaUrlRefusal** (function) — Why a picture / page URL must not be requested for imagery, or null. Adds to forbiddenUrlReason (hub mirrors, denied hosts, non-http schemes): credentials in the URL, and any page of The Firmware Hub (its catalogue is not a picture).
+  `function mediaUrlRefusal(url: string, deny: Readonly<Record<string, string>> = DENIED_HOSTS): string | null { const base = forbiddenUrlReason(url, deny); if (base) return base; const u = new URL(url); if (u.username || u.password) return 'U`
+
+- **githubFileToRaw** (function) — github.com/\<o\>/\<r\>/(blob\|raw)/\<ref\>/\<path\> (and \`?raw=true\`) -\> the same file on raw.githubusercontent.com.
+  `function githubFileToRaw(url: string): string`
+
+- **isBadge** (function) — True for status badges, donation buttons and similar (not maker artwork).
+  `function isBadge(url: string, alt = ''): boolean`
+
+- **MakerHosts** (interface) — The hosts that count as the maker's own for pictures referenced from a README or site.
+  `interface MakerHosts`
+
+- **isMakerHosted** (function) — True when a picture URL is hosted by the maker (their repository, their GitHub uploads, their Pages site or website).
+  `function isMakerHosted(url: string, m: MakerHosts): boolean`
+
+- **RobotsRule** (interface) — _undocumented_
+  `interface RobotsRule`
+
+- **RobotsGroup** (interface) — _undocumented_
+  `interface RobotsGroup`
+
+- **Robots** (interface) — _undocumented_
+  `interface Robots`
+
+- **parseRobots** (function) — Parse robots.txt text into groups (consecutive user-agent lines share one group).
+  `function parseRobots(text: string): Robots`
+
+- **robotsAllows** (function) — Whether \`pathAndQuery\` may be fetched by \`agent\` (its product token, e.g. "FM1box"). The most specific group wins (a group naming the token, else \`\*\`); within it the longest matching rule wins and Allow wins a tie.
+  `function robotsAllows(robots: Robots, agent: string, pathAndQuery: string):`
+
+- **robotsFromResponse** (function) — What a robots.txt answer means (RFC 9309 §2.3.1): 2xx with text = its rules; 2xx with something that is not text, or any 4xx = no restrictions; 5xx or a network failure = the host is unreachable, so nothing may be fetched.
+  `function robotsFromResponse(status: number | null, body: Uint8Array | null): Robots | 'unreachable'`
+
+- **sniffImage** (function) — Recognise a supported image by its bytes (never by extension or Content-Type). SVG must be text whose root element is \<svg\>.
+  `function sniffImage(bytes: Uint8Array): ImageType | null`
+
+- **imageSize** (function) — Pixel size from the header of a PNG / GIF / JPEG / WebP, or null when it cannot be read.
+  `function imageSize(bytes: Uint8Array, type: ImageType):`
+
+- **sanitizeSvg** (function) — Reduce an SVG to static shapes: only shape / gradient / text elements and presentation attributes survive; scripts, styles sheets, event handlers, links, embedded images, animation, foreignObject, external references, DOCTYPE and entity declarations are removed. Returns null when no \`\<svg\>\` root survives or the input is too large.
+  `function sanitizeSvg(input: string): string | null`
+
+- **PageMeta** (interface) — What a maker's web page says about itself: its social picture, logos / icons, brand colour and one-line description.
+  `interface PageMeta`
+
+- **extractPageMeta** (function) — Read og:image / twitter:image, logos (apple-touch-icon, SVG / PNG icons, \`\<img\>\` named logo), theme-color and description.
+  `function extractPageMeta(html: string, baseUrl: string): PageMeta`
+
+- **ReadmeImage** (interface) — A picture referenced from a README.
+  `interface ReadmeImage`
+
+- **readmeImages** (function) — Pictures referenced from a README (markdown and inline HTML), resolved against the file's raw location.
+  `function readmeImages(markdown: string, rawBase: string): ReadmeImage[]`
+
+- **readmeForDisplay** (function) — A README made fit for the safe markdown renderer of @fm1box/docs: \`\<img\>\` becomes a markdown image, badges and other HTML tags are removed (their text stays), so the maker's text reads as text and never as markup.
+  `function readmeForDisplay(markdown: string): string`
+
+- **readmeTagline** (function) — The README's first real paragraph as one plain line (the maker's own tagline), or null.
+  `function readmeTagline(markdown: string): string | null`
+
+- **Rgb** (type) — _undocumented_
+  `type Rgb`
+
+- **parseCssColor** (function) — Parse \#rgb, \#rrggbb, rgb()/rgba() and a few colour names; null otherwise.
+  `function parseCssColor(input: string): Rgb | null`
+
+- **toHex** (const) — _undocumented_
+  `const toHex`
+
+- **relativeLuminance** (function) — WCAG relative luminance.
+  `function relativeLuminance(c: Rgb): number`
+
+- **contrastRatio** (function) — WCAG contrast ratio of two colours (1..21).
+  `function contrastRatio(a: Rgb, b: Rgb): number`
+
+- **accentFromPixels** (function) — The dominant accent colour of an RGBA pixel buffer (e.g. a canvas of the maker's logo): opaque pixels are binned (4 bits per channel); near-white, near-black and grey pixels count little, so a logo's brand colour wins over its background. Returns null when the picture has no colour to speak of (all transparent / grey).
+  `function accentFromPixels(rgba: ArrayLike<number>, opts: { minSaturation?: number } = {}): string | null`
+
+- **svgPalette** (function) — Colours named in an SVG's fill / stroke / stop-color (a static logo's palette), most used first.
+  `function svgPalette(svg: string): string[]`
+
+- **headerColors** (function) — Colours for a header painted in the maker's accent: the background is the accent, darkened or lightened just enough that the text colour (white or near-black, whichever reads better) reaches \`minRatio\` (WCAG AA: 4.5).
+  `function headerColors(accent: string, minRatio = 4.5):`
+
+- **chooseAccent** (function) — The accent to use: the maker's declared theme colour when it has colour, else the extracted one.
+  `function chooseAccent(themeColor: string | null, extracted: string | null): string | null`
+
+- **FirmwareCardMedia** (interface) — What the \`firmware-card\` doc style can show for a firmware it names (see @fm1box/docs styles).
+  `interface FirmwareCardMedia`
+
+- **FIRMWARE\_MEDIA\_LOOKUP\_KEY** (const) — Global key the hub uses to hand firmware imagery to the docs \`firmware-card\` style without a package dependency.
+  `const FIRMWARE_MEDIA_LOOKUP_KEY`
+
+- **setFirmwareMediaLookup** (function) — Install (or clear) the lookup the docs \`firmware-card\` style consults for a firmware name or id.
+  `function setFirmwareMediaLookup(fn: ((nameOrId: string) => FirmwareCardMedia | null) | null): void`
+
 ### packages/hub/src/model.ts
 
 - **SourceId** (type) — _undocumented_
@@ -5570,6 +5716,9 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **VerifiedBadge** (function) — How a package in the library was checked — never "verified" for a file nothing vouches for. A match with a hash FM1box recorded itself is shown as such, not as a verification. \`origin\` (where the hash came from) goes in the tooltip.
   `function VerifiedBadge({ by, origin }: { by: string; origin?: { source: string; at: string | null } | null })`
+
+- **importTypedPath** (function) — Import the path typed into the import field. The field is cleared after a successful import only if it still holds that path: the notice appears before the list refresh that follows an import finishes, and a path typed meanwhile for the next import must not be wiped (it was, which made a second typed import silently do nothing).
+  `async function importTypedPath(authorizedBackup = false): Promise<boolean>`
 
 - **FirmwareHubPanel** (function) — _undocumented_
   `function FirmwareHubPanel()`

@@ -1,12 +1,12 @@
 {
  "appVersion": "0.1.0",
  "totals": {
-  "exports": 3318,
-  "documented": 2491,
+  "exports": 3367,
+  "documented": 2534,
   "tools": 324,
   "toolsDescribed": 324,
-  "controls": 513,
-  "controlsWithTooltip": 494
+  "controls": 523,
+  "controlsWithTooltip": 504
  },
  "packages": {
   "@fm1box/agent": {
@@ -53,16 +53,16 @@
   },
   "@fm1box/bridge": {
    "exports": {
-    "total": 349,
-    "documented": 214
+    "total": 354,
+    "documented": 219
    },
    "tools": {
     "total": 26,
     "described": 26
    },
    "controls": {
-    "total": 43,
-    "withTooltip": 43
+    "total": 53,
+    "withTooltip": 53
    }
   },
   "@fm1box/budget": {
@@ -137,8 +137,8 @@
   },
   "@fm1box/hub": {
    "exports": {
-    "total": 227,
-    "documented": 98
+    "total": 271,
+    "documented": 136
    },
    "tools": {
     "total": 24,

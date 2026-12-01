@@ -1,7 +1,7 @@
 {
   "what": "FM1box update engine vs. real firmware code in the vendored fm1-emu core (emulated USB-MIDI). Stage 1 (verification) only: the emulator does not model the boot into the staged update loader, so the write stage cannot run.",
   "notHardware": true,
-  "ranAt": "2026-12-01T18:04:08.916Z",
+  "ranAt": "2026-12-01T18:07:19.278Z",
   "probeWasmSha256": "2ca63b803646f51120e7443badfabc1daa233042671bea4c878672371f938f7c",
   "emulator": {
     "upstream": "https://github.com/joakimeriksson/fm1-emu",
@@ -371,7 +371,7 @@
         "name": "ota-FM-1_015"
       },
       "emulatedMs": 5826,
-      "wallMs": 13710,
+      "wallMs": 21415,
       "resets": 1,
       "sentLoaderKind": "felucca-family",
       "routeInterpretation": null
@@ -713,7 +713,7 @@
         "name": "ota-FM-1_015"
       },
       "emulatedMs": 5454,
-      "wallMs": 11216,
+      "wallMs": 20101,
       "resets": 0,
       "sentLoaderKind": "felucca-family",
       "routeInterpretation": null
@@ -1120,7 +1120,7 @@
         "name": "ota-FM-1_015"
       },
       "emulatedMs": 6285,
-      "wallMs": 11640,
+      "wallMs": 17850,
       "resets": 0,
       "sentLoaderKind": "vendor",
       "routeInterpretation": null
@@ -1487,10 +1487,532 @@
         "name": "ota-FM-1_015"
       },
       "emulatedMs": 5835,
-      "wallMs": 12159,
+      "wallMs": 15451,
       "resets": 1,
       "sentLoaderKind": "felucca-family",
       "routeInterpretation": null
+    },
+    {
+      "id": "skiff-takes-skiff",
+      "device": "firmware-sources/fm1-editor/skiff-v2.7.2/skiff-2.7.2.fwsc",
+      "devicePackageSha256": "0702ba6708667e84fd7d28ce474c5315d18beb272490728f0d78f971241c6c6e",
+      "sentPackage": "firmware-sources/fm1-editor/skiff-v2.7.2/skiff-2.7.2.fwsc",
+      "sentPackageSha256": "0702ba6708667e84fd7d28ce474c5315d18beb272490728f0d78f971241c6c6e",
+      "usbProduct": "Felucca",
+      "identity": "FM-1_727",
+      "result": {
+        "ok": false,
+        "simulated": false,
+        "failure": {
+          "kind": "timeout",
+          "message": "The update loader did not appear within 4000 ms and nothing else answered.",
+          "phase": "await-loader",
+          "stage": 1,
+          "deviceState": "loader-pending-app-intact",
+          "nextStep": "The device should now be in its update loader with the old firmware still intact. Do NOT power-cycle it repeatedly. Scan again: if an \"ota-…\" identity answers, start the flash again with the SAME package (new approval) — it resumes at the write stage. If its normal identity answers, it did not accept the package; nothing was written."
+        },
+        "deviceState": "loader-pending-app-intact",
+        "identityBefore": "FM-1_727",
+        "loaderIdentity": null,
+        "identityAfter": null,
+        "destructiveWriteStarted": false,
+        "stage1": {
+          "requests": 19,
+          "repeats": 1,
+          "bytesCovered": 8297,
+          "bytesServed": 9289,
+          "finished": true,
+          "startedAt": 953,
+          "finishedAt": 1274
+        },
+        "stage2": {
+          "requests": 0,
+          "repeats": 0,
+          "bytesCovered": 0,
+          "bytesServed": 0,
+          "finished": false,
+          "startedAt": null,
+          "finishedAt": null
+        },
+        "corruptFramesReceived": 0,
+        "ignoredMessages": 16,
+        "automaticRetries": 0,
+        "startedAt": 939,
+        "finishedAt": 5574,
+        "log": [
+          {
+            "t": 939,
+            "dir": "info",
+            "text": "update started on port \"Felucca\" — package FM-1_727, image 610409 bytes, entry legacy"
+          },
+          {
+            "t": 939,
+            "dir": "tx",
+            "text": "identity query"
+          },
+          {
+            "t": 953,
+            "dir": "rx",
+            "text": "identity \"FM-1_727\""
+          },
+          {
+            "t": 953,
+            "dir": "tx",
+            "text": "upgrade command — stage 1 (verification; the running firmware pulls the package)"
+          },
+          {
+            "t": 969,
+            "dir": "tx",
+            "text": "block 0x000000+512"
+          },
+          {
+            "t": 983,
+            "dir": "tx",
+            "text": "block 0x000200+512"
+          },
+          {
+            "t": 1000,
+            "dir": "tx",
+            "text": "block 0x093400+512"
+          },
+          {
+            "t": 1015,
+            "dir": "info",
+            "text": "repeat request for 0x93400 (#1) — firmware reads some blocks twice by design; several in a row mean it does not accept the answer"
+          },
+          {
+            "t": 1015,
+            "dir": "tx",
+            "text": "block 0x093400+512"
+          },
+          {
+            "t": 1032,
+            "dir": "tx",
+            "text": "block 0x093420+512"
+          },
+          {
+            "t": 1048,
+            "dir": "tx",
+            "text": "block 0x093620+512"
+          },
+          {
+            "t": 1064,
+            "dir": "tx",
+            "text": "block 0x093820+512"
+          },
+          {
+            "t": 1081,
+            "dir": "tx",
+            "text": "block 0x093a20+512"
+          },
+          {
+            "t": 1096,
+            "dir": "tx",
+            "text": "block 0x093c20+512"
+          },
+          {
+            "t": 1113,
+            "dir": "tx",
+            "text": "block 0x093e20+512"
+          },
+          {
+            "t": 1128,
+            "dir": "tx",
+            "text": "block 0x094020+512"
+          },
+          {
+            "t": 1145,
+            "dir": "tx",
+            "text": "block 0x094220+512"
+          },
+          {
+            "t": 1160,
+            "dir": "tx",
+            "text": "block 0x094420+512"
+          },
+          {
+            "t": 1178,
+            "dir": "tx",
+            "text": "block 0x094620+512"
+          },
+          {
+            "t": 1193,
+            "dir": "tx",
+            "text": "block 0x094820+512"
+          },
+          {
+            "t": 1210,
+            "dir": "tx",
+            "text": "block 0x094a20+512"
+          },
+          {
+            "t": 1226,
+            "dir": "tx",
+            "text": "block 0x094c20+512"
+          },
+          {
+            "t": 1242,
+            "dir": "tx",
+            "text": "block 0x094e20+512"
+          },
+          {
+            "t": 1260,
+            "dir": "tx",
+            "text": "block 0x095020+73"
+          },
+          {
+            "t": 1274,
+            "dir": "tx",
+            "text": "stage 1 finished — answered \"success\""
+          },
+          {
+            "t": 1574,
+            "dir": "info",
+            "text": "waiting for the update loader to appear (ota-…)"
+          },
+          {
+            "t": 5574,
+            "dir": "error",
+            "text": "STOPPED: timeout — The update loader did not appear within 4000 ms and nothing else answered."
+          },
+          {
+            "t": 5574,
+            "dir": "info",
+            "text": "no automatic retry: a new attempt needs a new operator approval"
+          },
+          {
+            "t": 953,
+            "dir": "tx",
+            "text": "upgrade command — stage 1 (verification; the running firmware pulls the package)"
+          },
+          {
+            "t": 969,
+            "dir": "tx",
+            "text": "block 0x000000+512"
+          },
+          {
+            "t": 983,
+            "dir": "tx",
+            "text": "block 0x000200+512"
+          },
+          {
+            "t": 1000,
+            "dir": "tx",
+            "text": "block 0x093400+512"
+          },
+          {
+            "t": 1015,
+            "dir": "info",
+            "text": "repeat request for 0x93400 (#1) — firmware reads some blocks twice by design; several in a row mean it does not accept the answer"
+          },
+          {
+            "t": 1015,
+            "dir": "tx",
+            "text": "block 0x093400+512"
+          },
+          {
+            "t": 1032,
+            "dir": "tx",
+            "text": "block 0x093420+512"
+          },
+          {
+            "t": 1048,
+            "dir": "tx",
+            "text": "block 0x093620+512"
+          },
+          {
+            "t": 1064,
+            "dir": "tx",
+            "text": "block 0x093820+512"
+          },
+          {
+            "t": 1081,
+            "dir": "tx",
+            "text": "block 0x093a20+512"
+          },
+          {
+            "t": 1096,
+            "dir": "tx",
+            "text": "block 0x093c20+512"
+          },
+          {
+            "t": 1113,
+            "dir": "tx",
+            "text": "block 0x093e20+512"
+          },
+          {
+            "t": 1128,
+            "dir": "tx",
+            "text": "block 0x094020+512"
+          },
+          {
+            "t": 1145,
+            "dir": "tx",
+            "text": "block 0x094220+512"
+          },
+          {
+            "t": 1160,
+            "dir": "tx",
+            "text": "block 0x094420+512"
+          },
+          {
+            "t": 1178,
+            "dir": "tx",
+            "text": "block 0x094620+512"
+          },
+          {
+            "t": 1193,
+            "dir": "tx",
+            "text": "block 0x094820+512"
+          },
+          {
+            "t": 1210,
+            "dir": "tx",
+            "text": "block 0x094a20+512"
+          },
+          {
+            "t": 1226,
+            "dir": "tx",
+            "text": "block 0x094c20+512"
+          },
+          {
+            "t": 1242,
+            "dir": "tx",
+            "text": "block 0x094e20+512"
+          },
+          {
+            "t": 1260,
+            "dir": "tx",
+            "text": "block 0x095020+73"
+          },
+          {
+            "t": 1274,
+            "dir": "tx",
+            "text": "stage 1 finished — answered \"success\""
+          },
+          {
+            "t": 1574,
+            "dir": "info",
+            "text": "waiting for the update loader to appear (ota-…)"
+          },
+          {
+            "t": 5574,
+            "dir": "error",
+            "text": "STOPPED: timeout — The update loader did not appear within 4000 ms and nothing else answered."
+          },
+          {
+            "t": 5574,
+            "dir": "info",
+            "text": "no automatic retry: a new attempt needs a new operator approval"
+          }
+        ],
+        "logTruncated": false
+      },
+      "hostMessages": {
+        "identity": 1,
+        "enter-update": 1,
+        "block": 19,
+        "block (stage ack)": 1
+      },
+      "deviceRequests": 20,
+      "flashBefore": "2faf0eaa15d8540f0e976f86f8806c36191d0d0cf4a7762a9d5ff40c278aabdf",
+      "firmwareAreaBefore": "4b77869c501fdca4cc3b8d6a525fb4ceadf4e03da47ed81b3c5ba61b6892fea1",
+      "firmwareAreaAfter": "4b77869c501fdca4cc3b8d6a525fb4ceadf4e03da47ed81b3c5ba61b6892fea1",
+      "plan": {
+        "route": "felucca-equal-head->skiff (update within the line)",
+        "feasibility": "direct",
+        "risk": "app-area",
+        "entry": "legacy",
+        "expectedLoaderIdentity": "ota-FM-1_727"
+      },
+      "stagedLoaderFound": {
+        "at": 917536,
+        "bytes": 512
+      },
+      "updateRecordFound": {
+        "at": 937728,
+        "name": "ota-FM-1_015"
+      },
+      "emulatedMs": 5574,
+      "wallMs": 14962,
+      "resets": 0,
+      "sentLoaderKind": "felucca-family",
+      "routeInterpretation": null
+    },
+    {
+      "id": "skiff-refuses-v16-other-head",
+      "device": "firmware-sources/fm1-editor/skiff-v2.7.2/skiff-2.7.2.fwsc",
+      "devicePackageSha256": "0702ba6708667e84fd7d28ce474c5315d18beb272490728f0d78f971241c6c6e",
+      "sentPackage": "firmware-sources/m-vave/fm-1-V16/FM-1.fwsc",
+      "sentPackageSha256": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+      "usbProduct": "Felucca",
+      "identity": "FM-1_727",
+      "result": {
+        "ok": false,
+        "simulated": false,
+        "failure": {
+          "kind": "timeout",
+          "message": "The device stopped requesting data (4 requests answered, idle for 10000 ms).",
+          "phase": "stage1",
+          "stage": 1,
+          "deviceState": "app-running-staging-discarded",
+          "nextStep": "The running firmware should carry on unchanged. Leave the device on, scan again; when it answers with its normal identity re-run the pre-flight checks. A new attempt needs a new approval."
+        },
+        "deviceState": "app-running-staging-discarded",
+        "identityBefore": "FM-1_727",
+        "loaderIdentity": null,
+        "identityAfter": null,
+        "destructiveWriteStarted": false,
+        "stage1": {
+          "requests": 4,
+          "repeats": 0,
+          "bytesCovered": 2048,
+          "bytesServed": 2048,
+          "finished": false,
+          "startedAt": 953,
+          "finishedAt": null
+        },
+        "stage2": {
+          "requests": 0,
+          "repeats": 0,
+          "bytesCovered": 0,
+          "bytesServed": 0,
+          "finished": false,
+          "startedAt": null,
+          "finishedAt": null
+        },
+        "corruptFramesReceived": 0,
+        "ignoredMessages": 483,
+        "automaticRetries": 0,
+        "startedAt": 939,
+        "finishedAt": 11016,
+        "log": [
+          {
+            "t": 939,
+            "dir": "info",
+            "text": "update started on port \"Felucca\" — package FM-1_016, image 718176 bytes, entry legacy"
+          },
+          {
+            "t": 939,
+            "dir": "tx",
+            "text": "identity query"
+          },
+          {
+            "t": 953,
+            "dir": "rx",
+            "text": "identity \"FM-1_727\""
+          },
+          {
+            "t": 953,
+            "dir": "tx",
+            "text": "upgrade command — stage 1 (verification; the running firmware pulls the package)"
+          },
+          {
+            "t": 969,
+            "dir": "tx",
+            "text": "block 0x000000+512"
+          },
+          {
+            "t": 983,
+            "dir": "tx",
+            "text": "block 0x000200+512"
+          },
+          {
+            "t": 1001,
+            "dir": "tx",
+            "text": "block 0x0aa620+512"
+          },
+          {
+            "t": 1016,
+            "dir": "tx",
+            "text": "block 0x000400+512"
+          },
+          {
+            "t": 11016,
+            "dir": "error",
+            "text": "STOPPED: timeout — The device stopped requesting data (4 requests answered, idle for 10000 ms)."
+          },
+          {
+            "t": 11016,
+            "dir": "info",
+            "text": "no automatic retry: a new attempt needs a new operator approval"
+          },
+          {
+            "t": 939,
+            "dir": "info",
+            "text": "update started on port \"Felucca\" — package FM-1_016, image 718176 bytes, entry legacy"
+          },
+          {
+            "t": 939,
+            "dir": "tx",
+            "text": "identity query"
+          },
+          {
+            "t": 953,
+            "dir": "rx",
+            "text": "identity \"FM-1_727\""
+          },
+          {
+            "t": 953,
+            "dir": "tx",
+            "text": "upgrade command — stage 1 (verification; the running firmware pulls the package)"
+          },
+          {
+            "t": 969,
+            "dir": "tx",
+            "text": "block 0x000000+512"
+          },
+          {
+            "t": 983,
+            "dir": "tx",
+            "text": "block 0x000200+512"
+          },
+          {
+            "t": 1001,
+            "dir": "tx",
+            "text": "block 0x0aa620+512"
+          },
+          {
+            "t": 1016,
+            "dir": "tx",
+            "text": "block 0x000400+512"
+          },
+          {
+            "t": 11016,
+            "dir": "error",
+            "text": "STOPPED: timeout — The device stopped requesting data (4 requests answered, idle for 10000 ms)."
+          },
+          {
+            "t": 11016,
+            "dir": "info",
+            "text": "no automatic retry: a new attempt needs a new operator approval"
+          }
+        ],
+        "logTruncated": false
+      },
+      "hostMessages": {
+        "identity": 1,
+        "enter-update": 1,
+        "block": 4
+      },
+      "deviceRequests": 4,
+      "flashBefore": "2faf0eaa15d8540f0e976f86f8806c36191d0d0cf4a7762a9d5ff40c278aabdf",
+      "firmwareAreaBefore": "4b77869c501fdca4cc3b8d6a525fb4ceadf4e03da47ed81b3c5ba61b6892fea1",
+      "firmwareAreaAfter": "4b77869c501fdca4cc3b8d6a525fb4ceadf4e03da47ed81b3c5ba61b6892fea1",
+      "plan": {
+        "route": "felucca-equal-head->stock",
+        "feasibility": "direct",
+        "risk": "boot-head-rewrite",
+        "entry": "legacy",
+        "expectedLoaderIdentity": "ota-FM-1_015"
+      },
+      "stagedLoaderFound": null,
+      "updateRecordFound": null,
+      "emulatedMs": 11016,
+      "wallMs": 21992,
+      "resets": 0,
+      "sentLoaderKind": "vendor",
+      "routeInterpretation": "Skiff stopped within the boot head's reads (4 requests): the package's boot head is not the one on this unit (-5). Nothing was written. This unit's bootloader is the other stock version's: plan FM-1_015.fwsc (V15) instead. If both are refused, m-bootloader is on the unit — restore the stock bootloader with M-Flasher first."
     }
   ]
 }

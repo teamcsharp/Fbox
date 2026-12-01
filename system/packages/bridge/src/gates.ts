@@ -184,8 +184,8 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
 
   // 6 — target: the cross-firmware path planner
   let plan: FlashPlan | null = null;
-  if (!p || !d || !d.identityText) checks.push(check('package.target', 'Package matches this device and firmware', 'unknown', 'Needs an identified device and a valid package.'));
-  else if (p.product !== d.product) checks.push(check('package.target', 'Package matches this device and firmware', 'fail', `The package is for product "${p.product}" (${p.identity}) but the device is "${d.product}".`));
+  if (!p || !d || !d.identityText) checks.push(check('package.target', 'A documented path leads from this firmware to the package', 'unknown', 'Needs an identified device and a valid package.'));
+  else if (p.product !== d.product) checks.push(check('package.target', 'A documented path leads from this firmware to the package', 'fail', `The package is for product "${p.product}" (${p.identity}) but the device is "${d.product}".`));
   else {
     plan = planFlash(d, p, { buildId: ctx.buildId, openReturnPins: ctx.openReturnPins, simulated: ctx.simulated });
     const r = targetFromPlan(plan, !!ctx.routeAcknowledged);

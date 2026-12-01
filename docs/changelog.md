@@ -110,6 +110,11 @@ in several visual styles (Help → Changelog, or the FM1box icon in the top-left
 - motion: cost estimates now include an estimated frame time in ms (assumed 12 MHz display SPI, 360 MHz CPU; labelled inferred); thumbnails and the transition preview warn when image assets failed or are still loading; invalid sprite sheet geometry gets its own finding (sprite_invalid_sheet)
 - app: the window reopens where you left it — same monitor, position, size and maximized state
 - app: Linux launcher explains the one-time sudo step Ubuntu 24.04 needs for the security sandbox instead of running unsandboxed
+- device: cross-firmware flash planner (OP-14) — any FM-1 package can be planned from any firmware state: stock, FM1 Open, Felucca 1.7+, Skiff / Felucca < 1.7, undocumented updaters, update loaders; direct, via stock V15, or a precise refusal
+- device: the target gate follows the plan; unrecommended routes need an explicit route acknowledgement; the backup gate accepts the 'no read-back over MIDI' acknowledgement when no backup exists
+- device: FM-1_7XY on a port named 'Felucca' is identified as Skiff X.Y (the attached unit: Skiff 2.7)
+- device: Device panel picks any firmware from the hub library or a local file, with 'Go back to stock' and 'Update current firmware' shortcuts and the plan (steps, risk, operator actions, recovery)
+- device: simulator models Felucca-family boot-head rules and other firmware, with a cross-firmware package library for rehearsals; emulator evidence adds real Skiff 2.7.2 code (accepts its own package, refuses stock V16 with a foreign boot head, nothing written)
 
 ### Fixes
 - Settings: an API key typed for an endpoint (or stored as a credential) no longer appears in the tool-call log; it is kept only in the operating system's credential storage

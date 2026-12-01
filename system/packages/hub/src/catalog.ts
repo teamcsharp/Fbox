@@ -372,6 +372,8 @@ export interface Fm1EditorItem {
   pinned: boolean;
   editorTags: string[];
   links: Array<{ label: string; url: string; role: string | null }>;
+  /** Pictures the listing shows for the entry when they are the maker's own (absolute URLs off fm1-editor.com). */
+  images?: string[];
 }
 
 const ENTITY: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', middot: '·', ndash: '–', mdash: '—', hellip: '…', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”' };
@@ -436,7 +438,13 @@ export function parseFm1EditorHtml(html: string): { items: Fm1EditorItem[]; watc
       if (!links.some((x) => x.url === url && x.role === role)) links.push({ label: textOf(l[2]), url, role });
     }
     const stars = attr(open, 'data-stars');
-    items.push({
+    // Listing pictures that link the maker's own assets (absolute URLs on another host); fm1-editor.com's own artwork is not used.
+    const images: string[] = [];
+    for (const im of body.matchAll(/<img\b([^>]*)>/gi)) {
+      const src = httpUrl(attr(' ' + im[1], 'src'));
+      if (src && !/(^|\.)fm1-editor\.com$/i.test(new URL(src).hostname) && !images.includes(src)) images.push(src);
+    }
+    items.push({ images,
       id, name: title ? textOf(title[1]) : id, author: kicker ? textOf(kicker[1]) : 'unknown', description: blurbs.join(' '),
       categories: (attr(open, 'data-categories') ?? '').split(/\s+/).filter(Boolean), version, stage,
       updated: (time && attr(' ' + time[1], 'datetime')) || attr(open, 'data-updated'),
@@ -553,7 +561,8 @@ function editorRecord(it: Record<string, any>, at: string, snapshot: boolean): F
     license, licenseNote: license ? (snapshot ? 'As recorded by FM1box discovery.' : null) : 'Not stated on the listing; check the project.', repo, basedOn: [],
     links: { ...emptyLinks(), site: mainUrl, source: sourceUrl, release: releaseUrl, install: httpUrl(it.installUrl) ?? byRole('install', /^install$/i), editor: byRole('editor', /editor/i), play: httpUrl(it.browserEmulatorUrl) ?? byRole('play', /try it in a browser/i), cheatSheet: byRole('manual', /cheat sheet/i), listing: `${FM1_EDITOR_URL}#${encodeURIComponent(id)}` },
     compatibility: { devices: [FM1_DEVICE], flashChip: null, loader: null, usbHid: null, identityPattern: null },
-    screenshots: [], docs, lastVerifiedAt: null, listing: it.pinned === true ? 'pinned entry' : 'entry', linkOnly, notice: null,
+    screenshots: (Array.isArray(it.images) ? it.images : []).map((u: unknown) => httpUrl(u)).filter((u: string | null): u is string => !!u).slice(0, 3).map((url: string) => ({ url, credit: str(it.author) ?? 'its maker', cached: null })),
+    docs, lastVerifiedAt: null, listing: it.pinned === true ? 'pinned entry' : 'entry', linkOnly, notice: null,
     stats: { stars: num(it.githubStars ?? it.stars), installs: null },
     provenance: provenance(`editor:${id}`, { url: FM1_EDITOR_URL, revision: at, note: 'fm1-editor.com hosts no firmware; it links to each project.' }, 'observed'),
   });

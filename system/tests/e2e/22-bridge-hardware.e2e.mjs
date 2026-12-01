@@ -11,7 +11,7 @@
 // loaded through Vite's SSR loader, so the evidence uses exactly the decoder the app uses.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -50,7 +50,10 @@ async function loadBridge(systemDir) {
   try {
     const protocol = await server.ssrLoadModule('/packages/bridge/src/protocol.ts');
     const identity = await server.ssrLoadModule('/packages/bridge/src/identity.ts');
-    return { ...protocol, ...identity };
+    // pure planning only (no device I/O): the route the app plans for the attached unit (OP-14)
+    const pkg = await server.ssrLoadModule('/packages/bridge/src/package.ts');
+    const planner = await server.ssrLoadModule('/packages/bridge/src/planner.ts');
+    return { ...protocol, ...identity, analyzePackage: pkg.analyzePackage, packageFactsJson: pkg.packageFactsJson, planFlash: planner.planFlash };
   } finally { await server.close(); }
 }
 
@@ -213,6 +216,16 @@ export const tests = {
       } else {
         evidence.appTools = { wired: names.includes('device.identify'), note: names.includes('device.identify') ? 'not called: an FM1 Open identity would add the 0x31 capability query, which the operator has not authorized' : 'the desktop app does not register the device.* tools yet (bridge not wired); the identity was read through the app window\'s Web MIDI with the bridge decoder' };
       }
+
+      // OP-14: the plan the app produces for this unit -> M-VAVE stock V16 (computed from the identity just read and the
+      // vendored V16 package; nothing more is sent to the device)
+      const v16Path = [join(systemDir, '../vendor/firmware-sources/m-vave/fm-1-V16/FM-1.fwsc'), join(systemDir, 'vendor/firmware-sources/m-vave/fm-1-V16/FM-1.fwsc')].find((x) => existsSync(x));
+      if (v16Path) {
+        const facts = bridge.packageFactsJson(bridge.analyzePackage(new Uint8Array(readFileSync(v16Path))));
+        const plan = facts.ok ? bridge.planFlash(id, facts) : null;
+        evidence.planToStockV16 = plan ? { package: { path: v16Path, identity: facts.identity, sha256: facts.sha256 }, route: plan.route, feasibility: plan.feasibility, entry: plan.entry, expectedLoaderIdentity: plan.expectedLoaderIdentity, risk: plan.risk, steps: plan.steps.map((x) => `${x.actor}: ${x.title}`), operatorActions: plan.operatorActions, mayRefuse: plan.mayRefuse, dataLoss: plan.dataLoss, recovery: plan.recovery, sentToDevice: 'nothing (planning is pure)' } : { error: facts.message };
+      } else evidence.planToStockV16 = { skipped: 'vendor/firmware-sources/m-vave/fm-1-V16/FM-1.fwsc is absent' };
+      assert.equal(evidence.exchanges.every((e) => e.wire.filter((w) => w.dir === 'tx').every((w) => bridge.decodeFrame(w.hex.split(' ').map((h) => parseInt(h, 16)))?.command === bridge.CMD.IDENTITY)), true, 'still only identity queries');
 
       const usbFm1 = evidence.usb.devices.find((d) => !d.interface && KNOWN_USB[d.usb]);
       if (usbFm1) evidence.notes.push(`USB ${usbFm1.usb} = ${usbFm1.meaning}; identity "${id.identityText}" = ${id.firmwareName ?? id.firmwareFamily} (${id.loaderState}).`);

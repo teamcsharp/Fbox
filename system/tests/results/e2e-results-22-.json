@@ -1,16 +1,19 @@
 {
-  "ranAt": "2026-12-01T16:37:36.185Z",
+  "ranAt": "2026-12-01T18:11:25.189Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
     {
       "file": "22-bridge-hardware.e2e.mjs",
       "name": "FM-1 detection and read-only identity (real hardware)",
-      "status": "BLOCKED",
-      "durationMs": 10481,
-      "metrics": {},
+      "status": "PASS",
+      "durationMs": 33537,
+      "metrics": {
+        "replies": 4,
+        "candidates": 1
+      },
       "error": null,
-      "reason": "USB shows 1209:0001 but no MIDI port with a name the official updater matches (inputs: none)."
+      "reason": "\"FM-1_727\" answered on \"Felucca\": felucca-family (Skiff 2.7 (Felucca fork)), app, confidence high."
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T18:05:18.550Z",
+  "generatedAt": "2026-12-01T18:10:42.388Z",
   "appVersion": "0.1.0",
   "extractor": "packages/docs/src/coverage.ts (TS-aware tokenizer; TypeScript 7 has no JS compiler API)",
   "packages": {
@@ -63,8 +63,8 @@
     },
     "@fm1box/bridge": {
       "exports": {
-        "total": 349,
-        "documented": 214,
+        "total": 354,
+        "documented": 219,
         "missing": [
           "packages/bridge/src/backup.ts:19 BACKUP_SCHEMA",
           "packages/bridge/src/backup.ts:20 FULL_DUMP_BYTES",
@@ -209,8 +209,8 @@
         "missing": []
       },
       "controls": {
-        "total": 43,
-        "withTooltip": 43,
+        "total": 53,
+        "withTooltip": 53,
         "missing": []
       }
     },
@@ -445,8 +445,8 @@
     },
     "@fm1box/hub": {
       "exports": {
-        "total": 227,
-        "documented": 98,
+        "total": 271,
+        "documented": 136,
         "missing": [
           "packages/hub/src/catalog.ts:21 HUB_URL",
           "packages/hub/src/catalog.ts:22 HUB_CATALOG_URL",
@@ -491,6 +491,12 @@
           "packages/hub/src/library.ts:206 DownloadRequest",
           "packages/hub/src/library.ts:223 DownloadResult",
           "packages/hub/src/library.ts:240 resumableDownload",
+          "packages/hub/src/media.ts:29 IMAGE_MIME",
+          "packages/hub/src/media.ts:167 RobotsRule",
+          "packages/hub/src/media.ts:168 RobotsGroup",
+          "packages/hub/src/media.ts:169 Robots",
+          "packages/hub/src/media.ts:538 Rgb",
+          "packages/hub/src/media.ts:552 toHex",
           "packages/hub/src/model.ts:7 SourceId",
           "packages/hub/src/model.ts:8 SOURCE_IDS",
           "packages/hub/src/model.ts:10 FirmwareKind",
@@ -571,12 +577,12 @@
           "packages/hub/src/ui.tsx:328 localTypeOf",
           "packages/hub/src/ui.tsx:335 FirmwareBadges",
           "packages/hub/src/ui.tsx:388 selectFirmware",
-          "packages/hub/src/ui.tsx:664 FirmwareHubPanel",
-          "packages/hub/src/ui.tsx:1019 PackageView",
-          "packages/hub/src/ui.tsx:1103 CompareView",
-          "packages/hub/src/ui.tsx:1296 HUB_WORKBENCH_TABS",
-          "packages/hub/src/ui.tsx:1303 registerHubUi",
-          "packages/hub/src/ui.tsx:1312 hubCss"
+          "packages/hub/src/ui.tsx:671 FirmwareHubPanel",
+          "packages/hub/src/ui.tsx:1026 PackageView",
+          "packages/hub/src/ui.tsx:1110 CompareView",
+          "packages/hub/src/ui.tsx:1303 HUB_WORKBENCH_TABS",
+          "packages/hub/src/ui.tsx:1310 registerHubUi",
+          "packages/hub/src/ui.tsx:1319 hubCss"
         ]
       },
       "tools": {
@@ -588,7 +594,7 @@
         "total": 44,
         "withTooltip": 43,
         "missing": [
-          "packages/hub/src/ui.tsx:642 <input>"
+          "packages/hub/src/ui.tsx:649 <input>"
         ]
       }
     },
@@ -1171,11 +1177,11 @@
     }
   },
   "totals": {
-    "exports": 3318,
-    "documented": 2491,
+    "exports": 3367,
+    "documented": 2534,
     "tools": 324,
     "toolsDescribed": 324,
-    "controls": 513,
-    "controlsWithTooltip": 494
+    "controls": 523,
+    "controlsWithTooltip": 504
   }
 }

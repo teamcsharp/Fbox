@@ -22,8 +22,8 @@
   {
    "package": "@fm1box/bridge",
    "file": "bridge.json",
-   "exports": 349,
-   "documented": 214
+   "exports": 354,
+   "documented": 219
   },
   {
    "package": "@fm1box/budget",
@@ -58,8 +58,8 @@
   {
    "package": "@fm1box/hub",
    "file": "hub.json",
-   "exports": 227,
-   "documented": 98
+   "exports": 271,
+   "documented": 136
   },
   {
    "package": "@fm1box/instruments",

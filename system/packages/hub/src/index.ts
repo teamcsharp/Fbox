@@ -18,3 +18,4 @@ export * from './sources';
 export * from './search';
 export * from './docs';
 export * from './safety';
+export * from './media';

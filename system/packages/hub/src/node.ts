@@ -22,6 +22,8 @@ import {
 } from './model';
 import { ArchiveError, commonTopDirectory, DEFAULT_ARCHIVE_LIMITS, listZip, readZipEntry, sniffContent, unsafePathReason, validateArchive, type ArchiveLimits, type Sniffed } from './safety';
 import { CatalogIndex, type SearchQuery } from './search';
+import { fixtureRewrite, MediaService, type MediaServiceOptions } from './media-node';
+import { MAKER_OWNERSHIP_NOTE, setFirmwareMediaLookup, type FirmwareMedia } from './media';
 import {
   describeRepo, FIRMWARE_SOURCES, formatWhen, GithubClient, githubRecord, githubVersions, guardedFetch, HubError, limiterState, mergeVersions, resolveCommit, sourceArchiveUrl, userAgentFor,
   type SourceContext,
@@ -40,6 +42,8 @@ export interface HubServiceOptions {
   maxImportBytes?: number;
   archiveLimits?: ArchiveLimits;
   downloadAttempts?: number;
+  /** Options of the maker imagery cache (tests shorten the per-host interval). */
+  media?: Partial<MediaServiceOptions>;
 }
 
 interface Progress {
@@ -99,6 +103,8 @@ function docFormat(name: string, sniffed: Sniffed['type']): DocRef['format'] {
 export class HubService {
   readonly lib: Library;
   readonly ctx: SourceContext;
+  /** Maker imagery cache (pictures, logos, taglines, README text) under host.cacheDir('hub-media'). */
+  readonly media: MediaService;
   private catalogs = new Map<SourceId, CatalogFile>();
   private local = new Map<string, FirmwareRecord>();
   private index = new CatalogIndex();
@@ -120,6 +126,11 @@ export class HubService {
     const userAgent = userAgentFor(options.appVersion ?? '0.1.0');
     const github = new GithubClient({ host, kv, now: this.now, userAgent });
     this.ctx = { host, kv, now: this.now, userAgent, github };
+    // e2e only: serve maker imagery from a loopback fixture server; policy decisions still use the real URLs.
+    const fx = process.env.FM1BOX_E2E === '1' && process.env.FM1BOX_HUB_MEDIA_BASE ? fixtureRewrite(process.env.FM1BOX_HUB_MEDIA_BASE) : null;
+    this.media = new MediaService(host, { userAgent, now: this.now, github, rewrite: fx?.rewrite ?? null, unrewrite: fx?.unrewrite ?? null, ...options.media });
+    // The docs firmware-card style asks for credits of firmwares a document names (text only: exports never embed imagery).
+    setFirmwareMediaLookup((n) => this.media.cardFacts(n));
     this.seedDirs = [...(options.seedDirs ?? []), join(host.resourcesDir, 'hub')];
     this.load();
   }
@@ -1294,6 +1305,33 @@ export function hubTools(service: HubService): ToolDef[] {
       input: z.object({ id: Id, index: z.number().int().min(0).max(20).default(0) }),
       summarize: (i) => `Fetch the picture of ${i.id}`,
       handler: (i) => run(() => s.fetchScreenshot(i.id, i.index)),
+    }),
+    defineTool({
+      name: 'hub.media.list', family: 'hub', version: '1.0.0', readOnly: true, permissions: [],
+      description: 'Maker imagery in the cache (works offline): per firmware its pictures (role hero / logo / gallery / social, source URL, fetch date, maker, ownership note), tagline, brand colour, what was refused and why; plus the background refresh job. No picture data: use hub.media.get.',
+      input: z.object({ ids: z.array(Id).max(1000).optional().describe('Only these firmwares; default every cached one.') }),
+      handler: (i) => run(() => ({ ...s.media.list(i.ids), note: MAKER_OWNERSHIP_NOTE })),
+    }),
+    defineTool({
+      name: 'hub.media.get', family: 'hub', version: '1.0.0', readOnly: true, permissions: [],
+      description: 'One firmware\'s cached maker imagery as data URLs (optionally only some roles) with its README text prepared for the safe markdown renderer. Works offline; never touches the network.',
+      input: z.object({ id: Id, roles: z.array(z.enum(['hero', 'logo', 'gallery', 'social'])).max(4).optional(), max: z.number().int().min(1).max(20).optional() }),
+      handler: (i) => run(() => ({ ...s.media.get(i.id, { roles: i.roles, max: i.max }), note: MAKER_OWNERSHIP_NOTE })),
+    }),
+    defineTool({
+      name: 'hub.media.refresh', family: 'hub', version: '1.0.0', permissions: ['network'], timeoutMs: 5 * 60_000,
+      description: 'Fetch maker imagery (catalogue picture, README pictures and text, custom social preview, image release assets, the maker\'s website og:image / logo / theme colour) for one firmware (waits) or for several in the background (concurrency-capped; progress in hub.media.list). Only the maker\'s own sources; never The Firmware Hub\'s mirrors or denied hosts; robots.txt, per-host rate limits, 2 MiB per picture, content sniffing and SVG sanitising apply. Re-reads a firmware at most once a day unless force.',
+      input: z.object({ id: Id.optional(), ids: z.array(Id).min(1).max(500).optional(), force: z.boolean().default(false) })
+        .refine((v) => (v.id === undefined) !== (v.ids === undefined), { message: 'Give exactly one of id or ids.' }),
+      summarize: (i) => (i.id ? `Fetch the maker imagery of ${i.id}` : `Fetch the maker imagery of ${i.ids!.length} firmwares in the background`),
+      handler: (i, ctx) => run(async () => {
+        if (i.id) {
+          const m: FirmwareMedia & { fromCache: boolean } = await s.media.refresh(s.get(i.id), { force: i.force, signal: ctx.signal });
+          return { id: m.id, fromCache: m.fromCache, pictures: m.items.map((x) => ({ role: x.role, source: x.source, url: x.url, type: x.type, bytes: x.bytes })), tagline: m.tagline, themeColor: m.themeColor, readme: !!m.readme, refused: m.refused, notes: m.notes, viewOnMakerSite: m.viewOnMakerSite };
+        }
+        const recs = i.ids!.map((id) => s.get(id));
+        return { job: s.media.startJob(recs, { force: i.force }) };
+      }),
     }),
     defineTool({
       name: 'hub.docs.list', family: 'hub', version: '1.0.0', readOnly: true, permissions: [],

@@ -3006,7 +3006,7 @@
     {
      "name": "FlashOutcome",
      "kind": "interface",
-     "line": 89,
+     "line": 91,
      "documented": true,
      "summary": "`device.flash` / `device.simulate.flash` result as the panel uses it.",
      "signature": "interface FlashOutcome",
@@ -3015,16 +3015,34 @@
     {
      "name": "SimInfo",
      "kind": "interface",
-     "line": 95,
+     "line": 97,
      "documented": true,
      "summary": "A simulated device created for rehearsal.",
      "signature": "interface SimInfo",
      "tags": []
     },
     {
+     "name": "PickablePackage",
+     "kind": "interface",
+     "line": 100,
+     "documented": true,
+     "summary": "One package the firmware picker offers: from the hub library, the simulator, or a local file.",
+     "signature": "interface PickablePackage",
+     "tags": []
+    },
+    {
+     "name": "RehearsalVariant",
+     "kind": "type",
+     "line": 112,
+     "documented": true,
+     "summary": "Firmware a rehearsal device can run.",
+     "signature": "type RehearsalVariant",
+     "tags": []
+    },
+    {
      "name": "BridgeTab",
      "kind": "type",
-     "line": 98,
+     "line": 119,
      "documented": true,
      "summary": "Panel tabs.",
      "signature": "type BridgeTab",
@@ -3033,7 +3051,7 @@
     {
      "name": "BridgeUiState",
      "kind": "interface",
-     "line": 101,
+     "line": 122,
      "documented": true,
      "summary": "The panel's state (zustand).",
      "signature": "interface BridgeUiState",
@@ -3042,7 +3060,7 @@
     {
      "name": "EMPTY_FORM",
      "kind": "const",
-     "line": 122,
+     "line": 145,
      "documented": true,
      "summary": "A blank flash form.",
      "signature": "const EMPTY_FORM: BridgeUiState['form']",
@@ -3051,7 +3069,7 @@
     {
      "name": "useBridgeUi",
      "kind": "const",
-     "line": 125,
+     "line": 148,
      "documented": true,
      "summary": "The panel's store.",
      "signature": "const useBridgeUi",
@@ -3060,16 +3078,34 @@
     {
      "name": "bridgeActions",
      "kind": "const",
-     "line": 161,
+     "line": 185,
      "documented": true,
      "summary": "Panel actions; each one is one or more tool calls.",
      "signature": "const bridgeActions",
      "tags": []
     },
     {
+     "name": "stockCandidates",
+     "kind": "function",
+     "line": 308,
+     "documented": true,
+     "summary": "Stock packages in the picker, V16 first (its hash is the published one), then V15.",
+     "signature": "function stockCandidates(items: PickablePackage[]): PickablePackage[]",
+     "tags": []
+    },
+    {
+     "name": "sameLineCandidates",
+     "kind": "function",
+     "line": 314,
+     "documented": true,
+     "summary": "Packages of the device's own firmware line other than the installed one, newest identity first.",
+     "signature": "function sameLineCandidates(items: PickablePackage[], device: Pick<DeviceInfo, 'identity' | 'midi'>): PickablePackage[]",
+     "tags": []
+    },
+    {
      "name": "DeviceCard",
      "kind": "function",
-     "line": 251,
+     "line": 329,
      "documented": true,
      "summary": "Identity card: what the device said and how sure FM1box is.",
      "signature": "function DeviceCard({ device }: { device: DeviceInfo | null })",
@@ -3078,7 +3114,7 @@
     {
      "name": "GateTable",
      "kind": "function",
-     "line": 269,
+     "line": 347,
      "documented": true,
      "summary": "The live gate table of `device.preflight`.",
      "signature": "function GateTable({ gates }: { gates: GateView | null })",
@@ -3087,7 +3123,7 @@
     {
      "name": "RecoveryStepView",
      "kind": "function",
-     "line": 325,
+     "line": 403,
      "documented": true,
      "summary": "One step of the recovery decision tree.",
      "signature": "function RecoveryStepView({ step }: { step: RecoveryStep })",
@@ -3096,16 +3132,25 @@
     {
      "name": "RecoveryDocView",
      "kind": "function",
-     "line": 342,
+     "line": 420,
      "documented": true,
      "summary": "docs/recovery.md, rendered as text (never as HTML).",
      "signature": "function RecoveryDocView({ doc }: { doc: BridgeUiState['recoveryDoc'] })",
      "tags": []
     },
     {
+     "name": "PlanView",
+     "kind": "function",
+     "line": 472,
+     "documented": true,
+     "summary": "The plan for the chosen package: route, risk, ordered steps, what the operator does, refusals and recovery.",
+     "signature": "function PlanView({ plan, items, mode }: { plan: FlashPlan | null | undefined; items: PickablePackage[]; mode: 'app-only' | 'full-restore' })",
+     "tags": []
+    },
+    {
      "name": "DevicePanel",
      "kind": "function",
-     "line": 506,
+     "line": 676,
      "documented": true,
      "summary": "The Device panel (id `bridge.device`, deployment workspace).",
      "signature": "function DevicePanel()",
@@ -3114,7 +3159,7 @@
     {
      "name": "libraryBlobPath",
      "kind": "function",
-     "line": 547,
+     "line": 723,
      "documented": true,
      "summary": "Path of a library blob from the library root (the renderer has no `node:path`).",
      "signature": "function libraryBlobPath(root: string, sha256: string): string",
@@ -3123,7 +3168,7 @@
     {
      "name": "DeployTab",
      "kind": "function",
-     "line": 553,
+     "line": 729,
      "documented": true,
      "summary": "Workbench tab: pick a library package of this firmware, check it against the connected device, hand it to the Device panel.",
      "signature": "function DeployTab({ firmwareId }: { firmwareId: string })",
@@ -3132,7 +3177,7 @@
     {
      "name": "registerBridgeUi",
      "kind": "function",
-     "line": 603,
+     "line": 779,
      "documented": true,
      "summary": "Register the Device panel, the Deploy workbench tab, the extraction dialog and the Web MIDI renderer services.",
      "signature": "function registerBridgeUi(): void",

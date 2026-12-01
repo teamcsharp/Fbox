@@ -77,7 +77,7 @@ describe('the attached unit’s first flash, planned with the real packages (Ski
     expect(checks.filter((c) => c.blocking && c.status !== 'pass').map((c) => `${c.id}: ${c.detail}`)).toEqual([]);
     expect(preflightVerdict(checks).allowed).toBe(true);
     // in app-only mode the boot-head write is refused
-    expect(preflightVerdict(preflightChecks({ ...({} as never), mode: 'app-only', requestedBy: 'user', simulated: false, hardware: hw, device: skiffUnit, stability: { attempts: 5, replies: 5, identical: true }, pkg: v16, expectedSha256: STOCK_V16_SHA256, budget: { verdict: 'not-applicable', detail: '' }, backup: null, noReadbackAcknowledged: true, lastSuccessfulFlashAt: null, romFallbackAcknowledged: true, romTransportAvailable: false, powerAcknowledged: true })).refusal!.code).toBe('protected_region');
+    expect(preflightVerdict(preflightChecks({ mode: 'app-only', requestedBy: 'user', simulated: false, hardware: hw, device: skiffUnit, stability: { attempts: 5, replies: 5, identical: true }, pkg: v16, expectedSha256: STOCK_V16_SHA256, budget: { verdict: 'not-applicable', detail: '' }, backup: null, noReadbackAcknowledged: true, lastSuccessfulFlashAt: null, romFallbackAcknowledged: true, romTransportAvailable: false, powerAcknowledged: true })).refusal!.code).toBe('protected_region');
   });
   it.skipIf(!openPath)('real FM1 Open V14 from Skiff: no direct path (Skiff refuses flash.bin 0x73000), the plan goes through stock V15', () => {
     const open = packageFactsJson(analyzePackage(new Uint8Array(readFileSync(openPath!)))) as PackageFacts;
