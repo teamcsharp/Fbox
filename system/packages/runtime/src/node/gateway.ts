@@ -303,6 +303,12 @@ export function createNetGateway(options: NetGatewayOptions): NetGateway {
         if ([301, 302, 303, 307, 308].includes(status) && location) {
           res.resume(); // discard the redirect body
           const nextUrl = new URL(location, u);
+          const refusal = init.allowRedirect?.(nextUrl.href) ?? null;
+          if (refusal) {
+            const refused: NetDecision = { allow: false, code: 'redirect-refused' as NetDecision['code'], reason: refusal };
+            audit({ ...entry, decision: 'deny', code: refused.code, reason: refused.reason });
+            throw new NetDeniedError(refused, nextUrl.href);
+          }
           if (status === 303 || ((status === 301 || status === 302) && method !== 'GET' && method !== 'HEAD')) {
             method = 'GET';
             body = null;

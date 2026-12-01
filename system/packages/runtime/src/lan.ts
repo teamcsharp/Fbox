@@ -20,6 +20,12 @@ export interface GatewayRequestInit {
   signal?: AbortSignal;
   /** Whole-request timeout in ms (headers + body). */
   timeoutMs?: number;
+  /**
+   * Caller's own rule for redirect targets, checked BEFORE a redirect is followed (in addition to the
+   * gateway's network policy). Return `null` to allow, or a reason string to refuse: the target is then
+   * never contacted and the request fails with code `redirect-refused`.
+   */
+  allowRedirect?: (url: string) => string | null;
 }
 
 export type EndpointState =

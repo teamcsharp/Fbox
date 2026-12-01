@@ -150,6 +150,22 @@ describe('net gateway: hostnames are resolved, then classified', () => {
   });
 });
 
+describe('net gateway: caller redirect rules', () => {
+  it('a redirect refused by the caller is never contacted', async () => {
+    const { gateway } = testGateway();
+    const err = await denied(gateway.fetch(`${server.url}/to-other`, { allowRedirect: (u) => (u.startsWith(other.url) ? 'host is on the deny list' : null) }, { purpose: 'other' }));
+    expect(err.code).toBe('redirect-refused');
+    expect(other.requests).toHaveLength(0);
+    const log = await gateway.readAuditLog();
+    expect(log.at(-1)).toMatchObject({ decision: 'deny', code: 'redirect-refused', reason: 'host is on the deny list' });
+    // allowed by the rule → followed as usual
+    const ok = await gateway.fetch(`${server.url}/to-other`, { allowRedirect: () => null }, { purpose: 'other' });
+    expect(ok.status).toBe(200);
+    await ok.body?.cancel();
+    expect(other.requests).toHaveLength(1);
+  });
+});
+
 describe('net gateway: redirects are re-checked', () => {
   it('a redirect from loopback to a private address is blocked at the second hop', async () => {
     const { gateway } = testGateway();

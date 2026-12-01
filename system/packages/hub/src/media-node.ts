@@ -163,7 +163,9 @@ export class MediaService {
     const target = this.opts.rewrite ? this.opts.rewrite(url) : url;
     let res: Response;
     try {
-      res = await this.host.fetch(target, { headers: { 'User-Agent': this.opts.userAgent, Accept: accept } }, { purpose: 'catalog' });
+      // The refusal rule also runs on every redirect hop inside the gateway, so a denied host is never contacted.
+      const allowRedirect = (next: string) => mediaUrlRefusal(this.opts.unrewrite ? this.opts.unrewrite(next) : next);
+      res = await this.host.fetch(target, { headers: { 'User-Agent': this.opts.userAgent, Accept: accept }, allowRedirect } as RequestInit, { purpose: 'catalog' });
     } catch (err) { throw fetchFailure(err, what).error; }
     const rawFinal = res.url || target;
     const finalUrl = this.opts.unrewrite ? this.opts.unrewrite(rawFinal) : rawFinal;
