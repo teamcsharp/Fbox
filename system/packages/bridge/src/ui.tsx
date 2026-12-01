@@ -1,21 +1,23 @@
 /**
- * @fm1box/bridge/ui — the Device panel (deployment workspace), the "Deploy" tab of the Firmware Workbench, and the
- * renderer services that run the protocol engines over Web MIDI.
+ * @fm1box/bridge/ui — the one-click flash dialog (`bridge.flash`, OP-18), the Device panel (deployment workspace), the
+ * "Deploy" tab of the Firmware Workbench, and the renderer services that run the protocol engines over Web MIDI.
  *
- * The panel never flashes by itself: every action is a tool call. `device.flash` / `device.restore` carry the
- * `flash` permission, so the shell's approval modal (typed FLASH) appears for each one. The rehearsal mode drives a
+ * Nothing here flashes by itself: every action is a tool call. `device.flash` / `device.restore` carry the `flash`
+ * permission, so the policy asks the operator for each one: in the one-click dialog the Flash click itself answers that
+ * one request (oneclick.ts); from the Device panel the shell's one-click approval modal appears. The rehearsal mode drives a
  * simulated device through `device.simulate.*` and is visually unmistakable (striped banner, "SIMULATION" on every
  * result). Every control has a `title` tooltip.
  */
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { create } from 'zustand';
-import { FlaskConical, HardDriveDownload, LifeBuoy, RefreshCw, ShieldCheck, TriangleAlert, Usb } from 'lucide-react';
+import { ArrowRight, CircleCheck, Cpu, FlaskConical, HardDriveDownload, LifeBuoy, RefreshCw, Search, ShieldCheck, TriangleAlert, Upload, Usb, Zap } from 'lucide-react';
 import {
-  Badge, Button, Checkbox, Field, ProgressBar, Section, Select, Tabs, TextInput, callTool, cx, registerPanel, registerRendererService, registerWorkbenchTab, toast,
+  Badge, Button, Checkbox, Field, ProgressBar, Section, Select, Tabs, TextInput, callTool, cx, invokeTool, registerDialog, registerPanel, registerRendererService, registerWorkbenchTab, toast,
   useBridgeEvent, useDialog,
 } from '@fm1box/editor/ui';
 import { parseMarkdown } from '@fm1box/hub';
-import { MarkdownView } from '@fm1box/hub/ui';
+import { MarkdownView, MediaThumb, loadMediaList } from '@fm1box/hub/ui';
+import { armOneClickApproval, disarmOneClickApproval } from './oneclick';
 import {
   READBACK_PATHS, RECOVERY_TREE, ROM_RECOVERY_FEASIBILITY, STOCK_V15_SHA256, STOCK_V16_SHA256, VALIDATION_STATEMENT, firmwareLineOf,
   type Check, type FlashPlan, type ObservedState, type RecoveryStep, type UpdateProgress,
@@ -47,7 +49,7 @@ export const bridgeCss = `
 .fm-bridge-mono { font-family: var(--fm-mono, ui-monospace, monospace); font-size: 11px; word-break: break-all; }
 .fm-bridge-doc { border: 1px solid var(--fm-border); border-radius: 6px; padding: 8px; max-height: 60vh; overflow: auto; }
 ${romHelperCss}
-`;
+${flashCss()}`;
 
 // ---------------------------------------------------------------------------------------------
 // State
@@ -111,6 +113,8 @@ export interface PickablePackage {
   sha256: string;
   path: string;
   buildId?: string;
+  /** Hub library id, when it comes from the library. */
+  firmwareId?: string;
 }
 
 /** Firmware a rehearsal device can run. */
@@ -279,7 +283,7 @@ export const bridgeActions = {
     try {
       const r = await callTool<{ items: LibraryItem[]; root: string }>('hub.library', {});
       const items: PickablePackage[] = [];
-      for (const it of r.items) for (const p of it.packages) if (p.present) items.push({ source: 'hub library', name: it.name, version: p.version, identity: p.identity, sha256: p.sha256, path: libraryBlobPath(r.root, p.sha256) });
+      for (const it of r.items) for (const p of it.packages) if (p.present) items.push({ source: 'hub library', name: it.name, version: p.version, identity: p.identity, sha256: p.sha256, path: libraryBlobPath(r.root, p.sha256), firmwareId: it.id });
       st.set({ library: { items, error: null } });
     } catch (err) {
       st.set({ library: { items: [], error: (err as { message?: string }).message ?? String(err) } });
@@ -778,13 +782,487 @@ export function DeployTab({ firmwareId }: { firmwareId: string }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// One-click flash dialog (OP-18): "click, confirm and boom" with every gate underneath
+// ---------------------------------------------------------------------------------------------
+
+/** Dialog id of the one-click flash dialog. The hub (cards, list rows, workbench) and the shell open it by this id. */
+export const FLASH_DIALOG = 'bridge.flash';
+
+/** What the operator asked to flash: a hub firmware (optionally one version) or a local file. */
+export interface FlashTarget {
+  /** Hub library / catalogue id; null for a simulator package chosen directly. */
+  firmwareId: string | null;
+  name: string;
+  /** null = the newest version the hub knows. */
+  version: string | null;
+  /** Rehearsal: the simulator package to use (`x-stock-v15`, …); otherwise derived from the name. */
+  simKey?: string;
+}
+
+/** The package the dialog resolved for the target. */
+export interface ResolvedPackage {
+  path: string;
+  sha256: string;
+  identity: string | null;
+  version: string;
+  buildId?: string;
+  source: 'hub library' | 'simulator';
+  verifiedBy?: string;
+  /** True when it had to be downloaded just now. */
+  downloaded?: boolean;
+}
+
+/** Phases of the dialog. */
+export type FlashPhase = 'pick' | 'preparing' | 'ready' | 'blocked' | 'flashing' | 'done' | 'failed';
+
+/** State of the one-click flash dialog (zustand, so it survives closing and reopening while a flash runs). */
+export interface FlashDialogState {
+  phase: FlashPhase;
+  target: FlashTarget | null;
+  /** What the dialog is doing right now (preparing). */
+  step: string;
+  pkg: ResolvedPackage | null;
+  device: DeviceInfo | null;
+  gates: GateView | null;
+  mode: 'app-only' | 'full-restore';
+  /** Plain-language reason the Flash button is disabled. */
+  reason: string | null;
+  progress: UpdateProgress | null;
+  outcome: FlashOutcome | null;
+  /** A tool error (not approved, refused at the point of flashing, transport lost). */
+  error: string | null;
+  /** The stock-version fallback offered after a refusal (V16 refused → V15); never started without a click. */
+  fallback: { label: string; detail: string; target: FlashTarget } | null;
+  /** Picker search. */
+  query: string;
+  results: Array<{ id: string; name: string; version: string | null; author: string; importStatus: string; capability: string }> | null;
+  localPath: string;
+  /** Timings for the e2e report: when preparation started, when the Flash button became usable. */
+  openedAt: number;
+  readyAt: number | null;
+  /** Bumps on every new preparation so a late answer of an older one is ignored. */
+  runId: number;
+}
+
+const FLASH_INITIAL: Omit<FlashDialogState, 'runId'> = {
+  phase: 'pick', target: null, step: '', pkg: null, device: null, gates: null, mode: 'app-only', reason: null, progress: null, outcome: null, error: null, fallback: null,
+  query: '', results: null, localPath: '', openedAt: 0, readyAt: null,
+};
+
+/** Store of the one-click flash dialog. */
+export const useFlashDialog = create<FlashDialogState>(() => ({ ...FLASH_INITIAL, runId: 0 }));
+function useFlash(): FlashDialogState {
+  return useSyncExternalStore(useFlashDialog.subscribe, useFlashDialog.getState, useFlashDialog.getState);
+}
+
+/**
+ * Operator statements the click on Flash makes (shown next to the button). fBox cannot measure them; the Device
+ * panel keeps them as separate checkboxes for power users.
+ */
+export const ONE_CLICK_CONFIRMS = [
+  'the battery is charged and the FM-1 is on a direct USB data cable',
+  'you can reach the recovery steps if the unit stops answering (docs/recovery.md)',
+  'fBox cannot copy the patches, projects or settings on the unit over MIDI — save them first with its own tools',
+] as const;
+const ONE_CLICK_ACK = { power: true, romFallback: true, route: true, noReadback: true } as const;
+
+const errMessage = (err: unknown): string => {
+  const e = err as { message?: string; hint?: string; code?: string };
+  return `${e?.message ?? String(err)}${e?.hint ? ` — ${e.hint}` : ''}`;
+};
+
+/** Open the one-click flash dialog: with a target it starts checking at once; without one it shows the picker. */
+export function openFlashDialog(target?: FlashTarget | null): void {
+  useDialog.getState().show(FLASH_DIALOG, target ? { target } : {});
+}
+
+/**
+ * The simulator package that stands in for a hub firmware in rehearsal (synthetic, never flashable to hardware):
+ * stock V15/V16, Felucca, Skiff, FM1 Open, or "other firmware".
+ */
+export function simKeyFor(t: FlashTarget): string {
+  if (t.simKey) return t.simKey;
+  const s = `${t.firmwareId ?? ''} ${t.name} ${t.version ?? ''}`.toLowerCase();
+  if (/skiff/.test(s)) return 'x-skiff';
+  if (/felucca/.test(s)) return 'x-felucca';
+  if (/open/.test(s)) return 'x-fm1-open';
+  if (/stock|m-vave|mvave|official|fm-1_01\d/.test(s)) return /\b(v?15|fm-1_015)\b|_015/.test(s) ? 'x-stock-v15' : 'x-stock-v16';
+  return 'x-other';
+}
+
+/** The one-line route/risk statement the dialog shows (plain language). */
+export function riskLine(plan: FlashPlan | null | undefined): { text: string; tone: 'ok' | 'warn' | 'danger' } | null {
+  if (!plan || plan.feasibility !== 'direct') return null;
+  if (plan.risk.class === 'app-area') return { text: 'Writes the app area only — the boot area is never touched', tone: 'ok' };
+  if (plan.risk.class === 'boot-head-rewrite') return { text: plan.to.line.id === 'stock' ? 'Rewrites the boot area (needed to return to stock)' : 'Rewrites the boot area (this package’s installer writes it)', tone: 'danger' };
+  return { text: 'Unclassified installer — the whole flash, boot area included, is assumed to be rewritten', tone: 'danger' };
+}
+
+/** Plain-language reason a preflight refuses, for the dialog. */
+export function blockedReason(g: GateView): string | null {
+  if (g.allowed) return null;
+  if (g.plan?.refusal) return `${g.plan.refusal.reason} ${g.plan.refusal.action}`;
+  return g.refusal ? g.refusal.message : 'A safety check did not pass.';
+}
+
+/** The stock-version fallback after a refused stock flash on an equal-head updater (Skiff, Felucca < 1.7). */
+export function fallbackFor(o: FlashOutcome | null, gates: GateView | null, pkg: ResolvedPackage | null, target: FlashTarget | null, items: PickablePackage[], sim: SimInfo | null): FlashDialogState['fallback'] {
+  if (!o || o.ok || o.destructiveWriteStarted !== false || !gates?.plan || !pkg || !target) return null;
+  const plan = gates.plan;
+  if (!['felucca-equal-head', 'felucca-head-unknown'].includes(plan.from.updater) || plan.to.line.id !== 'stock') return null;
+  const id = (pkg.identity ?? '').replace('SIM', '');
+  if (id !== 'FM-1_016') return null;
+  const detail = o.failure?.routeInterpretation ?? 'The running firmware refused stock V16 before writing anything — on a unit that ran V15 before its custom firmware, only V15 matches its boot area.';
+  if (sim) return sim.packages['x-stock-v15'] ? { label: 'Try V15 instead', detail, target: { firmwareId: null, name: 'M-VAVE stock (simulated stand-in)', version: 'V15', simKey: 'x-stock-v15' } } : null;
+  const v15 = stockCandidates(items).find((p) => /^FM-1_015$/.test(p.identity ?? ''));
+  return v15 ? { label: 'Try V15 instead', detail, target: { firmwareId: v15.firmwareId ?? null, name: v15.name, version: v15.version } } : null;
+}
+
+async function resolveFromLibrary(t: FlashTarget, step: (s: string) => void): Promise<ResolvedPackage> {
+  if (!t.firmwareId) throw new Error('No firmware was chosen.');
+  const id = t.firmwareId;
+  let version = t.version;
+  const read = async () => callTool<{ items: LibraryItem[]; root: string }>('hub.library', {});
+  const pick = (lib: { items: LibraryItem[] }) => {
+    const present = lib.items.find((i) => i.id === id)?.packages.filter((p) => p.present) ?? [];
+    return version ? present.find((p) => p.version === version) : present[0];
+  };
+  let lib = await read();
+  let p = pick(lib);
+  let downloaded = false;
+  if (!p) {
+    if (!version) {
+      try { version = (await callTool<{ versions: Array<{ version: string }> }>('hub.versions', { id })).versions[0]?.version ?? null; } catch { /* the download picks the newest */ }
+    }
+    step(`Downloading ${t.name}${version ? ` ${version}` : ''} and checking its hash…`);
+    try { await callTool('hub.download', { id, version: version ?? undefined }); } catch (err) { throw new Error(`${t.name}${version ? ` ${version}` : ''} is not in the library and could not be downloaded: ${errMessage(err)}`); }
+    downloaded = true;
+    lib = await read();
+    p = pick(lib) ?? lib.items.find((i) => i.id === id)?.packages.find((x) => x.present);
+  }
+  if (!p) throw new Error(`No package of ${t.name}${version ? ` ${version}` : ''} is in the library.`);
+  return { path: libraryBlobPath(lib.root, p.sha256), sha256: p.sha256, identity: p.identity, version: p.version, source: 'hub library', verifiedBy: p.verifiedBy, downloaded };
+}
+
+/** Actions of the one-click flash dialog. Every device contact is a tool call; the only write is `flash()`. */
+export const flashDialogActions = {
+  /** Back to the picker (no device contact). */
+  reset(): void {
+    useFlashDialog.setState((s) => ({ ...FLASH_INITIAL, query: s.query, results: s.results, runId: s.runId + 1 }));
+  },
+  /**
+   * Resolve the package (download it when it is not in the library), identify the device, plan the route and run
+   * every pre-flight gate. Sends the device only identity queries. Ends in `ready` (Flash enabled) or `blocked`.
+   */
+  async prepare(target: FlashTarget, opts: { autoFlash?: boolean } = {}): Promise<void> {
+    const runId = useFlashDialog.getState().runId + 1;
+    useFlashDialog.setState({ ...FLASH_INITIAL, query: useFlashDialog.getState().query, results: useFlashDialog.getState().results, phase: 'preparing', target, step: 'Finding the package…', openedAt: Date.now(), runId });
+    const alive = () => useFlashDialog.getState().runId === runId;
+    const step = (s: string) => { if (alive()) useFlashDialog.setState({ step: s }); };
+    const block = (reason: string, patch: Partial<FlashDialogState> = {}) => { if (alive()) useFlashDialog.setState({ phase: 'blocked', reason, ...patch }); };
+    const sim = useBridgeUi.getState().sim;
+    try {
+      let pkg: ResolvedPackage;
+      if (sim) {
+        const key = simKeyFor(target);
+        const p = sim.packages[key];
+        if (!p) { block(`The simulated device has no stand-in package for ${target.name}.`); return; }
+        pkg = { path: p.path, sha256: p.sha256, identity: p.identity, version: target.version ?? key, buildId: p.buildId, source: 'simulator' };
+      } else {
+        pkg = await resolveFromLibrary(target, step);
+      }
+      if (!alive()) return;
+      useFlashDialog.setState({ pkg });
+      if (target.firmwareId) void loadMediaList([target.firmwareId]).catch(() => undefined);
+      step(sim ? 'SIMULATION: asking the simulated FM-1 who it is…' : 'Looking for the FM-1 (identity query only)…');
+      const device = await callTool<DeviceInfo>('device.identify', sim ? { sim: sim.sim } : {});
+      if (!alive()) return;
+      useFlashDialog.setState({ device });
+      useBridgeUi.getState().set({ device, recoveryState: device.state });
+      if (!device.identity) {
+        block(device.loaderState === 'rom'
+          ? 'The FM-1 is in mask-ROM download mode (USB disk "WL82 UBOOT1.00"): it cannot be flashed over MIDI. Open the recovery guide.'
+          : 'No FM-1 answered. Connect it with a USB data cable directly to the computer, close other MIDI programs, then press Check again.');
+        return;
+      }
+      step('Planning the route and running every safety check…');
+      // One gate run in full-restore mode: a package whose installer never touches the boot head passes the protected-region
+      // gate in any mode, and one that does needs full restore. The mode actually sent below follows the package.
+      const g = await callTool<GateView>('device.preflight', {
+        ...(sim ? { sim: sim.sim } : device.midi ? { midiInputId: device.midi.inputId, midiOutputId: device.midi.outputId } : {}),
+        packagePath: pkg.path, expectedSha256: pkg.sha256, buildId: pkg.buildId, packageOrigin: 'external', mode: 'full-restore', acknowledge: ONE_CLICK_ACK,
+      });
+      if (!alive()) return;
+      const writesHead = g.plan?.risk.mode === 'full-restore' || g.checks.some((c) => c.id === 'layout.protected' && /WILL be rewritten/.test(c.detail));
+      const mode: 'app-only' | 'full-restore' = writesHead ? 'full-restore' : 'app-only';
+      const reason = blockedReason(g);
+      useFlashDialog.setState({ gates: g, mode, ...(reason ? { phase: 'blocked', reason } : { phase: 'ready', readyAt: Date.now() }) });
+      if (!reason && opts.autoFlash) await flashDialogActions.flash();
+    } catch (err) {
+      block(errMessage(err));
+    }
+  },
+  /** Check the same target again (after reconnecting the unit, say). */
+  async recheck(): Promise<void> {
+    const t = useFlashDialog.getState().target;
+    if (t) await flashDialogActions.prepare(t);
+  },
+  /**
+   * THE write. One click = one tool call = one approval: the click arms a single-use claim for exactly this package,
+   * hash, device and simulator, and the shell's approval host answers the approval request this call raises with it
+   * (policy `flash` = always ask stays authoritative; an agent's flash still shows the modal). Every gate runs again
+   * inside the tool before a byte is written. Never retried.
+   */
+  async flash(): Promise<void> {
+    const st = useFlashDialog.getState();
+    if (st.phase !== 'ready' || !st.pkg || !st.device?.identity) return;
+    const sim = useBridgeUi.getState().sim;
+    const tool = sim ? 'device.simulate.flash' as const : 'device.flash' as const;
+    const nonce = armOneClickApproval({ tool, packagePath: st.pkg.path, expectedSha256: st.pkg.sha256, expectDeviceIdentity: st.device.identity, sim: sim?.sim ?? null });
+    useFlashDialog.setState({ phase: 'flashing', progress: null, outcome: null, error: null, fallback: null });
+    useBridgeUi.getState().set({ progress: null, outcome: null });
+    try {
+      const outcome = await callTool<FlashOutcome>(tool, {
+        ...(sim ? { sim: sim.sim, rehearseApproval: true } : st.device.midi ? { midiInputId: st.device.midi.inputId, midiOutputId: st.device.midi.outputId } : {}),
+        packagePath: st.pkg.path, expectedSha256: st.pkg.sha256, buildId: st.pkg.buildId, packageOrigin: 'external', mode: st.mode,
+        acknowledge: ONE_CLICK_ACK, expectDeviceIdentity: st.device.identity, approvalNonce: nonce,
+      });
+      let items: PickablePackage[] = [];
+      if (!outcome.ok && !sim) { await bridgeActions.loadLibrary(); items = useBridgeUi.getState().library?.items ?? []; }
+      useFlashDialog.setState((s) => ({ phase: outcome.ok ? 'done' : 'failed', outcome, fallback: fallbackFor(outcome, s.gates, s.pkg, s.target, items, sim) }));
+      useBridgeUi.getState().set({ outcome, recoveryState: outcome.failure?.recoveryState ?? useBridgeUi.getState().recoveryState });
+    } catch (err) {
+      const e = err as { code?: string };
+      useFlashDialog.setState({ phase: 'failed', error: e.code === 'not_approved' ? 'Not approved — nothing was written.' : errMessage(err) });
+    } finally {
+      disarmOneClickApproval(nonce);
+    }
+  },
+  /** The offered stock fallback: plan it, and flash it in the same click when every gate passes (a NEW approval). */
+  async tryFallback(): Promise<void> {
+    const f = useFlashDialog.getState().fallback;
+    if (f) await flashDialogActions.prepare(f.target, { autoFlash: true });
+  },
+  /** Picker: search the hub catalogue and library (works offline). */
+  async search(query: string): Promise<void> {
+    useFlashDialog.setState({ query });
+    const r = await invokeTool<{ items: Array<{ id: string; name: string; version: string | null; author: string; importStatus: string; capability: string }> }>('hub.search', { query: query.trim() || undefined, limit: 30, sort: query.trim() ? 'relevance' : 'name' });
+    if (useFlashDialog.getState().query !== query) return;
+    useFlashDialog.setState({ results: r.ok ? r.data.items.filter((x) => x.capability !== 'docs-only') : [] });
+  },
+  /** Picker: a local .fwsc (dropped bytes or a typed path) goes into the library first (hashed, parsed), then it is checked. */
+  async useLocal(input: { file?: File; path?: string }): Promise<void> {
+    let payload: Record<string, unknown>;
+    if (input.file) {
+      const bytes = new Uint8Array(await input.file.arrayBuffer());
+      let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      payload = { bytesBase64: btoa(s), fileName: input.file.name };
+    } else {
+      const p = (input.path ?? '').trim().replace(/^["']|["']$/g, '');
+      if (!p) return;
+      payload = { path: p };
+    }
+    const r = await invokeTool<{ id: string; name: string; integrity?: string | null }>('hub.importLocal', payload);
+    if (!r.ok) { useFlashDialog.setState({ phase: 'blocked', target: { firmwareId: null, name: input.file?.name ?? input.path ?? 'local file', version: null }, reason: `The file was not accepted: ${r.error.message}` }); return; }
+    if (r.data.integrity === 'failed') { useFlashDialog.setState({ phase: 'blocked', target: { firmwareId: r.data.id, name: r.data.name, version: null }, reason: 'The package fails its own checksums; a device would refuse it. It is kept in the library for inspection only.' }); return; }
+    await flashDialogActions.prepare({ firmwareId: r.data.id, name: r.data.name, version: null });
+  },
+};
+
+function FlashPicker() {
+  const { query, results, localPath } = useFlash();
+  const { sim, busy } = useUi();
+  const [rehearseAs, setRehearseAs] = useState<RehearsalVariant>('skiff');
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => { if (!useFlashDialog.getState().results) void flashDialogActions.search(useFlashDialog.getState().query); }, []);
+  return (
+    <div className="fm-col fm-flash-pick" data-testid="flash-picker"
+      onDragOver={(e) => { if (Array.from(e.dataTransfer?.types ?? []).includes('Files')) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => { const f = e.dataTransfer?.files?.[0]; if (f) { e.preventDefault(); setDragging(false); void flashDialogActions.useLocal({ file: f }); } }}>
+      <div className="fm-row">
+        <Search size={14} />
+        <TextInput value={query} onChange={(v) => void flashDialogActions.search(v)} placeholder="Search firmware: felucca, stock V16, skiff…" title="Search the firmware library and the hub catalogue (works offline)" aria-label="Search firmware" data-testid="flash-search" />
+      </div>
+      <ul className="fm-list fm-flash-results" data-testid="flash-results">
+        {(results ?? []).map((r) => (
+          <li className="fm-list-item" key={r.id} data-id={r.id}>
+            <span className="fm-grow"><strong>{r.name}</strong> <span className="fm-bridge-note">{r.version ?? ''} · {r.author}</span> {r.importStatus === 'downloaded' || r.importStatus === 'imported' ? <Badge tone="ok" title="A package is in the offline library">in library</Badge> : null}</span>
+            <Button variant="primary" icon={<Zap size={13} />} onClick={() => void flashDialogActions.prepare({ firmwareId: r.id, name: r.name, version: r.version })} title={`Check ${r.name} against the connected FM-1 (downloads it first if needed); flashing needs one more click`}>Flash</Button>
+          </li>
+        ))}
+        {results && !results.length ? <li className="fm-empty">No firmware matches.</li> : null}
+      </ul>
+      <div className={cx('fm-flash-drop', dragging && 'is-on')} title="Drop a .fwsc package here: it is hashed and filed in the library, then checked against the FM-1">
+        <Upload size={14} /> Drop a local <code>.fwsc</code> here, or give its path:
+        <TextInput value={localPath} onChange={(v) => useFlashDialog.setState({ localPath: v })} placeholder="C:\…\firmware.fwsc" title="Absolute path of a local .fwsc package" aria-label="Local package path" />
+        <Button onClick={() => void flashDialogActions.useLocal({ path: localPath })} disabled={!localPath.trim()} title="Import this file into the library (hash recorded) and check it against the FM-1">Use file</Button>
+      </div>
+      <div className="fm-row fm-flash-rehearse">
+        {sim ? (
+          <>
+            <Badge tone="warn" title="The dialog flashes the simulated FM-1; no hardware is touched">SIMULATION</Badge>
+            <span className="fm-bridge-note">Rehearsing on a simulated FM-1 — hub firmware is played by synthetic stand-ins.</span>
+            <Button onClick={() => void bridgeActions.stopRehearsal()} disabled={!!busy} data-testid="flash-leave-rehearsal" title="Remove the simulated device and flash real hardware again">Leave rehearsal</Button>
+          </>
+        ) : (
+          <>
+            <span className="fm-bridge-note">Practise first?</span>
+            <Select<RehearsalVariant> value={rehearseAs} onChange={setRehearseAs} options={REHEARSAL_OPTIONS} title="Firmware the simulated FM-1 starts with" data-testid="flash-rehearse-variant" />
+            <Button icon={<FlaskConical size={13} />} onClick={() => void bridgeActions.startRehearsal(rehearseAs)} disabled={!!busy} data-testid="flash-rehearse" title="Use a simulated FM-1 instead of the hardware (nothing is sent to any device)">Rehearse on a simulated FM-1</Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function stageText(p: UpdateProgress): string {
+  const pct = Math.round(Math.min(1, Math.max(0, p.fraction)) * 100);
+  const label = p.stage <= 1 ? 'Stage 1 of 2 — the FM-1 checks the package' : 'Stage 2 of 2 — writing';
+  return `${label}: ${pct}%`;
+}
+
+/** The one-click flash dialog (id {@link FLASH_DIALOG}): device + firmware + one line of risk + Flash. */
+export function FlashDialog({ props }: { props?: { target?: FlashTarget } }) {
+  const st = useFlash();
+  const ui = useUi();
+  const close = useDialog((s) => s.close);
+  const requested = props?.target;
+  useEffect(() => {
+    const cur = useFlashDialog.getState();
+    if (cur.phase === 'flashing') return; // reopened while a flash runs: keep showing it
+    if (requested) void flashDialogActions.prepare(requested);
+    else flashDialogActions.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requested?.firmwareId, requested?.version, requested?.name, requested?.simKey]);
+  useBridgeEvent('device:event', (payload) => {
+    const e = payload as DeviceEvent;
+    if (e.type === 'flash-progress' && useFlashDialog.getState().phase === 'flashing') useFlashDialog.setState({ progress: e.progress });
+  });
+  const sim = ui.sim;
+  const g = st.gates;
+  const risk = riskLine(g?.plan);
+  const target = st.target;
+  const o = st.outcome;
+  const after = o?.device?.after ?? null;
+  const canFlash = st.phase === 'ready';
+  const showDetails = st.phase !== 'pick';
+  return (
+    <div className={cx('fm-flash', sim && 'is-sim')} data-testid="flash-dialog" data-phase={st.phase} data-mode={sim ? 'simulation' : 'hardware'}
+      data-ready-ms={st.readyAt && st.openedAt ? String(st.readyAt - st.openedAt) : undefined}>
+      {sim ? <div className="fm-bridge-sim-banner" data-testid="flash-sim-banner"><FlaskConical size={13} /> Simulation — a simulated FM-1, no hardware is touched.</div> : null}
+      {st.phase === 'pick' ? <FlashPicker /> : null}
+      {showDetails ? (
+        <>
+          <div className="fm-flash-pair">
+            <div className="fm-flash-card" data-testid="flash-target" title={st.pkg ? `SHA-256 ${st.pkg.sha256}` : undefined}>
+              {target?.firmwareId ? <MediaThumb id={target.firmwareId} name={target.name} small fallback={<div className="fm-flash-initials" aria-hidden="true">{target.name.slice(0, 2).toUpperCase()}</div>} /> : <div className="fm-flash-initials" aria-hidden="true">{(target?.name ?? '?').slice(0, 2).toUpperCase()}</div>}
+              <div className="fm-col">
+                <strong>{target?.name ?? 'Firmware'}</strong>
+                <span className="fm-bridge-note">{st.pkg ? `${st.pkg.version}${st.pkg.identity ? ` · ${st.pkg.identity}` : ''}` : target?.version ?? ''}</span>
+                {st.pkg ? <span className="fm-bridge-note">{st.pkg.source}{st.pkg.downloaded ? ' · downloaded just now' : ''}{st.pkg.verifiedBy ? ` · ${st.pkg.verifiedBy === 'local-file' || st.pkg.verifiedBy === 'unverified' ? 'not verified (no published hash)' : `checked: ${st.pkg.verifiedBy}`}` : ''}</span> : null}
+              </div>
+            </div>
+            <ArrowRight size={16} aria-hidden="true" />
+            <div className="fm-flash-card" data-testid="flash-device">
+              <Cpu size={22} aria-hidden="true" />
+              <div className="fm-col">
+                <strong>{st.device ? (st.device.product ?? 'FM-1') : 'FM-1'}{st.device?.simulated ? ' (simulated)' : ''}</strong>
+                <span className="fm-bridge-note">{st.device ? (st.device.identity ? `${st.device.firmwareName ?? st.device.firmwareFamily} · ${st.device.identity}` : 'not answering') : 'checking…'}</span>
+              </div>
+            </div>
+          </div>
+          {st.phase === 'preparing' ? <div className="fm-col" data-testid="flash-preparing"><ProgressBar /> <span className="fm-bridge-note">{st.step}</span></div> : null}
+          {risk && (st.phase === 'ready' || st.phase === 'flashing' || st.phase === 'done' || st.phase === 'failed') ? (
+            <div className={cx('fm-flash-risk', `is-${risk.tone}`)} data-testid="flash-risk" title={g?.plan?.risk.detail}>{risk.text}{g?.plan?.routeWarning ? <div className="fm-bridge-note" data-testid="flash-route-warning">Note: {g.plan.routeWarning}</div> : null}</div>
+          ) : null}
+          {st.phase === 'blocked' && st.reason ? (
+            <div className="fm-bridge-refusal" data-testid="flash-blocked" role="alert"><TriangleAlert size={12} /> <strong>Can’t flash yet.</strong> {st.reason}</div>
+          ) : null}
+          {st.phase === 'flashing' ? (
+            <div className="fm-col" data-testid="flash-progress" data-stage={st.progress?.stage ?? 0}>
+              <ProgressBar value={st.progress ? st.progress.fraction : null} tone={st.progress && st.progress.stage >= 2 ? 'warn' : undefined} />
+              <span>{st.progress ? stageText(st.progress) : 'Waiting for the FM-1…'}</span>
+              <span className="fm-bridge-note">Do not unplug the FM-1 or switch it off.</span>
+            </div>
+          ) : null}
+          {st.phase === 'done' && o ? (
+            <div className={o.flashedAndReidentified ? 'fm-flash-ok' : 'fm-bridge-warn'} data-testid="flash-result" data-ok={o.flashedAndReidentified ? 'true' : 'false'}>
+              {o.flashedAndReidentified
+                ? <><CircleCheck size={16} /> <strong>Flashed {target?.name} {st.pkg?.version} — device now reports {after}</strong>{o.simulated ? ' (simulation)' : ''}</>
+                : <><TriangleAlert size={14} /> <strong>The transfer finished, but the FM-1 now answers {after ?? 'nothing'} instead of {st.pkg?.identity}.</strong> Open the recovery guide.</>}
+              <div className="fm-bridge-note">Check sound, keys and display on the unit yourself.</div>
+            </div>
+          ) : null}
+          {st.phase === 'failed' ? (
+            <div className="fm-bridge-refusal" data-testid="flash-failure" role="alert">
+              <strong>{o ? `Flash did not complete (${o.failure?.kind ?? 'failed'}).` : 'Flash did not start.'}</strong>{' '}
+              {o?.failure ? <>{o.failure.message} <em>{o.failure.nextStep}</em></> : st.error}
+              {o?.destructiveWriteStarted === false ? <div>Nothing was written — the FM-1 still runs {o.device?.before ?? 'its firmware'}.</div> : null}
+              <div className="fm-row">
+                <Button icon={<LifeBuoy size={13} />} onClick={() => useDialog.getState().show('docs.browser', { doc: 'recovery.md' })} data-testid="flash-recovery" title="Open docs/recovery.md: what to do in each device state">Recovery guide</Button>
+                {st.fallback ? <Button variant="primary" onClick={() => void flashDialogActions.tryFallback()} data-testid="flash-try-v15" title={`${st.fallback.detail} One click checks V15 and flashes it if every gate passes (a new approval, a new attempt).`}>{st.fallback.label}</Button> : null}
+              </div>
+              {st.fallback ? <div className="fm-bridge-note" data-testid="flash-fallback-detail">{st.fallback.detail}</div> : null}
+            </div>
+          ) : null}
+          {st.phase === 'ready' ? (
+            <div className="fm-bridge-note fm-flash-confirms" data-testid="flash-confirms">Clicking <strong>Flash</strong> approves this one attempt and confirms: {ONE_CLICK_CONFIRMS.join('; ')}.</div>
+          ) : null}
+        </>
+      ) : null}
+      <div className="fm-row fm-flash-actions">
+        {showDetails && st.phase !== 'flashing' ? <Button variant="ghost" onClick={() => flashDialogActions.reset()} data-testid="flash-change" title="Pick another firmware">Change firmware</Button> : null}
+        {st.phase === 'blocked' && st.target ? <Button icon={<RefreshCw size={13} />} onClick={() => void flashDialogActions.recheck()} data-testid="flash-recheck" title="Look for the FM-1 and run every check again (identity queries only)">Check again</Button> : null}
+        <span className="fm-spacer" />
+        <Button onClick={close} disabled={st.phase === 'flashing'} data-testid="flash-cancel" title={st.phase === 'flashing' ? 'A running flash cannot be interrupted safely — wait for the result' : st.phase === 'done' ? 'Close' : 'Close without flashing'}>{st.phase === 'done' || st.phase === 'failed' ? 'Close' : 'Cancel'}</Button>
+        {st.phase !== 'done' && st.phase !== 'failed' ? (
+          <Button variant={sim ? 'primary' : 'danger'} icon={<Zap size={14} />} disabled={!canFlash} onClick={() => void flashDialogActions.flash()} data-testid="flash-go"
+            title={canFlash ? `Flash ${target?.name ?? ''} ${st.pkg?.version ?? ''} to ${st.device?.identity ?? 'the FM-1'} now: this click is the approval for one attempt; every gate is checked again before writing` : st.phase === 'blocked' ? 'Disabled: a safety check did not pass (see the reason above)' : 'Disabled until the device and every safety check are ready'}>
+            {st.phase === 'flashing' ? 'Flashing…' : 'Flash'}
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Stylesheet of the one-click flash dialog (a hoisted function: `bridgeCss` at the top of the module includes it). */
+function flashCss(): string {
+  return `
+.fm-flash { display: flex; flex-direction: column; gap: 10px; font-size: 13px; min-width: 0; }
+.fm-flash.is-sim { box-shadow: inset 0 0 0 2px var(--fm-warn, #e0a030); padding: 0 0 6px; border-radius: 6px; }
+.fm-flash-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+.fm-flash-card { display: flex; gap: 10px; align-items: center; border: 1px solid var(--fm-border); border-radius: 8px; padding: 8px; background: var(--fm-panel); min-width: 0; }
+.fm-flash-card .fm-col { min-width: 0; gap: 2px; }
+.fm-flash-card .hub-thumb { width: 48px; height: 48px; flex: none; }
+.fm-flash-initials { width: 40px; height: 40px; flex: none; border-radius: 8px; display: grid; place-items: center; font-weight: 700; background: var(--fm-panel-2, #333); color: var(--fm-muted); }
+.fm-flash-risk { padding: 6px 10px; border-radius: 6px; border-left: 3px solid var(--fm-ok, #3a3); }
+.fm-flash-risk.is-danger { border-left-color: var(--fm-danger); }
+.fm-flash-risk.is-warn { border-left-color: var(--fm-warn); }
+.fm-flash-ok { display: block; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--fm-ok, #3a3); color: var(--fm-ok, #3a3); }
+.fm-flash-ok svg { vertical-align: -3px; }
+.fm-flash-actions { gap: 8px; align-items: center; }
+.fm-flash-results { max-height: 260px; overflow: auto; }
+.fm-flash-results .fm-list-item { display: flex; gap: 8px; align-items: center; }
+.fm-flash-drop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1px dashed var(--fm-border); border-radius: 6px; padding: 6px 8px; color: var(--fm-muted); }
+.fm-flash-drop.is-on { border-color: var(--fm-accent); }
+.fm-flash-drop .fm-input { flex: 1; min-width: 160px; }
+.fm-flash-rehearse { gap: 6px; align-items: center; flex-wrap: wrap; }
+`;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Registration
 // ---------------------------------------------------------------------------------------------
 
 let registered = false;
 
-/** Register the Device panel, the Deploy workbench tab, the extraction dialog and the Web MIDI renderer services. */
+/** Register the one-click flash dialog, the Device panel, the Deploy workbench tab, the extraction dialog and the Web MIDI renderer services. */
 export function registerBridgeUi(): void {
+  registerDialog(FLASH_DIALOG, { title: 'Flash firmware to FM-1', component: FlashDialog, width: 640 });
   registerPanel({ id: 'bridge.device', title: 'Device', component: DevicePanel, location: 'right', workspaces: ['deployment'], order: 20 });
   registerWorkbenchTab({ id: 'bridge.deploy', title: 'Deploy', order: 60, component: DeployTab, appliesTo: (fw) => fw.capability !== 'docs-only' });
   registerRomHelperUi();
@@ -797,7 +1275,10 @@ export function registerBridgeUi(): void {
       return (await nav.requestMIDIAccess({ sysex: true })) as WebMidiAccessLike;
     },
     enumerateMedia: async () => (await nav?.mediaDevices?.enumerateDevices?.()) ?? [],
-    onProgress: (progress) => useBridgeUi.getState().set({ progress }),
+    onProgress: (progress) => {
+      useBridgeUi.getState().set({ progress });
+      if (useFlashDialog.getState().phase === 'flashing') useFlashDialog.setState({ progress });
+    },
   });
   for (const [name, handler] of Object.entries(handlers)) registerRendererService(name, handler);
 }

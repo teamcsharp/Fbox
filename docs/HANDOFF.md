@@ -199,3 +199,18 @@ Open work, in priority order:
 | macOS build | No Mac available | A macOS host: `sh fbox.sh --package` |
 | `git push` | No remote was configured in this checkout; the operator is pushing it | `git remote add origin <url>` then `git push -u origin main`. A full-history bundle is at `system/distribution/artifacts/fbox-repo.bundle` (git-ignored; copy it manually) |
 | `fbox.exe` on another computer | Build outputs are git-ignored | Clone, then `cd system && pnpm install && pnpm dist:win` (see docs/README.md) |
+
+### Latest operator requests (not started)
+
+- **OP-21 — documentation styles.** (a) Add a "Skiff learn" style modelled on
+  https://illuminus5.github.io/skiff/learn/#sounds (study the page once; emulate layout and typography, not its
+  text or logos). (b) "Style assimilation": given a URL or an HTML/PDF/markdown file, fBox extracts a style
+  template (layout pattern: hero / chapter list / feature rows / hotkey grid / sidebar nav; typography scale;
+  colour palette; spacing; component patterns) into a new entry in the `@fm1box/docs` style registry, previewable
+  and editable, then usable for the docs viewer and for generated firmware docs (templates). Use a deterministic
+  CSS/DOM analysis first; the local vision model can classify the layout pattern from a screenshot as an
+  optional assist. Store assimilated styles in user data (never redistribute third-party assets).
+- **Defect seen by the operator (screenshot, 2026-12-01):** the "Feature index (Groove OS layout)" style renders
+  the user guide's paragraphs as group headlines with "0 FEATURES" and repeats the paragraph text below. For
+  documents without bullet lists under H2, the style should use H2 as groups and paragraphs/H3 as feature rows
+  (never a group with 0 features), and must not duplicate the paragraph. Fix in `packages/docs` styles + test.
