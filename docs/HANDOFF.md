@@ -32,7 +32,7 @@ the Composer (still being written, see §3).
 | Native ROM helper `fm1box-usb` (read-only; 45 Rust tests; never touched a device in ROM mode) | `native/fm1box-usb` | done, bundled | `packages/bridge/assets/bin/win32-x64/fm1box-usb.json` |
 | Twin: emulator, worklet audio, MIDI, **real-device audio+MIDI capture** | `twin` | done, wired in the last commit (not yet e2e-verified in the integrated build) | `twin-hardware-capture.json`, `twin-control-map.json`, `twin-bench.json` |
 | Docs & changelog (icon menu, splash/welcome, 6 styles incl. ledger + Groove-style index, generated manuals/pitch/how-tos, HTML/PDF export) | `docs` | done, integrated | `e2e-results-30-.json`, `doc-coverage.json` |
-| Composer (OP-10 amalgamation, gate G5) | `composer` | **in progress** (engineer running at handoff) | — |
+| Composer (OP-10 amalgamation, gate G5 met: Felucca-Engines MIT engine + Dinghy GPL UI composed, built twice to the same sha256, 14/14 checks) | `composer` | done, wired in `323ef57`; open CRs: SDK ext hooks (CR-SDK-COMPOSER-1/2), anatomy raw-bytes read (CR-ANATOMY-1) | `composer-g5.json`, `e2e 40-composer` |
 | Platforms | — | Windows x64 e2e; Linux ARM64 **self-test 12/12 on DGX Spark**; Linux x64 packaged only; macOS not built | `spark-self-test.json` |
 
 Docstring/tooltip coverage: core, editor, agent, instruments and desktop are at 100%; ~19 tooltips remain in

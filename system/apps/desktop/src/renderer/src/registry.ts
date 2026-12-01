@@ -38,7 +38,7 @@ export type FeatureEntry = readonly [name: string, register: () => void, css?: s
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // … and one entry per package: [name, register function, css string (optional)]
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-/** The feature packages the shell loads, in registration order (twin and composer are currently not plugged in). */
+/** The feature packages the shell loads, in registration order (every feature package is plugged in). */
 export const FEATURE_UI: readonly FeatureEntry[] = [
   ['budget', registerBudgetUi, budgetCss],
   ['runtime', registerRuntimeUi, runtimeCss],
