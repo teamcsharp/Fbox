@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T18:55:41.331Z",
+  "generatedAt": "2026-12-01T19:16:56.146Z",
   "appVersion": "0.1.0",
   "extractor": "packages/docs/src/coverage.ts (TS-aware tokenizer; TypeScript 7 has no JS compiler API)",
   "packages": {
@@ -233,8 +233,8 @@
     },
     "@fm1box/canvas": {
       "exports": {
-        "total": 273,
-        "documented": 144,
+        "total": 276,
+        "documented": 148,
         "missing": [
           "packages/canvas/src/color.ts:32 hexToRgb565",
           "packages/canvas/src/color.ts:37 rgb565ToHex",
@@ -345,12 +345,11 @@
           "packages/canvas/src/raster.ts:21 MAX_ELLIPSE",
           "packages/canvas/src/raster.ts:22 MAX_ARC_RADIUS",
           "packages/canvas/src/raster.ts:24 createTarget",
-          "packages/canvas/src/ui.tsx:43 WIDGET_MIME",
-          "packages/canvas/src/ui.tsx:92 LayerRow",
-          "packages/canvas/src/ui.tsx:123 midiRefOptions",
-          "packages/canvas/src/ui.tsx:201 CanvasUiState",
-          "packages/canvas/src/ui.tsx:204 getCanvasUi",
-          "packages/canvas/src/ui.tsx:205 setCanvasUi",
+          "packages/canvas/src/ui.tsx:44 WIDGET_MIME",
+          "packages/canvas/src/ui.tsx:135 LayerRow",
+          "packages/canvas/src/ui.tsx:166 midiRefOptions",
+          "packages/canvas/src/ui.tsx:251 getCanvasUi",
+          "packages/canvas/src/ui.tsx:252 setCanvasUi",
           "packages/canvas/src/widgets.ts:19 FieldType",
           "packages/canvas/src/widgets.ts:21 FieldDesc",
           "packages/canvas/src/widgets.ts:38 DynProp",
@@ -373,22 +372,22 @@
         "missing": []
       },
       "controls": {
-        "total": 72,
-        "withTooltip": 59,
+        "total": 73,
+        "withTooltip": 60,
         "missing": [
-          "packages/canvas/src/ui.tsx:1233 <Button>",
-          "packages/canvas/src/ui.tsx:1281 <Button>",
-          "packages/canvas/src/ui.tsx:1625 <Button>",
-          "packages/canvas/src/ui.tsx:1626 <Button>",
-          "packages/canvas/src/ui.tsx:1627 <Button>",
-          "packages/canvas/src/ui.tsx:1628 <Button>",
-          "packages/canvas/src/ui.tsx:1680 <Checkbox>",
-          "packages/canvas/src/ui.tsx:1681 <Checkbox>",
-          "packages/canvas/src/ui.tsx:1708 <Button>",
-          "packages/canvas/src/ui.tsx:1792 <Button>",
-          "packages/canvas/src/ui.tsx:1793 <Button>",
-          "packages/canvas/src/ui.tsx:1794 <Button>",
-          "packages/canvas/src/ui.tsx:1795 <Checkbox>"
+          "packages/canvas/src/ui.tsx:1300 <Button>",
+          "packages/canvas/src/ui.tsx:1348 <Button>",
+          "packages/canvas/src/ui.tsx:1692 <Button>",
+          "packages/canvas/src/ui.tsx:1693 <Button>",
+          "packages/canvas/src/ui.tsx:1694 <Button>",
+          "packages/canvas/src/ui.tsx:1695 <Button>",
+          "packages/canvas/src/ui.tsx:1747 <Checkbox>",
+          "packages/canvas/src/ui.tsx:1748 <Checkbox>",
+          "packages/canvas/src/ui.tsx:1775 <Button>",
+          "packages/canvas/src/ui.tsx:1859 <Button>",
+          "packages/canvas/src/ui.tsx:1860 <Button>",
+          "packages/canvas/src/ui.tsx:1861 <Button>",
+          "packages/canvas/src/ui.tsx:1862 <Checkbox>"
         ]
       }
     },
@@ -1017,8 +1016,8 @@
     },
     "@fm1box/twin": {
       "exports": {
-        "total": 344,
-        "documented": 232,
+        "total": 352,
+        "documented": 239,
         "missing": [
           "packages/twin/src/assets.ts:22 TWIN_WORKLET_URL",
           "packages/twin/src/assets.ts:23 TWIN_WASM_URL",
@@ -1053,16 +1052,16 @@
           "packages/twin/src/emulator.ts:112 Fm1Snapshot",
           "packages/twin/src/emulator.ts:127 EmulatorError",
           "packages/twin/src/emulator.ts:177 Fm1Emulator",
-          "packages/twin/src/engine.ts:33 TwinSourceRef",
-          "packages/twin/src/engine.ts:40 MidiInputState",
-          "packages/twin/src/engine.ts:41 MidiOutputState",
-          "packages/twin/src/engine.ts:42 MonitorEntry",
-          "packages/twin/src/engine.ts:44 TwinPerf",
-          "packages/twin/src/engine.ts:58 TwinUiState",
-          "packages/twin/src/engine.ts:94 useTwin",
-          "packages/twin/src/engine.ts:107 bytesToBase64",
-          "packages/twin/src/engine.ts:112 base64ToBytes",
-          "packages/twin/src/engine.ts:126 TwinEngine",
+          "packages/twin/src/engine.ts:34 TwinSourceRef",
+          "packages/twin/src/engine.ts:41 MidiInputState",
+          "packages/twin/src/engine.ts:42 MidiOutputState",
+          "packages/twin/src/engine.ts:43 MonitorEntry",
+          "packages/twin/src/engine.ts:45 TwinPerf",
+          "packages/twin/src/engine.ts:59 TwinUiState",
+          "packages/twin/src/engine.ts:95 useTwin",
+          "packages/twin/src/engine.ts:108 bytesToBase64",
+          "packages/twin/src/engine.ts:113 base64ToBytes",
+          "packages/twin/src/engine.ts:127 TwinEngine",
           "packages/twin/src/fake-session.ts:11 FakeSession",
           "packages/twin/src/headless.ts:17 HeadlessEnv",
           "packages/twin/src/headless.ts:28 OpenRequest",
@@ -1071,7 +1070,8 @@
           "packages/twin/src/headless.ts:62 CompatRecord",
           "packages/twin/src/headless.ts:97 BenchResult",
           "packages/twin/src/headless.ts:142 HeadlessTwin",
-          "packages/twin/src/index.ts:24 PACKAGE",
+          "packages/twin/src/index.ts:25 PACKAGE",
+          "packages/twin/src/live.ts:54 LiveHubOptions",
           "packages/twin/src/midi.ts:12 CLOCK_PPQN",
           "packages/twin/src/midi.ts:14 MidiKind",
           "packages/twin/src/midi.ts:17 MidiDescription",
@@ -1131,29 +1131,29 @@
           "packages/twin/src/tiers.ts:137 TwinUnavailableError",
           "packages/twin/src/twin.worker.ts:15 WorkerCall",
           "packages/twin/src/twin.worker.ts:16 WorkerData",
-          "packages/twin/src/ui.tsx:35 twinCss"
+          "packages/twin/src/ui.tsx:39 twinCss"
         ]
       },
       "tools": {
-        "total": 31,
-        "described": 31,
+        "total": 32,
+        "described": 32,
         "missing": []
       },
       "controls": {
         "total": 65,
         "withTooltip": 61,
         "missing": [
-          "packages/twin/src/ui.tsx:404 <input>",
-          "packages/twin/src/ui.tsx:525 <Button>",
-          "packages/twin/src/ui.tsx:628 <input>",
-          "packages/twin/src/ui.tsx:1082 <Button>"
+          "packages/twin/src/ui.tsx:408 <input>",
+          "packages/twin/src/ui.tsx:529 <Button>",
+          "packages/twin/src/ui.tsx:632 <input>",
+          "packages/twin/src/ui.tsx:1086 <Button>"
         ]
       }
     },
     "@fm1box/desktop": {
       "exports": {
-        "total": 120,
-        "documented": 119,
+        "total": 122,
+        "documented": 121,
         "missing": [
           "apps/desktop/src/main/window-state.ts:10 WindowState"
         ]
@@ -1171,11 +1171,11 @@
     }
   },
   "totals": {
-    "exports": 3387,
-    "documented": 2560,
-    "tools": 327,
-    "toolsDescribed": 327,
-    "controls": 527,
-    "controlsWithTooltip": 508
+    "exports": 3400,
+    "documented": 2573,
+    "tools": 328,
+    "toolsDescribed": 328,
+    "controls": 528,
+    "controlsWithTooltip": 509
   }
 }

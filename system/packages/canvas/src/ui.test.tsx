@@ -3,12 +3,13 @@ import { renderToString } from 'react-dom/server';
 import type { Fm1boxBridge } from '@fm1box/editor';
 import { __setMirrorProject, getInspector, getProject, listPanels, setBridge, useSelection } from '@fm1box/editor/ui';
 import type { Project, Screen, Widget } from '@fm1box/project-model';
-import { createWidget, flattenWidgets, WIDGET_TYPES } from './index';
+import { liveValues, type subscribeLiveValues, type LiveUpdate } from '@fm1box/twin/live';
+import { compileScreen, createWidget, flattenWidgets, hashPixels, rasterize, WIDGET_TYPES } from './index';
 import { addScreen, allTypesScreen, emptyProject } from './test-fixtures';
 import {
   bandLines, canvasActions, canvasCss, defaultMap, dirtyRectFor, dropPosition, getCanvasUi, getNavPreview, handleBoxes, LayersPanel, layerRows, layerSignature, midiRefOptions,
   navKeyInput, navPreviewInput, paramRefOptions, parseDropPayload, registerCanvasUi, ScreenEditor, ScreenInspector, setCanvasUi, setNavShift, toggleNavPreview,
-  WidgetInspector, WidgetLibrary, WIDGET_MIME,
+  WidgetInspector, WidgetLibrary, WIDGET_MIME, LIVE_TOOLTIP, LiveFeed, liveRenderValues,
 } from './ui';
 
 /** Bridge that accepts every project.apply so applyCommand() works against the mirror alone. */
@@ -152,6 +153,88 @@ describe('pure helpers', () => {
     expect(defaultMap({ source: 'midi', ref: 'pitchbend' }, knob, p)).toEqual({ inMin: -8192, inMax: 8191, outMin: 0, outMax: 1 });
     expect(defaultMap({ source: 'param', ref: 'g1.cutoff' }, knob, p)).toEqual({ inMin: 20, inMax: 20000, outMin: 0, outMax: 1 });
     expect(defaultMap({ source: 'const', ref: '3' }, createWidget('fader', { id: 'f', x: 0, y: 0, props: { min: -12, max: 12 } }), p)).toEqual({ inMin: 0, inMax: 1, outMin: -12, outMax: 12 });
+  });
+});
+
+describe('live mode', () => {
+  const knobScreen = (): Project => {
+    const p = emptyProject();
+    addScreen(p, 's', [createWidget('knob', { id: 'k', x: 20, y: 20, w: 80, h: 80, props: { min: 0, max: 1 }, bindings: { value: { source: 'midi', ref: 'cc:74' } } })]);
+    return p;
+  };
+
+  it('liveRenderValues: live MIDI / params with navigation-preview values on top; inputs untouched', () => {
+    const live = { midi: { 'cc:74': 10, note: 60 }, param: { 'g1.cutoff': 440 } };
+    const frozen = JSON.stringify(live);
+    const v = liveRenderValues(live, { midi: { 'cc:74': 99 }, state: { step: 3 } });
+    expect(v).toEqual({ midi: { 'cc:74': 99, note: 60 }, param: { 'g1.cutoff': 440 }, state: { step: 3 } });
+    expect(JSON.stringify(live)).toBe(frozen);
+    expect(liveRenderValues(live)).toEqual(live);
+  });
+
+  it('a knob bound to CC 74 renders from the live value exactly like screen.render with that value, and the project is not modified', () => {
+    const p = knobScreen();
+    const before = JSON.stringify(p);
+    const hash = (env: Parameters<typeof compileScreen>[2]): string => {
+      const dl = compileScreen(p, 's', env);
+      const frame = new Uint16Array(dl.width * dl.height);
+      rasterize(dl, { data: frame, width: dl.width, height: dl.height });
+      return hashPixels(frame);
+    };
+    const looks = [0, 64, 127].map((cc) => hash({ values: liveRenderValues({ midi: { 'cc:74': cc }, param: {} }) }));
+    expect(new Set(looks).size).toBe(3);
+    expect(looks[2]).toBe(hash({ values: { midi: { 'cc:74': 127 } } }));
+    expect(JSON.stringify(p)).toBe(before);
+  });
+
+  it('LiveFeed subscribes only while wanted, keeps the latest batched update and drops it when stopped', () => {
+    const subs: ((u: LiveUpdate) => void)[] = [];
+    let unsubscribed = 0;
+    const fakeSubscribe = ((fn: (u: LiveUpdate) => void, opts?: { maxHz?: number }) => {
+      expect(opts?.maxHz).toBeLessThanOrEqual(60);
+      subs.push(fn);
+      return () => { unsubscribed++; };
+    }) as typeof subscribeLiveValues;
+    let paints = 0;
+    const feed = new LiveFeed(() => { paints++; }, fakeSubscribe);
+    expect(feed.set(false)).toBeNull();
+    expect(feed.set(true)).toBe('started');
+    expect(feed.set(true)).toBeNull();                          // one subscription, not one per call
+    expect(subs).toHaveLength(1);
+    subs[0]!({ seq: 7, values: { midi: { 'cc:74': 5 }, param: {} } });
+    expect(paints).toBe(1);
+    expect(feed.latest?.seq).toBe(7);
+    expect(feed.set(false)).toBe('stopped');
+    expect(unsubscribed).toBe(1);
+    expect(feed.latest).toBeNull();
+    expect(feed.active).toBe(false);
+  });
+
+  it('LiveFeed on the real hub: Twin MIDI arrives as one batched repaint', async () => {
+    liveValues().reset();
+    let resolve!: () => void;
+    const painted = new Promise<void>((r) => { resolve = r; });
+    const feed = new LiveFeed(() => { if (feed.latest?.values.midi['cc:74'] === 77) resolve(); });
+    feed.set(true);
+    liveValues().feed([0xb0, 74, 3], 'keyboard');
+    liveValues().feed([0xb0, 74, 77], 'keyboard');
+    await painted;
+    feed.set(false);
+    liveValues().reset();
+  });
+
+  it('the toolbar offers a "Live" toggle with a tooltip next to "Simulate values"; the two are exclusive', () => {
+    const p = load();
+    __setMirrorProject(p);
+    const html = renderToString(<ScreenEditor />);
+    const sim = html.indexOf('Simulate values');
+    const live = html.search(/<button[^>]*data-testid="canvas-live"[^>]*>/);
+    expect(sim).toBeGreaterThan(0);
+    expect(live).toBeGreaterThan(sim);
+    expect(html.slice(live, html.indexOf('>', live))).toContain(`title="${LIVE_TOOLTIP.replace(/'/g, '&#x27;')}"`);
+    setCanvasUi({ live: true, simulate: false });
+    expect(getCanvasUi()).toMatchObject({ live: true, simulate: false });
+    setCanvasUi({ live: false });
   });
 });
 

@@ -991,6 +991,12 @@ export function twinTools(service: TwinService): ToolDef[] {
       handler: (_i, ctx) => s.host.callRenderer('twin.midi.devices', {}, { timeoutMs: 10_000, signal: ctx.signal }),
     }),
     defineTool({
+      name: 'twin.liveValues', family: 'twin', version: '1.0.0', readOnly: true, permissions: [],
+      description: 'Latest live values the on-screen Twin sees, read-only: MIDI CC per channel, held notes / velocity, pitch bend, program and channel aftertouch from every MIDI source routed to it (enabled Web MIDI inputs, the virtual / computer keyboard, twin.live.input scripts, the emulator\'s MIDI out, the sequencer), plus the instrument parameter values a running project simulation exposes. `values` has the shape screen.render takes (midi: "cc:74", note, velocity, gate, pitchbend, program, aftertouch; param: "<graphId>.<paramId>"). Never sends MIDI and never opens a port.',
+      input: z.object({ channel: z.number().int().min(1).max(16).optional().describe('Only this MIDI channel in `channels` (values stay omni).') }),
+      handler: (i, ctx) => s.host.callRenderer('twin.liveValues', i, { timeoutMs: 10_000, signal: ctx.signal }),
+    }),
+    defineTool({
       name: 'twin.live.status', family: 'twin', version: '1.0.0', readOnly: true, permissions: [],
       description: 'State of the on-screen Twin the operator sees and hears: source, fidelity tier, running/halted, audio meters, underruns, realtime load, latency estimate, transport.',
       input: z.object({}),

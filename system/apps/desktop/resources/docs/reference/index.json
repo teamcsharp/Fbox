@@ -34,8 +34,8 @@
   {
    "package": "@fm1box/canvas",
    "file": "canvas.json",
-   "exports": 273,
-   "documented": 144
+   "exports": 276,
+   "documented": 148
   },
   {
    "package": "@fm1box/composer",
@@ -100,14 +100,14 @@
   {
    "package": "@fm1box/twin",
    "file": "twin.json",
-   "exports": 344,
-   "documented": 232
+   "exports": 352,
+   "documented": 239
   },
   {
    "package": "@fm1box/desktop",
    "file": "desktop.json",
-   "exports": 120,
-   "documented": 119
+   "exports": 122,
+   "documented": 121
   }
  ]
 }

@@ -25,6 +25,9 @@ This file is the PM's checkpoint: update it whenever a task changes state. Statu
 | OP-15 | 2026-12-01 | Name and brand the program / project as fBox. (Internal identifiers — `@fm1box/*`, `FM1BOX_*`, `.fm1box`, `fm1box://` — keep their names for compatibility.) |
 | OP-16 | 2026-12-01 | Show each firmware's imagery, logos and maker style (thumbnails, advertising text) — fetched from the makers' own sources, credited, never redistributed. |
 | OP-17 | 2026-12-01 | The window reopens on the monitor / position where it was left. |
+| OP-18 | 2026-12-01 | One-click flashing like thefirmwarehub.com: click a firmware → one confirm → flash. No typed phrases, no project needed. |
+| OP-19 | 2026-12-01 | Update the changelog and documentation with every commit, including the intended-use conventions and the MCP interface glossary and reference guide. |
+| OP-20 | 2026-12-01 | Starter templates for editing, based on popular firmwares, that can be dissected and examined. |
 | OP-10 | 2026-12-01 | Use any element from any extracted firmware to expand or make custom firmware: analyze and study widgets, copy them into custom projects, and build firmware from amalgamated functions, features, options and behaviours of favourite firmwares. |
 
 ## Operator decisions (2026-12-01)

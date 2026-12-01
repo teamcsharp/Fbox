@@ -103,7 +103,7 @@ describe('registerTwinTools', () => {
       'twin.audition', 'twin.bench', 'twin.capture.compare', 'twin.capture.devices', 'twin.capture.start', 'twin.capture.status', 'twin.capture.stop',
       'twin.close', 'twin.compat', 'twin.compatBatch', 'twin.core.read', 'twin.file.read', 'twin.file.write',
       'twin.hardware.capture', 'twin.hardware.devices', 'twin.input', 'twin.live.input', 'twin.live.screenshot', 'twin.live.start', 'twin.live.status', 'twin.live.stop',
-      'twin.midi.devices', 'twin.open', 'twin.package.read', 'twin.renderAudio', 'twin.screenshot', 'twin.snapshot.list', 'twin.snapshot.restore', 'twin.snapshot.save',
+      'twin.liveValues', 'twin.midi.devices', 'twin.open', 'twin.package.read', 'twin.renderAudio', 'twin.screenshot', 'twin.snapshot.list', 'twin.snapshot.restore', 'twin.snapshot.save',
       'twin.sources', 'twin.status',
     ]);
     expect(tools.every((t) => t.origin === 'twin' && t.description.length > 20)).toBe(true);
@@ -317,6 +317,9 @@ describe('live and hardware tools', () => {
     const shot = await call<{ path: string; sha256: string; litPixels: number }>('twin.live.screenshot', {});
     expect(Array.from(readFileSync(shot.path))).toEqual([1, 2, 3]);
     expect(shot).toMatchObject({ litPixels: 42, sha256: sha256(Uint8Array.of(1, 2, 3)) });
+    expect(w.registry.list({ family: 'twin' }).find((t) => t.name === 'twin.liveValues')!.readOnly).toBe(true);
+    w.renderer.set('twin.liveValues', (p) => ({ seq: 3, values: { midi: { 'cc:74': 64 }, param: {} }, input: p }));
+    expect(await call('twin.liveValues', { channel: 2 })).toMatchObject({ seq: 3, values: { midi: { 'cc:74': 64 } }, input: { channel: 2 } });
     w.renderer.clear();
   });
 

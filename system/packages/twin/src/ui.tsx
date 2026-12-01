@@ -22,11 +22,15 @@ import { COMPUTER_KEY_CONTROLS, CORE_POT_MAX, FM1_CONTROL_BINDINGS, PANEL, compu
 import { onHardwareIoChange, HARDWARE_UNAVAILABLE } from './device.ts';
 import { LCD_HEIGHT, LCD_WIDTH } from './emulator.ts';
 import { base64ToBytes, bytesToBase64, getTwinEngine, useTwin, type TwinSourceRef } from './engine.ts';
+import { liveValues } from './live.ts';
 import { midiMsg, midiNoteName } from './midi.ts';
 import { lcdToPng, litPixels, rgb565ToRgba } from './png.ts';
 import { SEQ_STEPS, type ScriptEvent } from './scheduler.ts';
 import { M } from './shared.ts';
 import { SNAPSHOT_LIMITS, TIER_INFO, type TierInfo } from './tiers.ts';
+
+/** Live values the Twin sees (MIDI + exposed parameters), batched ≤ 60 Hz; also importable alone as `@fm1box/twin/live`. */
+export { LiveValueHub, liveValues, subscribeLiveValues, type LiveSourceValues, type LiveUpdate, type LiveValuesSnapshot } from './live.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Styles
@@ -1131,7 +1135,11 @@ function registerTwinServices(): void {
     const scale = Math.min(8, Math.max(1, Math.floor(((payload ?? {}) as { scale?: number }).scale ?? 2)));
     return { pngBase64: bytesToBase64(lcdToPng(frame, scale)), litPixels: litPixels(frame), tier: s.tier, source: s.sourceLabel, lcdRevision };
   });
-  registerRendererService('twin.audition', (payload) => e().audition((payload ?? {}) as { instrumentId?: string; graphId?: string; note?: number; velocity?: number; ms?: number }));
+  registerRendererService('twin.liveValues', (payload) => {
+    const ch = ((payload ?? {}) as { channel?: number }).channel;
+    return liveValues().snapshot(typeof ch === 'number' ? ch : undefined);
+  });
+  registerRendererService('twin.audition',(payload) => e().audition((payload ?? {}) as { instrumentId?: string; graphId?: string; note?: number; velocity?: number; ms?: number }));
   // hardware capture: twin.hardware.devices / twin.hardware.capture / twin.hw.* (hardware/services.ts)
   registerHardwareCapture();
 }

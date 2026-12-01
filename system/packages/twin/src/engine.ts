@@ -28,6 +28,7 @@ import { EV_MIDI, ProjectSimSession, controlEvent, type ControlAction, type Sess
 import { FLAG, H, M, OUT_SRC, allocateSharedBuffer, drainOut, drainRecording, framesRendered, mapSharedState, pushCommand, readLcd, readScope, sharedArrayBufferAvailable, type SharedState } from './shared.ts';
 import { projectSimDeps } from './sim-deps.ts';
 import { getCaptureController } from './hardware/services.ts';
+import { liveValues } from './live.ts';
 import { TIER_INFO, type FidelityTier, type TierInfo } from './tiers.ts';
 
 export type TwinSourceRef =
@@ -297,12 +298,15 @@ export class TwinEngine {
     this.view?.dispose();
     this.view = view;
     this.viewFrames = 0;
+    liveValues().clearParams();
+    this.publishParams();
     set({ status: 'running', error: null, source, sourceLabel: label, tier, tierInfo: TIER_INFO[tier], board, notes, mhz, jit });
   }
 
   async stop(): Promise<void> {
     if (this.node) this.post({ type: 'shutdown' });
     this.view?.dispose(); this.view = null;
+    liveValues().clearParams();
     set({ status: 'off', tier: null, tierInfo: null, sourceLabel: null, notes: [], error: null, perf: EMPTY_PERF, recordingAudio: false });
     this.capture = null;
     void this.ctx?.suspend().catch(() => undefined);
@@ -349,12 +353,19 @@ export class TwinEngine {
     const e = controlEvent({ controls: FM1_CONTROL_BINDINGS }, controlId, action, value);
     this.sendEvent(e.kind, e.a, e.b, Math.round(delayMs * 44.1));
     this.view?.event(e.kind, e.a, e.b);
+    this.publishParams();
+  }
+  /** Expose the simulation's current instrument parameter values to the live-value hub. */
+  private publishParams(): void {
+    if (this.view) liveValues().setParams(this.view.paramValues());
   }
   /** MIDI into the device's MIDI IN (and to an attached FM-1 when mirroring is on). */
   midiToSession(bytes: ArrayLike<number>, port = 'virtual', delayMs = 0): void {
     if (bytes.length === 0) return;
     const now = performance.now();
     this.logMidi('in', port, bytes, now);
+    // every MIDI message that reaches the Twin's MIDI IN (routed ports, keyboards, scripts) is a live value
+    liveValues().feed(bytes, port);
     if (useTwin.getState().recordingMidi) this.midiRecorder.push(bytes, now + delayMs);
     if (useTwin.getState().device.mirror) {
       // the running device capture (Device tab) or a session opened with openDevice()
@@ -620,6 +631,7 @@ export class TwinEngine {
     const bytes = length > 2 ? [packed & 0xff, (packed >> 8) & 0xff, (packed >> 16) & 0xff] : length > 1 ? [packed & 0xff, (packed >> 8) & 0xff] : [packed & 0xff];
     const isClock = source === OUT_SRC.CLOCK;
     if (!isClock || bytes[0] !== MIDI.CLOCK) this.logMidi('out', source === OUT_SRC.DEVICE ? 'device' : source === OUT_SRC.SEQUENCER ? 'sequencer' : 'clock', bytes, performance.now());
+    if (!isClock) liveValues().feed(bytes, source === OUT_SRC.DEVICE ? 'device-out' : 'sequencer');
     if (source === OUT_SRC.SEQUENCER && useTwin.getState().recordingMidi) this.midiRecorder.push(bytes, performance.now());
     if (!this.midiAccess) return;
     // schedule at the time the frame reaches the speakers, so external gear stays in step with what is heard
@@ -726,7 +738,7 @@ export class TwinEngine {
     try {
       this.device = await openHardwareSession(getHardwareIo(), options, { now: () => performance.now() });
       const dev = this.device;
-      dev.onMidiOut = (status, d1, d2, length) => this.logMidi('in', 'FM-1 (device)', [status, d1, d2].slice(0, length), performance.now());
+      dev.onMidiOut = (status, d1, d2, length) => { const b = [status, d1, d2].slice(0, length); this.logMidi('in', 'FM-1 (device)', b, performance.now()); liveValues().feed(b, 'FM-1 (device)'); };
       set((s) => ({ device: { ...s.device, open: true, label: dev.stream.label, error: null } }));
     } catch (err) {
       set((s) => ({ device: { ...s.device, open: false, label: null, error: (err as Error).message } }));

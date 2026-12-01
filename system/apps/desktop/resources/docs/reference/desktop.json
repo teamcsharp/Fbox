@@ -140,6 +140,29 @@
    ]
   },
   {
+   "file": "apps/desktop/src/main/mcp-stdio.ts",
+   "symbols": [
+    {
+     "name": "mcpStdioRequested",
+     "kind": "function",
+     "line": 11,
+     "documented": true,
+     "summary": "True when fBox was started as an MCP server.",
+     "signature": "function mcpStdioRequested(argv: string[] = process.argv): boolean",
+     "tags": []
+    },
+    {
+     "name": "startMcpStdio",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "Attach the MCP server to stdin/stdout. The app keeps running until stdin closes.",
+     "signature": "function startMcpStdio(registry: ToolRegistry): void",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "apps/desktop/src/main/projects.ts",
    "symbols": [
     {

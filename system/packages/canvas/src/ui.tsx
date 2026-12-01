@@ -33,8 +33,9 @@ import {
   serializeClipboard, toRGBA, unionRects, validateScreen, viewToScreen, ZOOM_LEVELS, zoomAt,
   focusOrder, navPosition, navStart, navStep, navValueOf, previewRender, sourceRange,
   type AlignMode, type NavInput, type NavState, type FieldDesc, type Finding, type Guide, type Handle, type InteractionContext, type InteractionState, type PointerInput, type RasterImage,
-  type Rect, type ScreenCost, type ScreenGeometry, type Step, type View, type WireImage, type ZOrderOp,
+  type Rect, type ScreenCost, type ScreenGeometry, type SourceValues, type Step, type View, type WireImage, type ZOrderOp,
 } from './index';
+import { subscribeLiveValues, type LiveSourceValues, type LiveUpdate } from '@fm1box/twin/live';
 
 // ---------------------------------------------------------------------------------------------
 // Pure helpers (unit-tested)
@@ -42,6 +43,48 @@ import {
 
 export const WIDGET_MIME = 'application/x-fm1box-widget';
 const LAYER_MIME = 'application/x-fm1box-layer';
+
+/** Tooltip of the toolbar's "Live" toggle. */
+export const LIVE_TOOLTIP = 'Live: bound widgets show the values the FM-1 Twin receives right now (MIDI CC, notes, pitch bend, program from the virtual keyboard, routed MIDI inputs and the emulator; instrument parameters of a running simulation). Preview only: the project is never changed.';
+
+/**
+ * Live-mode subscription of one canvas: subscribed to the Twin's live values only while wanted, it keeps the
+ * latest batched update (at most 60 per second, none while idle) and calls `onUpdate` for each one.
+ */
+export class LiveFeed {
+  /** The latest update while subscribed, else null. */
+  latest: LiveUpdate | null = null;
+  private off: (() => void) | null = null;
+  constructor(private readonly onUpdate: () => void, private readonly subscribe: typeof subscribeLiveValues = subscribeLiveValues) {}
+  /** Subscribe or unsubscribe. Returns what changed: 'started', 'stopped' or null. */
+  set(want: boolean): 'started' | 'stopped' | null {
+    if (want && !this.off) {
+      this.off = this.subscribe((u) => { this.latest = u; this.onUpdate(); }, { maxHz: 60 });
+      return 'started';
+    }
+    if (!want && this.off) {
+      this.off();
+      this.off = null;
+      this.latest = null;
+      return 'stopped';
+    }
+    return null;
+  }
+  /** True while subscribed. */
+  get active(): boolean { return this.off !== null; }
+}
+
+/**
+ * Values to render in live mode: the Twin's live values, with any navigation-preview values on top (per
+ * source and ref). Returns new objects; neither input is modified.
+ */
+export function liveRenderValues(live: LiveSourceValues, preview?: SourceValues): SourceValues {
+  const out: SourceValues = { midi: { ...live.midi }, param: { ...live.param } };
+  for (const [source, refs] of Object.entries(preview ?? {}) as [keyof SourceValues, SourceValues[keyof SourceValues]][]) {
+    if (refs) out[source] = { ...(out[source] ?? {}), ...refs };
+  }
+  return out;
+}
 
 /**
  * Screen-pixel rectangle that must be re-rasterized to go from `prev` to `next`: the union of the old
@@ -198,8 +241,12 @@ const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.lengt
 // Editor view settings (shared by toolbar and canvas; changes are rare, never per pointer move)
 // ---------------------------------------------------------------------------------------------
 
-export interface CanvasUiState { snap: boolean; grid: number; showBands: boolean; pixelGrid: boolean; simulate: boolean; showFocus: boolean; zoom: number }
-let uiState: CanvasUiState = { snap: true, grid: 2, showBands: false, pixelGrid: true, simulate: false, showFocus: false, zoom: 2 };
+/**
+ * View settings of the screen editor. `simulate` animates bound properties; `live` renders bound widgets from
+ * the Twin's live values (@fm1box/twin/live). Both are previews only and are mutually exclusive.
+ */
+export interface CanvasUiState { snap: boolean; grid: number; showBands: boolean; pixelGrid: boolean; simulate: boolean; live: boolean; showFocus: boolean; zoom: number }
+let uiState: CanvasUiState = { snap: true, grid: 2, showBands: false, pixelGrid: true, simulate: false, live: false, showFocus: false, zoom: 2 };
 const uiListeners = new Set<() => void>();
 export function getCanvasUi(): CanvasUiState { return uiState; }
 export function setCanvasUi(patch: Partial<CanvasUiState>): void {
@@ -538,7 +585,7 @@ export const NAV_FOCUS_COLOR = '#00e5ff';
 /** Overlay colour of the navigation-preview focus ring while the encoder edits the focused value. */
 export const NAV_EDIT_COLOR = '#3dff6e';
 
-interface ControllerOptions { snap: boolean; grid: number; showBands: boolean; pixelGrid: boolean; simulate: boolean; showFocus: boolean; assets: Record<string, RasterImage>; visible: boolean }
+interface ControllerOptions { snap: boolean; grid: number; showBands: boolean; pixelGrid: boolean; simulate: boolean; live: boolean; showFocus: boolean; assets: Record<string, RasterImage>; visible: boolean }
 
 class EditorController {
   view: View = { zoom: 2, panX: 0, panY: 0 };
@@ -555,6 +602,8 @@ class EditorController {
   private pending: { p: PointerInput } | null = null;
   private raf = 0;
   private simRaf = 0;
+  /** Live mode: subscription to the Twin's live-value hub (batched updates repaint the canvas). */
+  private liveFeed = new LiveFeed(() => this.paint(true));
   private gesture = 0;
   private space = false;
   private fitted = false;
@@ -615,6 +664,7 @@ class EditorController {
     this.resize();
     this.paint(true);
     this.updateSimulation();
+    this.updateLive();
   }
 
   /** Mirror the widget selection onto the viewport element (assistive tooling and automation read it; no React render). */
@@ -652,6 +702,7 @@ class EditorController {
     if (this.busy()) setGestureActive(false);
     for (const c of this.cleanup) c();
     this.cleanup = [];
+    this.liveFeed.set(false);
     if (this.raf) cancelAnimationFrame(this.raf);
     if (this.simRaf) cancelAnimationFrame(this.simRaf);
     this.raf = 0; this.simRaf = 0;
@@ -660,8 +711,9 @@ class EditorController {
   setOptions(opts: ControllerOptions): void {
     const prev = this.opts;
     this.opts = opts;
-    if (prev.assets !== opts.assets || prev.simulate !== opts.simulate) this.paint(true);
+    if (prev.assets !== opts.assets || prev.simulate !== opts.simulate || prev.live !== opts.live) this.paint(true);
     this.updateSimulation();
+    this.updateLive();
     this.drawOverlay();
   }
 
@@ -735,6 +787,15 @@ class EditorController {
     }
   }
 
+  /**
+   * Live mode: while on (and the panel is visible, and simulate is off) subscribe to the Twin's live values;
+   * every batched update (at most 60 per second, none while idle) repaints once. Values are never written to
+   * the project.
+   */
+  private updateLive(): void {
+    if (this.liveFeed.set(this.opts.live && this.opts.visible && !this.opts.simulate) === 'stopped') this.paint(true);
+  }
+
   /** Rasterize the screen (inside the dirty rectangle unless `full`) and blit it to the pixel canvas. */
   paint(full: boolean): void {
     const p = getProject();
@@ -752,8 +813,10 @@ class EditorController {
     // navigation preview: previewed values are rendered, never written to the project
     const nav = this.opts.simulate ? null : this.navHere();
     const src = nav && Object.keys(nav.values).length ? previewRender(p, this.screenId, nav.values) : null;
+    const live = this.opts.live && !this.opts.simulate ? this.liveFeed.latest : null;
+    const values = live ? liveRenderValues(live.values, src?.values) : src?.values;
     try {
-      const dl = compileScreen(src ? src.project : p, this.screenId, { assets: this.opts.assets, simulate: this.opts.simulate, timeMs, ...(src ? { values: src.values } : {}) });
+      const dl = compileScreen(src ? src.project : p, this.screenId, { assets: this.opts.assets, simulate: this.opts.simulate, timeMs, ...(values ? { values } : {}) });
       if (dl.width !== W || dl.height !== g.height) return; // hardware profile changed; the panel remounts
       rasterize(dl, { data: this.frame, width: W, height: g.height }, { clip: dirty });
     } catch (err) {
@@ -767,6 +830,9 @@ class EditorController {
     // write, no React render), so the frame can be reproduced with screen.render({ simulateAtMs }).
     if (this.opts.simulate) this.host.setAttribute('data-sim-ms', String(timeMs));
     else if (this.host.hasAttribute('data-sim-ms')) this.host.removeAttribute('data-sim-ms');
+    // Live mode: which live-value update the frame on screen shows (automation waits for it; no React render)
+    if (live) this.host.setAttribute('data-live-seq', String(live.seq));
+    else if (this.host.hasAttribute('data-live-seq')) this.host.removeAttribute('data-live-seq');
   }
 
   drawOverlay(): void {
@@ -1041,7 +1107,7 @@ function Viewport({ screenId, geometry, ctl }: { screenId: string; geometry: Scr
   const ui = useCanvasUi();
   const visible = usePanelVisible();
   const assets = useScreenAssets();
-  const opts: ControllerOptions = { snap: ui.snap, grid: ui.grid, showBands: ui.showBands, pixelGrid: ui.pixelGrid, simulate: ui.simulate, showFocus: ui.showFocus, assets, visible };
+  const opts: ControllerOptions = { snap: ui.snap, grid: ui.grid, showBands: ui.showBands, pixelGrid: ui.pixelGrid, simulate: ui.simulate, live: ui.live, showFocus: ui.showFocus, assets, visible };
   const optsRef = useRef(opts);
   optsRef.current = opts;
   useLayoutEffect(() => {
@@ -1052,7 +1118,7 @@ function Viewport({ screenId, geometry, ctl }: { screenId: string; geometry: Scr
   }, [screenId, geometry, ctl]);
   useEffect(() => {
     ctl.current?.setOptions(optsRef.current);
-  }, [ui.snap, ui.grid, ui.showBands, ui.pixelGrid, ui.simulate, ui.showFocus, assets, visible, ctl]);
+  }, [ui.snap, ui.grid, ui.showBands, ui.pixelGrid, ui.simulate, ui.live, ui.showFocus, assets, visible, ctl]);
   return (
     <div ref={hostRef} className="fmc-viewport" tabIndex={0} role="application" aria-label="Screen canvas" data-testid="canvas-viewport" data-screen={screenId}>
       <canvas ref={pixelRef} className="fmc-pixels" width={geometry.width} height={geometry.height} />
@@ -1142,7 +1208,8 @@ function EditorToolbar({ ctl }: { ctl: RefObject<EditorController | null> }) {
       <IconButton label="Pixel grid (zoom 6x and up)" active={ui.pixelGrid} onClick={() => setCanvasUi({ pixelGrid: !ui.pixelGrid })}><Grid3x3 size={14} /></IconButton>
       <IconButton label="Band overlay: the device renders the screen in bands" active={ui.showBands} onClick={() => setCanvasUi({ showBands: !ui.showBands })}><Rows3 size={14} /></IconButton>
       <IconButton label="Show hardware focus order" active={ui.showFocus} onClick={() => setCanvasUi({ showFocus: !ui.showFocus })}><ListOrdered size={14} /></IconButton>
-      <Button icon={<Play size={14} />} active={ui.simulate} title="Animate every bound property over its range" onClick={() => setCanvasUi({ simulate: !ui.simulate })}>Simulate values</Button>
+      <Button icon={<Play size={14} />} active={ui.simulate} title="Animate every bound property over its range" onClick={() => setCanvasUi({ simulate: !ui.simulate, live: false })}>Simulate values</Button>
+      <Button icon={<Activity size={14} />} active={ui.live} data-testid="canvas-live" title={LIVE_TOOLTIP} onClick={() => setCanvasUi({ live: !ui.live, simulate: false })}>Live</Button>
       <NavToggle />
       <span className="fmc-sep" />
       <AlignButtons count={count} />

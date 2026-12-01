@@ -15,6 +15,7 @@
  *   headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker)
  *   hardware   capture of a real FM-1 (pure core): ring, state machine, MIDI allowlist, health, drift,
  *              timeline, alignment, hardware-in-the-loop comparison, pairing, manifest (docs/device-io-design.md §6)
+ *   live       LiveValueHub: latest MIDI / parameter values the live Twin sees, batched subscriptions (also `@fm1box/twin/live`)
  *
  * Renderer-only parts (Web Audio / Web MIDI / Vite asset imports) are reached through `@fm1box/twin/ui`:
  * engine.ts, assets.ts, hardware/web-io.ts, hardware/services.ts, hardware/assets.ts.
@@ -36,3 +37,4 @@ export * from './shared.ts';
 export * from './processor.ts';
 export * from './headless.ts';
 export * from './hardware/index.ts';
+export * from './live.ts';

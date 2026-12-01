@@ -6,7 +6,7 @@ version: 0.1.0
 
 # fBox API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2560 of 3387 exports are documented (75.6%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2573 of 3400 exports are documented (75.7%).
 
 ## @fm1box/agent
 
@@ -3650,6 +3650,15 @@ Exported functions, types and constants of every package, with their docstrings 
 - **WIDGET\_MIME** (const) — _undocumented_
   `const WIDGET_MIME`
 
+- **LIVE\_TOOLTIP** (const) — Tooltip of the toolbar's "Live" toggle.
+  `const LIVE_TOOLTIP`
+
+- **LiveFeed** (class) — Live-mode subscription of one canvas: subscribed to the Twin's live values only while wanted, it keeps the latest batched update (at most 60 per second, none while idle) and calls \`onUpdate\` for each one.
+  `class LiveFeed`
+
+- **liveRenderValues** (function) — Values to render in live mode: the Twin's live values, with any navigation-preview values on top (per source and ref). Returns new objects; neither input is modified.
+  `function liveRenderValues(live: LiveSourceValues, preview?: SourceValues): SourceValues`
+
 - **dirtyRectFor** (function) — Screen-pixel rectangle that must be re-rasterized to go from \`prev\` to \`next\`: the union of the old and new bounds of every top-level widget that changed (plus a small margin), the whole screen when the background or the layer order changed, or null when nothing visible changed.
   `function dirtyRectFor(prev: Screen | null | undefined, next: Screen, size: { width: number; height: number }, margin = 2): Rect | null`
 
@@ -3683,7 +3692,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **dropPosition** (function) — Top-left position that centres a w x h box on \`point\`, snapped to the grid and kept on screen.
   `function dropPosition(size: { w: number; h: number }, point: { x: number; y: number }, grid: number, screen: { width: number; height: number }):`
 
-- **CanvasUiState** (interface) — _undocumented_
+- **CanvasUiState** (interface) — View settings of the screen editor. \`simulate\` animates bound properties; \`live\` renders bound widgets from the Twin's live values (@fm1box/twin/live). Both are previews only and are mutually exclusive.
   `interface CanvasUiState`
 
 - **getCanvasUi** (function) — _undocumented_
@@ -9997,6 +10006,32 @@ Exported functions, types and constants of every package, with their docstrings 
 - **PACKAGE** (const) — _undocumented_
   `const PACKAGE`
 
+### packages/twin/src/live.ts
+
+- **LiveChannelState** (interface) — Latest state of one MIDI channel.
+  `interface LiveChannelState`
+
+- **LiveSourceValues** (interface) — Values in the shape a screen binding reads (\`RenderEnv.values\` of @fm1box/canvas, \`screen.render\` values).
+  `interface LiveSourceValues`
+
+- **LiveUpdate** (interface) — What a subscriber receives: a change counter and the binding-shaped values (a fresh object per update).
+  `interface LiveUpdate`
+
+- **LiveValuesSnapshot** (interface) — Compact, JSON-friendly description of the hub (the twin.liveValues tool result).
+  `interface LiveValuesSnapshot`
+
+- **LiveHubOptions** (interface) — _undocumented_
+  `interface LiveHubOptions`
+
+- **LiveValueHub** (class) — Tracks the latest live values and notifies subscribers in batches. See the module comment.
+  `class LiveValueHub`
+
+- **liveValues** (function) — The live-value hub of this window (one per renderer; the Twin engine feeds it).
+  `function liveValues(): LiveValueHub`
+
+- **subscribeLiveValues** (function) — Shorthand for \`liveValues().subscribe(listener, opts)\`.
+  `function subscribeLiveValues(listener: (u: LiveUpdate) => void, opts?: { maxHz?: number }): () => void`
+
 ### packages/twin/src/midi.ts
 
 - **MIDI** (const) — MIDI helpers: message description (monitor), routing filters, Standard MIDI File read/write, a recorder, and a MIDI-clock follower. Pure: no Web MIDI, no DOM (the Web MIDI glue lives in engine.ts).
@@ -10444,6 +10479,14 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **createHostServices** (function) — Build the HostServices object every package's \`register\<Pkg\>Tools()\` receives: project access through the ProjectService (\`apply\` normalises the change source to user/agent/import/system), \`userDataDir\`, \`cacheDir(name)\` (creates \`\<userData\>/cache/\<name\>\`; names must match \`\[a-z0-9\]\[a-z0-9.\_-\]{0,40}\`, else \`invalid\_input\`), the bundled \`resourcesDir\`, policy-enforced \`fetch\` through the current gateway, \`isOffline\`, renderer calls, event emission and logging.
   `function createHostServices(deps: { projects: ProjectService; policySettings: PolicySettings; emit: (channel: string, payload: unknown) => void; log: HostServices['log']; gateway: () => NetGateway; callRenderer: HostServices['callRenderer']`
+
+### apps/desktop/src/main/mcp-stdio.ts
+
+- **mcpStdioRequested** (function) — True when fBox was started as an MCP server.
+  `function mcpStdioRequested(argv: string[] = process.argv): boolean`
+
+- **startMcpStdio** (function) — Attach the MCP server to stdin/stdout. The app keeps running until stdin closes.
+  `function startMcpStdio(registry: ToolRegistry): void`
 
 ### apps/desktop/src/main/projects.ts
 

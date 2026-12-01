@@ -7,7 +7,8 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { listPanels, listRendererServices, listWorkbenchTabs } from '@fm1box/editor/ui';
 import { FM1_CONTROL_BINDINGS } from './controls.ts';
-import { bytesToBase64, useTwin } from './engine.ts';
+import { bytesToBase64, getTwinEngine, useTwin } from './engine.ts';
+import { liveValues } from './live.ts';
 import { TIER_INFO } from './tiers.ts';
 import { TierBadge, TwinDeviceView, TwinEmulateTab, TwinIoPanel, TwinPanel, __testing, registerTwinUi, twinCss } from './ui.tsx';
 
@@ -155,8 +156,21 @@ describe('workbench tab and registration', () => {
     expect(tab.appliesTo!({ capability: 'docs-only' })).toBe(false);
     expect(listRendererServices().filter((s) => s.startsWith('twin.'))).toEqual([
       'twin.audition', 'twin.hardware.capture', 'twin.hardware.devices', 'twin.hw.list', 'twin.hw.start', 'twin.hw.status', 'twin.hw.stop',
-      'twin.live.input', 'twin.live.screenshot', 'twin.live.start', 'twin.live.status', 'twin.live.stop', 'twin.midi.devices',
+      'twin.live.input', 'twin.live.screenshot', 'twin.live.start', 'twin.live.status', 'twin.live.stop', 'twin.liveValues', 'twin.midi.devices',
     ]);
+  });
+
+  it('feeds the live-value hub from the keyboard / script path of the engine, even while the Twin is off', () => {
+    const hub = liveValues();
+    hub.reset();
+    getTwinEngine().midiToSession([0xb1, 74, 90], 'keyboard');       // CC 74 on channel 2
+    getTwinEngine().midiToSession([0x90, 60, 110], 'script');        // note on channel 1
+    const r = hub.snapshot(2);
+    expect(r.values.midi).toMatchObject({ 'cc:74': 90, note: 60, velocity: 110, gate: 1 });
+    expect(Object.keys(r.channels)).toEqual(['2']);
+    expect(r.channels['2']!.cc).toEqual({ 74: 90 });
+    expect(Object.keys(r.sources).sort()).toEqual(['keyboard', 'script']);
+    hub.reset();
   });
 
   it('gives every control a title tooltip', () => {

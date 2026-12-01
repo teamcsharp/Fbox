@@ -12,6 +12,7 @@ import { registerArchiveTools } from './archives';
 import { registerCustomerCopyTools } from './customer-copy';
 import { registerDocsTools } from './docs';
 import { runSelfTest, selfTestTarget } from './selftest';
+import { mcpStdioRequested, startMcpStdio } from './mcp-stdio';
 import { loadWindowState, trackWindowState } from './window-state';
 import { registerServices } from './services';
 import { APP_ORIGIN, DEV_URL, SECURE_WEB_PREFERENCES, hardenApp, hardenSession, installAppProtocol, isAppUrl, registerAppScheme } from './security';
@@ -170,7 +171,7 @@ async function createWindow(): Promise<void> {
   else await mainWindow.loadURL(`${APP_ORIGIN}/index.html`);
 }
 
-const gotLock = process.env.FM1BOX_ALLOW_MULTI === '1' || !!selfTestTarget() || app.requestSingleInstanceLock();
+const gotLock = process.env.FM1BOX_ALLOW_MULTI === '1' || !!selfTestTarget() || mcpStdioRequested() || app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
@@ -200,6 +201,7 @@ if (!gotLock) {
     installIpc();
     await createWindow();
     log('info', 'app', `fBox ${app.getVersion()} started (${process.platform}/${process.arch}, electron ${process.versions.electron})`);
+    if (mcpStdioRequested()) startMcpStdio(registry);
     const selfTest = selfTestTarget();
     if (selfTest) await runSelfTest(registry, () => mainWindow, selfTest);
   }).catch((err) => {

@@ -2071,16 +2071,43 @@
     {
      "name": "WIDGET_MIME",
      "kind": "const",
-     "line": 43,
+     "line": 44,
      "documented": false,
      "summary": "",
      "signature": "const WIDGET_MIME",
      "tags": []
     },
     {
+     "name": "LIVE_TOOLTIP",
+     "kind": "const",
+     "line": 48,
+     "documented": true,
+     "summary": "Tooltip of the toolbar's \"Live\" toggle.",
+     "signature": "const LIVE_TOOLTIP",
+     "tags": []
+    },
+    {
+     "name": "LiveFeed",
+     "kind": "class",
+     "line": 54,
+     "documented": true,
+     "summary": "Live-mode subscription of one canvas: subscribed to the Twin's live values only while wanted, it keeps the latest batched update (at most 60 per second, none while idle) and calls `onUpdate` for each one.",
+     "signature": "class LiveFeed",
+     "tags": []
+    },
+    {
+     "name": "liveRenderValues",
+     "kind": "function",
+     "line": 81,
+     "documented": true,
+     "summary": "Values to render in live mode: the Twin's live values, with any navigation-preview values on top (per source and ref). Returns new objects; neither input is modified.",
+     "signature": "function liveRenderValues(live: LiveSourceValues, preview?: SourceValues): SourceValues",
+     "tags": []
+    },
+    {
      "name": "dirtyRectFor",
      "kind": "function",
-     "line": 51,
+     "line": 94,
      "documented": true,
      "summary": "Screen-pixel rectangle that must be re-rasterized to go from `prev` to `next`: the union of the old and new bounds of every top-level widget that changed (plus a small margin), the whole screen when the background or the layer order changed, or null when nothing visible changed.",
      "signature": "function dirtyRectFor(prev: Screen | null | undefined, next: Screen, size: { width: number; height: number }, margin = 2): Rect | null",
@@ -2089,7 +2116,7 @@
     {
      "name": "handleBoxes",
      "kind": "function",
-     "line": 76,
+     "line": 119,
      "documented": true,
      "summary": "Resize-handle squares (viewport CSS pixels) for selection bounds given in screen pixels.",
      "signature": "function handleBoxes(bounds: Rect, view: View, size = 7):",
@@ -2098,7 +2125,7 @@
     {
      "name": "bandLines",
      "kind": "function",
-     "line": 85,
+     "line": 128,
      "documented": true,
      "summary": "Screen rows where a new band starts (excluding row 0).",
      "signature": "function bandLines(height: number, bandRows: number): number[]",
@@ -2107,7 +2134,7 @@
     {
      "name": "LayerRow",
      "kind": "interface",
-     "line": 92,
+     "line": 135,
      "documented": false,
      "summary": "",
      "signature": "interface LayerRow",
@@ -2116,7 +2143,7 @@
     {
      "name": "layerRows",
      "kind": "function",
-     "line": 95,
+     "line": 138,
      "documented": true,
      "summary": "Layer list rows, top-most layer first; group children follow their group, indented.",
      "signature": "function layerRows(widgets: readonly Widget[]): LayerRow[]",
@@ -2125,7 +2152,7 @@
     {
      "name": "layerSignature",
      "kind": "function",
-     "line": 109,
+     "line": 152,
      "documented": true,
      "summary": "String that changes only when something the layer list shows changes (not on moves / prop edits).",
      "signature": "function layerSignature(widgets: readonly Widget[]): string",
@@ -2134,7 +2161,7 @@
     {
      "name": "paramRefOptions",
      "kind": "function",
-     "line": 114,
+     "line": 157,
      "documented": true,
      "summary": "Every graph parameter as a binding ref, labelled with the instrument that uses the graph.",
      "signature": "function paramRefOptions(project: Project): SelectOption[]",
@@ -2143,7 +2170,7 @@
     {
      "name": "midiRefOptions",
      "kind": "function",
-     "line": 123,
+     "line": 166,
      "documented": false,
      "summary": "",
      "signature": "function midiRefOptions(): SelectOption[]",
@@ -2152,7 +2179,7 @@
     {
      "name": "parseDropPayload",
      "kind": "function",
-     "line": 130,
+     "line": 173,
      "documented": true,
      "summary": "Decode a library drag payload; null when it is not one of ours.",
      "signature": "function parseDropPayload(text: string):",
@@ -2161,7 +2188,7 @@
     {
      "name": "navKeyInput",
      "kind": "function",
-     "line": 144,
+     "line": 187,
      "documented": true,
      "summary": "Keyboard stand-ins for the virtual hardware while the navigation preview is on (KeyboardEvent.code): arrows = direction buttons, Enter = push, Escape / Backspace = back, Comma / Period = encoder turn left / right (Shift held = coarse step). Null for every other key.",
      "signature": "function navKeyInput(code: string): NavInput | null",
@@ -2170,7 +2197,7 @@
     {
      "name": "dropPosition",
      "kind": "function",
-     "line": 159,
+     "line": 202,
      "documented": true,
      "summary": "Top-left position that centres a w x h box on `point`, snapped to the grid and kept on screen.",
      "signature": "function dropPosition(size: { w: number; h: number }, point: { x: number; y: number }, grid: number, screen: { width: number; height: number }):",
@@ -2179,16 +2206,16 @@
     {
      "name": "CanvasUiState",
      "kind": "interface",
-     "line": 201,
-     "documented": false,
-     "summary": "",
+     "line": 248,
+     "documented": true,
+     "summary": "View settings of the screen editor. `simulate` animates bound properties; `live` renders bound widgets from the Twin's live values (@fm1box/twin/live). Both are previews only and are mutually exclusive.",
      "signature": "interface CanvasUiState",
      "tags": []
     },
     {
      "name": "getCanvasUi",
      "kind": "function",
-     "line": 204,
+     "line": 251,
      "documented": false,
      "summary": "",
      "signature": "function getCanvasUi(): CanvasUiState",
@@ -2197,7 +2224,7 @@
     {
      "name": "setCanvasUi",
      "kind": "function",
-     "line": 205,
+     "line": 252,
      "documented": false,
      "summary": "",
      "signature": "function setCanvasUi(patch: Partial<CanvasUiState>): void",
@@ -2206,7 +2233,7 @@
     {
      "name": "isCanvasGestureActive",
      "kind": "function",
-     "line": 229,
+     "line": 276,
      "documented": true,
      "summary": "True while a canvas drag is moving or resizing widgets (panels may defer their updates until it ends).",
      "signature": "function isCanvasGestureActive(): boolean",
@@ -2215,7 +2242,7 @@
     {
      "name": "NavPreviewState",
      "kind": "interface",
-     "line": 236,
+     "line": 283,
      "documented": true,
      "summary": "State of the navigation preview: on/off, the Shift latch and the pure navigation state of one screen.",
      "signature": "interface NavPreviewState extends NavState",
@@ -2224,7 +2251,7 @@
     {
      "name": "getNavPreview",
      "kind": "function",
-     "line": 241,
+     "line": 288,
      "documented": true,
      "summary": "Current navigation preview state (read by the canvas controller and the control strip).",
      "signature": "function getNavPreview(): NavPreviewState",
@@ -2233,7 +2260,7 @@
     {
      "name": "toggleNavPreview",
      "kind": "function",
-     "line": 253,
+     "line": 300,
      "documented": true,
      "summary": "Switch the hardware navigation preview on or off for the current screen. Turning it on focuses the first widget of the focus order; turning it off drops the previewed values (the project is never changed).",
      "signature": "function toggleNavPreview(on = !navPreview.on): void",
@@ -2242,7 +2269,7 @@
     {
      "name": "setNavShift",
      "kind": "function",
-     "line": 261,
+     "line": 308,
      "documented": true,
      "summary": "Latch or release the virtual Shift modifier of the navigation preview.",
      "signature": "function setNavShift(shift: boolean): void",
@@ -2251,7 +2278,7 @@
     {
      "name": "navPreviewInput",
      "kind": "function",
-     "line": 263,
+     "line": 310,
      "documented": true,
      "summary": "Feed one virtual hardware input to the navigation preview (`shift` adds to the latched Shift modifier).",
      "signature": "function navPreviewInput(input: NavInput, shift = false): void",
@@ -2260,7 +2287,7 @@
     {
      "name": "canvasActions",
      "kind": "const",
-     "line": 379,
+     "line": 426,
      "documented": true,
      "summary": "Editing actions of the screen editor (toolbar, context menu, keyboard and layer list call these). Each one acts on the current screen and widget selection and applies one undoable command.",
      "signature": "const canvasActions",
@@ -2269,7 +2296,7 @@
     {
      "name": "NAV_FOCUS_COLOR",
      "kind": "const",
-     "line": 537,
+     "line": 584,
      "documented": true,
      "summary": "Overlay colour of the navigation-preview focus ring while navigating.",
      "signature": "const NAV_FOCUS_COLOR",
@@ -2278,7 +2305,7 @@
     {
      "name": "NAV_EDIT_COLOR",
      "kind": "const",
-     "line": 539,
+     "line": 586,
      "documented": true,
      "summary": "Overlay colour of the navigation-preview focus ring while the encoder edits the focused value.",
      "signature": "const NAV_EDIT_COLOR",
@@ -2287,7 +2314,7 @@
     {
      "name": "ScreenEditor",
      "kind": "function",
-     "line": 1211,
+     "line": 1278,
      "documented": true,
      "summary": "Centre panel: screen tabs, toolbar and the pixel-accurate canvas of the selected screen.",
      "signature": "function ScreenEditor()",
@@ -2296,7 +2323,7 @@
     {
      "name": "WidgetLibrary",
      "kind": "function",
-     "line": 1287,
+     "line": 1354,
      "documented": true,
      "summary": "Left panel: draggable widget types, saved components and image import.",
      "signature": "function WidgetLibrary()",
@@ -2305,7 +2332,7 @@
     {
      "name": "LayersPanel",
      "kind": "function",
-     "line": 1344,
+     "line": 1411,
      "documented": true,
      "summary": "Left panel: layers of the current screen, top-most first. Does not re-render on pure moves.",
      "signature": "function LayersPanel()",
@@ -2314,7 +2341,7 @@
     {
      "name": "defaultMap",
      "kind": "function",
-     "line": 1519,
+     "line": 1586,
      "documented": true,
      "summary": "Map a binding starts with when \"Map range\" is switched on: the source's natural range (MIDI CC 0..127, pitch bend -8192..8191, a parameter's min..max, battery 0..100; 0..1 for sources without one) onto the widget's min..max, so switching the map on does not change what the widget shows.",
      "signature": "function defaultMap(binding: Binding, widget: Widget, project: Project): NonNullable<Binding['map']>",
@@ -2323,7 +2350,7 @@
     {
      "name": "WidgetInspector",
      "kind": "function",
-     "line": 1636,
+     "line": 1703,
      "documented": true,
      "summary": "Inspector for the selected widget(s): geometry, generated property fields, bindings and cost.",
      "signature": "function WidgetInspector()",
@@ -2332,7 +2359,7 @@
     {
      "name": "ScreenInspector",
      "kind": "function",
-     "line": 1757,
+     "line": 1824,
      "documented": true,
      "summary": "Inspector for the current screen: settings, cost, validation findings, focus order and display facts.",
      "signature": "function ScreenInspector()",
@@ -2341,7 +2368,7 @@
     {
      "name": "registerCanvasUi",
      "kind": "function",
-     "line": 1835,
+     "line": 1902,
      "documented": true,
      "summary": "Register the canvas panels and inspectors with the shell. Safe to call more than once.",
      "signature": "function registerCanvasUi(): void",
@@ -2350,7 +2377,7 @@
     {
      "name": "canvasCss",
      "kind": "const",
-     "line": 1846,
+     "line": 1913,
      "documented": true,
      "summary": "Extra styles for the canvas panels (the shell injects this once).",
      "signature": "const canvasCss",

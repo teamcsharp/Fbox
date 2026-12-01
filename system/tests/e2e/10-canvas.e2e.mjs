@@ -1981,20 +1981,99 @@ export const tests = {
     return { metrics: { param: ref, range: [param.min, param.max] } };
   }),
 
-  // R8.4 (live MIDI): a CC arriving at the Twin's virtual MIDI input (never the physical FM-1) should move a bound knob
-  // on the canvas. The Twin does not expose its live MIDI state to other packages yet (change request CR-canvas-3).
-  'live MIDI from the Twin drives a bound knob on the canvas': async ({ launchApp }) => {
-    const a = await launchApp();
-    try {
-      await waitForShell(a.page);
-      const names = (await a.page.evaluate(() => window.fm1box.listTools())).map((t) => t.name);
-      const live = names.filter((n) => /^twin\.(midiState|liveValues)$/.test(n));
-      if (live.length === 0) {
-        return { status: 'BLOCKED', reason: `no Twin live-value source: none of twin.midiState / twin.liveValues is registered (twin tools: ${names.filter((n) => n.startsWith('twin.')).join(', ') || 'none'}). Needs CR-canvas-3 (twin package) before the canvas can subscribe.` };
+  // R8.4 (live MIDI): a CC arriving at the Twin's MIDI input moves a knob bound to it on the canvas in "Live" mode.
+  // The MIDI comes from a synthetic Web MIDI input: navigator.requestMIDIAccess is replaced before the app's scripts
+  // run, so the window sees exactly one virtual input and never enumerates, opens or sends to a real port (the
+  // physical FM-1 attached to the test machine is never touched). Its messages take the Twin's real input path
+  // (Web MIDI onmidimessage -> routing -> MIDI IN -> live-value hub -> batched subscription -> canvas).
+  'live MIDI from the Twin drives a bound knob on the canvas': scenario('live', async (a, page) => {
+    await waitForShell(page);
+    const names = (await page.evaluate(() => window.fm1box.listTools())).map((t) => t.name);
+    const live = names.filter((n) => /^twin\.(midiState|liveValues)$/.test(n));
+    if (live.length === 0) {
+      return { status: 'BLOCKED', reason: `no Twin live-value source: none of twin.midiState / twin.liveValues is registered (twin tools: ${names.filter((n) => n.startsWith('twin.')).join(', ') || 'none'}). Needs CR-canvas-3 (twin package) before the canvas can subscribe.` };
+    }
+    await a.app.context().addInitScript(() => {
+      const listeners = new Set();
+      const input = {
+        id: 'e2e-virtual-in', name: 'fBox e2e virtual MIDI', manufacturer: 'e2e', type: 'input', state: 'connected', connection: 'open', onmidimessage: null,
+        addEventListener: (t, fn) => { if (t === 'midimessage') listeners.add(fn); }, removeEventListener: (t, fn) => { listeners.delete(fn); },
+        open: async () => input, close: async () => input,
+      };
+      const access = { inputs: new Map([[input.id, input]]), outputs: new Map(), sysexEnabled: true, onstatechange: null, addEventListener() {}, removeEventListener() {} };
+      Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => access });
+      window.__e2eMidi = {
+        send(bytes) {
+          const e = { data: Uint8Array.from(bytes), timeStamp: performance.now(), target: input };
+          input.onmidimessage?.(e);
+          for (const fn of listeners) fn(e);
+        },
+      };
+    });
+    await page.reload();
+    await page.waitForFunction(() => !!window.fm1box && !!window.__e2eMidi, null, { timeout: 30_000 });
+    await openScreens(a, 'Canvas Live');
+    const { sid, ids: [K] } = await seed(a, [{ type: 'knob', x: 60, y: 40, w: 80, h: 90, name: 'Live knob', props: { value: 0 } }]);
+    await ok(a, 'screen.bindWidget', { screenId: sid, widgetId: K, prop: 'value', binding: { source: 'midi', ref: 'cc:74' } });
+    await waitForProject(a, (q) => byId(q, sid, K).bindings?.value?.ref === 'cc:74', 'knob bound to CC 74');
+    // the Twin enables Web MIDI (as its MIDI tab does) and routes the input to its MIDI IN by default
+    const devices = await ok(a, 'twin.midi.devices', {});
+    assert.deepEqual(devices.inputs.map((i) => [i.name, i.toTwin]), [['fBox e2e virtual MIDI', true]], `only the synthetic input is visible (${JSON.stringify(devices.inputs)})`);
+    assert.deepEqual(devices.outputs, [], 'no MIDI output exists, so nothing can be sent anywhere');
+    const before = await projectDoc(a);
+    const depth = (await history(a)).recent.length;
+
+    const liveBtn = page.locator('[data-testid="canvas-live"]');
+    assert.match((await liveBtn.getAttribute('title')) ?? '', /live/i, 'the Live toggle has a tooltip');
+    await liveBtn.click();
+    await page.waitForFunction((sel) => document.querySelector(sel)?.hasAttribute('data-live-seq'), VIEWPORT);
+    assert.equal(await liveBtn.getAttribute('aria-pressed'), 'true');
+
+    const renderWith = async (values, fileName) => {
+      const r = await ok(a, 'screen.render', { screenId: sid, scale: 1, values, fileName });
+      const png = decodePng(r.absolutePath), px = await canvasPixels(page);
+      let diff = 0;
+      for (let i = 0; i < px.length; i += 4) if (px[i] !== png.rgba[i] || px[i + 1] !== png.rgba[i + 1] || px[i + 2] !== png.rgba[i + 2]) diff++;
+      return { diff, px };
+    };
+    const knobHash = (px) => { let h = 0; for (let y = 40; y < 130; y++) for (let x = 60; x < 140; x++) { const i = (y * 240 + x) * 4; h = (h * 31 + px[i] * 7 + px[i + 1] * 3 + px[i + 2]) | 0; } return h; };
+    const looks = [], latencies = [];
+    for (const cc of [0, 64, 127]) {
+      const t0 = Date.now();
+      await page.evaluate((v) => window.__e2eMidi.send([0xb0, 74, v]), cc);
+      // the tool reads the same hub the canvas subscribes to
+      let lv;
+      const deadline = Date.now() + 5000;
+      for (;;) {
+        lv = await ok(a, 'twin.liveValues', {});
+        if (lv.values.midi['cc:74'] === cc || Date.now() > deadline) break;
+        await page.waitForTimeout(20);
       }
-      assert.fail(`Twin live values exist (${live.join(', ')}) but the canvas "Live values" mode that consumes them is not implemented yet: wire it in packages/canvas/src/ui.tsx (EditorController.paint env.values)`);
-    } finally { await a.cleanup(); }
-  },
+      assert.equal(lv.values.midi['cc:74'], cc, `twin.liveValues reports CC 74 = ${cc}`);
+      assert.equal(lv.channels['1'].cc['74'], cc, 'per-channel state (channel 1)');
+      assert.ok(lv.sources['fBox e2e virtual MIDI']?.messages >= 1, `the Web MIDI input is named as the source (${JSON.stringify(lv.sources)})`);
+      await page.waitForFunction(([sel, seq]) => Number(document.querySelector(sel)?.getAttribute('data-live-seq')) >= seq, [VIEWPORT, lv.seq], { timeout: 5000 });
+      latencies.push(Date.now() - t0);
+      await settle(page);
+      const d = await renderWith({ midi: { 'cc:74': cc } }, `e2e-live-${cc}.png`);
+      assert.equal(d.diff, 0, `canvas in Live mode equals screen.render with CC 74 = ${cc}`);
+      looks.push(knobHash(d.px));
+    }
+    assert.equal(new Set(looks).size, 3, 'the bound knob shows three different positions for CC 74 = 0 / 64 / 127');
+    await a.shot('canvas-18-live');
+
+    // live values are a preview: the project and its history are unchanged
+    const after = await projectDoc(a);
+    assert.deepEqual(after.screens, before.screens, 'live values never modify the project');
+    assert.equal((await history(a)).recent.length, depth, 'no undo step was recorded');
+
+    // Live off: the knob is back at its stored value
+    await liveBtn.click();
+    await page.waitForFunction((sel) => !document.querySelector(sel)?.hasAttribute('data-live-seq'), VIEWPORT);
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-live-off.png')).diff, 0, 'with Live off the canvas equals screen.render without values');
+    return { metrics: { liveValueTool: live.join(', '), midiToCanvasMs: latencies } };
+  }),
 
   // OP-10 (partial): a screen studied in another firmware (the official open FM-1 app source, GPL-3.0-only per its
   // LICENSE.md) is copied with the Anatomy workspace's own "Copy to project" button into the project as a component

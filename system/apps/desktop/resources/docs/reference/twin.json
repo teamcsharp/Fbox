@@ -716,7 +716,7 @@
     {
      "name": "TwinSourceRef",
      "kind": "type",
-     "line": 33,
+     "line": 34,
      "documented": false,
      "summary": "",
      "signature": "type TwinSourceRef",
@@ -725,7 +725,7 @@
     {
      "name": "MidiInputState",
      "kind": "interface",
-     "line": 40,
+     "line": 41,
      "documented": false,
      "summary": "",
      "signature": "interface MidiInputState",
@@ -734,7 +734,7 @@
     {
      "name": "MidiOutputState",
      "kind": "interface",
-     "line": 41,
+     "line": 42,
      "documented": false,
      "summary": "",
      "signature": "interface MidiOutputState",
@@ -743,7 +743,7 @@
     {
      "name": "MonitorEntry",
      "kind": "interface",
-     "line": 42,
+     "line": 43,
      "documented": false,
      "summary": "",
      "signature": "interface MonitorEntry",
@@ -752,7 +752,7 @@
     {
      "name": "TwinPerf",
      "kind": "interface",
-     "line": 44,
+     "line": 45,
      "documented": false,
      "summary": "",
      "signature": "interface TwinPerf",
@@ -761,7 +761,7 @@
     {
      "name": "TwinUiState",
      "kind": "interface",
-     "line": 58,
+     "line": 59,
      "documented": false,
      "summary": "",
      "signature": "interface TwinUiState",
@@ -770,7 +770,7 @@
     {
      "name": "useTwin",
      "kind": "const",
-     "line": 94,
+     "line": 95,
      "documented": false,
      "summary": "",
      "signature": "const useTwin",
@@ -779,7 +779,7 @@
     {
      "name": "bytesToBase64",
      "kind": "function",
-     "line": 107,
+     "line": 108,
      "documented": false,
      "summary": "",
      "signature": "function bytesToBase64(bytes: Uint8Array): string",
@@ -788,7 +788,7 @@
     {
      "name": "base64ToBytes",
      "kind": "function",
-     "line": 112,
+     "line": 113,
      "documented": false,
      "summary": "",
      "signature": "function base64ToBytes(b64: string): Uint8Array",
@@ -797,7 +797,7 @@
     {
      "name": "TwinEngine",
      "kind": "class",
-     "line": 126,
+     "line": 127,
      "documented": false,
      "summary": "",
      "signature": "class TwinEngine",
@@ -806,7 +806,7 @@
     {
      "name": "learnMidiSource",
      "kind": "function",
-     "line": 796,
+     "line": 808,
      "documented": true,
      "summary": "MIDI learn hook for other panels (e.g. a parameter inspector): arms learn and resolves with the next CC / note / program / pitch-bend received from an enabled MIDI input. Call the returned `cancel` to give up.",
      "signature": "function learnMidiSource():",
@@ -815,7 +815,7 @@
     {
      "name": "getTwinEngine",
      "kind": "function",
-     "line": 806,
+     "line": 818,
      "documented": true,
      "summary": "The one live Twin of this window.",
      "signature": "function getTwinEngine(): TwinEngine",
@@ -2105,16 +2105,93 @@
     {
      "name": "PACKAGE",
      "kind": "const",
-     "line": 24,
+     "line": 25,
      "documented": false,
      "summary": "",
      "signature": "const PACKAGE",
      "tags": [
       {
        "tag": "fm1box",
-       "text": "/twin — the fBox Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).  controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm) tiers      fidelity tiers (project-sim | binary-emu | hardware), unmodelled peripherals, snapshot limits session    TwinSession + BinaryEmuSession / ProjectSimSession device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline audio      WAV codec, analysis (peak, RMS, clipping, spectrum peak), meters midi       message description, routing, Standard MIDI File read/write, recorder, clock follower png        PNG encoder, RGB565 conversion, snapshot container shared     the worklet <-> UI shared state block and its lock-free rings processor  the AudioWorklet processor logic (TwinProcessorCore) headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker) hardware   capture of a real FM-1 (pure core): ring, state machine, MIDI allowlist, health, drift, timeline, alignment, hardware-in-the-loop comparison, pairing, manifest (docs/device-io-design.md §6)  Renderer-only parts (Web Audio / Web MIDI / Vite asset imports) are reached through `@fm1box/twin/ui`: engine.ts, assets.ts, hardware/web-io.ts, hardware/services.ts, hardware/assets.ts.  Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`."
+       "text": "/twin — the fBox Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).  controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm) tiers      fidelity tiers (project-sim | binary-emu | hardware), unmodelled peripherals, snapshot limits session    TwinSession + BinaryEmuSession / ProjectSimSession device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline audio      WAV codec, analysis (peak, RMS, clipping, spectrum peak), meters midi       message description, routing, Standard MIDI File read/write, recorder, clock follower png        PNG encoder, RGB565 conversion, snapshot container shared     the worklet <-> UI shared state block and its lock-free rings processor  the AudioWorklet processor logic (TwinProcessorCore) headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker) hardware   capture of a real FM-1 (pure core): ring, state machine, MIDI allowlist, health, drift, timeline, alignment, hardware-in-the-loop comparison, pairing, manifest (docs/device-io-design.md §6) live       LiveValueHub: latest MIDI / parameter values the live Twin sees, batched subscriptions (also `@fm1box/twin/live`)  Renderer-only parts (Web Audio / Web MIDI / Vite asset imports) are reached through `@fm1box/twin/ui`: engine.ts, assets.ts, hardware/web-io.ts, hardware/services.ts, hardware/assets.ts.  Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`."
       }
      ]
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/live.ts",
+   "symbols": [
+    {
+     "name": "LiveChannelState",
+     "kind": "interface",
+     "line": 14,
+     "documented": true,
+     "summary": "Latest state of one MIDI channel.",
+     "signature": "interface LiveChannelState",
+     "tags": []
+    },
+    {
+     "name": "LiveSourceValues",
+     "kind": "interface",
+     "line": 30,
+     "documented": true,
+     "summary": "Values in the shape a screen binding reads (`RenderEnv.values` of @fm1box/canvas, `screen.render` values).",
+     "signature": "interface LiveSourceValues",
+     "tags": []
+    },
+    {
+     "name": "LiveUpdate",
+     "kind": "interface",
+     "line": 38,
+     "documented": true,
+     "summary": "What a subscriber receives: a change counter and the binding-shaped values (a fresh object per update).",
+     "signature": "interface LiveUpdate",
+     "tags": []
+    },
+    {
+     "name": "LiveValuesSnapshot",
+     "kind": "interface",
+     "line": 41,
+     "documented": true,
+     "summary": "Compact, JSON-friendly description of the hub (the twin.liveValues tool result).",
+     "signature": "interface LiveValuesSnapshot",
+     "tags": []
+    },
+    {
+     "name": "LiveHubOptions",
+     "kind": "interface",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LiveHubOptions",
+     "tags": []
+    },
+    {
+     "name": "LiveValueHub",
+     "kind": "class",
+     "line": 69,
+     "documented": true,
+     "summary": "Tracks the latest live values and notifies subscribers in batches. See the module comment.",
+     "signature": "class LiveValueHub",
+     "tags": []
+    },
+    {
+     "name": "liveValues",
+     "kind": "function",
+     "line": 236,
+     "documented": true,
+     "summary": "The live-value hub of this window (one per renderer; the Twin engine feeds it).",
+     "signature": "function liveValues(): LiveValueHub",
+     "tags": []
+    },
+    {
+     "name": "subscribeLiveValues",
+     "kind": "function",
+     "line": 241,
+     "documented": true,
+     "summary": "Shorthand for `liveValues().subscribe(listener, opts)`.",
+     "signature": "function subscribeLiveValues(listener: (u: LiveUpdate) => void, opts?: { maxHz?: number }): () => void",
+     "tags": []
     }
    ]
   },
@@ -2363,7 +2440,7 @@
     {
      "name": "registerTwinTools",
      "kind": "function",
-     "line": 1034,
+     "line": 1040,
      "documented": true,
      "summary": "Register the twin.* tools. Returns the service (call `dispose()` on shutdown to stop the worker).",
      "signature": "function registerTwinTools(registry: ToolRegistry, host: HostServices, options: TwinToolOptions = {}): TwinService",
@@ -3241,7 +3318,7 @@
     {
      "name": "twinCss",
      "kind": "const",
-     "line": 35,
+     "line": 39,
      "documented": false,
      "summary": "",
      "signature": "const twinCss",
@@ -3250,7 +3327,7 @@
     {
      "name": "TwinDeviceView",
      "kind": "function",
-     "line": 138,
+     "line": 142,
      "documented": true,
      "summary": "The virtual FM-1. The LCD is scaled by an integer number of device pixels per LCD pixel (crisp, nearest-neighbour); the faceplate follows that scale.",
      "signature": "function TwinDeviceView({ className }: { className?: string })",
@@ -3259,7 +3336,7 @@
     {
      "name": "TierBadge",
      "kind": "function",
-     "line": 337,
+     "line": 341,
      "documented": true,
      "summary": "The fidelity tier, always visible, with what it does not model / prove on hover or focus.",
      "signature": "function TierBadge({ info, notes }: { info: TierInfo | null; notes?: string[] })",
@@ -3268,7 +3345,7 @@
     {
      "name": "TwinPanel",
      "kind": "function",
-     "line": 537,
+     "line": 541,
      "documented": true,
      "summary": "Center panel: the virtual FM-1.",
      "signature": "function TwinPanel()",
@@ -3277,7 +3354,7 @@
     {
      "name": "TwinIoPanel",
      "kind": "function",
-     "line": 1052,
+     "line": 1056,
      "documented": true,
      "summary": "Bottom / right panel: MIDI, audio diagnostics, sequencer, keyboard, hardware device.",
      "signature": "function TwinIoPanel()",
@@ -3286,7 +3363,7 @@
     {
      "name": "TwinEmulateTab",
      "kind": "function",
-     "line": 1072,
+     "line": 1076,
      "documented": true,
      "summary": "\"Emulate\" tab of the Firmware Workbench: boots a downloaded version of this firmware in the same device view.",
      "signature": "function TwinEmulateTab({ firmwareId }: { firmwareId: string })",
@@ -3295,7 +3372,7 @@
     {
      "name": "registerTwinUi",
      "kind": "function",
-     "line": 1144,
+     "line": 1152,
      "documented": true,
      "summary": "Plug the Twin into the shell: panels, the workbench tab, the renderer services and the hardware capture path (a WebHardwareIo installed with setHardwareIo). The shell injects `twinCss`.",
      "signature": "function registerTwinUi(): void",
@@ -3304,7 +3381,7 @@
     {
      "name": "__testing",
      "kind": "const",
-     "line": 1154,
+     "line": 1162,
      "documented": true,
      "summary": "Pieces exposed for tests.",
      "signature": "const __testing",

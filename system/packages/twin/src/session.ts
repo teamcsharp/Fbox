@@ -453,6 +453,8 @@ export class ProjectSimSession implements TwinSession {
   lcd(): Uint16Array { this.draw(); return this.frame; }
   lcdRevision(): number { this.draw(); return this.revision; }
   leds(): Float32Array { return this.ledLevels; }
+  /** Current instrument parameter values ("<graphId>.<paramId>" → value): graph defaults, then controlMap changes. */
+  paramValues(): Readonly<Record<string, number>> { return this.env.values.param; }
 
   private setParam(ref: string, value: number): void {
     this.env.values.param[ref] = value;
