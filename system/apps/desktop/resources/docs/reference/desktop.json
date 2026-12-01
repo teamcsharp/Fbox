@@ -436,6 +436,38 @@
    ]
   },
   {
+   "file": "apps/desktop/src/main/window-state.ts",
+   "symbols": [
+    {
+     "name": "WindowState",
+     "kind": "interface",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WindowState",
+     "tags": []
+    },
+    {
+     "name": "loadWindowState",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "Load the saved state, or null when there is none or it no longer fits any connected display.",
+     "signature": "function loadWindowState(file: string, min: { width: number; height: number }): WindowState | null",
+     "tags": []
+    },
+    {
+     "name": "trackWindowState",
+     "kind": "function",
+     "line": 39,
+     "documented": true,
+     "summary": "Save the window's state on move / resize / maximize (debounced) and right before it closes.",
+     "signature": "function trackWindowState(win: BrowserWindow, file: string): void",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "apps/desktop/src/renderer/src/App.tsx",
    "symbols": [
     {

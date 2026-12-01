@@ -11,7 +11,7 @@ texts, not legal advice. The machine-readable SBOM is generated at packaging tim
 
 | Component | Where | Licence | Shipped in the app? | Notes |
 |---|---|---|---|---|
-| FM1box application code | `system/apps`, `system/packages` | project's own | yes | |
+| FM1box application code | `system/apps`, `system/packages` | MIT (`system/LICENSE`) | yes | |
 | Electron, Chromium, Node | runtime | MIT / BSD-style / others | yes | Electron's `LICENSES.chromium.html` ships in every build |
 | npm dependencies (React, dockview, @xyflow/react, zod, zustand, fflate, minisearch, lucide-react, …) | bundled into `out/` | MIT / ISC / Apache-2.0 | yes | exact list + versions come from the lockfile → SBOM |
 | `fm1-emu` emulator core (`fm1-isa`, `fm1-core`, `fm1-soc`, `fm1-web`, two panel sources) | `system/native/fm1-emu` → `packages/twin/assets/fm1_web.wasm` | MIT © 2026 Joakim Eriksson | yes, with LICENSE | unmodified vendored sources at commit `364138f`; see `system/native/fm1-emu/UPSTREAM.md` |
@@ -62,4 +62,4 @@ texts, not legal advice. The machine-readable SBOM is generated at packaging tim
 
 - JieLi toolchain licence text: still unknown (R21.3). Resolution: obtain the text from JieLi or M-VAVE.
 - Seven Hub entries state no licence; they are treated as "all rights reserved" (inspect + emulate only).
-- The FM1box project licence itself has not been chosen by the operator.
+- FM1box itself is MIT-licensed (operator decision, 2026-12-01; `system/LICENSE`).

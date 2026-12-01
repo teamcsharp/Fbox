@@ -1,0 +1,22 @@
+{
+  "ranAt": "2026-12-01T17:45:02.002Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "08-window-state.e2e.mjs",
+      "name": "window position and size are restored on relaunch",
+      "status": "PASS",
+      "durationMs": 13581,
+      "metrics": {
+        "restored": {
+          "x": 137,
+          "y": 91,
+          "width": 1234,
+          "height": 777
+        }
+      },
+      "error": null
+    }
+  ]
+}

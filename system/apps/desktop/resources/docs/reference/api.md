@@ -6,7 +6,7 @@ version: 0.1.0
 
 # FM1box API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2472 of 3299 exports are documented (74.9%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2474 of 3302 exports are documented (74.9%).
 
 ## @fm1box/agent
 
@@ -10280,6 +10280,17 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **registerTestingTools** (function) — Register \`tests.list\`, \`tests.add\`, \`tests.remove\`, \`tests.run\`, \`tests.lastReport\` and \`evidence.collect\`. Test steps run with the assistant's permissions (\`source: 'agent'\`), so anything that needs approval still asks the operator; flashing, restore, project open/close/create/import, nested test runs, \`policy.set\` and \`renderer.reply\` are refused inside tests. \`tests.run\` writes \`reports/test-report.json\`; \`evidence.collect\` writes \`reports/evidence-\<timestamp\>.json\` (environment, project identity, git commit, tests, budget, build, device status where those tools exist). Errors: \`not\_found\` (no such test / no matching tests / no report).
   `function registerTestingTools(registry: ToolRegistry, host: HostServices, env: { appVersion: string }): void`
+
+### apps/desktop/src/main/window-state.ts
+
+- **WindowState** (interface) — _undocumented_
+  `interface WindowState`
+
+- **loadWindowState** (function) — Load the saved state, or null when there is none or it no longer fits any connected display.
+  `function loadWindowState(file: string, min: { width: number; height: number }): WindowState | null`
+
+- **trackWindowState** (function) — Save the window's state on move / resize / maximize (debounced) and right before it closes.
+  `function trackWindowState(win: BrowserWindow, file: string): void`
 
 ### apps/desktop/src/renderer/src/App.tsx
 

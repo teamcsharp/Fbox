@@ -106,8 +106,8 @@
   {
    "package": "@fm1box/desktop",
    "file": "desktop.json",
-   "exports": 117,
-   "documented": 117
+   "exports": 120,
+   "documented": 119
   }
  ]
 }

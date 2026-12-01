@@ -12,6 +12,7 @@ import { registerArchiveTools } from './archives';
 import { registerCustomerCopyTools } from './customer-copy';
 import { registerDocsTools } from './docs';
 import { runSelfTest, selfTestTarget } from './selftest';
+import { loadWindowState, trackWindowState } from './window-state';
 import { registerServices } from './services';
 import { APP_ORIGIN, DEV_URL, SECURE_WEB_PREFERENCES, hardenApp, hardenSession, installAppProtocol, isAppUrl, registerAppScheme } from './security';
 
@@ -140,9 +141,10 @@ function installIpc(): void {
 // ---------------------------------------------------------------------------------------------
 
 async function createWindow(): Promise<void> {
+  const stateFile = join(app.getPath('userData'), 'window-state.json');
+  const saved = loadWindowState(stateFile, { width: 1100, height: 700 });
   mainWindow = new BrowserWindow({
-    width: 1600,
-    height: 980,
+    ...(saved ? { x: saved.bounds.x, y: saved.bounds.y, width: saved.bounds.width, height: saved.bounds.height } : { width: 1600, height: 980 }),
     minWidth: 1100,
     minHeight: 700,
     show: false,
@@ -151,7 +153,12 @@ async function createWindow(): Promise<void> {
     autoHideMenuBar: true,
     webPreferences: { ...SECURE_WEB_PREFERENCES, preload: join(__dirname, '../preload/index.js') },
   });
-  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  trackWindowState(mainWindow, stateFile);
+  mainWindow.once('ready-to-show', () => {
+    if (saved?.maximized) mainWindow?.maximize();
+    if (saved?.fullScreen) mainWindow?.setFullScreen(true);
+    mainWindow?.show();
+  });
   mainWindow.on('closed', () => { mainWindow = null; });
   if (DEV_URL && !app.isPackaged) await mainWindow.loadURL(DEV_URL);
   else await mainWindow.loadURL(`${APP_ORIGIN}/index.html`);

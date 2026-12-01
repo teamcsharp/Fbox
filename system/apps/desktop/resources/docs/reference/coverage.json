@@ -1,8 +1,8 @@
 {
  "appVersion": "0.1.0",
  "totals": {
-  "exports": 3299,
-  "documented": 2472,
+  "exports": 3302,
+  "documented": 2474,
   "tools": 324,
   "toolsDescribed": 324,
   "controls": 513,
@@ -249,8 +249,8 @@
   },
   "@fm1box/desktop": {
    "exports": {
-    "total": 117,
-    "documented": 117
+    "total": 120,
+    "documented": 119
    },
    "tools": {
     "total": 40,
