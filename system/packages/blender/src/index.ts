@@ -45,6 +45,22 @@ export const EXCHANGE = {
 
 export const WIDGET_TYPES: readonly WidgetType[] = WidgetType.options;
 
+/**
+ * What a trip through Blender does NOT preserve bit for bit. Everything else (types, rectangles, props,
+ * bindings, focus order, layer order, groups, motion tracks) is expected to come back identical.
+ */
+export const KNOWN_LOSSY: readonly string[] = [
+  'numbers: rectangles and keyframe values are rounded to 4 decimals (Blender stores 32-bit floats); integers are exact',
+  'keyframe time: rounded to whole milliseconds (the FM1box motion convention); Blender frames are fractional at 60 fps',
+  'z: renumbered 0..n-1 per sibling list (the ORDER is preserved)',
+  'focusOrder: recomputed from focusIndex',
+  'generator / provenance.exportedAt / diagnostics: rewritten by each exporter',
+  'easing authored in Blender with Bezier, Sine, Cubic, Quart, Quint, Expo, Circ, Back or Elastic is approximated by linear / easeIn / easeOut / easeInOut / bounce (reported as easing_approximated)',
+  'animation channels with no FM1box equivalent (rotation, location Z, scale Z, colour ...) are not exported (reported as unsupported_channel)',
+  'components: carried through verbatim, not editable in Blender',
+  '3D source geometry of rendered assets exists only in the .blend; a scene rebuilt from IR shows the rendered PNG on a plane',
+];
+
 /** Intended on-device encoding of an image asset. `source` = not converted (fonts, samples, data). */
 export const IrTargetFormat = z.enum(['rgb565', 'mono1', 'palette16', 'palette256', 'gray4', 'source']);
 export type IrTargetFormat = z.infer<typeof IrTargetFormat>;
@@ -114,7 +130,7 @@ export const IrAsset = z.object({
   id: z.string().min(1),
   name: z.string(),
   kind: z.enum(['image', 'icon', 'font', 'sample', 'sprite', 'midi', 'data']),
-  /** Relative to the project directory AND to the exchange directory; must stay under `assets/`. */
+  /** Relative to the project directory AND to the exchange directory. New / rendered files must be under `assets/`. */
   path: z.string().min(1),
   bytes: z.number().int().nonnegative().default(0),
   sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(),
@@ -222,18 +238,26 @@ export function parseIr(raw: unknown): SceneIr {
     screenIds.add(s.id);
     walk(s.widgets, `screen ${s.id}`);
   }
-  for (const a of r.data.assets) safeAssetPath(a.path);
+  for (const a of r.data.assets) safeRelativePath(a.path);
   return r.data;
 }
 
-/** Asset paths are untrusted: must be safe, relative and under `assets/`. */
-export function safeAssetPath(path: string): string {
-  let safe: string;
+/** Every path in an IR is untrusted: relative, forward slashes, no traversal, drive letters or device names. */
+export function safeRelativePath(path: string): string {
   try {
-    safe = assertSafeRelativePath(path);
+    return assertSafeRelativePath(path);
   } catch (err) {
     throw new IrError('unsafe_path', `Unsafe asset path in Scene IR: ${(err as Error).message}`);
   }
+}
+
+/**
+ * Stricter rule for anything an import CREATES or MOVES: the file must live under `assets/`.
+ * (Assets a project already has may sit elsewhere in the project; the IR may mention them but can never
+ * re-point them outside `assets/`.)
+ */
+export function safeAssetPath(path: string): string {
+  const safe = safeRelativePath(path);
   if (!safe.startsWith('assets/') || safe === 'assets/') throw new IrError('unsafe_path', `Asset path must be a file under assets/: ${JSON.stringify(path).slice(0, 120)}`);
   return safe;
 }
@@ -552,8 +576,8 @@ export function planIrImport(ir: SceneIr, project: Project, opts: ImportOptions 
   // ---- assets ---------------------------------------------------------------------------------
   const assetMeta: NonNullable<BlenderSettings['assets']> = {};
   for (const a of ir.assets) {
-    const path = safeAssetPath(a.path);
     const existing = P().assets[a.id];
+    const path = existing && existing.path === a.path ? safeRelativePath(a.path) : safeAssetPath(a.path);
     const desired = Asset.parse(stripUndefined({
       id: a.id, name: a.name, kind: a.kind, path, bytes: a.bytes, sha256: a.sha256, width: a.width, height: a.height, frames: a.frames,
       provenance: a.provenance ?? existing?.provenance,

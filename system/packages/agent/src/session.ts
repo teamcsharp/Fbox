@@ -107,6 +107,23 @@ export interface TaskRecord {
   seq: number;
   /** The one-time grounding challenge (a result claimed before any tool ran) has been used. */
   challenged?: boolean;
+  /**
+   * One entry per operator turn (the first goal, then each follow-up): the project revision when it began and
+   * the first plan step it added. With the step checkpoints this bounds the project changes of a turn.
+   */
+  turns?: Array<{ at: string; startRevision: number | null; firstStepId: string }>;
+  /** Why the strategy differs from what the model's capabilities suggest (e.g. the server ignored think:false). */
+  modeReason?: string;
+  /** Reference images the operator attached (stored by the service; tools take the id). */
+  attachments?: TaskAttachment[];
+}
+
+export interface TaskAttachment {
+  id: string;
+  name: string;
+  mime: string;
+  width: number | null;
+  height: number | null;
 }
 
 export type AgentEvent =
@@ -152,6 +169,12 @@ export interface SessionDeps {
   predictApproval?: (tool: string, input: unknown) => 'allow' | 'ask' | 'deny';
   /** Deterministic acceptance check for a finished step (e.g. project validation). */
   verifyStep?: (ctx: { task: TaskRecord; step: PlanStep; result: string }) => Promise<{ ok: boolean; reason?: string }> | { ok: boolean; reason?: string };
+  /** Product-specific tool-family router. Default: keyword overlap with tool names and descriptions. */
+  routeFamilies?: (text: string, views: ToolView[], max: number) => string[];
+  /** Told when a model/server behaves unlike its advertised capabilities, so later tasks can start right. */
+  reportQuirk?: (slot: RoleSlot, quirk: 'think_ignored') => void;
+  /** Base64 of an attachment, for tasks whose own model is the vision model. */
+  loadImage?: (attachmentId: string) => Promise<string | null>;
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
 }
@@ -176,6 +199,22 @@ export interface SessionOptions {
   planning: 'auto' | 'model' | 'single';
   /** Challenge (once per task) a step result that is claimed before any tool has been called. */
   challengeUngroundedFinal: boolean;
+  /** Stable system instructions. Default: the generic rules; the service passes the FM1box prompt. */
+  systemPrompt?: string;
+  /** Tools offered to the model although their family is excluded — only for tasks that have an attached image. */
+  includeTools: string[];
+  /**
+   * When thinking is off for the role but the server ignores that (old Ollama: the model still reasons inline),
+   * switch a native-tools task to grammar-constrained structured output, which leaves no room for reasoning
+   * text. Measured on Ollama 0.22.1 + qwen3:4b: about 1 s per call instead of several.
+   */
+  preferGrammarWhenThinkIgnored: boolean;
+  /**
+   * Families whose tools do a whole job in one call (recipes). They are listed first, and when one returns
+   * {ok: true, summary} for a simple one-part request, the step finishes with that summary — no second model
+   * call just to rephrase it. Measured: that call is 40–60 % of a simple command's latency on a 2–4B model.
+   */
+  terminalFamilies: string[];
 }
 
 export const DEFAULT_SESSION_OPTIONS: SessionOptions = {
@@ -192,6 +231,9 @@ export const DEFAULT_SESSION_OPTIONS: SessionOptions = {
   inlineAllThreshold: 8,
   planning: 'auto',
   challengeUngroundedFinal: true,
+  includeTools: [],
+  preferGrammarWhenThinkIgnored: true,
+  terminalFamilies: ['recipe'],
 };
 
 const SYSTEM_RULES = [
@@ -291,6 +333,15 @@ export function compactHistory(
   return { history: out, summary: sum, compacted: true };
 }
 
+/** A request that asks for one thing ("Create a new FM synth project called Aurora."), not a list of things. */
+export function isOnePartRequest(text: string): boolean {
+  return text.length <= 140 && !/[,;\n]/.test(text) && !/\b(and|then|also|after|plus|next)\b/i.test(text);
+}
+
+export function describeAttachments(list: TaskAttachment[]): string {
+  return `ATTACHED IMAGES (pass the id as attachmentId to an image tool): ${list.map((a) => `${a.id} "${a.name}"${a.width && a.height ? ` ${a.width}x${a.height}` : ''}`).join(', ')}`;
+}
+
 function newMetrics(): TaskMetrics {
   return { modelCalls: 0, toolCalls: 0, repairs: 0, compactions: 0, promptTokens: 0, completionTokens: 0, modelMs: 0, lastFirstTokenMs: null, lastTokensPerSecond: null };
 }
@@ -316,13 +367,16 @@ export class AgentSession {
   private views: ToolView[] = [];
   private format: { level: FormatLevel } = { level: 'strict' };
   private phase: 'plan' | 'act' | 'verify' | 'idle' = 'idle';
+  private headerImages: string[] = [];
+  /** Data of the most recent successful tool call (for one-call tools that finish the step themselves). */
+  private lastData: unknown = null;
 
   private constructor(private readonly deps: SessionDeps, task: TaskRecord, options: Partial<SessionOptions> = {}) {
     this.task = task;
     this.opts = { ...DEFAULT_SESSION_OPTIONS, ...options };
   }
 
-  static create(deps: SessionDeps, init: { goal: string; plan?: string[]; role?: Role; id?: string }, options: Partial<SessionOptions> = {}): AgentSession {
+  static create(deps: SessionDeps, init: { goal: string; plan?: string[]; role?: Role; id?: string; attachments?: TaskAttachment[] }, options: Partial<SessionOptions> = {}): AgentSession {
     const now = (deps.now?.() ?? new Date()).toISOString();
     const task: TaskRecord = {
       version: 1, id: init.id ?? newTaskId(deps.now?.()), goal: init.goal.trim(), role: init.role ?? 'coding', mode: null, model: null,
@@ -331,6 +385,8 @@ export class AgentSession {
       planSource: init.plan?.length ? 'operator' : null,
       messages: [], summary: '', toolCalls: [], evidence: [], checkpoints: [], families: [], inbox: [],
       blocker: null, final: null, error: null, metrics: newMetrics(), seq: 0,
+      ...(init.attachments?.length ? { attachments: init.attachments } : {}),
+      turns: [{ at: now, startRevision: deps.getProjectRevision?.() ?? null, firstStepId: 's1' }],
     };
     return new AgentSession(deps, task, options);
   }
@@ -402,13 +458,18 @@ export class AgentSession {
    * Operator message. While running it is delivered at the next turn; on a blocked task it resumes the task;
    * on a finished task it becomes a follow-up step.
    */
-  async send(text: string): Promise<TaskRecord> {
-    const msg = text.trim();
-    if (!msg) return this.task;
+  async send(text: string, attachments: TaskAttachment[] = []): Promise<TaskRecord> {
+    let msg = text.trim();
+    if (!msg && !attachments.length) return this.task;
+    if (attachments.length) {
+      this.task.attachments = [...(this.task.attachments ?? []), ...attachments];
+      msg = `${msg || 'See the attached image.'}\n${describeAttachments(attachments)}`;
+    }
     if (this.task.status === 'failed') throw new Error(`Task ${this.task.id} has ended (${this.task.error?.code ?? 'failed'}); start a new task.`);
     if (this.task.status === 'done') {
       const n = this.task.plan.length + 1;
       this.task.plan.push({ id: `s${n}`, title: clip(`Follow-up: ${msg}`, 200), status: 'pending', attempts: 0 });
+      this.task.turns = [...(this.task.turns ?? []), { at: this.nowIso(), startRevision: this.deps.getProjectRevision?.() ?? null, firstStepId: `s${n}` }];
       this.task.inbox.push(msg);
       this.task.final = null;
       this.task.status = 'paused';
@@ -455,7 +516,9 @@ export class AgentSession {
 
   private refreshViews(): void {
     const exclude = new Set(this.opts.excludeFamilies);
-    this.views = this.deps.tools.list().filter((m) => !exclude.has(m.family) && m.name !== DESCRIBE_TOOL).map((m): ToolView => ({
+    // Image tools are only worth their prompt tokens when the task actually has an image.
+    const include = new Set(this.task.attachments?.length ? this.opts.includeTools : []);
+    this.views = this.deps.tools.list().filter((m) => (include.has(m.name) || !exclude.has(m.family)) && m.name !== DESCRIBE_TOOL).map((m): ToolView => ({
       name: m.name, family: m.family, description: m.description, schema: m.inputSchema, readOnly: m.readOnly,
       validate: (args) => {
         const def = this.deps.tools.get(m.name);
@@ -476,9 +539,12 @@ export class AgentSession {
   }
 
   private activeTools(): ToolView[] {
-    if (!this.twoStage) return this.views;
+    // One-call tools (recipes) come first: small models favour what they read first.
+    const rank = (v: ToolView) => (this.opts.terminalFamilies.includes(v.family) ? 0 : 1);
+    const ordered = (list: ToolView[]) => [...list].sort((a, b) => rank(a) - rank(b));
+    if (!this.twoStage) return ordered(this.views);
     const loaded = this.views.filter((v) => this.task.families.includes(v.family));
-    return [describeToolView(this.familyNames()), ...loaded];
+    return [...ordered(loaded), describeToolView(this.familyNames())];
   }
 
   private resolver(): ToolResolver {
@@ -508,20 +574,26 @@ export class AgentSession {
     return { loaded, unknown, evicted };
   }
 
+  private route(text: string, max: number): string[] {
+    return this.deps.routeFamilies ? this.deps.routeFamilies(text, this.views, max) : routeFamilies(text, this.views, { max });
+  }
+
   private systemPrompt(): string {
-    if (!this.twoStage) return SYSTEM_RULES;
+    const rules = this.opts.systemPrompt ?? SYSTEM_RULES;
+    if (!this.twoStage) return rules;
     const catalog = buildCatalog(this.views, { exclude: new Set(this.task.families) });
-    if (!catalog) return SYSTEM_RULES;
-    return `${SYSTEM_RULES}\n\nTOOL FAMILIES NOT LOADED (call ${wireName(DESCRIBE_TOOL)} with family names to load them):\n${catalog}`;
+    if (!catalog) return rules;
+    return `${rules}\n\nTOOL FAMILIES NOT LOADED (call ${wireName(DESCRIBE_TOOL)} with family names to load them):\n${catalog}`;
   }
 
   /** Trusted context rebuilt every turn: goal, plan and the summary of compacted work. */
   private header(): ChatMessage {
     const t = this.task;
     const parts = [`GOAL: ${t.goal}`];
+    if (t.attachments?.length) parts.push(describeAttachments(t.attachments));
     if (t.plan.length > 1) parts.push(`PLAN:\n${t.plan.map((s, i) => `${i + 1}. ${s.title}`).join('\n')}`);
     if (t.summary) parts.push(`EARLIER WORK (summary):\n${t.summary}`);
-    return { role: 'user', content: parts.join('\n\n') };
+    return { role: 'user', content: parts.join('\n\n'), ...(this.headerImages.length ? { images: this.headerImages } : {}) };
   }
 
   private history(): ChatMessage[] {
@@ -529,7 +601,7 @@ export class AgentSession {
     const out: ChatMessage[] = [];
     for (const m of [this.header(), ...this.task.messages]) {
       const last = out[out.length - 1];
-      if (last && last.role === 'user' && m.role === 'user' && !m.images && !last.images) out[out.length - 1] = { role: 'user', content: `${last.content}\n\n${m.content}` };
+      if (last && last.role === 'user' && m.role === 'user' && !m.images) out[out.length - 1] = { ...last, content: `${last.content}\n\n${m.content}` };
       else out.push(m);
     }
     return out;
@@ -596,8 +668,17 @@ export class AgentSession {
       if (!t.plan.length) await this.makePlan();
 
       (await this.acquire()).release(); // fail early (role unset, provider gone) and negotiate the strategy
-      if (this.twoStage && !t.families.length) {
-        this.loadFamilies(routeFamilies(`${t.goal} ${t.plan.map((s) => s.title).join(' ')}`, this.views, { max: 2 }));
+      // A task that runs ON the vision model sees its attachments directly; other roles pass the id to a tool.
+      this.headerImages = [];
+      if (t.role === 'vision' && this.deps.loadImage) {
+        for (const a of (t.attachments ?? []).slice(-4)) {
+          const data = await this.deps.loadImage(a.id);
+          if (data) this.headerImages.push(data);
+        }
+      }
+      if (this.twoStage && t.attachments?.length) this.loadFamilies([...new Set(this.views.filter((v) => this.opts.includeTools.includes(v.name)).map((v) => v.family))]);
+      if (this.twoStage && !t.families.some((f) => !this.opts.excludeFamilies.includes(f))) {
+        this.loadFamilies(this.route(`${t.goal} ${t.plan.map((s) => s.title).join(' ')}`, 2));
       }
       await this.recoverInterrupted();
       await this.persist();
@@ -748,7 +829,7 @@ export class AgentSession {
       }
       step.attempts++;
       step.status = 'running';
-      if (this.twoStage) this.loadFamilies(routeFamilies(step.title, this.views, { max: 1 }));
+      if (this.twoStage) this.loadFamilies(this.route(step.title, 1));
       const retryNote = step.attempts > 1 && step.result ? `\nThe previous attempt failed: ${step.result}\nTry a different approach.` : '';
       const lastNote = index === t.plan.length - 1 && t.plan.length > 1 ? '\nThis is the last step: end with a short summary of the whole outcome for the operator.' : '';
       t.messages.push({ role: 'user', content: `${stepIntro}${retryNote}${lastNote}` });
@@ -761,6 +842,7 @@ export class AgentSession {
       await this.persist();
     };
     const repeats = new Map<string, number>();
+    let lastOkWrite: string | null = null;
 
     for (let turn = 0; turn < this.opts.maxTurnsPerStep; turn++) {
       this.checkpointSignals();
@@ -770,6 +852,7 @@ export class AgentSession {
       }
       const lease = await this.acquire();
       let outcome: TurnOutcome;
+      let reasoningChars = 0;
       try {
         this.maybeCompact(lease.slot);
         outcome = await this.withModelRetries((signal) => runModelTurn({
@@ -779,6 +862,7 @@ export class AgentSession {
           onToken: (text, channel) => this.deps.emit({ type: 'token', taskId: t.id, text, channel }),
           onMetrics: (m) => this.onMetrics(lease.slot.model, m),
           onRepair: () => { t.metrics.repairs++; },
+          onThinking: (chars) => { reasoningChars += chars; },
           onFormatDowngrade: (from, to, why) => this.deps.emit({ type: 'status', taskId: t.id, status: 'running', phase: 'act', reason: `structured-output format lowered from ${from} to ${to}: ${clip(why, 160)}` }),
         }));
       } catch (err) {
@@ -793,6 +877,13 @@ export class AgentSession {
         throw err;
       } finally {
         lease.release();
+      }
+      if (t.mode === 'native' && this.opts.preferGrammarWhenThinkIgnored && !(lease.slot.think ?? false) && reasoningChars > 80) {
+        // The role asked for no thinking and the server did not honour it. A grammar leaves no room for it.
+        t.mode = 'structured';
+        t.modeReason = 'the server ignored think:false for this model; using grammar-constrained output to skip reasoning text';
+        this.deps.emit({ type: 'status', taskId: t.id, status: 'running', phase: 'act', reason: t.modeReason });
+        this.deps.reportQuirk?.(lease.slot, 'think_ignored');
       }
 
       if (outcome.kind === 'malformed') {
@@ -813,32 +904,28 @@ export class AgentSession {
           await this.persist();
           continue;
         }
-        this.phase = 'verify';
         // Structured replies stream as raw JSON; give the UI the parsed result as displayable content.
-        if (t.mode === 'structured') this.deps.emit({ type: 'token', taskId: t.id, text: outcome.text, channel: 'content' });
-        const verdict = (await this.deps.verifyStep?.({ task: t, step, result: outcome.text })) ?? { ok: true };
-        t.messages.push(outcome.assistant);
-        if (!verdict.ok) {
-          this.phase = 'act';
-          t.messages.push({ role: 'user', content: `VERIFICATION FAILED: ${verdict.reason ?? 'the step result was not accepted'}` });
-          await failStep(`verification failed: ${verdict.reason ?? 'not accepted'}`);
-          return;
-        }
-        step.status = 'done';
-        step.result = outcome.text;
-        t.checkpoints.push({ id: `cp${t.checkpoints.length + 1}`, stepId: step.id, at: this.nowIso(), projectRevision: this.deps.getProjectRevision?.() ?? null, messageCount: t.messages.length });
-        await this.persist();
-        this.deps.emit({ type: 'plan', taskId: t.id, steps: t.plan, source: t.planSource });
-        this.phase = 'act';
+        await this.finishStep(step, outcome.text, outcome.assistant, failStep, t.mode === 'structured');
         return;
       }
 
       // tool calls
       t.messages.push(outcome.assistant);
       await this.persist();
+      let terminal: string | null = null;
       for (const call of outcome.calls) {
         this.checkpointSignals();
-        const entry = await this.executeCall(step, call);
+        const view = this.views.find((v) => v.name === call.name);
+        const key = `${call.name}:${JSON.stringify(call.input)}`;
+        // The very same side-effecting call right after it succeeded is a stutter, not an intention: running it
+        // again would duplicate the change (seen live: project_create three times in a row).
+        const duplicate: boolean = lastOkWrite === key && !!view && !view.readOnly;
+        const entry: ToolCallEntry = duplicate ? await this.refuseDuplicate(step, call) : await this.executeCall(step, call);
+        lastOkWrite = entry.ok && view && !view.readOnly ? key : duplicate ? lastOkWrite : null;
+        const data = this.lastData as { ok?: unknown; summary?: unknown } | null;
+        if (entry.ok && outcome.calls.length === 1 && view && this.opts.terminalFamilies.includes(view.family) && data && data.ok === true && typeof data.summary === 'string' && isOnePartRequest(step.title)) {
+          terminal = data.summary;
+        }
         const sig = `${call.name}:${JSON.stringify(call.input)}:${entry.ok ? 'ok' : entry.errorCode}`;
         const n = (repeats.get(sig) ?? 0) + 1;
         repeats.set(sig, n);
@@ -853,6 +940,11 @@ export class AgentSession {
         if (n >= 3) {
           await this.block('tool_loop', `The model repeated the same call ${n} times with the same outcome: ${call.name}(${clip(JSON.stringify(call.input), 120)}) → ${clip(entry.preview, 160)}`, 'Give the agent guidance with agent.sendMessage (what to do differently), or assign a more capable model, then resume.');
         }
+      }
+      if (terminal !== null) {
+        // The recipe did the whole (one-part) request and described the outcome itself.
+        await this.finishStep(step, terminal, { role: 'assistant', content: terminal }, failStep, true);
+        return;
       }
     }
     await failStep(`no result after ${this.opts.maxTurnsPerStep} model turns`);
@@ -878,8 +970,43 @@ export class AgentSession {
     return { text: wrapToolOutput(tool, clip(lines.join('\n'), max)), preview: clip(`${e.code}: ${e.message}`, 200) };
   }
 
+  /** Verify, record and checkpoint a finished step. A rejected result sends the step back for another attempt. */
+  private async finishStep(step: PlanStep, text: string, assistant: ChatMessage, failStep: (reason: string) => Promise<void>, announce: boolean): Promise<void> {
+    const t = this.task;
+    this.phase = 'verify';
+    if (announce) this.deps.emit({ type: 'token', taskId: t.id, text, channel: 'content' });
+    const verdict = (await this.deps.verifyStep?.({ task: t, step, result: text })) ?? { ok: true };
+    t.messages.push(assistant);
+    this.phase = 'act';
+    if (!verdict.ok) {
+      t.messages.push({ role: 'user', content: `VERIFICATION FAILED: ${verdict.reason ?? 'the step result was not accepted'}` });
+      await failStep(`verification failed: ${verdict.reason ?? 'not accepted'}`);
+      return;
+    }
+    step.status = 'done';
+    step.result = text;
+    t.checkpoints.push({ id: `cp${t.checkpoints.length + 1}`, stepId: step.id, at: this.nowIso(), projectRevision: this.deps.getProjectRevision?.() ?? null, messageCount: t.messages.length });
+    await this.persist();
+    this.deps.emit({ type: 'plan', taskId: t.id, steps: t.plan, source: t.planSource });
+  }
+
+  /** Answer a repeated side-effecting call without running it again. */
+  private async refuseDuplicate(step: PlanStep, call: ValidatedCall): Promise<ToolCallEntry> {
+    const t = this.task;
+    this.lastData = null;
+    const text = 'ERROR duplicate: this exact call already succeeded just now and was NOT run again.\nHINT: The change is done. Continue with the next action, or finish the step with your result.';
+    const entry: ToolCallEntry = { id: call.id, stepId: step.id, tool: call.name, input: call.input, ok: false, errorCode: 'duplicate', preview: 'duplicate: already done, not run again', at: this.nowIso(), durationMs: 0 };
+    this.deps.emit({ type: 'tool_call', taskId: t.id, callId: call.id, stepId: step.id, tool: call.name, input: call.input });
+    t.toolCalls.push(entry);
+    t.messages.push({ role: 'tool', toolName: wireName(call.name), toolCallId: call.id, content: wrapToolOutput(call.name, text) });
+    await this.persist();
+    this.deps.emit({ type: 'tool_result', taskId: t.id, callId: call.id, tool: call.name, ok: false, errorCode: 'duplicate', preview: entry.preview, durationMs: 0 });
+    return entry;
+  }
+
   private async executeCall(step: PlanStep, call: ValidatedCall): Promise<ToolCallEntry> {
     const t = this.task;
+    this.lastData = null;
     this.deps.emit({ type: 'tool_call', taskId: t.id, callId: call.id, stepId: step.id, tool: call.name, input: call.input });
     const started = Date.now();
     let result: ToolResult;
@@ -900,6 +1027,7 @@ export class AgentSession {
       if (predicted === 'ask' && t.status === 'waiting_approval') await this.setStatus('running');
     }
     const durationMs = Date.now() - started;
+    this.lastData = result.ok ? result.data : null;
     const { text, preview } = this.renderResult(call.name, result);
     const inputJson = JSON.stringify(call.input ?? null);
     const entry: ToolCallEntry = {

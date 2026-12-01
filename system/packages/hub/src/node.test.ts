@@ -294,11 +294,19 @@ describe('hub tools through a real ToolRegistry', () => {
   });
 
   it('versions: release history from GitHub, older versions verified by GitHub digest and labelled as not hub-checked', async () => {
-    const v = await w.ok('hub.versions', { id: 'hub:demo' });
+    // hub.versions never touches the network: before the history is loaded it shows the catalogue version only
+    const n0 = w.host.requests.length;
+    const before = await w.ok('hub.versions', { id: 'hub:demo' });
+    expect(before).toMatchObject({ source: 'catalogue', historyLoadedAt: null, canLoadHistory: true });
+    expect(before.versions.map((x: any) => x.version)).toEqual(['1.0']);
+    expect(w.host.requests.length).toBe(n0);
+    const v = await w.ok('hub.loadHistory', { id: 'hub:demo' });
     expect(v.versions.map((x: any) => [x.version, x.hubChecked, x.downloaded, x.downloadable, x.beta])).toEqual([['1.0', true, true, true, false], ['0.9', false, false, true, true]]);
     expect(v.versions[0].changelog).toMatch(/New filter/);
+    expect(w.host.requests.length).toBe(n0 + 1);
     const n = w.host.requests.length;
-    expect((await w.ok('hub.versions', { id: 'hub:demo' })).note).toMatch(/cached/);
+    expect(await w.ok('hub.versions', { id: 'hub:demo' })).toMatchObject({ source: 'release-history', note: expect.stringMatching(/Release history loaded/) });
+    await w.ok('hub.loadHistory', { id: 'hub:demo' }); // within the hour: served from the response cache
     expect(w.host.requests.length).toBe(n);
     const old = await w.ok('hub.download', { id: 'hub:demo', version: '0.9' });
     expect(old).toMatchObject({ sha256: sha256(DEMO_OLD), verifiedBy: 'github-digest' });
@@ -342,7 +350,10 @@ describe('hub tools through a real ToolRegistry', () => {
   });
 
   it('screenshot: fetched once from the maker\'s repository into the cache, returned as a data URL', async () => {
-    const s = await w.ok('hub.screenshot', { id: 'hub:demo' });
+    const n0 = w.host.requests.length;
+    expect(await w.ok('hub.screenshot', { id: 'hub:demo' })).toMatchObject({ cached: false, dataUrl: null, credit: 'ACME' }); // cache only
+    expect(w.host.requests.length).toBe(n0);
+    const s = await w.ok('hub.fetchScreenshot', { id: 'hub:demo' });
     expect(s).toMatchObject({ credit: 'ACME', cached: false, sourceUrl: 'https://raw.githubusercontent.com/acme/demo/HEAD/card.png' });
     expect(s.dataUrl).toBe(`data:image/png;base64,${Buffer.from(PNG).toString('base64')}`);
     const n = w.host.requests.length;
@@ -548,9 +559,21 @@ describe('hub tools through a real ToolRegistry', () => {
     expect((await w.ok('hub.screenshot', { id: 'hub:demo' })).cached).toBe(true);
     expect((await w.ok('hub.docs.read', { id: 'hub:demo', docId: 'repo-readme-md' })).text).toBe(README_A);
     expect((await w.ok('hub.versions', { id: 'hub:demo' })).versions.length).toBe(2);
-    const fresh = await w.ok('hub.versions', { id: 'hub:dropper', refresh: true });
-    expect(fresh).toMatchObject({ stale: true, source: 'catalogue' });
-    expect(fresh.note).toMatch(/offline/i);
+    expect(await w.ok('hub.versions', { id: 'hub:dropper' })).toMatchObject({ source: 'catalogue', historyLoadedAt: null });
+    expect(errOf(await w.call('hub.loadHistory', { id: 'hub:dropper' })).code).toBe('offline');
+    expect(await w.ok('hub.fetchScreenshot', { id: 'hub:demo', index: 0 })).toMatchObject({ cached: true }); // already cached: answered without the network
+    // With the app's real policy engine in strict offline mode, every network tool is denied before it runs,
+    // and every cache-reading tool is still allowed — for the operator and for the agent.
+    const { DefaultPolicy, DEFAULT_POLICY_SETTINGS } = await import('@fm1box/tools');
+    const strict = new ToolRegistry({ policy: new DefaultPolicy(() => ({ ...DEFAULT_POLICY_SETTINGS, offline: true })) });
+    registerHubTools(strict, w.service);
+    for (const [tool, input] of [['hub.refresh', { source: 'firmware-hub' }], ['hub.download', { id: 'hub:demo' }], ['hub.loadHistory', { id: 'hub:demo' }], ['hub.fetchScreenshot', { id: 'hub:demo' }], ['hub.importGithub', { id: 'hub:demo' }], ['hub.docs.collect', { id: 'hub:demo' }]] as const) {
+      const r = await strict.invoke(tool, input, { source: 'user' });
+      expect(errOf(r), tool).toMatchObject({ code: 'denied', message: expect.stringMatching(/strict offline mode is on/) });
+    }
+    for (const [tool, input] of [['hub.search', { query: 'demo' }], ['hub.get', { id: 'hub:demo' }], ['hub.versions', { id: 'hub:demo' }], ['hub.screenshot', { id: 'hub:demo' }], ['hub.library', {}], ['hub.status', {}], ['hub.sources', {}], ['hub.inspectPackage', { id: 'hub:demo' }], ['hub.docs.list', { id: 'hub:demo' }], ['hub.docs.read', { id: 'hub:demo', docId: 'gen-listing' }], ['hub.docs.compare', { a: 'hub:demo', b: 'github:acme/src' }]] as const) {
+      for (const source of ['user', 'agent'] as const) expect((await strict.invoke(tool, input, { source })).ok, `${tool} as ${source}`).toBe(true);
+    }
     expect((await w.ok('hub.status')).offline).toBe(true);
     expect((await w.ok('hub.library')).items.length).toBeGreaterThan(3);
     expect(w.host.requests.length).toBe(n);
@@ -678,3 +701,60 @@ describe('bundled discovery snapshots (first run, no network)', () => {
   });
 });
 
+
+describe('fm1-editor.com and m-vave.com adapters end to end (loopback fixture)', () => {
+  it('reads both listings, resolves a project\'s latest GitHub release without API quota, and verifies the unversioned stock file by storage MD5', async () => {
+    const { createHash } = await import('node:crypto');
+    const LATEST = pkg('FM-1_ED', 50);
+    const STOCK = pkg('FM-1_017', 51);
+    const md5 = createHash('md5').update(STOCK).digest('hex');
+    const html = `<main><article class="firmware-entry synthwave-panel" id="edsynth" data-categories="synths" data-updated="2026-11-30" data-stars="3">
+      <p class="synthwave-kicker">ACME</p><a class="firmware-title-link" href="https://github.com/acme/edsynth">EdSynth</a
+      ><p class="firmware-status"><span>Latest 2.0</span></p><p class="firmware-blurb">A synth.</p>
+      <a class="firmware-menu-link" href="https://github.com/acme/edsynth"><svg><use href="#icon-github"/></svg>Source</a></article>
+      <article class="firmware-entry" id="closedone" data-categories="grooveboxes" data-updated="2026-11-20"><p class="synthwave-kicker">Somebody</p>
+      <a class="firmware-title-link" href="https://closed.example/">Closed One</a><p class="firmware-status"><span>Paid · Latest 3.0</span></p></article></main>`;
+    const js = `const SOFTWARE_DOWNLOADS = [];\nconst FIRMWARE_DOWNLOADS = [{"name":"FM-1","type":"pc-firmware","supports":["fm-1"],"version":"V17","date":"2027_01_05","url":"https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc","releaseNote":"https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/releaseNote/firmware/FM-1.txt","docs":[]}];`;
+    const fx = await startFixture((req, res, url) => {
+      const p = url.pathname.slice(1);
+      const send = (data: Uint8Array | string, headers: Record<string, string> = {}): void => { const b = Buffer.from(data as any); res.writeHead(200, { 'content-length': String(b.length), ...headers }); res.end(req.method === 'HEAD' ? undefined : b); };
+      if (p === 'fm1-editor.com/firmware/') return send(html, { etag: '"e1"' });
+      if (p === 'www.m-vave.com/download') return send('<html><script src="_js/downloads-data.0123abcd.js"></script></html>');
+      if (p === 'www.m-vave.com/_js/downloads-data.0123abcd.js') return send(js);
+      if (p === 'yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc') return send(STOCK, { etag: `"${md5.toUpperCase()}"` });
+      if (p === 'yms-file-store.oss-cn-hongkong.aliyuncs.com/software/releaseNote/firmware/FM-1.txt') return send('FM-1 V17\r\n- New things\r\n');
+      if (p === 'github.com/acme/edsynth/releases/latest') { res.writeHead(302, { location: 'https://github.com/acme/edsynth/releases/tag/v2.0.1' }); res.end(); return; }
+      if (p === 'github.com/acme/edsynth/releases/tag/v2.0.1') return send('<html>release page</html>');
+      if (p === 'github.com/acme/edsynth/releases/expanded_assets/v2.0.1') return send(`<a href="/acme/edsynth/releases/download/v2.0.1/edsynth-2.0.1.fwsc">a</a> sha256:${sha256(LATEST)} <a href="/acme/edsynth/releases/download/v2.0.1/edsynth-2.0.1-smk37.fwsc">b</a> sha256:${'7'.repeat(64)}`);
+      if (p === 'github.com/acme/edsynth/releases/download/v2.0.1/edsynth-2.0.1.fwsc') return send(LATEST);
+      res.writeHead(404); res.end();
+    });
+    const host = createFakeHost({ origin: fx.origin });
+    const clock = { t: Date.UTC(2027, 0, 6, 9, 0, 0) };
+    try {
+      const service = createHubService(host, { now: () => clock.t });
+      const ed = await service.refresh('fm1-editor');
+      expect(ed).toMatchObject({ status: 'fetched', entries: 2, catalogOrigin: 'network' });
+      expect(await service.refresh('fm1-editor')).toMatchObject({ status: 'cached' }); // 6 h politeness window
+      expect(service.get('editor:closedone')).toMatchObject({ sourceAvailability: 'unknown', linkOnly: true, importStatus: 'link-only', capability: 'docs-only' });
+      const d = await service.download('editor:edsynth', null);
+      expect(d).toMatchObject({ sha256: sha256(LATEST), identity: 'FM-1_ED', verifiedBy: 'github-digest' });
+      expect(String(d.note)).toMatch(/latest release \(v2\.0\.1\)/);
+      expect(host.requests.some((q) => q.url.startsWith('https://api.github.com/'))).toBe(false);
+
+      const mv = await service.refresh('m-vave');
+      expect(mv).toMatchObject({ status: 'fetched', entries: 1 });
+      const stock = service.get('mvave:fm-1-stock-firmware');
+      expect(stock.versions.map((v) => v.version)).toEqual(['V17', 'V16', 'V15', 'V14', 'V13', 'V09']);
+      expect(stock.versions[0].expected).toMatchObject({ sha256: null, md5, size: STOCK.length });
+      const s = await service.download('mvave:fm-1-stock-firmware', null);
+      expect(s).toMatchObject({ version: 'V17', sha256: sha256(STOCK), identity: 'FM-1_017', verifiedBy: 'etag-md5' });
+      const c = await service.docsCollect('mvave:fm-1-stock-firmware');
+      expect(c.stored).toEqual([expect.objectContaining({ title: 'Release note', format: 'text' })]);
+      expect(fx.log.filter((l) => l.startsWith('HEAD ')).length).toBe(1);
+    } finally {
+      await fx.close();
+      host.cleanup();
+    }
+  });
+});

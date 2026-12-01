@@ -211,7 +211,7 @@ function cluster(values: number[], tol: number, snap: (v: number) => number): nu
     if (k < order.length && order[k]!.v - order[k - 1]!.v <= tol) continue;
     const run = order.slice(start, k);
     if (run.length > 1) {
-      const median = snap(run[run.length >> 1]!.v);
+      const median = snap(run[(run.length - 1) >> 1]!.v);
       for (const r of run) out[r.i] = median;
     }
     start = k;

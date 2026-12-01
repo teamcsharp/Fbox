@@ -130,8 +130,8 @@ export function sinQ14(a: number): number {
   switch (q) {
     case 0: return quarter(f);
     case 1: return quarter(1024 - f);
-    case 2: return -quarter(f);
-    default: return -quarter(1024 - f);
+    case 2: return 0 - quarter(f);
+    default: return 0 - quarter(1024 - f);
   }
 }
 export function cosQ14(a: number): number {

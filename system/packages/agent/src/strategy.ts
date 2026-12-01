@@ -404,6 +404,8 @@ export interface TurnParams {
   onMetrics?: (m: ChatMetrics) => void;
   onRepair?: (attempt: number, error: string) => void;
   onFormatDowngrade?: (from: FormatLevel, to: FormatLevel, reason: string) => void;
+  /** Characters of reasoning the model produced in this call (separate channel or inline <think>). */
+  onThinking?: (chars: number) => void;
   /** Prefix for generated call ids. */
   idPrefix?: string;
 }
@@ -486,6 +488,7 @@ export async function runModelTurn(p: TurnParams): Promise<TurnOutcome> {
     p.onMetrics?.(result.metrics);
     const msg = result.message;
     const stripped = stripThink(msg.content);
+    p.onThinking?.((msg.thinking?.length ?? 0) + stripped.thinking.length);
     lastRaw = msg.content;
     const truncated = result.doneReason === 'length';
 

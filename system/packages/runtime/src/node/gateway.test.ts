@@ -23,6 +23,11 @@ beforeEach(async () => {
     if (u.pathname === '/loop') return void res.writeHead(302, { location: '/loop' }).end();
     if (u.pathname === '/slow') return void setTimeout(() => json(res, 200, {}), 2000);
     if (u.pathname === '/nocontent') return void res.writeHead(204).end();
+    if (u.pathname === '/truncated') {
+      // Announces 100 kB, sends 60 kB, then closes the connection.
+      res.writeHead(200, { 'content-length': '100000' });
+      return void res.write(Buffer.alloc(60_000, 7), () => req.socket.end());
+    }
     res.writeHead(404).end('nope');
   });
 });
@@ -243,5 +248,29 @@ describe('net gateway: transport', () => {
     expect(log.at(-1)).toMatchObject({ decision: 'allow', class: 'loopback' });
     expect(log.at(-1)!.error).toBeTruthy(); // allowed, attempted, failed: all three are on record
     await expect(fetchJson(gateway.fetch, `${server.url}/missing`, {}, 'other')).rejects.toThrow(/HTTP 404/);
+  });
+
+  it('a connection that closes mid-body delivers every byte it received, then fails (never a silent short body)', async () => {
+    const { gateway } = testGateway();
+    const res = await gateway.fetch(`${server.url}/truncated`, {}, { purpose: 'provision' });
+    expect(res.status).toBe(200);
+    const reader = res.body!.getReader();
+    let received = 0;
+    let failure: unknown = null;
+    for (;;) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) break;
+        received += value.byteLength;
+      } catch (err) {
+        failure = err;
+        break;
+      }
+    }
+    expect(received).toBe(60_000);
+    expect(failure).toBeInstanceOf(Error);
+    // the convenience readers reject as well
+    const again = await gateway.fetch(`${server.url}/truncated`, {}, { purpose: 'provision' });
+    await expect(again.arrayBuffer()).rejects.toThrow();
   });
 });

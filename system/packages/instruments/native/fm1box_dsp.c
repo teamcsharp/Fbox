@@ -445,6 +445,15 @@ static inline float fm1box_sin1(float v_p) {
   return (v_a + ((fm1box_t_sine[(int32_t)((uint32_t)v_j + (uint32_t)1)] - v_a) * v_fr));
 }
 
+static inline float fm1box_sinq(float v_p) {
+  float v_x = (v_p * 1024.0f);
+  int32_t v_k = (int32_t)(v_x);
+  float v_fr = (v_x - (float)(v_k));
+  int32_t v_j = (v_k & 1023);
+  float v_a = fm1box_t_sine[v_j];
+  return (v_a + ((fm1box_t_sine[(int32_t)((uint32_t)v_j + (uint32_t)1)] - v_a) * v_fr));
+}
+
 static inline float fm1box_exp2(float v_x) {
   float v_c = fm1box_min(fm1box_max(v_x, (-60.0f)), 60.0f);
   float v_fl = fm1box_floor((v_c + 0.5f));
@@ -520,17 +529,30 @@ FM1BOX_AUDIO_CODE void fm1box_k_fm_op(fm1box_k_fm_op_t *s, float *c, float *cons
   float v_target = (c_level * c_env);
   float v_dg = ((v_target - s_lvl) / nf);
   float v_g = s_lvl;
-  float v_fb = (c_feedback * 0.5f);
-  for (i = 0; i < n; i++) {
-    float v_y = fm1box_sin1(((s_phase + a_pm[i]) + ((s_y1 + s_y2) * v_fb)));
-    s_y2 = s_y1;
-    s_y1 = v_y;
-    v_g = (v_g + v_dg);
-    a_out[i] = (v_y * v_g);
-    s_phase = (s_phase + v_inc);
-    if (s_phase >= 1.0f) {
-      s_phase = (s_phase - 1.0f);
+  if (c_feedback > 0.0f) {
+    float v_fb = (c_feedback * 0.5f);
+    for (i = 0; i < n; i++) {
+      float v_y = fm1box_sinq(((s_phase + fm1box_min(fm1box_max(a_pm[i], (-1000.0f)), 1000.0f)) + ((s_y1 + s_y2) * v_fb)));
+      s_y2 = s_y1;
+      s_y1 = v_y;
+      v_g = (v_g + v_dg);
+      a_out[i] = (v_y * v_g);
+      s_phase = (s_phase + v_inc);
+      if (s_phase >= 1.0f) {
+        s_phase = (s_phase - 1.0f);
+      }
     }
+  } else {
+    for (i = 0; i < n; i++) {
+      v_g = (v_g + v_dg);
+      a_out[i] = (fm1box_sinq((s_phase + fm1box_min(fm1box_max(a_pm[i], (-1000.0f)), 1000.0f))) * v_g);
+      s_phase = (s_phase + v_inc);
+      if (s_phase >= 1.0f) {
+        s_phase = (s_phase - 1.0f);
+      }
+    }
+    s_y1 = 0.0f;
+    s_y2 = 0.0f;
   }
   s_lvl = v_target;
   s->phase = s_phase;
@@ -553,7 +575,7 @@ FM1BOX_AUDIO_CODE void fm1box_k_osc_sine(fm1box_k_osc_sine_t *s, float *c, float
   float *const a_out = a[1];
   float v_inc = fm1box_min(((fm1box_mtof(((c_pitch + c_coarse) + (c_fine * 0.01f))) * c_ratio) / FM1BOX_SR), 0.5f);
   for (i = 0; i < n; i++) {
-    a_out[i] = (fm1box_sin1((s_phase + a_pm[i])) * c_gain);
+    a_out[i] = (fm1box_sinq((s_phase + fm1box_min(fm1box_max(a_pm[i], (-1000.0f)), 1000.0f))) * c_gain);
     s_phase = (s_phase + v_inc);
     if (s_phase >= 1.0f) {
       s_phase = (s_phase - 1.0f);
@@ -1166,7 +1188,7 @@ FM1BOX_AUDIO_CODE void fm1box_k_drum_kick(fm1box_k_drum_kick_t *s, float *c, flo
   float v_k = (c_tune / FM1BOX_SR);
   for (i = 0; i < n; i++) {
     s_seed = fm1box_lcg(s_seed);
-    float v_y = ((fm1box_sin1(s_phase) * s_env) + (((fm1box_rnd(s_seed) * s_cenv) * c_click) * 0.5f));
+    float v_y = ((fm1box_sinq(s_phase) * s_env) + (((fm1box_rnd(s_seed) * s_cenv) * c_click) * 0.5f));
     a_out[i] = (fm1box_tanh(((v_y * s_amp) * 1.5f)) * c_level);
     s_phase = (s_phase + (v_k * (1.0f + ((c_punch * 4.0f) * s_penv))));
     if (s_phase >= 1.0f) {
@@ -1225,7 +1247,7 @@ FM1BOX_AUDIO_CODE void fm1box_k_drum_snare(fm1box_k_drum_snare_t *s, float *c, f
     s_seed = fm1box_lcg(s_seed);
     float v_w = fm1box_rnd(s_seed);
     s_lp = (s_lp + (v_hc * (v_w - s_lp)));
-    float v_y = ((((fm1box_sin1(s_ph1) + (0.6f * fm1box_sin1(s_ph2))) * s_env) * v_bodyGain) + (((v_w - s_lp) * s_nenv) * v_noiseGain));
+    float v_y = ((((fm1box_sinq(s_ph1) + (0.6f * fm1box_sinq(s_ph2))) * s_env) * v_bodyGain) + (((v_w - s_lp) * s_nenv) * v_noiseGain));
     a_out[i] = (fm1box_tanh((v_y * s_amp)) * c_level);
     s_ph1 = (s_ph1 + v_k1);
     if (s_ph1 >= 1.0f) {
@@ -1419,7 +1441,7 @@ FM1BOX_AUDIO_CODE void fm1box_k_gran_cloud(fm1box_k_gran_cloud_t *s, float *c, f
         v_j = 0;
       }
       float v_a = b_ring[v_k];
-      float v_h = fm1box_sin1((s_g0ph * 0.5f));
+      float v_h = fm1box_sinq((s_g0ph * 0.5f));
       v_acc = (v_acc + (((v_a + ((b_ring[v_j] - v_a) * v_fr)) * v_h) * v_h));
       s_g0ph = (s_g0ph + v_phInc);
       s_g0pos = (s_g0pos + s_g0step);
@@ -1438,7 +1460,7 @@ FM1BOX_AUDIO_CODE void fm1box_k_gran_cloud(fm1box_k_gran_cloud_t *s, float *c, f
         v_j = 0;
       }
       float v_a = b_ring[v_k];
-      float v_h = fm1box_sin1((s_g1ph * 0.5f));
+      float v_h = fm1box_sinq((s_g1ph * 0.5f));
       v_acc = (v_acc + (((v_a + ((b_ring[v_j] - v_a) * v_fr)) * v_h) * v_h));
       s_g1ph = (s_g1ph + v_phInc);
       s_g1pos = (s_g1pos + s_g1step);
@@ -1457,7 +1479,7 @@ FM1BOX_AUDIO_CODE void fm1box_k_gran_cloud(fm1box_k_gran_cloud_t *s, float *c, f
         v_j = 0;
       }
       float v_a = b_ring[v_k];
-      float v_h = fm1box_sin1((s_g2ph * 0.5f));
+      float v_h = fm1box_sinq((s_g2ph * 0.5f));
       v_acc = (v_acc + (((v_a + ((b_ring[v_j] - v_a) * v_fr)) * v_h) * v_h));
       s_g2ph = (s_g2ph + v_phInc);
       s_g2pos = (s_g2pos + s_g2step);
@@ -1476,7 +1498,7 @@ FM1BOX_AUDIO_CODE void fm1box_k_gran_cloud(fm1box_k_gran_cloud_t *s, float *c, f
         v_j = 0;
       }
       float v_a = b_ring[v_k];
-      float v_h = fm1box_sin1((s_g3ph * 0.5f));
+      float v_h = fm1box_sinq((s_g3ph * 0.5f));
       v_acc = (v_acc + (((v_a + ((b_ring[v_j] - v_a) * v_fr)) * v_h) * v_h));
       s_g3ph = (s_g3ph + v_phInc);
       s_g3pos = (s_g3pos + s_g3step);
@@ -1736,8 +1758,8 @@ FM1BOX_AUDIO_CODE void fm1box_k_fx_chorus(fm1box_k_fx_chorus_t *s, float *c, flo
   float v_inc = (c_rate / FM1BOX_SR);
   for (i = 0; i < n; i++) {
     b_line[s_w] = a_in[i];
-    float v_da = fm1box_min((v_base + (v_dep * fm1box_sin1(s_phase))), v_top);
-    float v_db = fm1box_min((v_base + (v_dep * fm1box_sin1((s_phase + 0.25f)))), v_top);
+    float v_da = fm1box_min((v_base + (v_dep * fm1box_sinq(s_phase))), v_top);
+    float v_db = fm1box_min((v_base + (v_dep * fm1box_sinq((s_phase + 0.25f)))), v_top);
     float v_xp = ((float)(s_w) - v_da);
     if (v_xp < 0.0f) {
       v_xp = (v_xp + (float)(v_ln));
@@ -1947,7 +1969,7 @@ FM1BOX_AUDIO_CODE void fm1box_k_fx_bitcrush(fm1box_k_fx_bitcrush_t *s, float *c,
       s_count = c_downsample;
       s_held = (fm1box_floor(((a_in[i] * v_q) + 0.5f)) * v_iq);
     }
-    a_out[i] = (a_in[i] + ((s_held - a_in[i]) * c_mix));
+    a_out[i] = ((s_held * c_mix) + (a_in[i] * (1.0f - c_mix)));
   }
   s->count = s_count;
   s->held = s_held;

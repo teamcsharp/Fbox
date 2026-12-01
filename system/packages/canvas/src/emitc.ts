@@ -53,6 +53,7 @@ function ident(s: string): string {
   const id = s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   return id && !/^[0-9]/.test(id) ? id : 's' + id;
 }
+const fontIdent = (id: string): string => id.toLowerCase().replace(/[^a-z0-9]/g, '_');
 function rows(values: ArrayLike<number>, perLine: number, fmt: (v: number) => string = String): string {
   const lines: string[] = [];
   for (let i = 0; i < values.length; i += perLine) {
@@ -89,14 +90,14 @@ export function emitScreenC(project: Project, screenIds: readonly string[], opts
   let fontBytes = 0;
   for (const fi of [...fontsUsed].sort((a, b) => a - b)) {
     const f = FONTS[fi]!;
-    const sym = `${prefix}_font_${ident(f.id)}`;
+    const sym = `${prefix}_font_${fontIdent(f.id)}`;
     fontBytes += fontRomBytes(f);
     c.push(`/* @font index=${fi} id="${f.id}" */`);
     c.push(`static const uint8_t ${sym}_rows[${f.rows.length}] = {\n${rows(f.rows, 16, hex8)}\n};`);
     if (f.widths) c.push(`static const uint8_t ${sym}_widths[${f.widths.length}] = {\n${rows(f.widths, 24)}\n};`);
     c.push(`static const fm1box_font_t ${sym} = { ${f.glyphW}, ${f.glyphH}, ${f.advance}, ${f.spacing}, ${f.first}, ${f.count}, ${sym}_rows, ${f.widths ? sym + '_widths' : '0'} };`, '');
   }
-  c.push(`static const fm1box_font_t *const ${prefix}_fonts[${FONTS.length}] = { ${FONTS.map((f, i) => (fontsUsed.has(i) ? `&${prefix}_font_${ident(f.id)}` : '0')).join(', ')} };`, '');
+  c.push(`static const fm1box_font_t *const ${prefix}_fonts[${FONTS.length}] = { ${FONTS.map((f, i) => (fontsUsed.has(i) ? `&${prefix}_font_${fontIdent(f.id)}` : '0')).join(', ')} };`, '');
 
   let imageBytes = 0;
   images.forEach((img, i) => {

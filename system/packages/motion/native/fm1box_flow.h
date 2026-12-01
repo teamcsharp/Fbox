@@ -8,9 +8,12 @@
  *   - band-based compositing of the outgoing and incoming screen (the FM-1 has no full framebuffer)
  *
  * The TypeScript reference implementation is packages/motion/src/{flow,guard,easing,motion}.ts.
- * This file must stay a transliteration of it. STATUS: the C <-> TypeScript equivalence is
- * UNVERIFIED until it has been compiled and run against the reference (no target compiler or
- * emulator run exists yet).
+ * This file must stay a transliteration of it.
+ *
+ * STATUS: checked against the reference on a HOST compiler by src/c-equivalence.test.ts (easing,
+ * guards, track sampling, the state machine under all transition policies, band compositing).
+ * UNVERIFIED on the target: it has not been built with the device toolchain, run in an emulator or
+ * on hardware, and its speed and memory use there are not measured.
  *
  * Integration:
  *   static fm1box_flow_t flow;

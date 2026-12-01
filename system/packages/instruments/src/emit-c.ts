@@ -195,13 +195,14 @@ int fm1box_active_voices(void);
   const trigOff = trigNodes.map(({ n, i }) => `  if (note == ${pval(n, 'note')}) g.n${i}.gateS = 0.0f;`).join('\n');
   const trigAllOff = trigNodes.map(({ i }) => `  g.n${i}.gateS = 0.0f;`).join('\n');
   const ccWrite = ccNodes.map(({ n, i }) => `  if (controller == ${pval(n, 'cc')}) g.n${i}.value = norm;`).join('\n');
-  const ccMap = plan.graphParams.map((gp, gi) => {
-    if (gp.cc === undefined) return '';
-    const span = gp.max - gp.min;
-    const value = gp.curve === 'log' && gp.min > 0 ? `${f(gp.min)} * powf(${f(gp.max / gp.min)}, norm)`
-      : gp.curve === 'exp' ? `${f(gp.min)} + ${f(span)} * norm * norm` : `${f(gp.min)} + ${f(span)} * norm`;
-    return `  if (controller == ${gp.cc}) fm1box_set_graph_param(${gi}, ${value});`;
-  }).filter(Boolean).join('\n');
+  // CC -> graph parameter through a precomputed table: identical on host and target, and no powf()
+  const ccMap = plan.graphParams.map((gp, gi) => (gp.ccTable ? `  if (controller == ${gp.cc}) fm1box_set_graph_param(${gi}, fm1box_cc_${gi}[value]);` : '')).filter(Boolean).join('\n');
+  const ccTables = plan.graphParams.map((gp, gi) => {
+    if (!gp.ccTable) return '';
+    const rows: string[] = [];
+    for (let i = 0; i < 128; i += 8) rows.push('  ' + gp.ccTable.slice(i, i + 8).map(f).join(', '));
+    return `/* MIDI CC ${gp.cc} -> graph parameter "${gp.id}" (${gp.curve}) */\nstatic const float fm1box_cc_${gi}[128] = {\n${rows.join(',\n')}\n};\n`;
+  }).join('');
   const gpTargets = plan.graphParams.map((gp, gi) => {
     const sets = gp.targets.map((t) => `fm1box_set_param(${plan.nodes[t.node]!.paramBase + t.param}, x);`).join(' ');
     return `    case ${gi}: x = x < ${f(gp.min)} ? ${f(gp.min)} : x; x = x > ${f(gp.max)} ? ${f(gp.max)} : x; ${sets} break; /* ${gp.id} */`;
@@ -256,7 +257,7 @@ static const struct { uint16_t slot; uint8_t voice, modulated, fixed, integer; f
 ${paramInfo.join(',\n') || '  { 0, 0, 0, 1, 0, 0.0f, 0.0f }'}
 };
 
-static uint8_t fm1box_v_active[${Math.max(1, V)}], fm1box_v_gate[${Math.max(1, V)}], fm1box_v_held[${Math.max(1, V)}];
+${ccTables}static uint8_t fm1box_v_active[${Math.max(1, V)}], fm1box_v_gate[${Math.max(1, V)}], fm1box_v_held[${Math.max(1, V)}];
 static int16_t fm1box_v_note[${Math.max(1, V)}];
 static uint32_t fm1box_v_age[${Math.max(1, V)}];
 static int32_t fm1box_v_silent[${Math.max(1, V)}];

@@ -206,6 +206,15 @@ importers:
 
   packages/agent:
     dependencies:
+      '@fm1box/canvas':
+        specifier: workspace:*
+        version: link:../canvas
+      '@fm1box/editor':
+        specifier: workspace:*
+        version: link:../editor
+      '@fm1box/project-model':
+        specifier: workspace:*
+        version: link:../project-model
       '@fm1box/tools':
         specifier: workspace:*
         version: link:../tools

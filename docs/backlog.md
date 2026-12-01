@@ -16,6 +16,7 @@ This file is the PM's checkpoint: update it whenever a task changes state. Statu
 | OP-5 | 2026-12-01 | In-app: use and emulate each firmware; view, read, examine, export and compare documentation across each project. |
 | OP-6 | 2026-12-01 | A popup ("Firmware Workbench" dialog) for dealing with and interfacing with each type of firmware. |
 | OP-7 | 2026-12-01 | Must run on Linux and macOS as well; an `sh` launcher in the root for Linux (`fbox.sh`). |
+| OP-8 | 2026-12-01 | Interface with attached FM-1 devices: capture audio and music from them, and extract, examine and upload firmware to them. |
 
 ## Operator decisions (2026-12-01)
 
@@ -120,6 +121,7 @@ LAN: `lilspark` 10.89.1.246 (Ollama on :11434 with tool-capable ~3–4B models),
 | T-038 | Distribution: Windows NSIS + portable, Linux ARM64/x64 (Docker), macOS (BLOCKED without a Mac), SBOM, licences, checksums | — | TODO | |
 | T-039 | Docs: risk-register, licenses, hardware-profiles, firmware-compatibility, setup, recovery, release | PM | DOING | |
 | T-040 | Acceptance journey + negative tests + performance report | — | TODO | |
+| T-041 | OP-8 device I/O: firmware extraction (read-back; mask-ROM helper `system/native/fm1box-usb`), hardware audio + MIDI capture (`packages/twin/src/hardware`), capture-vs-emulator comparison | workflow | DOING | design in docs/device-io-design.md |
 
 ## Open blockers
 

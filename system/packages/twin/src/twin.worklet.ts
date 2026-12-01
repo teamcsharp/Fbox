@@ -6,8 +6,9 @@
  * WebAssembly.Module does not cross into AudioWorkletGlobalScope.
  */
 import { PROCESSOR_NAME, TwinProcessorCore, type WorkletReply, type WorkletRequest } from './processor.ts';
-import { projectSimDeps } from './sim-deps.ts';
-import type { ProjectSimDeps } from './session.ts';
+import { adaptGraphProcessor, type GraphProcessorLike, type RawGraphProcessor } from './session.ts';
+// The worklet-safe surface of the instruments package (graph VM only: no zod, no project model).
+import * as dsp from '@fm1box/instruments/worklet';
 
 declare const sampleRate: number;
 declare const currentFrame: number;
@@ -21,8 +22,9 @@ declare class AudioWorkletProcessor {
 const perf = (globalThis as { performance?: { now?: () => number } }).performance;
 const now: () => number = perf && typeof perf.now === 'function' ? () => perf.now!() : () => Date.now();
 
-let simDeps: ProjectSimDeps | undefined;
-try { simDeps = projectSimDeps(); } catch { simDeps = undefined; }
+const GraphProcessor = (dsp as unknown as { GraphProcessor?: new (plan: unknown) => RawGraphProcessor }).GraphProcessor;
+const createGraphProcessor: ((plan: unknown) => GraphProcessorLike) | undefined =
+  typeof GraphProcessor === 'function' ? (plan) => adaptGraphProcessor(new GraphProcessor(plan)) : undefined;
 
 class TwinProcessor extends AudioWorkletProcessor {
   private readonly core: TwinProcessorCore;
@@ -34,7 +36,7 @@ class TwinProcessor extends AudioWorkletProcessor {
       now,
       sampleRate,
       currentFrame: () => currentFrame,
-      simDeps,
+      createGraphProcessor,
     });
     port.onmessage = (e: MessageEvent) => { void this.core.handleMessage(e.data as WorkletRequest); };
   }

@@ -67,7 +67,7 @@ function selectionNodeId(s: SelectionState): string | null {
     case 'instrument': return s.instrumentId ? `instrument:${s.instrumentId}` : null;
     case 'graph': case 'node': return s.graphId ? `graph:${s.graphId}` : null;
     case 'motion': return s.motionId ? `motion:${s.motionId}` : null;
-    case 'asset': return s.fileRef ? `asset:${s.fileRef}` : null;
+    case 'asset': return s.assetId ? `asset:${s.assetId}` : null;
     default: return null;
   }
 }

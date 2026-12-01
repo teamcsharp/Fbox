@@ -204,6 +204,18 @@ describe('dependency classification', () => {
     expect(both.detail).toContain('managed copy');
   });
 
+  it('an instance FM1box started itself is the one reported, next to an untouched older user instance', () => {
+    const managed = { path: 'C:\\app\\tools\\ollama\\0.40.19\\ollama.exe', version: '0.40.19', source: 'FM1box managed tools directory' };
+    const managedApi = { baseUrl: 'http://127.0.0.1:52001', running: true, version: '0.40.19', models: [{ name: 'qwen3.5:4b-q4_K_M', sizeBytes: 1, parameterSize: '4.2B', quantization: 'Q4_K_M', family: 'qwen35' }] };
+    const r = classifyOllama(obs({ managed, managedApi }), req);
+    expect(r).toMatchObject({ state: 'found', version: '0.40.19', path: managed.path, remediation: '' });
+    expect(r.detail).toContain('started by FM1box is running at http://127.0.0.1:52001, 1 model(s)');
+    expect(r.detail).toContain('Your own Ollama 0.22.1 at http://127.0.0.1:11434 is left untouched');
+    expect(r.extra).toMatchObject({ startedByApp: true, baseUrl: 'http://127.0.0.1:52001', models: [{ name: 'qwen3.5:4b-q4_K_M' }], userInstance: { version: '0.22.1' } });
+    // a started instance that is itself too old does not mask the problem
+    expect(classifyOllama(obs({ managedApi: { ...managedApi, version: '0.25.0' } }), req).state).toBe('outdated');
+  });
+
   it('generic tools: found / outdated / missing', () => {
     expect(classifyGeneric(GENERIC_RULES.python, [{ path: 'a', version: '2.7', source: 'PATH' }, { path: 'b', version: '3.12.5', source: 'PATH' }])).toMatchObject({ state: 'found', version: '3.12.5', path: 'b' });
     const old = classifyGeneric(GENERIC_RULES.python, [{ path: 'a', version: '2.7', source: 'PATH' }]);

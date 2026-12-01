@@ -16,7 +16,7 @@
 import { LevelMeter } from './audio.ts';
 import { Fm1Emulator, type Fm1Snapshot } from './emulator.ts';
 import { Musician, SessionRunner, SEQ_STEPS, packMidi } from './scheduler.ts';
-import { BinaryEmuSession, EV_MIDI, ProjectSimSession, type ProjectSimDeps, type SimProject, type TwinSession } from './session.ts';
+import { BinaryEmuSession, EV_MIDI, ProjectSimSession, type GraphProcessorLike, type SimProject, type TwinSession } from './session.ts';
 import { FLAG, H, M, OUT_SRC, allocateSharedBuffer, drainCommands, drainOut, drainRecording, mapSharedState, pushOut, pushRecording, pushScope, publishLcd, type SharedState } from './shared.ts';
 import type { TimedMidi } from './midi.ts';
 import type { FidelityTier } from './tiers.ts';
@@ -29,8 +29,10 @@ export interface BootRequest {
   tier: FidelityTier;
   /** binary-emu: the .fwsc package. */
   package?: ArrayBuffer | Uint8Array;
-  /** project-sim: the project document. */
+  /** project-sim: the project fields the audio side needs (graphs, instruments, controlMap) … */
   project?: SimProject;
+  /** … and the compiled graph plan (instruments.compileGraph runs on the UI thread, never here). */
+  plan?: unknown;
   instrumentId?: string;
   graphId?: string;
   screenId?: string;
@@ -82,7 +84,11 @@ export interface ProcessorHost {
   sampleRate: number;
   /** AudioContext frame of the quantum being processed (stamps outgoing MIDI). */
   currentFrame(): number;
-  simDeps?: ProjectSimDeps;
+  /**
+   * Build the shared DSP VM from a compiled plan (@fm1box/instruments/worklet GraphProcessor). The audio
+   * thread only runs the project's audio: screens and the flow runtime are simulated on the UI thread.
+   */
+  createGraphProcessor?: (plan: unknown) => GraphProcessorLike;
 }
 
 const TIER_CODE: Record<FidelityTier, number> = { 'project-sim': 1, 'binary-emu': 2, hardware: 3 };
@@ -138,7 +144,7 @@ export class TwinProcessorCore {
         case 'init': {
           if (m.state) this.state = mapSharedState(m.state, false);
           if (m.wasm) this.wasm = await WebAssembly.compile((m.wasm instanceof Uint8Array ? m.wasm : new Uint8Array(m.wasm)) as unknown as BufferSource);
-          this.host.post({ type: 'ready', shared: this.state.shared, projectSim: this.host.simDeps?.missing ?? ['project simulation backends are not bundled'] });
+          this.host.post({ type: 'ready', shared: this.state.shared, projectSim: this.host.createGraphProcessor ? [] : ['audio: the GraphProcessor of @fm1box/instruments/worklet is not bundled into the audio worklet'] });
           break;
         }
         case 'boot': this.boot(m); break;
@@ -152,6 +158,7 @@ export class TwinProcessorCore {
         case 'transport': {
           const mu = this.musician;
           if (mu) { if (m.command === 'start') mu.start(); else if (m.command === 'stop') mu.stop(); else mu.continue(); }
+          this.publish(false);
           break;
         }
         case 'sequence': {
@@ -189,9 +196,11 @@ export class TwinProcessorCore {
       restoredSectors = emu.bootPackage(pkg, { mhz: m.mhz, flashImage: m.flashImage, lcdTimed: m.lcdTimed, flashPart: m.flashPart }).restoredSectors;
       session = new BinaryEmuSession(emu);
     } else if (m.tier === 'project-sim') {
-      if (!this.host.simDeps) throw Object.assign(new Error('Project simulation backends are not bundled into the audio worklet'), { code: 'tier_unavailable' });
-      if (!m.project) throw Object.assign(new Error('boot: project-sim needs a project'), { code: 'invalid_input' });
-      session = new ProjectSimSession(m.project, this.host.simDeps, { sampleRate: this.host.sampleRate, instrumentId: m.instrumentId, graphId: m.graphId, screenId: m.screenId });
+      const make = this.host.createGraphProcessor;
+      if (!make) throw Object.assign(new Error('Project simulation audio is unavailable: @fm1box/instruments/worklet is not bundled into the audio worklet'), { code: 'tier_unavailable' });
+      if (!m.project || !m.plan || !m.graphId) throw Object.assign(new Error('boot: project-sim needs project, graphId and a compiled plan'), { code: 'invalid_input' });
+      const processor = make(m.plan);
+      session = new ProjectSimSession(m.project, { createProcessor: () => processor, missing: ['display: screens and flow are simulated on the UI thread, not in the audio thread'] }, { sampleRate: this.host.sampleRate, graphId: m.graphId });
     } else {
       throw Object.assign(new Error('unavailable: no device bridge'), { code: 'no_device_bridge' });
     }

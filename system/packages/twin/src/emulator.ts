@@ -500,7 +500,7 @@ export class Fm1Emulator {
   }
   setAhead(frames: number): void { this.aheadFrames = frames; this.x.fm1_ahead(frames); }
 
-  /** The interpreter-vs-JIT self test of the core's inline ops: number of mismatches (0 = agree). */
+  /** The interpreter-vs-JIT self test of the core's inline ops: number of mismatches (0 = agree). Exhaustive: takes about a minute. */
   jitSelfTest(): number { return this.x.fm1_jit_selftest(); }
 
   /** The core's block profile (boot with `profile: true`): [cpu0, cpu1|null] as reported by fm1_profile_report. */

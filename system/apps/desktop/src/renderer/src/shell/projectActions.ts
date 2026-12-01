@@ -1,34 +1,13 @@
 /**
  * Project lifecycle actions (create / open / save / close) and the navigator's entity edits.
  *
- * Edits are built with the `cmd.*` builders from @fm1box/project-model wherever one exists. The few
- * edits that have no builder yet are collected in `shellCmd` below, in one place, so they can be moved
- * into packages/project-model/src/commands.ts by its owner (reported to the PM).
+ * Every edit is built with the `cmd.*` builders from @fm1box/project-model (no hand-written ops here).
  */
 import {
-  cmd, newId, type Asset, type Command, type DspGraph, type Instrument, type Motion, type Project, type Screen, type Widget,
+  cmd, newId, type Asset, type DspGraph, type Instrument, type Motion, type Project, type Screen, type Widget,
 } from '@fm1box/project-model';
 import { applyCommand, getProject, invokeTool, toast, undo, redo, useDialog, useSelection } from '@fm1box/editor/ui';
 import { useShell } from './state';
-
-// ---------------------------------------------------------------------------------------------
-// Edits without a cmd.* builder (candidates for project-model/commands.ts)
-// ---------------------------------------------------------------------------------------------
-
-export const shellCmd = {
-  moveScreen: (project: Project, screenId: string, toIndex: number): Command => {
-    const from = project.screenOrder.indexOf(screenId);
-    if (from < 0) throw new Error(`Screen "${screenId}" is not in the screen order`);
-    const to = Math.max(0, Math.min(project.screenOrder.length - 1, toIndex));
-    return { label: 'Reorder screen', ops: from === to ? [] : [{ op: 'move', path: ['screenOrder'], from, to }] };
-  },
-  setDescription: (description: string): Command => ({ label: 'Edit description', ops: [{ op: 'set', path: ['description'], value: description }] }),
-  removeFirmwareRef: (project: Project, id: string): Command => {
-    const index = project.firmware.findIndex((f) => f.id === id);
-    if (index < 0) throw new Error(`Firmware reference "${id}" not found`);
-    return { label: 'Remove firmware reference', ops: [{ op: 'remove', path: ['firmware'], index }] };
-  },
-};
 
 // ---------------------------------------------------------------------------------------------
 // Lifecycle
@@ -64,6 +43,7 @@ export async function saveProject(opts: { silent?: boolean } = {}): Promise<bool
     if (!opts.silent) reportFailure('Save', r.error);
     return false;
   }
+  useShell.getState().setDirty(false);
   if (!opts.silent) toast.ok('Project saved');
   return true;
 }
@@ -118,8 +98,7 @@ export function selectEntity(ref: EntityRef | null): void {
     case 'instrument': sel.selectInstrument(ref.id); break;
     case 'graph': if (sel.graphId !== ref.id || sel.focus !== 'graph') sel.selectGraph(ref.id); break;
     case 'motion': sel.selectMotion(ref.id); break;
-    // The selection store has no asset setter yet: focus "asset" with the asset id in fileRef.
-    case 'asset': useSelection.setState({ focus: 'asset', fileRef: ref.id }); break;
+    case 'asset': if (sel.assetId !== ref.id || sel.focus !== 'asset') sel.selectAsset(ref.id); break;
     // Firmware references have no shared-selection slot; the navigator keeps them as its own cursor only.
     case 'firmware': break;
   }
@@ -176,7 +155,7 @@ export function renameEntity(ref: EntityRef, name: string): void {
   const next = name.trim();
   if (!p || !next || entityName(p, ref) === next) return;
   switch (ref.kind) {
-    case 'screen': applyCommand({ ...cmd.updateScreen(ref.id, { name: next }), label: 'Rename screen' }); break;
+    case 'screen': applyCommand(cmd.renameScreen(ref.id, next)); break;
     case 'instrument': { const x = p.instruments[ref.id]; if (x) applyCommand({ ...cmd.addInstrument({ ...x, name: next }), label: 'Rename instrument' }); break; }
     case 'graph': { const x = p.graphs[ref.id]; if (x) applyCommand({ ...cmd.addGraph({ ...x, name: next }), label: 'Rename DSP graph' }); break; }
     case 'motion': { const x = p.motions[ref.id]; if (x) applyCommand({ ...cmd.putMotion({ ...x, name: next }), label: 'Rename motion' }); break; }
@@ -258,10 +237,10 @@ export function deleteEntity(ref: EntityRef): boolean {
     }
     case 'asset':
       applyCommand(cmd.removeAsset(ref.id));
-      if (sel.focus === 'asset' && sel.fileRef === ref.id) useSelection.setState({ focus: null, fileRef: null });
+      if (sel.assetId === ref.id) sel.selectAsset(null);
       break;
     case 'firmware':
-      applyCommand(shellCmd.removeFirmwareRef(p, ref.id));
+      applyCommand(cmd.removeFirmwareRef(p, ref.id));
       break;
   }
   return true;
@@ -274,6 +253,6 @@ export function moveScreen(screenId: string, target: { delta: number } | { index
   const from = p.screenOrder.indexOf(screenId);
   if (from < 0) return;
   const to = 'delta' in target ? from + target.delta : target.index;
-  const command = shellCmd.moveScreen(p, screenId, to);
+  const command = cmd.moveScreen(p, screenId, to);
   if (command.ops.length) applyCommand(command);
 }

@@ -88,7 +88,17 @@ export interface PlanNode {
 
 export interface PlanGraphParam {
   id: string; name: string; min: number; max: number; default: number; curve: 'linear' | 'log' | 'exp'; cc?: number;
+  /** Value for each controller position 0..127 (float32). Precomputed so host and target map CCs identically, without pow(). */
+  ccTable?: number[];
   targets: { node: number; param: number }[];
+}
+
+/** Map a controller position 0..127 onto a parameter range along its curve. */
+export function ccToValue(p: { min: number; max: number; curve?: 'linear' | 'log' | 'exp' }, cc: number): number {
+  const t = Math.min(127, Math.max(0, cc)) / 127;
+  if (p.curve === 'log' && p.min > 0) return Math.fround(p.min * Math.pow(p.max / p.min, t));
+  if (p.curve === 'exp') return Math.fround(p.min + (p.max - p.min) * t * t);
+  return Math.fround(p.min + (p.max - p.min) * t);
 }
 
 export interface Plan {
@@ -405,6 +415,11 @@ export function compileGraph(graph: DspGraph, opts: CompileOptions = {}): Compil
   if (findings.some((f) => f.severity === 'error')) return fail();
 
   // ---- schedule: topological order, grouping runs of equal scope into segments -------------------
+  // A delay node's output is "what it received in the previous block". To make that hold for every
+  // consumer regardless of node order, consumers are scheduled BEFORE the delay node (they read its
+  // buffer while it still holds the previous block). A delay node has no forward successors, so these
+  // reversed dependencies can never create a cycle.
+  for (const e of liveEdges) if (e.src.k.def.breaksCycle && e.src !== e.dst) deps.get(e.dst)!.push(e.src);
   const indeg = new Map<NodeInfo, number>();
   for (const n of live) indeg.set(n, 0);
   for (const [, targets] of deps) for (const t of targets) indeg.set(t, indeg.get(t)! + 1);
@@ -544,6 +559,7 @@ export function compileGraph(graph: DspGraph, opts: CompileOptions = {}): Compil
   }
   const graphParams: PlanGraphParam[] = (graph.params ?? []).map((gp) => ({
     id: gp.id, name: gp.name, min: gp.min, max: gp.max, default: gp.default, curve: gp.curve, cc: gp.cc,
+    ...(gp.cc !== undefined ? { ccTable: Array.from({ length: 128 }, (_, v) => ccToValue(gp, v)) } : {}),
     targets: gp.targets.filter((t) => byId.get(t.node)?.live).map((t) => {
       const n = byId.get(t.node)!;
       return { node: planIndex.get(n)!, param: n.k.def.params.findIndex((p) => p.id === t.param) };

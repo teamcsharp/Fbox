@@ -1,9 +1,12 @@
 /**
  * FKL back end 1: TypeScript. Run at development time (scripts/gen-kernels.ts) to write the static host
  * kernels in src/generated/kernels.ts. Every f32 operation is wrapped in Math.fround so host arithmetic
- * is single precision like the target's.
+ * is single precision like the target's. Library calls and min/max are inlined (inline.ts): the kernels
+ * are leaf functions, so nothing on the audio path passes or returns a floating-point value through a
+ * call (which V8 would have to box whenever it chose not to inline).
  */
-import { cName, collectUsage, type CheckedKernel, type Expr, type FnDef, type Library, type Stmt } from './lang';
+import { inlineCalls } from './inline';
+import { cName, collectUsage, type CheckedKernel, type Expr, type Library, type Stmt } from './lang';
 
 function lit(v: number, t: 'f32' | 'i32'): string {
   const s = String(t === 'f32' ? Math.fround(v) : v);
@@ -40,14 +43,15 @@ export function tsExpr(e: Expr): string {
       switch (e.fn) {
         case 'abs': return `Math.abs(${a[0]})`;
         case 'sqrt': return `f(Math.sqrt(${a[0]}))`;
-        case 'min': return `mn(${a[0]}, ${a[1]})`;
-        case 'max': return `mx(${a[0]}, ${a[1]})`;
+        // operands are atoms after inlineCalls(), so repeating them costs nothing
+        case 'min': return `(${a[0]} < ${a[1]} ? ${a[0]} : ${a[1]})`;
+        case 'max': return `(${a[0]} > ${a[1]} ? ${a[0]} : ${a[1]})`;
         case 'float': return `f(${a[0]})`;
         case 'int': return `(${a[0]} | 0)`;
       }
       break;
     }
-    case 'call': return `fn_${e.fn}(${e.args.map(tsExpr).join(', ')})`;
+    case 'call': throw new Error(`call to ${e.fn} was not inlined`);
     case 'bufRead': return `F[b_${e.buf} + ${tsExpr(e.idx)}]`;
     case 'bufLen': return `bl_${e.buf}`;
     case 'tabRead': return `T_${e.table}[${tsExpr(e.idx)}]`;
@@ -79,16 +83,12 @@ export function tsStmts(list: Stmt[], ind: string): string {
   return out;
 }
 
-function tsFn(fn: FnDef): string {
-  const params = fn.params.map((p) => `v_${p.name}: number`).join(', ');
-  return `function fn_${fn.name}(${params}): number {\n${tsStmts(fn.body, '  ')}  return ${tsExpr(fn.result)};\n}\n`;
-}
-
 const off = (base: string, i: number): string => (i === 0 ? base : `${base} + ${i}`);
 
-export function tsKernel(k: CheckedKernel): string {
+export function tsKernel(k: CheckedKernel, lib: Library): string {
   const { def, layout } = k;
-  const used = collectUsage(k.body);
+  const body = inlineCalls(k.body, lib);
+  const used = collectUsage(body);
   let pre = '', post = '';
   if (used.has('nf')) pre += '  const nf = f(n);\n';
   layout.floats.forEach((id, i) => {
@@ -118,31 +118,26 @@ export function tsKernel(k: CheckedKernel): string {
     pre += `  const r_${r.id} = R[C[${off('co', slot)}] | 0], r_${r.id}_d = r_${r.id}.data, r_${r.id}_n = r_${r.id}.frames, r_${r.id}_r = f(r_${r.id}.rate);\n`;
   }
   const sig = 'F: Float32Array, I: Int32Array, fo: number, io: number, C: Float32Array, co: number, A: Float32Array, P: Int32Array, po: number, n: number, sr: number, R: SampleRes[]';
-  return `/** ${def.id} — ${def.name} */\nfunction k_${cName(def.id)}(${sig}): void {\n${pre}${tsStmts(k.body, '  ')}${post}}\n`;
+  return `/** ${def.id} — ${def.name} */\nfunction k_${cName(def.id)}(${sig}): void {\n${pre}${tsStmts(body, '  ')}${post}}\n`;
 }
 
 /** The whole generated module: library functions, kernels, and the id -> function table. */
 export function generateTsModule(lib: Library, kernels: CheckedKernel[]): string {
-  const fns = new Set<string>(), tables = new Set<string>();
-  for (const k of kernels) {
-    k.uses.fns.forEach((x) => fns.add(x));
-    k.uses.tables.forEach((x) => tables.add(x));
-  }
+  const tables = new Set<string>();
+  for (const k of kernels) k.uses.tables.forEach((x) => tables.add(x));
   let out = `/* eslint-disable */
 // GENERATED FILE — do not edit. Source: src/kernels.ts (FKL). Regenerate with:
 //   pnpm exec jiti packages/instruments/scripts/gen-kernels.ts      (from system/)
-// Float32 semantics: every f32 operation is rounded with Math.fround.
+// Float32 semantics: every f32 operation is rounded with Math.fround. Library functions and min/max are
+// inlined: the kernels are leaf functions, so no floating-point value is passed or returned through a call.
 import type { KernelFn, SampleRes } from '../runtime';
 import { TABLES } from '../tables';
 
 const f = Math.fround;
-function mn(a: number, b: number): number { return a < b ? a : b; }
-function mx(a: number, b: number): number { return a > b ? a : b; }
 `;
   for (const t of [...tables].sort()) out += `const T_${t} = TABLES.${t}!;\n`;
   out += '\n';
-  for (const fn of lib.fns.values()) if (fns.has(fn.name)) out += tsFn(fn) + '\n';
-  for (const k of kernels) out += tsKernel(k) + '\n';
+  for (const k of kernels) out += tsKernel(k, lib) + '\n';
   out += 'export const GENERATED_KERNELS: Record<string, KernelFn> = {\n';
   for (const k of kernels) out += `  '${k.def.id}': k_${cName(k.def.id)},\n`;
   out += '};\n';

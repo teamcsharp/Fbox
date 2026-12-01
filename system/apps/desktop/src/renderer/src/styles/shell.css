@@ -66,6 +66,8 @@ button.fm-status-chip:hover { background: var(--fm-panel-3); }
   background: var(--fm-panel); border-top: 1px solid var(--fm-border);
   font-size: var(--fm-font-size-sm); white-space: nowrap;
 }
+/* a registered resource bar (budget package) brings its own height, padding and border */
+.fm-resource-bar.is-registered { display: block; height: auto; padding: 0; border-top: 0; background: none; font-size: inherit; }
 .fm-resource-bar .fm-toolbar-sep { margin: 6px 0; }
 .fm-resource-note { display: inline-flex; align-items: center; gap: 5px; color: var(--fm-warn); }
 .fm-resource-note.is-error { color: var(--fm-danger); }

@@ -98,7 +98,7 @@ export const HardwareProfile = z.object({
   }),
   midi: z.object({ usb: Fact(z.boolean()), din: Fact(z.boolean()), ble: Fact(z.boolean()) }),
   firmwarePackage: z.object({ extension: Fact(z.string()), format: Fact(z.string()) }),
-  notes: z.array(z.string()).default([]),
+  notes: z.array(z.string()).default(() => []),
 });
 export type HardwareProfile = z.infer<typeof HardwareProfile>;
 
@@ -130,8 +130,8 @@ export const DspNode = z.object({
   /** Component manifest type id, e.g. "osc.sine", "fm.operator", "filter.svf", "out.stereo". */
   type: z.string(),
   name: z.string().optional(),
-  params: z.record(z.string(), z.number()).default({}),
-  pos: z.object({ x: z.number(), y: z.number() }).default({ x: 0, y: 0 }),
+  params: z.record(z.string(), z.number()).default(() => ({})),
+  pos: z.object({ x: z.number(), y: z.number() }).default(() => ({ x: 0, y: 0 })),
 });
 export type DspNode = z.infer<typeof DspNode>;
 
@@ -149,12 +149,12 @@ export const DspGraph = z.object({
   id: z.string(),
   name: z.string(),
   polyphony: z.number().int().min(1).max(32).default(1),
-  nodes: z.array(DspNode).default([]),
-  edges: z.array(DspEdge).default([]),
+  nodes: z.array(DspNode).default(() => []),
+  edges: z.array(DspEdge).default(() => []),
   /** Graph-level parameters exposed to screens / MIDI; map to node params via `targets`. */
   params: z
-    .array(ParamDef.extend({ targets: z.array(z.object({ node: z.string(), param: z.string() })).default([]) }))
-    .default([]),
+    .array(ParamDef.extend({ targets: z.array(z.object({ node: z.string(), param: z.string() })).default(() => []) }))
+    .default(() => []),
 });
 export type DspGraph = z.infer<typeof DspGraph>;
 
@@ -169,8 +169,8 @@ export const Instrument = z.object({
   kind: z.enum(['graph', 'source']).default('graph'),
   graphId: z.string().optional(),
   sourceRef: z.object({ firmwareId: z.string(), symbol: z.string().optional(), files: z.array(z.string()) }).optional(),
-  presets: z.array(Preset).default([]),
-  screenIds: z.array(z.string()).default([]),
+  presets: z.array(Preset).default(() => []),
+  screenIds: z.array(z.string()).default(() => []),
   provenance: Provenance.optional(),
 });
 export type Instrument = z.infer<typeof Instrument>;
@@ -227,8 +227,8 @@ export const Widget: z.ZodType<Widget> = z.lazy(() =>
     h: z.number(),
     visible: z.boolean().default(true),
     locked: z.boolean().default(false),
-    props: z.record(z.string(), z.unknown()).default({}),
-    bindings: z.record(z.string(), Binding).default({}),
+    props: z.record(z.string(), z.unknown()).default(() => ({})),
+    bindings: z.record(z.string(), Binding).default(() => ({})),
     focusIndex: z.number().int().optional(),
     componentId: z.string().optional(),
     children: z.array(Widget).optional(),
@@ -241,7 +241,7 @@ export const Screen = z.object({
   kind: z.enum(['screen', 'menu', 'dialog', 'mode', 'overlay']).default('screen'),
   background: z.string().default('#000000'),
   /** Ordered back-to-front; index is the layer order. */
-  widgets: z.array(Widget).default([]),
+  widgets: z.array(Widget).default(() => []),
   instrumentId: z.string().optional(),
   notes: z.string().optional(),
 });
@@ -300,17 +300,17 @@ export const Motion = z.object({
   durationMs: z.number().min(0).default(200),
   easing: Easing.default('easeInOut'),
   /** Explicit tracks; when empty the kind/direction preset is used. */
-  tracks: z.array(MotionTrack).default([]),
+  tracks: z.array(MotionTrack).default(() => []),
   spriteAssetId: z.string().optional(),
 });
 export type Motion = z.infer<typeof Motion>;
 
 export const Flow = z.object({
   initial: z.string().optional(),
-  edges: z.array(FlowEdge).default([]),
-  variables: z.array(z.object({ name: z.string(), initial: z.number().default(0) })).default([]),
+  edges: z.array(FlowEdge).default(() => []),
+  variables: z.array(z.object({ name: z.string(), initial: z.number().default(0) })).default(() => []),
   /** Node positions in the flow editor. */
-  layout: z.record(z.string(), z.object({ x: z.number(), y: z.number() })).default({}),
+  layout: z.record(z.string(), z.object({ x: z.number(), y: z.number() })).default(() => ({})),
 });
 export type Flow = z.infer<typeof Flow>;
 
@@ -363,7 +363,7 @@ export const ProjectTest = z.object({
   id: z.string(),
   name: z.string(),
   kind: z.enum(['ui', 'midi', 'dsp', 'audio', 'storage', 'timing', 'resource', 'build']),
-  spec: z.record(z.string(), z.unknown()).default({}),
+  spec: z.record(z.string(), z.unknown()).default(() => ({})),
 });
 export type ProjectTest = z.infer<typeof ProjectTest>;
 
@@ -379,21 +379,21 @@ export const Project = z.object({
   createdAt: z.string(),
   modifiedAt: z.string(),
   hardwareProfileId: z.string().default('fm1'),
-  firmware: z.array(FirmwareRef).default([]),
-  instruments: z.record(z.string(), Instrument).default({}),
-  graphs: z.record(z.string(), DspGraph).default({}),
-  screens: z.record(z.string(), Screen).default({}),
+  firmware: z.array(FirmwareRef).default(() => []),
+  instruments: z.record(z.string(), Instrument).default(() => ({})),
+  graphs: z.record(z.string(), DspGraph).default(() => ({})),
+  screens: z.record(z.string(), Screen).default(() => ({})),
   /** Display order of screens in navigators. */
-  screenOrder: z.array(z.string()).default([]),
-  components: z.record(z.string(), Component).default({}),
-  flow: Flow.default({ edges: [], variables: [], layout: {} }),
-  motions: z.record(z.string(), Motion).default({}),
-  assets: z.record(z.string(), Asset).default({}),
-  controlMap: z.array(ControlMapping).default([]),
-  tests: z.array(ProjectTest).default([]),
-  provenance: z.array(Provenance).default([]),
-  licenses: z.array(z.object({ spdx: z.string(), scope: z.string(), text: z.string().optional() })).default([]),
-  settings: z.record(z.string(), z.unknown()).default({}),
+  screenOrder: z.array(z.string()).default(() => []),
+  components: z.record(z.string(), Component).default(() => ({})),
+  flow: Flow.default(() => ({ edges: [], variables: [], layout: {} })),
+  motions: z.record(z.string(), Motion).default(() => ({})),
+  assets: z.record(z.string(), Asset).default(() => ({})),
+  controlMap: z.array(ControlMapping).default(() => []),
+  tests: z.array(ProjectTest).default(() => []),
+  provenance: z.array(Provenance).default(() => []),
+  licenses: z.array(z.object({ spdx: z.string(), scope: z.string(), text: z.string().optional() })).default(() => []),
+  settings: z.record(z.string(), z.unknown()).default(() => ({})),
 });
 export type Project = z.infer<typeof Project>;
 

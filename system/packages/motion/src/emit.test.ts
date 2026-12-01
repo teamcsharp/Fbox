@@ -11,39 +11,7 @@ import { createFlowRuntime } from './flow';
 import { GUARD_MAX_STACK, GUARD_OP, runGuardBytecode } from './guard';
 import { LAYER_TARGETS, MOTION_PROPERTIES } from './motion';
 import { FM1BOX_FLOW_C, FM1BOX_FLOW_H } from './native-runtime';
-import { edge, makeProject, motion } from './test-helpers';
-
-/** A flow that exercises every table: all trigger types, modifiers, guards, actions, widgets, a sprite. */
-function richProject() {
-  return makeProject((p) => {
-    p.flow.variables.push({ name: 'ui.page', initial: -3 });
-    p.assets.spark = { id: 'spark', name: 'spark', kind: 'sprite', path: 'assets/spark.bin', bytes: 0, width: 32, height: 24, frames: 4 };
-    p.motions.m_sprite = motion('m_sprite', { kind: 'sprite', spriteAssetId: 'spark', durationMs: 240 });
-    p.motions.m_custom = motion('m_custom', {
-      kind: 'custom', durationMs: 150,
-      tracks: [
-        { target: 'to', property: 'y', keyframes: [{ t: 0, value: -240, easing: 'bounce' }, { t: 150, value: 0, easing: 'linear' }] },
-        { target: 'w_title', property: 'x', keyframes: [{ t: 0, value: 0, easing: 'easeIn' }, { t: 75, value: 128, easing: 'step' }, { t: 150, value: 255, easing: 'linear' }] },
-      ],
-    });
-    p.motions.m_unused = motion('m_unused', { kind: 'wipe' });
-    p.flow.edges.push(
-      edge('e_about', 'home', 'about', { type: 'button', ref: 'button.SAVE', event: 'long', modifier: 'button.EDIT' }, { motionId: 'm_sprite' }),
-      edge('e_about_home', 'about', 'home', { type: 'timer', ref: 'idle', event: '5000' }, { motionId: 'm_custom' }),
-      edge('e_enc', 'home', 'edit', { type: 'encoder', ref: 'encoder.0', event: 'ccw' }, { condition: '_value >= 2 && ui.page != -200000' }),
-      edge('e_note', 'home', 'menu', { type: 'midi', ref: 'note', event: 'off' }),
-      edge('e_cc', 'home', 'menu', { type: 'midi', ref: 'cc:74' }, { condition: 'mode == 1' }), // same guard bytes as e_menu_edit
-      edge('e_state', 'edit', 'menu', { type: 'state', ref: 'shift' }),
-      edge('e_boot', 'home', 'menu', { type: 'boot' }, { condition: 'mode == 7' }),
-      edge('e_timer', 'edit', 'home', { type: 'timer', event: '90000' }),
-    );
-    p.controlMap.push(
-      { id: 'c1', controlId: 'button.PLAY', event: 'press', scope: '*', action: { type: 'state.set', ref: 'mode', value: -5 } },
-      { id: 'c2', controlId: 'encoder.6', event: 'cw', modifier: 'button.REC', scope: 'menu', action: { type: 'navigate', ref: 'about' } },
-      { id: 'c3', controlId: 'button.PLAY', event: 'press', scope: '*', action: { type: 'param.set', ref: 'x', value: 1 } },
-    );
-  });
-}
+import { edge, makeProject, richProject } from './test-helpers';
 
 describe('flow tables', () => {
   it('compiles states, sorted edges, guards, actions and motion tracks', () => {
@@ -150,7 +118,7 @@ describe('emitFlowC', () => {
     ]);
     expect(r.stats).toMatchObject({
       states: 4, edges: 12, actions: 2, variables: 3, controls: 49, motions: 4, tracks: 7, keyframes: 15, widgets: 1, sprites: 1,
-      guardEncoding: 'bytecode', skippedMotions: ['m_unused'], confidence: 'inferred', cEquivalence: 'unverified',
+      guardEncoding: 'bytecode', skippedMotions: ['m_unused'], confidence: 'inferred', cEquivalence: 'host-tested', targetVerified: false,
     });
     expect(r.stats.guardBytes).toBe(r.tables.guards.length);
     expect(r.stats.tableBytes).toBe(4 * 6 + 12 * 16 + 2 * 12 + 4 * 4 + r.stats.guardBytes + 4 * 6 + 7 * 8 + 15 * 6 + 1 * 6 + 64);
@@ -238,12 +206,12 @@ describe('C runtime sources', () => {
     expect(define('FM1BOX_NONE16')).toBe(NONE16);
   });
 
-  it('is plain C99 text without allocation, floating point or wide integers, and says it is unverified', () => {
+  it('is plain C99 text without allocation, floating point or wide integers, and says it is unverified on the target', () => {
     for (const src of [FM1BOX_FLOW_H, FM1BOX_FLOW_C]) {
       expect(/^[\x0a\x20-\x7e]*$/.test(src)).toBe(true);
       const code = src.replace(/\/\*[\s\S]*?\*\//g, '');
       expect(code).not.toMatch(/\b(malloc|calloc|realloc|free|float|double|int64_t|uint64_t|long long|printf)\b/);
-      expect(src).toMatch(/UNVERIFIED/);
+      expect(src.replace(/\n \* /g, ' ')).toContain('UNVERIFIED on the target');
     }
     const braces = (s: string, open: string, close: string): number => s.split(open).length - s.split(close).length;
     expect(braces(FM1BOX_FLOW_C, '{', '}')).toBe(0);

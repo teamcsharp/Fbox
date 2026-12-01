@@ -179,12 +179,17 @@ async function discoverOllama(ctx: Ctx, fetch: GatewayFetch, opts: DiscoverOptio
   const managedAll = await findManagedOllama(opts.managedToolsDir, ctx.platform);
   const managedBest = managedAll.sort((a, b) => compareVersions(b.version, a.version))[0] ?? null;
 
-  const urls = [...new Set([ollamaBaseUrlFromEnv(ctx.env), ...(opts.extraOllamaUrls ?? [])])];
-  let api: OllamaObservation['api'] | null = null;
-  for (const url of urls) {
+  // The user's own instance (OLLAMA_HOST or the default port) and, separately, the one FM1box started.
+  const userUrl = ollamaBaseUrlFromEnv(ctx.env);
+  const api = await queryOllamaApi(fetch, userUrl);
+  let managedApi: OllamaObservation['api'] | null = null;
+  for (const url of opts.extraOllamaUrls ?? []) {
+    if (url === userUrl) continue;
     const a = await queryOllamaApi(fetch, url);
-    if (!api || (a.running && !api.running)) api = a;
-    if (a.running) break;
+    if (a.running) {
+      managedApi = a;
+      break;
+    }
   }
 
   const modelTag = opts.selectedModel ?? CATALOG_RECOMMENDED.default4b;
@@ -193,11 +198,38 @@ async function discoverOllama(ctx: Ctx, fetch: GatewayFetch, opts: DiscoverOptio
   const modelsDir = ctx.settings.directories.models ? { path: ctx.settings.directories.models, source: 'settings (directories.models)' } : defaultOllamaModelsDir(ctx.env);
   return classifyOllama(
     {
-      instances, api: api!, modelsDir: { path: (await pathExists(modelsDir.path)) ? modelsDir.path : null, source: modelsDir.source },
+      instances, api, managedApi, modelsDir: { path: (await pathExists(modelsDir.path)) ? modelsDir.path : null, source: modelsDir.source },
       managed: managedBest ? { path: managedBest.path, version: managedBest.version, source: 'FM1box managed tools directory' } : null,
     },
     { minVersion: model?.requiresOllama ?? null, forModel: model ? model.tag : modelTag, managedVersion: OLLAMA_RELEASE.version, managedAvailable: !!gpuless.main },
   );
+}
+
+/**
+ * Models present in an Ollama model store, read from its manifest folder
+ * (<store>/manifests/<registry>/<namespace>/<name>/<tag>) without a running server.
+ * Returns null when the folder is not an Ollama store (unknown), [] when it is empty.
+ */
+export async function listOllamaStoreModels(modelsDir: string): Promise<string[] | null> {
+  const root = path.join(modelsDir, 'manifests');
+  if (!(await isDirectory(root))) return null;
+  const out: string[] = [];
+  for (const registry of await listDirs(root)) {
+    for (const ns of await listDirs(registry)) {
+      for (const name of await listDirs(ns)) {
+        let tags: string[] = [];
+        try {
+          tags = (await fsp.readdir(name, { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name);
+        } catch {
+          /* unreadable: skip */
+        }
+        const isLibrary = path.basename(registry) === 'registry.ollama.ai' && path.basename(ns) === 'library';
+        const prefix = isLibrary ? '' : path.basename(registry) === 'registry.ollama.ai' ? `${path.basename(ns)}/` : `${path.basename(registry)}/${path.basename(ns)}/`;
+        for (const tag of tags) out.push(`${prefix}${path.basename(name)}:${tag}`);
+      }
+    }
+  }
+  return out.sort();
 }
 
 // ---------------------------------------------------------------------------------------------

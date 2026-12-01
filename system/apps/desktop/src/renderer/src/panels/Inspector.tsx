@@ -10,7 +10,7 @@ import {
   ConfidenceBadge, EmptyState, Field, NumberInput, Section, Select, TextInput, applyCommand, getInspector, useProjectMeta, useProjectSelector,
   useSelection, type SelectionState,
 } from '@fm1box/editor/ui';
-import { renameEntity, shellCmd } from '../shell/projectActions';
+import { renameEntity } from '../shell/projectActions';
 
 type Fact<T> = { value: T | null; confidence: Confidence; evidence?: string };
 
@@ -133,7 +133,7 @@ function ProjectInspector() {
             defaultValue={description}
             aria-label="Project description"
             placeholder="What this firmware project is for"
-            onBlur={(e) => { if (e.target.value !== description) applyCommand(shellCmd.setDescription(e.target.value)); }}
+            onBlur={(e) => { if (e.target.value !== description) applyCommand(cmd.setDescription(e.target.value)); }}
           />
         </Field>
         <ReadOnly label="Id">{id}</ReadOnly>
@@ -262,7 +262,7 @@ function MotionInspector() {
 }
 
 function AssetInspector() {
-  const id = useSelection((s) => (s.focus === 'asset' ? s.fileRef : null));
+  const id = useSelection((s) => s.assetId);
   const asset: Asset | undefined = useProjectSelector((p) => (id ? p.assets[id] : undefined), undefined);
   if (!id || !asset) return <EmptyState title="No asset selected" />;
   return (

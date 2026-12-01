@@ -37,8 +37,8 @@ export interface DownloadRequest {
   /** Consecutive attempts that may fail without receiving a single new byte. */
   maxStalledAttempts?: number;
   retryDelayMs?: number;
-  /** Per-attempt timeout for receiving response headers. */
-  headerTimeoutMs?: number;
+  /** Minimum time between two progress events while downloading (default 100 ms; 0 = every chunk). */
+  progressIntervalMs?: number;
 }
 
 export interface DownloadResult {
@@ -115,7 +115,7 @@ export async function downloadFile(req: DownloadRequest): Promise<DownloadResult
   const emit = (bytes: number, resumedFrom: number, phase: DownloadProgress['phase'], force = false) => {
     const t = Date.now();
     meter.update(t, bytes);
-    if (!force && t - lastEmit < 100) return;
+    if (!force && t - lastEmit < (req.progressIntervalMs ?? 100)) return;
     lastEmit = t;
     req.onProgress?.({ bytes, total, resumedFrom, bytesPerSecond: meter.bytesPerSecond, etaSeconds: meter.eta(bytes, total), phase, attempt: attempts });
   };

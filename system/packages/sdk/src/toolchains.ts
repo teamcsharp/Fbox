@@ -141,9 +141,9 @@ export const TOOLCHAINS: readonly ToolchainDef[] = [
     },
     provision: {
       supported: true,
-      how: 'Downloads JieLi\'s installer (Inno Setup 5.5.7), checks its signature-era hash, runs it silently into the FM1box toolchain cache (no Start-menu entries) and then verifies all 22 contracted files.',
+      how: 'Downloads JieLi\'s installer (Inno Setup, data version 5.5.7), checks the file hash, unpacks its payload into the FM1box toolchain cache without running it (the installer itself requires Code::Blocks and always installs to C:\\JL) and then verifies all 22 contracted files.',
     },
-    consent: 'Download the JieLi toolchain installer (52.9 MB) from jl-update.oss-cn-shenzhen.aliyuncs.com and run it silently into the FM1box toolchain cache. JieLi publishes no licence for it; FM1box will not redistribute it. All 22 files pinned by the official FM1 SDK are verified by SHA-256 afterwards.',
+    consent: 'Download the JieLi toolchain installer (52.9 MB) from jl-update.oss-cn-shenzhen.aliyuncs.com and unpack it into the FM1box toolchain cache (the installer is not executed; nothing is written outside the cache). JieLi publishes no licence for it; FM1box will not redistribute it. All 22 files pinned by the official FM1 SDK are verified by SHA-256 afterwards.',
     status: 'supported',
     notes: [
       'Windows x64 is the only host M-VAVE supports for the official SDK (fm1_open README.md:40).',

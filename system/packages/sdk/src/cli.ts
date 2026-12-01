@@ -68,7 +68,7 @@ async function main(argv: string[]): Promise<number> {
     let last = '';
     const r = await manager.provision(id, { force: rest.includes('--force'), onProgress: (f, m) => { if (m !== last && (last = m)) console.log(`  ${(f * 100).toFixed(0).padStart(3)}% ${m}`); } });
     console.log(JSON.stringify({ root: r.root, state: r.status.state, steps: r.steps }, null, 2));
-    await writeToolchainEvidence(manager, { [id]: { at: new Date().toISOString(), steps: r.steps, download: r.download ?? null, installerLog: r.installerLog ? 'system/.cache/toolchains/downloads/' + r.installerLog.split(/[\\/]/).pop() : null } });
+    await writeToolchainEvidence(manager, { [id]: { at: new Date().toISOString(), steps: r.steps, download: r.download ?? null } });
     return 0;
   }
   if (cmd === 'harvest') {

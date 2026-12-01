@@ -1,0 +1,984 @@
+/**
+ * @fm1box/hub/ui — the Firmware Hub browser panel and the Firmware Workbench popup.
+ *
+ * The renderer is sandboxed and cannot reach the network: every list, picture, download and document comes
+ * from a hub.* tool. Documentation and catalogue text are untrusted and are rendered as text nodes only.
+ */
+import { Component, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from 'react';
+import { BookOpen, Check, CircleAlert, Download, FileText, FolderDown, GitCompare, LayoutGrid, List, PackageOpen, Pin, RefreshCw, Search, Upload, Wrench, X } from 'lucide-react';
+import { create } from 'zustand';
+import { callTool, getBridge, invokeTool, listWorkbenchTabs, registerDialog, registerPanels, registerWorkbenchTab, useBridgeEvent, useDialog, type WorkbenchTab } from '@fm1box/editor/ui';
+import { HUB_ATTRIBUTION } from './catalog';
+import { parseMarkdown, type DocsComparison, type MdBlock, type OutlineItem } from './docs';
+import type { FwscSummary } from './fwsc';
+import { CAPABILITY_INFO, SOURCE_LABEL, type CapabilityInfo, type FirmwareRecord, type FirmwareSummary, type SourceId } from './model';
+
+// ---------------------------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------------------------
+
+export interface HubFilters {
+  source: SourceId | 'all';
+  sourceAvailability: 'all' | 'open' | 'closed' | 'unknown';
+  style: string | null;
+  downloadedOnly: boolean;
+  stableOnly: boolean;
+  /** Hide packages marked for the old flash chip only. */
+  newChipOnly: boolean;
+}
+
+interface SearchData {
+  total: number;
+  items: FirmwareSummary[];
+  facets: { source: Record<string, number>; style: Record<string, number>; sourceAvailability: Record<string, number>; license: Record<string, number>; importStatus: Record<string, number> };
+  tookMs: number;
+}
+interface Job {
+  callId: string;
+  fraction: number;
+  message: string;
+  error: string | null;
+  done: boolean;
+}
+export interface HubUiState {
+  query: string;
+  filters: HubFilters;
+  view: 'grid' | 'list';
+  results: SearchData | null;
+  loading: boolean;
+  error: string | null;
+  selectedId: string | null;
+  records: Record<string, { firmware: FirmwareRecord; capabilityInfo: CapabilityInfo }>;
+  /** id -> data URL, or "none" when there is no picture / it could not be loaded. */
+  shots: Record<string, string>;
+  jobs: Record<string, Job>;
+  sources: Array<{ id: SourceId; label: string; entries: number; rules: string; downloads: string; refreshable: boolean; nextRefreshAllowedAt: string | null; catalog: { origin: string; fetchedAt: string | null } | null }>;
+  notice: { tone: 'ok' | 'warn' | 'danger'; text: string } | null;
+  offline: boolean;
+}
+
+const DEFAULT_FILTERS: HubFilters = { source: 'all', sourceAvailability: 'all', style: null, downloadedOnly: false, stableOnly: false, newChipOnly: false };
+
+export const useHubUi = create<HubUiState>(() => ({
+  query: '', filters: DEFAULT_FILTERS, view: 'grid', results: null, loading: false, error: null, selectedId: null, records: {}, shots: {}, jobs: {}, sources: [], notice: null, offline: false,
+}));
+
+/** Shared by every Firmware Workbench tab (including those other packages register): which firmware and version are open. */
+export const useWorkbench = create<{ firmwareId: string | null; version: string | null; setVersion: (v: string | null) => void }>((set) => ({
+  firmwareId: null, version: null, setVersion: (version) => set({ version }),
+}));
+
+/**
+ * Store hooks whose server snapshot is the current state (zustand's own hook renders the creation-time state
+ * during server rendering, which would make renderToString output ignore loaded data).
+ */
+function useHub<T>(select: (s: HubUiState) => T): T {
+  return useSyncExternalStore(useHubUi.subscribe, () => select(useHubUi.getState()), () => select(useHubUi.getState()));
+}
+function useWb<T>(select: (s: { firmwareId: string | null; version: string | null }) => T): T {
+  return useSyncExternalStore(useWorkbench.subscribe, () => select(useWorkbench.getState()), () => select(useWorkbench.getState()));
+}
+
+const message = (err: unknown): string => {
+  const e = err as { message?: string; hint?: string };
+  return `${e?.message ?? String(err)}${e?.hint ? ` — ${e.hint}` : ''}`;
+};
+
+let searchSeq = 0;
+export async function runSearch(): Promise<void> {
+  const { query, filters } = useHubUi.getState();
+  const seq = ++searchSeq;
+  useHubUi.setState({ loading: true });
+  const r = await invokeTool<SearchData>('hub.search', {
+    query: query || undefined, limit: 240,
+    source: filters.source === 'all' ? undefined : filters.source,
+    sourceAvailability: filters.sourceAvailability === 'all' ? undefined : filters.sourceAvailability,
+    style: filters.style ?? undefined, downloaded: filters.downloadedOnly ? true : undefined, stableOnly: filters.stableOnly || undefined, flashChip: filters.newChipOnly ? 'new' : undefined,
+    sort: query ? 'relevance' : filters.source === 'firmware-hub' ? 'installs' : 'name',
+  });
+  if (seq !== searchSeq) return;
+  useHubUi.setState(r.ok ? { results: r.data, loading: false, error: null } : { loading: false, error: r.error.message });
+}
+
+export async function loadSources(): Promise<void> {
+  const [s, st] = await Promise.all([invokeTool<{ sources: HubUiState['sources'] }>('hub.sources'), invokeTool<{ offline: boolean }>('hub.status')]);
+  useHubUi.setState({ ...(s.ok ? { sources: s.data.sources } : {}), ...(st.ok ? { offline: st.data.offline } : {}) });
+}
+
+export async function loadRecord(id: string, force = false): Promise<void> {
+  if (!force && useHubUi.getState().records[id]) return;
+  const r = await invokeTool<{ firmware: FirmwareRecord; capabilityInfo: CapabilityInfo }>('hub.get', { id });
+  if (r.ok) useHubUi.setState((s) => ({ records: { ...s.records, [id]: r.data } }));
+  else useHubUi.setState({ notice: { tone: 'danger', text: r.error.message } });
+}
+
+/** One picture per user selection — browsing a grid never triggers a request per card. */
+export async function loadShot(id: string): Promise<void> {
+  const s = useHubUi.getState();
+  if (s.shots[id] || !s.records[id]?.firmware.screenshots.length) return;
+  // Cache first (works offline); the network tool is only called when the picture has never been fetched.
+  const cached = await invokeTool<{ dataUrl: string | null }>('hub.screenshot', { id, index: 0 });
+  let url = cached.ok ? cached.data.dataUrl : null;
+  if (!url && cached.ok && !useHubUi.getState().offline) {
+    const fetched = await invokeTool<{ dataUrl: string | null }>('hub.fetchScreenshot', { id, index: 0 });
+    url = fetched.ok ? fetched.data.dataUrl : null;
+  }
+  useHubUi.setState((st) => ({ shots: { ...st.shots, [id]: url ?? 'none' } }));
+}
+
+function setJob(key: string, patch: Partial<Job> | null): void {
+  useHubUi.setState((s) => {
+    const jobs = { ...s.jobs };
+    if (patch === null) delete jobs[key];
+    else jobs[key] = { ...(jobs[key] ?? { callId: '', fraction: 0, message: '', error: null, done: false }), ...patch };
+    return { jobs };
+  });
+}
+
+/** Run a long tool call with progress + cancel. `key` identifies the job in the UI (usually the firmware id). */
+export async function runJob<T>(key: string, tool: string, input: unknown, label: string): Promise<T | null> {
+  const callId = `hub_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  setJob(key, { callId, fraction: 0, message: label, error: null, done: false });
+  const r = await invokeTool<T>(tool, input, { callId });
+  if (r.ok) {
+    setJob(key, { fraction: 1, done: true, message: 'Done' });
+    return r.data;
+  }
+  setJob(key, { error: `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}`, done: true });
+  return null;
+}
+export function cancelJob(key: string): void {
+  const job = useHubUi.getState().jobs[key];
+  if (job && !job.done) void getBridge().cancelTool(job.callId);
+}
+
+export async function downloadFirmware(id: string, version?: string | null): Promise<void> {
+  const r = await runJob<{ version: string; verifiedBy: string; warnings: string[]; alreadyDownloaded: boolean }>(id, 'hub.download', { id, version: version ?? undefined }, 'Resolving the maker\'s release…');
+  if (r) {
+    useHubUi.setState({ notice: { tone: r.warnings.length ? 'warn' : 'ok', text: `${r.alreadyDownloaded ? 'Already in the library' : 'Downloaded and verified'} (${r.verifiedBy}): version ${r.version}.${r.warnings.length ? ` ${r.warnings.join(' ')}` : ''}` } });
+    setJob(id, null);
+  }
+  await Promise.all([loadRecord(id, true), runSearch()]);
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+export async function importLocal(input: { path?: string; file?: File; attachTo?: string; authorizedBackup?: boolean }): Promise<void> {
+  let payload: Record<string, unknown>;
+  if (input.file) {
+    if (input.file.size > 64 * 1024 * 1024) {
+      useHubUi.setState({ notice: { tone: 'danger', text: `"${input.file.name}" is larger than 64 MiB. Import it by path instead.` } });
+      return;
+    }
+    payload = { bytesBase64: toBase64(new Uint8Array(await input.file.arrayBuffer())), fileName: input.file.name };
+  } else if (input.path?.trim()) payload = { path: input.path.trim() };
+  else return;
+  const r = await invokeTool<{ id: string; name: string; detail: string; message?: string; warnings?: string[] }>('hub.importLocal', { ...payload, attachTo: input.attachTo, authorizedBackup: input.authorizedBackup || undefined });
+  if (r.ok) {
+    useHubUi.setState({ selectedId: r.data.id, notice: { tone: r.data.warnings?.length ? 'warn' : 'ok', text: `Imported "${r.data.name}" — ${r.data.detail}. ${r.data.message ?? ''} ${(r.data.warnings ?? []).join(' ')}`.trim() } });
+    await Promise.all([loadRecord(r.data.id, true), runSearch()]);
+  } else useHubUi.setState({ notice: { tone: 'danger', text: `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}` } });
+}
+
+export function openWorkbench(firmwareId: string, tab?: string): void {
+  useWorkbench.setState({ firmwareId, version: null });
+  useDialog.getState().show('firmware.workbench', { firmwareId, tab });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Small pieces
+// ---------------------------------------------------------------------------------------------
+
+const cx = (...p: Array<string | false | null | undefined>): string => p.filter(Boolean).join(' ');
+const fmtBytes = (n: number | null | undefined): string => (n == null ? '—' : n >= 1048576 ? `${(n / 1048576).toFixed(2)} MiB` : n >= 1024 ? `${(n / 1024).toFixed(1)} KiB` : `${n} B`);
+const hex = (n: number): string => '0x' + n.toString(16).toUpperCase().padStart(5, '0');
+
+const AVAILABILITY: Record<string, { label: string; cls: string; title: string }> = {
+  open: { label: 'open source', cls: 'fm-badge-ok', title: 'The listing links a public source repository.' },
+  closed: { label: 'closed source', cls: 'fm-badge-danger', title: 'No source is published.' },
+  unknown: { label: 'source unknown', cls: 'fm-badge-muted', title: 'The listing does not say whether source is available.' },
+};
+const STATUS: Record<string, { label: string; cls: string }> = {
+  'not-downloaded': { label: 'not downloaded', cls: 'fm-badge-muted' },
+  downloaded: { label: 'in library', cls: 'fm-badge-ok' },
+  imported: { label: 'imported', cls: 'fm-badge-ok' },
+  'link-only': { label: 'manual download', cls: 'fm-badge-warn' },
+  unavailable: { label: 'no package known', cls: 'fm-badge-muted' },
+  withdrawn: { label: 'withdrawn', cls: 'fm-badge-danger' },
+};
+
+export function FirmwareBadges({ fw }: { fw: Pick<FirmwareSummary, 'kind' | 'sourceAvailability' | 'capability' | 'importStatus' | 'license' | 'flashChip' | 'beta'> }) {
+  const av = AVAILABILITY[fw.sourceAvailability];
+  const st = STATUS[fw.importStatus];
+  return (
+    <span className="hub-badges">
+      {fw.kind === 'official' && <span className="fm-badge fm-badge-accent">official</span>}
+      <span className={cx('fm-badge', av.cls)} title={av.title}>{av.label}</span>
+      <span className="fm-badge" title={CAPABILITY_INFO[fw.capability].summary}>{CAPABILITY_INFO[fw.capability].label}</span>
+      <span className={cx('fm-badge', fw.license ? '' : 'fm-badge-warn')} title={fw.license ? 'Licence as stated by the source' : 'The source states no licence'}>{fw.license ?? 'no licence stated'}</span>
+      <span className={cx('fm-badge', st.cls)}>{st.label}</span>
+      {fw.flashChip === 'old' && <span className="fm-badge fm-badge-danger" title="Never install on an FM-1 with the newer flash chip (JEDEC 0xB36014)">old flash chip only</span>}
+      {fw.flashChip === 'any' && <span className="fm-badge fm-badge-muted">any flash chip</span>}
+      {fw.beta && <span className="fm-badge fm-badge-warn">beta</span>}
+    </span>
+  );
+}
+
+function JobBar({ id }: { id: string }) {
+  const job = useHub((s) => s.jobs[id]);
+  useBridgeEvent('tool:progress', (p) => {
+    const j = useHubUi.getState().jobs[id];
+    if (j && p.callId === j.callId) setJob(id, { fraction: p.fraction, message: p.message ?? j.message });
+  });
+  if (!job) return null;
+  return (
+    <div className="hub-job">
+      {job.error ? (
+        <div className="fm-row hub-error"><CircleAlert size={14} /><span className="fm-grow">{job.error}</span><button type="button" className="fm-btn fm-btn-sm" onClick={() => setJob(id, null)}>Dismiss</button></div>
+      ) : (
+        <div className="fm-row">
+          <div className={cx('fm-progress fm-grow', job.done && 'fm-progress-ok')}><div className="fm-progress-bar" style={{ width: `${Math.round(job.fraction * 100)}%` }} /></div>
+          <span className="fm-muted hub-job-text">{job.message}</span>
+          {!job.done && <button type="button" className="fm-btn fm-btn-sm" onClick={() => cancelJob(id)}>Cancel</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Shot({ id, name, small }: { id: string; name: string; small?: boolean }) {
+  const shot = useHub((s) => s.shots[id]);
+  const credit = useHub((s) => s.records[id]?.firmware.screenshots[0]?.credit);
+  if (shot && shot !== 'none') return <img className={cx('hub-shot', small && 'hub-shot-small')} src={shot} alt={`${name} (picture by ${credit ?? 'its maker'})`} title={credit ? `Picture: ${credit}` : undefined} />;
+  return <div className={cx('hub-shot hub-shot-empty', small && 'hub-shot-small')} aria-hidden="true">{name.slice(0, 2).toUpperCase()}</div>;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Firmware Hub panel
+// ---------------------------------------------------------------------------------------------
+
+function Card({ fw, selected, view }: { fw: FirmwareSummary; selected: boolean; view: 'grid' | 'list' }) {
+  const select = (): void => { useHubUi.setState({ selectedId: fw.id }); void loadRecord(fw.id).then(() => loadShot(fw.id)); };
+  return (
+    <div
+      role="option" aria-selected={selected} tabIndex={0} className={cx(view === 'grid' ? 'hub-card' : 'fm-list-item hub-row', selected && 'is-selected')}
+      onClick={select} onDoubleClick={() => openWorkbench(fw.id)} onKeyDown={(e) => { if (e.key === 'Enter') openWorkbench(fw.id); else if (e.key === ' ') { e.preventDefault(); select(); } }}
+    >
+      <Shot id={fw.id} name={fw.name} small={view === 'list'} />
+      <div className="hub-card-body">
+        <div className="hub-card-title"><span className="fm-ellipsis">{fw.name}</span><span className="fm-muted hub-version">{fw.version ?? 'no version'}</span></div>
+        <div className="fm-muted fm-ellipsis">{fw.author} · {SOURCE_LABEL[fw.source]}{fw.style.length ? ` · ${fw.style.join(', ')}` : ''}</div>
+        {view === 'grid' && <div className="hub-card-desc">{fw.description}</div>}
+        <FirmwareBadges fw={fw} />
+      </div>
+    </div>
+  );
+}
+
+function Details({ id }: { id: string }) {
+  const rec = useHub((s) => s.records[id]);
+  const job = useHub((s) => s.jobs[id]);
+  useEffect(() => { void loadRecord(id).then(() => loadShot(id)); }, [id]);
+  if (!rec) return <div className="fm-empty">Loading…</div>;
+  const fw = rec.firmware;
+  const v = fw.versions[0];
+  const busy = !!job && !job.done;
+  const canDownload = !!v && v.route.kind !== 'none' && fw.importStatus !== 'withdrawn';
+  const manual = v?.route.kind === 'none'
+    ? v.route
+    : !v && fw.linkOnly ? { reason: 'This firmware is not downloaded by FM1box: get it from its maker\'s page, then import the file.', openUrl: fw.links.install ?? fw.links.site } : null;
+  return (
+    <div className="hub-details fm-col">
+      <div className="fm-row hub-details-head">
+        <Shot id={id} name={fw.name} />
+        <div className="fm-col fm-grow">
+          <div className="hub-details-title">{fw.name}</div>
+          <div className="fm-muted">{fw.author} · {SOURCE_LABEL[fw.source]} · {fw.listing}</div>
+          <FirmwareBadges fw={{ ...fw, flashChip: fw.compatibility.flashChip, beta: !!v?.beta }} />
+        </div>
+      </div>
+      <p className="hub-text">{fw.description || 'The listing gives no description.'}</p>
+      {fw.notice && <p className="hub-text hub-warn">{fw.notice}</p>}
+      <div className="fm-row hub-actions">
+        <button type="button" className="fm-btn fm-btn-primary" onClick={() => openWorkbench(id)}><Wrench size={14} /> Open workbench</button>
+        {canDownload && <button type="button" className="fm-btn" disabled={busy} onClick={() => void downloadFirmware(id)}><Download size={14} /> {v.package ? 'Verify / re-use' : `Download ${v.version}`}</button>}
+        {fw.docs.length > 0 && <button type="button" className="fm-btn" onClick={() => openWorkbench(id, 'hub.docs')}><BookOpen size={14} /> Documentation</button>}
+      </div>
+      <JobBar id={id} />
+      {manual && (
+        <div className="hub-manual">
+          <strong>Manual download.</strong> {manual.reason}
+          {manual.openUrl && <div className="fm-code hub-url">{manual.openUrl}</div>}
+          {v?.expected.sha256 && <div className="fm-muted">Published SHA-256: <span className="fm-code">{v.expected.sha256}</span> — an imported file is checked against it.</div>}
+        </div>
+      )}
+      <table className="fm-table hub-facts"><tbody>
+        <tr><th>Version</th><td>{v ? `${v.version}${v.date ? ` · ${v.date}` : ''}${v.hubChecked ? ' · checked by the hub' : ''}` : 'none listed'}</td></tr>
+        <tr><th>Package</th><td>{v?.package ? `${fmtBytes(v.package.size)} · ${v.package.identity ?? 'no identity'} · verified by ${v.package.verifiedBy}` : v?.expected.size ? `${fmtBytes(v.expected.size)} (not downloaded)` : 'not known'}</td></tr>
+        <tr><th>Compatibility</th><td>{fw.compatibility.devices.join(', ') || 'device not stated'}{fw.compatibility.flashChip ? ` · flash chip: ${fw.compatibility.flashChip}` : ' · flash chip support not stated'}{fw.compatibility.loader ? ` · loader: ${fw.compatibility.loader}` : ''}</td></tr>
+        <tr><th>Capability</th><td title={fw.capabilityNote}>{rec.capabilityInfo.label} — {rec.capabilityInfo.summary}</td></tr>
+        <tr><th>Source</th><td className="fm-code">{fw.links.source ?? 'none published'}</td></tr>
+      </tbody></table>
+    </div>
+  );
+}
+
+export function FirmwareHubPanel() {
+  const s = useHub((x) => x);
+  const [path, setPath] = useState('');
+  const [authorized, setAuthorized] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => { void loadSources(); void runSearch(); }, []);
+  const update = (patch: Partial<HubUiState>, delay = 0): void => {
+    useHubUi.setState(patch);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void runSearch(), delay);
+  };
+  const setFilter = (patch: Partial<HubFilters>): void => update({ filters: { ...s.filters, ...patch } });
+  const refresh = async (source: SourceId): Promise<void> => {
+    const r = await invokeTool<{ status: string; message: string }>('hub.refresh', { source });
+    useHubUi.setState({ notice: r.ok ? { tone: r.data.status === 'fetched' ? 'ok' : 'warn', text: r.data.message } : { tone: 'danger', text: `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}` } });
+    await Promise.all([loadSources(), runSearch()]);
+  };
+  const onDrop = (e: DragEvent): void => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) void importLocal({ file, authorizedBackup: authorized });
+  };
+  const current = s.sources.find((x) => x.id === s.filters.source);
+  const styles = useMemo(() => Object.entries(s.results?.facets.style ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 10), [s.results]);
+  const showHubCredit = s.filters.source === 'all' || s.filters.source === 'firmware-hub';
+
+  return (
+    <div className={cx('hub-panel fm-col', dragging && 'is-dragging')} onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop} data-testid="hub-browser">
+      <div className="fm-tabs hub-sources" role="tablist" aria-label="Firmware sources">
+        <button type="button" role="tab" aria-selected={s.filters.source === 'all'} className={cx('fm-tab', s.filters.source === 'all' && 'is-active')} onClick={() => setFilter({ source: 'all' })}>All sources</button>
+        {s.sources.map((src) => (
+          <button type="button" role="tab" key={src.id} aria-selected={s.filters.source === src.id} className={cx('fm-tab', s.filters.source === src.id && 'is-active')} title={src.rules} onClick={() => setFilter({ source: src.id })}>
+            {src.label} <span className="fm-muted">{src.entries}</span>
+          </button>
+        ))}
+      </div>
+      <div className="fm-toolbar hub-toolbar">
+        <div className="hub-search fm-grow"><Search size={14} /><input className="fm-input" type="search" placeholder="Search name, author, description, tags…" aria-label="Search firmware" value={s.query} onChange={(e) => update({ query: e.target.value }, 120)} /></div>
+        <select className="fm-select" aria-label="Source availability" value={s.filters.sourceAvailability} onChange={(e) => setFilter({ sourceAvailability: e.target.value as HubFilters['sourceAvailability'] })}>
+          <option value="all">Any source availability</option><option value="open">Open source</option><option value="closed">Closed source</option><option value="unknown">Unknown</option>
+        </select>
+        <button type="button" className={cx('fm-btn fm-btn-icon', s.view === 'grid' && 'is-active')} title="Grid" aria-label="Grid view" onClick={() => useHubUi.setState({ view: 'grid' })}><LayoutGrid size={14} /></button>
+        <button type="button" className={cx('fm-btn fm-btn-icon', s.view === 'list' && 'is-active')} title="List" aria-label="List view" onClick={() => useHubUi.setState({ view: 'list' })}><List size={14} /></button>
+        {current?.refreshable && (
+          <button type="button" className="fm-btn" disabled={s.offline} title={s.offline ? 'Strict offline mode is on' : current.nextRefreshAllowedAt ? `Next read allowed ${new Date(current.nextRefreshAllowedAt).toLocaleString()} — the cached listing is shown until then` : current.rules} onClick={() => void refresh(current.id)}>
+            <RefreshCw size={14} /> Refresh
+          </button>
+        )}
+      </div>
+      <div className="fm-row hub-chips" aria-label="Filters">
+        <button type="button" className={cx('hub-chip', s.filters.downloadedOnly && 'is-on')} aria-pressed={s.filters.downloadedOnly} onClick={() => setFilter({ downloadedOnly: !s.filters.downloadedOnly })}>In library</button>
+        <button type="button" className={cx('hub-chip', s.filters.stableOnly && 'is-on')} aria-pressed={s.filters.stableOnly} onClick={() => setFilter({ stableOnly: !s.filters.stableOnly })}>Stable only</button>
+        <button type="button" className={cx('hub-chip', s.filters.newChipOnly && 'is-on')} aria-pressed={s.filters.newChipOnly} title="Hide packages marked for the old flash chip only" onClick={() => setFilter({ newChipOnly: !s.filters.newChipOnly })}>Safe for newer flash chip</button>
+        {styles.map(([name, n]) => (
+          <button type="button" key={name} className={cx('hub-chip', s.filters.style === name && 'is-on')} aria-pressed={s.filters.style === name} onClick={() => setFilter({ style: s.filters.style === name ? null : name })}>{name} <span className="fm-muted">{n}</span></button>
+        ))}
+        <span className="fm-spacer" />
+        <span className="fm-muted">{s.results ? `${s.results.total} firmware${s.results.total === 1 ? '' : 's'}` : ''}{s.offline ? ' · offline: cached data' : ''}</span>
+      </div>
+      {s.notice && (
+        <div className={cx('hub-notice', `hub-notice-${s.notice.tone}`)} role="status">
+          <span className="fm-grow">{s.notice.text}</span>
+          <button type="button" className="fm-btn fm-btn-ghost fm-btn-icon" aria-label="Dismiss" onClick={() => useHubUi.setState({ notice: null })}><X size={14} /></button>
+        </div>
+      )}
+      <div className="hub-main fm-grow">
+        <div className={cx('hub-results', s.view === 'grid' ? 'hub-grid' : 'fm-list')} role="listbox" aria-label="Firmware">
+          {s.error && <div className="fm-empty hub-error">{s.error}</div>}
+          {!s.error && s.results?.items.length === 0 && (
+            <div className="fm-empty">
+              <div className="fm-empty-title">No firmware matches</div>
+              <div className="fm-empty-text">{s.sources.every((x) => !x.entries) ? 'No catalogue has been loaded yet. Pick a source and press Refresh, or import a file.' : 'Clear a filter or change the search.'}</div>
+            </div>
+          )}
+          {s.results?.items.map((fw) => <Card key={fw.id} fw={fw} selected={fw.id === s.selectedId} view={s.view} />)}
+        </div>
+        <aside className="hub-side" aria-label="Details">
+          {s.selectedId ? <Details id={s.selectedId} /> : <div className="fm-empty"><div className="fm-empty-text">Select a firmware to see its details. Double-click opens the workbench.</div></div>}
+        </aside>
+      </div>
+      <div className="fm-row hub-import">
+        <Upload size={14} />
+        <input className="fm-input fm-grow" placeholder="Import a local file or folder: .fwsc, zip, .bin, ELF, source directory, hardware backup — or drop a file here" aria-label="Path to import" value={path} onChange={(e) => setPath(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void importLocal({ path, authorizedBackup: authorized }); }} />
+        <label className="fm-checkbox" title="Required for a full 1 MiB flash dump: it contains per-unit data"><input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} /> backup of my own device</label>
+        <button type="button" className="fm-btn" disabled={!path.trim()} onClick={() => void importLocal({ path, authorizedBackup: authorized })}>Import</button>
+      </div>
+      <footer className="hub-footer fm-muted">
+        {showHubCredit && <span>{HUB_ATTRIBUTION.text} · catalogue licensed {HUB_ATTRIBUTION.license} · {HUB_ATTRIBUTION.changes}</span>}
+        {current && !showHubCredit && <span>{current.rules} {current.downloads}</span>}
+        {(current ? [current] : s.sources).filter((x) => x.catalog?.origin === 'seed').map((x) => (
+          <span key={x.id} className="hub-warn">{` ${x.label}: showing the snapshot bundled with FM1box (${x.catalog?.fetchedAt?.slice(0, 10) ?? 'undated'}); refresh to read the live listing.`}</span>
+        ))}
+      </footer>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Workbench tabs contributed by this package
+// ---------------------------------------------------------------------------------------------
+
+function useRecord(firmwareId: string): { firmware: FirmwareRecord; capabilityInfo: CapabilityInfo } | undefined {
+  const rec = useHub((s) => s.records[firmwareId]);
+  useEffect(() => { void loadRecord(firmwareId); }, [firmwareId]);
+  return rec;
+}
+
+function OverviewTab({ firmwareId }: { firmwareId: string }) {
+  const rec = useRecord(firmwareId);
+  const [note, setNote] = useState<string | null>(null);
+  if (!rec) return <div className="fm-empty">Loading…</div>;
+  const fw = rec.firmware;
+  const info = rec.capabilityInfo;
+  const add = async (role: 'base' | 'donor'): Promise<void> => {
+    try {
+      await callTool('hub.addToProject', { id: firmwareId, role, version: useWorkbench.getState().version ?? undefined });
+      setNote(`Referenced as ${role} in the open project.`);
+    } catch (err) { setNote(message(err)); }
+  };
+  const links = Object.entries(fw.links).filter(([, u]) => !!u) as Array<[string, string]>;
+  return (
+    <div className="hub-tab fm-col">
+      <section className="fm-section"><div className="fm-section-title">About</div>
+        <p className="hub-text">{fw.description || 'The listing gives no description.'}</p>
+        <table className="fm-table hub-facts"><tbody>
+          <tr><th>Author</th><td>{fw.author}</td></tr>
+          <tr><th>Listed by</th><td>{SOURCE_LABEL[fw.source]} — {fw.listing}</td></tr>
+          <tr><th>Style</th><td>{[...fw.style, ...fw.tags].join(', ') || 'not stated'}</td></tr>
+          <tr><th>Built on</th><td>{fw.basedOn.join(', ') || 'not stated'}</td></tr>
+          <tr><th>Compatibility</th><td>{fw.compatibility.devices.join(', ') || 'device not stated'} · flash chip: {fw.compatibility.flashChip ?? 'not stated'} · loader: {fw.compatibility.loader ?? 'not flagged'}{fw.compatibility.usbHid ? ` · USB HID: ${fw.compatibility.usbHid.keyboard || fw.compatibility.usbHid.mouse ? 'yes' : 'no'}` : ''}</td></tr>
+          <tr><th>Last verified</th><td>{fw.lastVerifiedAt ?? 'never — nothing of this firmware is in the library'}</td></tr>
+        </tbody></table>
+      </section>
+      <section className="fm-section"><div className="fm-section-title">Licence</div>
+        <p className="hub-text"><strong>{fw.license ?? 'Not stated.'}</strong> {fw.licenseNote}</p>
+        {fw.notice && <p className="hub-text hub-warn">{fw.notice}</p>}
+      </section>
+      <section className="fm-section"><div className="fm-section-title">Capability: {info.label}</div>
+        <p className="hub-text">{info.summary}</p>
+        <p className="hub-text fm-muted">{fw.capabilityNote}</p>
+        <table className="fm-table hub-facts"><tbody>
+          <tr><th>Emulate</th><td>{info.emulate}</td></tr>
+          <tr><th>Modify</th><td>{info.modify}</td></tr>
+          <tr><th>Compose</th><td>{info.compose}</td></tr>
+        </tbody></table>
+        <div className="fm-row hub-actions">
+          <button type="button" className="fm-btn" onClick={() => void add('base')}>Use as project base</button>
+          <button type="button" className="fm-btn" onClick={() => void add('donor')}>Add as component donor</button>
+          {note && <span className="fm-muted" role="status">{note}</span>}
+        </div>
+      </section>
+      <section className="fm-section"><div className="fm-section-title">Provenance</div>
+        <table className="fm-table hub-facts"><tbody>
+          <tr><th>Origin</th><td className="fm-code">{fw.provenance.origin}</td></tr>
+          <tr><th>Read from</th><td className="fm-code">{fw.provenance.url ?? '—'}</td></tr>
+          <tr><th>As of</th><td>{fw.provenance.revision ?? '—'}</td></tr>
+          <tr><th>Confidence</th><td><span className="fm-badge fm-badge-muted">{fw.provenance.confidence}</span> {fw.provenance.note}</td></tr>
+          {links.map(([k, u]) => <tr key={k}><th>{k}</th><td className="fm-code hub-url">{u}</td></tr>)}
+        </tbody></table>
+        {fw.source === 'firmware-hub' && <p className="fm-muted hub-text">{HUB_ATTRIBUTION.text} ({HUB_ATTRIBUTION.license}). Texts and pictures belong to {fw.author}.</p>}
+      </section>
+    </div>
+  );
+}
+
+interface VersionRow { version: string; date: string | null; tag: string | null; beta: boolean; hubChecked: boolean; pinned: boolean; downloadable: boolean; downloaded: boolean; sourcePinned: string | null; sourceImported: boolean; sha256: string | null; size: number | null; note: string | null; openUrl: string | null; changelog: string | null }
+
+function VersionsTab({ firmwareId }: { firmwareId: string }) {
+  const rec = useRecord(firmwareId);
+  const selected = useWb((s) => s.version);
+  const [data, setData] = useState<{ versions: VersionRow[]; stale: boolean; note: string | null } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = async (refresh: boolean): Promise<void> => {
+    type Reply = { versions: VersionRow[]; stale: boolean; note: string | null; historyLoadedAt: string | null; canLoadHistory: boolean };
+    const r = await invokeTool<Reply>('hub.versions', { id: firmwareId });
+    if (!r.ok) { setError(`${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}`); return; }
+    let shown = r.data;
+    // Opening the history is the one moment the maker's releases are read (one GitHub API request, then cached).
+    if (shown.canLoadHistory && (refresh || shown.historyLoadedAt === null) && !useHubUi.getState().offline) {
+      const h = await invokeTool<Reply>('hub.loadHistory', { id: firmwareId });
+      shown = h.ok ? h.data : { ...shown, stale: true, note: `${h.error.message}${h.error.hint ? ` — ${h.error.hint}` : ''}` };
+    }
+    setData(shown);
+    setError(null);
+  };
+  useEffect(() => { void load(false); }, [firmwareId, rec?.firmware.lastVerifiedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  const act = async (fn: () => Promise<unknown>): Promise<void> => { await fn(); await loadRecord(firmwareId, true); await load(false); };
+  if (error) return <div className="fm-empty hub-error">{error}</div>;
+  if (!data) return <div className="fm-empty">Loading release history…</div>;
+  return (
+    <div className="hub-tab fm-col">
+      <div className="fm-row hub-actions">
+        <button type="button" className="fm-btn" onClick={() => void load(true)}><RefreshCw size={14} /> Reload history</button>
+        {rec?.firmware.repo && <button type="button" className="fm-btn" onClick={() => void act(async () => { await runJob(firmwareId, 'hub.importGithub', { id: firmwareId, ref: data.versions.find((v) => v.version === selected)?.tag ?? undefined }, 'Fetching source…'); })}><FolderDown size={14} /> Import source at {selected ?? 'the listed version'}</button>}
+        <span className={cx('fm-muted', data.stale && 'hub-warn')}>{data.note ?? ''}</span>
+      </div>
+      <JobBar id={firmwareId} />
+      {data.versions.length === 0 ? <div className="fm-empty">The listing names no version.</div> : (
+        <table className="fm-table"><thead><tr><th>Version</th><th>Date</th><th>Checks</th><th>Package</th><th>Source</th><th /></tr></thead><tbody>
+          {data.versions.map((v) => (
+            <tr key={`${v.version}-${v.tag ?? ''}`} className={cx(selected === v.version && 'is-selected')}>
+              <td><button type="button" className="fm-btn fm-btn-ghost fm-btn-sm" title="Work with this version" onClick={() => useWorkbench.getState().setVersion(v.version)}>{v.version}</button>{v.beta && <span className="fm-badge fm-badge-warn">beta</span>}{v.pinned && <span className="fm-badge fm-badge-accent">pinned</span>}</td>
+              <td>{v.date ?? '—'}</td>
+              <td>{v.hubChecked ? <span className="fm-badge fm-badge-ok">hub-checked</span> : <span className="fm-badge fm-badge-muted" title="Only the newest listed release is checked by the hub">not hub-checked</span>}</td>
+              <td title={v.sha256 ?? undefined}>{v.downloaded ? <span className="fm-badge fm-badge-ok"><Check size={11} /> in library</span> : v.downloadable ? fmtBytes(v.size) : <span className="fm-muted" title={v.note ?? undefined}>manual: {v.openUrl ?? 'no location known'}</span>}</td>
+              <td>{v.sourceImported ? <span className="fm-badge fm-badge-ok">imported</span> : null} <span className="fm-code">{v.sourcePinned ? v.sourcePinned.slice(0, 12) : 'not pinned'}</span></td>
+              <td className="hub-cell-actions">
+                {v.downloadable && !v.downloaded && <button type="button" className="fm-btn fm-btn-sm" onClick={() => void act(() => downloadFirmware(firmwareId, v.version))}><Download size={12} /> Download</button>}
+                <button type="button" className="fm-btn fm-btn-sm" title={v.pinned ? 'Unpin' : 'Pin this version'} onClick={() => void act(() => invokeTool('hub.pin', { id: firmwareId, version: v.version, pinned: !v.pinned }))}><Pin size={12} /></button>
+              </td>
+            </tr>
+          ))}
+        </tbody></table>
+      )}
+    </div>
+  );
+}
+
+interface Inspect extends FwscSummary {
+  sha256: string;
+  header: { crcOk: boolean; listCrcOk: boolean; entryCount: number; unknown_0x0A: number; unknown_0x0C: number };
+  entries: Array<{ name: string; type: number; offset: number; fileOffset: number; length: number; storedLength: number; crc: number; crcOk: boolean; encrypted: boolean }>;
+  flashPhysicalBytes: { value: number | null; confidence: string };
+  protectedRegions: Array<{ name: string; start: number; end: number; confidence: string }>;
+  unknownFields: string[];
+  hex?: { target: string; size: number; rows: Array<{ offset: number; hex: string; ascii: string }> };
+}
+
+const REGION_TONE: Record<string, string> = { 'boot head': 'boot', 'app area': 'app', VM: 'vm', BTIF: 'bt', USR: 'user', USER: 'user', key_mac: 'key', PRCT: 'skip' };
+
+/** The 1 MiB flash drawn to scale: what the package writes, what its directory declares, and what must not be touched. */
+export function FlashMap({ data }: { data: Inspect }) {
+  const total = data.flashPhysicalBytes.value ?? Math.max(data.flash.size, ...data.flash.regions.map((r) => r.end));
+  const pct = (n: number): string => `${Math.max(0, Math.min(100, (n / total) * 100)).toFixed(3)}%`;
+  const regions = data.flash.regions.filter((r) => REGION_TONE[r.name] !== 'skip' && r.end > r.start && r.end <= total);
+  return (
+    <div className="hub-flash" role="img" aria-label={`Flash layout, ${fmtBytes(total)} total, package image ${fmtBytes(data.flash.size)}`}>
+      <div className="hub-flash-bar">
+        {regions.map((r) => <div key={`${r.name}-${r.start}`} className={cx('hub-flash-seg', `hub-seg-${REGION_TONE[r.name] ?? 'other'}`, r.outsideImage && 'is-outside')} style={{ left: pct(r.start), width: pct(r.end - r.start) }} title={`${r.name}: ${hex(r.start)}–${hex(r.end)} (${fmtBytes(r.end - r.start)})${r.outsideImage ? ' — declared, not carried in the package' : ''}`}><span>{r.name}</span></div>)}
+        {data.flash.appImage && <div className="hub-flash-seg hub-seg-code" style={{ left: pct(data.flash.appImage.start), width: pct(data.flash.appImage.length) }} title={`app.bin: ${hex(data.flash.appImage.start)}, ${fmtBytes(data.flash.appImage.length)}`}><span>app.bin</span></div>}
+        {data.protectedRegions.filter((p) => p.end <= total).map((p) => <div key={`p-${p.start}`} className="hub-flash-protected" style={{ left: pct(p.start), width: pct(p.end - p.start) }} title={`Protected: ${p.name} (${hex(p.start)}–${hex(p.end)}, ${p.confidence})`} />)}
+        <div className="hub-flash-end" style={{ left: pct(data.flash.size) }} title={`End of the packaged image: ${hex(data.flash.size)}`} />
+      </div>
+      <div className="hub-flash-scale fm-muted"><span>0x00000</span><span>image end {hex(data.flash.size)}</span><span>{hex(total)}{data.flashPhysicalBytes.value === null ? ' (flash size unknown)' : ''}</span></div>
+      <div className="fm-muted hub-text">Hatched = protected regions from the hardware profile (stock and FM1 Open layouts both shown). Faded = declared by the image's directory but not carried in the package.</div>
+    </div>
+  );
+}
+
+function PackageTab({ firmwareId }: { firmwareId: string }) {
+  const version = useWb((s) => s.version);
+  const rec = useRecord(firmwareId);
+  const [data, setData] = useState<Inspect | null>(null);
+  const [error, setError] = useState<{ code: string; text: string } | null>(null);
+  const [target, setTarget] = useState('flash');
+  const [offset, setOffset] = useState(0);
+  const [extracted, setExtracted] = useState<string | null>(null);
+  const downloadedKey = rec?.firmware.versions.map((v) => v.package?.sha256 ?? '').join(',');
+  useEffect(() => {
+    let alive = true;
+    void invokeTool<Inspect>('hub.inspectPackage', { id: firmwareId, version: version ?? undefined, hex: { target, offset, length: 256 } }).then((r) => {
+      if (!alive) return;
+      if (r.ok) { setData(r.data); setError(null); } else { setData(null); setError({ code: r.error.code, text: `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}` }); }
+    });
+    return () => { alive = false; };
+  }, [firmwareId, version, target, offset, downloadedKey]);
+  if (error) {
+    return (
+      <div className="fm-empty">
+        <div className="fm-empty-title">{error.code === 'not_downloaded' ? 'No package in the library' : 'Package cannot be shown'}</div>
+        <div className="fm-empty-text">{error.text}</div>
+        {error.code === 'not_downloaded' && rec?.firmware.versions.some((v) => v.route.kind !== 'none') && <div className="fm-empty-actions"><button type="button" className="fm-btn fm-btn-primary" onClick={() => void downloadFirmware(firmwareId, version)}><Download size={14} /> Download</button></div>}
+        <JobBar id={firmwareId} />
+      </div>
+    );
+  }
+  if (!data) return <div className="fm-empty">Parsing package…</div>;
+  return <PackageView data={data} target={target} offset={offset} extracted={extracted} onTarget={(t) => { setTarget(t); setOffset(0); }} onOffset={setOffset}
+    onExtract={() => void invokeTool<{ directory: string }>('hub.extractPackage', { id: firmwareId, version: version ?? undefined }).then((r) => setExtracted(r.ok ? r.data.directory : r.error.message))} />;
+}
+
+export function PackageView({ data, target, offset, extracted, onTarget, onOffset, onExtract }: { data: Inspect; target: string; offset: number; extracted: string | null; onTarget: (t: string) => void; onOffset: (o: number) => void; onExtract: () => void }) {
+  return (
+    <div className="hub-tab fm-col">
+      <div className="fm-row hub-actions">
+        <span className="hub-details-title">{data.identity || '(no identity)'}</span>
+        <span className={cx('fm-badge', data.allCrcOk ? 'fm-badge-ok' : 'fm-badge-danger')}>{data.allCrcOk ? 'all CRCs OK' : 'CRC mismatch'}</span>
+        <span className="fm-badge">chip {data.chip}</span>
+        <span className="fm-muted">{fmtBytes(data.size)} · sha256 <span className="fm-code">{data.sha256.slice(0, 16)}…</span></span>
+        <span className="fm-spacer" />
+        <button type="button" className="fm-btn" onClick={onExtract}><PackageOpen size={14} /> Extract flash.bin / ota.bin</button>
+      </div>
+      {extracted && <div className="fm-code hub-url" role="status">{extracted}</div>}
+      {data.warnings.length > 0 && <ul className="hub-warnlist">{data.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
+      <section className="fm-section"><div className="fm-section-title">Entries</div>
+        <table className="fm-table"><thead><tr><th>Name</th><th>Type</th><th>Offset in file</th><th>Size</th><th>Stored</th><th>CRC-16</th></tr></thead><tbody>
+          {data.entries.map((e) => (
+            <tr key={`${e.name}-${e.offset}`}><td>{e.name}{e.encrypted && <span className="fm-badge fm-badge-muted" title="Stored ciphered with the chip key; the CRC covers the plaintext">ciphered</span>}</td><td>{e.type}{e.type === 0 ? ' (flash image)' : e.type === 100 ? ' (update loader)' : ''}</td><td className="fm-code">{hex(e.fileOffset)}</td><td>{fmtBytes(e.length)}</td><td>{fmtBytes(e.storedLength)}</td>
+              <td><span className={cx('fm-badge', e.crcOk ? 'fm-badge-ok' : 'fm-badge-danger')}>{e.crcOk ? 'ok' : 'BAD'}</span> <span className="fm-code">{e.crc.toString(16).padStart(4, '0')}</span></td></tr>
+          ))}
+        </tbody></table>
+      </section>
+      <section className="fm-section"><div className="fm-section-title">Flash layout</div>
+        {data.flash.recognized ? (
+          <>
+            <FlashMap data={data} />
+            <table className="fm-table hub-facts"><tbody>
+              <tr><th>Entry point</th><td className="fm-code">{data.flash.entry ?? 'unknown'}</td></tr>
+              <tr><th>App-area key</th><td><span className="fm-code">{data.flash.chipKey ?? 'not found'}</span> (public obfuscation key read from isd_config.ini, not a secret)</td></tr>
+              <tr><th>uboot.boot</th><td>{data.flash.ubootStored ?? 'not present'}</td></tr>
+              <tr><th>Files</th><td>{data.flash.files.map((f) => `${f.name} @${hex(f.start)} ${fmtBytes(f.length)} ${f.crcOk === false ? '(CRC BAD)' : f.crcOk ? '(ok)' : ''}`).join(' · ')}</td></tr>
+            </tbody></table>
+          </>
+        ) : <div className="fm-empty-text">The flash image does not start with a valid JieLi flash header, so its layout is not known. Nothing is assumed.</div>}
+      </section>
+      <section className="fm-section"><div className="fm-section-title">Hex preview</div>
+        <div className="fm-row hub-actions">
+          <select className="fm-select" aria-label="Bytes to show" value={target} onChange={(e) => onTarget(e.target.value)}>
+            <option value="flash">flash.bin (deciphered)</option><option value="flashRaw">flash.bin (as stored)</option><option value="ota">ota.bin</option><option value="file">package file</option>
+          </select>
+          <button type="button" className="fm-btn fm-btn-sm" disabled={offset === 0} onClick={() => onOffset(Math.max(0, offset - 256))}>◀</button>
+          <input className="fm-input hub-offset" aria-label="Offset (hex)" key={offset} defaultValue={offset.toString(16)} onKeyDown={(e) => { if (e.key === 'Enter') { const v = parseInt((e.target as HTMLInputElement).value, 16); if (Number.isFinite(v) && v >= 0) onOffset(v - (v % 16)); } }} />
+          <button type="button" className="fm-btn fm-btn-sm" disabled={!data.hex || offset + 256 >= data.hex.size} onClick={() => onOffset(offset + 256)}>▶</button>
+          {data.flash.appImage && target.startsWith('flash') && <button type="button" className="fm-btn fm-btn-sm" onClick={() => onOffset(data.flash.appImage!.start - (data.flash.appImage!.start % 16))}>app.bin</button>}
+          <span className="fm-muted">{data.hex ? `${fmtBytes(data.hex.size)} total` : ''}</span>
+        </div>
+        <pre className="fm-code hub-hex">{(data.hex?.rows ?? []).map((r) => `${r.offset.toString(16).padStart(6, '0')}  ${r.hex.padEnd(47)}  ${r.ascii}`).join('\n') || 'No bytes at this offset.'}</pre>
+      </section>
+      <div className="fm-muted hub-text">Not documented by the format references, carried verbatim: {data.unknownFields.join(', ')}.</div>
+    </div>
+  );
+}
+
+/** Render parsed Markdown blocks as React text nodes (never HTML). */
+export function MarkdownView({ blocks, highlight }: { blocks: readonly MdBlock[]; highlight?: string }) {
+  const needle = highlight?.trim().toLowerCase() ?? '';
+  const mark = (text: string): ReactNode => {
+    if (!needle) return text;
+    const out: ReactNode[] = [];
+    let i = 0;
+    const low = text.toLowerCase();
+    for (let at = low.indexOf(needle); at >= 0; at = low.indexOf(needle, i)) {
+      out.push(text.slice(i, at), <mark key={at}>{text.slice(at, at + needle.length)}</mark>);
+      i = at + needle.length;
+    }
+    out.push(text.slice(i));
+    return out;
+  };
+  return (
+    <div className="hub-md">
+      {blocks.map((b, i) => {
+        switch (b.type) {
+          case 'heading': { const H = `h${Math.min(6, b.level + 1)}` as 'h2'; return <H key={i} id={`hub-doc-${b.anchor}`}>{mark(b.text)}</H>; }
+          case 'para': return <p key={i}>{mark(b.text)}</p>;
+          case 'quote': return <blockquote key={i}>{mark(b.text)}</blockquote>;
+          case 'code': return <pre key={i} className="fm-code">{b.text}</pre>;
+          case 'rule': return <hr key={i} />;
+          case 'list': { const L = b.ordered ? 'ol' : 'ul'; return <L key={i}>{b.items.map((it, k) => <li key={k}>{mark(it)}</li>)}</L>; }
+          case 'table': return <table key={i} className="fm-table"><thead><tr>{b.header.map((h, k) => <th key={k}>{mark(h)}</th>)}</tr></thead><tbody>{b.rows.map((r, k) => <tr key={k}>{r.map((c, j) => <td key={j}>{mark(c)}</td>)}</tr>)}</tbody></table>;
+        }
+      })}
+    </div>
+  );
+}
+
+interface DocRow { id: string; title: string; kind: string; format: string; size: number | null; stored: boolean; url: string | null; origin: string; revision: string | null }
+interface DocRead { title: string; format: string; text: string | null; url?: string; path?: string; note?: string; truncated?: boolean; totalChars?: number; outline?: OutlineItem[]; provenance: { origin: string; url?: string; revision?: string; license?: string } }
+type Compare = DocsComparison & { a: { id: string; name: string; documents: string[] }; b: { id: string; name: string; documents: string[] }; note: string };
+
+export function CompareView({ cmp }: { cmp: Compare }) {
+  return (
+    <div className="hub-compare fm-col">
+      <div className="fm-muted hub-text">{cmp.a.name} ({cmp.a.documents.length} documents) vs {cmp.b.name} ({cmp.b.documents.length} documents): {cmp.summary.same} sections identical, {cmp.summary.changed} changed, {cmp.summary.onlyA} only in {cmp.a.name}, {cmp.summary.onlyB} only in {cmp.b.name}. {cmp.note}</div>
+      {cmp.tables.map((t) => (
+        <table key={t.key} className="fm-table hub-compare-table"><caption>{t.heading}</caption><thead><tr><th>Item</th><th>{cmp.a.name}</th><th>{cmp.b.name}</th></tr></thead><tbody>
+          {t.rows.map((r) => <tr key={r.item} className={`hub-diff-${r.status}`}><th>{r.item}</th><td>{r.a ?? '—'}</td><td>{r.b ?? '—'}</td></tr>)}
+        </tbody></table>
+      ))}
+      <table className="fm-table"><thead><tr><th>Section</th><th>Status</th><th>{cmp.a.name}</th><th>{cmp.b.name}</th></tr></thead><tbody>
+        {cmp.sections.map((s) => (
+          <tr key={s.key} className={`hub-diff-${s.status}`}><td>{s.title}{s.diff.length > 0 && <details><summary>{s.removed} removed, {s.added} added</summary><pre className="fm-code hub-difflines">{s.diff.map((l) => `${l.op} ${l.text}`).join('\n')}{s.truncated ? '\n…' : ''}</pre></details>}</td>
+            <td><span className={cx('fm-badge', s.status === 'same' ? 'fm-badge-ok' : s.status === 'changed' ? 'fm-badge-warn' : 'fm-badge-muted')}>{s.status}</span></td><td>{s.a ? `${s.a.doc} · ${s.a.lines} lines` : '—'}</td><td>{s.b ? `${s.b.doc} · ${s.b.lines} lines` : '—'}</td></tr>
+        ))}
+      </tbody></table>
+    </div>
+  );
+}
+
+function DocsTab({ firmwareId }: { firmwareId: string }) {
+  const [docs, setDocs] = useState<DocRow[] | null>(null);
+  const [docId, setDocId] = useState<string | null>(null);
+  const [doc, setDoc] = useState<DocRead | null>(null);
+  const [find, setFind] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+  const [other, setOther] = useState('');
+  const [matches, setMatches] = useState<FirmwareSummary[]>([]);
+  const [cmp, setCmp] = useState<Compare | null>(null);
+  const list = async (): Promise<void> => {
+    const r = await invokeTool<{ docs: DocRow[] }>('hub.docs.list', { id: firmwareId });
+    if (r.ok) { setDocs(r.data.docs); setDocId((cur) => cur ?? r.data.docs.find((d) => d.kind === 'readme' && d.stored)?.id ?? r.data.docs[0]?.id ?? null); } else setNote(r.error.message);
+  };
+  useEffect(() => { setDocs(null); setDocId(null); setCmp(null); void list(); }, [firmwareId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!docId) { setDoc(null); return; }
+    let alive = true;
+    void invokeTool<DocRead>('hub.docs.read', { id: firmwareId, docId, maxChars: 200000 }).then((r) => { if (alive) { if (r.ok) setDoc(r.data); else { setDoc(null); setNote(r.error.message); } } });
+    return () => { alive = false; };
+  }, [firmwareId, docId]);
+  useEffect(() => {
+    if (other.trim().length < 2) { setMatches([]); return; }
+    let alive = true;
+    void invokeTool<{ items: FirmwareSummary[] }>('hub.search', { query: other, limit: 8 }).then((r) => { if (alive && r.ok) setMatches(r.data.items.filter((i) => i.id !== firmwareId)); });
+    return () => { alive = false; };
+  }, [other, firmwareId]);
+  const blocks = useMemo(() => (doc?.text ? parseMarkdown(doc.text) : []), [doc]);
+  const hits = useMemo(() => (find.trim() && doc?.text ? doc.text.toLowerCase().split(find.trim().toLowerCase()).length - 1 : 0), [find, doc]);
+  const run = async (tool: string, input: unknown, ok: (d: any) => string): Promise<void> => {
+    const r = await invokeTool<any>(tool, input);
+    setNote(r.ok ? ok(r.data) : `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}`);
+    if (r.ok) await list();
+  };
+  return <DocsView docs={docs} docId={docId} doc={doc} blocks={blocks} find={find} hits={hits} note={note} other={other} matches={matches} cmp={cmp}
+    onDoc={(id) => { setDocId(id); setCmp(null); }} onFind={setFind} onOther={setOther}
+    onCollect={() => void run('hub.docs.collect', { id: firmwareId }, (d) => `Stored ${d.stored.length} document(s)${d.skipped.length ? `; skipped ${d.skipped.map((s: any) => `${s.title} (${s.reason})`).join(', ')}` : ''}.`)}
+    onExport={(format) => void run('hub.docs.export', { id: firmwareId, format }, (d) => `Exported ${d.documents} document(s) to ${d.path} in the project.`)}
+    onCompare={(id) => void invokeTool<Compare>('hub.docs.compare', { a: firmwareId, b: id }).then((r) => { if (r.ok) { setCmp(r.data); setMatches([]); } else setNote(r.error.message); })}
+    onCloseCompare={() => setCmp(null)} />;
+}
+
+export function DocsView(p: {
+  docs: DocRow[] | null; docId: string | null; doc: DocRead | null; blocks: readonly MdBlock[]; find: string; hits: number; note: string | null; other: string; matches: FirmwareSummary[]; cmp: Compare | null;
+  onDoc: (id: string) => void; onFind: (s: string) => void; onOther: (s: string) => void; onCollect: () => void; onExport: (f: 'folder' | 'zip') => void; onCompare: (id: string) => void; onCloseCompare: () => void;
+}) {
+  if (!p.docs) return <div className="fm-empty">Collecting documentation…</div>;
+  const outline = p.doc?.outline ?? [];
+  return (
+    <div className="hub-tab hub-docs">
+      <div className="fm-toolbar hub-actions">
+        <button type="button" className="fm-btn" onClick={p.onCollect} title="Fetch the README and linked documents from hosts FM1box may fetch from"><Download size={14} /> Fetch documents</button>
+        <button type="button" className="fm-btn" onClick={() => p.onExport('folder')}><FolderDown size={14} /> Export folder</button>
+        <button type="button" className="fm-btn" onClick={() => p.onExport('zip')}>Export zip</button>
+        <div className="hub-search"><Search size={14} /><input className="fm-input" type="search" placeholder="Find in document" aria-label="Find in document" value={p.find} onChange={(e) => p.onFind(e.target.value)} /></div>
+        {p.find.trim() && <span className="fm-muted">{p.hits} match{p.hits === 1 ? '' : 'es'}</span>}
+        <span className="fm-spacer" />
+        <div className="hub-search hub-compare-pick"><GitCompare size={14} /><input className="fm-input" placeholder="Compare with another firmware…" aria-label="Compare with another firmware" value={p.other} onChange={(e) => p.onOther(e.target.value)} />
+          {p.matches.length > 0 && <div className="fm-menu hub-pick">{p.matches.map((m) => <button type="button" key={m.id} className="fm-menu-item" onClick={() => p.onCompare(m.id)}>{m.name} <span className="fm-muted">{m.author} · {SOURCE_LABEL[m.source]}</span></button>)}</div>}
+        </div>
+      </div>
+      {p.note && <div className="hub-notice hub-notice-warn" role="status">{p.note}</div>}
+      {p.cmp ? (
+        <div className="fm-col hub-docs-body"><div className="fm-row"><strong>Documentation comparison</strong><span className="fm-spacer" /><button type="button" className="fm-btn fm-btn-sm" onClick={p.onCloseCompare}>Back to reader</button></div><CompareView cmp={p.cmp} /></div>
+      ) : (
+        <div className="hub-docs-body hub-docs-cols">
+          <nav className="hub-doclist" aria-label="Documents">
+            <div className="fm-list">
+              {p.docs.map((d) => (
+                <button type="button" key={d.id} className={cx('fm-list-item', d.id === p.docId && 'is-selected')} onClick={() => p.onDoc(d.id)} title={`${d.origin}${d.revision ? ` @ ${d.revision}` : ''}`}>
+                  <FileText size={13} /> <span className="fm-ellipsis fm-grow">{d.title}</span> <span className={cx('fm-badge', d.stored ? 'fm-badge-muted' : 'fm-badge-warn')}>{d.stored ? d.kind : 'link'}</span>
+                </button>
+              ))}
+            </div>
+            {outline.length > 0 && <div className="hub-outline"><div className="fm-section-title">Outline</div>{outline.map((o) => <a key={o.anchor} href={`#hub-doc-${o.anchor}`} style={{ paddingLeft: (o.level - 1) * 10 }} className="fm-ellipsis">{o.title}</a>)}</div>}
+          </nav>
+          <article className="hub-reader">
+            {!p.doc && <div className="fm-empty">{p.docs.length ? 'Loading…' : 'No documentation has been collected for this firmware.'}</div>}
+            {p.doc && <div className="fm-muted hub-text">{p.doc.title} · from <span className="fm-code">{p.doc.provenance.origin}</span>{p.doc.provenance.revision ? ` @ ${p.doc.provenance.revision.slice(0, 12)}` : ''}{p.doc.provenance.license ? ` · ${p.doc.provenance.license}` : ''}</div>}
+            {p.doc && p.doc.text === null && <div className="fm-empty"><div className="fm-empty-text">{p.doc.note}</div><div className="fm-code hub-url">{p.doc.path ?? p.doc.url}</div></div>}
+            {p.doc?.text != null && <MarkdownView blocks={p.blocks} highlight={p.find} />}
+            {p.doc?.truncated && <div className="fm-muted">Showing the first part of {p.doc.totalChars} characters.</div>}
+          </article>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Workbench frame
+// ---------------------------------------------------------------------------------------------
+
+class TabBoundary extends Component<{ name: string; children: ReactNode }, { error: string | null }> {
+  state = { error: null as string | null };
+  static getDerivedStateFromError(err: unknown): { error: string } {
+    return { error: err instanceof Error ? err.message : String(err) };
+  }
+  render(): ReactNode {
+    return this.state.error ? <div className="fm-empty hub-error">The "{this.props.name}" tab failed: {this.state.error}</div> : this.props.children;
+  }
+}
+
+/** Tabs that apply to a firmware, in order. Exported for tests and for shells that render the frame themselves. */
+export function workbenchTabsFor(fw: { capability?: string; kind?: string } | undefined): WorkbenchTab[] {
+  return listWorkbenchTabs().filter((t) => {
+    if (!t.appliesTo) return true;
+    try { return fw ? t.appliesTo(fw) : false; } catch { return false; }
+  });
+}
+
+/** The popup for working with ONE firmware of any type: header, version picker, and tabs contributed by every package. */
+export function FirmwareWorkbench({ props }: { props?: { firmwareId?: string; tab?: string; version?: string } }) {
+  const firmwareId = props?.firmwareId ?? useWorkbench.getState().firmwareId ?? '';
+  const rec = useHub((s) => s.records[firmwareId]);
+  const version = useWb((s) => s.version);
+  const [active, setActive] = useState<string | null>(props?.tab ?? null);
+  const [, setTick] = useState(0);
+  const seen = useRef('');
+  useEffect(() => {
+    useWorkbench.setState({ firmwareId, version: props?.version ?? null });
+    if (firmwareId) void loadRecord(firmwareId, true).then(() => loadShot(firmwareId));
+  }, [firmwareId, props?.version]);
+  // Other packages register their tabs when their UI loads, possibly after this dialog opened: pick them up.
+  useEffect(() => {
+    const t = setInterval(() => {
+      const ids = listWorkbenchTabs().map((x) => x.id).join('|');
+      if (ids !== seen.current) { seen.current = ids; setTick((n) => n + 1); }
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
+  if (!firmwareId) return <div className="fm-empty">No firmware selected.</div>;
+  const fw = rec?.firmware;
+  const tabs = workbenchTabsFor(fw);
+  const current = tabs.find((t) => t.id === active) ?? tabs[0];
+  const Tab = current?.component;
+  const versions = fw?.versions ?? [];
+  return (
+    <div className="hub-workbench fm-col" data-testid="firmware-workbench">
+      <header className="hub-wb-head fm-row">
+        <Shot id={firmwareId} name={fw?.name ?? firmwareId} small />
+        <div className="fm-col fm-grow">
+          <div className="hub-details-title">{fw?.name ?? firmwareId}</div>
+          <div className="fm-muted">{fw ? `${fw.author} · ${SOURCE_LABEL[fw.source]}` : 'Loading…'}</div>
+        </div>
+        {fw && <FirmwareBadges fw={{ ...fw, flashChip: fw.compatibility.flashChip, beta: !!versions.find((v) => v.version === (version ?? versions[0]?.version))?.beta }} />}
+        <label className="fm-field hub-version-pick">Version
+          <select className="fm-select" aria-label="Version" value={version ?? versions[0]?.version ?? ''} disabled={versions.length === 0} onChange={(e) => useWorkbench.getState().setVersion(e.target.value)}>
+            {versions.length === 0 && <option value="">none listed</option>}
+            {versions.map((v) => <option key={`${v.version}-${v.tag ?? ''}`} value={v.version}>{v.version}{v.package ? ' ✓' : ''}{v.pinned ? ' (pinned)' : ''}</option>)}
+          </select>
+        </label>
+      </header>
+      <div className="fm-tabs" role="tablist" aria-label="Workbench">
+        {tabs.map((t) => <button type="button" role="tab" key={t.id} aria-selected={t.id === current?.id} className={cx('fm-tab', t.id === current?.id && 'is-active')} onClick={() => setActive(t.id)}>{t.title}</button>)}
+      </div>
+      <div className="hub-wb-body fm-grow" role="tabpanel">
+        {Tab && current ? <TabBoundary key={`${current.id}:${firmwareId}`} name={current.title}><Tab firmwareId={firmwareId} /></TabBoundary> : <div className="fm-empty">No workbench tab applies to this firmware.</div>}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Registration + styles
+// ---------------------------------------------------------------------------------------------
+
+export const HUB_WORKBENCH_TABS: WorkbenchTab[] = [
+  { id: 'hub.overview', title: 'Overview', order: 10, component: OverviewTab },
+  { id: 'hub.versions', title: 'Versions', order: 20, component: VersionsTab },
+  { id: 'hub.package', title: 'Package', order: 30, component: PackageTab, appliesTo: (fw) => fw.capability !== 'docs-only' },
+  { id: 'hub.docs', title: 'Documentation', order: 40, component: DocsTab },
+];
+
+export function registerHubUi(): void {
+  registerPanels([
+    { id: 'hub.browser', title: 'Firmware Hub', component: FirmwareHubPanel, location: 'center', workspaces: ['anatomy'], order: 10 },
+    { id: 'hub.browserSide', title: 'Firmware Hub', component: FirmwareHubPanel, location: 'left', workspaces: ['deployment'], order: 20 },
+  ]);
+  registerDialog('firmware.workbench', { title: 'Firmware Workbench', component: FirmwareWorkbench, width: 1180, height: 780 });
+  for (const t of HUB_WORKBENCH_TABS) registerWorkbenchTab(t);
+}
+
+export const hubCss = `
+.hub-panel { height: 100%; min-height: 0; gap: var(--fm-space-2); padding: var(--fm-space-2); container-type: inline-size; }
+.hub-panel.is-dragging { outline: 2px dashed var(--fm-accent); outline-offset: -4px; }
+.hub-sources { flex-wrap: wrap; }
+.hub-toolbar, .hub-chips, .hub-actions, .hub-import { flex-wrap: wrap; gap: var(--fm-space-2); align-items: center; }
+.hub-search { display: flex; align-items: center; gap: var(--fm-space-1); min-width: 160px; position: relative; }
+.hub-search .fm-input { flex: 1; min-width: 0; }
+.hub-chip { border: 1px solid var(--fm-border); background: var(--fm-panel-2); color: var(--fm-text); border-radius: 999px; padding: 2px 10px; font-size: var(--fm-font-size-sm); cursor: pointer; }
+.hub-chip:hover { border-color: var(--fm-border-strong); }
+.hub-chip.is-on { background: var(--fm-accent-soft); border-color: var(--fm-accent); color: var(--fm-text-strong); }
+.hub-chip:focus-visible, .hub-card:focus-visible, .hub-row:focus-visible { outline: 2px solid var(--fm-focus); outline-offset: 1px; }
+.hub-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 34%); gap: var(--fm-space-3); min-height: 0; }
+@container (max-width: 720px) { .hub-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
+.hub-results, .hub-side { overflow: auto; min-height: 0; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--fm-space-2); align-content: start; }
+.hub-card { display: flex; flex-direction: column; gap: var(--fm-space-2); padding: var(--fm-space-2); border: 1px solid var(--fm-border); border-radius: var(--fm-radius); background: var(--fm-panel-2); cursor: pointer; min-width: 0; }
+.hub-card:hover { border-color: var(--fm-border-strong); }
+.hub-card.is-selected, .hub-row.is-selected { border-color: var(--fm-accent); background: var(--fm-accent-soft); }
+.hub-row { display: flex; gap: var(--fm-space-2); align-items: center; cursor: pointer; }
+.hub-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.hub-card-title { display: flex; gap: var(--fm-space-2); align-items: baseline; font-weight: 600; color: var(--fm-text-strong); }
+.hub-version { font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-card-desc { font-size: var(--fm-font-size-sm); color: var(--fm-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hub-badges { display: flex; flex-wrap: wrap; gap: 3px; }
+.hub-shot { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--fm-radius-sm); background: var(--fm-panel-3); flex: none; }
+.hub-shot-small { width: 44px; height: 44px; aspect-ratio: auto; }
+.hub-details-head .hub-shot { width: 120px; }
+.hub-shot-empty { display: flex; align-items: center; justify-content: center; color: var(--fm-faint); font-weight: 700; letter-spacing: 0.06em; }
+.hub-details, .hub-tab { gap: var(--fm-space-3); padding: var(--fm-space-2); }
+.hub-details-title { font-size: var(--fm-font-size-lg); font-weight: 600; color: var(--fm-text-strong); }
+.hub-text { margin: 0; line-height: var(--fm-line); max-width: 78ch; }
+.hub-warn, .hub-error { color: var(--fm-warn); }
+.hub-error { color: var(--fm-danger); }
+.hub-url { word-break: break-all; user-select: all; }
+.hub-facts th { text-align: left; white-space: nowrap; width: 1%; color: var(--fm-muted); font-weight: 500; vertical-align: top; }
+.hub-manual { border: 1px solid var(--fm-warn); background: var(--fm-warn-soft); border-radius: var(--fm-radius); padding: var(--fm-space-2); display: flex; flex-direction: column; gap: var(--fm-space-1); }
+.hub-notice { display: flex; align-items: center; gap: var(--fm-space-2); padding: var(--fm-space-1) var(--fm-space-2); border-radius: var(--fm-radius-sm); border: 1px solid var(--fm-border); }
+.hub-notice-ok { border-color: var(--fm-ok); background: var(--fm-ok-soft); }
+.hub-notice-warn { border-color: var(--fm-warn); background: var(--fm-warn-soft); }
+.hub-notice-danger { border-color: var(--fm-danger); background: var(--fm-danger-soft); }
+.hub-job { display: flex; flex-direction: column; gap: var(--fm-space-1); }
+.hub-job-text { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-footer { font-size: var(--fm-font-size-sm); border-top: 1px solid var(--fm-border); padding-top: var(--fm-space-1); }
+.hub-workbench { height: 100%; min-height: 0; gap: var(--fm-space-2); }
+.hub-wb-head { gap: var(--fm-space-3); align-items: center; flex-wrap: wrap; padding: 0 var(--fm-space-2); }
+.hub-wb-body { overflow: auto; min-height: 0; }
+.hub-version-pick { display: flex; gap: var(--fm-space-2); align-items: center; }
+.hub-cell-actions { white-space: nowrap; text-align: right; }
+.fm-table tr.is-selected > td { background: var(--fm-accent-soft); }
+.hub-flash { display: flex; flex-direction: column; gap: var(--fm-space-1); }
+.hub-flash-bar { position: relative; height: 44px; border: 1px solid var(--fm-border-strong); border-radius: var(--fm-radius-sm); background: repeating-linear-gradient(90deg, var(--fm-panel-3) 0 1px, transparent 1px 6.25%); overflow: hidden; }
+.hub-flash-seg { position: absolute; top: 0; height: 60%; display: flex; align-items: center; overflow: hidden; border-right: 1px solid var(--fm-bg); font-size: 10px; color: #0b0d10; white-space: nowrap; }
+.hub-flash-seg span { padding: 0 3px; }
+.hub-flash-seg.is-outside { opacity: 0.45; }
+.hub-seg-boot { background: #e0a458; } .hub-seg-app { background: #5b8def; } .hub-seg-vm { background: #7fb069; } .hub-seg-bt { background: #c779d0; }
+.hub-seg-user { background: #4fc1c9; } .hub-seg-key { background: #e06c75; } .hub-seg-other { background: #9aa4b2; }
+.hub-seg-code { top: 60%; height: 40%; background: #2f5fc4; color: #fff; }
+.hub-flash-protected { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, rgba(0,0,0,0.55) 0 3px, transparent 3px 6px); border: 1px solid var(--fm-danger); pointer-events: auto; }
+.hub-flash-end { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--fm-text-strong); }
+.hub-flash-scale { display: flex; justify-content: space-between; font-size: var(--fm-font-size-sm); font-family: var(--fm-mono); }
+.hub-hex { margin: 0; overflow: auto; white-space: pre; line-height: 1.45; }
+.hub-offset { width: 9ch; font-family: var(--fm-mono); }
+.hub-warnlist { margin: 0; padding-left: 1.2em; color: var(--fm-warn); }
+.hub-docs { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.hub-docs-body { min-height: 0; flex: 1; overflow: auto; }
+.hub-docs-cols { display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr); gap: var(--fm-space-3); overflow: hidden; }
+.hub-doclist, .hub-reader { overflow: auto; min-height: 0; }
+.hub-doclist .fm-list-item { width: 100%; text-align: left; display: flex; gap: var(--fm-space-1); align-items: center; }
+.hub-outline { display: flex; flex-direction: column; gap: 2px; margin-top: var(--fm-space-3); }
+.hub-outline a { color: var(--fm-text); text-decoration: none; font-size: var(--fm-font-size-sm); }
+.hub-outline a:hover { color: var(--fm-accent-text); }
+.hub-md { max-width: 82ch; line-height: var(--fm-line); }
+.hub-md h2, .hub-md h3, .hub-md h4 { color: var(--fm-text-strong); margin: 1.2em 0 0.4em; }
+.hub-md mark { background: var(--fm-warn-soft); color: inherit; outline: 1px solid var(--fm-warn); }
+.hub-md pre { overflow: auto; }
+.hub-compare-pick { min-width: 240px; }
+.hub-pick { position: absolute; top: 100%; right: 0; z-index: var(--fm-z-menu); min-width: 260px; }
+.hub-compare-table caption { text-align: left; font-weight: 600; padding: var(--fm-space-2) 0 var(--fm-space-1); color: var(--fm-text-strong); }
+.hub-diff-different > td, .hub-diff-changed > td { background: var(--fm-warn-soft); }
+.hub-diff-only-a > td:last-child, .hub-diff-only-b > td:nth-child(2) { color: var(--fm-faint); }
+.hub-difflines { margin: var(--fm-space-1) 0 0; max-height: 220px; overflow: auto; white-space: pre-wrap; }
+`;

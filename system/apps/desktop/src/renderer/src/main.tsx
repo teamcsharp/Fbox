@@ -10,7 +10,7 @@ import './styles/shell.css';
 import { createRoot } from 'react-dom/client';
 import { connectProjectMirror, getBridge } from '@fm1box/editor/ui';
 import { App } from './App';
-import { registerFeatures } from './registry';
+import { registerFeatures, type FeatureRegistration } from './registry';
 import { registerShellUi } from './shell/builtins';
 import { registerShellCommands } from './shell/commands';
 import { appendLog } from './shell/logStore';
@@ -22,8 +22,9 @@ const perf: Record<string, number> = { bootAt: performance.now() };
 (window as unknown as { __fm1boxPerf: Record<string, number> }).__fm1boxPerf = perf;
 
 // Diagnostics: uncaught errors, console.error and CSP violations go to the Log panel and to a small
-// bounded buffer the e2e suite asserts on (window.__fm1boxDiag). Nothing leaves the renderer.
-const diag = { errors: [] as string[], csp: [] as string[] };
+// bounded buffer the e2e suite asserts on (window.__fm1boxDiag), together with the result of each
+// feature registration. Nothing leaves the renderer.
+const diag = { errors: [] as string[], csp: [] as string[], features: [] as FeatureRegistration[] };
 (window as unknown as { __fm1boxDiag: typeof diag }).__fm1boxDiag = diag;
 const stamp = () => new Date().toISOString();
 const remember = (list: string[], text: string) => { if (list.length < 200) list.push(text); };
@@ -56,31 +57,30 @@ const root = createRoot(document.getElementById('root')!);
 if (!(globalThis as { fm1box?: unknown }).fm1box) {
   root.render(<BootScreen error="The FM1box bridge is not available. This page only works inside the FM1box desktop application." />);
 } else {
-  registerShellUi();
-  registerShellCommands();
-  const features = registerFeatures();
-  perf.registeredMs = Math.round((performance.now() - perf.bootAt!) * 10) / 10;
-
-  // Subscribe before the first render so no main-process log line is missed.
+  // Subscribe before anything else so no main-process log line is missed.
   const bridge = getBridge();
   bridge.on('log', (line) => appendLog({ at: line.at, level: line.level, scope: line.scope, message: line.message }));
   bridge.on('tool:log', (line) => appendLog({ at: stamp(), level: 'info', scope: `tool:${line.tool}`, message: line.message, data: line.data }));
 
+  // The project mirror connects BEFORE feature registration: its synchronous part attaches the bridge
+  // listeners and the renderer-service channel (registerRendererService) that feature packages rely on.
+  const connecting = connectProjectMirror();
+
+  registerShellUi();
+  registerShellCommands();
+  diag.features = registerFeatures();
+  perf.registeredMs = Math.round((performance.now() - perf.bootAt!) * 10) / 10;
+
   root.render(<App />);
 
-  const now = stamp;
-  const loaded = features.filter((f) => f.ok).map((f) => f.name);
-  appendLog({ at: now(), level: 'info', scope: 'shell', message: loaded.length ? `Feature UI loaded: ${loaded.join(', ')}` : 'No feature UI packages are registered; the shell is running on its built-in panels.' });
-  for (const f of features) if (!f.ok) appendLog({ at: now(), level: 'error', scope: 'shell', message: `Feature UI "${f.name}" failed to register: ${f.error}` });
-
-  connectProjectMirror().then(
+  connecting.then(
     () => {
       perf.mirrorReadyMs = Math.round((performance.now() - perf.bootAt!) * 10) / 10;
       useShell.getState().setReady(true);
     },
     (err: unknown) => {
       const message = String((err as Error)?.message ?? err);
-      appendLog({ at: now(), level: 'error', scope: 'shell', message: `Project mirror failed to connect: ${message}` });
+      appendLog({ at: stamp(), level: 'error', scope: 'shell', message: `Project mirror failed to connect: ${message}` });
       useShell.getState().setReady(false, message);
     },
   );

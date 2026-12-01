@@ -262,3 +262,123 @@ export class AudioCapture {
   }
   clear(): void { this.chunksL = []; this.chunksR = []; this.frames = 0; }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Comparison (golden audio tolerances, emulator vs. device captures)
+// ---------------------------------------------------------------------------------------------
+
+export interface AudioComparison {
+  /** Frames compared after alignment. */
+  frames: number;
+  /** Lag applied to `b` (positive: b is late by this many frames). */
+  lagFrames: number;
+  /** Gain applied to `b` to best match `a` (dB); 0 when gain matching is off. */
+  gainDb: number;
+  /** Pearson correlation of the aligned signals (1 = identical shape); null when either is silent. */
+  correlation: number | null;
+  /** RMS of (a - b) relative to the RMS of a, in dB (more negative = closer); null when a is silent; -Infinity never returned: identical signals give -200. */
+  residualDb: number | null;
+  maxAbsDiff: number;
+  /** True when the signals are sample-identical over the compared range. */
+  identical: boolean;
+}
+
+function mixMono(l: Float32Array, r?: Float32Array | null): Float32Array {
+  if (!r) return l;
+  const out = new Float32Array(Math.min(l.length, r.length));
+  for (let i = 0; i < out.length; i++) out[i] = 0.5 * (l[i]! + r[i]!);
+  return out;
+}
+
+/**
+ * Compare two mono signals in the time domain. With `maxLagFrames` > 0 the best alignment within that
+ * range is found by cross-correlation first (decimated search, then refined), and with `matchGain` the
+ * least-squares gain is applied — both are needed to compare a device capture with an emulator render.
+ */
+export function compareAudio(a: Float32Array, b: Float32Array, opts: { maxLagFrames?: number; matchGain?: boolean } = {}): AudioComparison {
+  const maxLag = Math.max(0, Math.floor(opts.maxLagFrames ?? 0));
+  const score = (lag: number, step: number): number => {
+    // sum a[i] * b[i + lag]
+    let s = 0;
+    const start = Math.max(0, -lag), end = Math.min(a.length, b.length - lag);
+    for (let i = start; i < end; i += step) s += a[i]! * b[i + lag]!;
+    return s;
+  };
+  let lag = 0;
+  if (maxLag > 0) {
+    const coarse = Math.max(1, Math.floor(maxLag / 256));
+    let best = -Infinity;
+    for (let l = -maxLag; l <= maxLag; l += coarse) { const v = score(l, 4); if (v > best) { best = v; lag = l; } }
+    const lo = lag - coarse, hi = lag + coarse;
+    best = -Infinity;
+    for (let l = lo; l <= hi; l++) { if (l < -maxLag || l > maxLag) continue; const v = score(l, 1); if (v > best) { best = v; lag = l; } }
+  }
+  const start = Math.max(0, -lag), end = Math.min(a.length, b.length - lag);
+  const n = Math.max(0, end - start);
+  let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+  for (let i = start; i < end; i++) { const x = a[i]!, y = b[i + lag]!; sa += x; sb += y; saa += x * x; sbb += y * y; sab += x * y; }
+  const gain = opts.matchGain && sbb > 0 ? sab / sbb : 1;
+  let err = 0, maxAbs = 0, identical = n > 0;
+  for (let i = start; i < end; i++) {
+    const x = a[i]!, y = b[i + lag]!;
+    if (x !== y) identical = false;
+    const d = x - gain * y;
+    err += d * d;
+    const ad = d < 0 ? -d : d;
+    if (ad > maxAbs) maxAbs = ad;
+  }
+  const va = saa - (sa * sa) / Math.max(1, n), vb = sbb - (sb * sb) / Math.max(1, n);
+  const correlation = n > 1 && va > 1e-18 && vb > 1e-18 ? (sab - (sa * sb) / n) / Math.sqrt(va * vb) : null;
+  const residualDb = saa > 0 ? (err > 0 ? Math.max(-200, 10 * Math.log10(err / saa)) : -200) : null;
+  return { frames: n, lagFrames: lag, gainDb: gain > 0 ? 20 * Math.log10(gain) : 0, correlation, residualDb, maxAbsDiff: maxAbs, identical };
+}
+
+/** Stereo convenience: compares the mono mixes. */
+export function compareStereo(aL: Float32Array, aR: Float32Array | null, bL: Float32Array, bR: Float32Array | null, opts: { maxLagFrames?: number; matchGain?: boolean } = {}): AudioComparison {
+  return compareAudio(mixMono(aL, aR), mixMono(bL, bR), opts);
+}
+
+/** Long-term average magnitude spectrum in dB (Hann, 50% overlap): `size / 2` bins. */
+export function averageSpectrumDb(mono: Float32Array, size = 4096): Float32Array {
+  const half = size >> 1;
+  const acc = new Float64Array(half);
+  const re = new Float64Array(size), im = new Float64Array(size);
+  let frames = 0;
+  for (let start = 0; start + size <= mono.length; start += half, frames++) {
+    for (let i = 0; i < size; i++) { re[i] = mono[start + i]! * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (size - 1))); im[i] = 0; }
+    fft(re, im);
+    for (let k = 0; k < half; k++) acc[k] = acc[k]! + re[k]! * re[k]! + im[k]! * im[k]!;
+  }
+  const out = new Float32Array(half);
+  for (let k = 0; k < half; k++) {
+    const p = frames ? acc[k]! / frames / ((size / 4) * (size / 4)) : 0;
+    out[k] = p > 1e-20 ? 10 * Math.log10(p) : -200;
+  }
+  return out;
+}
+
+export interface SpectrumComparison { bands: { hz: number; aDb: number; bDb: number; diffDb: number }[]; meanAbsDiffDb: number; maxAbsDiffDb: number; comparedBands: number }
+
+/**
+ * Phase-independent comparison: long-term spectra reduced to third-octave bands. Bands in which both
+ * signals are below `floorDb` are ignored. Use this when captures are not sample-aligned (analog path,
+ * resampling, different DAC filters).
+ */
+export function compareSpectra(a: Float32Array, b: Float32Array, sampleRate: number, opts: { size?: number; floorDb?: number } = {}): SpectrumComparison {
+  const size = opts.size ?? 4096, floor = opts.floorDb ?? -90;
+  const sa = averageSpectrumDb(a, size), sb = averageSpectrumDb(b, size);
+  const bands: SpectrumComparison['bands'] = [];
+  const binHz = sampleRate / size;
+  for (let centre = 31.25; centre < sampleRate / 2; centre *= Math.pow(2, 1 / 3)) {
+    const lo = Math.max(1, Math.floor((centre / Math.pow(2, 1 / 6)) / binHz)), hi = Math.min(sa.length - 1, Math.ceil((centre * Math.pow(2, 1 / 6)) / binHz));
+    if (hi < lo) continue;
+    let pa = 0, pb = 0;
+    for (let k = lo; k <= hi; k++) { pa += Math.pow(10, sa[k]! / 10); pb += Math.pow(10, sb[k]! / 10); }
+    const aDb = pa > 0 ? 10 * Math.log10(pa) : -200, bDb = pb > 0 ? 10 * Math.log10(pb) : -200;
+    if (aDb < floor && bDb < floor) continue;
+    bands.push({ hz: +centre.toFixed(1), aDb: +aDb.toFixed(2), bDb: +bDb.toFixed(2), diffDb: +(Math.max(aDb, floor) - Math.max(bDb, floor)).toFixed(2) });
+  }
+  let sum = 0, max = 0;
+  for (const band of bands) { const d = Math.abs(band.diffDb); sum += d; if (d > max) max = d; }
+  return { bands, meanAbsDiffDb: bands.length ? +(sum / bands.length).toFixed(2) : 0, maxAbsDiffDb: +max.toFixed(2), comparedBands: bands.length };
+}

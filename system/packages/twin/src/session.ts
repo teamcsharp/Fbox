@@ -43,12 +43,23 @@ export interface SessionStatus {
   notes: string[];
 }
 
+export interface SessionCapabilities {
+  /** MIDI leaves the device and reaches `onMidiOut`. */
+  midiOut: boolean;
+  snapshots: boolean;
+  leds: boolean;
+  /** The LCD content is observable (false: `lcd()` stays black). */
+  lcd: boolean;
+  /** Panel controls can be actuated (false: control events are counted as undeliverable, MIDI still goes through). */
+  panelControls: boolean;
+}
+
 export interface TwinSession {
   readonly tier: FidelityTier;
   readonly info: TierInfo;
   readonly sampleRate: number;
   readonly controls: readonly ControlBinding[];
-  readonly capabilities: { midiOut: boolean; snapshots: boolean; leds: boolean };
+  readonly capabilities: SessionCapabilities;
   /** Render up to 1024 frames. `realtime` caps the work per call (audio thread); offline renders never come back short once audio plays. */
   render(frames: number, realtime?: boolean): AudioBlock;
   /** 240x240 RGB565, a live view valid until the next render. */
@@ -116,7 +127,7 @@ export class BinaryEmuSession implements TwinSession {
   readonly info = TIER_INFO['binary-emu'];
   readonly sampleRate = EMU_SAMPLE_RATE;
   readonly controls: readonly ControlBinding[];
-  readonly capabilities = { midiOut: false, snapshots: true, leds: true };
+  readonly capabilities: SessionCapabilities = { midiOut: false, snapshots: true, leds: true, lcd: true, panelControls: true };
   onMidiOut: ((status: number, d1: number, d2: number, length: number) => void) | null = null;
   readonly emulator: Fm1Emulator;
   private frames = 0;
@@ -237,6 +248,8 @@ export interface SimRenderEnv { values: { param: Record<string, number>; midi: R
 export interface ProjectSimDeps {
   /** Build the DSP VM for a graph. Absent when @fm1box/instruments does not (yet) export one. */
   createProcessor?: (project: SimProject, graphId: string, sampleRate: number) => GraphProcessorLike;
+  /** Compile a graph to the plain-JSON plan a GraphProcessor is built from (posted to the audio worklet). */
+  compilePlan?: (project: SimProject, graphId: string, sampleRate: number) => unknown;
   /** Rasterize one screen to 240x240 RGB565. Absent when @fm1box/canvas does not export compileScreen/rasterize. */
   renderScreen?: (project: SimProject, screenId: string, env: SimRenderEnv, target: Uint16Array) => void;
   /** Screen-flow runtime. Absent when @fm1box/motion does not export createFlowRuntime. */
@@ -247,38 +260,54 @@ export interface ProjectSimDeps {
 
 type AnyModule = Record<string, unknown> | null | undefined;
 
+/** The methods of @fm1box/instruments' GraphProcessor this package calls. */
+export interface RawGraphProcessor {
+  process(l: Float32Array, r: Float32Array, n: number): void;
+  noteOn(note: number, velocity?: number): void;
+  noteOff(note: number): void;
+  cc?(controller: number, value: number): void;
+  pitchBend?(value: number): void;
+  setParam?(id: string, value: number): unknown;
+  reset?(): void;
+}
+/** Wrap a GraphProcessor (which takes pitch bend as -1..1 and has no channels) as a GraphProcessorLike. */
+export function adaptGraphProcessor(gp: RawGraphProcessor): GraphProcessorLike {
+  return {
+    process: (l, r, n) => gp.process(l, r, n),
+    noteOn: (note, velocity) => gp.noteOn(note, velocity),
+    noteOff: (note) => gp.noteOff(note),
+    cc: (c, v) => { gp.cc?.(c, v); },
+    setParam: (id, v) => { gp.setParam?.(id, v); },
+    pitchBend: (bend) => { gp.pitchBend?.(bend / 8192); },
+    reset: () => { gp.reset?.(); },
+  };
+}
+
 /**
- * Build ProjectSimDeps from the instruments / canvas / motion module namespaces by probing their exports.
- * Coded against the documented shapes (GraphProcessor: process/noteOn/noteOff/cc/setParam; canvas:
- * compileScreen + rasterize; motion: createFlowRuntime); anything not found is listed in `missing`.
+ * Build ProjectSimDeps from the instruments / canvas / motion module namespaces by probing their exports
+ * (instruments: compileGraph + GraphProcessor; canvas: compileScreen + rasterize; motion: createFlowRuntime).
+ * Anything not found is listed in `missing` instead of failing the import.
  */
 export function adaptProjectSimModules(mods: { instruments?: AnyModule; canvas?: AnyModule; motion?: AnyModule }): ProjectSimDeps {
   const deps: ProjectSimDeps = { missing: [] };
   const ins = mods.instruments, cv = mods.canvas, mo = mods.motion;
-
-  const factory = ins && (ins.createGraphProcessor ?? ins.createProcessor);
-  const Ctor = ins && ins.GraphProcessor;
-  if (typeof factory === 'function' || typeof Ctor === 'function') {
-    deps.createProcessor = (project, graphId, sampleRate) => {
-      const attempts: (() => unknown)[] = [];
-      if (typeof factory === 'function') attempts.push(() => (factory as Function)(project, graphId, { sampleRate }));
-      if (typeof Ctor === 'function') {
-        const C = Ctor as unknown as { new (...a: unknown[]): unknown; fromProject?: Function; create?: Function };
-        if (typeof C.fromProject === 'function') attempts.push(() => C.fromProject!(project, graphId, { sampleRate }));
-        if (typeof C.create === 'function') attempts.push(() => C.create!(project, graphId, { sampleRate }));
-        attempts.push(() => new C(project, graphId, { sampleRate }));
+  // @fm1box/instruments: compileGraph(graph, opts) -> { plan, findings } and new GraphProcessor(plan)
+  if (ins && typeof ins.compileGraph === 'function' && typeof ins.GraphProcessor === 'function') {
+    const compileGraph = ins.compileGraph as (graph: unknown, opts: Record<string, unknown>) => { plan: unknown; findings?: { severity?: string; message?: string }[] };
+    const Processor = ins.GraphProcessor as unknown as new (plan: unknown) => RawGraphProcessor;
+    deps.compilePlan = (project, graphId, sampleRate) => {
+      const graph = project.graphs?.[graphId];
+      if (!graph) throw new TwinUnavailableError('project-sim', `The project has no DSP graph "${graphId}"`, 'no_graph');
+      const customKernels = (project as { settings?: Record<string, unknown> }).settings?.['instruments.customKernels'];
+      const result = compileGraph(graph, { sampleRate, ...(customKernels && typeof customKernels === 'object' ? { customKernels } : {}) });
+      if (!result.plan) {
+        const errors = (result.findings ?? []).filter((f) => f.severity === 'error').map((f) => f.message).slice(0, 3).join('; ');
+        throw new TwinUnavailableError('project-sim', `Graph "${graphId}" does not compile: ${errors || 'no plan was produced'}`, 'graph_invalid');
       }
-      let lastError: unknown = null;
-      for (const attempt of attempts) {
-        try {
-          const p = attempt() as GraphProcessorLike | null;
-          if (p && typeof p.process === 'function' && typeof p.noteOn === 'function' && typeof p.noteOff === 'function') return p;
-          lastError = new Error('the returned object has no process/noteOn/noteOff');
-        } catch (err) { lastError = err; }
-      }
-      throw new TwinUnavailableError('project-sim', `@fm1box/instruments GraphProcessor could not be created for graph "${graphId}": ${String((lastError as Error)?.message ?? lastError)}`, 'processor_failed');
+      return result.plan;
     };
-  } else deps.missing.push('audio: @fm1box/instruments does not export GraphProcessor / createGraphProcessor');
+    deps.createProcessor = (project, graphId, sampleRate) => adaptGraphProcessor(new Processor(deps.compilePlan!(project, graphId, sampleRate)));
+  } else deps.missing.push('audio: @fm1box/instruments does not export compileGraph + GraphProcessor');
 
   if (cv && typeof cv.compileScreen === 'function' && typeof cv.rasterize === 'function') {
     const compileScreen = cv.compileScreen as Function, rasterize = cv.rasterize as Function;
@@ -311,7 +340,7 @@ export class ProjectSimSession implements TwinSession {
   readonly info = TIER_INFO['project-sim'];
   readonly sampleRate: number;
   readonly controls: readonly ControlBinding[];
-  readonly capabilities = { midiOut: false, snapshots: false, leds: false };
+  readonly capabilities: SessionCapabilities = { midiOut: false, snapshots: false, leds: false, lcd: true, panelControls: true };
   onMidiOut: ((status: number, d1: number, d2: number, length: number) => void) | null = null;
 
   private readonly project: SimProject;
@@ -532,47 +561,4 @@ export class ProjectSimSession implements TwinSession {
   starved(): number { return 0; }
   timeFrames(): number { return this.frames; }
   dispose(): void { this.processor = null; this.flow = null; }
-}
-
-// ---------------------------------------------------------------------------------------------
-// hardware (interface only — no device bridge exists yet)
-// ---------------------------------------------------------------------------------------------
-
-/**
- * What the hardware-in-loop tier needs from the device bridge (@fm1box/bridge). The bridge package does
- * not implement it yet, and the stock firmware exposes no remote-control protocol for the panel or the
- * LCD, so a hardware session can at most send/receive MIDI and capture the device's audio output.
- */
-export interface HardwareBridge {
-  /** Identity of the attached device, or null when none is connected. */
-  device(): { name: string; firmware: string | null; serial: string | null } | null;
-  sendMidi(bytes: ArrayLike<number>): void;
-  onMidi(listener: (bytes: Uint8Array, timeMs: number) => void): () => void;
-  /** Pull captured device audio (interleaved stereo); null when the bridge has no audio return path. */
-  readAudio?(target: Float32Array): number;
-  /** Remote panel control, if the running firmware offers one. */
-  pressControl?(controlId: string, down: boolean): void;
-  /** LCD mirror, if the running firmware offers one. */
-  readLcd?(): Uint16Array | null;
-}
-
-export const HARDWARE_UNAVAILABLE = 'unavailable: no device bridge';
-
-/** Opens a hardware-in-loop session. Always fails today, loudly, with the reason. */
-export function openHardwareSession(bridge?: HardwareBridge | null): TwinSession {
-  if (!bridge) throw new TwinUnavailableError('hardware', HARDWARE_UNAVAILABLE, 'no_device_bridge');
-  if (!bridge.device()) throw new TwinUnavailableError('hardware', 'unavailable: no FM-1 is connected to the device bridge', 'no_device');
-  throw new TwinUnavailableError('hardware', 'unavailable: hardware-in-loop sessions are defined (HardwareBridge) but not implemented — no bridge implements the interface yet', 'not_implemented');
-}
-
-export interface TierAvailability { tier: FidelityTier; label: string; available: boolean; reason: string | null }
-
-export function tierAvailability(ctx: { wasm: boolean; projectSim?: ProjectSimDeps | null; hasProject?: boolean; bridge?: HardwareBridge | null }): TierAvailability[] {
-  const sim = ctx.projectSim;
-  const simOk = !!sim && (!!sim.createProcessor || !!sim.renderScreen);
-  return [
-    { tier: 'project-sim', label: TIER_INFO['project-sim'].label, available: simOk && ctx.hasProject !== false, reason: !simOk ? (sim?.missing.join('; ') || 'project simulation backends are not loaded') : ctx.hasProject === false ? 'no project is open' : (sim!.missing.length ? `partial: ${sim!.missing.join('; ')}` : null) },
-    { tier: 'binary-emu', label: TIER_INFO['binary-emu'].label, available: ctx.wasm, reason: ctx.wasm ? null : 'the emulator core (fm1_web.wasm) was not found' },
-    { tier: 'hardware', label: TIER_INFO.hardware.label, available: false, reason: ctx.bridge ? 'unavailable: hardware-in-loop sessions are not implemented' : HARDWARE_UNAVAILABLE },
-  ];
 }

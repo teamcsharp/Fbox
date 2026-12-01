@@ -1,6 +1,7 @@
 /fbox.exe
 node_modules/
 out/
+out-*/
 dist/
 release/
 *.log

@@ -1,13 +1,18 @@
 /**
  * Title-bar status area: strict-offline indicator plus model / device / services indicators.
  *
- * Indicators only appear when their data source exists — a registered tool or a bridge event that has
- * actually arrived. Nothing is shown for a subsystem that is not loaded (no placeholder data).
+ * Data sources are real tools, and an indicator only appears when its tool is registered:
+ *   models   — agent.listProviders (+ agent:event kinds "providers" / "roles"; agent.listModels on click;
+ *              opens dialog "agent.models" when a package registered it)
+ *   device   — device.status (+ device:event)
+ *   services — services.list (+ service:status)
+ *   offline  — policy.get / policy.set
+ * Nothing is shown for a subsystem that is not loaded (no placeholder data).
  * Feature packages can add richer indicators with registerStatusItem().
  */
 import { memo, useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { Bot, Globe, Server, Usb, WifiOff } from 'lucide-react';
-import { cx, invokeTool, listStatusItems, openContextMenu, toast, useBridgeEvent, getBridge, useDialog } from '@fm1box/editor/ui';
+import { cx, getBridge, getDialog, invokeTool, listStatusItems, openContextMenu, toast, useBridgeEvent, useDialog, type MenuItem } from '@fm1box/editor/ui';
 
 type Tone = 'ok' | 'warn' | 'danger' | 'muted' | 'accent';
 
@@ -115,47 +120,128 @@ function ServicesIndicator({ tool }: { tool: string | null }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Model and device (shown only when the owning package registered the status tool)
+// Models: `agent.listProviders` (+ `agent:event` kinds "providers" / "roles"); details via `agent.listModels`
 // ---------------------------------------------------------------------------------------------
 
-function useToolStatus(tool: string | null, refreshOn: 'agent:event' | 'device:event'): Record<string, unknown> | null {
-  const [data, setData] = useState<Record<string, unknown> | null>(null);
+interface ProviderView { id: string; label: string; state: string; models: number | null; reason: string | null }
+interface RoleView { role: string; providerId: string; model: string }
+
+function readProviders(payload: unknown): ProviderView[] {
+  if (!Array.isArray(payload)) return [];
+  const out: ProviderView[] = [];
+  for (const item of payload) {
+    if (!item || typeof item !== 'object') continue;
+    const p = item as Record<string, unknown>;
+    if (typeof p.id !== 'string') continue;
+    out.push({
+      id: p.id,
+      label: typeof p.label === 'string' && p.label ? p.label : p.id,
+      state: typeof p.state === 'string' ? p.state : 'unknown',
+      models: typeof p.models === 'number' ? p.models : Array.isArray(p.models) ? p.models.length : null,
+      reason: typeof p.reason === 'string' ? p.reason : null,
+    });
+  }
+  return out;
+}
+function readRoles(payload: unknown): RoleView[] {
+  if (!payload || typeof payload !== 'object') return [];
+  const out: RoleView[] = [];
+  for (const [role, slot] of Object.entries(payload as Record<string, unknown>)) {
+    const s = slot as { providerId?: unknown; model?: unknown } | null;
+    if (s && typeof s.providerId === 'string' && typeof s.model === 'string') out.push({ role, providerId: s.providerId, model: s.model });
+  }
+  return out;
+}
+const STATE_TONE: Record<string, Tone> = { reachable: 'ok', incompatible: 'warn', unauthorized: 'warn', offline: 'danger', unknown: 'muted' };
+
+function ModelIndicator({ available, canListModels }: { available: boolean; canListModels: boolean }) {
+  const [providers, setProviders] = useState<ProviderView[] | null>(null);
+  const [roles, setRoles] = useState<RoleView[] | null>(null);
   const [tick, setTick] = useState(0);
-  useBridgeEvent(refreshOn, (payload) => {
-    // Only state-level events refresh the indicator; token streams must not cause a tool call per token.
-    const type = payload && typeof payload === 'object' ? String((payload as { type?: unknown }).type ?? '') : '';
-    if (refreshOn === 'device:event' || /status|model|state|ready|load/i.test(type)) setTick((t) => t + 1);
+  useBridgeEvent('agent:event', (payload) => {
+    const e = payload as { kind?: unknown; providers?: unknown; roles?: unknown } | null;
+    if (!e || typeof e !== 'object') return;
+    // Only the two state-level kinds refresh the indicator; task / token streams never cause a tool call.
+    if (e.kind === 'providers') { if (Array.isArray(e.providers)) setProviders(readProviders(e.providers)); else setTick((t) => t + 1); }
+    else if (e.kind === 'roles') { setRoles(readRoles(e.roles)); setTick((t) => t + 1); }
   });
   useEffect(() => {
-    if (!tool) { setData(null); return; }
+    if (!available) { setProviders(null); return; }
     let alive = true;
-    const timer = setTimeout(() => {
-      void invokeTool<Record<string, unknown>>(tool, {}).then((r) => { if (alive) setData(r.ok && r.data && typeof r.data === 'object' ? r.data : null); });
-    }, tick === 0 ? 0 : 250);
-    return () => { alive = false; clearTimeout(timer); };
-  }, [tool, tick]);
-  return data;
+    void invokeTool('agent.listProviders', {}).then((r) => { if (alive) setProviders(r.ok ? readProviders(r.data) : null); });
+    return () => { alive = false; };
+  }, [available, tick]);
+  if (!providers) return null;
+
+  const reachable = providers.filter((p) => p.state === 'reachable');
+  const modelCount = reachable.reduce((n, p) => n + (p.models ?? 0), 0);
+  const coding = roles?.find((r) => r.role === 'coding') ?? roles?.[0] ?? null;
+  const codingReachable = coding ? reachable.some((p) => p.id === coding.providerId) : false;
+  let text: string, tone: Tone;
+  if (providers.length === 0) { text = 'No model provider'; tone = 'warn'; }
+  else if (coding) { text = coding.model; tone = codingReachable ? 'ok' : 'danger'; }
+  else if (reachable.length === 0) {
+    const worst = providers.find((p) => p.state === 'offline') ?? providers[0]!;
+    text = providers.length === 1 ? `${worst.label}: ${worst.state}` : `0/${providers.length} providers`;
+    tone = STATE_TONE[worst.state] ?? 'muted';
+  } else {
+    text = reachable.length === 1 && providers.length === 1 ? `${reachable[0]!.label} · ${modelCount} model${modelCount === 1 ? '' : 's'}` : `${reachable.length}/${providers.length} providers · ${modelCount} models`;
+    tone = modelCount > 0 ? 'ok' : 'warn';
+  }
+  const title = [
+    providers.length === 0 ? 'No model provider is configured. Conventional editing does not need one.' : 'Model providers:',
+    ...providers.map((p) => `  ${p.label}: ${p.state}${p.models !== null ? ` · ${p.models} models` : ''}${p.reason ? ` — ${p.reason}` : ''}`),
+    ...(roles?.length ? ['Roles:', ...roles.map((r) => `  ${r.role}: ${r.model} (${r.providerId})`)] : []),
+    'Click for details.',
+  ].join('\n');
+
+  const onClick = async (e: ReactMouseEvent<HTMLElement>) => {
+    if (getDialog('agent.models')) { useDialog.getState().show('agent.models'); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    const at = { x: r.left, y: r.bottom + 2 };
+    const items: MenuItem[] = [];
+    if (providers.length === 0) items.push({ label: 'No model provider is configured', disabled: true });
+    for (const p of providers) {
+      if (items.length) items.push({ separator: true });
+      items.push({ label: `${p.label} — ${p.state}${p.models !== null ? ` · ${p.models} models` : ''}`, disabled: true });
+      if (p.state !== 'reachable' || !canListModels) { if (p.reason) items.push({ label: p.reason, disabled: true }); continue; }
+      const listed = await invokeTool<{ total: number; models: { id?: string; name?: string }[] }>('agent.listModels', { providerId: p.id, limit: 12 });
+      if (!listed.ok) { items.push({ label: `Models unavailable: ${listed.error.message}`, disabled: true }); continue; }
+      for (const m of listed.data.models) {
+        const id = m.id ?? m.name ?? '(unnamed)';
+        const used = roles?.filter((role) => role.providerId === p.id && role.model === id).map((role) => role.role) ?? [];
+        items.push({ label: id, shortcut: used.join(', ') || undefined, checked: used.length > 0, disabled: true });
+      }
+      if (listed.data.total > listed.data.models.length) items.push({ label: `… ${listed.data.total - listed.data.models.length} more`, disabled: true });
+    }
+    openContextMenu(at, items, { minWidth: 280 });
+  };
+  return <Chip icon={<Bot size={13} />} text={text} tone={tone} testId="status-model" title={title} onClick={(e) => void onClick(e)} />;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Device (`device.status`, refreshed by `device:event`) — hidden until the bridge package registers the tool
+// ---------------------------------------------------------------------------------------------
+
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
-function ModelIndicator({ tool }: { tool: string | null }) {
-  const data = useToolStatus(tool, 'agent:event');
-  if (!data) return null;
-  const model = str(data.model) ?? str((data.active as { model?: unknown } | undefined)?.model);
-  const state = str(data.state) ?? str(data.status);
-  const tone: Tone = !model ? 'warn' : state && /error|fail|unavailable|offline/i.test(state) ? 'danger' : 'ok';
-  return <Chip icon={<Bot size={13} />} text={model ?? 'No model'} tone={tone} testId="status-model" title={`Model: ${model ?? 'none selected'}${state ? `\nState: ${state}` : ''}${str(data.provider) ? `\nProvider: ${str(data.provider)}` : ''}`} />;
-}
-
-function DeviceIndicator({ tool }: { tool: string | null }) {
-  const data = useToolStatus(tool, 'device:event');
+function DeviceIndicator({ available }: { available: boolean }) {
+  const [data, setData] = useState<Record<string, unknown> | null>(null);
+  const [tick, setTick] = useState(0);
+  useBridgeEvent('device:event', () => setTick((t) => t + 1));
+  useEffect(() => {
+    if (!available) { setData(null); return; }
+    let alive = true;
+    const timer = setTimeout(() => {
+      void invokeTool<Record<string, unknown>>('device.status', {}).then((r) => { if (alive) setData(r.ok && r.data && typeof r.data === 'object' ? r.data : null); });
+    }, tick === 0 ? 0 : 250);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [available, tick]);
   if (!data) return null;
   const connected = data.connected === true;
   const name = str(data.name) ?? str((data.device as { name?: unknown } | undefined)?.name);
   return <Chip icon={<Usb size={13} />} text={connected ? name ?? 'Device connected' : 'No device'} tone={connected ? 'ok' : 'muted'} testId="status-device" title={connected ? `Connected: ${name ?? 'unidentified device'}` : 'No FM-1 is connected'} />;
 }
-
-const pick = (names: Set<string> | null, candidates: string[]): string | null => (names ? candidates.find((c) => names.has(c)) ?? null : null);
 
 export const StatusArea = memo(function StatusArea() {
   const tools = useToolNames();
@@ -163,9 +249,9 @@ export const StatusArea = memo(function StatusArea() {
   return (
     <div className="fm-status-area" data-testid="status-area">
       {items.map((item) => { const Item = item.component; return <Item key={item.id} />; })}
-      <ModelIndicator tool={pick(tools, ['agent.status', 'model.status'])} />
-      <DeviceIndicator tool={pick(tools, ['device.status', 'bridge.status'])} />
-      <ServicesIndicator tool={pick(tools, ['services.list', 'services.status', 'service.list'])} />
+      <ModelIndicator available={!!tools?.has('agent.listProviders')} canListModels={!!tools?.has('agent.listModels')} />
+      <DeviceIndicator available={!!tools?.has('device.status')} />
+      <ServicesIndicator tool={tools?.has('services.list') ? 'services.list' : null} />
       <OfflineIndicator available={!!tools?.has('policy.get')} />
     </div>
   );

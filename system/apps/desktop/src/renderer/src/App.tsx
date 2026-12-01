@@ -3,53 +3,59 @@
  * changes while the operator works lives in leaf components with their own narrow subscriptions.
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { ContextMenuHost, ToastHost, getProject, installShortcutListener, useProjectMeta, useProjectSelector, useSelection } from '@fm1box/editor/ui';
+import { ContextMenuHost, ToastHost, getProject, installShortcutListener, invokeTool, useProjectMeta, useProjectSelector, useSelection } from '@fm1box/editor/ui';
 import { ApprovalHost } from './shell/ApprovalHost';
 import { CommandPalette } from './shell/CommandPalette';
 import { DialogHost, openSetupIfNeeded } from './shell/Dialogs';
 import { Dock } from './shell/dock';
-import { saveProject } from './shell/projectActions';
 import { ResourceBar } from './shell/ResourceBar';
 import { useShell } from './shell/state';
 import { TitleBar } from './shell/TitleBar';
 import { BootScreen, Welcome } from './shell/Welcome';
 
 /**
- * Tracks whether the mirror has changes that are not confirmed on disk. The main process autosaves
- * 400 ms after a change but does not announce it, so after edits settle the shell asks for `project.save`
- * (a no-op when the autosave already ran) and marks the project clean when that call succeeds for the
- * revision it was issued for. Renders nothing.
+ * Save indicator. The main process autosaves 400 ms after a change and reports the authoritative state as
+ * `dirty` in `project.historyState`; after every edit the shell reads that flag (a cheap read-only call)
+ * until the store reports the revision as written. Nothing is saved from here. Renders nothing.
  */
+const DIRTY_FIRST_CHECK_MS = 550;
+const DIRTY_RECHECK_MS = 400;
+const DIRTY_MAX_CHECKS = 20;
+
 function SaveStateTracker() {
   const { revision, path, open } = useProjectMeta();
   const setDirty = useShell((s) => s.setDirty);
   const addRecent = useShell((s) => s.addRecent);
-  const baseline = useRef<{ path: string | null; revision: number }>({ path: null, revision: 0 });
-  const latestRevision = useRef(revision);
-  latestRevision.current = revision;
+  const seen = useRef<{ path: string | null; revision: number }>({ path: null, revision: 0 });
 
   useEffect(() => {
-    if (!open) { baseline.current = { path: null, revision: 0 }; setDirty(false); return; }
-    if (baseline.current.path !== path) {
-      // a different project was opened: it is clean by definition, and ids selected in the previous one mean nothing here
-      baseline.current = { path, revision };
-      setDirty(false);
-      useSelection.setState({ screenId: null, widgetIds: [], graphId: null, nodeIds: [], instrumentId: null, flowEdgeId: null, motionId: null, focus: null, fileRef: null });
+    if (!open) { seen.current = { path: null, revision: 0 }; setDirty(false); return; }
+    const switched = seen.current.path !== path;
+    const changed = !switched && seen.current.revision !== revision;
+    seen.current = { path, revision };
+    if (switched) {
+      // a different project was opened: ids selected in the previous one mean nothing here
+      useSelection.setState({ screenId: null, widgetIds: [], graphId: null, nodeIds: [], instrumentId: null, flowEdgeId: null, motionId: null, assetId: null, focus: null, fileRef: null });
       const name = getProject()?.name;
       if (path && name) addRecent({ name, path });
+    } else if (!changed) {
       return;
     }
-    if (revision === baseline.current.revision) return;
-    setDirty(true);
-    const issuedFor = revision;
-    const timer = setTimeout(() => {
-      void saveProject({ silent: true }).then((ok) => {
-        if (!ok) return;
-        baseline.current = { path, revision: issuedFor };
-        if (useShell.getState().dirty && latestRevision.current === issuedFor) setDirty(false);
+    if (changed) setDirty(true);
+    let alive = true;
+    let checks = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      void invokeTool<{ dirty: boolean; revision: number }>('project.historyState', { limit: 0 }).then((r) => {
+        if (!alive) return;
+        if (!r.ok) { setDirty(true, r.error.message); return; }
+        if (!r.data.dirty) { setDirty(false); return; }
+        setDirty(true, ++checks >= DIRTY_MAX_CHECKS ? 'Autosave has not completed — see the Log panel' : null);
+        if (checks < DIRTY_MAX_CHECKS) timer = setTimeout(check, DIRTY_RECHECK_MS);
       });
-    }, 700);
-    return () => clearTimeout(timer);
+    };
+    timer = setTimeout(check, switched ? 0 : DIRTY_FIRST_CHECK_MS);
+    return () => { alive = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revision, path, open]);
 

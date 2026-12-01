@@ -8,8 +8,9 @@
  *   fm1box_track_sample ...  motion.ts  sampleTrack / sampleTracks / blend565 / compositeRows
  *   fm1box_flow_dispatch ... flow.ts    createFlowRuntime (dispatch / tick)
  *
- * STATUS: UNVERIFIED against the reference - it has not been built with the target toolchain or run
- * in an emulator. Treat any behavioural difference from the TypeScript as a bug in this file.
+ * STATUS: matches the reference on a host compiler (src/c-equivalence.test.ts); UNVERIFIED on the
+ * target - it has not been built with the device toolchain or run in an emulator or on hardware.
+ * Treat any behavioural difference from the TypeScript as a bug in this file.
  */
 #include "fm1box_flow.h"
 

@@ -41,7 +41,7 @@ export type InteractionState =
   | { mode: 'idle' }
   | { mode: 'press'; start: Point; hitId: string; gesture: string; collapseOnUp: boolean }
   | { mode: 'move'; start: Point; origin: Origin[]; bounds: Rect; gesture: string }
-  | { mode: 'resize'; start: Point; handle: Handle; origin: Origin[]; bounds: Rect; gesture: string }
+  | { mode: 'resize'; start: Point; handle: Handle; origin: Origin[]; bounds: Rect; gesture: string; /** groups as they were at pointer-down (children scale from these) */ groups: Widget[] }
   | { mode: 'marquee'; start: Point; base: string[] }
   | { mode: 'pan'; lastX: number; lastY: number };
 
@@ -86,7 +86,9 @@ export function pointerDown(state: InteractionState, ctx: InteractionContext, p:
   const start = { x: p.x, y: p.y };
   const h = handleAt(ctx, p);
   if (h) {
-    return { state: { mode: 'resize', start, handle: h.handle, origin: unlocked(ctx, ctx.selection), bounds: h.bounds, gesture }, effects: [{ type: 'cursor', cursor: HANDLE_CURSORS[h.handle] }] };
+    const origin = unlocked(ctx, ctx.selection);
+    const groups = ctx.widgets.filter((w) => w.type === 'group' && w.children?.length && origin.some((o) => o.id === w.id));
+    return { state: { mode: 'resize', start, handle: h.handle, origin, bounds: h.bounds, gesture, groups }, effects: [{ type: 'cursor', cursor: HANDLE_CURSORS[h.handle] }] };
   }
   const hit = hitTest(ctx.widgets, p.x, p.y, { tolerance: 2 / ctx.zoom });
   const additive = !!(p.shift || p.ctrl);
@@ -142,11 +144,8 @@ function resizeStep(state: Extract<InteractionState, { mode: 'resize' }>, ctx: I
   const rects: { id: string; x: number; y: number; w: number; h: number }[] = scaleRects(state.origin, state.bounds, next);
   // resizing a group scales its children (their coordinates are relative to the group)
   for (const r of rects.slice()) {
-    const w = ctx.widgets.find((q) => q.id === r.id);
-    if (w?.type === 'group' && w.children?.length) {
-      const orig = state.origin.find((o) => o.id === r.id)!.rect;
-      rects.push(...scaleChildren({ ...w, w: orig.w, h: orig.h }, r.w, r.h));
-    }
+    const group = state.groups.find((q) => q.id === r.id);
+    if (group) rects.push(...scaleChildren(group, r.w, r.h));
   }
   return { state, effects: [{ type: 'rects', rects, label: 'Resize widgets', coalesceKey: `resize:${state.gesture}` }, { type: 'guides', guides }] };
 }

@@ -22,3 +22,15 @@ export {
   type AgentEvent, type TaskStore, type ToolInvoker, type ModelLease, type SessionDeps, type SessionOptions,
 } from './session';
 export { DocIndex, chunkText, hashText, tokenize, type DocChunk, type SearchHit, type SearchOptions, type IndexSnapshot } from './retrieval';
+export {
+  FM1BOX_SYSTEM_PROMPT, FAMILY_KEYWORDS, routeDomainFamilies, routeForSession, DEFAULT_RECIPE_BINDINGS, RecipeRun, recipeTools, fixBuildError,
+  parseDiagnostics, deterministicFix, proposePatchWithModel, starterLayout, SYNTH_STYLES,
+  type RecipeCapability, type RecipeBindings, type RecipeStep, type RecipeResult, type RecipeRegistry, type RecipeDeps, type BuildDiagnostic,
+  type PatchRequest, type PatchProposal, type SynthStyle,
+} from './domain';
+export {
+  ImageLayout, ImageLayoutWidget, IMAGE_LAYOUT_REFERENCE, IMAGE_LAYOUT_TYPES, imageLayoutJsonSchema, normalizeImageLayout, validateImageLayout,
+  toCanvasLayoutSpec, suggestedBindings, extractLayoutFromImage, LayoutExtractionError, type ExtractLayoutParams,
+} from './vision';
+export { MAX_IMAGE_BYTES, inspectImage, type ImageInfo } from './image-info';
+export type { TaskAttachment } from './session';

@@ -1,0 +1,542 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# FM1box Blender add-on -- N-panel, operators and the file-based live link (bpy layer).
+"""Sidebar (N-panel) tab "FM1box".
+
+Everything here talks to FM1box through files in the exchange directory only:
+    fm1box.ir.json    written by FM1box, read by "Import from FM1box" / the live link
+    blender.ir.json   written by "Export to FM1box" / the live link, read by FM1box
+No sockets, no network, no subprocesses.
+"""
+import json
+import os
+import time
+
+import bpy
+from bpy.app.handlers import persistent
+from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
+
+from . import ir as IR
+from . import scene as S
+
+LIVE_POLL_SECONDS = 0.5
+LIVE_DEBOUNCE_SECONDS = 0.6
+
+_live = {"in_mtime": None, "dirty_at": 0.0, "busy": False, "signature": None, "status": "", "quiet_until": 0.0}
+
+
+# ---------------------------------------------------------------------------------------------
+# Settings
+# ---------------------------------------------------------------------------------------------
+
+def _on_live_toggle(self, context):
+    if self.live_link:
+        _live["in_mtime"] = _mtime(_in_path(self))
+        _live["dirty_at"] = 0.0
+        if not bpy.app.timers.is_registered(_live_tick):
+            bpy.app.timers.register(_live_tick, first_interval=LIVE_POLL_SECONDS)
+        _live["status"] = "Live link on"
+    else:
+        _live["status"] = "Live link off"
+
+
+class FM1BoxSettings(bpy.types.PropertyGroup):
+    exchange_dir: StringProperty(
+        name="Exchange folder", subtype="DIR_PATH",
+        description="The FM1box project's blender/exchange folder (FM1box shows the path in its Blender panel)")
+    live_link: BoolProperty(
+        name="Live link", default=False, update=_on_live_toggle,
+        description="Re-import when FM1box rewrites fm1box.ir.json and export shortly after the scene changes")
+    render_on_export: BoolProperty(name="Render marked objects", default=True, description="Render objects marked 'render as asset' to PNG when exporting")
+    render_engine: EnumProperty(name="Engine", items=[
+        ("BLENDER_WORKBENCH", "Workbench", "Flat, fast, exact edges"), ("CYCLES", "Cycles", "Path traced (uses your lights)"), ("EEVEE", "EEVEE", "Real-time engine")],
+        default="BLENDER_WORKBENCH")
+    antialias: BoolProperty(name="Anti-aliasing", default=False, description="Off: one unfiltered sample per pixel (hard edges, best for RGB565)")
+    nearest: BoolProperty(name="Nearest filtering", default=True, description="Image textures of rendered objects are sampled without interpolation")
+    quantize_preview: BoolProperty(name="RGB565 preview", default=True, description="Also write preview/<asset>.rgb565.png showing the colours the display can reproduce")
+    asset_byte_budget: IntProperty(name="Asset budget (bytes)", default=0, min=0, description="0 = use the budget FM1box sent with the last import")
+    band_height: IntProperty(name="Band rows", default=16, min=1, max=240)
+    safe_margin: IntProperty(name="Safe margin", default=8, min=0, max=64)
+
+
+def _default(obj, key, value):
+    """Set a custom property only when it is missing (ID blocks have no setdefault)."""
+    if key not in obj:
+        obj[key] = value
+
+
+def _exchange(settings):
+    return bpy.path.abspath(settings.exchange_dir) if settings.exchange_dir else ""
+
+
+def _in_path(settings):
+    return os.path.join(_exchange(settings), IR.FILE_FROM_FM1BOX) if settings.exchange_dir else ""
+
+
+def _mtime(path):
+    try:
+        return os.path.getmtime(path) if path else None
+    except OSError:
+        return None
+
+
+# ---------------------------------------------------------------------------------------------
+# Shared actions (operators and the live link both call these)
+# ---------------------------------------------------------------------------------------------
+
+def do_import(scene, prune=False):
+    settings = scene.fm1box
+    path = _in_path(settings)
+    if not path or not os.path.isfile(path):
+        raise IR.IrError("not_found", "No %s in the exchange folder. Use Export in FM1box's Blender panel first." % IR.FILE_FROM_FM1BOX)
+    doc = IR.load_ir(path)
+    _live["busy"] = True
+    try:
+        result = S.import_ir(scene, doc, _exchange(settings), prune=prune)
+    finally:
+        _live["busy"] = False
+        _live["quiet_until"] = time.monotonic() + 0.3
+    _live["in_mtime"] = _mtime(path)
+    return result
+
+
+def do_export(scene, render=None, force=True):
+    settings = scene.fm1box
+    folder = _exchange(settings)
+    if not folder:
+        raise IR.IrError("not_found", "Set the exchange folder first.")
+    _live["busy"] = True
+    try:
+        doc, rendered = S.export_ir(scene, folder, render=settings.render_on_export if render is None else render, engine=settings.render_engine,
+                                    antialias=settings.antialias, nearest=settings.nearest, quantize_preview=settings.quantize_preview, write=False)
+        signature = IR.content_signature(doc)
+        written = force or signature != _live["signature"]
+        if written:
+            IR.write_json_atomic(os.path.join(folder, IR.FILE_FROM_BLENDER), doc)
+            _live["signature"] = signature
+    finally:
+        _live["busy"] = False
+        _live["quiet_until"] = time.monotonic() + 0.3
+    return doc, rendered, written
+
+
+# ---------------------------------------------------------------------------------------------
+# Live link: a timer polls the incoming file's mtime; scene edits trigger a debounced export
+# ---------------------------------------------------------------------------------------------
+
+def _live_tick():
+    scene = bpy.context.scene
+    settings = getattr(scene, "fm1box", None) if scene is not None else None
+    if settings is None or not settings.live_link:
+        return None  # unregister
+    try:
+        path = _in_path(settings)
+        mtime = _mtime(path)
+        if mtime is not None and mtime != _live["in_mtime"]:
+            result = do_import(scene)
+            _live["dirty_at"] = 0.0
+            _live["status"] = "Imported %d widgets at %s" % (result["widgets"], time.strftime("%H:%M:%S"))
+        elif _live["dirty_at"] and time.monotonic() - _live["dirty_at"] >= LIVE_DEBOUNCE_SECONDS:
+            _live["dirty_at"] = 0.0
+            _doc, _rendered, written = do_export(scene, render=False, force=False)
+            if written:
+                _live["status"] = "Exported at %s" % time.strftime("%H:%M:%S")
+    except IR.IrError as err:
+        _live["status"] = "Live link: %s" % err
+    except Exception as err:  # keep the timer alive; the panel shows what went wrong
+        _live["status"] = "Live link error: %s" % err
+    return LIVE_POLL_SECONDS
+
+
+@persistent
+def _on_depsgraph_update(scene, depsgraph=None):
+    settings = getattr(scene, "fm1box", None)
+    if settings is None or not settings.live_link or _live["busy"] or time.monotonic() < _live["quiet_until"]:
+        return
+    _live["dirty_at"] = time.monotonic()
+
+
+@persistent
+def _on_load_post(*_args):
+    _live.update({"in_mtime": None, "dirty_at": 0.0, "busy": False, "signature": None})
+    scene = bpy.context.scene
+    settings = getattr(scene, "fm1box", None) if scene is not None else None
+    if settings is not None and settings.live_link and not bpy.app.timers.is_registered(_live_tick):
+        bpy.app.timers.register(_live_tick, first_interval=LIVE_POLL_SECONDS)
+
+
+# ---------------------------------------------------------------------------------------------
+# Operators
+# ---------------------------------------------------------------------------------------------
+
+class FM1BOX_OT_setup_scene(bpy.types.Operator):
+    bl_idname = "fm1box.setup_scene"
+    bl_label = "Set up FM-1 scene"
+    bl_description = "Orthographic camera matching the display (1 unit = 1 pixel), pixel snapping, safe-area and band guides"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        scene = context.scene
+        display = S.display_of(scene)
+        if not S.get_passthrough(scene).get("display"):
+            display = {"width": 240, "height": 240, "colorFormat": "rgb565"}
+        S.setup_scene(scene, display["width"], display["height"], display.get("colorFormat", "rgb565"), scene.fm1box.band_height, scene.fm1box.safe_margin)
+        if not S.screen_roots(scene):
+            S.new_screen(scene, None, "Screen 1", 0)
+        for area in context.screen.areas if context.screen else []:
+            if area.type == "VIEW_3D":
+                for space in area.spaces:
+                    if space.type == "VIEW_3D":
+                        space.overlay.grid_scale = 1.0
+                        space.clip_end = 20000.0
+        self.report({"INFO"}, "FM-1 scene ready: %dx%d, 1 unit = 1 pixel" % (display["width"], display["height"]))
+        return {"FINISHED"}
+
+
+class FM1BOX_OT_new_screen(bpy.types.Operator):
+    bl_idname = "fm1box.new_screen"
+    bl_label = "Add screen"
+    bl_description = "Add an empty FM1box screen next to the existing ones"
+    bl_options = {"REGISTER", "UNDO"}
+
+    name: StringProperty(name="Name", default="Screen")
+
+    def execute(self, context):
+        S.new_screen(context.scene, None, self.name)
+        return {"FINISHED"}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self)
+
+
+class FM1BOX_OT_import(bpy.types.Operator):
+    bl_idname = "fm1box.import_ir"
+    bl_label = "Import from FM1box"
+    bl_description = "Build or update the scene from fm1box.ir.json (existing objects are matched by fm1box_id)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    prune: BoolProperty(name="Delete objects FM1box no longer has", default=False)
+
+    def execute(self, context):
+        try:
+            result = do_import(context.scene, self.prune)
+        except (IR.IrError, OSError) as err:
+            self.report({"ERROR"}, str(err))
+            return {"CANCELLED"}
+        note = " (%d no longer in FM1box)" % len(result["orphans"]) if result["orphans"] else ""
+        self.report({"INFO"}, "Imported %d screens, %d widgets: %d new, %d updated%s" % (result["screens"], result["widgets"], len(result["created"]), len(result["updated"]), note))
+        return {"FINISHED"}
+
+
+class FM1BOX_OT_export(bpy.types.Operator):
+    bl_idname = "fm1box.export_ir"
+    bl_label = "Export to FM1box"
+    bl_description = "Write blender.ir.json (widgets stay editable widgets; marked objects are rendered to PNG assets)"
+    bl_options = {"REGISTER"}
+
+    def execute(self, context):
+        try:
+            doc, rendered, _written = do_export(context.scene)
+        except (IR.IrError, OSError) as err:
+            self.report({"ERROR"}, str(err))
+            return {"CANCELLED"}
+        warnings = [d for d in doc["diagnostics"] if d.get("severity") != "info"]
+        widgets = sum(len(IR.flatten_widgets(s["widgets"])) for s in doc["screens"])
+        self.report({"WARNING"} if warnings else {"INFO"}, "Exported %d widgets, %d motions, %d rendered assets, %d warnings" % (widgets, len(doc["motions"]), len(rendered), len(warnings)))
+        return {"FINISHED"}
+
+
+class FM1BOX_OT_validate(bpy.types.Operator):
+    bl_idname = "fm1box.validate"
+    bl_label = "Validate"
+    bl_description = "Check for off-screen or non-integer widgets, unsupported animation channels and assets over the byte budget"
+
+    def execute(self, context):
+        diagnostics = S.validate_scene(context.scene, context.scene.fm1box.asset_byte_budget or None)
+        warnings = [d for d in diagnostics if d.get("severity") != "info"]
+        self.report({"WARNING"} if warnings else {"INFO"}, "%d warnings, %d notes" % (len(warnings), len(diagnostics) - len(warnings)))
+        return {"FINISHED"}
+
+
+class FM1BOX_OT_set_type(bpy.types.Operator):
+    bl_idname = "fm1box.set_type"
+    bl_label = "Mark as widget"
+    bl_description = "Give the selected objects an FM1box widget type so they export as real, editable widgets"
+    bl_options = {"REGISTER", "UNDO"}
+
+    type: EnumProperty(name="Type", items=[(t, t, "") for t in IR.WIDGET_TYPES])
+
+    def execute(self, context):
+        for obj in context.selected_objects:
+            if obj.get(IR.P_KIND) in S.NON_WIDGET_KINDS:
+                continue
+            obj[IR.P_KIND] = "widget"
+            obj[IR.P_TYPE] = self.type
+            _default(obj, IR.P_PROPS, "{}")
+            _default(obj, IR.P_FOCUS, -1)
+            if self.type == "group" and obj.type == "EMPTY":
+                _default(obj, IR.P_W, 0.0)
+                _default(obj, IR.P_H, 0.0)
+        return {"FINISHED"}
+
+
+class FM1BOX_OT_clear_type(bpy.types.Operator):
+    bl_idname = "fm1box.clear_type"
+    bl_label = "Unmark"
+    bl_description = "Remove the FM1box metadata from the selected objects (they stop being exported)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        for obj in context.selected_objects:
+            if obj.get(IR.P_KIND) in S.NON_WIDGET_KINDS:
+                continue
+            for key in [k for k in obj.keys() if k.startswith(IR.RESERVED_PREFIX)]:
+                del obj[key]
+        return {"FINISHED"}
+
+
+class FM1BOX_OT_toggle_render(bpy.types.Operator):
+    bl_idname = "fm1box.toggle_render_asset"
+    bl_label = "Render as asset"
+    bl_description = "Export this object as a PNG image asset (rendered at exact pixel size) shown by an image widget"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        obj = context.active_object
+        if obj is None:
+            return {"CANCELLED"}
+        if obj.get(IR.P_RENDER):
+            del obj[IR.P_RENDER]
+        else:
+            obj[IR.P_RENDER] = True
+            obj[IR.P_KIND] = "widget"
+            _default(obj, IR.P_TYPE, "image")
+            _default(obj, IR.P_PROPS, "{}")
+            _default(obj, IR.P_FOCUS, -1)
+            _default(obj, IR.P_FRAMES, 1)
+            _default(obj, IR.P_TARGET_FORMAT, "rgb565")
+        return {"FINISHED"}
+
+
+class FM1BOX_OT_add_binding(bpy.types.Operator):
+    bl_idname = "fm1box.add_binding"
+    bl_label = "Add binding"
+    bl_description = "Bind a widget property to a data source (stored as fm1box_binding_<property>)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    prop: StringProperty(name="Property", default="value")
+    source: EnumProperty(name="Source", items=[(s, s, "") for s in IR.BINDING_SOURCES])
+    ref: StringProperty(name="Reference", description='param: "<graphId>.<paramId>", midi: "cc:74", device: "battery", state: variable name')
+
+    def execute(self, context):
+        obj = context.active_object
+        if obj is None or not self.prop.strip():
+            return {"CANCELLED"}
+        obj[IR.BINDING_PREFIX + self.prop.strip()] = IR.binding_to_text({"source": self.source, "ref": self.ref})
+        return {"FINISHED"}
+
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self)
+
+
+class FM1BOX_OT_remove_binding(bpy.types.Operator):
+    bl_idname = "fm1box.remove_binding"
+    bl_label = "Remove binding"
+    bl_options = {"REGISTER", "UNDO"}
+
+    key: StringProperty()
+
+    def execute(self, context):
+        obj = context.active_object
+        if obj is not None and self.key in obj:
+            del obj[self.key]
+        return {"FINISHED"}
+
+
+class FM1BOX_OT_snap_pixels(bpy.types.Operator):
+    bl_idname = "fm1box.snap_pixels"
+    bl_label = "Snap to pixels"
+    bl_description = "Round the position (and, for FM1box quads, the size) of the selected objects to whole pixels"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        count = 0
+        for obj in context.selected_objects:
+            obj.location.x = round(obj.location.x)
+            obj.location.y = round(obj.location.y)
+            if obj.get(S.P_MANAGED) and obj.type == "MESH":
+                obj.scale.x = max(1.0, round(obj.scale.x))
+                obj.scale.y = max(1.0, round(obj.scale.y))
+            count += 1
+        self.report({"INFO"}, "Snapped %d objects" % count)
+        return {"FINISHED"}
+
+
+class FM1BOX_OT_nearest(bpy.types.Operator):
+    bl_idname = "fm1box.nearest_filter"
+    bl_label = "Nearest filtering"
+    bl_description = "Set every image texture of the selected objects to 'Closest' so pixels are not blurred"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        count = 0
+        for obj in context.selected_objects:
+            for slot in getattr(obj, "material_slots", []):
+                mat = slot.material
+                if mat is None or not mat.use_nodes:
+                    continue
+                for node in mat.node_tree.nodes:
+                    if node.type == "TEX_IMAGE" and node.interpolation != "Closest":
+                        node.interpolation = "Closest"
+                        count += 1
+        self.report({"INFO"}, "%d image textures set to nearest filtering" % count)
+        return {"FINISHED"}
+
+
+# ---------------------------------------------------------------------------------------------
+# Panels
+# ---------------------------------------------------------------------------------------------
+
+class _Base:
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "FM1box"
+
+
+class FM1BOX_PT_link(_Base, bpy.types.Panel):
+    bl_idname = "FM1BOX_PT_link"
+    bl_label = "FM1box project"
+
+    def draw(self, context):
+        layout = self.layout
+        scene = context.scene
+        settings = scene.fm1box
+        layout.prop(settings, "exchange_dir", text="")
+        folder = _exchange(settings)
+        if not folder:
+            layout.label(text="Pick the project's blender/exchange folder", icon="INFO")
+        elif not os.path.isdir(folder):
+            layout.label(text="Folder does not exist", icon="ERROR")
+        else:
+            layout.label(text="fm1box.ir.json found" if os.path.isfile(_in_path(settings)) else "Waiting for FM1box to export", icon="CHECKMARK" if os.path.isfile(_in_path(settings)) else "TIME")
+        col = layout.column(align=True)
+        col.operator("fm1box.setup_scene", icon="VIEW_CAMERA")
+        col.operator("fm1box.new_screen", icon="ADD")
+        col = layout.column(align=True)
+        col.operator("fm1box.import_ir", icon="IMPORT")
+        col.operator("fm1box.export_ir", icon="EXPORT")
+        col.operator("fm1box.validate", icon="CHECKMARK")
+        layout.prop(settings, "live_link", toggle=True, icon="FILE_REFRESH")
+        if _live["status"]:
+            layout.label(text=_live["status"])
+        display = S.display_of(scene)
+        layout.label(text="Display %dx%d %s, 1 unit = 1 px" % (display["width"], display["height"], display.get("colorFormat", "")))
+
+
+class FM1BOX_PT_object(_Base, bpy.types.Panel):
+    bl_idname = "FM1BOX_PT_object"
+    bl_label = "Widget metadata"
+
+    def draw(self, context):
+        layout = self.layout
+        obj = context.active_object
+        if obj is None:
+            layout.label(text="No active object")
+            return
+        kind = obj.get(IR.P_KIND)
+        if kind in S.NON_WIDGET_KINDS:
+            layout.label(text="%s (%s)" % (obj.name, kind))
+            return
+        row = layout.row(align=True)
+        row.operator_menu_enum("fm1box.set_type", "type", text=obj.get(IR.P_TYPE) or "Mark as widget")
+        row.operator("fm1box.clear_type", text="", icon="X")
+        layout.operator("fm1box.toggle_render_asset", depress=bool(obj.get(IR.P_RENDER)), icon="RENDER_STILL")
+        if not S.is_widget(obj):
+            layout.label(text="Not exported (no fm1box_type)")
+            return
+        col = layout.column(align=True)
+        col.label(text="Id: %s" % (obj.get(IR.P_ID) or "(assigned on export)"))
+        for key, label in ((IR.P_NAME, "Name"), (IR.P_FOCUS, "Focus order"), (IR.P_PROPS, "Props (JSON)"), (IR.P_COMPONENT, "Component"),
+                           (IR.P_REST, "Rest rect [x,y,w,h]")):
+            if key in obj:
+                col.prop(obj, '["%s"]' % key, text=label)
+        if obj.get(IR.P_RENDER):
+            for key, label in ((IR.P_FRAMES, "Sprite frames"), (IR.P_TARGET_FORMAT, "Target format")):
+                if key in obj:
+                    col.prop(obj, '["%s"]' % key, text=label)
+        box = layout.box()
+        box.label(text="Bindings")
+        for key in sorted(k for k in obj.keys() if k.startswith(IR.BINDING_PREFIX)):
+            row = box.row(align=True)
+            row.prop(obj, '["%s"]' % key, text=key[len(IR.BINDING_PREFIX):])
+            row.operator("fm1box.remove_binding", text="", icon="X").key = key
+        box.operator("fm1box.add_binding", icon="ADD")
+        row = layout.row(align=True)
+        row.operator("fm1box.snap_pixels", icon="SNAP_GRID")
+        row.operator("fm1box.nearest_filter", icon="TEXTURE")
+
+
+class FM1BOX_PT_render(_Base, bpy.types.Panel):
+    bl_idname = "FM1BOX_PT_render"
+    bl_label = "Asset rendering"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    def draw(self, context):
+        layout = self.layout
+        settings = context.scene.fm1box
+        col = layout.column(align=True)
+        col.prop(settings, "render_on_export")
+        col.prop(settings, "render_engine")
+        col.prop(settings, "antialias")
+        col.prop(settings, "nearest")
+        col.prop(settings, "quantize_preview")
+        col.prop(settings, "asset_byte_budget")
+        col.prop(settings, "band_height")
+        col.prop(settings, "safe_margin")
+
+
+class FM1BOX_PT_warnings(_Base, bpy.types.Panel):
+    bl_idname = "FM1BOX_PT_warnings"
+    bl_label = "Validation"
+
+    def draw(self, context):
+        layout = self.layout
+        try:
+            diagnostics = json.loads(context.scene.get(S.WARNINGS, "") or "[]")
+        except ValueError:
+            diagnostics = []
+        if not diagnostics:
+            layout.label(text="No warnings (run Validate)", icon="CHECKMARK")
+            return
+        for d in diagnostics[:14]:
+            icon = "ERROR" if d.get("severity") == "error" else ("INFO" if d.get("severity") == "info" else "QUESTION")
+            layout.label(text=str(d.get("message", ""))[:120], icon=icon)
+        if len(diagnostics) > 14:
+            layout.label(text="... and %d more" % (len(diagnostics) - 14))
+
+
+CLASSES = (
+    FM1BoxSettings, FM1BOX_OT_setup_scene, FM1BOX_OT_new_screen, FM1BOX_OT_import, FM1BOX_OT_export, FM1BOX_OT_validate,
+    FM1BOX_OT_set_type, FM1BOX_OT_clear_type, FM1BOX_OT_toggle_render, FM1BOX_OT_add_binding, FM1BOX_OT_remove_binding,
+    FM1BOX_OT_snap_pixels, FM1BOX_OT_nearest, FM1BOX_PT_link, FM1BOX_PT_object, FM1BOX_PT_render, FM1BOX_PT_warnings,
+)
+
+
+def register():
+    for cls in CLASSES:
+        bpy.utils.register_class(cls)
+    bpy.types.Scene.fm1box = PointerProperty(type=FM1BoxSettings)
+    if _on_depsgraph_update not in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.append(_on_depsgraph_update)
+    if _on_load_post not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load_post)
+
+
+def unregister():
+    if bpy.app.timers.is_registered(_live_tick):
+        bpy.app.timers.unregister(_live_tick)
+    for handlers, fn in ((bpy.app.handlers.depsgraph_update_post, _on_depsgraph_update), (bpy.app.handlers.load_post, _on_load_post)):
+        if fn in handlers:
+            handlers.remove(fn)
+    del bpy.types.Scene.fm1box
+    for cls in reversed(CLASSES):
+        bpy.utils.unregister_class(cls)

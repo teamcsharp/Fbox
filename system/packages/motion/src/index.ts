@@ -7,6 +7,7 @@
  *   motion.ts    presets -> tracks, sampling, RGB565 compositor (full frame and band)
  *   cost.ts      ESTIMATED cost of a motion on a band-rendering target
  *   emit.ts      C tables + runtime (`native/fm1box_flow.{h,c}`), with a table round-trip parser
+ *   flowview.ts  view model of the flow graph (layout, labels, per-node / per-edge findings)
  *   timeline.ts  timeline geometry and keyframe editing
  *   commands.ts  flow/motion Commands not yet in @fm1box/project-model
  *
@@ -18,6 +19,7 @@ export * from './guard';
 export * from './easing';
 export * from './motion';
 export * from './flow';
+export * from './flowview';
 export * from './cost';
 export * from './emit';
 export * from './timeline';

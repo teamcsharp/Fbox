@@ -8,6 +8,7 @@ import type { SettingsView } from '../settings';
 import type { SystemSummary } from '../system';
 import type { DiagnosticsBundle, SetupView, SmokeChecks, UninstallPlan } from '../wizard';
 import type { Runner } from './exec';
+import { listOllamaStoreModels } from './discover';
 import { createMemoryHost, createRuntimeService, type RuntimeDeps, type RuntimeService } from './service';
 import { json, removeDir, startServer, tempDir, type TestServer } from './test-helpers';
 import { registerRuntimeTools, runtimeTools } from './tools';
@@ -195,6 +196,24 @@ describe('detection and provisioning plan through tools', () => {
     const reuse = await ok<ProvisionPlan>('provision.plan', { selectedModel: 'qwen3:8b' });
     expect(reuse.steps.find((s) => s.id === 'ollama')).toMatchObject({ kind: 'reuse' });
     expect(reuse.steps.find((s) => s.id === 'model-default')).toMatchObject({ kind: 'reuse', model: 'qwen3:8b', downloadBytes: 0 });
+  });
+});
+
+describe('Ollama model store on disk', () => {
+  it('lists models from the manifest folders without a running server', async () => {
+    const store = path.join(dir, 'models');
+    expect(await listOllamaStoreModels(store)).toBeNull(); // not a store: unknown, not "empty"
+    const manifest = async (...parts: string[]) => {
+      await fsp.mkdir(path.join(store, 'manifests', ...parts.slice(0, -1)), { recursive: true });
+      await fsp.writeFile(path.join(store, 'manifests', ...parts), '{}');
+    };
+    await fsp.mkdir(path.join(store, 'manifests'), { recursive: true });
+    expect(await listOllamaStoreModels(store)).toEqual([]);
+    await manifest('registry.ollama.ai', 'library', 'qwen3.5', '4b-q4_K_M');
+    await manifest('registry.ollama.ai', 'library', 'nomic-embed-text', 'v1.5');
+    await manifest('registry.ollama.ai', 'someuser', 'custom', 'latest');
+    await manifest('hf.co', 'org', 'model-GGUF', 'Q4_K_M');
+    expect(await listOllamaStoreModels(store)).toEqual(['hf.co/org/model-GGUF:Q4_K_M', 'nomic-embed-text:v1.5', 'qwen3.5:4b-q4_K_M', 'someuser/custom:latest']);
   });
 });
 

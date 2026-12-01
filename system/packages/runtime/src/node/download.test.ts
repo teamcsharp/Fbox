@@ -43,8 +43,8 @@ beforeEach(async () => {
     }
     const body = payload.subarray(start);
     if (served++ < behaviour.drops) {
-      // Send part of the body, then drop the connection mid-stream.
-      res.write(body.subarray(0, behaviour.dropAfter), () => setTimeout(() => req.socket.destroy(), 20));
+      // Send part of the body, then close the connection mid-stream (the announced length is never reached).
+      res.write(body.subarray(0, behaviour.dropAfter), () => req.socket.end());
       return;
     }
     res.end(body);
@@ -63,7 +63,10 @@ describe('resumable download', () => {
     behaviour.dropAfter = 120_000;
     const dest = path.join(dir, 'tool.zip');
     const progress: DownloadProgress[] = [];
-    const result = await downloadFile({ url: `${server.url}/tool.zip`, dest, sha256: digest, expectedSize: SIZE, fetch: fetchOf(), retryDelayMs: 10, onProgress: (p) => progress.push(p) });
+    const result = await downloadFile({
+      url: `${server.url}/tool.zip`, dest, sha256: digest, expectedSize: SIZE, fetch: fetchOf(), retryDelayMs: 10, progressIntervalMs: 0,
+      onProgress: (p) => progress.push(p),
+    });
 
     expect(result).toMatchObject({ path: dest, bytes: SIZE, sha256: digest, attempts: 3, alreadyComplete: false, resumedBytes: 0 });
     expect(Buffer.compare(await fsp.readFile(dest), payload)).toBe(0);
@@ -71,12 +74,8 @@ describe('resumable download', () => {
     const r = ranges();
     expect(r).toHaveLength(3);
     expect(r[0]).toBeNull();
-    const first = Number(/bytes=(\d+)-/.exec(r[1]!)![1]);
-    const second = Number(/bytes=(\d+)-/.exec(r[2]!)![1]);
-    expect(first).toBeGreaterThan(0);
-    expect(first).toBeLessThanOrEqual(120_000);
-    expect(second).toBeGreaterThan(first);
-    expect(second).toBeLessThanOrEqual(first + 120_000);
+    expect(r[1]).toBe('bytes=120000-');
+    expect(r[2]).toBe('bytes=240000-');
     expect(server.requests[1]!.headers['if-range']).toBe('"v1"');
     // no leftovers
     expect(await pathExists(`${dest}.part`)).toBe(false);
@@ -115,7 +114,7 @@ describe('resumable download', () => {
     const dest = path.join(dir, 'model.bin');
     const controller = new AbortController();
     const first = downloadFile({
-      url: `${server.url}/model.bin`, dest, sha256: digest, fetch: fetchOf(), signal: controller.signal, retryDelayMs: 10_000,
+      url: `${server.url}/model.bin`, dest, sha256: digest, fetch: fetchOf(), signal: controller.signal, retryDelayMs: 10_000, progressIntervalMs: 0,
       onProgress: (p) => { if (p.bytes >= 100_000) controller.abort(); },
     });
     await expect(first).rejects.toMatchObject({ code: 'cancelled' });

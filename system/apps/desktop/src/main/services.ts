@@ -2,7 +2,7 @@
  * Registration point for package services. Each package contributes tools through
  * `register<Pkg>Tools(registry, host)` from its `/node` entry; wire them here.
  */
-import { app, type BrowserWindow } from 'electron';
+import { app, dialog, type BrowserWindow } from 'electron';
 import { appendFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
@@ -13,6 +13,11 @@ import type { ProjectService } from './projects';
 import { createBuiltinGateway, createHostServices, type NetGateway } from './host';
 import { createSecretStore } from './secrets';
 import { registerTestingTools } from './testing';
+import { createBudgetService, registerBudgetTools } from '@fm1box/budget/node';
+import { createRuntimeService, registerRuntimeTools, type RuntimeService } from '@fm1box/runtime/node';
+import { createHubService, registerHubTools } from '@fm1box/hub/node';
+import { registerCanvasTools } from '@fm1box/canvas/node';
+import { registerMotionTools } from '@fm1box/motion/node';
 import { createAgentService, registerAgentTools } from '@fm1box/agent/node';
 
 export interface ServiceContext {
@@ -23,6 +28,9 @@ export interface ServiceContext {
   policySettings: PolicySettings;
   userData: string;
   getWindow: () => BrowserWindow | null;
+  setPolicyOverlay: (fn: () => Partial<PolicySettings>) => void;
+  setWorkspaceOverride: (fn: () => string | null) => void;
+  onBeforeQuit: (handler: () => Promise<void>) => void;
 }
 
 /** A package registration that must never take the whole app down if it fails to load. */
@@ -38,6 +46,7 @@ async function wire(ctx: ServiceContext, name: string, fn: () => void | Promise<
 export async function registerServices(ctx: ServiceContext): Promise<HostServices> {
   const { registry } = ctx;
 
+  let runtime: RuntimeService | null = null;
   let gateway: NetGateway = createBuiltinGateway(
     () => ctx.policySettings,
     (line) => { void appendFile(join(ctx.userData, 'logs', 'net-audit.jsonl'), JSON.stringify(line) + '\n').catch(() => undefined); },
@@ -78,6 +87,8 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
         name: 'FM1box', version: app.getVersion(), platform: process.platform, arch: process.arch,
         electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node,
         packaged: app.isPackaged, userData: ctx.userData,
+        // Automated runs can suppress the first-run wizard; never set in normal launches.
+        skipFirstRunSetup: process.env.FM1BOX_SKIP_SETUP === '1',
       }),
     }),
     defineTool({
@@ -116,9 +127,18 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
       name: 'policy.set', family: 'policy', version: '1.0.0', permissions: ['secrets'],
       description: 'Change strict-offline / LAN mode. Operator only: the agent can never call this.',
       input: z.object({ offline: z.boolean().optional(), lanEnabled: z.boolean().optional() }),
-      handler: (input) => {
-        if (input.offline !== undefined) ctx.policySettings.offline = input.offline;
-        if (input.lanEnabled !== undefined) ctx.policySettings.lanEnabled = input.lanEnabled;
+      handler: async (input) => {
+        if (runtime) {
+          // Operator settings are the single source of truth once the runtime service is up.
+          const patch: Record<string, boolean> = {};
+          if (input.offline !== undefined) patch.offline = input.offline;
+          if (input.lanEnabled !== undefined) patch.lanEnabled = input.lanEnabled;
+          await runtime.updateSettings(patch, 'user');
+          Object.assign(ctx.policySettings, runtime.policySettings());
+        } else {
+          if (input.offline !== undefined) ctx.policySettings.offline = input.offline;
+          if (input.lanEnabled !== undefined) ctx.policySettings.lanEnabled = input.lanEnabled;
+        }
         ctx.log('info', 'policy', `offline=${ctx.policySettings.offline} lan=${ctx.policySettings.lanEnabled}`);
         return { ...ctx.policySettings };
       },
@@ -138,6 +158,52 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
 
   // ---- package services (added as each package lands) -------------------------------------------
   const secrets = createSecretStore(join(ctx.userData, 'secrets.json'));
+
+  await wire(ctx, 'runtime', async () => {
+    const pick = async (props: Electron.OpenDialogOptions['properties'], opts: { title: string; defaultPath?: string; filters?: { name: string; extensions: string[] }[] }) => {
+      const win = ctx.getWindow();
+      const options: Electron.OpenDialogOptions = { title: opts.title, defaultPath: opts.defaultPath, filters: opts.filters, properties: props };
+      const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+      return r.canceled || !r.filePaths[0] ? null : r.filePaths[0];
+    };
+    const service = createRuntimeService({
+      appVersion: app.getVersion(),
+      paths: { userData: ctx.userData, logs: join(ctx.userData, 'logs'), documents: app.getPath('documents'), temp: app.getPath('temp') },
+      secrets: {
+        isAvailable: () => secrets.available(),
+        get: async (name) => (await secrets.get(name)) ?? null,
+        set: (name, value) => secrets.set(name, value),
+        delete: (name) => secrets.delete(name),
+        list: () => secrets.list(),
+      },
+      dialogs: {
+        pickDirectory: (o) => pick(['openDirectory', 'createDirectory'], o),
+        pickFile: (o) => pick(['openFile'], o),
+        saveFile: async (o) => {
+          const win = ctx.getWindow();
+          const r = win ? await dialog.showSaveDialog(win, o) : await dialog.showSaveDialog(o);
+          return r.canceled || !r.filePath ? null : r.filePath;
+        },
+      },
+      emit: (channel, payload) => ctx.emit(channel, payload as never),
+      log: (level, scope, message) => ctx.log(level, scope, message),
+      onBeforeQuit: (handler) => ctx.onBeforeQuit(handler),
+    });
+    await service.init();
+    runtime = service;
+    // From here on every HTTP request of every package goes through the runtime's audited gateway.
+    gateway = { fetch: (url, init, opts) => service.net.fetch(url, init as never, { purpose: opts?.purpose ?? 'other' } as never) as Promise<Response> };
+    ctx.setPolicyOverlay(() => service.policySettings());
+    ctx.setWorkspaceOverride(() => service.settings.get().directories.workspace ?? null);
+    registerRuntimeTools(registry, service);
+  });
+
+  await wire(ctx, 'canvas', () => { registerCanvasTools(registry, host); });
+  await wire(ctx, 'motion', () => { registerMotionTools(registry, host); });
+
+  await wire(ctx, 'hub', () => {
+    registerHubTools(registry, createHubService(host, { appVersion: app.getVersion() }));
+  });
   registerTestingTools(registry, host, { appVersion: app.getVersion() });
 
   await wire(ctx, 'agent', async () => {
@@ -153,7 +219,7 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
     registerAgentTools(registry, agent);
     await agent.ready;
   });
-  void host;
+  await wire(ctx, 'budget', () => { registerBudgetTools(registry, createBudgetService(host)); });
 
   return host;
 }

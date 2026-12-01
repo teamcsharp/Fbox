@@ -43,6 +43,16 @@ fn sin1(p) {
   let a = sine[j];
   return a + (sine[j + 1] - a) * fr;
 }
+// fast sine for the audio path: p in cycles, REQUIRES |p| < 1000000 (no range reduction, so it adds no
+// latency to feedback loops); negative phases extrapolate from the next table point
+fn sinq(p) {
+  let x = p * 1024;
+  let k = int(x);
+  let fr = x - float(k);
+  let j = k & 1023;
+  let a = sine[j];
+  return a + (sine[j + 1] - a) * fr;
+}
 // 2^x for x in [-60, 60]
 fn exp2(x) {
   let c = min(max(x, -60), 60);
@@ -113,14 +123,25 @@ export const KERNEL_SOURCES: KernelSource[] = [
       let target = level * env;
       let dg = (target - lvl) / nf;
       let g = lvl;
-      let fb = feedback * 0.5;
-      loop {
-        let y = sin1(phase + pm + (y1 + y2) * fb);
-        y2 = y1;
-        y1 = y;
-        g = g + dg;
-        out = y * g;
-        ${WRAP}
+      if (feedback > 0) {
+        // self-modulation: each sample depends on the previous two outputs
+        let fb = feedback * 0.5;
+        loop {
+          let y = sinq(phase + min(max(pm, -1000), 1000) + (y1 + y2) * fb);
+          y2 = y1;
+          y1 = y;
+          g = g + dg;
+          out = y * g;
+          ${WRAP}
+        }
+      } else {
+        loop {
+          g = g + dg;
+          out = sinq(phase + min(max(pm, -1000), 1000)) * g;
+          ${WRAP}
+        }
+        y1 = 0;
+        y2 = 0;
       }
       lvl = target;`,
   },
@@ -133,7 +154,7 @@ export const KERNEL_SOURCES: KernelSource[] = [
     state: [{ id: 'phase', type: 'f32' }],
     code: `
       let inc = min(mtof(pitch + coarse + fine * 0.01) * ratio / sr, 0.5);
-      loop { out = sin1(phase + pm) * gain; ${WRAP} }`,
+      loop { out = sinq(phase + min(max(pm, -1000), 1000)) * gain; ${WRAP} }`,
   },
   {
     id: 'osc.saw', name: 'Saw oscillator', category: 'oscillator',
@@ -491,7 +512,7 @@ export const KERNEL_SOURCES: KernelSource[] = [
       let k = tune / sr;
       loop {
         seed = lcg(seed);
-        let y = sin1(phase) * env + rnd(seed) * cenv * click * 0.5;
+        let y = sinq(phase) * env + rnd(seed) * cenv * click * 0.5;
         out = tanh(y * amp * 1.5) * level;
         phase = phase + k * (1 + punch * 4 * penv);
         if (phase >= 1) { phase = phase - 1; }
@@ -526,7 +547,7 @@ export const KERNEL_SOURCES: KernelSource[] = [
         seed = lcg(seed);
         let w = rnd(seed);
         lp = lp + hc * (w - lp);
-        let y = (sin1(ph1) + 0.6 * sin1(ph2)) * env * bodyGain + (w - lp) * nenv * noiseGain;
+        let y = (sinq(ph1) + 0.6 * sinq(ph2)) * env * bodyGain + (w - lp) * nenv * noiseGain;
         out = tanh(y * amp) * level;
         ph1 = ph1 + k1;
         if (ph1 >= 1) { ph1 = ph1 - 1; }
@@ -612,7 +633,7 @@ export const KERNEL_SOURCES: KernelSource[] = [
           let j = k + 1;
           if (j >= ln) { j = 0; }
           let a = ring[k];
-          let h = sin1(g${g}ph * 0.5);
+          let h = sinq(g${g}ph * 0.5);
           acc = acc + (a + (ring[j] - a) * fr) * h * h;
           g${g}ph = g${g}ph + phInc;
           g${g}pos = g${g}pos + g${g}step;
@@ -746,8 +767,8 @@ export const KERNEL_SOURCES: KernelSource[] = [
       let inc = rate / sr;
       loop {
         line[w] = in;
-        let da = min(base + dep * sin1(phase), top);
-        let db = min(base + dep * sin1(phase + 0.25), top);
+        let da = min(base + dep * sinq(phase), top);
+        let db = min(base + dep * sinq(phase + 0.25), top);
         ${tap('line', 'da', 'x')}
         ${tap('line', 'db', 'y')}
         l = in + (x - in) * mix;
@@ -819,7 +840,7 @@ export const KERNEL_SOURCES: KernelSource[] = [
       loop {
         count = count - 1;
         if (count <= 0) { count = downsample; held = floor(in * q + 0.5) * iq; }
-        out = in + (held - in) * mix;
+        out = held * mix + in * (1 - mix);
       }`,
   },
   // ------------------------------------------------------------------------------------- utility / MIDI

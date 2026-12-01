@@ -5,26 +5,26 @@
  *   providers.json · roles.json · pulls.json · benchmarks.jsonl
  *   tasks/<id>/task.json · tasks/<id>/events.jsonl · tasks/<id>/evidence/<ev>.json
  *   index/docs.json
+ *   attachments/<id>.png|jpg + <id>.json   (reference images the operator attached)
  * All HTTP goes through the injected `fetch` gateway. Tool permissions that depend on the destination host
- * (none for loopback, `lan` for private ranges, `network` otherwise) are enforced through gate tools that run
- * through the ToolRegistry policy, because a ToolDef's permission list is static.
+ * (none for loopback, `lan` for private ranges, `network` otherwise) are declared per call through
+ * `ToolDef.permissionsFor` (see node-tools.ts), so the PolicyEngine decides with the caller's source.
  */
 import { createHash } from 'node:crypto';
 import { createReadStream, mkdirSync, openAsBlob, readFileSync } from 'node:fs';
 import { appendFile, mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { z } from 'zod';
-import {
-  DEFAULT_POLICY_SETTINGS, DefaultPolicy, ToolFailure, defineTool, fail,
-  type Permission, type PolicySettings, type ToolContext, type ToolDef, type ToolRegistry,
-} from '@fm1box/tools';
-import { classifyHost, normalizeBaseUrl, permissionForUrl } from './http';
+import { basename, extname, join, resolve, sep } from 'node:path';
+import { DEFAULT_POLICY_SETTINGS, DefaultPolicy, ToolFailure, fail, type PolicySettings, type ToolRegistry, type ToolSource } from '@fm1box/tools';
+import { FM1BOX_SYSTEM_PROMPT, proposePatchWithModel, routeForSession, type PatchProposal, type PatchRequest } from './domain';
+import { classifyHost, normalizeBaseUrl } from './http';
+import { SAFE_ID, toFailure } from './node-shared';
 import { OllamaProvider } from './providers/ollama';
 import { OpenAICompatProvider, detectServer } from './providers/openai-compat';
 import { DocIndex, hashText, type IndexSnapshot, type SearchHit } from './retrieval';
 import { ModelRouter, RouterError, type BenchmarkResult, type RouterEvent } from './routing';
-import { AgentSession, type AgentEvent, type SessionOptions, type TaskRecord, type TaskStore } from './session';
-import type { ToolMode } from './strategy';
+import { AgentSession, type AgentEvent, type SessionOptions, type TaskAttachment, type TaskRecord, type TaskStore } from './session';
+import { routeFamilies, type ToolMode, type ToolView } from './strategy';
+import { LayoutExtractionError, MAX_IMAGE_BYTES, extractLayoutFromImage, inspectImage, suggestedBindings, toCanvasLayoutSpec, type ImageLayout } from './vision';
 import {
   ProviderError, ROLES,
   type CapabilityCheck, type FetchLike, type ModelInfo, type Provider, type ProviderInfo, type PullProgress, type Role, type RoleSlot,
@@ -78,6 +78,8 @@ export interface ProviderConfig {
   label?: string;
   /** Name of the secret holding the API key (never the key itself). */
   apiKeyRef?: string;
+  /** Observed behaviour that differs from the advertised capabilities, per model (tied to the server version). */
+  quirks?: Record<string, { thinkIgnored?: boolean; serverVersion: string | null; at: string }>;
   /** Results of live capability tests, per model. */
   verified?: Record<string, { tools?: { ok: boolean; detail: string; at: string }; vision?: { ok: boolean; detail: string; at: string } }>;
 }
@@ -118,6 +120,46 @@ export interface TaskSummary {
   blocker: string | null;
 }
 
+export interface AgentStatus {
+  model: string | null;
+  provider: string | null;
+  /** Provider state from the last probe, "unknown" before any probe, "unset" when no coding model is assigned. */
+  state: ProviderInfo['state'] | 'unknown' | 'unset';
+  roles: Partial<Record<Role, { providerId: string; model: string; state: ProviderInfo['state'] | 'unknown' }>>;
+  /** Last measured model call (any task), or null before the first one. */
+  lastCall: { model: string; firstTokenMs: number | null; tokensPerSecond: number | null; totalMs: number; at: string } | null;
+  runningTasks: number;
+}
+
+export interface ImageToLayoutInput {
+  attachmentId?: string;
+  imageBase64?: string;
+  /** What the image shows, in the operator's words. */
+  hint?: string;
+  /** Name for the new screen. */
+  name?: string;
+  /** Replace the widgets of an existing screen instead of creating one. */
+  screenId?: string;
+  /** false: return the validated layout spec without touching the project. */
+  apply?: boolean;
+}
+
+export interface ImageToLayoutResult {
+  applied: boolean;
+  model: string;
+  widgets: number;
+  types: Record<string, number>;
+  repairs: number;
+  /** Suggested parameter bindings (suggestions only; nothing is bound automatically). */
+  bindings: Array<{ widget: string; type: string; binding: string }>;
+  /** Result of screen.fromLayoutSpec when applied. */
+  screen?: unknown;
+  /** The canvas LayoutSpec, returned when it was not applied. */
+  spec?: unknown;
+  layout?: ImageLayout;
+  ms: number;
+}
+
 export interface AgentService {
   /** Resolves when persisted providers (and their secrets) are loaded. */
   readonly ready: Promise<void>;
@@ -133,8 +175,19 @@ export interface AgentService {
   unloadModel(providerId: string, model: string): Promise<void>;
   benchmark(target: { providerId: string; model: string; options?: RoleSlot['options'] }, opts?: { runs?: number; signal?: AbortSignal }): Promise<BenchmarkResult>;
   verifyModel(providerId: string, model: string, checks: Array<'tools' | 'vision'>, signal?: AbortSignal): Promise<CapabilityCheck[]>;
-  startTask(input: { goal: string; plan?: string[]; role?: Role }): Promise<TaskRecord>;
-  sendMessage(taskId: string, text: string): Promise<TaskRecord>;
+  startTask(input: { goal: string; plan?: string[]; role?: Role; attachments?: string[] }): Promise<TaskRecord>;
+  sendMessage(taskId: string, text: string, attachments?: string[]): Promise<TaskRecord>;
+  /** Role and status of a task without awaiting (in memory, else one small synchronous read). For permission checks. */
+  peekTask(taskId: string): { role: Role; status: TaskRecord['status'] } | null;
+  /** Store a reference image (PNG/JPEG, size-capped, identified by its bytes). */
+  attachImage(input: { dataBase64: string; name?: string }): Promise<TaskAttachment & { bytes: number }>;
+  loadAttachment(id: string): Promise<{ meta: TaskAttachment; base64: string } | null>;
+  /** What the status bar shows: the coding model, its provider state and the last measured speed. */
+  status(): AgentStatus;
+  /** Reference image → validated layout → (optionally) a real screen through the canvas tool. */
+  imageToLayout(input: ImageToLayoutInput, ctx: { source: ToolSource; signal?: AbortSignal; taskId?: string }): Promise<ImageToLayoutResult>;
+  /** Ask the coding model for a small source patch (used by recipe.fixBuildError). */
+  proposePatch(request: PatchRequest, signal: AbortSignal): Promise<Omit<PatchProposal, 'source'>>;
   pauseTask(taskId: string): Promise<TaskRecord>;
   resumeTask(taskId: string): Promise<TaskRecord>;
   cancelTask(taskId: string): Promise<TaskRecord>;
@@ -213,7 +266,6 @@ class WriteQueue {
   }
 }
 
-const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
 
 class FileTaskStore implements TaskStore {
   private queue = new WriteQueue();
@@ -283,18 +335,7 @@ const DEFAULT_IDLE_UNLOAD_MS = 5 * 60_000;
 const DEFAULT_DOC_EXTENSIONS = ['.md', '.mdx', '.txt', '.rst', '.ts', '.tsx', '.js', '.mjs', '.c', '.h', '.cpp', '.hpp', '.cc', '.py', '.rs', '.zig', '.s', '.asm', '.ld', '.json', '.yaml', '.yml', '.toml', '.cmake', '.mk'];
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'out', 'build', '.cache', 'target', '.pnpm']);
 
-function toFailure(err: unknown): never {
-  if (err instanceof ToolFailure) throw err;
-  if (err instanceof ProviderError) fail(err.code, err.message, { hint: err.hint, retryable: err.code === 'offline' });
-  if (err instanceof RouterError) fail(err.code, err.message, { hint: err.hint });
-  throw err;
-}
 
-/** True when `path` is `root` or lies beneath it. */
-function isInside(root: string, path: string): boolean {
-  const rel = relative(root, path);
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
-}
 
 function slug(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'provider';
@@ -388,6 +429,13 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
   /** Strategy negotiation: verified result > server-reported capability > one live probe when unknown. */
   const toolModeFor = async (provider: Provider, slot: RoleSlot): Promise<ToolMode> => {
     const config = configs.get(slot.providerId);
+    // Seen before on this server version: think:false is ignored, so the model reasons at length on every
+    // native call. Grammar-constrained output leaves no room for that (measured: ~1 s instead of several).
+    const quirk = config?.quirks?.[slot.model];
+    if (quirk?.thinkIgnored && slot.think !== true) {
+      const version = probes.get(slot.providerId)?.info.version ?? null;
+      if (version === null || quirk.serverVersion === null || version === quirk.serverVersion) return 'structured';
+    }
     const verified = config?.verified?.[slot.model]?.tools;
     if (verified) return verified.ok ? 'native' : 'structured';
     const info = await modelInfo(slot.providerId, slot.model).catch(() => undefined);
@@ -412,12 +460,34 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
   };
   const predictor = new DefaultPolicy(policySettings);
 
+  let lastCall: AgentStatus['lastCall'] = null;
+  const sessionOptions: Partial<SessionOptions> = { systemPrompt: FM1BOX_SYSTEM_PROMPT, includeTools: ['agent.imageToLayout'], ...options.sessionOptions };
+  const attachmentsDir = join(dataDir, 'attachments');
+  const attachmentMeta = async (ids: string[] | undefined): Promise<TaskAttachment[]> => {
+    const out: TaskAttachment[] = [];
+    for (const id of ids ?? []) {
+      const a = await service.loadAttachment(id);
+      if (!a) fail('not_found', `No attachment with id "${id}".`, { hint: 'Attach the image again (agent.attachImage).' });
+      out.push(a.meta);
+    }
+    return out;
+  };
+
   const sessionDeps = () => ({
     tools: registry,
     store,
     acquireModel: (role: Role, signal: AbortSignal) => router.acquire(role, { signal }),
     toolModeFor,
+    routeFamilies: (text: string, views: ToolView[], max: number) => routeForSession(text, views, max, (t, v, m) => routeFamilies(t, v, { max: m })),
+    loadImage: async (id: string) => (await service.loadAttachment(id))?.base64 ?? null,
+    reportQuirk: (slot: RoleSlot, quirk: 'think_ignored') => {
+      const config = configs.get(slot.providerId);
+      if (!config || quirk !== 'think_ignored' || config.quirks?.[slot.model]?.thinkIgnored) return;
+      config.quirks = { ...config.quirks, [slot.model]: { thinkIgnored: true, serverVersion: probes.get(slot.providerId)?.info.version ?? null, at: new Date().toISOString() } };
+      void saveProviders().catch(() => undefined);
+    },
     emit: (event: AgentEvent) => {
+      if (event.type === 'metrics' && event.scope === 'model') lastCall = { model: event.model, firstTokenMs: event.firstTokenMs, tokensPerSecond: event.tokensPerSecond, totalMs: event.totalMs, at: new Date().toISOString() };
       emit({ kind: 'task', event });
       if (event.type !== 'token') void store.appendEvent(event.taskId, { at: new Date().toISOString(), ...event }).catch(() => undefined);
     },
@@ -432,7 +502,7 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
     if (!SAFE_ID.test(taskId)) fail('invalid_input', `Invalid task id "${taskId}".`);
     let s = sessions.get(taskId);
     if (!s) {
-      const loaded = await AgentSession.load(sessionDeps(), taskId, options.sessionOptions);
+      const loaded = await AgentSession.load(sessionDeps(), taskId, sessionOptions);
       if (!loaded) fail('not_found', `No task with id "${taskId}".`, { hint: 'Call agent.listTasks to see task ids.' });
       s = loaded;
       sessions.set(taskId, s);
@@ -724,17 +794,19 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
       } catch (err) {
         toFailure(err);
       }
-      const s = AgentSession.create(sessionDeps(), { goal: input.goal, plan: input.plan, role }, options.sessionOptions);
+      const attachments = await attachmentMeta(input.attachments);
+      const s = AgentSession.create(sessionDeps(), { goal: input.goal, plan: input.plan, role, attachments }, sessionOptions);
       sessions.set(s.task.id, s);
       await store.save(s.task);
       void s.start();
       return s.task;
     },
 
-    async sendMessage(taskId, text) {
+    async sendMessage(taskId, text, attachmentIds) {
       const s = await session(taskId);
+      const attachments = await attachmentMeta(attachmentIds);
       try {
-        return await s.send(text);
+        return await s.send(text, attachments);
       } catch (err) {
         fail('task_closed', err instanceof Error ? err.message : String(err), { hint: 'Start a new task with agent.startTask.' });
       }
@@ -765,6 +837,117 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
     },
 
     getEvidence: (taskId, evidenceId) => store.loadEvidence(taskId, evidenceId),
+
+    peekTask(taskId) {
+      if (!SAFE_ID.test(taskId)) return null;
+      const live = sessions.get(taskId)?.task;
+      if (live) return { role: live.role, status: live.status };
+      const disk = readJsonSync<TaskRecord | null>(join(dataDir, 'tasks', taskId, 'task.json'), null);
+      return disk ? { role: disk.role, status: disk.status } : null;
+    },
+
+    async attachImage(input) {
+      const data = input.dataBase64.replace(/^data:[^;,]+;base64,/, '');
+      if (data.length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 8) fail('too_large', `The image is larger than ${Math.round(MAX_IMAGE_BYTES / 1e6)} MB.`, { hint: 'Crop or downscale it; a screen reference does not need more.' });
+      const bytes = Buffer.from(data, 'base64');
+      const info = inspectImage(bytes);
+      if (!info) fail('unsupported_image', 'Only PNG and JPEG images can be attached (identified by content, not by file name).', { hint: 'Convert the image to PNG or JPEG.' });
+      if (bytes.length > MAX_IMAGE_BYTES) fail('too_large', `The image is larger than ${Math.round(MAX_IMAGE_BYTES / 1e6)} MB.`, { hint: 'Crop or downscale it.' });
+      const id = `att_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      const name = (input.name ?? 'image').replace(/[^\w .()-]+/g, '_').slice(0, 60) || 'image';
+      const meta: TaskAttachment = { id, name, mime: info.mime, width: info.width, height: info.height };
+      await mkdir(attachmentsDir, { recursive: true });
+      await writeFile(join(attachmentsDir, `${id}.${info.mime === 'image/png' ? 'png' : 'jpg'}`), bytes);
+      await writeJsonAtomic(join(attachmentsDir, `${id}.json`), meta);
+      return { ...meta, bytes: bytes.length };
+    },
+
+    async loadAttachment(id) {
+      if (!SAFE_ID.test(id)) return null;
+      const meta = await readJson<TaskAttachment>(join(attachmentsDir, `${id}.json`)).catch(() => null);
+      if (!meta) return null;
+      const bytes = await readFile(join(attachmentsDir, `${id}.${meta.mime === 'image/png' ? 'png' : 'jpg'}`)).catch(() => null);
+      return bytes ? { meta, base64: bytes.toString('base64') } : null;
+    },
+
+    status() {
+      const roles: AgentStatus['roles'] = {};
+      for (const role of ROLES) {
+        const slot = router.getRole(role);
+        if (slot) roles[role] = { providerId: slot.providerId, model: slot.model, state: probes.get(slot.providerId)?.info.state ?? 'unknown' };
+      }
+      const coding = roles.coding;
+      return {
+        model: coding?.model ?? null, provider: coding?.providerId ?? null, state: coding ? coding.state : 'unset', roles, lastCall,
+        runningTasks: [...sessions.values()].filter((x) => x.running).length,
+      };
+    },
+
+    async imageToLayout(input, ctx) {
+      await ready;
+      const t0 = performance.now();
+      const slot = router.getRole('vision');
+      const how = 'List candidates with agent.listModels {capability:"vision"} and assign one with agent.setRole {role:"vision", providerId, model} (for example qwen3.5:4b-q4_K_M). A reference image is never embedded as an image widget.';
+      if (!slot) fail('no_vision_model', 'No vision-capable model is assigned, so the image cannot be turned into editable widgets.', { hint: how });
+      const info = await modelInfo(slot.providerId, slot.model, ctx.signal).catch(() => undefined);
+      if (info?.capabilities.vision === false) fail('no_vision_model', `The model assigned to the vision role ("${slot.model}") cannot read images.`, { hint: how });
+      const apply = input.apply ?? true;
+      // Checked BEFORE the (slow) vision call, so a missing canvas tool does not waste an inference.
+      if (apply && !registry.has('screen.fromLayoutSpec')) {
+        fail('tool_unavailable', 'The canvas tool screen.fromLayoutSpec is not registered, so the layout cannot be turned into a screen yet.', { hint: 'Call again with apply:false to get the validated layout spec, or enable the screen editor package.' });
+      }
+      let base64 = input.imageBase64?.replace(/^data:[^;,]+;base64,/, '');
+      if (input.attachmentId) {
+        const a = await service.loadAttachment(input.attachmentId);
+        if (!a) fail('not_found', `No attachment with id "${input.attachmentId}".`, { hint: 'Use an id from ATTACHED IMAGES, or attach the image again.' });
+        base64 = a.base64;
+      }
+      if (!base64) fail('invalid_input', 'Give attachmentId or imageBase64.', { hint: 'Attach an image first (agent.attachImage) and pass its id.' });
+      const bytes = Buffer.from(base64, 'base64');
+      if (!inspectImage(bytes)) fail('unsupported_image', 'Only PNG and JPEG images are supported.', { hint: 'Convert the image to PNG or JPEG.' });
+      if (bytes.length > MAX_IMAGE_BYTES) fail('too_large', `The image is larger than ${Math.round(MAX_IMAGE_BYTES / 1e6)} MB.`, { hint: 'Crop or downscale it.' });
+
+      const lease = await router.acquire('vision', { signal: ctx.signal });
+      let layout: ImageLayout;
+      let repairs: number;
+      try {
+        ({ layout, repairs } = await extractLayoutFromImage({
+          provider: lease.provider, model: lease.slot.model, imageBase64: base64, hint: input.hint, signal: ctx.signal,
+          options: { num_ctx: lease.slot.contextLimit, ...lease.slot.options }, think: lease.slot.think ?? false, keepAliveSec: lease.keepAliveSec,
+          onMetrics: (m) => { lastCall = { model: lease.slot.model, firstTokenMs: m.firstTokenMs, tokensPerSecond: m.tokensPerSecond, totalMs: m.totalMs, at: new Date().toISOString() }; },
+        }));
+      } catch (err) {
+        if (err instanceof LayoutExtractionError) fail(err.code, err.message, { hint: 'Try a sharper or larger image, add a hint describing the screen, or assign a stronger vision model. Nothing was changed.', details: { lastReply: err.lastReply } });
+        throw err;
+      } finally {
+        lease.release();
+      }
+      if (input.name) layout.name = input.name.slice(0, 64);
+      const spec = toCanvasLayoutSpec(layout);
+      const types: Record<string, number> = {};
+      for (const w of layout.widgets) types[w.type] = (types[w.type] ?? 0) + 1;
+      const base = { model: lease.slot.model, widgets: layout.widgets.length, types, repairs, bindings: suggestedBindings(layout) };
+      if (!apply) return { applied: false, ...base, spec, layout, ms: Math.round(performance.now() - t0) };
+      const made = await registry.invoke('screen.fromLayoutSpec', { spec, ...(input.screenId ? { screenId: input.screenId } : {}), ...(layout.name ? { name: layout.name } : {}) }, { source: ctx.source, signal: ctx.signal, taskId: ctx.taskId });
+      if (!made.ok) fail(made.error.code, `The layout was extracted (${layout.widgets.length} widgets) but the screen could not be created: ${made.error.message}`, { hint: made.error.hint ?? 'Call again with apply:false to inspect the layout spec.', details: { spec } });
+      return { applied: true, ...base, screen: made.data, ms: Math.round(performance.now() - t0) };
+    },
+
+    async proposePatch(request, signal) {
+      await ready;
+      const lease = await router.acquire('coding', { signal });
+      try {
+        return await proposePatchWithModel({
+          request, signal,
+          chat: async (req, sig) => (await lease.provider.chat({
+            model: lease.slot.model, messages: req.messages, format: req.format, think: lease.slot.think ?? false, keepAliveSec: lease.keepAliveSec,
+            options: { num_ctx: lease.slot.contextLimit, temperature: 0, num_predict: 600, ...lease.slot.options },
+          }, { signal: sig })).message.content,
+        });
+      } finally {
+        lease.release();
+      }
+    },
 
     async listTasks() {
       const disk = await store.list();
@@ -874,338 +1057,4 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
   return service;
 }
 
-// ---------------------------------------------------------------------------------------------------
-// Tools
-// ---------------------------------------------------------------------------------------------------
-
-const roleSchema = z.enum(['coding', 'vision', 'planning', 'embedding']);
-const optionsSchema = z.object({
-  num_ctx: z.number().int().min(256).max(1_048_576).optional(),
-  num_gpu: z.number().int().min(0).max(999).optional(),
-  temperature: z.number().min(0).max(2).optional(),
-}).strict();
-
-function compactModel(m: ModelInfo): Record<string, unknown> {
-  const caps = Object.entries(m.capabilities).filter(([, v]) => v === true).map(([k]) => k);
-  const unknown = Object.entries(m.capabilities).filter(([, v]) => v === null).map(([k]) => k);
-  return { id: m.id, params: m.params, contextLength: m.contextLength, capabilities: caps, ...(unknown.length ? { unknown } : {}), ...(m.remote ? { remote: true } : {}), ...(m.sizeBytes ? { sizeBytes: m.sizeBytes } : {}) };
-}
-
-function compactTask(t: TaskRecord, detail: boolean): Record<string, unknown> {
-  const clipText = (s: string | undefined | null, n: number) => (s && s.length > n ? `${s.slice(0, n - 1)}…` : s ?? null);
-  return {
-    id: t.id, goal: clipText(t.goal, 300), status: t.status, role: t.role, mode: t.mode, model: t.model,
-    plan: t.plan.map((s) => ({ id: s.id, title: s.title, status: s.status, attempts: s.attempts, result: clipText(s.result, detail ? 600 : 160) })),
-    planSource: t.planSource, blocker: t.blocker, final: clipText(t.final, detail ? 4000 : 600), error: t.error,
-    metrics: t.metrics, checkpoints: t.checkpoints.slice(-5), evidenceCount: t.evidence.length,
-    toolCalls: t.toolCalls.slice(detail ? -30 : -8).map((c) => ({ id: c.id, tool: c.tool, ok: c.ok, errorCode: c.errorCode, preview: clipText(c.preview, 120), evidenceRef: c.evidenceRef })),
-    ...(detail ? { summary: t.summary, messages: t.messages.slice(-20).map((m) => ({ role: m.role, content: clipText(m.content, 500), toolCalls: m.toolCalls?.map((c) => c.name) })) } : {}),
-    createdAt: t.createdAt, updatedAt: t.updatedAt,
-  };
-}
-
-/**
- * Register the agent and docs tools. Host-dependent permissions are enforced by three gate tools
- * (`agent.accessLan` → "lan", `agent.accessNetwork` → "network", `agent.accessSecrets` → "secrets") that each
- * host-touching tool invokes through the registry — so the PolicyEngine decides, with the caller's source.
- */
-export function registerAgentTools(registry: ToolRegistry, service: AgentService): void {
-  const gateInput = z.object({ host: z.string().max(300), purpose: z.string().max(200) });
-  const gates: ToolDef[] = [
-    defineTool({
-      name: 'agent.accessLan', family: 'agent', version: '1.0.0', readOnly: true, permissions: ['lan'],
-      description: 'Permission gate: contact a model server on the local network.',
-      input: gateInput, summarize: (i) => `Contact LAN model server ${i.host} (${i.purpose})`,
-      handler: (i) => ({ allowed: true, host: i.host }),
-    }),
-    defineTool({
-      name: 'agent.accessNetwork', family: 'agent', version: '1.0.0', readOnly: true, permissions: ['network'],
-      description: 'Permission gate: contact a model server outside this machine and the local network.',
-      input: gateInput, summarize: (i) => `Contact remote model server ${i.host} (${i.purpose})`,
-      handler: (i) => ({ allowed: true, host: i.host }),
-    }),
-    defineTool({
-      name: 'agent.accessSecrets', family: 'agent', version: '1.0.0', readOnly: true, permissions: ['secrets'],
-      description: 'Permission gate: store a provider API key in credential storage.',
-      input: gateInput, summarize: (i) => `Store an API key for ${i.host}`,
-      handler: (i) => ({ allowed: true, host: i.host }),
-    }),
-  ];
-  registry.registerAll(gates);
-
-  const gate = async (url: string | null, ctx: ToolContext, purpose: string, extra?: Permission): Promise<void> => {
-    const needs: Array<[string, string]> = [];
-    if (url) {
-      const perm = permissionForUrl(url);
-      if (perm) needs.push([perm === 'lan' ? 'agent.accessLan' : 'agent.accessNetwork', new URL(url).host]);
-    }
-    if (extra === 'secrets') needs.push(['agent.accessSecrets', url ? new URL(url).host : 'provider']);
-    for (const [tool, host] of needs) {
-      const r = await registry.invoke(tool, { host, purpose }, { source: ctx.source, signal: ctx.signal, taskId: ctx.taskId });
-      if (!r.ok) throw new ToolFailure(r.error);
-    }
-  };
-  const gateProvider = (id: string, ctx: ToolContext, purpose: string) => gate(service.providerUrl(id), ctx, purpose);
-  /** A task talks to the hosts of every role it uses (its own role and the planner). */
-  const gateRoles = async (roles: Role[], ctx: ToolContext, purpose: string): Promise<void> => {
-    const urls = new Set(roles.map((r) => service.roleUrl(r)).filter((u): u is string => !!u));
-    for (const url of urls) await gate(url, ctx, purpose);
-  };
-  const run = async <T>(fn: () => Promise<T>): Promise<T> => {
-    try {
-      return await fn();
-    } catch (err) {
-      return toFailure(err);
-    }
-  };
-  const normalize = (url: string): string => {
-    try { return normalizeBaseUrl(url); } catch { return fail('invalid_input', `Invalid provider URL "${url}".`, { hint: 'Use a full URL such as http://127.0.0.1:11434' }); }
-  };
-
-  registry.registerAll([
-    defineTool({
-      name: 'agent.listProviders', family: 'agent', version: '1.0.0', readOnly: true, permissions: [],
-      description: 'List configured model providers with their last known state.',
-      input: z.object({}),
-      handler: () => service.listProviders(),
-    }),
-    defineTool({
-      name: 'agent.addProvider', family: 'agent', version: '1.0.0', permissions: [], timeoutMs: 120_000,
-      description: 'Add a model provider (Ollama, llama-server, vLLM or OpenAI-compatible) and probe it.',
-      input: z.object({
-        baseUrl: z.string().min(8).max(500),
-        kind: z.enum(['auto', 'ollama', 'openai-compat']).default('auto'),
-        id: z.string().regex(SAFE_ID).optional(),
-        label: z.string().max(80).optional(),
-        apiKey: z.string().min(1).max(500).optional(),
-      }),
-      summarize: (i) => `Add model provider ${i.baseUrl}`,
-      handler: (i, ctx) => run(async () => {
-        await gate(normalize(i.baseUrl), ctx, 'add provider', i.apiKey ? 'secrets' : undefined);
-        return service.addProvider(i, ctx.signal);
-      }),
-    }),
-    defineTool({
-      name: 'agent.removeProvider', family: 'agent', version: '1.0.0', permissions: [],
-      description: 'Remove a model provider; roles that used it are cleared.',
-      input: z.object({ id: z.string() }),
-      summarize: (i) => `Remove model provider ${i.id}`,
-      handler: (i) => run(() => service.removeProvider(i.id)),
-    }),
-    defineTool({
-      name: 'agent.probeProvider', family: 'agent', version: '1.0.0', readOnly: true, permissions: [], timeoutMs: 60_000,
-      description: 'Probe a provider: reachable / incompatible / offline / unauthorized, version, latency, model count.',
-      input: z.object({ id: z.string() }),
-      handler: (i, ctx) => run(async () => {
-        await gateProvider(i.id, ctx, 'probe provider');
-        const info = await service.probeProvider(i.id, ctx.signal);
-        return { kind: info.kind, baseUrl: info.baseUrl, version: info.version, state: info.state, reachable: info.reachable, compatible: info.compatible, reason: info.reason, latencyMs: info.latencyMs, models: info.models.length };
-      }),
-    }),
-    defineTool({
-      name: 'agent.listModels', family: 'agent', version: '1.0.0', readOnly: true, permissions: [], timeoutMs: 60_000,
-      description: 'List models on a provider with parameters, context length and capabilities.',
-      input: z.object({
-        providerId: z.string(),
-        capability: z.enum(['tools', 'vision', 'thinking', 'embedding', 'jsonSchema']).optional(),
-        search: z.string().max(80).optional(),
-        refresh: z.boolean().default(false),
-        limit: z.number().int().min(1).max(200).default(40),
-      }),
-      handler: (i, ctx) => run(async () => {
-        await gateProvider(i.providerId, ctx, 'list models');
-        let models = await service.listModels(i.providerId, { refresh: i.refresh, signal: ctx.signal });
-        if (i.capability) models = models.filter((m) => m.capabilities[i.capability!] === true);
-        if (i.search) models = models.filter((m) => m.id.toLowerCase().includes(i.search!.toLowerCase()));
-        return { total: models.length, models: models.slice(0, i.limit).map(compactModel) };
-      }),
-    }),
-    defineTool({
-      name: 'agent.pullModel', family: 'agent', version: '1.0.0', permissions: ['network'], timeoutMs: 12 * 3600_000,
-      description: 'Download a model on an Ollama provider. Reports progress; cancelling keeps partial data and a new call resumes.',
-      input: z.object({ providerId: z.string(), model: z.string().min(1).max(200) }),
-      summarize: (i) => `Download model ${i.model} from the internet onto provider ${i.providerId}`,
-      handler: (i, ctx) => run(async () => {
-        await gateProvider(i.providerId, ctx, 'pull model');
-        return service.pullModel(i.providerId, i.model, {
-          signal: ctx.signal,
-          onProgress: (p) => { if (p.fraction !== null) ctx.progress(p.fraction, `${p.status} ${p.completedBytes}/${p.totalBytes}`); else ctx.progress(0, p.status); },
-        });
-      }),
-    }),
-    defineTool({
-      name: 'agent.importGguf', family: 'agent', version: '1.0.0', permissions: ['fs.read'], timeoutMs: 2 * 3600_000,
-      description: 'Import a local .gguf file into an Ollama provider as a named model (hash, upload blob, create).',
-      input: z.object({ providerId: z.string(), path: z.string().min(1).max(1000), model: z.string().min(1).max(200) }),
-      summarize: (i) => `Import ${i.path} into provider ${i.providerId} as ${i.model}`,
-      handler: (i, ctx) => run(async () => {
-        await gateProvider(i.providerId, ctx, 'import GGUF');
-        return service.importGguf(i.providerId, i.path, i.model, { signal: ctx.signal, onProgress: (f, m) => ctx.progress(f, m) });
-      }),
-    }),
-    defineTool({
-      name: 'agent.setRole', family: 'agent', version: '1.0.0', permissions: [], timeoutMs: 60_000,
-      description: 'Assign a model to a role (coding, vision, planning, embedding), or clear the role.',
-      input: z.object({
-        role: roleSchema,
-        providerId: z.string().optional(),
-        model: z.string().max(200).optional(),
-        contextLimit: z.number().int().min(512).max(1_048_576).optional(),
-        options: optionsSchema.optional(),
-        think: z.boolean().optional(),
-        clear: z.boolean().default(false),
-      }),
-      summarize: (i) => (i.clear ? `Clear the ${i.role} model role` : `Use ${i.model} on ${i.providerId} for ${i.role}`),
-      handler: (i, ctx) => run(async () => {
-        if (i.clear) return service.setRole(i.role, null);
-        if (!i.providerId || !i.model) fail('invalid_input', 'providerId and model are required unless clear is true.');
-        await gateProvider(i.providerId, ctx, 'validate model for role');
-        return service.setRole(i.role, { providerId: i.providerId, model: i.model, contextLimit: i.contextLimit, options: i.options, think: i.think }, ctx.signal);
-      }),
-    }),
-    defineTool({
-      name: 'agent.unloadModel', family: 'agent', version: '1.0.0', permissions: [], timeoutMs: 60_000,
-      description: 'Unload a model from memory now (by role, or by provider and model).',
-      input: z.object({ role: roleSchema.optional(), providerId: z.string().optional(), model: z.string().optional() }),
-      handler: (i, ctx) => run(async () => {
-        const slot = i.role ? service.router.getRole(i.role) : undefined;
-        const providerId = i.providerId ?? slot?.providerId;
-        const model = i.model ?? slot?.model;
-        if (!providerId || !model) fail('invalid_input', 'Give a role that has a model assigned, or providerId and model.');
-        await gateProvider(providerId, ctx, 'unload model');
-        await service.unloadModel(providerId, model);
-        return { unloaded: true, providerId, model };
-      }),
-    }),
-    defineTool({
-      name: 'agent.benchmark', family: 'agent', version: '1.0.0', permissions: [], timeoutMs: 30 * 60_000,
-      description: 'Benchmark a model: cold load ms, first-token ms and tokens/s (p50/p95 over N runs).',
-      input: z.object({ role: roleSchema.optional(), providerId: z.string().optional(), model: z.string().optional(), runs: z.number().int().min(1).max(20).default(5) }),
-      handler: (i, ctx) => run(async () => {
-        const slot = i.role ? service.router.getRole(i.role) : undefined;
-        const providerId = i.providerId ?? slot?.providerId;
-        const model = i.model ?? slot?.model;
-        if (!providerId || !model) fail('invalid_input', 'Give a role that has a model assigned, or providerId and model.');
-        await gateProvider(providerId, ctx, 'benchmark model');
-        const r = await service.benchmark({ providerId, model, options: slot && slot.model === model ? { num_ctx: slot.contextLimit, ...slot.options } : undefined }, { runs: i.runs, signal: ctx.signal });
-        return { providerId: r.providerId, model: r.model, runs: r.runs, coldLoadMs: r.coldLoadMs, coldLoadNote: r.coldLoadNote, firstTokenMs: r.firstTokenMs, tokensPerSecond: r.tokensPerSecond, totalMs: r.totalMs, at: r.at };
-      }),
-    }),
-    defineTool({
-      name: 'agent.verifyModel', family: 'agent', version: '1.0.0', permissions: [], timeoutMs: 10 * 60_000,
-      description: 'Live capability test: actually exercise tool calling and/or vision on a model.',
-      input: z.object({ providerId: z.string(), model: z.string(), checks: z.array(z.enum(['tools', 'vision'])).min(1).default(['tools']) }),
-      handler: (i, ctx) => run(async () => {
-        await gateProvider(i.providerId, ctx, 'verify model');
-        const results = await service.verifyModel(i.providerId, i.model, i.checks, ctx.signal);
-        return results.map((r) => ({ capability: r.capability, ok: r.ok, detail: r.detail, firstTokenMs: r.metrics?.firstTokenMs ?? null, totalMs: r.metrics?.totalMs ?? null, tokensPerSecond: r.metrics?.tokensPerSecond ?? null }));
-      }),
-    }),
-    defineTool({
-      name: 'agent.startTask', family: 'agent', version: '1.0.0', permissions: [],
-      description: 'Start an agent task for a goal. Returns immediately; progress arrives as agent events.',
-      input: z.object({ goal: z.string().min(1).max(4000), plan: z.array(z.string().min(1).max(300)).max(12).optional(), role: z.enum(['coding', 'vision', 'planning']).optional() }),
-      handler: (i, ctx) => run(async () => {
-        await gateRoles([i.role ?? 'coding', 'planning'], ctx, 'run agent task');
-        const t = await service.startTask(i);
-        return { taskId: t.id, status: t.status };
-      }),
-    }),
-    defineTool({
-      name: 'agent.sendMessage', family: 'agent', version: '1.0.0', permissions: [],
-      description: 'Send an operator message to a task (guidance, answer to a blocker, or a follow-up).',
-      input: z.object({ taskId: z.string(), text: z.string().min(1).max(4000) }),
-      handler: (i) => run(async () => {
-        const t = await service.sendMessage(i.taskId, i.text);
-        return { taskId: t.id, status: t.status, queued: t.inbox.length };
-      }),
-    }),
-    defineTool({
-      name: 'agent.pauseTask', family: 'agent', version: '1.0.0', permissions: [], timeoutMs: 120_000,
-      description: 'Pause a running task at the next safe point.',
-      input: z.object({ taskId: z.string() }),
-      handler: (i) => run(async () => { const t = await service.pauseTask(i.taskId); return { taskId: t.id, status: t.status }; }),
-    }),
-    defineTool({
-      name: 'agent.resumeTask', family: 'agent', version: '1.0.0', permissions: [],
-      description: 'Resume a paused, blocked or interrupted task from its last completed step.',
-      input: z.object({ taskId: z.string() }),
-      handler: (i, ctx) => run(async () => {
-        const existing = await service.getTask(i.taskId);
-        if (existing) await gateRoles([existing.role, 'planning'], ctx, 'resume agent task');
-        const t = await service.resumeTask(i.taskId);
-        return { taskId: t.id, status: t.status };
-      }),
-    }),
-    defineTool({
-      name: 'agent.cancelTask', family: 'agent', version: '1.0.0', permissions: [], timeoutMs: 120_000,
-      description: 'Cancel a task (aborts the model call and any running tool call).',
-      input: z.object({ taskId: z.string() }),
-      handler: (i) => run(async () => { const t = await service.cancelTask(i.taskId); return { taskId: t.id, status: t.status }; }),
-    }),
-    defineTool({
-      name: 'agent.getTask', family: 'agent', version: '1.0.0', readOnly: true, permissions: [],
-      description: 'Task state: status, plan, blocker, result, metrics, recent tool calls. detail adds messages; evidenceId fetches one stored tool result.',
-      input: z.object({ taskId: z.string(), detail: z.boolean().default(false), evidenceId: z.string().regex(SAFE_ID).optional() }),
-      handler: (i) => run(async () => {
-        const t = await service.getTask(i.taskId);
-        if (!t) fail('not_found', `No task with id "${i.taskId}".`, { hint: 'Call agent.listTasks to see task ids.' });
-        if (i.evidenceId) {
-          const ev = await service.getEvidence(i.taskId, i.evidenceId);
-          if (ev === null) fail('not_found', `Task ${i.taskId} has no evidence "${i.evidenceId}".`);
-          const raw = JSON.stringify(ev);
-          return raw.length > 8000 ? { evidenceId: i.evidenceId, truncated: true, bytes: raw.length, preview: raw.slice(0, 8000) } : { evidenceId: i.evidenceId, evidence: ev };
-        }
-        return compactTask(t, i.detail);
-      }),
-    }),
-    defineTool({
-      name: 'agent.listTasks', family: 'agent', version: '1.0.0', readOnly: true, permissions: [],
-      description: 'List agent tasks, newest first.',
-      input: z.object({ status: z.enum(['running', 'paused', 'waiting_approval', 'blocked', 'done', 'failed']).optional(), limit: z.number().int().min(1).max(200).default(30) }),
-      handler: (i) => run(async () => {
-        let tasks = await service.listTasks();
-        if (i.status) tasks = tasks.filter((t) => t.status === i.status);
-        return { total: tasks.length, tasks: tasks.slice(0, i.limit) };
-      }),
-    }),
-    defineTool({
-      name: 'docs.search', family: 'docs', version: '1.0.0', readOnly: true, permissions: ['fs.read'], timeoutMs: 60_000,
-      description: 'Search indexed local documentation and source. Returns matching passages with file path and line range.',
-      input: z.object({
-        query: z.string().min(1).max(400).describe('What to look for'),
-        k: z.number().int().min(1).max(20).default(5).describe('Number of passages'),
-        scope: z.union([z.string(), z.array(z.string())]).optional().describe('Scope name or path prefix'),
-        rerank: z.boolean().default(false).describe('Rerank with the embedding model'),
-      }),
-      handler: (i, ctx) => run(async () => {
-        if (i.rerank) await gate(service.roleUrl('embedding'), ctx, 'embed search query');
-        const r = await service.searchDocs(i.query, { k: i.k, scope: i.scope, rerank: i.rerank });
-        return {
-          reranked: r.reranked, ...(r.rerankError ? { rerankError: r.rerankError } : {}), ms: r.ms,
-          hits: r.hits.map((h) => ({ path: h.path, lines: `${h.startLine}-${h.endLine}`, title: h.title, score: h.score, text: h.text.length > 700 ? `${h.text.slice(0, 699)}…` : h.text })),
-        };
-      }),
-    }),
-    defineTool({
-      name: 'docs.index', family: 'docs', version: '1.0.0', permissions: ['fs.read'], timeoutMs: 30 * 60_000,
-      description: 'Index (or re-index) local docs and source under the given roots. Unchanged files are skipped by content hash.',
-      input: z.object({
-        roots: z.array(z.string().min(1).max(1000)).min(1).max(20).optional(),
-        scope: z.string().regex(/^[a-z0-9_-]{1,40}$/).default('docs'),
-        extensions: z.array(z.string().max(12)).max(60).optional(),
-      }),
-      summarize: (i) => `Index documents under ${(i.roots ?? ['the approved document roots']).join(', ')}`,
-      handler: (i, ctx) => run(async () => {
-        const approved = service.docRoots().map((r) => resolve(r));
-        const roots = (i.roots ?? approved).map((r) => resolve(r));
-        if (!roots.length) fail('invalid_input', 'No roots given and no approved document roots are configured.', { hint: 'Pass roots, or configure document roots in Settings.' });
-        if (ctx.source !== 'user' && ctx.source !== 'system') {
-          const outside = roots.filter((r) => !approved.some((a) => isInside(a, r)));
-          if (outside.length) fail('denied', `Not inside an approved document root: ${outside.join(', ')}`, { hint: 'Ask the operator to index this path or add it to the approved roots.' });
-        }
-        return service.indexDocs({ roots, scope: i.scope, extensions: i.extensions }, ctx.signal);
-      }),
-    }),
-  ]);
-}
+export { registerAgentTools } from './node-tools';

@@ -36,6 +36,11 @@ function log(level: 'debug' | 'info' | 'warn' | 'error', scope: string, message:
 // ---------------------------------------------------------------------------------------------
 
 const policySettings: PolicySettings = { ...DEFAULT_POLICY_SETTINGS };
+/** Set by the runtime service: operator settings (strict offline, LAN mode) override the defaults on every policy decision. */
+let policyOverlay: () => Partial<PolicySettings> = () => ({});
+/** Set by the runtime service: configured workspace directory. */
+let workspaceOverride: () => string | null = () => null;
+const quitHandlers: (() => Promise<void>)[] = [];
 const pendingApprovals = new Map<string, (approved: boolean) => void>();
 let approvalSeq = 0;
 
@@ -66,12 +71,12 @@ function recordCall(record: ToolCallRecord): void {
 }
 
 const registry = new ToolRegistry({
-  policy: new DefaultPolicy(() => policySettings),
+  policy: new DefaultPolicy(() => Object.assign(policySettings, policyOverlay())),
   requestApproval,
   onCall: recordCall,
 });
 
-const getWorkspaceDir = () => process.env.FM1BOX_WORKSPACE ?? join(app.getPath('documents'), 'FM1box');
+const getWorkspaceDir = () => process.env.FM1BOX_WORKSPACE ?? workspaceOverride() ?? join(app.getPath('documents'), 'FM1box');
 const projects = new ProjectService({
   getWorkspaceDir,
   emit,
@@ -161,7 +166,12 @@ if (!gotLock) {
     hardenSession();
     registerProjectTools(registry, projects);
     registerArchiveTools(registry, projects, { getWorkspaceDir, appVersion: app.getVersion() });
-    await registerServices({ registry, projects, emit, log, policySettings, userData: app.getPath('userData'), getWindow: () => mainWindow });
+    await registerServices({
+      registry, projects, emit, log, policySettings, userData: app.getPath('userData'), getWindow: () => mainWindow,
+      setPolicyOverlay: (fn) => { policyOverlay = fn; },
+      setWorkspaceOverride: (fn) => { workspaceOverride = fn; },
+      onBeforeQuit: (handler) => { quitHandlers.push(handler); },
+    });
     installIpc();
     await createWindow();
     log('info', 'app', `FM1box ${app.getVersion()} started (${process.platform}/${process.arch}, electron ${process.versions.electron})`);
@@ -175,7 +185,7 @@ if (!gotLock) {
     if (quitting) return;
     quitting = true;
     event.preventDefault();
-    void projects.flush().catch(() => undefined).finally(() => app.quit());
+    void Promise.allSettled([projects.flush(), ...quitHandlers.map((h) => h())]).finally(() => app.quit());
   });
   app.on('window-all-closed', () => app.quit());
 }

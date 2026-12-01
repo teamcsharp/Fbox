@@ -1,62 +1,95 @@
 /**
  * Feature registration — the ONE place where feature packages are plugged into the shell.
  *
- * Each feature package exports `register<Pkg>Ui()` from `@fm1box/<pkg>/ui`. That function calls the kit
- * registries from `@fm1box/editor/ui` (registerPanel, registerDialog, registerInspector,
- * registerResourceBar, registerWorkbenchTab, registerCommand / registerShortcut, registerStatusItem).
- * The shell picks up whatever is registered; it works with nothing registered.
+ * Each feature package exports from `@fm1box/<pkg>/ui`:
+ *   - `register<Pkg>Ui()` — calls the kit registries in `@fm1box/editor/ui` (registerPanel, registerDialog,
+ *     registerInspector, registerResourceBar, registerWorkbenchTab, registerCommand / registerShortcut,
+ *     registerStatusItem, registerRendererService);
+ *   - optionally `<pkg>Css` — its stylesheet as a string. The shell injects it once into
+ *     `<style data-fm-pkg="<name>">` (permitted by the CSP: style-src 'self' 'unsafe-inline').
  *
- * To plug a package in: add ONE import and ONE entry to FEATURE_UI below. Nothing else changes.
+ * To plug a package in: add ONE import and ONE entry `[name, registerFn, cssString?]` to FEATURE_UI.
+ * A package that throws while registering is reported in the Log panel and skipped; the shell and the
+ * other packages keep working.
  */
+import { appendLog } from './shell/logStore';
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// FEATURE PACKAGES — add one import per package here …
+// FEATURE PACKAGES — one import per package …
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// import { registerCanvasUi } from '@fm1box/canvas/ui';
-// import { registerMotionUi } from '@fm1box/motion/ui';
-// import { registerInstrumentsUi } from '@fm1box/instruments/ui';
-// import { registerHubUi } from '@fm1box/hub/ui';
-// import { registerAgentUi } from '@fm1box/agent/ui';
-// import { registerRuntimeUi } from '@fm1box/runtime/ui';
-// import { registerTwinUi } from '@fm1box/twin/ui';
-// import { registerBudgetUi } from '@fm1box/budget/ui';
-// import { registerSdkUi } from '@fm1box/sdk/ui';
-// import { registerAnatomyUi } from '@fm1box/anatomy/ui';
+import { registerBudgetUi, budgetCss } from '@fm1box/budget/ui';
+import { registerRuntimeUi, runtimeCss } from '@fm1box/runtime/ui';
+import { registerCanvasUi, canvasCss } from '@fm1box/canvas/ui';
+import { registerMotionUi, motionCss } from '@fm1box/motion/ui';
+// import { registerInstrumentsUi, instrumentsCss } from '@fm1box/instruments/ui';
+import { registerHubUi, hubCss } from '@fm1box/hub/ui';
+// import { registerAgentUi, agentCss } from '@fm1box/agent/ui';
+// import { registerTwinUi, twinCss } from '@fm1box/twin/ui';
+// import { registerSdkUi, sdkCss } from '@fm1box/sdk/ui';
+// import { registerAnatomyUi, anatomyCss } from '@fm1box/anatomy/ui';
 // import { registerComposerUi } from '@fm1box/composer/ui';
-// import { registerBridgeUi } from '@fm1box/bridge/ui';
+// import { registerBridgeUi, bridgeCss } from '@fm1box/bridge/ui';
+// import { registerBlenderUi, blenderCss } from '@fm1box/blender/ui';
+
+export type FeatureEntry = readonly [name: string, register: () => void, css?: string];
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// … and one entry per package here: [name shown in the log, register function]
+// … and one entry per package: [name, register function, css string (optional)]
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-export const FEATURE_UI: readonly (readonly [name: string, register: () => void])[] = [
-  // ['canvas', registerCanvasUi],
-  // ['motion', registerMotionUi],
-  // ['instruments', registerInstrumentsUi],
-  // ['hub', registerHubUi],
-  // ['agent', registerAgentUi],
-  // ['runtime', registerRuntimeUi],
-  // ['twin', registerTwinUi],
-  // ['budget', registerBudgetUi],
-  // ['sdk', registerSdkUi],
-  // ['anatomy', registerAnatomyUi],
+export const FEATURE_UI: readonly FeatureEntry[] = [
+  ['budget', registerBudgetUi, budgetCss],
+  ['runtime', registerRuntimeUi, runtimeCss],
+  ['canvas', registerCanvasUi, canvasCss],
+  ['motion', registerMotionUi, motionCss],
+  // ['instruments', registerInstrumentsUi, instrumentsCss],
+  ['hub', registerHubUi, hubCss],
+  // ['agent', registerAgentUi, agentCss],
+  // ['twin', registerTwinUi, twinCss],
+  // ['sdk', registerSdkUi, sdkCss],
+  // ['anatomy', registerAnatomyUi, anatomyCss],
   // ['composer', registerComposerUi],
-  // ['bridge', registerBridgeUi],
+  // ['bridge', registerBridgeUi, bridgeCss],
+  // ['blender', registerBlenderUi, blenderCss],
 ];
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 export interface FeatureRegistration { name: string; ok: boolean; error?: string }
 
-/** Register every feature UI. A package that throws is reported and skipped; the shell keeps working. */
-export function registerFeatures(): FeatureRegistration[] {
+/** Inject a package stylesheet once. Re-registration (hot reload) replaces the text instead of adding a second element. */
+export function injectPackageCss(name: string, css: string): void {
+  let el: HTMLStyleElement | null = null;
+  for (const candidate of document.head.querySelectorAll<HTMLStyleElement>('style[data-fm-pkg]')) {
+    if (candidate.dataset.fmPkg === name) { el = candidate; break; }
+  }
+  if (!el) {
+    el = document.createElement('style');
+    el.dataset.fmPkg = name;
+    document.head.appendChild(el);
+  }
+  if (el.textContent !== css) el.textContent = css;
+}
+
+/** Register every feature UI. One broken package can never blank the app: it is logged and skipped. */
+export function registerFeatures(entries: readonly FeatureEntry[] = FEATURE_UI): FeatureRegistration[] {
   const results: FeatureRegistration[] = [];
-  for (const [name, register] of FEATURE_UI) {
+  const at = () => new Date().toISOString();
+  for (const [name, register, css] of entries) {
     try {
+      if (typeof register !== 'function') throw new Error('the package does not export its register function');
       register();
+      // Styles only after a successful registration, so a half-loaded package leaves nothing behind.
+      if (typeof css === 'string' && css.trim()) injectPackageCss(name, css);
       results.push({ name, ok: true });
     } catch (err) {
-      console.error(`Feature UI "${name}" failed to register`, err);
-      results.push({ name, ok: false, error: String((err as Error)?.message ?? err) });
+      const error = String((err as Error)?.message ?? err);
+      results.push({ name, ok: false, error });
+      appendLog({ at: at(), level: 'error', scope: 'shell', message: `Feature UI "${name}" failed to register and was skipped: ${error}` });
     }
   }
+  const loaded = results.filter((r) => r.ok).map((r) => r.name);
+  appendLog({
+    at: at(), level: 'info', scope: 'shell',
+    message: loaded.length ? `Feature UI loaded: ${loaded.join(', ')}` : 'No feature UI packages are registered; the shell is running on its built-in panels.',
+  });
   return results;
 }

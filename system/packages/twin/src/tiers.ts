@@ -90,6 +90,14 @@ export const PROJECT_SIM_UNMODELLED: readonly UnmodelledItem[] = [
   { id: 'peripherals', peripheral: 'USB, Bluetooth, battery, LEDs driven by firmware code', effect: 'Not simulated. LEDs show only what the project flow declares.', source: 'FM1box design' },
 ];
 
+/** What the hardware tier cannot drive or observe (the FM-1 has no remote-control protocol for these). */
+export const HARDWARE_UNOBSERVABLE: readonly UnmodelledItem[] = [
+  { id: 'panel-controls', peripheral: 'Buttons, keys, encoders, MASTER pot', effect: 'Cannot be actuated remotely: control events of a script are reported as undeliverable. Only MIDI reaches the device.', source: 'FM1box Twin HardwareIo contract (packages/twin/src/device.ts)' },
+  { id: 'lcd-leds', peripheral: 'LCD and LEDs', effect: 'Not readable over USB: no screenshots, no LED state at this tier.', source: 'FM1box Twin HardwareIo contract' },
+  { id: 'flash', peripheral: 'Flash contents', effect: 'No snapshots at this tier; device backup/flash belongs to the bridge package and needs operator approval.', source: 'docs/architecture.md §3.2 (flash policy)' },
+  { id: 'timing', peripheral: 'Sample-accurate event timing', effect: 'MIDI is sent on host timers and USB frames: timing jitter of the host and the USB stack is part of every capture.', source: 'FM1box Twin HardwareIo contract' },
+];
+
 export const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = {
   'project-sim': {
     tier: 'project-sim', label: 'Project simulation',
@@ -107,10 +115,10 @@ export const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = {
   },
   hardware: {
     tier: 'hardware', label: 'Hardware in the loop',
-    summary: 'A physical FM-1 driven through the device bridge.',
-    proves: ['Behaviour of the attached unit and firmware'],
-    doesNotProve: ['Behaviour of other hardware revisions / flash parts'],
-    unmodelled: [],
+    summary: 'A physical FM-1 reached through an installed HardwareIo: its USB audio is captured and MIDI is exchanged over USB-MIDI. The same MIDI script an emulator session gets can be sent to the device.',
+    proves: ['What the attached unit and its installed firmware played for the MIDI it was sent (as captured over USB audio)'],
+    doesNotProve: ['Behaviour of other hardware revisions / flash parts', 'Anything about the panel, LCD or LEDs (they cannot be driven or read over the cable)'],
+    unmodelled: [...HARDWARE_UNOBSERVABLE],
   },
 };
 

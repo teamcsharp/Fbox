@@ -19,7 +19,8 @@ import {
   safeArchivePath, toolInvocation,
   type HostKey, type LogicalTool, type ToolchainArchive, type ToolchainDef, type ToolchainOrigin, type ToolchainStatus,
 } from '../toolchains';
-import { runProcess, sha256File, sha256Hex, type ExecResult } from './exec';
+import { extractInnoSetup } from '../innosetup';
+import { runProcess, sha256File, sha256Hex } from './exec';
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -48,8 +49,6 @@ export interface ProvisionResult {
   status: ToolchainStatus;
   steps: Array<{ step: string; detail: string }>;
   download?: { url: string; bytes: number; sha256: string; resumedFrom: number };
-  /** Where the vendor installer wrote its log (Inno Setup `/LOG`), when one ran. */
-  installerLog?: string;
 }
 
 const LOCK_NAME = '.fm1box-toolchain.json';
@@ -457,22 +456,30 @@ export class ToolchainManager {
     const dest = join(this.installRoot, def.id);
     const stage = `${dest}.installing`;
     rmSync(stage, RM_TREE);
-    let installerLog: string | undefined;
     if (archive.kind === 'inno-setup') {
-      // The vendor ships an Inno Setup installer only. Run it silently, confined to the staging directory:
-      // no Start-menu group, no restart, no message boxes; /LOG records every file and registry action.
-      installerLog = join(downloads, `${def.id}-install.log`);
+      // The vendor ships an Inno Setup installer only. It is NOT executed: it refuses to run without Code::Blocks
+      // and always installs to C:\JL (observed 2026-12-01). Its payload is unpacked in-process instead; every
+      // file's SHA-1 from the installer's own table is checked, then the vendor's sha256 contract below.
+      o.onProgress?.(0.72, 'Unpacking the installer payload (not executing it)');
+      const installer = new Uint8Array(readFileSync(file));
       mkdirSync(stage, { recursive: true });
-      o.onProgress?.(0.75, 'Running the vendor installer silently');
-      const args = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/NOICONS', `/DIR=${stage}`, `/LOG=${installerLog}`];
-      const r: ExecResult = await runProcess(file, args, { cwd: downloads, signal: o.signal, timeoutMs: 15 * 60_000 });
-      if (r.code !== 0) {
-        fail('installer_failed', `The ${def.name} installer exited with ${r.spawnError ? `"${r.spawnError}"` : `code ${r.code}`}.`, {
-          hint: `Run "${file}" yourself (it installs to C:\\JL by default) and then call toolchain.setPath with id="${def.id}" and the pi32 folder. Installer log: ${installerLog}`,
-          details: { args, stderr: r.stderr.slice(0, 2000) },
-        });
-      }
-      log('install', `ran ${file} ${args.join(' ')} (exit 0); log ${installerLog}`);
+      const root = resolve(stage);
+      let count = 0, bytes = 0;
+      const res = extractInnoSetup(installer, {
+        select: (destination) => {
+          const m = /^[Cc]:\\JL\\(.+)$/.exec(destination);
+          return m ? safeArchivePath(m[1]) : null;
+        },
+        onFile: (rel, data) => {
+          const target = resolve(root, rel);
+          if (!isInsideRoot(root, target, true)) throw new Error(`Installer entry "${rel}" resolves outside the extraction root`);
+          mkdirSync(dirname(target), { recursive: true });
+          writeFileSync(target, data);
+          count++; bytes += data.length;
+        },
+        onProgress: (f) => o.onProgress?.(0.72 + f * 0.2, 'Unpacking the installer payload'),
+      });
+      log('extract', `${count} files, ${bytes} bytes unpacked from the Inno Setup payload without running it (every per-file SHA-1 in the installer matched); skipped ${JSON.stringify(res.skipped)}`);
     } else {
       o.onProgress?.(0.75, 'Unpacking');
       const ex = archive.kind === 'zip'
@@ -501,7 +508,7 @@ export class ToolchainManager {
     }
     log('verify', `${status.checked}/${status.checked} contracted files match (${def.contractFrom}); identity ${status.identity}`);
     o.onProgress?.(1, 'Installed and verified');
-    return { id, root: status.root!, status, steps, download: { url: archive.url, ...dl }, installerLog };
+    return { id, root: status.root!, status, steps, download: { url: archive.url, ...dl } };
   }
 
   /**

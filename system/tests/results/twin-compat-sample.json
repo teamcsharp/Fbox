@@ -1,0 +1,459 @@
+{
+  "schema": "fm1box.twin.compat-matrix/1",
+  "ranAt": "2026-12-01T14:46:07.319Z",
+  "tool": "twin.compatBatch (via ToolRegistry, worker_threads)",
+  "claims": "Each entry is what the probe measured in the fm1-emu model for that exact package. No entry asserts behaviour on a physical FM-1.",
+  "skipped": [],
+  "entries": [
+    {
+      "schema": "fm1box.twin.compat/1",
+      "tier": "binary-emu",
+      "packageBytes": 610286,
+      "packageFnv": "81a23ed8",
+      "mhz": 100,
+      "jit": true,
+      "board": 0,
+      "loads": true,
+      "loadError": null,
+      "halted": false,
+      "cpu1Fault": false,
+      "bootWallMs": 1960.5,
+      "firstLcdMs": 336.7,
+      "firstAudioMs": 348.3,
+      "litPixels": 57600,
+      "lcdFnv": "ff110689",
+      "lcdAnimatesAtIdle": true,
+      "control": {
+        "tried": [
+          {
+            "control": "encoder.0",
+            "action": "turn",
+            "lcdChanged": true,
+            "ledChanged": false
+          },
+          {
+            "control": "button.EDIT",
+            "action": "tap",
+            "lcdChanged": true,
+            "ledChanged": true
+          },
+          {
+            "control": "button.GLO",
+            "action": "tap",
+            "lcdChanged": true,
+            "ledChanged": true
+          },
+          {
+            "control": "button.FX",
+            "action": "tap",
+            "lcdChanged": true,
+            "ledChanged": true
+          },
+          {
+            "control": "button.SEQ",
+            "action": "tap",
+            "lcdChanged": true,
+            "ledChanged": true
+          },
+          {
+            "control": "encoder.6",
+            "action": "turn",
+            "lcdChanged": true,
+            "ledChanged": true
+          },
+          {
+            "control": "button.HOME",
+            "action": "tap",
+            "lcdChanged": true,
+            "ledChanged": true
+          }
+        ],
+        "responded": "yes",
+        "via": "button.EDIT (LED)"
+      },
+      "audio": {
+        "rmsQuiet": 0,
+        "rmsAfterStimulus": 0.03414,
+        "stimulus": "midi note 60 ch1",
+        "tried": [
+          {
+            "stimulus": "midi note 60 ch1",
+            "rms": 0.03414
+          }
+        ],
+        "peak": 0.19913,
+        "spectrumPeakHz": 261.5,
+        "sounded": true
+      },
+      "firmwareStarved": 0,
+      "realtimeFactor": 1.23,
+      "emulatedMs": 10318,
+      "summary": {
+        "boots": true,
+        "draws": true,
+        "sounds": true,
+        "respondsToControl": "yes"
+      },
+      "claims": "Measured in the fm1-emu model only (binary-emu tier). Not validated against a physical FM-1; says nothing about the unmodelled peripherals.",
+      "unmodelled": [
+        "bluetooth",
+        "usb",
+        "midi-out",
+        "audio-in",
+        "key-velocity",
+        "timing",
+        "lcd-timing",
+        "reset-update",
+        "battery",
+        "cpu-state"
+      ],
+      "firmware": {
+        "id": "felucca-1.8.4",
+        "version": "1",
+        "label": "Felucca 1.8.4 1",
+        "kind": "library",
+        "sha256": "fdc33af18a8af69a5c4a490afe94e116a5b486608ebb0a17ecb6e539ee3c4ebe",
+        "path": "hub-samples/felucca-1.8.4/felucca-1.8.4.fwsc"
+      },
+      "evidence": {
+        "screenshot": "screenshots/twin-compat-felucca-1.8.4.png",
+        "screenshotSha256": "7e598e64ec76bfb9d4020902d1100bfd6c65a0237b9250d17ecfaea70db8a621"
+      },
+      "emulator": {
+        "file": "fm1_web.wasm",
+        "bytes": 3517729,
+        "sha256": "b1679a6cca4789de73ab5b8ce0ef567ce18b1b442830eb3543dcc480251ce8aa",
+        "upstream": "https://github.com/joakimeriksson/fm1-emu",
+        "commit": "364138f70a030d95d2003dbf16f5d191ffaffe01",
+        "version": "0.5.1",
+        "license": "MIT",
+        "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+        "target": "wasm32-unknown-unknown",
+        "builtAt": "2026-12-01T13:54:42.484Z"
+      },
+      "host": {
+        "platform": "win32",
+        "arch": "x64",
+        "node": "v24.14.1",
+        "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+        "logicalCpus": 20
+      },
+      "ranAt": "2026-12-01T14:45:48.068Z"
+    },
+    {
+      "schema": "fm1box.twin.compat/1",
+      "tier": "binary-emu",
+      "packageBytes": 699956,
+      "packageFnv": "5f2807c9",
+      "mhz": 100,
+      "jit": true,
+      "board": 0,
+      "loads": true,
+      "loadError": null,
+      "halted": false,
+      "cpu1Fault": false,
+      "bootWallMs": 4046,
+      "firstLcdMs": 661.8,
+      "firstAudioMs": 394.7,
+      "litPixels": 55823,
+      "lcdFnv": "6c2a1f19",
+      "lcdAnimatesAtIdle": false,
+      "control": {
+        "tried": [
+          {
+            "control": "encoder.0",
+            "action": "turn",
+            "lcdChanged": false,
+            "ledChanged": false
+          },
+          {
+            "control": "button.EDIT",
+            "action": "tap",
+            "lcdChanged": true,
+            "ledChanged": true
+          }
+        ],
+        "responded": "yes",
+        "via": "button.EDIT (LCD)"
+      },
+      "audio": {
+        "rmsQuiet": 0,
+        "rmsAfterStimulus": 0.04748,
+        "stimulus": "midi note 60 ch1",
+        "tried": [
+          {
+            "stimulus": "midi note 60 ch1",
+            "rms": 0.04748
+          }
+        ],
+        "peak": 0.10263,
+        "spectrumPeakHz": 261.6,
+        "sounded": true
+      },
+      "firmwareStarved": 0,
+      "realtimeFactor": 0.74,
+      "emulatedMs": 7812,
+      "summary": {
+        "boots": true,
+        "draws": true,
+        "sounds": true,
+        "respondsToControl": "yes"
+      },
+      "claims": "Measured in the fm1-emu model only (binary-emu tier). Not validated against a physical FM-1; says nothing about the unmodelled peripherals.",
+      "unmodelled": [
+        "bluetooth",
+        "usb",
+        "midi-out",
+        "audio-in",
+        "key-velocity",
+        "timing",
+        "lcd-timing",
+        "reset-update",
+        "battery",
+        "cpu-state"
+      ],
+      "firmware": {
+        "id": "stock-v15",
+        "version": "1",
+        "label": "M-VAVE stock V15 1",
+        "kind": "library",
+        "sha256": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+        "path": "upstream/m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc"
+      },
+      "evidence": {
+        "screenshot": "screenshots/twin-compat-stock-v15.png",
+        "screenshotSha256": "e859f20a1e0588950f4bb2dfdeb2826cc17fa04a6a977a032ce405fcbc106b46"
+      },
+      "emulator": {
+        "file": "fm1_web.wasm",
+        "bytes": 3517729,
+        "sha256": "b1679a6cca4789de73ab5b8ce0ef567ce18b1b442830eb3543dcc480251ce8aa",
+        "upstream": "https://github.com/joakimeriksson/fm1-emu",
+        "commit": "364138f70a030d95d2003dbf16f5d191ffaffe01",
+        "version": "0.5.1",
+        "license": "MIT",
+        "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+        "target": "wasm32-unknown-unknown",
+        "builtAt": "2026-12-01T13:54:42.484Z"
+      },
+      "host": {
+        "platform": "win32",
+        "arch": "x64",
+        "node": "v24.14.1",
+        "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+        "logicalCpus": 20
+      },
+      "ranAt": "2026-12-01T14:45:51.011Z"
+    },
+    {
+      "schema": "fm1box.twin.compat/1",
+      "tier": "binary-emu",
+      "packageBytes": 612256,
+      "packageFnv": "78ab6df7",
+      "mhz": 100,
+      "jit": true,
+      "board": 0,
+      "loads": true,
+      "loadError": null,
+      "halted": false,
+      "cpu1Fault": false,
+      "bootWallMs": 1304.2,
+      "firstLcdMs": 371.5,
+      "firstAudioMs": 336.7,
+      "litPixels": 9944,
+      "lcdFnv": "4ebb9435",
+      "lcdAnimatesAtIdle": false,
+      "control": {
+        "tried": [
+          {
+            "control": "encoder.0",
+            "action": "turn",
+            "lcdChanged": false,
+            "ledChanged": false
+          },
+          {
+            "control": "button.EDIT",
+            "action": "tap",
+            "lcdChanged": false,
+            "ledChanged": false
+          },
+          {
+            "control": "button.GLO",
+            "action": "tap",
+            "lcdChanged": true,
+            "ledChanged": true
+          }
+        ],
+        "responded": "yes",
+        "via": "button.GLO (LCD)"
+      },
+      "audio": {
+        "rmsQuiet": 0,
+        "rmsAfterStimulus": 0.07371,
+        "stimulus": "midi note 60 ch1",
+        "tried": [
+          {
+            "stimulus": "midi note 60 ch1",
+            "rms": 0.07371
+          }
+        ],
+        "peak": 0.10587,
+        "spectrumPeakHz": 261.6,
+        "sounded": true
+      },
+      "firmwareStarved": 0,
+      "realtimeFactor": 2.23,
+      "emulatedMs": 8378,
+      "summary": {
+        "boots": true,
+        "draws": true,
+        "sounds": true,
+        "respondsToControl": "yes"
+      },
+      "claims": "Measured in the fm1-emu model only (binary-emu tier). Not validated against a physical FM-1; says nothing about the unmodelled peripherals.",
+      "unmodelled": [
+        "bluetooth",
+        "usb",
+        "midi-out",
+        "audio-in",
+        "key-velocity",
+        "timing",
+        "lcd-timing",
+        "reset-update",
+        "battery",
+        "cpu-state"
+      ],
+      "firmware": {
+        "id": "dinghy-0.6.1",
+        "version": "1",
+        "label": "Dinghy 0.6.1 1",
+        "kind": "library",
+        "sha256": "3850a141d3d7d21c360dc763c0da1dff1fd4f46d3b03d737e86386799872d81c",
+        "path": "hub-samples/dinghy-0.6.1/dinghy-0.6.1.fwsc"
+      },
+      "evidence": {
+        "screenshot": "screenshots/twin-compat-dinghy-0.6.1.png",
+        "screenshotSha256": "dae1ed8907a7819c2fd1d993b5dcdd634c2ca2fb7478ba7336840b97901bcb62"
+      },
+      "emulator": {
+        "file": "fm1_web.wasm",
+        "bytes": 3517729,
+        "sha256": "b1679a6cca4789de73ab5b8ce0ef567ce18b1b442830eb3543dcc480251ce8aa",
+        "upstream": "https://github.com/joakimeriksson/fm1-emu",
+        "commit": "364138f70a030d95d2003dbf16f5d191ffaffe01",
+        "version": "0.5.1",
+        "license": "MIT",
+        "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+        "target": "wasm32-unknown-unknown",
+        "builtAt": "2026-12-01T13:54:42.484Z"
+      },
+      "host": {
+        "platform": "win32",
+        "arch": "x64",
+        "node": "v24.14.1",
+        "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+        "logicalCpus": 20
+      },
+      "ranAt": "2026-12-01T14:45:54.752Z"
+    },
+    {
+      "schema": "fm1box.twin.compat/1",
+      "tier": "binary-emu",
+      "packageBytes": 610076,
+      "packageFnv": "a7ea4015",
+      "mhz": 100,
+      "jit": true,
+      "board": 0,
+      "loads": true,
+      "loadError": null,
+      "halted": false,
+      "cpu1Fault": false,
+      "bootWallMs": 2945.1,
+      "firstLcdMs": 267,
+      "firstAudioMs": 278.6,
+      "litPixels": 13471,
+      "lcdFnv": "6f163c69",
+      "lcdAnimatesAtIdle": false,
+      "control": {
+        "tried": [
+          {
+            "control": "encoder.0",
+            "action": "turn",
+            "lcdChanged": true,
+            "ledChanged": false
+          }
+        ],
+        "responded": "yes",
+        "via": "encoder.0 (LCD)"
+      },
+      "audio": {
+        "rmsQuiet": 0,
+        "rmsAfterStimulus": 0.09163,
+        "stimulus": "midi note 60 ch1",
+        "tried": [
+          {
+            "stimulus": "midi note 60 ch1",
+            "rms": 0.09163
+          }
+        ],
+        "peak": 0.16483,
+        "spectrumPeakHz": 263.1,
+        "sounded": true
+      },
+      "firmwareStarved": 0,
+      "realtimeFactor": 1,
+      "emulatedMs": 7371,
+      "summary": {
+        "boots": true,
+        "draws": true,
+        "sounds": true,
+        "respondsToControl": "yes"
+      },
+      "claims": "Measured in the fm1-emu model only (binary-emu tier). Not validated against a physical FM-1; says nothing about the unmodelled peripherals.",
+      "unmodelled": [
+        "bluetooth",
+        "usb",
+        "midi-out",
+        "audio-in",
+        "key-velocity",
+        "timing",
+        "lcd-timing",
+        "reset-update",
+        "battery",
+        "cpu-state"
+      ],
+      "firmware": {
+        "id": "sloop-2.8.5",
+        "version": "1",
+        "label": "SLOOP 2.8.5 1",
+        "kind": "library",
+        "sha256": "b0446effb840740a3aa5c386ce004e79334e4f833d48d82a9eb5edbfde92ae67",
+        "path": "hub-samples/sloop-2.8.5/sloop-2.8.5.fwsc"
+      },
+      "evidence": {
+        "screenshot": "screenshots/twin-compat-sloop-2.8.5.png",
+        "screenshotSha256": "3fd3c375fc237880eac7ffe4d35ff18ab1865c3e814e1133959221f7c993527f"
+      },
+      "emulator": {
+        "file": "fm1_web.wasm",
+        "bytes": 3517729,
+        "sha256": "b1679a6cca4789de73ab5b8ce0ef567ce18b1b442830eb3543dcc480251ce8aa",
+        "upstream": "https://github.com/joakimeriksson/fm1-emu",
+        "commit": "364138f70a030d95d2003dbf16f5d191ffaffe01",
+        "version": "0.5.1",
+        "license": "MIT",
+        "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+        "target": "wasm32-unknown-unknown",
+        "builtAt": "2026-12-01T13:54:42.484Z"
+      },
+      "host": {
+        "platform": "win32",
+        "arch": "x64",
+        "node": "v24.14.1",
+        "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+        "logicalCpus": 20
+      },
+      "ranAt": "2026-12-01T14:45:55.532Z"
+    }
+  ]
+}

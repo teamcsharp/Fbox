@@ -1,91 +1,15 @@
 /* eslint-disable */
 // GENERATED FILE — do not edit. Source: src/kernels.ts (FKL). Regenerate with:
 //   pnpm exec jiti packages/instruments/scripts/gen-kernels.ts      (from system/)
-// Float32 semantics: every f32 operation is rounded with Math.fround.
+// Float32 semantics: every f32 operation is rounded with Math.fround. Library functions and min/max are
+// inlined: the kernels are leaf functions, so no floating-point value is passed or returned through a call.
 import type { KernelFn, SampleRes } from '../runtime';
 import { TABLES } from '../tables';
 
 const f = Math.fround;
-function mn(a: number, b: number): number { return a < b ? a : b; }
-function mx(a: number, b: number): number { return a > b ? a : b; }
 const T_pow2 = TABLES.pow2!;
 const T_sine = TABLES.sine!;
 const T_wavetable = TABLES.wavetable!;
-
-function fn_floor(v_x: number): number {
-  let v_c = mn(mx(v_x, (-2000000000)), 2000000000);
-  let v_t = f((v_c | 0));
-  return ((v_t > v_c) ? f(v_t - 1) : v_t);
-}
-
-function fn_fract(v_x: number): number {
-  let v_c = mn(mx(v_x, (-2000000000)), 2000000000);
-  let v_r = f(v_c - f((v_c | 0)));
-  return ((v_r < 0) ? f(v_r + 1) : v_r);
-}
-
-function fn_sin1(v_p: number): number {
-  let v_x = f(fn_fract(v_p) * 1024);
-  let v_k = (v_x | 0);
-  let v_fr = f(v_x - f(v_k));
-  let v_j = (v_k & 1023);
-  let v_a = T_sine[v_j];
-  return f(v_a + f(f(T_sine[((v_j + 1) | 0)] - v_a) * v_fr));
-}
-
-function fn_exp2(v_x: number): number {
-  let v_c = mn(mx(v_x, (-60)), 60);
-  let v_fl = fn_floor(f(v_c + 0.5));
-  let v_r = f(f(v_c - v_fl) * 0.6931471824645996);
-  let v_p = f(1 + f(v_r * f(1 + f(v_r * f(0.5 + f(v_r * f(0.1666666716337204 + f(v_r * f(0.0416666679084301 + f(v_r * f(0.008333333767950535 + f(v_r * 0.0013888889225199819))))))))))));
-  return f(v_p * T_pow2[(((v_fl | 0) + 64) | 0)]);
-}
-
-function fn_mtof(v_p: number): number {
-  return f(440 * fn_exp2(f(f(v_p - 69) * 0.0833333358168602)));
-}
-
-function fn_db2lin(v_d: number): number {
-  return fn_exp2(f(v_d * 0.16609640419483185));
-}
-
-function fn_tanh(v_x: number): number {
-  let v_c = mn(mx(v_x, (-4)), 4);
-  let v_q = f(v_c * v_c);
-  let v_y = f(f(v_c * f(945 + f(v_q * f(105 + v_q)))) / f(945 + f(v_q * f(420 + f(v_q * 15)))));
-  return mn(mx(v_y, (-1)), 1);
-}
-
-function fn_tanpi(v_x: number): number {
-  let v_h = f(mn(mx(v_x, 0.000009999999747378752), 0.49000000953674316) * 0.5);
-  return f(fn_sin1(v_h) / fn_sin1(f(v_h + 0.25)));
-}
-
-function fn_polyblep(v_t: number, v_dt: number): number {
-  let v_r = 0;
-  if (v_t < v_dt) {
-    let v_u = f(v_t / v_dt);
-    v_r = f(f(f(v_u + v_u) - f(v_u * v_u)) - 1);
-  } else {
-    if (v_t > f(1 - v_dt)) {
-      let v_u = f(f(v_t - 1) / v_dt);
-      v_r = f(f(f(f(v_u * v_u) + v_u) + v_u) + 1);
-    }
-  }
-  return v_r;
-}
-
-function fn_t60(v_seconds: number, v_fs: number): number {
-  return fn_exp2(f((-9.965784072875977) / f(mx(v_seconds, 0.00009999999747378752) * v_fs)));
-}
-
-function fn_lcg(v_s: number): number {
-  return ((Math.imul(v_s, 1664525) + 1013904223) | 0);
-}
-
-function fn_rnd(v_s: number): number {
-  return f(f((v_s >> 8)) * 1.1920928955078125e-7);
-}
 
 /** fm.op — FM operator */
 function k_fm_op(F: Float32Array, I: Int32Array, fo: number, io: number, C: Float32Array, co: number, A: Float32Array, P: Int32Array, po: number, n: number, sr: number, R: SampleRes[]): void {
@@ -102,21 +26,67 @@ function k_fm_op(F: Float32Array, I: Int32Array, fo: number, io: number, C: Floa
   const c_env = C[co + 5];
   const a_pm = P[po];
   const a_out = P[po + 1];
-  let v_inc = mn(f(f(fn_mtof(f(c_pitch + f(c_detune * 0.009999999776482582))) * c_ratio) / sr), 0.5);
+  let v_mtof_1_p = f(c_pitch + f(c_detune * 0.009999999776482582));
+  let v_exp2_2_x = f(f(v_mtof_1_p - 69) * 0.0833333358168602);
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_mtof_1_ret = f(440 * v_exp2_2_ret);
+  let v_t_6 = f(f(v_mtof_1_ret * c_ratio) / sr);
+  let v_inc = (v_t_6 < 0.5 ? v_t_6 : 0.5);
   let v_target = f(c_level * c_env);
   let v_dg = f(f(v_target - s_lvl) / nf);
   let v_g = s_lvl;
-  let v_fb = f(c_feedback * 0.5);
-  for (let i = 0; i < n; i++) {
-    let v_y = fn_sin1(f(f(s_phase + A[a_pm + i]) + f(f(s_y1 + s_y2) * v_fb)));
-    s_y2 = s_y1;
-    s_y1 = v_y;
-    v_g = f(v_g + v_dg);
-    A[a_out + i] = f(v_y * v_g);
-    s_phase = f(s_phase + v_inc);
-    if (s_phase >= 1) {
-      s_phase = f(s_phase - 1);
+  if (c_feedback > 0) {
+    let v_fb = f(c_feedback * 0.5);
+    for (let i = 0; i < n; i++) {
+      let v_t_8 = A[a_pm + i];
+      let v_t_9 = (v_t_8 > (-1000) ? v_t_8 : (-1000));
+      let v_sinq_7_p = f(f(s_phase + (v_t_9 < 1000 ? v_t_9 : 1000)) + f(f(s_y1 + s_y2) * v_fb));
+      let v_sinq_7_x = f(v_sinq_7_p * 1024);
+      let v_sinq_7_k = (v_sinq_7_x | 0);
+      let v_sinq_7_fr = f(v_sinq_7_x - f(v_sinq_7_k));
+      let v_sinq_7_j = (v_sinq_7_k & 1023);
+      let v_sinq_7_a = T_sine[v_sinq_7_j];
+      let v_sinq_7_ret = f(v_sinq_7_a + f(f(T_sine[((v_sinq_7_j + 1) | 0)] - v_sinq_7_a) * v_sinq_7_fr));
+      let v_y = v_sinq_7_ret;
+      s_y2 = s_y1;
+      s_y1 = v_y;
+      v_g = f(v_g + v_dg);
+      A[a_out + i] = f(v_y * v_g);
+      s_phase = f(s_phase + v_inc);
+      if (s_phase >= 1) {
+        s_phase = f(s_phase - 1);
+      }
     }
+  } else {
+    for (let i = 0; i < n; i++) {
+      v_g = f(v_g + v_dg);
+      let v_t_11 = A[a_pm + i];
+      let v_t_12 = (v_t_11 > (-1000) ? v_t_11 : (-1000));
+      let v_sinq_10_p = f(s_phase + (v_t_12 < 1000 ? v_t_12 : 1000));
+      let v_sinq_10_x = f(v_sinq_10_p * 1024);
+      let v_sinq_10_k = (v_sinq_10_x | 0);
+      let v_sinq_10_fr = f(v_sinq_10_x - f(v_sinq_10_k));
+      let v_sinq_10_j = (v_sinq_10_k & 1023);
+      let v_sinq_10_a = T_sine[v_sinq_10_j];
+      let v_sinq_10_ret = f(v_sinq_10_a + f(f(T_sine[((v_sinq_10_j + 1) | 0)] - v_sinq_10_a) * v_sinq_10_fr));
+      A[a_out + i] = f(v_sinq_10_ret * v_g);
+      s_phase = f(s_phase + v_inc);
+      if (s_phase >= 1) {
+        s_phase = f(s_phase - 1);
+      }
+    }
+    s_y1 = 0;
+    s_y2 = 0;
   }
   s_lvl = v_target;
   F[fo] = s_phase;
@@ -135,9 +105,33 @@ function k_osc_sine(F: Float32Array, I: Int32Array, fo: number, io: number, C: F
   const c_pitch = C[co + 4];
   const a_pm = P[po];
   const a_out = P[po + 1];
-  let v_inc = mn(f(f(fn_mtof(f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582))) * c_ratio) / sr), 0.5);
+  let v_mtof_1_p = f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582));
+  let v_exp2_2_x = f(f(v_mtof_1_p - 69) * 0.0833333358168602);
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_mtof_1_ret = f(440 * v_exp2_2_ret);
+  let v_t_6 = f(f(v_mtof_1_ret * c_ratio) / sr);
+  let v_inc = (v_t_6 < 0.5 ? v_t_6 : 0.5);
   for (let i = 0; i < n; i++) {
-    A[a_out + i] = f(fn_sin1(f(s_phase + A[a_pm + i])) * c_gain);
+    let v_t_8 = A[a_pm + i];
+    let v_t_9 = (v_t_8 > (-1000) ? v_t_8 : (-1000));
+    let v_sinq_7_p = f(s_phase + (v_t_9 < 1000 ? v_t_9 : 1000));
+    let v_sinq_7_x = f(v_sinq_7_p * 1024);
+    let v_sinq_7_k = (v_sinq_7_x | 0);
+    let v_sinq_7_fr = f(v_sinq_7_x - f(v_sinq_7_k));
+    let v_sinq_7_j = (v_sinq_7_k & 1023);
+    let v_sinq_7_a = T_sine[v_sinq_7_j];
+    let v_sinq_7_ret = f(v_sinq_7_a + f(f(T_sine[((v_sinq_7_j + 1) | 0)] - v_sinq_7_a) * v_sinq_7_fr));
+    A[a_out + i] = f(v_sinq_7_ret * c_gain);
     s_phase = f(s_phase + v_inc);
     if (s_phase >= 1) {
       s_phase = f(s_phase - 1);
@@ -154,9 +148,37 @@ function k_osc_saw(F: Float32Array, I: Int32Array, fo: number, io: number, C: Fl
   const c_gain = C[co + 2];
   const c_pitch = C[co + 3];
   const a_out = P[po];
-  let v_inc = mn(f(fn_mtof(f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582))) / sr), 0.44999998807907104);
+  let v_mtof_1_p = f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582));
+  let v_exp2_2_x = f(f(v_mtof_1_p - 69) * 0.0833333358168602);
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_mtof_1_ret = f(440 * v_exp2_2_ret);
+  let v_t_6 = f(v_mtof_1_ret / sr);
+  let v_inc = (v_t_6 < 0.44999998807907104 ? v_t_6 : 0.44999998807907104);
   for (let i = 0; i < n; i++) {
-    A[a_out + i] = f(f(f(f(2 * s_phase) - 1) - fn_polyblep(s_phase, v_inc)) * c_gain);
+    let v_polyblep_7_t = s_phase;
+    let v_polyblep_7_dt = v_inc;
+    let v_polyblep_7_r = 0;
+    if (v_polyblep_7_t < v_polyblep_7_dt) {
+      let v_polyblep_7_u = f(v_polyblep_7_t / v_polyblep_7_dt);
+      v_polyblep_7_r = f(f(f(v_polyblep_7_u + v_polyblep_7_u) - f(v_polyblep_7_u * v_polyblep_7_u)) - 1);
+    } else {
+      if (v_polyblep_7_t > f(1 - v_polyblep_7_dt)) {
+        let v_polyblep_7_u = f(f(v_polyblep_7_t - 1) / v_polyblep_7_dt);
+        v_polyblep_7_r = f(f(f(f(v_polyblep_7_u * v_polyblep_7_u) + v_polyblep_7_u) + v_polyblep_7_u) + 1);
+      }
+    }
+    let v_polyblep_7_ret = v_polyblep_7_r;
+    A[a_out + i] = f(f(f(f(2 * s_phase) - 1) - v_polyblep_7_ret) * c_gain);
     s_phase = f(s_phase + v_inc);
     if (s_phase >= 1) {
       s_phase = f(s_phase - 1);
@@ -174,15 +196,56 @@ function k_osc_pulse(F: Float32Array, I: Int32Array, fo: number, io: number, C: 
   const c_gain = C[co + 3];
   const c_pitch = C[co + 4];
   const a_out = P[po];
-  let v_inc = mn(f(fn_mtof(f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582))) / sr), 0.44999998807907104);
+  let v_mtof_1_p = f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582));
+  let v_exp2_2_x = f(f(v_mtof_1_p - 69) * 0.0833333358168602);
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_mtof_1_ret = f(440 * v_exp2_2_ret);
+  let v_t_6 = f(v_mtof_1_ret / sr);
+  let v_inc = (v_t_6 < 0.44999998807907104 ? v_t_6 : 0.44999998807907104);
   for (let i = 0; i < n; i++) {
     let v_v = ((s_phase < c_width) ? 1 : (-1));
-    v_v = f(v_v + fn_polyblep(s_phase, v_inc));
+    let v_polyblep_7_t = s_phase;
+    let v_polyblep_7_dt = v_inc;
+    let v_polyblep_7_r = 0;
+    if (v_polyblep_7_t < v_polyblep_7_dt) {
+      let v_polyblep_7_u = f(v_polyblep_7_t / v_polyblep_7_dt);
+      v_polyblep_7_r = f(f(f(v_polyblep_7_u + v_polyblep_7_u) - f(v_polyblep_7_u * v_polyblep_7_u)) - 1);
+    } else {
+      if (v_polyblep_7_t > f(1 - v_polyblep_7_dt)) {
+        let v_polyblep_7_u = f(f(v_polyblep_7_t - 1) / v_polyblep_7_dt);
+        v_polyblep_7_r = f(f(f(f(v_polyblep_7_u * v_polyblep_7_u) + v_polyblep_7_u) + v_polyblep_7_u) + 1);
+      }
+    }
+    let v_polyblep_7_ret = v_polyblep_7_r;
+    v_v = f(v_v + v_polyblep_7_ret);
     let v_t2 = f(s_phase - c_width);
     if (v_t2 < 0) {
       v_t2 = f(v_t2 + 1);
     }
-    v_v = f(v_v - fn_polyblep(v_t2, v_inc));
+    let v_polyblep_8_t = v_t2;
+    let v_polyblep_8_dt = v_inc;
+    let v_polyblep_8_r = 0;
+    if (v_polyblep_8_t < v_polyblep_8_dt) {
+      let v_polyblep_8_u = f(v_polyblep_8_t / v_polyblep_8_dt);
+      v_polyblep_8_r = f(f(f(v_polyblep_8_u + v_polyblep_8_u) - f(v_polyblep_8_u * v_polyblep_8_u)) - 1);
+    } else {
+      if (v_polyblep_8_t > f(1 - v_polyblep_8_dt)) {
+        let v_polyblep_8_u = f(f(v_polyblep_8_t - 1) / v_polyblep_8_dt);
+        v_polyblep_8_r = f(f(f(f(v_polyblep_8_u * v_polyblep_8_u) + v_polyblep_8_u) + v_polyblep_8_u) + 1);
+      }
+    }
+    let v_polyblep_8_ret = v_polyblep_8_r;
+    v_v = f(v_v - v_polyblep_8_ret);
     A[a_out + i] = f(f(v_v - f(f(2 * c_width) - 1)) * c_gain);
     s_phase = f(s_phase + v_inc);
     if (s_phase >= 1) {
@@ -201,15 +264,56 @@ function k_osc_tri(F: Float32Array, I: Int32Array, fo: number, io: number, C: Fl
   const c_gain = C[co + 2];
   const c_pitch = C[co + 3];
   const a_out = P[po];
-  let v_inc = mn(f(fn_mtof(f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582))) / sr), 0.44999998807907104);
+  let v_mtof_1_p = f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582));
+  let v_exp2_2_x = f(f(v_mtof_1_p - 69) * 0.0833333358168602);
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_mtof_1_ret = f(440 * v_exp2_2_ret);
+  let v_t_6 = f(v_mtof_1_ret / sr);
+  let v_inc = (v_t_6 < 0.44999998807907104 ? v_t_6 : 0.44999998807907104);
   for (let i = 0; i < n; i++) {
     let v_q = ((s_phase < 0.5) ? 1 : (-1));
-    v_q = f(v_q + fn_polyblep(s_phase, v_inc));
+    let v_polyblep_7_t = s_phase;
+    let v_polyblep_7_dt = v_inc;
+    let v_polyblep_7_r = 0;
+    if (v_polyblep_7_t < v_polyblep_7_dt) {
+      let v_polyblep_7_u = f(v_polyblep_7_t / v_polyblep_7_dt);
+      v_polyblep_7_r = f(f(f(v_polyblep_7_u + v_polyblep_7_u) - f(v_polyblep_7_u * v_polyblep_7_u)) - 1);
+    } else {
+      if (v_polyblep_7_t > f(1 - v_polyblep_7_dt)) {
+        let v_polyblep_7_u = f(f(v_polyblep_7_t - 1) / v_polyblep_7_dt);
+        v_polyblep_7_r = f(f(f(f(v_polyblep_7_u * v_polyblep_7_u) + v_polyblep_7_u) + v_polyblep_7_u) + 1);
+      }
+    }
+    let v_polyblep_7_ret = v_polyblep_7_r;
+    v_q = f(v_q + v_polyblep_7_ret);
     let v_t2 = f(s_phase + 0.5);
     if (v_t2 >= 1) {
       v_t2 = f(v_t2 - 1);
     }
-    v_q = f(v_q - fn_polyblep(v_t2, v_inc));
+    let v_polyblep_8_t = v_t2;
+    let v_polyblep_8_dt = v_inc;
+    let v_polyblep_8_r = 0;
+    if (v_polyblep_8_t < v_polyblep_8_dt) {
+      let v_polyblep_8_u = f(v_polyblep_8_t / v_polyblep_8_dt);
+      v_polyblep_8_r = f(f(f(v_polyblep_8_u + v_polyblep_8_u) - f(v_polyblep_8_u * v_polyblep_8_u)) - 1);
+    } else {
+      if (v_polyblep_8_t > f(1 - v_polyblep_8_dt)) {
+        let v_polyblep_8_u = f(f(v_polyblep_8_t - 1) / v_polyblep_8_dt);
+        v_polyblep_8_r = f(f(f(f(v_polyblep_8_u * v_polyblep_8_u) + v_polyblep_8_u) + v_polyblep_8_u) + 1);
+      }
+    }
+    let v_polyblep_8_ret = v_polyblep_8_r;
+    v_q = f(v_q - v_polyblep_8_ret);
     s_y = f(s_y + f(v_inc * f(f(4 * v_q) - f(0.05000000074505806 * s_y))));
     A[a_out + i] = f(s_y * c_gain);
     s_phase = f(s_phase + v_inc);
@@ -230,8 +334,12 @@ function k_osc_noise(F: Float32Array, I: Int32Array, fo: number, io: number, C: 
   const a_out = P[po];
   let v_a = f(1 - f(c_color * 0.9800000190734863));
   for (let i = 0; i < n; i++) {
-    s_seed = fn_lcg(s_seed);
-    s_lp = f(s_lp + f(v_a * f(fn_rnd(s_seed) - s_lp)));
+    let v_lcg_1_s = s_seed;
+    let v_lcg_1_ret = ((Math.imul(v_lcg_1_s, 1664525) + 1013904223) | 0);
+    s_seed = v_lcg_1_ret;
+    let v_rnd_2_s = s_seed;
+    let v_rnd_2_ret = f(f((v_rnd_2_s >> 8)) * 1.1920928955078125e-7);
+    s_lp = f(s_lp + f(v_a * f(v_rnd_2_ret - s_lp)));
     A[a_out + i] = f(s_lp * c_gain);
   }
   F[fo] = s_lp;
@@ -248,14 +356,34 @@ function k_wt_osc(F: Float32Array, I: Int32Array, fo: number, io: number, C: Flo
   const c_pitch = C[co + 4];
   const a_pm = P[po];
   const a_out = P[po + 1];
-  let v_inc = mn(f(fn_mtof(f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582))) / sr), 0.44999998807907104);
+  let v_mtof_1_p = f(f(c_pitch + c_coarse) + f(c_fine * 0.009999999776482582));
+  let v_exp2_2_x = f(f(v_mtof_1_p - 69) * 0.0833333358168602);
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_mtof_1_ret = f(440 * v_exp2_2_ret);
+  let v_t_6 = f(v_mtof_1_ret / sr);
+  let v_inc = (v_t_6 < 0.44999998807907104 ? v_t_6 : 0.44999998807907104);
   let v_pos = f(c_position * 6.999000072479248);
   let v_fi = (v_pos | 0);
   let v_ff = f(v_pos - f(v_fi));
   let v_b0 = Math.imul(v_fi, 257);
   let v_b1 = ((v_b0 + 257) | 0);
   for (let i = 0; i < n; i++) {
-    let v_x = f(fn_fract(f(s_phase + A[a_pm + i])) * 256);
+    let v_fract_7_x = f(s_phase + A[a_pm + i]);
+    let v_t_8 = (v_fract_7_x > (-2000000000) ? v_fract_7_x : (-2000000000));
+    let v_fract_7_c = (v_t_8 < 2000000000 ? v_t_8 : 2000000000);
+    let v_fract_7_r = f(v_fract_7_c - f((v_fract_7_c | 0)));
+    let v_fract_7_ret = ((v_fract_7_r < 0) ? f(v_fract_7_r + 1) : v_fract_7_r);
+    let v_x = f(v_fract_7_ret * 256);
     let v_k = (v_x | 0);
     let v_fr = f(v_x - f(v_k));
     let v_j = (v_k & 255);
@@ -285,7 +413,47 @@ function k_filter_svf(F: Float32Array, I: Int32Array, fo: number, io: number, C:
   const a_lp = P[po + 1];
   const a_bp = P[po + 2];
   const a_hp = P[po + 3];
-  let v_g = fn_tanpi(f(f(c_cutoff * fn_exp2(f(c_mod + f(f(c_keytrack * f(c_pitch - 60)) * 0.0833333358168602)))) / sr));
+  let v_exp2_2_x = f(c_mod + f(f(c_keytrack * f(c_pitch - 60)) * 0.0833333358168602));
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_tanpi_1_x = f(f(c_cutoff * v_exp2_2_ret) / sr);
+  let v_t_6 = (v_tanpi_1_x > 0.000009999999747378752 ? v_tanpi_1_x : 0.000009999999747378752);
+  let v_tanpi_1_h = f((v_t_6 < 0.49000000953674316 ? v_t_6 : 0.49000000953674316) * 0.5);
+  let v_sin1_7_p = v_tanpi_1_h;
+  let v_fract_8_x = v_sin1_7_p;
+  let v_t_9 = (v_fract_8_x > (-2000000000) ? v_fract_8_x : (-2000000000));
+  let v_fract_8_c = (v_t_9 < 2000000000 ? v_t_9 : 2000000000);
+  let v_fract_8_r = f(v_fract_8_c - f((v_fract_8_c | 0)));
+  let v_fract_8_ret = ((v_fract_8_r < 0) ? f(v_fract_8_r + 1) : v_fract_8_r);
+  let v_sin1_7_x = f(v_fract_8_ret * 1024);
+  let v_sin1_7_k = (v_sin1_7_x | 0);
+  let v_sin1_7_fr = f(v_sin1_7_x - f(v_sin1_7_k));
+  let v_sin1_7_j = (v_sin1_7_k & 1023);
+  let v_sin1_7_a = T_sine[v_sin1_7_j];
+  let v_sin1_7_ret = f(v_sin1_7_a + f(f(T_sine[((v_sin1_7_j + 1) | 0)] - v_sin1_7_a) * v_sin1_7_fr));
+  let v_sin1_10_p = f(v_tanpi_1_h + 0.25);
+  let v_fract_11_x = v_sin1_10_p;
+  let v_t_12 = (v_fract_11_x > (-2000000000) ? v_fract_11_x : (-2000000000));
+  let v_fract_11_c = (v_t_12 < 2000000000 ? v_t_12 : 2000000000);
+  let v_fract_11_r = f(v_fract_11_c - f((v_fract_11_c | 0)));
+  let v_fract_11_ret = ((v_fract_11_r < 0) ? f(v_fract_11_r + 1) : v_fract_11_r);
+  let v_sin1_10_x = f(v_fract_11_ret * 1024);
+  let v_sin1_10_k = (v_sin1_10_x | 0);
+  let v_sin1_10_fr = f(v_sin1_10_x - f(v_sin1_10_k));
+  let v_sin1_10_j = (v_sin1_10_k & 1023);
+  let v_sin1_10_a = T_sine[v_sin1_10_j];
+  let v_sin1_10_ret = f(v_sin1_10_a + f(f(T_sine[((v_sin1_10_j + 1) | 0)] - v_sin1_10_a) * v_sin1_10_fr));
+  let v_tanpi_1_ret = f(v_sin1_7_ret / v_sin1_10_ret);
+  let v_g = v_tanpi_1_ret;
   let v_k = f(2 - f(1.9600000381469727 * c_res));
   let v_a1 = f(1 / f(1 + f(v_g * f(v_g + v_k))));
   let v_a2 = f(v_g * v_a1);
@@ -316,7 +484,33 @@ function k_filter_onepole(F: Float32Array, I: Int32Array, fo: number, io: number
   const c_mod = C[co + 2];
   const a_in = P[po];
   const a_out = P[po + 1];
-  let v_a = f(1 - fn_exp2(f(f((-9.064720153808594) * mn(f(c_cutoff * fn_exp2(c_mod)), f(sr * 0.49000000953674316))) / sr)));
+  let v_exp2_2_x = c_mod;
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_t_6 = f(c_cutoff * v_exp2_2_ret);
+  let v_t_7 = f(sr * 0.49000000953674316);
+  let v_exp2_1_x = f(f((-9.064720153808594) * (v_t_6 < v_t_7 ? v_t_6 : v_t_7)) / sr);
+  let v_t_8 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+  let v_exp2_1_c = (v_t_8 < 60 ? v_t_8 : 60);
+  let v_floor_9_x = f(v_exp2_1_c + 0.5);
+  let v_t_10 = (v_floor_9_x > (-2000000000) ? v_floor_9_x : (-2000000000));
+  let v_floor_9_c = (v_t_10 < 2000000000 ? v_t_10 : 2000000000);
+  let v_floor_9_t = f((v_floor_9_c | 0));
+  let v_floor_9_ret = ((v_floor_9_t > v_floor_9_c) ? f(v_floor_9_t - 1) : v_floor_9_t);
+  let v_exp2_1_fl = v_floor_9_ret;
+  let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+  let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+  let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+  let v_a = f(1 - v_exp2_1_ret);
   for (let i = 0; i < n; i++) {
     s_z = f(s_z + f(v_a * f(A[a_in + i] - s_z)));
     A[a_out + i] = ((c_mode < 0.5) ? s_z : f(A[a_in + i] - s_z));
@@ -341,11 +535,44 @@ function k_filter_ladder(F: Float32Array, I: Int32Array, fo: number, io: number,
   const c_pitch = C[co + 5];
   const a_in = P[po];
   const a_out = P[po + 1];
-  let v_fc = mn(f(c_cutoff * fn_exp2(f(c_mod + f(f(c_keytrack * f(c_pitch - 60)) * 0.0833333358168602)))), f(sr * 0.44999998807907104));
-  let v_g = f(1 - fn_exp2(f(f((-9.064720153808594) * v_fc) / sr)));
+  let v_exp2_1_x = f(c_mod + f(f(c_keytrack * f(c_pitch - 60)) * 0.0833333358168602));
+  let v_t_2 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+  let v_exp2_1_c = (v_t_2 < 60 ? v_t_2 : 60);
+  let v_floor_3_x = f(v_exp2_1_c + 0.5);
+  let v_t_4 = (v_floor_3_x > (-2000000000) ? v_floor_3_x : (-2000000000));
+  let v_floor_3_c = (v_t_4 < 2000000000 ? v_t_4 : 2000000000);
+  let v_floor_3_t = f((v_floor_3_c | 0));
+  let v_floor_3_ret = ((v_floor_3_t > v_floor_3_c) ? f(v_floor_3_t - 1) : v_floor_3_t);
+  let v_exp2_1_fl = v_floor_3_ret;
+  let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+  let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+  let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+  let v_t_5 = f(c_cutoff * v_exp2_1_ret);
+  let v_t_6 = f(sr * 0.44999998807907104);
+  let v_fc = (v_t_5 < v_t_6 ? v_t_5 : v_t_6);
+  let v_exp2_7_x = f(f((-9.064720153808594) * v_fc) / sr);
+  let v_t_8 = (v_exp2_7_x > (-60) ? v_exp2_7_x : (-60));
+  let v_exp2_7_c = (v_t_8 < 60 ? v_t_8 : 60);
+  let v_floor_9_x = f(v_exp2_7_c + 0.5);
+  let v_t_10 = (v_floor_9_x > (-2000000000) ? v_floor_9_x : (-2000000000));
+  let v_floor_9_c = (v_t_10 < 2000000000 ? v_t_10 : 2000000000);
+  let v_floor_9_t = f((v_floor_9_c | 0));
+  let v_floor_9_ret = ((v_floor_9_t > v_floor_9_c) ? f(v_floor_9_t - 1) : v_floor_9_t);
+  let v_exp2_7_fl = v_floor_9_ret;
+  let v_exp2_7_r = f(f(v_exp2_7_c - v_exp2_7_fl) * 0.6931471824645996);
+  let v_exp2_7_p = f(1 + f(v_exp2_7_r * f(1 + f(v_exp2_7_r * f(0.5 + f(v_exp2_7_r * f(0.1666666716337204 + f(v_exp2_7_r * f(0.0416666679084301 + f(v_exp2_7_r * f(0.008333333767950535 + f(v_exp2_7_r * 0.0013888889225199819))))))))))));
+  let v_exp2_7_ret = f(v_exp2_7_p * T_pow2[(((v_exp2_7_fl | 0) + 64) | 0)]);
+  let v_g = f(1 - v_exp2_7_ret);
   let v_k = f(c_res * 4);
   for (let i = 0; i < n; i++) {
-    let v_x = fn_tanh(f(f(A[a_in + i] * c_drive) - f(v_k * s_z4)));
+    let v_tanh_11_x = f(f(A[a_in + i] * c_drive) - f(v_k * s_z4));
+    let v_t_12 = (v_tanh_11_x > (-4) ? v_tanh_11_x : (-4));
+    let v_tanh_11_c = (v_t_12 < 4 ? v_t_12 : 4);
+    let v_tanh_11_q = f(v_tanh_11_c * v_tanh_11_c);
+    let v_tanh_11_y = f(f(v_tanh_11_c * f(945 + f(v_tanh_11_q * f(105 + v_tanh_11_q)))) / f(945 + f(v_tanh_11_q * f(420 + f(v_tanh_11_q * 15)))));
+    let v_t_13 = (v_tanh_11_y > (-1) ? v_tanh_11_y : (-1));
+    let v_tanh_11_ret = (v_t_13 < 1 ? v_t_13 : 1);
+    let v_x = v_tanh_11_ret;
     s_z1 = f(s_z1 + f(v_g * f(v_x - s_z1)));
     s_z2 = f(s_z2 + f(v_g * f(s_z1 - s_z2)));
     s_z3 = f(s_z3 + f(v_g * f(s_z2 - s_z3)));
@@ -391,10 +618,34 @@ function k_env_adsr(F: Float32Array, I: Int32Array, fo: number, io: number, C: F
     }
   } else {
     if (s_stage === 2) {
-      s_level = f(c_sustain + f(f(s_level - c_sustain) * fn_exp2(f(f((-9.965784072875977) * nf) / f(c_decay * sr)))));
+      let v_exp2_1_x = f(f((-9.965784072875977) * nf) / f(c_decay * sr));
+      let v_t_2 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+      let v_exp2_1_c = (v_t_2 < 60 ? v_t_2 : 60);
+      let v_floor_3_x = f(v_exp2_1_c + 0.5);
+      let v_t_4 = (v_floor_3_x > (-2000000000) ? v_floor_3_x : (-2000000000));
+      let v_floor_3_c = (v_t_4 < 2000000000 ? v_t_4 : 2000000000);
+      let v_floor_3_t = f((v_floor_3_c | 0));
+      let v_floor_3_ret = ((v_floor_3_t > v_floor_3_c) ? f(v_floor_3_t - 1) : v_floor_3_t);
+      let v_exp2_1_fl = v_floor_3_ret;
+      let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+      let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+      let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+      s_level = f(c_sustain + f(f(s_level - c_sustain) * v_exp2_1_ret));
     } else {
       if (s_stage === 3) {
-        s_level = f(s_level * fn_exp2(f(f((-9.965784072875977) * nf) / f(c_release * sr))));
+        let v_exp2_5_x = f(f((-9.965784072875977) * nf) / f(c_release * sr));
+        let v_t_6 = (v_exp2_5_x > (-60) ? v_exp2_5_x : (-60));
+        let v_exp2_5_c = (v_t_6 < 60 ? v_t_6 : 60);
+        let v_floor_7_x = f(v_exp2_5_c + 0.5);
+        let v_t_8 = (v_floor_7_x > (-2000000000) ? v_floor_7_x : (-2000000000));
+        let v_floor_7_c = (v_t_8 < 2000000000 ? v_t_8 : 2000000000);
+        let v_floor_7_t = f((v_floor_7_c | 0));
+        let v_floor_7_ret = ((v_floor_7_t > v_floor_7_c) ? f(v_floor_7_t - 1) : v_floor_7_t);
+        let v_exp2_5_fl = v_floor_7_ret;
+        let v_exp2_5_r = f(f(v_exp2_5_c - v_exp2_5_fl) * 0.6931471824645996);
+        let v_exp2_5_p = f(1 + f(v_exp2_5_r * f(1 + f(v_exp2_5_r * f(0.5 + f(v_exp2_5_r * f(0.1666666716337204 + f(v_exp2_5_r * f(0.0416666679084301 + f(v_exp2_5_r * f(0.008333333767950535 + f(v_exp2_5_r * 0.0013888889225199819))))))))))));
+        let v_exp2_5_ret = f(v_exp2_5_p * T_pow2[(((v_exp2_5_fl | 0) + 64) | 0)]);
+        s_level = f(s_level * v_exp2_5_ret);
         if (s_level < 0.00009999999747378752) {
           s_level = 0;
           s_stage = 0;
@@ -435,7 +686,19 @@ function k_env_ar(F: Float32Array, I: Int32Array, fo: number, io: number, C: Flo
       }
     } else {
       if (s_stage === 3) {
-        s_level = f(s_level * fn_exp2(f(f((-9.965784072875977) * nf) / f(c_release * sr))));
+        let v_exp2_1_x = f(f((-9.965784072875977) * nf) / f(c_release * sr));
+        let v_t_2 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+        let v_exp2_1_c = (v_t_2 < 60 ? v_t_2 : 60);
+        let v_floor_3_x = f(v_exp2_1_c + 0.5);
+        let v_t_4 = (v_floor_3_x > (-2000000000) ? v_floor_3_x : (-2000000000));
+        let v_floor_3_c = (v_t_4 < 2000000000 ? v_t_4 : 2000000000);
+        let v_floor_3_t = f((v_floor_3_c | 0));
+        let v_floor_3_ret = ((v_floor_3_t > v_floor_3_c) ? f(v_floor_3_t - 1) : v_floor_3_t);
+        let v_exp2_1_fl = v_floor_3_ret;
+        let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+        let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+        let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+        s_level = f(s_level * v_exp2_1_ret);
         if (s_level < 0.00009999999747378752) {
           s_level = 0;
           s_stage = 0;
@@ -518,7 +781,19 @@ function k_lfo_basic(F: Float32Array, I: Int32Array, fo: number, io: number, C: 
   }
   let v_v = s_held;
   if (c_shape < 0.5) {
-    v_v = fn_sin1(s_phase);
+    let v_sin1_1_p = s_phase;
+    let v_fract_2_x = v_sin1_1_p;
+    let v_t_3 = (v_fract_2_x > (-2000000000) ? v_fract_2_x : (-2000000000));
+    let v_fract_2_c = (v_t_3 < 2000000000 ? v_t_3 : 2000000000);
+    let v_fract_2_r = f(v_fract_2_c - f((v_fract_2_c | 0)));
+    let v_fract_2_ret = ((v_fract_2_r < 0) ? f(v_fract_2_r + 1) : v_fract_2_r);
+    let v_sin1_1_x = f(v_fract_2_ret * 1024);
+    let v_sin1_1_k = (v_sin1_1_x | 0);
+    let v_sin1_1_fr = f(v_sin1_1_x - f(v_sin1_1_k));
+    let v_sin1_1_j = (v_sin1_1_k & 1023);
+    let v_sin1_1_a = T_sine[v_sin1_1_j];
+    let v_sin1_1_ret = f(v_sin1_1_a + f(f(T_sine[((v_sin1_1_j + 1) | 0)] - v_sin1_1_a) * v_sin1_1_fr));
+    v_v = v_sin1_1_ret;
   } else {
     if (c_shape < 1.5) {
       v_v = ((s_phase < 0.5) ? f(f(4 * s_phase) - 1) : f(3 - f(4 * s_phase)));
@@ -532,11 +807,32 @@ function k_lfo_basic(F: Float32Array, I: Int32Array, fo: number, io: number, C: 
       }
     }
   }
-  s_phase = f(s_phase + f(f(f(c_rate * fn_exp2(c_fm)) * nf) / sr));
+  let v_exp2_4_x = c_fm;
+  let v_t_5 = (v_exp2_4_x > (-60) ? v_exp2_4_x : (-60));
+  let v_exp2_4_c = (v_t_5 < 60 ? v_t_5 : 60);
+  let v_floor_6_x = f(v_exp2_4_c + 0.5);
+  let v_t_7 = (v_floor_6_x > (-2000000000) ? v_floor_6_x : (-2000000000));
+  let v_floor_6_c = (v_t_7 < 2000000000 ? v_t_7 : 2000000000);
+  let v_floor_6_t = f((v_floor_6_c | 0));
+  let v_floor_6_ret = ((v_floor_6_t > v_floor_6_c) ? f(v_floor_6_t - 1) : v_floor_6_t);
+  let v_exp2_4_fl = v_floor_6_ret;
+  let v_exp2_4_r = f(f(v_exp2_4_c - v_exp2_4_fl) * 0.6931471824645996);
+  let v_exp2_4_p = f(1 + f(v_exp2_4_r * f(1 + f(v_exp2_4_r * f(0.5 + f(v_exp2_4_r * f(0.1666666716337204 + f(v_exp2_4_r * f(0.0416666679084301 + f(v_exp2_4_r * f(0.008333333767950535 + f(v_exp2_4_r * 0.0013888889225199819))))))))))));
+  let v_exp2_4_ret = f(v_exp2_4_p * T_pow2[(((v_exp2_4_fl | 0) + 64) | 0)]);
+  s_phase = f(s_phase + f(f(f(c_rate * v_exp2_4_ret) * nf) / sr));
   if (s_phase >= 1) {
-    s_phase = fn_fract(s_phase);
-    s_seed = fn_lcg(s_seed);
-    s_held = fn_rnd(s_seed);
+    let v_fract_8_x = s_phase;
+    let v_t_9 = (v_fract_8_x > (-2000000000) ? v_fract_8_x : (-2000000000));
+    let v_fract_8_c = (v_t_9 < 2000000000 ? v_t_9 : 2000000000);
+    let v_fract_8_r = f(v_fract_8_c - f((v_fract_8_c | 0)));
+    let v_fract_8_ret = ((v_fract_8_r < 0) ? f(v_fract_8_r + 1) : v_fract_8_r);
+    s_phase = v_fract_8_ret;
+    let v_lcg_10_s = s_seed;
+    let v_lcg_10_ret = ((Math.imul(v_lcg_10_s, 1664525) + 1013904223) | 0);
+    s_seed = v_lcg_10_ret;
+    let v_rnd_11_s = s_seed;
+    let v_rnd_11_ret = f(f((v_rnd_11_s >> 8)) * 1.1920928955078125e-7);
+    s_held = v_rnd_11_ret;
   }
   C[co + 6] = f(((c_unipolar > 0.5) ? f(f(v_v * 0.5) + 0.5) : v_v) * c_depth);
   F[fo] = s_phase;
@@ -578,7 +874,19 @@ function k_mod_slew(F: Float32Array, I: Int32Array, fo: number, io: number, C: F
   const c_in = C[co + 2];
   let v_d = f(c_in - s_cur);
   let v_c = ((v_d > 0) ? c_rise : c_fall);
-  s_cur = f(s_cur + f(v_d * ((v_c < 0.0005000000237487257) ? 1 : f(1 - fn_exp2(f(f((-1.4426950216293335) * nf) / f(v_c * sr)))))));
+  let v_exp2_1_x = f(f((-1.4426950216293335) * nf) / f(v_c * sr));
+  let v_t_2 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+  let v_exp2_1_c = (v_t_2 < 60 ? v_t_2 : 60);
+  let v_floor_3_x = f(v_exp2_1_c + 0.5);
+  let v_t_4 = (v_floor_3_x > (-2000000000) ? v_floor_3_x : (-2000000000));
+  let v_floor_3_c = (v_t_4 < 2000000000 ? v_t_4 : 2000000000);
+  let v_floor_3_t = f((v_floor_3_c | 0));
+  let v_floor_3_ret = ((v_floor_3_t > v_floor_3_c) ? f(v_floor_3_t - 1) : v_floor_3_t);
+  let v_exp2_1_fl = v_floor_3_ret;
+  let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+  let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+  let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+  s_cur = f(s_cur + f(v_d * ((v_c < 0.0005000000237487257) ? 1 : f(1 - v_exp2_1_ret))));
   C[co + 3] = s_cur;
   F[fo] = s_cur;
 }
@@ -617,8 +925,32 @@ function k_mod_follow(F: Float32Array, I: Int32Array, fo: number, io: number, C:
   const c_attack = C[co];
   const c_release = C[co + 1];
   const a_in = P[po];
-  let v_ca = f(1 - fn_exp2(f((-1442.6949462890625) / f(c_attack * sr))));
-  let v_cr = f(1 - fn_exp2(f((-1442.6949462890625) / f(c_release * sr))));
+  let v_exp2_1_x = f((-1442.6949462890625) / f(c_attack * sr));
+  let v_t_2 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+  let v_exp2_1_c = (v_t_2 < 60 ? v_t_2 : 60);
+  let v_floor_3_x = f(v_exp2_1_c + 0.5);
+  let v_t_4 = (v_floor_3_x > (-2000000000) ? v_floor_3_x : (-2000000000));
+  let v_floor_3_c = (v_t_4 < 2000000000 ? v_t_4 : 2000000000);
+  let v_floor_3_t = f((v_floor_3_c | 0));
+  let v_floor_3_ret = ((v_floor_3_t > v_floor_3_c) ? f(v_floor_3_t - 1) : v_floor_3_t);
+  let v_exp2_1_fl = v_floor_3_ret;
+  let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+  let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+  let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+  let v_ca = f(1 - v_exp2_1_ret);
+  let v_exp2_5_x = f((-1442.6949462890625) / f(c_release * sr));
+  let v_t_6 = (v_exp2_5_x > (-60) ? v_exp2_5_x : (-60));
+  let v_exp2_5_c = (v_t_6 < 60 ? v_t_6 : 60);
+  let v_floor_7_x = f(v_exp2_5_c + 0.5);
+  let v_t_8 = (v_floor_7_x > (-2000000000) ? v_floor_7_x : (-2000000000));
+  let v_floor_7_c = (v_t_8 < 2000000000 ? v_t_8 : 2000000000);
+  let v_floor_7_t = f((v_floor_7_c | 0));
+  let v_floor_7_ret = ((v_floor_7_t > v_floor_7_c) ? f(v_floor_7_t - 1) : v_floor_7_t);
+  let v_exp2_5_fl = v_floor_7_ret;
+  let v_exp2_5_r = f(f(v_exp2_5_c - v_exp2_5_fl) * 0.6931471824645996);
+  let v_exp2_5_p = f(1 + f(v_exp2_5_r * f(1 + f(v_exp2_5_r * f(0.5 + f(v_exp2_5_r * f(0.1666666716337204 + f(v_exp2_5_r * f(0.0416666679084301 + f(v_exp2_5_r * f(0.008333333767950535 + f(v_exp2_5_r * 0.0013888889225199819))))))))))));
+  let v_exp2_5_ret = f(v_exp2_5_p * T_pow2[(((v_exp2_5_fl | 0) + 64) | 0)]);
+  let v_cr = f(1 - v_exp2_5_ret);
   for (let i = 0; i < n; i++) {
     let v_x = Math.abs(A[a_in + i]);
     s_env = f(s_env + f(((v_x > s_env) ? v_ca : v_cr) * f(v_x - s_env)));
@@ -654,9 +986,26 @@ function k_sample_player(F: Float32Array, I: Int32Array, fo: number, io: number,
     s_playing = 1;
     s_amp = c_trig;
   }
-  let v_step = mn(f(f(fn_exp2(f(f(f(c_pitch - c_root) + f(c_tune * 0.009999999776482582)) * 0.0833333358168602)) * r_sample_r) / sr), 64);
+  let v_exp2_1_x = f(f(f(c_pitch - c_root) + f(c_tune * 0.009999999776482582)) * 0.0833333358168602);
+  let v_t_2 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+  let v_exp2_1_c = (v_t_2 < 60 ? v_t_2 : 60);
+  let v_floor_3_x = f(v_exp2_1_c + 0.5);
+  let v_t_4 = (v_floor_3_x > (-2000000000) ? v_floor_3_x : (-2000000000));
+  let v_floor_3_c = (v_t_4 < 2000000000 ? v_t_4 : 2000000000);
+  let v_floor_3_t = f((v_floor_3_c | 0));
+  let v_floor_3_ret = ((v_floor_3_t > v_floor_3_c) ? f(v_floor_3_t - 1) : v_floor_3_t);
+  let v_exp2_1_fl = v_floor_3_ret;
+  let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+  let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+  let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+  let v_t_5 = f(f(v_exp2_1_ret * r_sample_r) / sr);
+  let v_step = (v_t_5 < 64 ? v_t_5 : 64);
   let v_ls = f(c_loopStart * v_lnf);
-  let v_le = mn(mx(f(c_loopEnd * v_lnf), f(v_ls + 2)), f(v_lnf - 1));
+  let v_t_6 = f(c_loopEnd * v_lnf);
+  let v_t_7 = f(v_ls + 2);
+  let v_t_8 = (v_t_6 > v_t_7 ? v_t_6 : v_t_7);
+  let v_t_9 = f(v_lnf - 1);
+  let v_le = (v_t_8 < v_t_9 ? v_t_8 : v_t_9);
   let v_lw = ((((c_looping > 0.5) && (c_gate > 0.5)) && (f(v_le - v_ls) >= 2)) ? 1 : 0);
   for (let i = 0; i < n; i++) {
     let v_y = 0;
@@ -669,7 +1018,12 @@ function k_sample_player(F: Float32Array, I: Int32Array, fo: number, io: number,
         v_y = f(v_a + f(f(r_sample_d[((v_k + 1) | 0)] - v_a) * f(s_pos - f(v_k))));
         s_pos = f(s_pos + v_step);
         if ((v_lw > 0.5) && (s_pos >= v_le)) {
-          s_pos = f(v_ls + f(fn_fract(f(f(s_pos - v_le) / f(v_le - v_ls))) * f(v_le - v_ls)));
+          let v_fract_10_x = f(f(s_pos - v_le) / f(v_le - v_ls));
+          let v_t_11 = (v_fract_10_x > (-2000000000) ? v_fract_10_x : (-2000000000));
+          let v_fract_10_c = (v_t_11 < 2000000000 ? v_t_11 : 2000000000);
+          let v_fract_10_r = f(v_fract_10_c - f((v_fract_10_c | 0)));
+          let v_fract_10_ret = ((v_fract_10_r < 0) ? f(v_fract_10_r + 1) : v_fract_10_r);
+          s_pos = f(v_ls + f(v_fract_10_ret * f(v_le - v_ls)));
         }
       }
     }
@@ -702,14 +1056,77 @@ function k_drum_kick(F: Float32Array, I: Int32Array, fo: number, io: number, C: 
     s_phase = 0;
     s_amp = c_trig;
   }
-  let v_ad = fn_t60(c_decay, sr);
-  let v_pd = fn_t60(0.05999999865889549, sr);
-  let v_cd = fn_t60(0.006000000052154064, sr);
+  let v_t60_1_seconds = c_decay;
+  let v_t60_1_fs = sr;
+  let v_exp2_2_x = f((-9.965784072875977) / f((v_t60_1_seconds > 0.00009999999747378752 ? v_t60_1_seconds : 0.00009999999747378752) * v_t60_1_fs));
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_t60_1_ret = v_exp2_2_ret;
+  let v_ad = v_t60_1_ret;
+  let v_t60_6_seconds = 0.05999999865889549;
+  let v_t60_6_fs = sr;
+  let v_exp2_7_x = f((-9.965784072875977) / f((v_t60_6_seconds > 0.00009999999747378752 ? v_t60_6_seconds : 0.00009999999747378752) * v_t60_6_fs));
+  let v_t_8 = (v_exp2_7_x > (-60) ? v_exp2_7_x : (-60));
+  let v_exp2_7_c = (v_t_8 < 60 ? v_t_8 : 60);
+  let v_floor_9_x = f(v_exp2_7_c + 0.5);
+  let v_t_10 = (v_floor_9_x > (-2000000000) ? v_floor_9_x : (-2000000000));
+  let v_floor_9_c = (v_t_10 < 2000000000 ? v_t_10 : 2000000000);
+  let v_floor_9_t = f((v_floor_9_c | 0));
+  let v_floor_9_ret = ((v_floor_9_t > v_floor_9_c) ? f(v_floor_9_t - 1) : v_floor_9_t);
+  let v_exp2_7_fl = v_floor_9_ret;
+  let v_exp2_7_r = f(f(v_exp2_7_c - v_exp2_7_fl) * 0.6931471824645996);
+  let v_exp2_7_p = f(1 + f(v_exp2_7_r * f(1 + f(v_exp2_7_r * f(0.5 + f(v_exp2_7_r * f(0.1666666716337204 + f(v_exp2_7_r * f(0.0416666679084301 + f(v_exp2_7_r * f(0.008333333767950535 + f(v_exp2_7_r * 0.0013888889225199819))))))))))));
+  let v_exp2_7_ret = f(v_exp2_7_p * T_pow2[(((v_exp2_7_fl | 0) + 64) | 0)]);
+  let v_t60_6_ret = v_exp2_7_ret;
+  let v_pd = v_t60_6_ret;
+  let v_t60_11_seconds = 0.006000000052154064;
+  let v_t60_11_fs = sr;
+  let v_exp2_12_x = f((-9.965784072875977) / f((v_t60_11_seconds > 0.00009999999747378752 ? v_t60_11_seconds : 0.00009999999747378752) * v_t60_11_fs));
+  let v_t_13 = (v_exp2_12_x > (-60) ? v_exp2_12_x : (-60));
+  let v_exp2_12_c = (v_t_13 < 60 ? v_t_13 : 60);
+  let v_floor_14_x = f(v_exp2_12_c + 0.5);
+  let v_t_15 = (v_floor_14_x > (-2000000000) ? v_floor_14_x : (-2000000000));
+  let v_floor_14_c = (v_t_15 < 2000000000 ? v_t_15 : 2000000000);
+  let v_floor_14_t = f((v_floor_14_c | 0));
+  let v_floor_14_ret = ((v_floor_14_t > v_floor_14_c) ? f(v_floor_14_t - 1) : v_floor_14_t);
+  let v_exp2_12_fl = v_floor_14_ret;
+  let v_exp2_12_r = f(f(v_exp2_12_c - v_exp2_12_fl) * 0.6931471824645996);
+  let v_exp2_12_p = f(1 + f(v_exp2_12_r * f(1 + f(v_exp2_12_r * f(0.5 + f(v_exp2_12_r * f(0.1666666716337204 + f(v_exp2_12_r * f(0.0416666679084301 + f(v_exp2_12_r * f(0.008333333767950535 + f(v_exp2_12_r * 0.0013888889225199819))))))))))));
+  let v_exp2_12_ret = f(v_exp2_12_p * T_pow2[(((v_exp2_12_fl | 0) + 64) | 0)]);
+  let v_t60_11_ret = v_exp2_12_ret;
+  let v_cd = v_t60_11_ret;
   let v_k = f(c_tune / sr);
   for (let i = 0; i < n; i++) {
-    s_seed = fn_lcg(s_seed);
-    let v_y = f(f(fn_sin1(s_phase) * s_env) + f(f(f(fn_rnd(s_seed) * s_cenv) * c_click) * 0.5));
-    A[a_out + i] = f(fn_tanh(f(f(v_y * s_amp) * 1.5)) * c_level);
+    let v_lcg_16_s = s_seed;
+    let v_lcg_16_ret = ((Math.imul(v_lcg_16_s, 1664525) + 1013904223) | 0);
+    s_seed = v_lcg_16_ret;
+    let v_sinq_17_p = s_phase;
+    let v_sinq_17_x = f(v_sinq_17_p * 1024);
+    let v_sinq_17_k = (v_sinq_17_x | 0);
+    let v_sinq_17_fr = f(v_sinq_17_x - f(v_sinq_17_k));
+    let v_sinq_17_j = (v_sinq_17_k & 1023);
+    let v_sinq_17_a = T_sine[v_sinq_17_j];
+    let v_sinq_17_ret = f(v_sinq_17_a + f(f(T_sine[((v_sinq_17_j + 1) | 0)] - v_sinq_17_a) * v_sinq_17_fr));
+    let v_rnd_18_s = s_seed;
+    let v_rnd_18_ret = f(f((v_rnd_18_s >> 8)) * 1.1920928955078125e-7);
+    let v_y = f(f(v_sinq_17_ret * s_env) + f(f(f(v_rnd_18_ret * s_cenv) * c_click) * 0.5));
+    let v_tanh_19_x = f(f(v_y * s_amp) * 1.5);
+    let v_t_20 = (v_tanh_19_x > (-4) ? v_tanh_19_x : (-4));
+    let v_tanh_19_c = (v_t_20 < 4 ? v_t_20 : 4);
+    let v_tanh_19_q = f(v_tanh_19_c * v_tanh_19_c);
+    let v_tanh_19_y = f(f(v_tanh_19_c * f(945 + f(v_tanh_19_q * f(105 + v_tanh_19_q)))) / f(945 + f(v_tanh_19_q * f(420 + f(v_tanh_19_q * 15)))));
+    let v_t_21 = (v_tanh_19_y > (-1) ? v_tanh_19_y : (-1));
+    let v_tanh_19_ret = (v_t_21 < 1 ? v_t_21 : 1);
+    A[a_out + i] = f(v_tanh_19_ret * c_level);
     s_phase = f(s_phase + f(v_k * f(1 + f(f(c_punch * 4) * s_penv))));
     if (s_phase >= 1) {
       s_phase = f(s_phase - 1);
@@ -754,19 +1171,86 @@ function k_drum_snare(F: Float32Array, I: Int32Array, fo: number, io: number, C:
     s_ph2 = 0;
     s_amp = c_trig;
   }
-  let v_ad = fn_t60(f(c_decay * 0.6000000238418579), sr);
-  let v_nd = fn_t60(f(c_decay * f(0.30000001192092896 + c_snappy)), sr);
+  let v_t60_1_seconds = f(c_decay * 0.6000000238418579);
+  let v_t60_1_fs = sr;
+  let v_exp2_2_x = f((-9.965784072875977) / f((v_t60_1_seconds > 0.00009999999747378752 ? v_t60_1_seconds : 0.00009999999747378752) * v_t60_1_fs));
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_t60_1_ret = v_exp2_2_ret;
+  let v_ad = v_t60_1_ret;
+  let v_t60_6_seconds = f(c_decay * f(0.30000001192092896 + c_snappy));
+  let v_t60_6_fs = sr;
+  let v_exp2_7_x = f((-9.965784072875977) / f((v_t60_6_seconds > 0.00009999999747378752 ? v_t60_6_seconds : 0.00009999999747378752) * v_t60_6_fs));
+  let v_t_8 = (v_exp2_7_x > (-60) ? v_exp2_7_x : (-60));
+  let v_exp2_7_c = (v_t_8 < 60 ? v_t_8 : 60);
+  let v_floor_9_x = f(v_exp2_7_c + 0.5);
+  let v_t_10 = (v_floor_9_x > (-2000000000) ? v_floor_9_x : (-2000000000));
+  let v_floor_9_c = (v_t_10 < 2000000000 ? v_t_10 : 2000000000);
+  let v_floor_9_t = f((v_floor_9_c | 0));
+  let v_floor_9_ret = ((v_floor_9_t > v_floor_9_c) ? f(v_floor_9_t - 1) : v_floor_9_t);
+  let v_exp2_7_fl = v_floor_9_ret;
+  let v_exp2_7_r = f(f(v_exp2_7_c - v_exp2_7_fl) * 0.6931471824645996);
+  let v_exp2_7_p = f(1 + f(v_exp2_7_r * f(1 + f(v_exp2_7_r * f(0.5 + f(v_exp2_7_r * f(0.1666666716337204 + f(v_exp2_7_r * f(0.0416666679084301 + f(v_exp2_7_r * f(0.008333333767950535 + f(v_exp2_7_r * 0.0013888889225199819))))))))))));
+  let v_exp2_7_ret = f(v_exp2_7_p * T_pow2[(((v_exp2_7_fl | 0) + 64) | 0)]);
+  let v_t60_6_ret = v_exp2_7_ret;
+  let v_nd = v_t60_6_ret;
   let v_k1 = f(c_tune / sr);
   let v_k2 = f(v_k1 * 1.8300000429153442);
-  let v_hc = f(1 - fn_exp2(f(f((-9.064720153808594) * 1500) / sr)));
+  let v_exp2_11_x = f(f((-9.064720153808594) * 1500) / sr);
+  let v_t_12 = (v_exp2_11_x > (-60) ? v_exp2_11_x : (-60));
+  let v_exp2_11_c = (v_t_12 < 60 ? v_t_12 : 60);
+  let v_floor_13_x = f(v_exp2_11_c + 0.5);
+  let v_t_14 = (v_floor_13_x > (-2000000000) ? v_floor_13_x : (-2000000000));
+  let v_floor_13_c = (v_t_14 < 2000000000 ? v_t_14 : 2000000000);
+  let v_floor_13_t = f((v_floor_13_c | 0));
+  let v_floor_13_ret = ((v_floor_13_t > v_floor_13_c) ? f(v_floor_13_t - 1) : v_floor_13_t);
+  let v_exp2_11_fl = v_floor_13_ret;
+  let v_exp2_11_r = f(f(v_exp2_11_c - v_exp2_11_fl) * 0.6931471824645996);
+  let v_exp2_11_p = f(1 + f(v_exp2_11_r * f(1 + f(v_exp2_11_r * f(0.5 + f(v_exp2_11_r * f(0.1666666716337204 + f(v_exp2_11_r * f(0.0416666679084301 + f(v_exp2_11_r * f(0.008333333767950535 + f(v_exp2_11_r * 0.0013888889225199819))))))))))));
+  let v_exp2_11_ret = f(v_exp2_11_p * T_pow2[(((v_exp2_11_fl | 0) + 64) | 0)]);
+  let v_hc = f(1 - v_exp2_11_ret);
   let v_bodyGain = f(1 - f(c_tone * 0.699999988079071));
   let v_noiseGain = f(0.30000001192092896 + c_tone);
   for (let i = 0; i < n; i++) {
-    s_seed = fn_lcg(s_seed);
-    let v_w = fn_rnd(s_seed);
+    let v_lcg_15_s = s_seed;
+    let v_lcg_15_ret = ((Math.imul(v_lcg_15_s, 1664525) + 1013904223) | 0);
+    s_seed = v_lcg_15_ret;
+    let v_rnd_16_s = s_seed;
+    let v_rnd_16_ret = f(f((v_rnd_16_s >> 8)) * 1.1920928955078125e-7);
+    let v_w = v_rnd_16_ret;
     s_lp = f(s_lp + f(v_hc * f(v_w - s_lp)));
-    let v_y = f(f(f(f(fn_sin1(s_ph1) + f(0.6000000238418579 * fn_sin1(s_ph2))) * s_env) * v_bodyGain) + f(f(f(v_w - s_lp) * s_nenv) * v_noiseGain));
-    A[a_out + i] = f(fn_tanh(f(v_y * s_amp)) * c_level);
+    let v_sinq_17_p = s_ph1;
+    let v_sinq_17_x = f(v_sinq_17_p * 1024);
+    let v_sinq_17_k = (v_sinq_17_x | 0);
+    let v_sinq_17_fr = f(v_sinq_17_x - f(v_sinq_17_k));
+    let v_sinq_17_j = (v_sinq_17_k & 1023);
+    let v_sinq_17_a = T_sine[v_sinq_17_j];
+    let v_sinq_17_ret = f(v_sinq_17_a + f(f(T_sine[((v_sinq_17_j + 1) | 0)] - v_sinq_17_a) * v_sinq_17_fr));
+    let v_sinq_18_p = s_ph2;
+    let v_sinq_18_x = f(v_sinq_18_p * 1024);
+    let v_sinq_18_k = (v_sinq_18_x | 0);
+    let v_sinq_18_fr = f(v_sinq_18_x - f(v_sinq_18_k));
+    let v_sinq_18_j = (v_sinq_18_k & 1023);
+    let v_sinq_18_a = T_sine[v_sinq_18_j];
+    let v_sinq_18_ret = f(v_sinq_18_a + f(f(T_sine[((v_sinq_18_j + 1) | 0)] - v_sinq_18_a) * v_sinq_18_fr));
+    let v_y = f(f(f(f(v_sinq_17_ret + f(0.6000000238418579 * v_sinq_18_ret)) * s_env) * v_bodyGain) + f(f(f(v_w - s_lp) * s_nenv) * v_noiseGain));
+    let v_tanh_19_x = f(v_y * s_amp);
+    let v_t_20 = (v_tanh_19_x > (-4) ? v_tanh_19_x : (-4));
+    let v_tanh_19_c = (v_t_20 < 4 ? v_t_20 : 4);
+    let v_tanh_19_q = f(v_tanh_19_c * v_tanh_19_c);
+    let v_tanh_19_y = f(f(v_tanh_19_c * f(945 + f(v_tanh_19_q * f(105 + v_tanh_19_q)))) / f(945 + f(v_tanh_19_q * f(420 + f(v_tanh_19_q * 15)))));
+    let v_t_21 = (v_tanh_19_y > (-1) ? v_tanh_19_y : (-1));
+    let v_tanh_19_ret = (v_t_21 < 1 ? v_t_21 : 1);
+    A[a_out + i] = f(v_tanh_19_ret * c_level);
     s_ph1 = f(s_ph1 + v_k1);
     if (s_ph1 >= 1) {
       s_ph1 = f(s_ph1 - 1);
@@ -816,12 +1300,43 @@ function k_drum_hat(F: Float32Array, I: Int32Array, fo: number, io: number, C: F
     s_env = 1;
     s_amp = c_trig;
   }
-  let v_ad = fn_t60(c_decay, sr);
+  let v_t60_1_seconds = c_decay;
+  let v_t60_1_fs = sr;
+  let v_exp2_2_x = f((-9.965784072875977) / f((v_t60_1_seconds > 0.00009999999747378752 ? v_t60_1_seconds : 0.00009999999747378752) * v_t60_1_fs));
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_t60_1_ret = v_exp2_2_ret;
+  let v_ad = v_t60_1_ret;
   let v_k = f(c_tune / sr);
-  let v_hc = f(1 - fn_exp2(f(f((-9.064720153808594) * f(3000 + f(6000 * c_tone))) / sr)));
+  let v_exp2_6_x = f(f((-9.064720153808594) * f(3000 + f(6000 * c_tone))) / sr);
+  let v_t_7 = (v_exp2_6_x > (-60) ? v_exp2_6_x : (-60));
+  let v_exp2_6_c = (v_t_7 < 60 ? v_t_7 : 60);
+  let v_floor_8_x = f(v_exp2_6_c + 0.5);
+  let v_t_9 = (v_floor_8_x > (-2000000000) ? v_floor_8_x : (-2000000000));
+  let v_floor_8_c = (v_t_9 < 2000000000 ? v_t_9 : 2000000000);
+  let v_floor_8_t = f((v_floor_8_c | 0));
+  let v_floor_8_ret = ((v_floor_8_t > v_floor_8_c) ? f(v_floor_8_t - 1) : v_floor_8_t);
+  let v_exp2_6_fl = v_floor_8_ret;
+  let v_exp2_6_r = f(f(v_exp2_6_c - v_exp2_6_fl) * 0.6931471824645996);
+  let v_exp2_6_p = f(1 + f(v_exp2_6_r * f(1 + f(v_exp2_6_r * f(0.5 + f(v_exp2_6_r * f(0.1666666716337204 + f(v_exp2_6_r * f(0.0416666679084301 + f(v_exp2_6_r * f(0.008333333767950535 + f(v_exp2_6_r * 0.0013888889225199819))))))))))));
+  let v_exp2_6_ret = f(v_exp2_6_p * T_pow2[(((v_exp2_6_fl | 0) + 64) | 0)]);
+  let v_hc = f(1 - v_exp2_6_ret);
   for (let i = 0; i < n; i++) {
-    s_seed = fn_lcg(s_seed);
-    let v_m = f(fn_rnd(s_seed) * 2);
+    let v_lcg_10_s = s_seed;
+    let v_lcg_10_ret = ((Math.imul(v_lcg_10_s, 1664525) + 1013904223) | 0);
+    s_seed = v_lcg_10_ret;
+    let v_rnd_11_s = s_seed;
+    let v_rnd_11_ret = f(f((v_rnd_11_s >> 8)) * 1.1920928955078125e-7);
+    let v_m = f(v_rnd_11_ret * 2);
     s_p0 = f(s_p0 + f(205.3000030517578 * v_k));
     if (s_p0 >= 1) {
       s_p0 = f(s_p0 - 1);
@@ -902,18 +1417,40 @@ function k_gran_cloud(F: Float32Array, I: Int32Array, fo: number, io: number, C:
   const a_out = P[po + 1];
   let v_ln = bl_ring;
   let v_lnf = f(v_ln);
-  let v_ratio = fn_exp2(f(c_pitch * 0.0833333358168602));
-  let v_sizeF = mn(mx(f(f(c_size * 0.0010000000474974513) * sr), 16), f(v_lnf * 0.20000000298023224));
+  let v_exp2_1_x = f(c_pitch * 0.0833333358168602);
+  let v_t_2 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+  let v_exp2_1_c = (v_t_2 < 60 ? v_t_2 : 60);
+  let v_floor_3_x = f(v_exp2_1_c + 0.5);
+  let v_t_4 = (v_floor_3_x > (-2000000000) ? v_floor_3_x : (-2000000000));
+  let v_floor_3_c = (v_t_4 < 2000000000 ? v_t_4 : 2000000000);
+  let v_floor_3_t = f((v_floor_3_c | 0));
+  let v_floor_3_ret = ((v_floor_3_t > v_floor_3_c) ? f(v_floor_3_t - 1) : v_floor_3_t);
+  let v_exp2_1_fl = v_floor_3_ret;
+  let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+  let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+  let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+  let v_ratio = v_exp2_1_ret;
+  let v_t_5 = f(f(c_size * 0.0010000000474974513) * sr);
+  let v_t_6 = (v_t_5 > 16 ? v_t_5 : 16);
+  let v_t_7 = f(v_lnf * 0.20000000298023224);
+  let v_sizeF = (v_t_6 < v_t_7 ? v_t_6 : v_t_7);
   let v_phInc = f(1 / v_sizeF);
   let v_interval = f(sr / c_density);
-  let v_lead = f(f(mx(f(v_ratio - 1), 0) * v_sizeF) + 2);
+  let v_t_8 = f(v_ratio - 1);
+  let v_lead = f(f((v_t_8 > 0 ? v_t_8 : 0) * v_sizeF) + 2);
   for (let i = 0; i < n; i++) {
     F[b_ring + s_w] = A[a_in + i];
     s_timer = f(s_timer - 1);
     if (s_timer <= 0) {
       s_timer = f(s_timer + v_interval);
-      s_seed = fn_lcg(s_seed);
-      let v_back = mn(f(v_lead + f(f(f(c_spray * f(f(fn_rnd(s_seed) * 0.5) + 0.5)) * v_lnf) * 0.4000000059604645)), f(v_lnf - 4));
+      let v_lcg_9_s = s_seed;
+      let v_lcg_9_ret = ((Math.imul(v_lcg_9_s, 1664525) + 1013904223) | 0);
+      s_seed = v_lcg_9_ret;
+      let v_rnd_10_s = s_seed;
+      let v_rnd_10_ret = f(f((v_rnd_10_s >> 8)) * 1.1920928955078125e-7);
+      let v_t_11 = f(v_lead + f(f(f(c_spray * f(f(v_rnd_10_ret * 0.5) + 0.5)) * v_lnf) * 0.4000000059604645));
+      let v_t_12 = f(v_lnf - 4);
+      let v_back = (v_t_11 < v_t_12 ? v_t_11 : v_t_12);
       let v_st = f(f(s_w) - v_back);
       if (v_st < 0) {
         v_st = f(v_st + v_lnf);
@@ -955,7 +1492,14 @@ function k_gran_cloud(F: Float32Array, I: Int32Array, fo: number, io: number, C:
         v_j = 0;
       }
       let v_a = F[b_ring + v_k];
-      let v_h = fn_sin1(f(s_g0ph * 0.5));
+      let v_sinq_13_p = f(s_g0ph * 0.5);
+      let v_sinq_13_x = f(v_sinq_13_p * 1024);
+      let v_sinq_13_k = (v_sinq_13_x | 0);
+      let v_sinq_13_fr = f(v_sinq_13_x - f(v_sinq_13_k));
+      let v_sinq_13_j = (v_sinq_13_k & 1023);
+      let v_sinq_13_a = T_sine[v_sinq_13_j];
+      let v_sinq_13_ret = f(v_sinq_13_a + f(f(T_sine[((v_sinq_13_j + 1) | 0)] - v_sinq_13_a) * v_sinq_13_fr));
+      let v_h = v_sinq_13_ret;
       v_acc = f(v_acc + f(f(f(v_a + f(f(F[b_ring + v_j] - v_a) * v_fr)) * v_h) * v_h));
       s_g0ph = f(s_g0ph + v_phInc);
       s_g0pos = f(s_g0pos + s_g0step);
@@ -974,7 +1518,14 @@ function k_gran_cloud(F: Float32Array, I: Int32Array, fo: number, io: number, C:
         v_j = 0;
       }
       let v_a = F[b_ring + v_k];
-      let v_h = fn_sin1(f(s_g1ph * 0.5));
+      let v_sinq_14_p = f(s_g1ph * 0.5);
+      let v_sinq_14_x = f(v_sinq_14_p * 1024);
+      let v_sinq_14_k = (v_sinq_14_x | 0);
+      let v_sinq_14_fr = f(v_sinq_14_x - f(v_sinq_14_k));
+      let v_sinq_14_j = (v_sinq_14_k & 1023);
+      let v_sinq_14_a = T_sine[v_sinq_14_j];
+      let v_sinq_14_ret = f(v_sinq_14_a + f(f(T_sine[((v_sinq_14_j + 1) | 0)] - v_sinq_14_a) * v_sinq_14_fr));
+      let v_h = v_sinq_14_ret;
       v_acc = f(v_acc + f(f(f(v_a + f(f(F[b_ring + v_j] - v_a) * v_fr)) * v_h) * v_h));
       s_g1ph = f(s_g1ph + v_phInc);
       s_g1pos = f(s_g1pos + s_g1step);
@@ -993,7 +1544,14 @@ function k_gran_cloud(F: Float32Array, I: Int32Array, fo: number, io: number, C:
         v_j = 0;
       }
       let v_a = F[b_ring + v_k];
-      let v_h = fn_sin1(f(s_g2ph * 0.5));
+      let v_sinq_15_p = f(s_g2ph * 0.5);
+      let v_sinq_15_x = f(v_sinq_15_p * 1024);
+      let v_sinq_15_k = (v_sinq_15_x | 0);
+      let v_sinq_15_fr = f(v_sinq_15_x - f(v_sinq_15_k));
+      let v_sinq_15_j = (v_sinq_15_k & 1023);
+      let v_sinq_15_a = T_sine[v_sinq_15_j];
+      let v_sinq_15_ret = f(v_sinq_15_a + f(f(T_sine[((v_sinq_15_j + 1) | 0)] - v_sinq_15_a) * v_sinq_15_fr));
+      let v_h = v_sinq_15_ret;
       v_acc = f(v_acc + f(f(f(v_a + f(f(F[b_ring + v_j] - v_a) * v_fr)) * v_h) * v_h));
       s_g2ph = f(s_g2ph + v_phInc);
       s_g2pos = f(s_g2pos + s_g2step);
@@ -1012,7 +1570,14 @@ function k_gran_cloud(F: Float32Array, I: Int32Array, fo: number, io: number, C:
         v_j = 0;
       }
       let v_a = F[b_ring + v_k];
-      let v_h = fn_sin1(f(s_g3ph * 0.5));
+      let v_sinq_16_p = f(s_g3ph * 0.5);
+      let v_sinq_16_x = f(v_sinq_16_p * 1024);
+      let v_sinq_16_k = (v_sinq_16_x | 0);
+      let v_sinq_16_fr = f(v_sinq_16_x - f(v_sinq_16_k));
+      let v_sinq_16_j = (v_sinq_16_k & 1023);
+      let v_sinq_16_a = T_sine[v_sinq_16_j];
+      let v_sinq_16_ret = f(v_sinq_16_a + f(f(T_sine[((v_sinq_16_j + 1) | 0)] - v_sinq_16_a) * v_sinq_16_fr));
+      let v_h = v_sinq_16_ret;
       v_acc = f(v_acc + f(f(f(v_a + f(f(F[b_ring + v_j] - v_a) * v_fr)) * v_h) * v_h));
       s_g3ph = f(s_g3ph + v_phInc);
       s_g3pos = f(s_g3pos + s_g3step);
@@ -1061,8 +1626,37 @@ function k_phys_pluck(F: Float32Array, I: Int32Array, fo: number, io: number, C:
   const a_out = P[po];
   let v_ln = bl_line;
   let v_a = f(0.25 + f(0.75 * c_bright));
-  let v_per = mn(mx(f(f(sr / fn_mtof(f(c_pitch + f(c_tune * 0.009999999776482582)))) - f(f(1 - v_a) / v_a)), 2), f(((v_ln - 2) | 0)));
-  let v_fbk = fn_exp2(f(f((-9.965784072875977) * v_per) / f(c_decay * sr)));
+  let v_mtof_1_p = f(c_pitch + f(c_tune * 0.009999999776482582));
+  let v_exp2_2_x = f(f(v_mtof_1_p - 69) * 0.0833333358168602);
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_mtof_1_ret = f(440 * v_exp2_2_ret);
+  let v_t_6 = f(f(sr / v_mtof_1_ret) - f(f(1 - v_a) / v_a));
+  let v_t_7 = (v_t_6 > 2 ? v_t_6 : 2);
+  let v_t_8 = f(((v_ln - 2) | 0));
+  let v_per = (v_t_7 < v_t_8 ? v_t_7 : v_t_8);
+  let v_exp2_9_x = f(f((-9.965784072875977) * v_per) / f(c_decay * sr));
+  let v_t_10 = (v_exp2_9_x > (-60) ? v_exp2_9_x : (-60));
+  let v_exp2_9_c = (v_t_10 < 60 ? v_t_10 : 60);
+  let v_floor_11_x = f(v_exp2_9_c + 0.5);
+  let v_t_12 = (v_floor_11_x > (-2000000000) ? v_floor_11_x : (-2000000000));
+  let v_floor_11_c = (v_t_12 < 2000000000 ? v_t_12 : 2000000000);
+  let v_floor_11_t = f((v_floor_11_c | 0));
+  let v_floor_11_ret = ((v_floor_11_t > v_floor_11_c) ? f(v_floor_11_t - 1) : v_floor_11_t);
+  let v_exp2_9_fl = v_floor_11_ret;
+  let v_exp2_9_r = f(f(v_exp2_9_c - v_exp2_9_fl) * 0.6931471824645996);
+  let v_exp2_9_p = f(1 + f(v_exp2_9_r * f(1 + f(v_exp2_9_r * f(0.5 + f(v_exp2_9_r * f(0.1666666716337204 + f(v_exp2_9_r * f(0.0416666679084301 + f(v_exp2_9_r * f(0.008333333767950535 + f(v_exp2_9_r * 0.0013888889225199819))))))))))));
+  let v_exp2_9_ret = f(v_exp2_9_p * T_pow2[(((v_exp2_9_fl | 0) + 64) | 0)]);
+  let v_fbk = v_exp2_9_ret;
   if (c_trig > 0) {
     s_exc = (((v_per | 0) + 1) | 0);
     s_amp = c_trig;
@@ -1085,8 +1679,12 @@ function k_phys_pluck(F: Float32Array, I: Int32Array, fo: number, io: number, C:
     v_d = f(v_d + f(f(F[b_line + v_dj] - v_d) * v_df));
     let v_x = 0;
     if (s_exc > 0) {
-      s_seed = fn_lcg(s_seed);
-      v_x = f(fn_rnd(s_seed) * s_amp);
+      let v_lcg_13_s = s_seed;
+      let v_lcg_13_ret = ((Math.imul(v_lcg_13_s, 1664525) + 1013904223) | 0);
+      s_seed = v_lcg_13_ret;
+      let v_rnd_14_s = s_seed;
+      let v_rnd_14_ret = f(f((v_rnd_14_s >> 8)) * 1.1920928955078125e-7);
+      v_x = f(v_rnd_14_ret * s_amp);
       s_exc = ((s_exc - 1) | 0);
     }
     s_lp = f(s_lp + f(v_a * f(v_d - s_lp)));
@@ -1151,8 +1749,32 @@ function k_mix_pan(F: Float32Array, I: Int32Array, fo: number, io: number, C: Fl
   const a_l = P[po + 1];
   const a_r = P[po + 2];
   let v_a = f(f(c_pan + 1) * 0.125);
-  let v_gl = fn_sin1(f(v_a + 0.25));
-  let v_gr = fn_sin1(v_a);
+  let v_sin1_1_p = f(v_a + 0.25);
+  let v_fract_2_x = v_sin1_1_p;
+  let v_t_3 = (v_fract_2_x > (-2000000000) ? v_fract_2_x : (-2000000000));
+  let v_fract_2_c = (v_t_3 < 2000000000 ? v_t_3 : 2000000000);
+  let v_fract_2_r = f(v_fract_2_c - f((v_fract_2_c | 0)));
+  let v_fract_2_ret = ((v_fract_2_r < 0) ? f(v_fract_2_r + 1) : v_fract_2_r);
+  let v_sin1_1_x = f(v_fract_2_ret * 1024);
+  let v_sin1_1_k = (v_sin1_1_x | 0);
+  let v_sin1_1_fr = f(v_sin1_1_x - f(v_sin1_1_k));
+  let v_sin1_1_j = (v_sin1_1_k & 1023);
+  let v_sin1_1_a = T_sine[v_sin1_1_j];
+  let v_sin1_1_ret = f(v_sin1_1_a + f(f(T_sine[((v_sin1_1_j + 1) | 0)] - v_sin1_1_a) * v_sin1_1_fr));
+  let v_gl = v_sin1_1_ret;
+  let v_sin1_4_p = v_a;
+  let v_fract_5_x = v_sin1_4_p;
+  let v_t_6 = (v_fract_5_x > (-2000000000) ? v_fract_5_x : (-2000000000));
+  let v_fract_5_c = (v_t_6 < 2000000000 ? v_t_6 : 2000000000);
+  let v_fract_5_r = f(v_fract_5_c - f((v_fract_5_c | 0)));
+  let v_fract_5_ret = ((v_fract_5_r < 0) ? f(v_fract_5_r + 1) : v_fract_5_r);
+  let v_sin1_4_x = f(v_fract_5_ret * 1024);
+  let v_sin1_4_k = (v_sin1_4_x | 0);
+  let v_sin1_4_fr = f(v_sin1_4_x - f(v_sin1_4_k));
+  let v_sin1_4_j = (v_sin1_4_k & 1023);
+  let v_sin1_4_a = T_sine[v_sin1_4_j];
+  let v_sin1_4_ret = f(v_sin1_4_a + f(f(T_sine[((v_sin1_4_j + 1) | 0)] - v_sin1_4_a) * v_sin1_4_fr));
+  let v_gr = v_sin1_4_ret;
   for (let i = 0; i < n; i++) {
     A[a_l + i] = f(A[a_in + i] * v_gl);
     A[a_r + i] = f(A[a_in + i] * v_gr);
@@ -1203,7 +1825,10 @@ function k_fx_delay(F: Float32Array, I: Int32Array, fo: number, io: number, C: F
   const a_in = P[po];
   const a_out = P[po + 1];
   let v_ln = bl_line;
-  let v_t = mn(mx(f(f(c_time * 0.0010000000474974513) * sr), 1), f(((v_ln - 2) | 0)));
+  let v_t_1 = f(f(c_time * 0.0010000000474974513) * sr);
+  let v_t_2 = (v_t_1 > 1 ? v_t_1 : 1);
+  let v_t_3 = f(((v_ln - 2) | 0));
+  let v_t = (v_t_2 < v_t_3 ? v_t_2 : v_t_3);
   let v_a = f(1 - f(c_damp * 0.8999999761581421));
   for (let i = 0; i < n; i++) {
     let v_dp = f(f(s_w) - v_t);
@@ -1254,8 +1879,24 @@ function k_fx_chorus(F: Float32Array, I: Int32Array, fo: number, io: number, C: 
   let v_inc = f(c_rate / sr);
   for (let i = 0; i < n; i++) {
     F[b_line + s_w] = A[a_in + i];
-    let v_da = mn(f(v_base + f(v_dep * fn_sin1(s_phase))), v_top);
-    let v_db = mn(f(v_base + f(v_dep * fn_sin1(f(s_phase + 0.25)))), v_top);
+    let v_sinq_1_p = s_phase;
+    let v_sinq_1_x = f(v_sinq_1_p * 1024);
+    let v_sinq_1_k = (v_sinq_1_x | 0);
+    let v_sinq_1_fr = f(v_sinq_1_x - f(v_sinq_1_k));
+    let v_sinq_1_j = (v_sinq_1_k & 1023);
+    let v_sinq_1_a = T_sine[v_sinq_1_j];
+    let v_sinq_1_ret = f(v_sinq_1_a + f(f(T_sine[((v_sinq_1_j + 1) | 0)] - v_sinq_1_a) * v_sinq_1_fr));
+    let v_t_2 = f(v_base + f(v_dep * v_sinq_1_ret));
+    let v_da = (v_t_2 < v_top ? v_t_2 : v_top);
+    let v_sinq_3_p = f(s_phase + 0.25);
+    let v_sinq_3_x = f(v_sinq_3_p * 1024);
+    let v_sinq_3_k = (v_sinq_3_x | 0);
+    let v_sinq_3_fr = f(v_sinq_3_x - f(v_sinq_3_k));
+    let v_sinq_3_j = (v_sinq_3_k & 1023);
+    let v_sinq_3_a = T_sine[v_sinq_3_j];
+    let v_sinq_3_ret = f(v_sinq_3_a + f(f(T_sine[((v_sinq_3_j + 1) | 0)] - v_sinq_3_a) * v_sinq_3_fr));
+    let v_t_4 = f(v_base + f(v_dep * v_sinq_3_ret));
+    let v_db = (v_t_4 < v_top ? v_t_4 : v_top);
     let v_xp = f(f(s_w) - v_da);
     if (v_xp < 0) {
       v_xp = f(v_xp + f(v_ln));
@@ -1427,15 +2068,42 @@ function k_fx_dist(F: Float32Array, I: Int32Array, fo: number, io: number, C: Fl
   const c_level = C[co + 2];
   const a_in = P[po];
   const a_out = P[po + 1];
-  let v_g = fn_db2lin(c_drive);
+  let v_db2lin_1_d = c_drive;
+  let v_exp2_2_x = f(v_db2lin_1_d * 0.16609640419483185);
+  let v_t_3 = (v_exp2_2_x > (-60) ? v_exp2_2_x : (-60));
+  let v_exp2_2_c = (v_t_3 < 60 ? v_t_3 : 60);
+  let v_floor_4_x = f(v_exp2_2_c + 0.5);
+  let v_t_5 = (v_floor_4_x > (-2000000000) ? v_floor_4_x : (-2000000000));
+  let v_floor_4_c = (v_t_5 < 2000000000 ? v_t_5 : 2000000000);
+  let v_floor_4_t = f((v_floor_4_c | 0));
+  let v_floor_4_ret = ((v_floor_4_t > v_floor_4_c) ? f(v_floor_4_t - 1) : v_floor_4_t);
+  let v_exp2_2_fl = v_floor_4_ret;
+  let v_exp2_2_r = f(f(v_exp2_2_c - v_exp2_2_fl) * 0.6931471824645996);
+  let v_exp2_2_p = f(1 + f(v_exp2_2_r * f(1 + f(v_exp2_2_r * f(0.5 + f(v_exp2_2_r * f(0.1666666716337204 + f(v_exp2_2_r * f(0.0416666679084301 + f(v_exp2_2_r * f(0.008333333767950535 + f(v_exp2_2_r * 0.0013888889225199819))))))))))));
+  let v_exp2_2_ret = f(v_exp2_2_p * T_pow2[(((v_exp2_2_fl | 0) + 64) | 0)]);
+  let v_db2lin_1_ret = v_exp2_2_ret;
+  let v_g = v_db2lin_1_ret;
   for (let i = 0; i < n; i++) {
     let v_x = f(A[a_in + i] * v_g);
-    let v_y = fn_tanh(v_x);
+    let v_tanh_6_x = v_x;
+    let v_t_7 = (v_tanh_6_x > (-4) ? v_tanh_6_x : (-4));
+    let v_tanh_6_c = (v_t_7 < 4 ? v_t_7 : 4);
+    let v_tanh_6_q = f(v_tanh_6_c * v_tanh_6_c);
+    let v_tanh_6_y = f(f(v_tanh_6_c * f(945 + f(v_tanh_6_q * f(105 + v_tanh_6_q)))) / f(945 + f(v_tanh_6_q * f(420 + f(v_tanh_6_q * 15)))));
+    let v_t_8 = (v_tanh_6_y > (-1) ? v_tanh_6_y : (-1));
+    let v_tanh_6_ret = (v_t_8 < 1 ? v_t_8 : 1);
+    let v_y = v_tanh_6_ret;
     if (c_mode >= 1.5) {
-      v_y = f(1 - Math.abs(f(f(fn_fract(f(f(v_x * 0.25) + 0.25)) * 4) - 2)));
+      let v_fract_9_x = f(f(v_x * 0.25) + 0.25);
+      let v_t_10 = (v_fract_9_x > (-2000000000) ? v_fract_9_x : (-2000000000));
+      let v_fract_9_c = (v_t_10 < 2000000000 ? v_t_10 : 2000000000);
+      let v_fract_9_r = f(v_fract_9_c - f((v_fract_9_c | 0)));
+      let v_fract_9_ret = ((v_fract_9_r < 0) ? f(v_fract_9_r + 1) : v_fract_9_r);
+      v_y = f(1 - Math.abs(f(f(v_fract_9_ret * 4) - 2)));
     } else {
       if (c_mode >= 0.5) {
-        v_y = mn(mx(v_x, (-1)), 1);
+        let v_t_11 = (v_x > (-1) ? v_x : (-1));
+        v_y = (v_t_11 < 1 ? v_t_11 : 1);
       }
     }
     A[a_out + i] = f(v_y * c_level);
@@ -1451,15 +2119,32 @@ function k_fx_bitcrush(F: Float32Array, I: Int32Array, fo: number, io: number, C
   const c_mix = C[co + 2];
   const a_in = P[po];
   const a_out = P[po + 1];
-  let v_q = fn_exp2(f(c_bits - 1));
+  let v_exp2_1_x = f(c_bits - 1);
+  let v_t_2 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+  let v_exp2_1_c = (v_t_2 < 60 ? v_t_2 : 60);
+  let v_floor_3_x = f(v_exp2_1_c + 0.5);
+  let v_t_4 = (v_floor_3_x > (-2000000000) ? v_floor_3_x : (-2000000000));
+  let v_floor_3_c = (v_t_4 < 2000000000 ? v_t_4 : 2000000000);
+  let v_floor_3_t = f((v_floor_3_c | 0));
+  let v_floor_3_ret = ((v_floor_3_t > v_floor_3_c) ? f(v_floor_3_t - 1) : v_floor_3_t);
+  let v_exp2_1_fl = v_floor_3_ret;
+  let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+  let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+  let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+  let v_q = v_exp2_1_ret;
   let v_iq = f(1 / v_q);
   for (let i = 0; i < n; i++) {
     s_count = f(s_count - 1);
     if (s_count <= 0) {
       s_count = c_downsample;
-      s_held = f(fn_floor(f(f(A[a_in + i] * v_q) + 0.5)) * v_iq);
+      let v_floor_5_x = f(f(A[a_in + i] * v_q) + 0.5);
+      let v_t_6 = (v_floor_5_x > (-2000000000) ? v_floor_5_x : (-2000000000));
+      let v_floor_5_c = (v_t_6 < 2000000000 ? v_t_6 : 2000000000);
+      let v_floor_5_t = f((v_floor_5_c | 0));
+      let v_floor_5_ret = ((v_floor_5_t > v_floor_5_c) ? f(v_floor_5_t - 1) : v_floor_5_t);
+      s_held = f(v_floor_5_ret * v_iq);
     }
-    A[a_out + i] = f(A[a_in + i] + f(f(s_held - A[a_in + i]) * c_mix));
+    A[a_out + i] = f(f(s_held * c_mix) + f(A[a_in + i] * f(1 - c_mix)));
   }
   F[fo] = s_count;
   F[fo + 1] = s_held;
@@ -1481,10 +2166,36 @@ function k_midi_note(F: Float32Array, I: Int32Array, fo: number, io: number, C: 
   if ((c_glide < 0.0010000000474974513) || (s_cur < 0.5)) {
     s_cur = v_target;
   } else {
-    s_cur = f(s_cur + f(f(v_target - s_cur) * f(1 - fn_exp2(f(f((-9.965784072875977) * nf) / f(c_glide * sr))))));
+    let v_exp2_1_x = f(f((-9.965784072875977) * nf) / f(c_glide * sr));
+    let v_t_2 = (v_exp2_1_x > (-60) ? v_exp2_1_x : (-60));
+    let v_exp2_1_c = (v_t_2 < 60 ? v_t_2 : 60);
+    let v_floor_3_x = f(v_exp2_1_c + 0.5);
+    let v_t_4 = (v_floor_3_x > (-2000000000) ? v_floor_3_x : (-2000000000));
+    let v_floor_3_c = (v_t_4 < 2000000000 ? v_t_4 : 2000000000);
+    let v_floor_3_t = f((v_floor_3_c | 0));
+    let v_floor_3_ret = ((v_floor_3_t > v_floor_3_c) ? f(v_floor_3_t - 1) : v_floor_3_t);
+    let v_exp2_1_fl = v_floor_3_ret;
+    let v_exp2_1_r = f(f(v_exp2_1_c - v_exp2_1_fl) * 0.6931471824645996);
+    let v_exp2_1_p = f(1 + f(v_exp2_1_r * f(1 + f(v_exp2_1_r * f(0.5 + f(v_exp2_1_r * f(0.1666666716337204 + f(v_exp2_1_r * f(0.0416666679084301 + f(v_exp2_1_r * f(0.008333333767950535 + f(v_exp2_1_r * 0.0013888889225199819))))))))))));
+    let v_exp2_1_ret = f(v_exp2_1_p * T_pow2[(((v_exp2_1_fl | 0) + 64) | 0)]);
+    s_cur = f(s_cur + f(f(v_target - s_cur) * f(1 - v_exp2_1_ret)));
   }
   C[co + 5] = s_cur;
-  C[co + 6] = fn_mtof(s_cur);
+  let v_mtof_5_p = s_cur;
+  let v_exp2_6_x = f(f(v_mtof_5_p - 69) * 0.0833333358168602);
+  let v_t_7 = (v_exp2_6_x > (-60) ? v_exp2_6_x : (-60));
+  let v_exp2_6_c = (v_t_7 < 60 ? v_t_7 : 60);
+  let v_floor_8_x = f(v_exp2_6_c + 0.5);
+  let v_t_9 = (v_floor_8_x > (-2000000000) ? v_floor_8_x : (-2000000000));
+  let v_floor_8_c = (v_t_9 < 2000000000 ? v_t_9 : 2000000000);
+  let v_floor_8_t = f((v_floor_8_c | 0));
+  let v_floor_8_ret = ((v_floor_8_t > v_floor_8_c) ? f(v_floor_8_t - 1) : v_floor_8_t);
+  let v_exp2_6_fl = v_floor_8_ret;
+  let v_exp2_6_r = f(f(v_exp2_6_c - v_exp2_6_fl) * 0.6931471824645996);
+  let v_exp2_6_p = f(1 + f(v_exp2_6_r * f(1 + f(v_exp2_6_r * f(0.5 + f(v_exp2_6_r * f(0.1666666716337204 + f(v_exp2_6_r * f(0.0416666679084301 + f(v_exp2_6_r * f(0.008333333767950535 + f(v_exp2_6_r * 0.0013888889225199819))))))))))));
+  let v_exp2_6_ret = f(v_exp2_6_p * T_pow2[(((v_exp2_6_fl | 0) + 64) | 0)]);
+  let v_mtof_5_ret = f(440 * v_exp2_6_ret);
+  C[co + 6] = v_mtof_5_ret;
   C[co + 7] = s_gateS;
   C[co + 8] = s_velS;
   C[co + 9] = s_trigS;
@@ -1586,8 +2297,10 @@ function k_out_stereo(F: Float32Array, I: Int32Array, fo: number, io: number, C:
   for (let i = 0; i < n; i++) {
     let v_a = f(f(A[a_in + i] + A[a_l + i]) * c_gain);
     let v_b = f(f(A[a_in + i] + A[a_r + i]) * c_gain);
-    A[a_outL + i] = ((v_a === v_a) ? mn(mx(v_a, (-8)), 8) : 0);
-    A[a_outR + i] = ((v_b === v_b) ? mn(mx(v_b, (-8)), 8) : 0);
+    let v_t_1 = (v_a > (-8) ? v_a : (-8));
+    A[a_outL + i] = ((v_a === v_a) ? (v_t_1 < 8 ? v_t_1 : 8) : 0);
+    let v_t_2 = (v_b > (-8) ? v_b : (-8));
+    A[a_outR + i] = ((v_b === v_b) ? (v_t_2 < 8 ? v_t_2 : 8) : 0);
   }
 }
 

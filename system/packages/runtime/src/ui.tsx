@@ -510,11 +510,12 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
   const [lanModel, setLanModel] = useState('');
 
   const useLocal = () => act.run(async () => {
-    await call('services.start', { id: 'ollama' });
     const caps = [rec?.default, rec?.optional7b, rec?.stepUp].find((c) => c?.tag === model)?.capabilities ?? [];
     const role = { providerId: 'local-ollama', model };
     const embedding = plan.data?.steps.find((s) => s.id === 'model-embedding');
+    // Roles first: starting Ollama then picks the instance that can serve the selected model.
     await call('settings.set', { patch: { modelRoles: { coding: role, planning: role, ...(caps.includes('vision') ? { vision: role } : {}), ...(embedding?.kind === 'reuse' && embedding.model ? { embedding: { providerId: 'local-ollama', model: embedding.model } } : {}) } } });
+    await call('services.start', { id: 'ollama' });
     await advance({ action: 'complete', summary: `Using ${model} on local Ollama.` });
   });
   const useLan = () => act.run(async () => {
@@ -641,7 +642,12 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
   const autoRan = useRef(new Set<string>());
 
   const refresh = useCallback(() => act.run(async () => setView(await call<SetupView>('setup.state'))), [act.run]);
-  useEffect(() => { void refresh(); }, [refresh, events.wizardTick]);
+  useEffect(() => { void refresh(); }, [refresh]);
+  // Progress pushed by the main process: re-read the state without touching the busy flag.
+  useEffect(() => {
+    if (events.wizardTick === 0) return;
+    void invokeTool<SetupView>('setup.state').then((r) => { if (r.ok) setView(r.data); });
+  }, [events.wizardTick]);
   const advance: Advance = useCallback((input) => act.run(async () => {
     const next = await call<SetupView>('setup.advance', input);
     setView(next);
@@ -679,8 +685,13 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
     const items = view.state.steps.discover.data as DependencySummary[] | undefined;
     panel = working ? <><p>Looking for tools that are already installed…</p><Bar value={null} max={null} /></> : items ? <DependencyTable items={items} /> : <Btn kind="primary" onClick={() => void advance({ action: 'run' })}>Find existing tools</Btn>;
   } else if (current === 'profile') {
+    const summary = view.state.steps.detect.data as SystemSummary | undefined;
+    const found = view.state.steps.discover.data as DependencySummary[] | undefined;
     panel = (
       <div>
+        {summary ? <details open><summary><strong>This computer</strong></summary><SystemTable summary={summary} /></details> : null}
+        {found ? <details><summary><strong>Tools found</strong> <span className="fm-rt-muted">({found.filter((d) => d.state === 'found').length} of {found.length})</span></summary><DependencyTable items={found} /></details> : null}
+        <h3>Profile</h3>
         <p>How should FM1box work on this computer? You can change this later in Settings.</p>
         <div className="fm-rt-cards">
           {PROFILES.map((p) => (
@@ -727,7 +738,8 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
     );
   }
 
-  const canContinue = !cancelled && !working && ((current === 'detect' || current === 'discover') ? step.status === 'pending' && !!step.data : current === 'profile' ? !!view.state.profile : current === 'lan-discovery' || current === 'firmware-tooling');
+  const hasContinue = current === 'profile' || current === 'lan-discovery' || current === 'firmware-tooling';
+  const canContinue = !cancelled && !working && (current === 'profile' ? !!view.state.profile : hasContinue);
   return (
     <div className="fm-rt fm-rt-wizard">
       <div className="fm-rt-header">
@@ -770,7 +782,7 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
           <Btn disabled={!view.view.canGoBack || working} onClick={() => void advance({ action: 'back' })}>Back</Btn>
           <span className="fm-rt-grow" />
           {view.view.canSkip ? <Btn disabled={working} onClick={() => void advance({ action: 'skip' })}>Skip</Btn> : null}
-          {current !== 'inference' && current !== 'configure' && current !== 'smoke-test' ? <Btn kind="primary" disabled={!canContinue} onClick={() => void advance({ action: 'complete' })}>Continue</Btn> : null}
+          {hasContinue ? <Btn kind="primary" disabled={!canContinue} onClick={() => void advance({ action: 'complete' })}>Continue</Btn> : null}
         </div>
       ) : null}
     </div>
@@ -1072,3 +1084,6 @@ export function registerRuntimeUi(): void {
   registerDialog('runtime.setup', { title: 'Set up FM1box', component: SetupWizard, width: 1100, height: 760 });
   registerDialog('runtime.settings', { title: 'Settings', component: SettingsDialog, width: 980, height: 720 });
 }
+
+/** Presentational pieces exposed for tests only. */
+export const __testing = { SystemTable, DependencyTable, JobView, SmokeResults, EndpointManager, ConfigureForm, ProvisionPanel, AuditTab };

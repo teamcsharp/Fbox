@@ -8,7 +8,7 @@ import { promises as fsp } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { CATALOG_RECOMMENDED, USER_IMPORTS, findModel, planProvisioning, recommendModels, type ModelRecommendation, type ProvisionPlan, type UserImportId } from '../catalog';
-import { compareVersions, extractVersion, summarizeDependencies, versionAtLeast, type DependencyInstance, type DependencyReport, type OllamaModelInfo } from '../deps';
+import { compareVersions, extractVersion, summarizeDependencies, versionAtLeast, type DependencyInstance, type OllamaModelInfo } from '../deps';
 import type { EndpointProbeResult, LanDiscoveryRequest, LanDiscoveryResult, ProbeEndpoint, PullModel } from '../lan';
 import { hostPortOfUrl, normalizeEndpointInput, type NetClass } from '../netclass';
 import type { AuditEntry, ProvisionJobStatus, ServiceStatus, SetupProgressEvent } from '../services';
@@ -23,7 +23,7 @@ import {
   type SetupView, type WizardStepId,
 } from '../wizard';
 import { defaultOllamaModelsDir, detectSystem } from './detect';
-import { discoverDependencies, discoverOllamaReport, inspectGhidraDir, inspectJieliDir, ollamaBaseUrlFromEnv, queryOllamaApi, type DependencyDiscovery } from './discover';
+import { discoverDependencies, discoverOllamaReport, inspectGhidraDir, inspectJieliDir, listOllamaStoreModels, ollamaBaseUrlFromEnv, queryOllamaApi, type DependencyDiscovery } from './discover';
 import { errMessage, isFile, readJsonFile, run, writeFileAtomic, type Runner } from './exec';
 import { createNetGateway, type NetGateway } from './gateway';
 import { createBasicEndpointProbe, createOllamaPullModel, discoverLan, type LanContext } from './lan-node';
@@ -420,11 +420,16 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     log: (level, m) => log(level, 'provision', m), runner, platform, arch, env,
   });
 
+  /** Models available to the Ollama that will serve requests (its API when it runs, otherwise its store on disk). */
   async function installedModels(): Promise<string[]> {
     const d = await dependencies();
     const ollama = d.reports.find((r) => r.id === 'ollama');
-    const models = (ollama?.extra?.models ?? null) as OllamaModelInfo[] | null;
-    return models?.map((m) => m.name) ?? [];
+    const extra = ollama?.extra ?? {};
+    const fromApi = ((extra.models ?? null) as OllamaModelInfo[] | null)?.map((m) => m.name) ?? null;
+    // A managed copy that is installed but not started yet has no API to ask: read the store it will use.
+    const managedIdle = !!extra.managed && extra.startedByApp !== true && ollama?.path === (extra.managed as { path: string | null }).path;
+    if (fromApi && !managedIdle) return fromApi;
+    return (await listOllamaStoreModels(effectiveDirs().models)) ?? fromApi ?? [];
   }
 
   async function provisionPlan(opts: { selectedModel?: string | null } = {}): Promise<ProvisionPlan> {

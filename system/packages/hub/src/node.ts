@@ -273,24 +273,25 @@ export class HubService {
     return { total: r.total, items: r.ids.map((id) => summarize(this.index.get(id)!)), facets: r.facets, tookMs: r.tookMs };
   }
 
-  async versions(id: string, opts: { refresh?: boolean } = {}): Promise<{ id: string; versions: FirmwareVersion[]; stale: boolean; source: 'catalogue' | 'release-history'; note: string | null }> {
+  /** Versions known without the network: the catalogue's plus the cached release history. */
+  versions(id: string): { id: string; versions: FirmwareVersion[]; stale: boolean; source: 'catalogue' | 'release-history'; historyLoadedAt: string | null; canLoadHistory: boolean; note: string | null } {
     const rec = this.get(id);
-    const key = `versions:${id}`;
-    const cached = this.ctx.kv.get<{ at: number; versions: FirmwareVersion[] }>(key);
-    const merge = (list: FirmwareVersion[]): FirmwareVersion[] => mergeVersions(rec.versions, list);
-    if (!rec.repo) return { id, versions: rec.versions, stale: false, source: 'catalogue', note: null };
-    if (cached && !opts.refresh) return { id, versions: merge(cached.versions), stale: false, source: 'release-history', note: `Release history cached ${new Date(cached.at).toISOString().slice(0, 16).replace('T', ' ')}.` };
-    try {
-      const r = await FIRMWARE_SOURCES[rec.source].listVersions(this.ctx, rec);
-      this.ctx.kv.set(key, { at: this.now(), versions: r.versions });
-      return { id, versions: merge(r.versions), stale: r.stale, source: 'release-history', note: r.stale ? 'GitHub could not be asked; showing the last cached history.' : null };
-    } catch (err) {
-      // Browsing never fails because the network is unavailable: fall back to what is known.
-      if (err instanceof HubError && (err.code === 'offline' || err.code === 'rate_limited' || err.code === 'network_error')) {
-        return { id, versions: cached ? merge(cached.versions) : rec.versions, stale: true, source: cached ? 'release-history' : 'catalogue', note: err.message };
-      }
-      throw err;
+    const cached = this.ctx.kv.get<{ at: number; versions: FirmwareVersion[] }>(`versions:${id}`);
+    if (!rec.repo || !cached) {
+      return { id, versions: rec.versions, stale: false, source: 'catalogue', historyLoadedAt: null, canLoadHistory: !!rec.repo, note: rec.repo ? 'Only the listed version is shown; the release history has not been loaded yet.' : null };
     }
+    const at = new Date(cached.at).toISOString();
+    return { id, versions: mergeVersions(rec.versions, cached.versions), stale: false, source: 'release-history', historyLoadedAt: at, canLoadHistory: true, note: `Release history loaded ${at.slice(0, 16).replace('T', ' ')} UTC.` };
+  }
+
+  /** Read the maker's release history (one GitHub API request when the cached copy is older than an hour). */
+  async loadHistory(id: string): Promise<ReturnType<HubService['versions']>> {
+    const rec = this.get(id);
+    if (!rec.repo) return this.versions(id);
+    const r = await FIRMWARE_SOURCES[rec.source].listVersions(this.ctx, rec);
+    this.ctx.kv.set(`versions:${id}`, { at: this.now(), versions: r.versions });
+    const out = this.versions(id);
+    return r.stale ? { ...out, stale: true, note: 'GitHub could not be asked (rate limit); showing the last cached history.' } : out;
   }
 
   // -- download -----------------------------------------------------------------------------------------
@@ -860,18 +861,30 @@ export class HubService {
 
   // -- screenshots ----------------------------------------------------------------------------------------------
 
-  async screenshot(id: string, index = 0): Promise<Record<string, unknown>> {
+  private shotReply(rec: FirmwareRecord, index: number, bytes: Uint8Array, cached: boolean): Record<string, unknown> {
+    const mime: Record<string, string> = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
+    const type = sniffContent(bytes).type;
+    if (!mime[type]) throw new HubError('unsupported', `The picture of ${rec.name} is not a PNG, JPEG, GIF or WebP image.`, { retryable: false });
+    const shot = rec.screenshots[index];
+    return { id: rec.id, index, credit: shot.credit, sourceUrl: shot.url, cached, dataUrl: `data:${mime[type]};base64,${Buffer.from(bytes).toString('base64')}` };
+  }
+
+  /** A picture from the cache only (never touches the network): dataUrl is null until hub.fetchScreenshot stored it. */
+  screenshot(id: string, index = 0): Record<string, unknown> {
     const rec = this.get(id);
     const shot = rec.screenshots[index];
     if (!shot) throw new HubError('not_found', `${rec.name} has no picture ${index}.`, { retryable: false });
-    const mime: Record<string, string> = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
-    const reply = (bytes: Uint8Array, cached: boolean): Record<string, unknown> => {
-      const type = sniffContent(bytes).type;
-      if (!mime[type]) throw new HubError('unsupported', `The picture of ${rec.name} is not a PNG, JPEG, GIF or WebP image.`, { retryable: false });
-      return { id, index, credit: shot.credit, sourceUrl: shot.url, cached, dataUrl: `data:${mime[type]};base64,${Buffer.from(bytes).toString('base64')}` };
-    };
     const file = shot.cached ? this.lib.path('screenshots', shot.cached) : null;
-    if (file && existsSync(file)) return reply(new Uint8Array(readFileSync(file)), true);
+    if (file && existsSync(file)) return this.shotReply(rec, index, new Uint8Array(readFileSync(file)), true);
+    return { id, index, credit: shot.credit, sourceUrl: shot.url, cached: false, dataUrl: null };
+  }
+
+  /** Download a maker's picture into the cache (from the maker's repository, never from the hub). */
+  async fetchScreenshot(id: string, index = 0): Promise<Record<string, unknown>> {
+    const have = this.screenshot(id, index);
+    if (have.dataUrl) return have;
+    const rec = this.get(id);
+    const shot = rec.screenshots[index];
     const reason = forbiddenUrlReason(shot.url);
     if (reason || !isAutomatedDownloadHost(shot.url)) throw new HubError('forbidden_source', `The picture of ${rec.name} is on a host FM1box does not fetch from automatically.`, { retryable: false });
     const res = await guardedFetch(this.ctx, shot.url, { headers: { Accept: 'image/*' } }, 'catalog', `Fetching the picture of ${rec.name}`);
@@ -879,7 +892,7 @@ export class HubService {
     if (Number(res.headers.get('content-length') ?? 0) > 3 * MIB) throw new HubError('too_large', 'The picture is larger than 3 MiB.');
     const bytes = new Uint8Array(await res.arrayBuffer());
     if (bytes.length > 3 * MIB) throw new HubError('too_large', 'The picture is larger than 3 MiB.');
-    const out = reply(bytes, false);
+    const out = this.shotReply(rec, index, bytes, false);
     const sha = sha256Hex(bytes);
     atomicWrite(this.lib.path('screenshots', sha), bytes);
     this.save({ ...rec, screenshots: rec.screenshots.map((s, i) => (i === index ? { ...s, cached: sha } : s)) });
@@ -1114,6 +1127,8 @@ const Id = z.string().min(1).max(200).describe('Firmware id from hub.search, e.g
 const SourceEnum = z.enum(['firmware-hub', 'fm1-editor', 'm-vave', 'github-repo', 'local']);
 const oneOrMany = <T extends z.ZodType>(t: T) => z.union([t, z.array(t)]);
 
+const versionRow = (v: FirmwareVersion) => ({ version: v.version, date: v.date, tag: v.tag, beta: v.beta, hubChecked: v.hubChecked, pinned: v.pinned, downloadable: v.route.kind !== 'none', downloaded: !!v.package, sourcePinned: v.sourceRev, sourceImported: !!v.sourcePath, sha256: v.package?.sha256 ?? v.expected.sha256, size: v.package?.size ?? v.expected.size, note: v.route.kind === 'none' ? v.route.reason : v.note, openUrl: v.route.kind === 'none' ? v.route.openUrl : v.releaseUrl, changelog: v.changelog ? v.changelog.slice(0, 600) : null });
+
 export function hubTools(service: HubService): ToolDef[] {
   const s = service;
   return [
@@ -1156,14 +1171,17 @@ export function hubTools(service: HubService): ToolDef[] {
       handler: (i) => run(() => { const r = s.get(i.id); return { firmware: r, capabilityInfo: CAPABILITY_INFO[r.capability], attribution: r.source === 'firmware-hub' ? HUB_ATTRIBUTION : null }; }),
     }),
     defineTool({
-      name: 'hub.versions', family: 'hub', version: '1.0.0', permissions: ['network'], timeoutMs: 60_000,
-      description: 'Version history of a firmware: the catalogue version plus the maker\'s GitHub releases (cached; one GitHub API request when not cached). Offline or rate limited: returns what is cached and says so.',
-      input: z.object({ id: Id, refresh: z.boolean().default(false) }),
+      name: 'hub.versions', family: 'hub', version: '1.0.0', readOnly: true, permissions: [],
+      description: 'Versions of a firmware known without the network: the catalogue version plus the cached release history (works offline). Call hub.loadHistory to read the releases published by its maker.',
+      input: z.object({ id: Id }),
+      handler: (i) => run(() => { const r = s.versions(i.id); return { ...r, versions: r.versions.map(versionRow) }; }),
+    }),
+    defineTool({
+      name: 'hub.loadHistory', family: 'hub', version: '1.0.0', permissions: ['network'], timeoutMs: 60_000,
+      description: 'Read the release history of a firmware from its GitHub releases (cached for an hour; one API request, 60 per hour unauthenticated). Older versions are verified by GitHub digest and are not checked by the hub.',
+      input: z.object({ id: Id }),
       summarize: (i) => `Load the release history of ${i.id}`,
-      handler: (i) => run(async () => {
-        const r = await s.versions(i.id, { refresh: i.refresh });
-        return { ...r, versions: r.versions.map((v) => ({ version: v.version, date: v.date, tag: v.tag, beta: v.beta, hubChecked: v.hubChecked, pinned: v.pinned, downloadable: v.route.kind !== 'none', downloaded: !!v.package, sourcePinned: v.sourceRev, sourceImported: !!v.sourcePath, sha256: v.package?.sha256 ?? v.expected.sha256, size: v.package?.size ?? v.expected.size, note: v.route.kind === 'none' ? v.route.reason : v.note, openUrl: v.route.kind === 'none' ? v.route.openUrl : v.releaseUrl, changelog: v.changelog ? v.changelog.slice(0, 600) : null })) };
-      }),
+      handler: (i) => run(async () => { const r = await s.loadHistory(i.id); return { ...r, versions: r.versions.map(versionRow) }; }),
     }),
     defineTool({
       name: 'hub.download', family: 'hub', version: '1.0.0', permissions: ['network', 'fs.write'], timeoutMs: 15 * 60_000,
@@ -1226,11 +1244,17 @@ export function hubTools(service: HubService): ToolDef[] {
       handler: (i) => run(() => s.extractPackage(i)),
     }),
     defineTool({
-      name: 'hub.screenshot', family: 'hub', version: '1.0.0', permissions: ['network'], timeoutMs: 60_000,
-      description: 'A firmware\'s picture as a data URL, from the cache (fetched once from the maker\'s repository, never from the hub). The picture belongs to its maker; the credit is returned with it.',
+      name: 'hub.screenshot', family: 'hub', version: '1.0.0', readOnly: true, permissions: [],
+      description: 'The picture of a firmware as a data URL from the cache (works offline). dataUrl is null when it has not been fetched yet: call hub.fetchScreenshot. The picture belongs to its maker; the credit is returned with it.',
+      input: z.object({ id: Id, index: z.number().int().min(0).max(20).default(0) }),
+      handler: (i) => run(() => s.screenshot(i.id, i.index)),
+    }),
+    defineTool({
+      name: 'hub.fetchScreenshot', family: 'hub', version: '1.0.0', permissions: ['network'], timeoutMs: 60_000,
+      description: 'Download the picture of a firmware from its maker\'s repository into the cache (never from the hub) and return it as a data URL.',
       input: z.object({ id: Id, index: z.number().int().min(0).max(20).default(0) }),
       summarize: (i) => `Fetch the picture of ${i.id}`,
-      handler: (i) => run(() => s.screenshot(i.id, i.index)),
+      handler: (i) => run(() => s.fetchScreenshot(i.id, i.index)),
     }),
     defineTool({
       name: 'hub.docs.list', family: 'hub', version: '1.0.0', readOnly: true, permissions: [],

@@ -12,7 +12,6 @@ import * as http from 'node:http';
 import * as https from 'node:https';
 import type { LookupFunction } from 'node:net';
 import * as path from 'node:path';
-import { Readable } from 'node:stream';
 import type { GatewayFetch, GatewayRequestInit } from '../lan';
 import {
   classifyIp, decideNet, defaultPort, isIpLiteral, isLocalhostName, normalizeHost, parseIpv4, redactUrl, worstClass,
@@ -69,6 +68,64 @@ const defaultResolve = async (host: string): Promise<string[]> => {
 };
 
 const RING_SIZE = 2000;
+
+/** Bytes of response body buffered for a slow reader before the socket is paused. */
+const BODY_BUFFER_BYTES = 16 * 1024 * 1024;
+
+/**
+ * Response body as a web stream. Unlike a plain Readable.toWeb(), a transport failure is only reported
+ * after the chunks that arrived before it have been read: an interrupted download keeps every byte it
+ * received, so the Range resume continues from there instead of from an earlier offset.
+ */
+function bodyStream(res: http.IncomingMessage): ReadableStream<Uint8Array> {
+  let failure: Error | null = null;
+  /** The web stream has been closed, errored or cancelled: nothing may touch the controller any more. */
+  let settled = false;
+  const queueEmpty = (c: ReadableStreamDefaultController<Uint8Array>) => (c.desiredSize ?? 0) >= BODY_BUFFER_BYTES;
+  const reportFailure = (c: ReadableStreamDefaultController<Uint8Array>) => {
+    if (settled || !failure) return;
+    settled = true;
+    c.error(failure);
+  };
+  return new ReadableStream<Uint8Array>(
+    {
+      start(controller) {
+        const fail = (err: Error) => {
+          if (settled || failure) return;
+          failure = err;
+          if (queueEmpty(controller)) reportFailure(controller); // nothing buffered: report now; otherwise pull() does
+        };
+        res.on('data', (chunk: Buffer) => {
+          if (settled) return;
+          controller.enqueue(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength));
+          if ((controller.desiredSize ?? 0) <= 0) res.pause(); // the reader is far behind: stop reading the socket
+        });
+        res.once('end', () => {
+          if (settled || failure) return;
+          settled = true;
+          controller.close();
+        });
+        res.once('error', fail);
+        res.once('aborted', () => fail(new Error('connection closed before the response was complete')));
+        res.once('close', () => {
+          if (!res.complete) fail(new Error('connection closed before the response was complete'));
+        });
+      },
+      pull(controller) {
+        // Called after each read while there is room: once the queue is empty, everything received
+        // before a failure has been handed out and the failure can surface.
+        if (failure) {
+          if (queueEmpty(controller)) reportFailure(controller);
+        } else if (res.isPaused()) res.resume();
+      },
+      cancel(reason) {
+        settled = true;
+        res.destroy(reason instanceof Error ? reason : undefined);
+      },
+    },
+    new ByteLengthQueuingStrategy({ highWaterMark: BODY_BUFFER_BYTES }),
+  );
+}
 
 export function createNetGateway(options: NetGatewayOptions): NetGateway {
   const resolveHost = options.resolveHost ?? defaultResolve;
@@ -202,7 +259,8 @@ export function createNetGateway(options: NetGatewayOptions): NetGateway {
     else if (init.body) body = init.body;
     if (body) headers['content-length'] = String(body.byteLength);
     headers['accept-encoding'] ??= 'identity';
-    headers['user-agent'] ??= 'FM1box';
+    // A neutral client name: requests never identify the user, the machine or the project.
+    headers['user-agent'] ??= 'node';
 
     const controller = new AbortController();
     const onAbort = () => controller.abort(init.signal?.reason);
@@ -274,7 +332,7 @@ export function createNetGateway(options: NetGatewayOptions): NetGateway {
         if (nullBody) res.resume();
         // The timeout covers the body too: stop the timer only when the stream ends.
         res.once('close', cleanup);
-        const response = new Response(nullBody ? null : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>), {
+        const response = new Response(nullBody ? null : bodyStream(res), {
           status: status >= 200 && status <= 599 ? status : 502,
           statusText: res.statusMessage ?? '',
           headers: responseHeaders,

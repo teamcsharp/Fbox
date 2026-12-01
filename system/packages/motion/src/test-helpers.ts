@@ -22,7 +22,8 @@ export function motion(id: string, patch: Partial<Motion> = {}): Motion {
  * (unreachable by default). Variables: mode = 0, shift = 0. Motions: m_slide (200 ms), m_fade (300 ms).
  */
 export function makeProject(mutate?: (p: Project) => void): Project {
-  const p = createEmptyProject('Flow test', 'prj_flow_test', new Date(0));
+  // deep copy: zod hands out the SAME default objects (flow, layout, ...) to every parsed project, and this fixture mutates
+  const p = structuredClone(createEmptyProject('Flow test', 'prj_flow_test', new Date(0)));
   for (const s of [screen('home', 'Home'), screen('menu', 'Menu', 'menu'), screen('edit', 'Edit'), screen('about', 'About', 'dialog')]) {
     p.screens[s.id] = s;
     p.screenOrder.push(s.id);
@@ -39,6 +40,38 @@ export function makeProject(mutate?: (p: Project) => void): Project {
   ];
   mutate?.(p);
   return Project.parse(p);
+}
+
+/** A flow that exercises every table: all trigger types, modifiers, guards, actions, widgets, a sprite. */
+export function richProject(): Project {
+  return makeProject((p) => {
+    p.flow.variables.push({ name: 'ui.page', initial: -3 });
+    p.assets.spark = { id: 'spark', name: 'spark', kind: 'sprite', path: 'assets/spark.bin', bytes: 0, width: 32, height: 24, frames: 4 };
+    p.motions.m_sprite = motion('m_sprite', { kind: 'sprite', spriteAssetId: 'spark', durationMs: 240 });
+    p.motions.m_custom = motion('m_custom', {
+      kind: 'custom', durationMs: 150,
+      tracks: [
+        { target: 'to', property: 'y', keyframes: [{ t: 0, value: -240, easing: 'bounce' }, { t: 150, value: 0, easing: 'linear' }] },
+        { target: 'w_title', property: 'x', keyframes: [{ t: 0, value: 0, easing: 'easeIn' }, { t: 75, value: 128, easing: 'step' }, { t: 150, value: 255, easing: 'linear' }] },
+      ],
+    });
+    p.motions.m_unused = motion('m_unused', { kind: 'wipe' });
+    p.flow.edges.push(
+      edge('e_about', 'home', 'about', { type: 'button', ref: 'button.SAVE', event: 'long', modifier: 'button.EDIT' }, { motionId: 'm_sprite' }),
+      edge('e_about_home', 'about', 'home', { type: 'timer', ref: 'idle', event: '5000' }, { motionId: 'm_custom' }),
+      edge('e_enc', 'home', 'edit', { type: 'encoder', ref: 'encoder.0', event: 'ccw' }, { condition: '_value >= 2 && ui.page != -200000' }),
+      edge('e_note', 'home', 'menu', { type: 'midi', ref: 'note', event: 'off' }),
+      edge('e_cc', 'home', 'menu', { type: 'midi', ref: 'cc:74' }, { condition: 'mode == 1' }), // same guard bytes as e_menu_edit
+      edge('e_state', 'edit', 'menu', { type: 'state', ref: 'shift' }),
+      edge('e_boot', 'home', 'menu', { type: 'boot' }, { condition: 'mode == 7' }),
+      edge('e_timer', 'edit', 'home', { type: 'timer', event: '90000' }),
+    );
+    p.controlMap.push(
+      { id: 'c1', controlId: 'button.PLAY', event: 'press', scope: '*', action: { type: 'state.set', ref: 'mode', value: -5 } },
+      { id: 'c2', controlId: 'encoder.6', event: 'cw', modifier: 'button.REC', scope: 'menu', action: { type: 'navigate', ref: 'about' } },
+      { id: 'c3', controlId: 'button.PLAY', event: 'press', scope: '*', action: { type: 'param.set', ref: 'x', value: 1 } },
+    );
+  });
 }
 
 /** Deterministic RGB565 test image (see testPatternFrame). */

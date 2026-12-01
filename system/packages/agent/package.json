@@ -9,6 +9,9 @@
     "./ui": "./src/ui.tsx"
   },
   "dependencies": {
+    "@fm1box/canvas": "workspace:*",
+    "@fm1box/editor": "workspace:*",
+    "@fm1box/project-model": "workspace:*",
     "@fm1box/tools": "workspace:*",
     "minisearch": "^7.2.0",
     "zod": "^4.6.7"

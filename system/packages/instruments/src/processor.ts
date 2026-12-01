@@ -279,6 +279,28 @@ export class GraphProcessor {
     this.A.fill(0, a, a + this.vA);
   }
 
+  /**
+   * Run the graph muted with every voice playing, then reset. V8 compiles a function to fast, allocation-
+   * free machine code only after it has run for a while; until then its baseline tiers box floating-point
+   * temporaries. Warming up before real-time use moves that phase off the audible path. Call it where a
+   * pause is acceptable (offline, at load time); in a worklet use ProcessorHost.swap(next, { warmQuanta }),
+   * which spreads the work over several blocks.
+   */
+  warmUp(quanta = 384): void {
+    this.beginWarmUp();
+    this.warmStep(quanta);
+    this.reset();
+  }
+  beginWarmUp(): void {
+    this.reset();
+    for (let v = 0; v < this.voices; v++) this.noteOn(36 + ((v * 5) % 60), 100);
+    for (let k = 0; k < this.trigNodes.length; k++) this.noteOn(this.trigNodes[k]!.note, 100);
+  }
+  /** Render `quanta` control blocks without producing output (see warmUp). */
+  warmStep(quanta: number): void {
+    for (let q = 0; q < quanta; q++) this.runQuantum(this.quantum);
+  }
+
   // ---- audio ------------------------------------------------------------------------------------
 
   /** Render `frames` frames into outL/outR (replacing their contents). No allocation. */
@@ -499,7 +521,7 @@ export class GraphProcessor {
 
   /** MIDI control change (value 0..127). CC 64 = sustain, 120/123 = all notes off; others drive midi.cc nodes and mapped graph parameters. */
   cc(controller: number, value: number): void {
-    const x = value < 0 ? 0 : value > 127 ? 127 : value;
+    const x = (value < 0 ? 0 : value > 127 ? 127 : value) | 0;
     if (controller === 64) {
       this.sustain = x >= 64;
       if (!this.sustain) for (let v = 0; v < this.voices; v++) if (this.vHeld[v] === 1) this.releaseVoice(v);
@@ -511,9 +533,7 @@ export class GraphProcessor {
     const mapped = this.ccParams[controller & 127]!;
     for (let k = 0; k < mapped.length; k++) {
       const gp = mapped[k]!;
-      const t = x / 127;
-      const val = gp.curve === 'log' && gp.min > 0 ? gp.min * Math.pow(gp.max / gp.min, t) : gp.curve === 'exp' ? gp.min + (gp.max - gp.min) * t * t : gp.min + (gp.max - gp.min) * t;
-      this.setGraphParam(gp, val);
+      if (gp.ccTable) this.setGraphParam(gp, gp.ccTable[x]!);
     }
   }
 
@@ -612,6 +632,7 @@ export class ProcessorHost {
   private scratchL: Float32Array;
   private scratchR: Float32Array;
   private held = new Uint8Array(128);
+  private warmLeft = 0;
   /** Number of completed swaps. */
   swaps = 0;
 
@@ -620,14 +641,37 @@ export class ProcessorHost {
     this.scratchR = new Float32Array(maxBlock);
   }
 
-  /** Queue `next` (control thread). Replaces an earlier queued processor that has not been picked up yet. */
-  swap(next: GraphProcessor | null): void {
-    if (next) for (let n = 0; n < 128; n++) if (this.held[n]! > 0) next.noteOn(n, this.held[n]!);
-    if (next === null) { this.current = null; this.pending = null; return; }
+  /**
+   * Queue `next` (control thread). Replaces an earlier queued processor that has not been picked up yet.
+   * With `warmQuanta`, the new processor is first run muted for that many control blocks, a few per
+   * process() call, so its kernels are optimised before it becomes audible (see GraphProcessor.warmUp).
+   */
+  swap(next: GraphProcessor | null, opts: { warmQuanta?: number } = {}): void {
+    if (next === null) { this.current = null; this.pending = null; this.warmLeft = 0; return; }
+    this.warmLeft = Math.max(0, Math.floor(opts.warmQuanta ?? 0));
+    if (this.warmLeft > 0) next.beginWarmUp();
+    else this.replayHeld(next);
     this.pending = next;
   }
+  private replayHeld(next: GraphProcessor): void {
+    for (let n = 0; n < 128; n++) if (this.held[n]! > 0) next.noteOn(n, this.held[n]!);
+  }
+  /** True while a queued processor is still warming up or waiting for the next block. */
+  get swapping(): boolean { return this.pending !== null; }
 
   process(outL: Float32Array, outR: Float32Array, frames: number): void {
+    if (this.pending !== null && this.warmLeft > 0) {
+      // warm the queued processor a little per block; keep playing the current one meanwhile
+      const step = this.warmLeft < 4 ? this.warmLeft : 4;
+      this.pending.warmStep(step);
+      this.warmLeft -= step;
+      if (this.warmLeft === 0) { this.pending.reset(); this.replayHeld(this.pending); }
+      else {
+        if (this.current) this.current.process(outL, outR, frames);
+        else { outL.fill(0, 0, frames); outR.fill(0, 0, frames); }
+        return;
+      }
+    }
     const next = this.pending;
     if (next === null) {
       if (this.current) this.current.process(outL, outR, frames);
@@ -650,18 +694,21 @@ export class ProcessorHost {
     }
   }
 
+  /** The queued processor, unless it is still warming up (then it must not receive performance events). */
+  private get live(): GraphProcessor | null { return this.warmLeft > 0 ? null : this.pending; }
+
   noteOn(note: number, velocity = 100): void {
     if (note >= 0 && note < 128) this.held[note] = velocity > 0 ? (velocity > 127 ? 127 : velocity) : 0;
     this.current?.noteOn(note, velocity);
-    this.pending?.noteOn(note, velocity);
+    this.live?.noteOn(note, velocity);
   }
   noteOff(note: number): void {
     if (note >= 0 && note < 128) this.held[note] = 0;
     this.current?.noteOff(note);
-    this.pending?.noteOff(note);
+    this.live?.noteOff(note);
   }
-  cc(controller: number, value: number): void { this.current?.cc(controller, value); this.pending?.cc(controller, value); }
-  pitchBend(value: number): void { this.current?.pitchBend(value); this.pending?.pitchBend(value); }
+  cc(controller: number, value: number): void { this.current?.cc(controller, value); this.live?.cc(controller, value); }
+  pitchBend(value: number): void { this.current?.pitchBend(value); this.live?.pitchBend(value); }
   setParam(id: string, value: number): boolean {
     const a = this.current?.setParam(id, value) ?? false;
     const b = this.pending?.setParam(id, value) ?? false;
@@ -671,6 +718,6 @@ export class ProcessorHost {
   allNotesOff(): void {
     this.held.fill(0);
     this.current?.allNotesOff();
-    this.pending?.allNotesOff();
+    this.live?.allNotesOff();
   }
 }

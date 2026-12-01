@@ -1,0 +1,91 @@
+{
+  "test": "emitGraphC output compiled natively and compared with GraphProcessor (signed Q23, 128-frame blocks)",
+  "measuredAt": "2026-12-01T14:39:08.018Z",
+  "compiler": "MSVC cl (vswhere, x64)",
+  "compilerVersion": "cl",
+  "platform": "win32 x64",
+  "scope": "Host CPU only. This does NOT verify the pi32v2 target build (vendor clang 4.0.1) or behaviour on an FM-1.",
+  "allIdentical": true,
+  "cases": [
+    {
+      "name": "fm1box.fmBell",
+      "frames": 110208,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 2726611
+    },
+    {
+      "name": "fm1box.fmKeys",
+      "frames": 110208,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 5392742
+    },
+    {
+      "name": "fm1box.subBass",
+      "frames": 88192,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 5450457
+    },
+    {
+      "name": "fm1box.pluck",
+      "frames": 110208,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 2889795
+    },
+    {
+      "name": "fm1box.wavePad",
+      "frames": 110208,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 2879644
+    },
+    {
+      "name": "fm1box.sampler",
+      "frames": 88192,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 3649091
+    },
+    {
+      "name": "fm1box.grainTexture",
+      "frames": 110208,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 788207
+    },
+    {
+      "name": "fm1box.drumKit (pattern)",
+      "frames": 88192,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 7301066
+    },
+    {
+      "name": "kitchen sink (feedback, clock, all remaining kernels)",
+      "frames": 88192,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 8388608
+    },
+    {
+      "name": "custom kernel (interpreter vs C)",
+      "frames": 44160,
+      "identical": true,
+      "maxDiffLsb": 0,
+      "differingSamples": 0,
+      "peakLsb": 5279046
+    }
+  ]
+}

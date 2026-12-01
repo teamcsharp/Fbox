@@ -5,7 +5,7 @@
  * Everything here is allocation-free after construction (typed-array heaps and rings), so the same
  * classes run inside the AudioWorklet's process() and in the offline renderer.
  */
-import { EV_MIDI, EV_POT, EV_PRESS, EV_TURN, controlEvent, type ControlAction, type TwinSession } from './session.ts';
+import { EV_MIDI, controlEvent, type ControlAction, type TwinSession } from './session.ts';
 import { MAX_RENDER_FRAMES } from './emulator.ts';
 import { CLOCK_PPQN, MIDI, type TimedMidi } from './midi.ts';
 
@@ -346,22 +346,22 @@ export class Musician {
     if (!this.playing) return;
     const framesPerBeat = (60 * this.sampleRate) / this.bpm;
     const b0 = this.beats, b1 = b0 + frames / framesPerBeat;
-    const frameOfBeat = (beat: number) => f0 + Math.round((beat - b0) * framesPerBeat);
     const EPS = 1e-9;
+    // (no closures here: this runs once per audio quantum and must not allocate)
 
     // MIDI clock: 24 ticks per beat, tick k at beat k / 24
     if (this.sendClock) {
-      for (let k = Math.ceil(b0 * CLOCK_PPQN - EPS); k / CLOCK_PPQN < b1 - EPS; k++) this.realtime(MIDI.CLOCK, frameOfBeat(k / CLOCK_PPQN));
+      for (let k = Math.ceil(b0 * CLOCK_PPQN - EPS); k / CLOCK_PPQN < b1 - EPS; k++) this.realtime(MIDI.CLOCK, f0 + Math.round((k / CLOCK_PPQN - b0) * framesPerBeat));
     }
     // metronome: one click per beat (at most one start per quantum at sane tempos)
     for (let k = Math.ceil(b0 - EPS); k < b1 - EPS; k++) {
-      if (this.metronome) { this.clickStartOffset = frameOfBeat(k) - f0; this.clickAccent = k % this.beatsPerBar === 0; }
+      if (this.metronome) { this.clickStartOffset = Math.round((k - b0) * framesPerBeat); this.clickAccent = k % this.beatsPerBar === 0; }
     }
     // step sequencer
     if (this.seqEnabled) {
       const spb = this.seqStepsPerBeat;
       for (let k = Math.ceil(b0 * spb - EPS); k / spb < b1 - EPS; k++) {
-        const frame = frameOfBeat(k / spb);
+        const frame = f0 + Math.round((k / spb - b0) * framesPerBeat);
         const step = ((k % this.seqLength) + this.seqLength) % this.seqLength;
         this.releaseHeld(frame);
         this.seqStep = step;
@@ -397,5 +397,3 @@ export class Musician {
     this.clickStartOffset = -1;
   }
 }
-
-export { EV_MIDI, EV_POT, EV_PRESS, EV_TURN };

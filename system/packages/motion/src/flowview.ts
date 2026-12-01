@@ -120,6 +120,31 @@ export function buildFlowGraph(project: Project, findings: readonly FlowFinding[
 }
 
 /**
+ * Path for edges that a plain left-to-right curve would hide behind the nodes: transitions that lead
+ * back to an earlier column loop BELOW the nodes, a transition to the same screen loops ABOVE it.
+ * Returns null for ordinary forward edges (the caller draws the default curve). Coordinates are the
+ * source handle (right side of a node) and target handle (left side) in flow space.
+ */
+export function flowEdgeDetour(e: { sourceX: number; sourceY: number; targetX: number; targetY: number; selfLoop: boolean; parallelIndex: number }): { path: string; labelX: number; labelY: number } | null {
+  const { sourceX: sx, sourceY: sy, targetX: tx, targetY: ty } = e;
+  if (e.selfLoop) {
+    const top = Math.min(sy, ty) - (FLOW_NODE_HEIGHT / 2 + 70 + e.parallelIndex * 24);
+    return { path: `M ${sx} ${sy} C ${sx + 70} ${top}, ${tx - 70} ${top}, ${tx} ${ty}`, labelX: (sx + tx) / 2, labelY: (sy + ty) / 2 * 0.25 + top * 0.75 };
+  }
+  if (tx >= sx) return null;
+  // cubic with both control points `drop` below: its midpoint sits at 3/4 of the drop
+  const drop = FLOW_NODE_HEIGHT / 2 + 90 + e.parallelIndex * 26;
+  const reach = Math.min(160, 60 + (sx - tx) / 6);
+  const cy1 = sy + drop;
+  const cy2 = ty + drop;
+  return {
+    path: `M ${sx} ${sy} C ${sx + reach} ${cy1}, ${tx - reach} ${cy2}, ${tx} ${ty}`,
+    labelX: (sx + tx) / 2,
+    labelY: (sy + ty) / 8 + (cy1 + cy2) * 3 / 8,
+  };
+}
+
+/**
  * Trigger for a newly drawn transition: the first hardware button that does not already leave
  * `from` on a plain press (so a fresh edge is never ambiguous by construction).
  */

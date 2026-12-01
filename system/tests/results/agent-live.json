@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-01T14:07:46.868Z",
+  "generatedAt": "2026-12-01T14:42:35.818Z",
   "note": "Measured by packages/agent/src/live.test.ts against real servers. totalMs is wall time for the whole task (all model calls + tool execution); firstTokenMs is the first model call; tokensPerSecond is the mean of the server-reported generation speed per call.",
   "endpoints": {
     "local": {
       "url": "http://127.0.0.1:11434",
       "state": "reachable",
       "version": "0.22.1",
-      "latencyMs": 65,
+      "latencyMs": 44,
       "models": 4,
       "down": null
     },
@@ -14,27 +14,28 @@
       "url": "http://10.89.1.246:11434",
       "state": "reachable",
       "version": "0.35.1",
-      "latencyMs": 39,
+      "latencyMs": 24,
       "models": 49,
       "down": null
     }
   },
+  "simpleCommandTarget": "Mandate: a simple command should complete in 1–5 s. latency[].totalMs is the whole command (model calls + recipe + registry tools), warm model, 5 runs.",
   "results": [
     {
       "test": "local tool-call round trip",
       "endpoint": "http://127.0.0.1:11434",
       "serverVersion": "0.22.1",
       "model": "qwen3:4b",
-      "strategy": "native",
+      "strategy": "structured",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 5861,
-      "totalMs": 16469,
-      "tokensPerSecond": 74.4,
+      "firstTokenMs": 2997,
+      "totalMs": 9695,
+      "tokensPerSecond": 78.4,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
-      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: The preset name for slot 3 is Aurora Shimmer."
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Preset slot 3 is named 'Aurora Shimmer'"
     },
     {
       "test": "local tool-call round trip (structured fallback, no native tools)",
@@ -44,13 +45,13 @@
       "strategy": "structured",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 6292,
-      "totalMs": 12873,
-      "tokensPerSecond": 13.8,
+      "firstTokenMs": 15258,
+      "totalMs": 22329,
+      "tokensPerSecond": 13,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
-      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Read preset slot 3: Aurora Shimmer"
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Preset slot 3: Aurora Shimmer"
     },
     {
       "test": "local pull on outdated server",
@@ -82,7 +83,10 @@
       "modelCalls": 1,
       "toolCalls": null,
       "repairs": null,
-      "detail": "reported tools=true, thinking=true, params=3.66B, context=131072; live probe: Emitted fm1_slot_status({\"slot\":7})."
+      "detail": "reported tools=true, thinking=true, params=3.66B, context=131072; live probe: Emitted fm1_slot_status({\"slot\":7}).",
+      "carriedOver": true,
+      "measuredAt": "2026-12-01T14:07:46.868Z",
+      "skippedNow": "hf.co/webAI-Official/TwIL-LM3-Pro:Q8_0 is not loaded on the shared LAN Ollama right now and this run must not make it load a model (set FM1BOX_LIVE_LAN_LOAD=1 to allow)"
     },
     {
       "test": "LAN tool-call round trip (native)",
@@ -98,7 +102,10 @@
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
-      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: The preset in slot 3 is named **Aurora Shimmer**."
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: The preset in slot 3 is named **Aurora Shimmer**.",
+      "carriedOver": true,
+      "measuredAt": "2026-12-01T14:07:46.868Z",
+      "skippedNow": "hf.co/webAI-Official/TwIL-LM3-Pro:Q8_0 is not loaded on the shared LAN Ollama right now and this run must not make it load a model (set FM1BOX_LIVE_LAN_LOAD=1 to allow)"
     },
     {
       "test": "LAN tool-call round trip (structured fallback)",
@@ -114,7 +121,10 @@
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
-      "detail": "status=done; final=\"Aurora Shimmer\"; blocker=none"
+      "detail": "status=done; final=\"Aurora Shimmer\"; blocker=none",
+      "carriedOver": true,
+      "measuredAt": "2026-12-01T14:07:46.868Z",
+      "skippedNow": "hf.co/webAI-Official/TwIL-LM3-Pro:Q8_0 is not loaded on the shared LAN Ollama right now and this run must not make it load a model (set FM1BOX_LIVE_LAN_LOAD=1 to allow)"
     },
     {
       "test": "LAN verifyVision",
@@ -124,9 +134,9 @@
       "strategy": null,
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 106,
-      "totalMs": 3813,
-      "tokensPerSecond": 20.4,
+      "firstTokenMs": 47,
+      "totalMs": 3648,
+      "tokensPerSecond": 21.1,
       "modelCalls": 1,
       "toolCalls": null,
       "repairs": null,
@@ -146,7 +156,128 @@
       "modelCalls": 3,
       "toolCalls": null,
       "repairs": null,
-      "detail": "coldLoadMs=2635; firstTokenMs p50/p95=81/100.8; tokens/s p50/p95=20/20.3; runs=3"
+      "detail": "coldLoadMs=2635; firstTokenMs p50/p95=81/100.8; tokens/s p50/p95=20/20.3; runs=3",
+      "carriedOver": true,
+      "measuredAt": "2026-12-01T14:07:46.868Z",
+      "skippedNow": "the cold-load benchmark unloads and reloads a model on the shared LAN server; set FM1BOX_LIVE_LAN_LOAD=1 to run it"
+    }
+  ],
+  "latency": [
+    {
+      "test": "local simple command (native)",
+      "endpoint": "http://127.0.0.1:11434",
+      "serverVersion": "0.22.1",
+      "model": "qwen3:4b",
+      "strategy": "native",
+      "thinkRequested": false,
+      "reasoningObserved": true,
+      "runs": 5,
+      "passes": 5,
+      "skipped": null,
+      "firstTokenMs": {
+        "p50": 228,
+        "p95": 12283,
+        "min": 142,
+        "max": 15275
+      },
+      "totalMs": {
+        "p50": 10422,
+        "p95": 22688,
+        "min": 9309,
+        "max": 25679
+      },
+      "modelCallsPerRun": 2,
+      "completionTokensP50": 717,
+      "tokensPerSecond": 77.1,
+      "withinTarget": false,
+      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=25679,10422,10724,9912,9309"
+    },
+    {
+      "test": "local simple command (structured)",
+      "endpoint": "http://127.0.0.1:11434",
+      "serverVersion": "0.22.1",
+      "model": "qwen3:4b",
+      "strategy": "structured",
+      "thinkRequested": false,
+      "reasoningObserved": false,
+      "runs": 5,
+      "passes": 0,
+      "skipped": null,
+      "firstTokenMs": {
+        "p50": 387,
+        "p95": 492,
+        "min": 361,
+        "max": 494
+      },
+      "totalMs": {
+        "p50": 2651,
+        "p95": 2794,
+        "min": 2640,
+        "max": 2798
+      },
+      "modelCallsPerRun": 3,
+      "completionTokensP50": 84,
+      "tokensPerSecond": 79.9,
+      "withinTarget": true,
+      "detail": "run 1: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\" | run 2: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\" | run 3: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\" | run 4: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\" | run 5: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\""
+    },
+    {
+      "test": "LAN simple command (native, thinking disabled)",
+      "endpoint": "http://10.89.1.246:11434",
+      "serverVersion": "0.35.1",
+      "model": "qwen3.5:2b",
+      "strategy": "native",
+      "thinkRequested": false,
+      "reasoningObserved": false,
+      "runs": 5,
+      "passes": 0,
+      "skipped": null,
+      "firstTokenMs": {
+        "p50": 2096,
+        "p95": 2119,
+        "min": 2003,
+        "max": 2125
+      },
+      "totalMs": {
+        "p50": 6422,
+        "p95": 6691,
+        "min": 6389,
+        "max": 6717
+      },
+      "modelCallsPerRun": 3,
+      "completionTokensP50": 130,
+      "tokensPerSecond": 21.4,
+      "withinTarget": false,
+      "detail": "loaded context 2048; run 1: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\" | run 2: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\" | run 3: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\" | run 4: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\" | run 5: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\""
+    },
+    {
+      "test": "LAN simple command (native, thinking enabled)",
+      "endpoint": "http://10.89.1.246:11434",
+      "serverVersion": "0.35.1",
+      "model": "qwen3.5:2b",
+      "strategy": "native",
+      "thinkRequested": true,
+      "reasoningObserved": true,
+      "runs": 5,
+      "passes": 5,
+      "skipped": null,
+      "firstTokenMs": {
+        "p50": 91,
+        "p95": 96,
+        "min": 78,
+        "max": 96
+      },
+      "totalMs": {
+        "p50": 14794,
+        "p95": 14815,
+        "min": 14719,
+        "max": 14819
+      },
+      "modelCallsPerRun": 2,
+      "completionTokensP50": 309,
+      "tokensPerSecond": 21.3,
+      "withinTarget": false,
+      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=14797,14794,14819,14782,14719"
     }
   ]
 }

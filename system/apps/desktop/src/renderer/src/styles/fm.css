@@ -115,6 +115,8 @@ h1, h2, h3, h4, p { margin: 0; }
   background: var(--fm-panel); border-bottom: 1px solid var(--fm-border);
   flex: none;
 }
+/* controls in a toolbar size to their content instead of stretching (the default for form fields is full width) */
+.fm-toolbar > .fm-select, .fm-toolbar > .fm-input, .fm-toolbar > .fm-number { width: auto; flex: 0 1 auto; }
 .fm-toolbar-sep { width: 1px; align-self: stretch; margin: 3px var(--fm-space-2); background: var(--fm-border); }
 
 .fm-panel { display: flex; flex-direction: column; height: 100%; min-width: 0; min-height: 0; background: var(--fm-panel); color: var(--fm-text); }

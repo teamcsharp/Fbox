@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { LayoutSpec } from '@fm1box/canvas';
 import { z } from 'zod';
 import { DEFAULT_POLICY_SETTINGS, DefaultPolicy, defineTool, ToolRegistry, type ApprovalRequest, type ToolCallRecord } from '@fm1box/tools';
 import { createAgentService, registerAgentTools, type AgentService, type AgentServiceEvent, type AgentServiceSettings } from './node';
@@ -93,9 +94,8 @@ describe('registerAgentTools', () => {
     ]) expect(names).toContain(n);
     const byName = Object.fromEntries(w.registry.list().map((t) => [t.name, t]));
     expect(byName['agent.pullModel']!.permissions).toEqual(['network']); // a pull always downloads from the internet
-    expect(byName['agent.accessLan']!.permissions).toEqual(['lan']);
-    expect(byName['agent.accessNetwork']!.permissions).toEqual(['network']);
-    expect(byName['agent.accessSecrets']!.permissions).toEqual(['secrets']);
+    for (const n of ['agent.status', 'agent.attachImage', 'agent.imageToLayout', 'recipe.newSynthProject', 'recipe.addInstrumentWithScreen', 'recipe.fixBuildError']) expect(names).toContain(n);
+    expect(names.some((n) => n.startsWith('agent.access'))).toBe(false); // host permissions are declared per call (permissionsFor), not by gate tools
     expect(byName['agent.startTask']!.inputSchema).toMatchObject({ type: 'object', required: ['goal'] });
   });
 });
@@ -160,8 +160,7 @@ describe('providers, models and roles', () => {
     w.settings.lanEnabled = true;
     const added = await w.user('agent.addProvider', { baseUrl: LAN, kind: 'ollama', id: 'lan' });
     expect(added).toMatchObject({ scope: 'lan', state: 'reachable' });
-    expect(w.records.filter((r) => r.tool === 'agent.accessLan' && r.ok)).toHaveLength(1);
-    expect(w.records.find((r) => r.tool === 'agent.accessLan' && r.ok)!.input).toEqual({ host: '10.20.30.40:11434', purpose: 'add provider' });
+    expect(w.records.filter((r) => r.tool === 'agent.addProvider').map((r) => r.ok)).toEqual([false, true]);
 
     // Every later contact with that host goes through the same gate.
     w.settings.lanEnabled = false;
@@ -175,7 +174,7 @@ describe('providers, models and roles', () => {
     const before = w.fake.log.length;
     const asAgent = await w.raw('agent.addProvider', { baseUrl: 'https://models.example.com/v1', kind: 'openai-compat' }, 'agent');
     expect(asAgent).toMatchObject({ ok: false, error: { code: 'not_approved' } });
-    expect(w.approvals.at(-1)).toMatchObject({ tool: 'agent.accessNetwork', source: 'agent', permissions: ['network'], summary: 'Contact remote model server models.example.com (add provider)' });
+    expect(w.approvals.at(-1)).toMatchObject({ tool: 'agent.addProvider', source: 'agent', permissions: ['network'], summary: 'Add model provider models.example.com' });
     expect(w.fake.log.length).toBe(before);
 
     // API keys are secrets: the agent can never set one.
@@ -277,7 +276,8 @@ describe('tasks through the service', () => {
 
     const chats = w.fake.log.filter((r) => r.path === '/api/chat');
     // Few tools registered: all are inlined and the harness's own agent.* tools are never offered to the model.
-    expect(chats[0]!.body.tools.map((t: any) => t.function.name)).toEqual(['docs_index', 'docs_search', 'preset_get']);
+    expect(chats[0]!.body.tools.map((t: any) => t.function.name)).toEqual(['recipe_addInstrumentWithScreen', 'recipe_fixBuildError', 'recipe_newSynthProject', 'docs_index', 'docs_search', 'preset_get']); // one-call recipes first
+    expect(chats[0]!.body.messages[0].content).toContain('You are the FM1box assistant'); // the product prompt, not the generic one
     expect(chats[0]!.body).toMatchObject({ think: false, options: { num_ctx: 4096 } });
     expect(chats[1]!.body.messages.at(-1)).toMatchObject({ role: 'tool', tool_name: 'preset_get' });
 
@@ -463,5 +463,172 @@ describe('docs.index and docs.search', () => {
     expect(r.reranked).toBe(true);
     expect(r.hits).toHaveLength(2);
     expect(w.fake.log.filter((x) => x.path === '/api/embed')).toHaveLength(1);
+  });
+});
+
+describe('permissions per call, images and recipes through the service', () => {
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAS0lEQVR42u3PQQkAAAgAsetfWiP4FgYrsKZeS0BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEDgsqnc8OJg6Ln3AAAAAElFTkSuQmCC';
+  const LAYOUT = { background: '#101010', widgets: [{ type: 'text', x: 8, y: 6, w: 120, h: 12, text: 'AURORA' }, { type: 'knob', x: 12, y: 150, w: 48, h: 64, label: 'Cutoff', binding: 'filter.cutoff' }, { type: 'dial', x: 68, y: 150, w: 48, h: 64, label: 'Reso' }] };
+
+  it('a message that restarts a blocked task on a LAN model needs the lan permission again', async () => {
+    const w = world({ sessionOptions: { maxModelRetries: 0 }, fake: { models: MODELS, tagsHaveCapabilities: true, chat: [] } });
+    w.settings.lanEnabled = true;
+    await w.user('agent.addProvider', { baseUrl: LAN, kind: 'ollama', id: 'lan' });
+    await w.user('agent.setRole', { role: 'coding', providerId: 'lan', model: 'toolsy:4b' });
+    const { taskId } = await w.user('agent.startTask', { goal: 'What is preset 3 called?' });
+    expect((await w.service.waitForTask(taskId))!.status).toBe('blocked'); // the fake has no reply scripted: HTTP 500
+    expect(w.service.peekTask(taskId)).toEqual({ role: 'coding', status: 'blocked' });
+
+    w.settings.lanEnabled = false;
+    const denied = await w.raw('agent.sendMessage', { taskId, text: 'try again' });
+    expect(denied).toMatchObject({ ok: false, error: { code: 'denied' } });
+    if (!denied.ok) expect(denied.error.message).toContain('LAN services are not enabled');
+    expect((await w.service.getTask(taskId))!.inbox).toEqual([]); // nothing was queued, nothing restarted
+    expect(await w.raw('agent.resumeTask', { taskId })).toMatchObject({ ok: false, error: { code: 'denied' } });
+
+    w.settings.lanEnabled = true;
+    w.fake.chat.push(ollamaReply({ toolCalls: [{ name: 'preset_get', arguments: { slot: 3 } }] }), ollamaReply({ content: 'Warm Keys' }));
+    expect(await w.user('agent.sendMessage', { taskId, text: 'try again' })).toMatchObject({ taskId });
+    expect((await w.service.waitForTask(taskId))!.status).toBe('done');
+    // As the agent, the same call needs the operator: lan is not among the standing grants of the agent.
+    expect(await w.raw('agent.sendMessage', { taskId, text: 'again' }, 'agent')).toMatchObject({ ok: false, error: { code: 'not_approved' } });
+    expect(w.approvals.at(-1)).toMatchObject({ tool: 'agent.sendMessage', permissions: ['lan'] });
+  });
+
+  it('reports status for the shell indicator', async () => {
+    const w = world({ fake: { models: MODELS, tagsHaveCapabilities: true, chat: [ollamaReply({ toolCalls: [{ name: 'preset_get', arguments: { slot: 3 } }] }), ollamaReply({ content: 'Warm Keys' })] } });
+    expect(await w.user('agent.status')).toMatchObject({ model: null, provider: null, state: 'unset', lastCall: null, runningTasks: 0 });
+    await w.user('agent.addProvider', { baseUrl: LOCAL, kind: 'ollama', id: 'local' });
+    await w.user('agent.setRole', { role: 'coding', providerId: 'local', model: 'toolsy:4b' });
+    const { taskId } = await w.user('agent.startTask', { goal: 'What is preset 3 called?' });
+    await w.service.waitForTask(taskId);
+    const s = await w.user('agent.status');
+    expect(s).toMatchObject({ model: 'toolsy:4b', provider: 'local', state: 'reachable', roles: { coding: { model: 'toolsy:4b', state: 'reachable' } }, lastCall: { model: 'toolsy:4b', tokensPerSecond: 20 } });
+    expect(s.lastCall.firstTokenMs).toBeTypeOf('number');
+  });
+
+  it('stores attachments (PNG/JPEG by content, size-capped) and offers the image tool only to tasks that have one', async () => {
+    const w = world({ fake: { models: MODELS, tagsHaveCapabilities: true, chat: [ollamaReply({ content: 'I see an attachment id.' }), ollamaReply({ content: 'I see an attachment id.' })] } });
+    const att = await w.user('agent.attachImage', { dataBase64: `data:image/png;base64,${PNG}`, name: 'ref shot.png' });
+    expect(att).toMatchObject({ name: 'ref shot.png', mime: 'image/png', width: 64, height: 64, bytes: 132 });
+    expect(att.id).toMatch(/^att_/);
+    expect(existsSync(join(w.dataDir, 'attachments', `${att.id}.png`))).toBe(true);
+    expect((await w.service.loadAttachment(att.id))!.base64).toBe(PNG);
+    expect(await w.raw('agent.attachImage', { dataBase64: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64') })).toMatchObject({ ok: false, error: { code: 'unsupported_image' } });
+    expect(await w.raw('agent.attachImage', { dataBase64: Buffer.concat([Buffer.from(PNG, 'base64'), Buffer.alloc(6_400_000)]).toString('base64') })).toMatchObject({ ok: false, error: { code: 'too_large' } });
+
+    await w.user('agent.addProvider', { baseUrl: LOCAL, kind: 'ollama', id: 'local' });
+    await w.user('agent.setRole', { role: 'coding', providerId: 'local', model: 'toolsy:4b' });
+    const { taskId } = await w.user('agent.startTask', { goal: 'Make a screen like this', attachments: [att.id] });
+    await w.service.waitForTask(taskId);
+    const first = w.fake.log.find((r) => r.path === '/api/chat')!.body;
+    expect(first.tools.map((t: any) => t.function.name)).toContain('agent_imageToLayout');
+    expect(first.tools.some((t: any) => t.function.name === 'agent_startTask')).toBe(false);
+    expect(first.messages[1].content).toContain(`ATTACHED IMAGES (pass the id as attachmentId to an image tool): ${att.id} "ref shot.png" 64x64`);
+    expect(await w.raw('agent.startTask', { goal: 'x', attachments: ['att_missing'] })).toMatchObject({ ok: false, error: { code: 'not_found' } });
+  });
+
+  it('image-to-layout: actionable error without a vision model; never a pasted image; editable widgets through the canvas tool', async () => {
+    const seen: any[] = [];
+    const w = world({ fake: { models: MODELS, tagsHaveCapabilities: true, chat: [] } });
+    const att = await w.user('agent.attachImage', { dataBase64: PNG, name: 'ref.png' });
+    await w.user('agent.addProvider', { baseUrl: LOCAL, kind: 'ollama', id: 'local' });
+
+    // 1. No vision model configured: fail loudly, say how to fix it, call nothing.
+    const none = await w.raw('agent.imageToLayout', { attachmentId: att.id });
+    expect(none).toMatchObject({ ok: false, error: { code: 'no_vision_model' } });
+    if (!none.ok) {
+      expect(none.error.message).toBe('No vision-capable model is assigned, so the image cannot be turned into editable widgets.');
+      expect(none.error.hint).toContain('agent.setRole {role:"vision", providerId, model}');
+      expect(none.error.hint).toContain('never embedded as an image widget');
+    }
+    expect(w.fake.log.some((r) => r.path === '/api/chat')).toBe(false);
+
+    // 2. Vision model set, canvas tool missing: refused BEFORE the slow vision call.
+    await w.user('agent.setRole', { role: 'vision', providerId: 'local', model: 'seer:4b' });
+    expect(await w.raw('agent.imageToLayout', { attachmentId: att.id })).toMatchObject({ ok: false, error: { code: 'tool_unavailable' } });
+    expect(w.fake.log.some((r) => r.path === '/api/chat' && r.body.messages?.length)).toBe(false);
+
+    // 3. apply:false returns the validated spec without touching the project.
+    w.fake.chat.push(ollamaReply({ content: JSON.stringify(LAYOUT) }));
+    const dry = await w.user('agent.imageToLayout', { attachmentId: att.id, apply: false, hint: 'main synth page' });
+    expect(dry).toMatchObject({ applied: false, model: 'seer:4b', widgets: 3, types: { text: 1, knob: 2 }, repairs: 0, bindings: [{ widget: 'Cutoff', type: 'knob', binding: 'filter.cutoff' }] });
+    expect(dry.spec).toMatchObject({ units: 'px', reference: { width: 240, height: 240 }, background: '#101010' });
+    const chat = w.fake.log.filter((r) => r.path === '/api/chat' && r.body.messages?.length).at(-1)!.body;
+    expect(chat).toMatchObject({ model: 'seer:4b', think: false });
+    expect(chat.messages[1].images).toEqual([PNG]);
+    expect(chat.format.properties.widgets.items.properties.type.enum).not.toContain('image');
+
+    // 4. With the canvas tool registered: one malformed reply is repaired, then real widgets are created.
+    w.registry.register(defineTool({
+      name: 'screen.fromLayoutSpec', family: 'screen', version: '1.0.0', description: 'Create a screen from a layout spec', permissions: ['project.write'],
+      input: z.object({ spec: LayoutSpec, name: z.string().optional(), screenId: z.string().optional() }),
+      handler: (i) => { seen.push(i); return { screenId: 'scr_7', widgets: i.spec.items.length }; },
+    }));
+    w.fake.chat.push(ollamaReply({ content: '{"widgets":[{"type":"image","x":0,"y":0,"w":240,"h":240}]}' }), ollamaReply({ content: JSON.stringify(LAYOUT) }));
+    const made = await w.user('agent.imageToLayout', { attachmentId: att.id, name: 'Aurora Main' });
+    expect(made).toMatchObject({ applied: true, widgets: 3, repairs: 1, screen: { screenId: 'scr_7', widgets: 3 } });
+    expect(made.spec).toBeUndefined(); // compact result once applied
+    expect(seen[0].name).toBe('Aurora Main');
+    expect(seen[0].spec.items.map((x: any) => x.type)).toEqual(['text', 'knob', 'knob']);
+    expect(w.records.find((r) => r.tool === 'screen.fromLayoutSpec')).toMatchObject({ source: 'user', ok: true });
+
+    // 5. Unrepairable: distinct error, the project is not touched.
+    w.fake.chat.push(ollamaReply({ content: 'a synth' }), ollamaReply({ content: '{"widgets":[]}' }), ollamaReply({ content: '[]' }));
+    const bad = await w.raw('agent.imageToLayout', { attachmentId: att.id });
+    expect(bad).toMatchObject({ ok: false, error: { code: 'layout_unrepairable' } });
+    if (!bad.ok) expect(bad.error.hint).toContain('Nothing was changed');
+    expect(seen).toHaveLength(1);
+    expect(await w.raw('agent.imageToLayout', { attachmentId: 'att_nope' })).toMatchObject({ ok: false, error: { code: 'not_found' } });
+    expect(await w.raw('agent.imageToLayout', {})).toMatchObject({ ok: false, error: { code: 'invalid_input' } });
+  });
+
+  it('recipes are registered as tools and say what they skipped', async () => {
+    const w = world();
+    const r = await w.user('recipe.newSynthProject', { name: 'Aurora', style: 'fm' });
+    expect(r).toMatchObject({ recipe: 'newSynthProject', ok: false, skipped: ['projectCreate'], summary: 'Nothing was done: no project tool is registered.' });
+    const fix = await w.user('recipe.fixBuildError', {});
+    expect(fix).toMatchObject({ ok: false, summary: expect.stringContaining('no build tool is registered yet') });
+    const manifest = Object.fromEntries(w.registry.list().map((t) => [t.name, t]));
+    expect(manifest['recipe.newSynthProject']).toMatchObject({ family: 'recipe', permissions: ['project.write'] });
+    expect(manifest['recipe.newSynthProject']!.inputSchema).toMatchObject({ required: ['name'] });
+  });
+});
+
+describe('server quirks are remembered', () => {
+  it('after one task shows that think:false is ignored, later tasks start with grammar-constrained output', async () => {
+    const reasoning = 'Okay, the user wants the preset name. I will call preset_get with slot 3 and then report what it returns to the user.\n</think>\n\n';
+    const w = world({ fake: { version: '0.22.1', models: MODELS, chat: [
+      ollamaReply({ content: reasoning, toolCalls: [{ name: 'preset_get', arguments: { slot: 3 } }] }),
+      ollamaReply({ content: '{"action":"final","action_input":"Warm Keys"}' }),
+      ollamaReply({ content: '{"action":"preset_get","action_input":{"slot":3}}' }),
+      ollamaReply({ content: '{"action":"final","action_input":"Warm Keys again"}' }),
+    ] } });
+    await w.user('agent.addProvider', { baseUrl: LOCAL, kind: 'ollama', id: 'local' });
+    await w.user('agent.setRole', { role: 'coding', providerId: 'local', model: 'toolsy:4b' });
+
+    const first = await w.user('agent.startTask', { goal: 'What is preset 3 called?' });
+    expect(await w.service.waitForTask(first.taskId)).toMatchObject({ status: 'done', final: 'Warm Keys', mode: 'structured' });
+    const got = await w.user('agent.getTask', { taskId: first.taskId });
+    expect(got.modeReason).toContain('ignored think:false');
+    await w.service.dispose();
+    expect(JSON.parse(readFileSync(join(w.dataDir, 'providers.json'), 'utf8')).providers[0].quirks['toolsy:4b']).toMatchObject({ thinkIgnored: true, serverVersion: '0.22.1' });
+
+    const chats = () => w.fake.log.filter((r) => r.path === '/api/chat' && r.body.messages?.length);
+    expect(chats()[0]!.body.tools).toBeDefined();   // the first call was native…
+    expect(chats()[1]!.body.tools).toBeUndefined(); // …the rest of that task already was not
+
+    const second = await w.user('agent.startTask', { goal: 'And again?' });
+    expect(await w.service.waitForTask(second.taskId)).toMatchObject({ status: 'done', final: 'Warm Keys again', mode: 'structured' });
+    expect(chats()[2]!.body.tools).toBeUndefined();
+    expect(chats()[2]!.body.format.anyOf.length).toBeGreaterThan(1);
+
+    // The operator asking for thinking on that role gets native tool calling back.
+    await w.user('agent.setRole', { role: 'coding', providerId: 'local', model: 'toolsy:4b', think: true });
+    w.fake.chat.push(ollamaReply({ toolCalls: [{ name: 'preset_get', arguments: { slot: 3 } }] }), ollamaReply({ content: 'Warm Keys' }));
+    const third = await w.user('agent.startTask', { goal: 'Once more?' });
+    expect((await w.service.waitForTask(third.taskId))!.mode).toBe('native');
+    expect(chats().at(-2)!.body).toMatchObject({ think: true });
+    expect(chats().at(-2)!.body.tools).toBeDefined();
   });
 });

@@ -10,8 +10,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { planProvisioning, recommendModels, summarizeDependencies, summarizeSystem } from './index';
-import { defaultOllamaModelsDir, detectSystem, discoverDependencies } from './node';
+import { findModel, planProvisioning, recommendModels, summarizeDependencies, summarizeSystem, versionAtLeast } from './index';
+import { createMemoryHost, createRuntimeService, defaultOllamaModelsDir, detectSystem, discoverDependencies, ollamaBaseUrlFromEnv, queryOllamaApi, createNetGateway } from './node';
+import { defaultSettings } from './settings';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const resultsFile = path.resolve(here, '../../../tests/results/system-detect.json');
@@ -82,4 +83,31 @@ describe.skipIf(skipReason !== null)(`live system detection${skipReason ? ` (ski
     }
     expect(plan.steps.find((s) => s.id === 'ollama')).toBeTruthy();
   }, 120_000);
+
+  it('reuses the Ollama that is already running on this machine without starting or stopping anything', async (ctx) => {
+    const url = ollamaBaseUrlFromEnv(process.env);
+    const api = await queryOllamaApi(createNetGateway({ getSettings: () => defaultSettings(), log: () => undefined }).fetch, url);
+    // Only observe: when nothing is running, ensureOllama would start a process, which a smoke test must not do.
+    // ...and only with a model this server is new enough for, so nothing has to be started side by side.
+    const model = api.running ? api.models?.find((m) => versionAtLeast(api.version, findModel(m.name)?.requiresOllama ?? null) === true) : undefined;
+    if (!model) return ctx.skip();
+    const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'fm1box-live-'));
+    const service = createRuntimeService(createMemoryHost(root));
+    try {
+      await service.init();
+      const used = await service.ensureOllama(model.name);
+      expect(used).toBe(url);
+      expect(service.serviceList()).toEqual([expect.objectContaining({ id: 'ollama', state: 'external', managed: false, url, pid: null })]);
+      await expect(service.serviceStop('ollama')).rejects.toMatchObject({ code: 'external_service' });
+      await service.shutdown();
+      expect((await queryOllamaApi(createNetGateway({ getSettings: () => defaultSettings(), log: () => undefined }).fetch, url)).running).toBe(true);
+      // every request went to loopback and is in the audit log
+      const audit = await service.auditLog(100);
+      expect(audit.length).toBeGreaterThan(0);
+      expect(audit.every((e) => e.class === 'loopback' && e.decision === 'allow')).toBe(true);
+    } finally {
+      await service.shutdown();
+      await fsp.rm(root, { recursive: true, force: true }).catch(() => undefined);
+    }
+  }, 60_000);
 });

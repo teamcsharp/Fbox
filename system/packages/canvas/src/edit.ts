@@ -132,7 +132,7 @@ export const canvasCmd = {
   saveComponent: (project: Project, screenId: string, widgetIds: readonly string[], componentId: string, name: string, idGen: IdGen): Command => {
     const members = topLevel(screenOf(project, screenId), widgetIds);
     if (members.length === 0) throw new Error('Select at least one top-level widget to save as a component');
-    const cloned = cloneWidgets(members, idGen).widgets.map((w, i) => ({ ...w, name: members[i]!.name }));
+    const cloned = cloneWidgets(members, idGen, { nextFocusIndex: 0 }).widgets.map((w, i) => ({ ...w, name: members[i]!.name }));
     let root: Widget;
     if (cloned.length === 1) root = { ...cloned[0]!, x: 0, y: 0 };
     else {

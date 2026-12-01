@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T14:12:17.233Z",
+  "ranAt": "2026-12-01T14:46:58.833Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,9 +7,9 @@
       "file": "01-foundation.e2e.mjs",
       "name": "app launches and exposes only the narrow bridge",
       "status": "PASS",
-      "durationMs": 5460,
+      "durationMs": 5372,
       "metrics": {
-        "launchToBridgeMs": 4239,
+        "launchToBridgeMs": 4384,
         "electron": "45.5.0",
         "crossOriginIsolated": true
       },
@@ -19,7 +19,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "renderer cannot reach the network, navigate away or open windows",
       "status": "PASS",
-      "durationMs": 8065,
+      "durationMs": 6638,
       "metrics": {},
       "error": null
     },
@@ -27,7 +27,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "malformed and unknown tool calls return structured errors",
       "status": "PASS",
-      "durationMs": 6380,
+      "durationMs": 5315,
       "metrics": {},
       "error": null
     },
@@ -35,7 +35,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "project is created, edited, undone, autosaved and restored after restart",
       "status": "PASS",
-      "durationMs": 11254,
+      "durationMs": 9809,
       "metrics": {},
       "error": null
     },
@@ -43,13 +43,13 @@
       "file": "02-shell.e2e.mjs",
       "name": "welcome → create project → navigator shows it",
       "status": "PASS",
-      "durationMs": 5617,
+      "durationMs": 6439,
       "metrics": {
-        "shellFirstCommitMs": 21.1,
-        "shellFirstRenderMs": 129.8,
-        "firstRenderSinceNavigationMs": 429.1,
-        "registrationMs": 1.3,
-        "mirrorReadyMs": 21.6
+        "shellFirstCommitMs": 116.8,
+        "shellFirstRenderMs": 118.9,
+        "firstRenderSinceNavigationMs": 464,
+        "registrationMs": 4.4,
+        "mirrorReadyMs": 6.2
       },
       "error": null
     },
@@ -57,7 +57,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo",
       "status": "PASS",
-      "durationMs": 8509,
+      "durationMs": 8692,
       "metrics": {},
       "error": null
     },
@@ -65,7 +65,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "workspace switching changes panels, layouts persist per workspace and across relaunch",
       "status": "PASS",
-      "durationMs": 15162,
+      "durationMs": 16603,
       "metrics": {},
       "error": null
     },
@@ -73,7 +73,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "command palette opens, filters and runs commands; shortcuts stay out of text fields",
       "status": "PASS",
-      "durationMs": 7471,
+      "durationMs": 8257,
       "metrics": {},
       "error": null
     },
@@ -81,22 +81,34 @@
       "file": "02-shell.e2e.mjs",
       "name": "editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step",
       "status": "PASS",
-      "durationMs": 9572,
+      "durationMs": 10654,
       "metrics": {
-        "scrubFrames": 160,
-        "scrubMaxFrameMs": 5.3,
-        "scrubMeanFrameMs": 5,
-        "typingMaxFrameMs": 35
+        "scrubFrames": 210,
+        "scrubMaxFrameMs": 15.2,
+        "scrubMeanFrameMs": 6.4,
+        "typingMaxFrameMs": 10
       },
       "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
-      "name": "approval modal: queue, details, Deny and Approve answer the request; flash needs a typed confirmation",
+      "name": "approval (real tool call): flash needs the typed word; Deny → not_approved; Approve runs the tool; every call asks again",
       "status": "PASS",
-      "durationMs": 6898,
+      "durationMs": 8012,
       "metrics": {
-        "approvalPath": "approval:request emitted by the main process in-test; decisions observed at the fm1box:approval:respond IPC handler (no approval-requiring tool is registered, so no tool call was resolved end to end)"
+        "prompts": 4,
+        "denied": 2,
+        "approved": 2
+      },
+      "error": null
+    },
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "approval modal variants (agent / extension sources, non-flash, queue) answer through the respond IPC",
+      "status": "PASS",
+      "durationMs": 7416,
+      "metrics": {
+        "approvalPath": "main-emitted approval:request events; decisions observed at the respond IPC handler"
       },
       "error": null
     },
@@ -104,9 +116,9 @@
       "file": "03-archives.e2e.mjs",
       "name": "project exports on one machine and imports intact on another",
       "status": "PASS",
-      "durationMs": 11132,
+      "durationMs": 12291,
       "metrics": {
-        "archiveBytes": 1582
+        "archiveBytes": 1581
       },
       "error": null
     },
@@ -114,7 +126,7 @@
       "file": "03-archives.e2e.mjs",
       "name": "element archives round-trip into another project as one undo step",
       "status": "PASS",
-      "durationMs": 5229,
+      "durationMs": 7108,
       "metrics": {},
       "error": null
     },
@@ -122,7 +134,133 @@
       "file": "03-archives.e2e.mjs",
       "name": "unsafe and corrupted archives are rejected and nothing is written",
       "status": "PASS",
-      "durationMs": 5145,
+      "durationMs": 7643,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "04-security-negative.e2e.mjs",
+      "name": "frames other than the app top frame have no bridge; IPC from a sub-frame is rejected; data: navigation is blocked",
+      "status": "PASS",
+      "durationMs": 8142,
+      "metrics": {
+        "childFramesChecked": 3,
+        "mainGuardExercised": true
+      },
+      "error": null
+    },
+    {
+      "file": "04-security-negative.e2e.mjs",
+      "name": "renderer.reply cannot be spoofed: an unknown call id is not delivered",
+      "status": "PASS",
+      "durationMs": 6840,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "04-security-negative.e2e.mjs",
+      "name": "strict offline (toggled in the UI) denies network-permission tools",
+      "status": "PASS",
+      "durationMs": 7895,
+      "metrics": {
+        "pullModel": "denied",
+        "addProvider": "denied"
+      },
+      "error": null
+    },
+    {
+      "file": "05-resource-bar.e2e.mjs",
+      "name": "resource bar: 8 segments + verdict, evidence-based flash limit, follows edits, computes fast",
+      "status": "PASS",
+      "durationMs": 8510,
+      "metrics": {
+        "firstComputeMs": 0.1,
+        "recomputeMs": 0.1,
+        "appFlashEmpty": "App flash0 B / 443 KiB est",
+        "appFlashWithScreen": "App flash1.3 KiB / 443 KiB est",
+        "changedCategories": [
+          "appFlash",
+          "graphics"
+        ],
+        "verdict": "Estimates only — not built"
+      },
+      "error": null
+    },
+    {
+      "file": "06-hub-runtime.e2e.mjs",
+      "name": "hub: seeded catalogs from all three sources are searchable offline, closed-source entries are kept",
+      "status": "PASS",
+      "durationMs": 7177,
+      "metrics": {
+        "catalogTotal": 1072,
+        "hubEntries": 360,
+        "closedSource": 7,
+        "official": 8,
+        "searchMsMax": 234,
+        "named": {
+          "Felucca": 159,
+          "Melodee": 16,
+          "SLOOP": 98,
+          "Skiff": 11,
+          "Dinghy": 92
+        }
+      },
+      "error": null
+    },
+    {
+      "file": "06-hub-runtime.e2e.mjs",
+      "name": "hub: a real official package imports, verifies by published hash, parses with valid CRCs; garbage is refused",
+      "status": "PASS",
+      "durationMs": 5621,
+      "metrics": {
+        "importedSha256": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+        "garbageImport": "accepted as bin",
+        "garbageInspect": "invalid_package",
+        "corruptedPackage": "parsed with CRC failure flagged"
+      },
+      "error": null
+    },
+    {
+      "file": "06-hub-runtime.e2e.mjs",
+      "name": "hub UI: browser panel lists firmware and the Firmware Workbench popup opens for one",
+      "status": "PASS",
+      "durationMs": 7439,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "06-hub-runtime.e2e.mjs",
+      "name": "runtime: real system detection, dependency discovery, settings persistence and policy coupling",
+      "status": "PASS",
+      "durationMs": 20036,
+      "metrics": {
+        "os": "Windows 11 Pro (10.0.22621)",
+        "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
+        "ramGiB": 63.7,
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 3070",
+            "memoryGiB": 8,
+            "memoryKind": "dedicated",
+            "driver": "617.14"
+          }
+        ],
+        "acceleration": [
+          "cuda",
+          "vulkan",
+          "cpu"
+        ],
+        "audioEndpoints": 8,
+        "midiEndpoints": 5,
+        "usbDevices": 37
+      },
+      "error": null
+    },
+    {
+      "file": "06-hub-runtime.e2e.mjs",
+      "name": "runtime: first launch opens the graphical setup wizard; it detects the system and survives a restart mid-way",
+      "status": "PASS",
+      "durationMs": 18046,
       "metrics": {},
       "error": null
     }

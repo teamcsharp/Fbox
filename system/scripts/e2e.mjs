@@ -23,9 +23,9 @@ export async function launchApp(opts = {}) {
   const userData = opts.userData ?? mkdtempSync(join(tmpdir(), 'fm1box-e2e-data-'));
   const workspace = opts.workspace ?? mkdtempSync(join(tmpdir(), 'fm1box-e2e-ws-'));
   const app = await electron.launch({
-    args: [join(desktopDir, 'out/main/index.js')],
+    args: [join(desktopDir, process.env.FM1BOX_OUT || 'out', 'main/index.js')],
     cwd: desktopDir,
-    env: { ...process.env, FM1BOX_USER_DATA: userData, FM1BOX_WORKSPACE: workspace, FM1BOX_ALLOW_MULTI: '1', FM1BOX_E2E: '1', ...(opts.env ?? {}) },
+    env: { ...process.env, FM1BOX_USER_DATA: userData, FM1BOX_WORKSPACE: workspace, FM1BOX_ALLOW_MULTI: '1', FM1BOX_E2E: '1', FM1BOX_SKIP_SETUP: '1', ...(opts.env ?? {}) },
     timeout: 60_000,
   });
   const page = await app.firstWindow();
@@ -61,6 +61,8 @@ for (const file of files) {
   }
 }
 
-writeFileSync(join(resultsDir, 'e2e-results.json'), JSON.stringify({ ranAt: new Date().toISOString(), platform: process.platform, arch: process.arch, results }, null, 2));
-console.log(`\n${results.length - failed}/${results.length} passed → tests/results/e2e-results.json`);
+// A filtered run writes its own results file so it never overwrites the record of the full suite.
+const resultsName = filter ? `e2e-results-${filter.replace(/[^a-zA-Z0-9_-]+/g, '') || 'filtered'}.json` : 'e2e-results.json';
+writeFileSync(join(resultsDir, resultsName), JSON.stringify({ ranAt: new Date().toISOString(), platform: process.platform, arch: process.arch, results }, null, 2));
+console.log(`\n${results.length - failed}/${results.length} passed → tests/results/${resultsName}`);
 process.exit(failed ? 1 : 0);

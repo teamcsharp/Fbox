@@ -1,0 +1,44 @@
+{
+  "benchmark": "GraphProcessor, 8-voice 4-operator FM patch (fm1box.fmKeys), 10 s in 128-frame blocks",
+  "measuredAt": "2026-12-01T14:33:48.118Z",
+  "host": {
+    "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+    "threads": 20,
+    "platform": "win32 10.0.22621",
+    "node": "v24.14.1",
+    "ramGb": 64
+  },
+  "scope": "Host JavaScript (V8) only. Not a measurement of the FM-1 target; the device CPU budget is unknown.",
+  "patch": {
+    "nodes": 12,
+    "voices": 8,
+    "voiceNodes": 9,
+    "quantum": 32,
+    "estimatedOpsPerSample": 1336.4
+  },
+  "audioSeconds": 10,
+  "blocks": 3445,
+  "blockFrames": 128,
+  "blockBudgetMs": 2.9025,
+  "wallMs": 852.76,
+  "processMs": 841.74,
+  "realTimeFactor": 11.9,
+  "realTimeFactorAtMedianBlock": 17.3,
+  "realTimeFactorColdIncludingJit": 10.7,
+  "blockMs": {
+    "p50": 0.1677,
+    "p95": 0.456,
+    "p99": 1.587,
+    "max": 27.2261,
+    "mean": 0.2443
+  },
+  "cpuLoadAtP95Percent": 15.71,
+  "blocksOverBudget": 15,
+  "note": "Blocks over budget are garbage-collector / JIT pauses of the Node test process (the timing loop itself allocates); the audio path allocates nothing in steady state (see graph.test.ts).",
+  "interpreter": {
+    "kernel": "fm.op",
+    "generatedNsPerFrame": 39.38,
+    "interpretedNsPerFrame": 1084.34,
+    "slowdown": 27.5
+  }
+}

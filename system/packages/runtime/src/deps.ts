@@ -53,6 +53,8 @@ export interface OllamaObservation {
   modelsDir: { path: string | null; source: string };
   /** A copy FM1box itself extracted into its tools directory. */
   managed: DependencyInstance | null;
+  /** The instance FM1box started itself in this session (on its own port), when one is running. */
+  managedApi?: OllamaObservation['api'] | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -184,6 +186,17 @@ export function classifyOllama(obs: OllamaObservation, req: OllamaRequirement): 
 
   const managedOk = obs.managed && versionAtLeast(obs.managed.version, req.minVersion) !== false;
   const user = newest(obs.instances);
+
+  // An instance FM1box started itself and that is new enough is what serves requests.
+  if (obs.managedApi?.running && versionAtLeast(obs.managedApi.version, req.minVersion) !== false) {
+    const m = obs.managedApi;
+    const other = obs.api.running && obs.api.baseUrl !== m.baseUrl ? ` Your own Ollama ${obs.api.version ?? ''} at ${obs.api.baseUrl} is left untouched.` : '';
+    return {
+      ...base, state: 'found', version: m.version, path: obs.managed?.path ?? user?.path ?? null, remediation: '',
+      detail: `Ollama ${m.version ?? '(version unknown)'} started by FM1box is running at ${m.baseUrl}${m.models ? `, ${m.models.length} model(s)` : ''}.${other}`,
+      extra: { ...extra, running: true, baseUrl: m.baseUrl, apiVersion: m.version, models: m.models, startedByApp: true, userInstance: obs.api.running ? { baseUrl: obs.api.baseUrl, version: obs.api.version } : null },
+    };
+  }
   // The running server's version is what actually serves requests; prefer it over the CLI's.
   const userVersion = obs.api.running && obs.api.version ? obs.api.version : user?.version ?? null;
 

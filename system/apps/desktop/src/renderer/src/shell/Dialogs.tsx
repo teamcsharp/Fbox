@@ -92,6 +92,8 @@ export async function openSetupIfNeeded(): Promise<void> {
   let tools: string[] = [];
   try { tools = (await getBridge().listTools()).map((t) => t.name); } catch { return; }
   if (!tools.includes('setup.state')) return;
+  const info = await invokeTool<{ skipFirstRunSetup?: boolean }>('app.info', {});
+  if (info.ok && info.data.skipFirstRunSetup) return; // automated runs only
   const r = await invokeTool('setup.state', {});
   if (!r.ok) { console.warn('setup.state failed:', r.error.message); return; }
   const incomplete = isSetupIncomplete(r.data);

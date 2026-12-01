@@ -3,6 +3,13 @@
 import assert from 'node:assert/strict';
 
 const WORKSPACES = ['instruments', 'screens', 'dsp', 'motion', 'anatomy', 'testing', 'deployment'];
+const SHELL_PANELS = ['shell.history', 'shell.inspector', 'shell.log', 'shell.navigator'];
+/** Panels a default arrangement must contain: the shell's own, plus whatever feature panels are registered for it. */
+const assertDefaultPanels = (ids, what) => {
+  for (const id of SHELL_PANELS) assert.ok(ids.includes(id), `${what}: ${id} is open (got ${ids.join(', ')})`);
+  // the center holds either a registered feature editor or the shell's placeholder — never nothing
+  assert.ok(ids.includes('shell.centerPlaceholder') || ids.some((id) => !id.startsWith('shell.')), `${what}: the center is filled (got ${ids.join(', ')})`);
+};
 
 /** Collect console errors and uncaught page errors for the lifetime of a page. */
 function watch(page) {
@@ -17,6 +24,7 @@ async function assertClean(a, errors) {
   assert.ok(diag, 'renderer diagnostics buffer must exist');
   assert.deepEqual(diag.csp, [], 'no CSP violations');
   assert.deepEqual(diag.errors, [], 'no renderer errors');
+  assert.deepEqual(diag.features.filter((f) => !f.ok), [], 'every feature package registered');
   assert.deepEqual(errors, [], 'no console errors');
 }
 const screenRows = (page) => page.locator('[data-testid="navigator"] [data-node-id^="screen:"]');
@@ -75,8 +83,10 @@ export const tests = {
       }));
       assert.equal(await a.page.textContent('[data-testid="project-title"]'), 'No project open');
       assert.equal(await a.page.locator('.fm-workspace-tabs .fm-tab').count(), 7, 'seven workspaces');
-      assert.equal(await a.page.getAttribute('[data-testid="resource-bar"]', 'data-engine'), 'missing');
-      assert.match(await a.page.textContent('[data-testid="resource-engine-missing"]'), /Resource engine not loaded/);
+      // the persistent resource bar is always present: the budget engine's bar, or the explicit "not loaded" state
+      const engine = await a.page.getAttribute('[data-testid="resource-bar"]', 'data-engine');
+      if (engine === 'missing') assert.match(await a.page.textContent('[data-testid="resource-engine-missing"]'), /Resource engine not loaded/);
+      else assert.equal(engine, 'loaded');
       assert.equal(await a.page.isDisabled('[data-testid="tb-save"]'), true, 'save is disabled without a project');
       await a.shot('shell-welcome');
 
@@ -87,7 +97,7 @@ export const tests = {
       for (const group of ['screen', 'instrument', 'graph', 'motion', 'asset', 'firmware']) {
         assert.equal(await a.page.locator(`[data-node-id="group:${group}"]`).count(), 1, `navigator group ${group}`);
       }
-      assert.deepEqual(await openPanelIds(a.page), ['shell.centerPlaceholder', 'shell.history', 'shell.inspector', 'shell.log', 'shell.navigator']);
+      assertDefaultPanels(await openPanelIds(a.page), 'default arrangement');
       assert.equal(await a.page.getAttribute('[data-testid="inspector"]', 'data-focus'), 'project');
       assert.equal(await a.page.inputValue('[data-testid="project-name-input"]'), 'Shell Synth');
       // hardware facts carry their evidence level
@@ -213,15 +223,21 @@ export const tests = {
     let errors = watch(a.page);
     try {
       await openDock(a, 'Layouts');
+      const budgetLoaded = (await a.page.evaluate(() => window.__fm1boxDiag.features)).some((f) => f.name === 'budget' && f.ok);
       // every workspace: switch with the switcher, check the arrangement, take the screenshot
       for (const ws of WORKSPACES) {
         await a.page.click(`.fm-workspace-tabs [data-tab="${ws}"]`);
         await a.page.waitForSelector(`[data-testid="dock"][data-workspace="${ws}"]`);
         const label = (await a.page.textContent(`.fm-workspace-tabs [data-tab="${ws}"]`)).trim();
         const tabs = await tabTitles(a.page);
-        assert.ok(tabs.includes(label), `center tab is named after the workspace (${label}; tabs: ${tabs.join(', ')})`);
+        // A workspace either has a registered center editor, or the placeholder tab named after the workspace.
+        const hasPlaceholder = (await a.page.locator('[data-testid="center-placeholder"]').count()) > 0;
+        if (hasPlaceholder) assert.ok(tabs.includes(label), `center tab is named after the workspace (${label}; tabs: ${tabs.join(', ')})`);
+        else assert.ok(tabs.length > 4, `${ws}: a feature editor fills the center (tabs: ${tabs.join(', ')})`);
         for (const t of ['Project', 'Inspector', 'History', 'Log']) assert.ok(tabs.includes(t), `${ws}: ${t} panel present`);
-        assert.match(await a.page.textContent('[data-testid="center-placeholder"]'), new RegExp(`No editor is loaded for the ${label} workspace`));
+        // a feature panel appears exactly in the workspaces its PanelDef names (budget.breakdown: all but anatomy)
+        if (budgetLoaded) assert.equal((await openPanelIds(a.page)).includes('budget.breakdown'), ws !== 'anatomy', `${ws}: budget panel follows PanelDef.workspaces`);
+        if (hasPlaceholder) assert.match(await a.page.textContent('[data-testid="center-placeholder"]'), new RegExp(`No editor is loaded for the ${label} workspace`));
         await a.shot(`shell-workspace-${ws}`);
       }
       // keyboard: Ctrl+3 = DSP
@@ -260,7 +276,7 @@ export const tests = {
       await b.page.click('[data-testid="menu-view"]');
       await b.page.click('[data-menu-id="shell.resetLayout"]');
       await waitForPanel(b.page, 'shell.log', true);
-      assert.deepEqual(await openPanelIds(b.page), ['shell.centerPlaceholder', 'shell.history', 'shell.inspector', 'shell.log', 'shell.navigator']);
+      assertDefaultPanels(await openPanelIds(b.page), 'reset layout');
       await assertClean(b, errors);
     } finally { await b.cleanup(); }
   },
@@ -377,8 +393,11 @@ export const tests = {
         };
       });
 
+      await page.locator('[data-testid="dock"] .dv-default-tab', { hasText: 'Log' }).click();
+      await page.waitForSelector('[data-testid="log-panel"]');
       // 1) drag-to-scrub the motion duration: 60 pointer moves, 4 px each = +600 ms
-      await observe([['menubar', '.fm-menubar'], ['workspaceTabs', '.fm-workspace-tabs'], ['navigator', '[data-testid="navigator"]'], ['resourceBar', '[data-testid="resource-bar"]'], ['statusArea', '[data-testid="status-area"]'], ['log', '[data-testid="log-panel"]']]);
+      //    (the resource bar is not in this list: the budget engine recomputes on every project change by design)
+      await observe([['menubar', '.fm-menubar'], ['workspaceTabs', '.fm-workspace-tabs'], ['navigator', '[data-testid="navigator"]'], ['log', '[data-testid="log-panel"]']]);
       const box = await page.locator('[data-testid="inspector"] input[aria-label="Duration"]').boundingBox();
       const x = box.x + 12, y = box.y + box.height / 2;
       await page.mouse.move(x, y);
@@ -388,7 +407,7 @@ export const tests = {
       await waitForProject(a, (p) => p.motions[motionId].durationMs === 800, 'scrubbed duration');
       assert.equal(await page.inputValue('[data-testid="inspector"] input[aria-label="Duration"]'), '800');
       const scrub = await readObserved();
-      assert.deepEqual(scrub.mutations, { menubar: 0, workspaceTabs: 0, navigator: 0, resourceBar: 0, statusArea: 0, log: 0 }, 'a scrub re-renders nothing outside the inspector, undo buttons and save indicator');
+      assert.deepEqual(scrub.mutations, { menubar: 0, workspaceTabs: 0, navigator: 0, log: 0 }, 'a scrub re-renders nothing outside the inspector, undo buttons, save indicator and the live resource bar');
       assert.ok(scrub.maxFrameMs < 120, 'no long frame while scrubbing (max ' + scrub.maxFrameMs + ' ms)');
       // the whole gesture is one undo step
       await page.locator('[data-testid="navigator"] .fm-tree').focus();
@@ -399,12 +418,12 @@ export const tests = {
       // 2) typing in a shell panel (log filter): the title bar, navigator, inspector and resource bar stay untouched
       await page.waitForSelector('[data-testid="project-title"][data-save-state="saved"]');
       await page.waitForTimeout(200);
-      await observe([['titlebar', '[data-testid="titlebar"]'], ['navigator', '[data-testid="navigator"]'], ['inspector', '[data-testid="inspector"]'], ['resourceBar', '[data-testid="resource-bar"]']]);
+      await observe([['menubar', '.fm-menubar'], ['projectTitle', '[data-testid="project-title"]'], ['workspaceTabs', '.fm-workspace-tabs'], ['navigator', '[data-testid="navigator"]'], ['inspector', '[data-testid="inspector"]'], ['resourceBar', '[data-testid="resource-bar"]']]);
       await page.click('[data-testid="log-panel"] .fm-log-search');
       await page.keyboard.type('no such log line, forty characters long');
       await page.waitForTimeout(100);
       const typing = await readObserved();
-      assert.deepEqual(typing.mutations, { titlebar: 0, navigator: 0, inspector: 0, resourceBar: 0 }, 'typing re-renders only the panel being typed in');
+      assert.deepEqual(typing.mutations, { menubar: 0, projectTitle: 0, workspaceTabs: 0, navigator: 0, inspector: 0, resourceBar: 0 }, 'typing re-renders only the panel being typed in');
       assert.match(await page.textContent('[data-testid="log-count"]'), /^0 of \d+$/);
 
       // minimum window size: nothing in the chrome is clipped
@@ -426,34 +445,92 @@ export const tests = {
     } finally { await a.cleanup(); }
   },
 
-  async 'approval modal: queue, details, Deny and Approve answer the request; flash needs a typed confirmation'({ launchApp }) {
+  async 'approval (real tool call): flash needs the typed word; Deny → not_approved; Approve runs the tool; every call asks again'({ launchApp }) {
     const a = await launchApp();
     const errors = watch(a.page);
     const { page } = a;
     try {
       await openDock(a, 'Approvals');
-      // Preferred path: a registered test tool that needs approval (flash permission, so the operator is asked too).
       const tools = await page.evaluate(() => window.fm1box.listTools());
-      const probe = tools.find((t) => /^(e2e|test)\./.test(t.name) && t.permissions.includes('flash'));
-      if (probe) {
-        const denied = page.evaluate((n) => window.fm1box.invokeTool(n, {}), probe.name);
-        await page.waitForSelector('[data-testid="approval-modal"]');
-        assert.equal(await page.textContent('[data-testid="approval-tool"]'), probe.name);
-        await page.click('[data-testid="approval-deny"]');
-        assert.equal((await denied).error?.code, 'not_approved');
-        const approved = page.evaluate((n) => window.fm1box.invokeTool(n, {}), probe.name);
-        await page.waitForSelector('[data-testid="approval-modal"]');
-        assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true, 'flash approval needs the typed word');
-        await page.fill('[data-testid="approval-flash-confirm"]', 'FLASH');
-        await page.click('[data-testid="approval-approve"]');
-        assert.equal((await approved).ok, true);
-        await assertClean(a, errors);
-        return { metrics: { approvalPath: `real tool ${probe.name}` } };
-      }
+      const probe = tools.find((t) => t.name === 'e2e.fakeFlash');
+      if (!probe) return { status: 'BLOCKED', reason: 'the test-only tool e2e.fakeFlash is not registered (main registers it when FM1BOX_E2E=1)' };
+      assert.deepEqual([...probe.permissions].sort(), ['device.write', 'flash']);
+      const invoke = (label) => page.evaluate((l) => window.fm1box.invokeTool('e2e.fakeFlash', { label: l }), label);
+      const modal = '[data-testid="approval-modal"]';
 
-      // No approval-requiring tool is registered yet. Drive the real renderer path instead: the main
-      // process emits `approval:request` over the real preload channel, and the decision is observed at
-      // the real `fm1box:approval:respond` IPC handler (re-registered here to record what arrives).
+      // 1) the prompt shows what is being asked, with the flash danger treatment — Deny fails the call
+      const first = invoke('image A');
+      await page.waitForSelector(modal);
+      assert.equal(await page.textContent('[data-testid="approval-tool"]'), 'e2e.fakeFlash');
+      assert.equal(await page.textContent('[data-testid="approval-source"]'), 'you');
+      const permissions = await page.textContent('[data-testid="approval-permissions"]');
+      assert.match(permissions, /FLASH FIRMWARE/);
+      assert.match(permissions, /write to device/);
+      assert.match(await page.textContent('[data-testid="approval-summary"]'), /TEST: pretend to flash "image A"/);
+      assert.equal(await page.locator(`${modal}.fm-modal-danger`).count(), 1, 'flash gets the danger treatment');
+      assert.equal(await page.locator('[data-testid="approval-flash-warning"]').count(), 1);
+      assert.equal(await page.isVisible('[data-testid="approval-input"]'), false, 'input JSON is collapsed by default');
+      await page.click('[data-testid="approval-input-toggle"]');
+      assert.match(await page.textContent('[data-testid="approval-input"]'), /"label": "image A"/);
+      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true, 'flash cannot be approved without the typed word');
+      await a.shot('shell-approval-flash');
+      await page.click('[data-testid="approval-deny"]');
+      const denied = await first;
+      assert.equal(denied.ok, false);
+      assert.equal(denied.error.code, 'not_approved');
+      await page.waitForSelector(modal, { state: 'detached' });
+
+      // 2) the same call again asks again (never cached); Approve needs the exact word, then the tool runs
+      const second = invoke('image B');
+      await page.waitForSelector(modal);
+      assert.match(await page.textContent('[data-testid="approval-summary"]'), /image B/);
+      assert.equal(await page.inputValue('[data-testid="approval-flash-confirm"]'), '');
+      await page.fill('[data-testid="approval-flash-confirm"]', 'flash');
+      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true, 'the confirmation word is case-sensitive');
+      await page.fill('[data-testid="approval-flash-confirm"]', 'FLASH');
+      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), false);
+      await page.click('[data-testid="approval-approve"]');
+      const approved = await second;
+      assert.equal(approved.ok, true, JSON.stringify(approved));
+      assert.deepEqual(approved.data, { simulated: true, flashed: false, label: 'image B' });
+      await page.waitForSelector(modal, { state: 'detached' });
+
+      // 3) two invocations → two prompts, answered one at a time; the typed word does not carry over
+      const third = invoke('image C');
+      const fourth = invoke('image D');
+      await page.waitForFunction(() => /1 more waiting/.test(document.querySelector('[data-testid="approval-modal"] .fm-modal-title')?.textContent ?? ''));
+      assert.match(await page.textContent('[data-testid="approval-summary"]'), /image C/);
+      await page.keyboard.press('Escape'); // Escape denies
+      assert.equal((await third).error?.code, 'not_approved');
+      await page.waitForFunction(() => /image D/.test(document.querySelector('[data-testid="approval-summary"]')?.textContent ?? ''));
+      assert.doesNotMatch(await page.textContent(`${modal} .fm-modal-title`), /more waiting/);
+      assert.equal(await page.inputValue('[data-testid="approval-flash-confirm"]'), '', 'a new prompt starts unconfirmed');
+      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true);
+      await page.fill('[data-testid="approval-flash-confirm"]', 'FLASH');
+      await page.click('[data-testid="approval-approve"]');
+      assert.deepEqual((await fourth).data, { simulated: true, flashed: false, label: 'image D' });
+      await page.waitForSelector(modal, { state: 'detached' });
+
+      // the decisions are in the log
+      await page.locator('[data-testid="dock"] .dv-default-tab', { hasText: 'Log' }).click();
+      const log = (await page.locator('[data-testid="log-panel"] .fm-log-row').allTextContents()).join('\n');
+      assert.equal((log.match(/Denied e2e\.fakeFlash/g) ?? []).length, 2);
+      assert.equal((log.match(/Approved e2e\.fakeFlash/g) ?? []).length, 2);
+      await assertClean(a, errors);
+      return { metrics: { prompts: 4, denied: 2, approved: 2 } };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'approval modal variants (agent / extension sources, non-flash, queue) answer through the respond IPC'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      await openDock(a, 'Approval variants');
+      // Requests from the agent and from extensions cannot be produced by a renderer tool call (the renderer
+      // always calls as "user"), so these are emitted by the main process over the real preload channel and
+      // the decision is observed at the real `fm1box:approval:respond` IPC handler (re-registered to record it).
+
       await a.app.evaluate(({ ipcMain }) => {
         globalThis.__approvalResponses = [];
         ipcMain.removeHandler('fm1box:approval:respond');
@@ -496,7 +573,6 @@ export const tests = {
       assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true, 'the confirmation word is case-sensitive');
       await page.fill('[data-testid="approval-flash-confirm"]', 'FLASH');
       assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), false);
-      await a.shot('shell-approval-flash');
       await page.click('[data-testid="approval-approve"]');
       await page.waitForSelector('[data-testid="approval-modal"]', { state: 'detached' });
       assert.deepEqual(await responses(), [{ id: 'apr_test_1', approved: false }, { id: 'apr_test_2', approved: true }]);
@@ -509,7 +585,7 @@ export const tests = {
       await page.waitForSelector('[data-testid="approval-modal"]', { state: 'detached' });
       assert.deepEqual((await responses())[2], { id: 'apr_test_3', approved: false });
       await assertClean(a, errors);
-      return { metrics: { approvalPath: 'approval:request emitted by the main process in-test; decisions observed at the fm1box:approval:respond IPC handler (no approval-requiring tool is registered, so no tool call was resolved end to end)' } };
+      return { metrics: { approvalPath: 'main-emitted approval:request events; decisions observed at the respond IPC handler' } };
     } finally { await a.cleanup(); }
   },
 };

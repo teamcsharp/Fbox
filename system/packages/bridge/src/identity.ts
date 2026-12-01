@@ -120,6 +120,13 @@ export interface IdentityTextInfo {
 
 /** Split "ota-<product>_<version>" and classify the firmware family. Pure string logic; never throws. */
 export function classifyIdentityText(text: string): IdentityTextInfo {
+  // Synthetic (simulation-only) identities carry the marker "SIM"; they are classified like the identity they
+  // imitate so that rehearsals exercise the same rules, and keep their own text.
+  if (text.includes('SIM')) {
+    const base = classifyIdentityText(text.replace('SIM', ''));
+    const us = text.lastIndexOf('_');
+    return { ...base, version: us > 0 ? text.slice(us + 1) : base.version, firmwareName: `SIMULATED ${base.firmwareName ?? 'firmware'}`, notes: [...base.notes, 'Synthetic identity used by the simulated device.'] };
+  }
   const notes: string[] = [];
   const loader = /^ota-/i.test(text);
   const body = loader ? text.slice(4) : text;
@@ -243,7 +250,7 @@ export function readDeviceIdentity(obs: IdentityObservation): DeviceIdentity {
 
 /** Stable, filesystem-safe key for a device identity. NOT a per-unit serial: none is readable over MIDI. */
 export function deviceKey(id: Pick<DeviceIdentity, 'product' | 'firmwareFamily' | 'identityText'>): string {
-  const clean = (s: string | null) => (s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'unknown';
+  const clean = (s: string | null) => (s ?? 'unknown').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[.-]+|[.-]+$/g, '').slice(0, 48) || 'unknown';
   return `${clean(id.product)}__${id.firmwareFamily}__${clean(id.identityText)}`;
 }
 

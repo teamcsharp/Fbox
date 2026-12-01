@@ -61,6 +61,21 @@ export function sourceRange(b: Binding, project: Project): [number, number] {
   }
 }
 
+/**
+ * Whether a source has a natural range that is scaled onto the property range when the binding has no map.
+ * Parameters, MIDI and device state do; state variables, storage values and constants are used as the
+ * property value directly (identity) unless a map is given.
+ */
+export function hasNaturalRange(b: Binding, project: Project): boolean {
+  switch (b.source) {
+    case 'param': return !!findParam(project, b.ref);
+    case 'midi': case 'device': case 'audio': return true;
+    default: return false;
+  }
+}
+/** Range assumed for a read-out bound to a source without a natural range and without a map. */
+export const DEFAULT_READOUT_RANGE: [number, number] = [0, 1000];
+
 export function findParam(project: Project, ref: string): { min: number; max: number; default: number; name: string } | undefined {
   const dot = ref.indexOf('.');
   if (dot < 0) return undefined;
@@ -182,7 +197,7 @@ interface ActiveDyn { key: string; lo: number; hi: number; steps: number; bindin
 
 function bindingEnds(b: Binding, lo: number, hi: number, project: Project): { s0: number; s1: number } | { constT: number } {
   if (b.source === 'const') return { constT: hi !== lo ? clamp01((sourceDefault(b, project) - lo) / (hi - lo)) : 0 };
-  const [inMin, inMax] = b.map ? [b.map.inMin, b.map.inMax] : sourceRange(b, project);
+  const [inMin, inMax] = b.map ? [b.map.inMin, b.map.inMax] : hasNaturalRange(b, project) ? sourceRange(b, project) : [lo, hi];
   const [outMin, outMax] = b.map ? [b.map.outMin, b.map.outMax] : [lo, hi];
   if (outMax === outMin || inMax === inMin || hi === lo) return { constT: hi !== lo ? clamp01((outMin - lo) / (hi - lo)) : 0 };
   const at = (o: number): number => inMin + ((o - outMin) / (outMax - outMin)) * (inMax - inMin);
@@ -222,7 +237,7 @@ function compileWidget(b: Build, w: Widget, ox: number, oy: number): void {
   for (const d of def.dynamic) {
     const binding = bindings[d.key];
     if (!binding && d.boundOnly) continue;
-    const [lo, hi] = d.range ? d.range(props, size) : binding?.map ? [binding.map.outMin, binding.map.outMax] : binding ? sourceRange(binding, b.project) : [0, 1];
+    const [lo, hi] = d.range ? d.range(props, size) : binding?.map ? [binding.map.outMin, binding.map.outMax] : binding ? (hasNaturalRange(binding, b.project) ? sourceRange(binding, b.project) : DEFAULT_READOUT_RANGE) : [0, 1];
     ranges.set(d.key, [lo, hi]);
     const steps = d.steps ? d.steps(props, size) : 0;
     const raw = Number(props[d.key]);

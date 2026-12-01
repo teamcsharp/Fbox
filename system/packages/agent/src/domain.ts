@@ -47,7 +47,7 @@ export const FAMILY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   toolchain: ['toolchain', 'sdk', 'gcc', 'zig', 'cross', 'compiler path'],
   package: ['package', 'bundle', 'artifact', 'checksum', 'sign', 'release image'],
   device: ['device', 'flash', 'usb', 'backup', 'recover', 'recovery', 'pedal', 'hardware', 'dfu', 'serial', 'connected'],
-  budget: ['budget', 'ram', 'memory', 'cpu', 'size', 'usage', 'fit', 'resource', 'footprint', 'flash size'],
+  budget: ['budget', 'ram', 'memory', 'cpu', 'size', 'usage', 'fit', 'resource', 'footprint', 'flash', 'how much'],
   blender: ['blender', '3d', 'render', 'mesh', 'scene'],
   docs: ['doc', 'docs', 'documentation', 'manual', 'explain', 'reference', 'datasheet', 'search', 'how', 'why'],
 };
@@ -85,9 +85,12 @@ export function routeForSession(text: string, views: ToolView[], max: number, ge
   const families = new Set(views.map((v) => v.family));
   const out: string[] = [];
   if (families.has('recipe')) out.push('recipe');
-  const domain = routeDomainFamilies(text, families, { max });
-  for (const f of domain.length ? domain : generic(text, views.filter((v) => v.family !== 'recipe'), max)) if (!out.includes(f)) out.push(f);
-  return out.slice(0, max + 1);
+  // With recipes loaded, one more family is enough: every extra schema costs prompt tokens (first-token time)
+  // and competes with the one-call recipe for the model's choice.
+  const extra = out.length ? Math.max(1, max - 1) : max;
+  const domain = routeDomainFamilies(text, families, { max: extra });
+  for (const f of domain.length ? domain : generic(text, views.filter((v) => v.family !== 'recipe'), extra)) if (!out.includes(f)) out.push(f);
+  return out.slice(0, extra + 1);
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -477,4 +480,54 @@ export function recipeTools(registry: RecipeRegistry, deps: RecipeDeps = {}): To
       handler: (i, ctx) => fixBuildError(start(ctx), deps, i, ctx.signal),
     }),
   ];
+}
+
+// ---- model patch proposer ------------------------------------------------------------------------------
+
+/** Largest patch a model may propose in one iteration (lines replaced). */
+const MAX_PATCH_LINES = 12;
+
+const PATCH_SCHEMA = {
+  type: 'object',
+  properties: { endLine: { type: 'integer' }, explanation: { type: 'string' }, replacement: { type: 'string' }, startLine: { type: 'integer' } },
+  required: ['startLine', 'endLine', 'replacement', 'explanation'],
+};
+
+/**
+ * Ask a chat model to fix ONE compile error by replacing a small line range of the shown excerpt.
+ * The reply is schema-constrained and validated (range inside the excerpt, bounded size); a wrong reply is
+ * repaired with the exact error at most `maxRepairs` times, then this throws.
+ */
+export async function proposePatchWithModel(p: {
+  chat: (req: { messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>; format: 'json' | Record<string, unknown> }, signal: AbortSignal) => Promise<string>;
+  request: PatchRequest;
+  signal: AbortSignal;
+  maxRepairs?: number;
+}): Promise<Omit<PatchProposal, 'source'>> {
+  const { diagnostic: d, startLine, lines } = p.request;
+  const endLine = startLine + lines.length - 1;
+  const numbered = lines.map((l, i) => `${String(startLine + i).padStart(4)}| ${l}`).join('\n');
+  const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
+    { role: 'system', content: `You fix ONE compile error by replacing lines of the shown source. Change as little as possible; keep indentation; do not add comments.\nReply with JSON only: {"startLine":n,"endLine":n,"replacement":"new text for those lines","explanation":"what you changed"}\nstartLine..endLine must be inside ${startLine}..${endLine} and cover at most ${MAX_PATCH_LINES} lines. The line numbers and "|" are not part of the source.` },
+    { role: 'user', content: `ERROR at ${d.file}:${d.line}${d.column ? `:${d.column}` : ''}: ${d.message}\n\nSOURCE ${d.file}:\n${numbered}` },
+  ];
+  const maxRepairs = p.maxRepairs ?? 2;
+  let lastError = '';
+  for (let attempt = 0; attempt <= maxRepairs; attempt++) {
+    const content = await p.chat({ messages, format: PATCH_SCHEMA }, p.signal);
+    let value: Record<string, unknown> | null = null;
+    try { value = JSON.parse(content.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*<\/think>/i, '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim()); } catch { value = null; }
+    const s = Number(value?.startLine);
+    const e = Number(value?.endLine);
+    if (!value || typeof value !== 'object') lastError = 'the reply was not a JSON object';
+    else if (!Number.isInteger(s) || !Number.isInteger(e)) lastError = 'startLine and endLine must be integers';
+    else if (s < startLine || e > endLine || e < s) lastError = `startLine..endLine must be inside ${startLine}..${endLine}`;
+    else if (e - s + 1 > MAX_PATCH_LINES) lastError = `the patch may replace at most ${MAX_PATCH_LINES} lines`;
+    else if (typeof value.replacement !== 'string') lastError = '"replacement" must be a string';
+    else if (value.replacement.length > 4000) lastError = '"replacement" is too long';
+    else if (value.replacement === lines.slice(s - startLine, e - startLine + 1).join('\n')) lastError = 'the replacement is identical to the current lines; it must change something';
+    else return { startLine: s, endLine: e, replacement: value.replacement, explanation: typeof value.explanation === 'string' && value.explanation.trim() ? clip(value.explanation, 200) : `replaced lines ${s}-${e}` };
+    messages.push({ role: 'assistant', content: clip(content, 600) || '(empty)' }, { role: 'user', content: `INVALID PATCH: ${lastError}. Reply again with the corrected JSON only.` });
+  }
+  throw new Error(`the model did not produce a usable patch after ${maxRepairs} repairs: ${lastError}`);
 }

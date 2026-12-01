@@ -58,7 +58,7 @@ function ProfileLimits() {
 export const ResourceBar = memo(function ResourceBar() {
   const Registered = getResourceBar();
   return (
-    <footer className="fm-resource-bar" data-testid="resource-bar" data-engine={Registered ? 'loaded' : 'missing'}>
+    <footer className={Registered ? 'fm-resource-bar is-registered' : 'fm-resource-bar'} data-testid="resource-bar" data-engine={Registered ? 'loaded' : 'missing'}>
       <BarBoundary>
         {Registered ? <Registered /> : (
           <>

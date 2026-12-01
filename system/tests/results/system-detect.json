@@ -23,7 +23,7 @@
         {
           "role": "workspace",
           "path": "C:\\Users\\Ehm Ecks\\Documents\\FM1box",
-          "freeGiB": 202.3
+          "freeGiB": 200.9
         },
         {
           "role": "models",
@@ -33,12 +33,12 @@
         {
           "role": "appData",
           "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp",
-          "freeGiB": 202.3
+          "freeGiB": 200.9
         }
       ],
-      "audioEndpoints": 7,
-      "midiEndpoints": 3,
-      "usbDevices": 36,
+      "audioEndpoints": 8,
+      "midiEndpoints": 5,
+      "usbDevices": 37,
       "warnings": 0
     },
     "dependencies": [
@@ -125,8 +125,8 @@
     ]
   },
   "system": {
-    "detectedAt": "2026-12-01T13:53:04.004Z",
-    "durationMs": 4769,
+    "detectedAt": "2026-12-01T14:27:52.288Z",
+    "durationMs": 7248,
     "os": {
       "platform": {
         "value": "win32",
@@ -238,7 +238,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 217177313280,
+          "value": 215688634368,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -278,7 +278,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 217177313280,
+          "value": 215688634368,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -320,6 +320,11 @@
           "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{E1B93643-73EC-4A69-B5BB-A994234F6A8E}"
         },
         {
+          "name": "Microphone (2- FM-1 Audio)",
+          "direction": "input",
+          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{4FA2A857-FA4A-4209-AA35-BA9E1CC8CF11}"
+        },
+        {
           "name": "Headphones (2- Arctis Nova Pro Wireless)",
           "direction": "output",
           "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{3DFAD92F-4254-442A-813B-1474FE9E84DE}"
@@ -334,11 +339,19 @@
           "direction": "input"
         },
         {
+          "name": "FM-1 Midi",
+          "direction": "input"
+        },
+        {
           "name": "Microsoft GS Wavetable Synth",
           "direction": "output"
         },
         {
           "name": "EP-136",
+          "direction": "output"
+        },
+        {
+          "name": "FM-1 Midi",
           "direction": "output"
         }
       ],
@@ -501,6 +514,13 @@
           "serial": null
         },
         {
+          "vid": "4C4A",
+          "pid": "C755",
+          "name": "FM-1",
+          "manufacturer": null,
+          "serial": "0000000000000000"
+        },
+        {
           "vid": "056A",
           "pid": "03AE",
           "name": "Cintiq 16",
@@ -604,8 +624,8 @@
     "warnings": []
   },
   "dependencies": {
-    "discoveredAt": "2026-12-01T13:53:06.602Z",
-    "durationMs": 2597,
+    "discoveredAt": "2026-12-01T14:27:59.165Z",
+    "durationMs": 6875,
     "reports": [
       {
         "id": "ollama",

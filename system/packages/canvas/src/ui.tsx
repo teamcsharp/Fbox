@@ -19,7 +19,7 @@ import {
   FileUp, Gauge, Grid2x2, Grid3x3, Group as GroupIcon, Image as ImageIcon, Link, List as ListIcon, ListOrdered, Lock, LockOpen, Magnet, Maximize, Minus,
   PenTool, Piano, Play, Plus, Rows3, SendToBack, SlidersVertical, Spline, Square, Star, Table, Trash2, Type, Ungroup, Unlink, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
-import { cmd, getHardwareProfile, newId, type Binding, type Project, type Screen, type Widget, type WidgetType } from '@fm1box/project-model';
+import { cmd, getHardwareProfile, getIn, newId, type Binding, type Command, type Project, type Screen, type Widget, type WidgetType } from '@fm1box/project-model';
 import {
   applyCommand, Badge, Button, callTool, Checkbox, ConfidenceBadge, cx, EmptyState, Field, getProject, IconButton, isEditableTarget, NumberInput,
   openContextMenu, registerInspector, registerPanels, Section, Select, TextInput, toast, usePanelVisible, useProjectSelector, useSelection,
@@ -27,7 +27,7 @@ import {
 } from '@fm1box/editor/ui';
 import {
   ALIGN_MODES, ASSET_OPTIONS_SETTING, bindableProps, canvasCmd, centerView, checkBindingRef, compileScreen, createWidget, DEFAULT_BAND_ROWS, deviceRefs,
-  estimateScreenCost, findWidget, fitZoom, flattenWidgets, getWidgetDef, handlePoints, HANDLES, hitTest, IDLE, keyAction, listWidgetDefs, parseClipboard,
+  estimateScreenCost, findWidget, fitZoom, flattenWidgets, FONT_IDS, getWidgetDef, handlePoints, HANDLES, hitTest, IDLE, keyAction, listWidgetDefs, parseClipboard,
   pointerDown, pointerMove, pointerUp, quantizeHex, rasterFromWire, rasterize, rectOf, scaleChildren, screenGeometry, screenToView, selectionBounds,
   serializeClipboard, toRGBA, unionRects, validateScreen, viewToScreen, ZOOM_LEVELS, zoomAt,
   type AlignMode, type FieldDesc, type Finding, type Guide, type Handle, type InteractionContext, type InteractionState, type PointerInput, type RasterImage,
@@ -146,6 +146,29 @@ function uniqueName(base: string, taken: Iterable<string>): string {
   const names = new Set(taken);
   if (!names.has(base)) return base;
   for (let i = 2; ; i++) if (!names.has(`${base} ${i}`)) return `${base} ${i}`;
+}
+
+const sameValue = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * applyCommand that drops no-op edits: a command made only of `set` ops whose values are already in the
+ * project is not applied (text fields can commit twice on Enter + blur; that must not add undo steps).
+ */
+function commit(command: Command): void {
+  const p = getProject();
+  if (!p) return;
+  if (command.ops.length > 0 && command.ops.every((op) => op.op === 'set')) {
+    const ops = command.ops.filter((op) => op.op !== 'set' || !sameValue(getIn(p, op.path), op.value));
+    if (ops.length === 0) return;
+    applyCommand(ops.length === command.ops.length ? command : { ...command, ops });
+    return;
+  }
+  applyCommand(command);
+}
+
+type RectPatch = { id: string; x?: number; y?: number; w?: number; h?: number };
+function rectPatch(id: string, key: 'x' | 'y' | 'w' | 'h', value: number): RectPatch {
+  return key === 'x' ? { id, x: value } : key === 'y' ? { id, y: value } : key === 'w' ? { id, w: value } : { id, h: value };
 }
 
 const sameIds = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -274,7 +297,7 @@ export const canvasActions = {
     const flat = flattenWidgets(c.screen.widgets);
     const sel = new Set(c.ids);
     const ids = c.ids.filter((id) => { let f = flat.find((q) => q.widget.id === id); while (f && f.parentId) { if (sel.has(f.parentId)) return false; f = flat.find((q) => q.widget.id === f!.parentId); } return true; });
-    run('Delete', () => { applyCommand(cmd.removeWidgets(c.p, c.sid, ids)); select([]); });
+    run('Delete', () => { commit(cmd.removeWidgets(c.p, c.sid, ids)); select([]); });
   },
   copy(): boolean {
     const c = actionCtx();
@@ -289,7 +312,7 @@ export const canvasActions = {
       const widgets = text ? parseClipboard(text) : null;
       const c = actionCtx();
       if (!widgets || widgets.length === 0 || !c) return false;
-      run('Paste', () => { const r = canvasCmd.paste(c.p, c.sid, widgets, newId, { dx: 8, dy: 8 }); applyCommand(r.command); select(r.ids); });
+      run('Paste', () => { const r = canvasCmd.paste(c.p, c.sid, widgets, newId, { dx: 8, dy: 8 }); commit(r.command); select(r.ids); });
       return true;
     };
     if (apply(clipboardText)) return;
@@ -298,7 +321,7 @@ export const canvasActions = {
   duplicate(): void {
     const c = actionCtx();
     if (!c || c.topIds.length === 0) return;
-    run('Duplicate', () => { const r = canvasCmd.duplicate(c.p, c.sid, c.topIds, newId); applyCommand(r.command); select(r.ids); });
+    run('Duplicate', () => { const r = canvasCmd.duplicate(c.p, c.sid, c.topIds, newId); commit(r.command); select(r.ids); });
   },
   selectAll(): void {
     const c = actionCtx();
@@ -307,7 +330,7 @@ export const canvasActions = {
   group(): void {
     const c = actionCtx();
     if (!c || c.topIds.length === 0) return;
-    run('Group', () => { const id = newId('w'); applyCommand(canvasCmd.group(c.p, c.sid, c.topIds, id, uniqueName('Group', flattenWidgets(c.screen.widgets).map((f) => f.widget.name)))); select([id]); });
+    run('Group', () => { const id = newId('w'); commit(canvasCmd.group(c.p, c.sid, c.topIds, id, uniqueName('Group', flattenWidgets(c.screen.widgets).map((f) => f.widget.name)))); select([id]); });
   },
   ungroup(): void {
     const c = actionCtx();
@@ -315,27 +338,27 @@ export const canvasActions = {
     const groups = c.screen.widgets.filter((w) => c.topIds.includes(w.id) && w.type === 'group').map((w) => w.id);
     const out: string[] = [];
     run('Ungroup', () => {
-      for (const g of groups) { const p = getProject(); if (!p) break; const r = canvasCmd.ungroup(p, c.sid, g); applyCommand(r.command); out.push(...r.childIds); }
+      for (const g of groups) { const p = getProject(); if (!p) break; const r = canvasCmd.ungroup(p, c.sid, g); commit(r.command); out.push(...r.childIds); }
       if (out.length) select(out);
     });
   },
   zOrder(op: ZOrderOp): void {
     const c = actionCtx();
-    if (c && c.topIds.length) run('Reorder', () => applyCommand(canvasCmd.zOrder(c.p, c.sid, c.topIds, op)));
+    if (c && c.topIds.length) run('Reorder', () => commit(canvasCmd.zOrder(c.p, c.sid, c.topIds, op)));
   },
   align(mode: AlignMode): void {
     const c = actionCtx();
     if (!c || c.topIds.length === 0) return;
     const g = screenGeometry(c.p);
-    run('Align', () => applyCommand(canvasCmd.align(c.p, c.sid, c.topIds, mode, c.topIds.length === 1 ? { x: 0, y: 0, w: g.width, h: g.height } : undefined)));
+    run('Align', () => commit(canvasCmd.align(c.p, c.sid, c.topIds, mode, c.topIds.length === 1 ? { x: 0, y: 0, w: g.width, h: g.height } : undefined)));
   },
   distribute(axis: 'h' | 'v'): void {
     const c = actionCtx();
-    if (c && c.topIds.length >= 3) run('Distribute', () => applyCommand(canvasCmd.distribute(c.p, c.sid, c.topIds, axis)));
+    if (c && c.topIds.length >= 3) run('Distribute', () => commit(canvasCmd.distribute(c.p, c.sid, c.topIds, axis)));
   },
   nudge(dx: number, dy: number, coalesceKey?: string): void {
     const c = actionCtx();
-    if (c && c.topIds.length) run('Nudge', () => applyCommand(canvasCmd.nudge(c.p, c.sid, c.topIds, dx, dy, coalesceKey)));
+    if (c && c.topIds.length) run('Nudge', () => commit(canvasCmd.nudge(c.p, c.sid, c.topIds, dx, dy, coalesceKey)));
   },
   setFlag(flag: 'visible' | 'locked', value?: boolean): void {
     const c = actionCtx();
@@ -343,22 +366,22 @@ export const canvasActions = {
     const flat = flattenWidgets(c.screen.widgets);
     const first = flat.find((f) => f.widget.id === c.ids[0])!.widget;
     const next = value ?? (flag === 'visible' ? first.visible === false : !first.locked);
-    run('Edit', () => { for (const id of c.ids) { const p = getProject(); if (p) applyCommand(cmd.updateWidget(p, c.sid, id, { [flag]: next }, `flag:${flag}:${c.ids.join(',')}`)); } });
+    run('Edit', () => { for (const id of c.ids) { const p = getProject(); if (p) commit(cmd.updateWidget(p, c.sid, id, flag === 'visible' ? { visible: next } : { locked: next }, `flag:${flag}:${c.ids.join(',')}`)); } });
   },
   saveAsComponent(): void {
     const c = actionCtx();
     if (!c || c.topIds.length === 0) return;
     const first = c.screen.widgets.find((w) => w.id === c.topIds[0])!;
     const name = uniqueName(c.topIds.length === 1 ? first.name : 'Component', Object.values(c.p.components).map((k) => k.name));
-    run('Save component', () => { applyCommand(canvasCmd.saveComponent(c.p, c.sid, c.topIds, newId('cmp'), name, newId)); toast(`Saved component "${name}"`, { kind: 'ok' }); });
+    run('Save component', () => { commit(canvasCmd.saveComponent(c.p, c.sid, c.topIds, newId('cmp'), name, newId)); toast(`Saved component "${name}"`, { kind: 'ok' }); });
   },
   autoFocus(mode: 'rows' | 'columns'): void {
     const c = actionCtx();
-    if (c) run('Focus order', () => applyCommand(canvasCmd.autoFocusOrder(c.p, c.sid, mode)));
+    if (c) run('Focus order', () => commit(canvasCmd.autoFocusOrder(c.p, c.sid, mode)));
   },
   clearFocus(): void {
     const c = actionCtx();
-    if (c) run('Focus order', () => applyCommand(canvasCmd.setFocusOrder(c.p, c.sid, null)));
+    if (c) run('Focus order', () => commit(canvasCmd.setFocusOrder(c.p, c.sid, null)));
   },
   /** Add a widget (or component instance) centred on a screen pixel; defaults to the screen centre. */
   addAt(payload: { type: WidgetType } | { componentId: string }, point?: { x: number; y: number }): void {
@@ -375,14 +398,14 @@ export const canvasActions = {
         if (!comp) throw new Error(`Component "${payload.componentId}" not found`);
         const pos = dropPosition({ w: comp.root.w, h: comp.root.h }, at, grid, g);
         const r = canvasCmd.instantiateComponent(p, sid, payload.componentId, pos.x, pos.y, newId);
-        applyCommand(r.command); select([r.id]);
+        commit(r.command); select([r.id]);
         return;
       }
       const def = getWidgetDef(payload.type);
       const pos = dropPosition(def.defaultSize, at, grid, g);
       const names = flattenWidgets(p.screens[sid]!.widgets).map((f) => f.widget.name);
       const w = createWidget(payload.type, { id: newId('w'), x: pos.x, y: pos.y, name: uniqueName(def.label, names) });
-      applyCommand(cmd.addWidget(p, sid, w)); select([w.id]);
+      commit(cmd.addWidget(p, sid, w)); select([w.id]);
     });
   },
 };
@@ -486,6 +509,11 @@ class EditorController {
     this.updateSimulation();
   }
 
+  /** True while a drag gesture is editing widgets (the controller paints those frames itself). */
+  busy(): boolean {
+    return this.state.mode === 'move' || this.state.mode === 'resize';
+  }
+
   dispose(): void {
     for (const c of this.cleanup) c();
     this.cleanup = [];
@@ -505,7 +533,13 @@ class EditorController {
   /** The mirrored project changed (edit, undo, agent). Repaints only what differs from the painted screen. */
   projectChanged(): void {
     if (this.opts.simulate && this.simRaf) return;
-    this.paint(false);
+    const p = getProject();
+    const screen = p?.screens[this.screenId];
+    if (screen && (screen !== this.painted || p!.graphs !== this.paintedGraphs)) {
+      // During a drag the frame loop has already painted this screen (so this is skipped); any other
+      // edit (inspector, undo, agent) gets a full repaint, which is cheap and never leaves stale pixels.
+      this.paint(this.state.mode !== 'move' && this.state.mode !== 'resize');
+    }
     this.drawOverlay();
   }
 
@@ -710,7 +744,7 @@ class EditorController {
       return !!w && ((r.x !== undefined && r.x !== w.x) || (r.y !== undefined && r.y !== w.y) || (r.w !== undefined && r.w !== w.w) || (r.h !== undefined && r.h !== w.h));
     });
     if (changed.length === 0) return;
-    try { applyCommand(cmd.setWidgetRects(p, this.screenId, changed, label, coalesceKey)); } catch (err) { console.error('canvas: move failed', err); }
+    try { commit(cmd.setWidgetRects(p, this.screenId, changed, label, coalesceKey)); } catch (err) { console.error('canvas: move failed', err); }
   }
 
   private onPointerDown = (e: PointerEvent): void => {
@@ -830,7 +864,10 @@ class EditorController {
 
 /** Leaf subscriber: tells the controller the project changed. Renders nothing, so no DOM work per edit. */
 function ScreenPainter({ screenId, ctl }: { screenId: string; ctl: RefObject<EditorController | null> }) {
-  const screen = useProjectSelector((p) => p.screens[screenId], undefined as Screen | undefined);
+  // While a drag is in progress the controller repaints each frame itself, so the snapshot is held
+  // stable and React does not re-render even this leaf per pointer move.
+  const last = useRef<Screen | undefined>(undefined);
+  const screen = useProjectSelector((p) => (ctl.current?.busy() ? last.current : (last.current = p.screens[screenId])), undefined as Screen | undefined);
   const graphs = useProjectSelector((p) => p.graphs, undefined as Project['graphs'] | undefined);
   useEffect(() => { ctl.current?.projectChanged(); }, [screen, graphs, ctl]);
   return null;
@@ -871,7 +908,7 @@ function addScreen(): void {
   const p = getProject();
   if (!p) return;
   const s = newScreen(p);
-  applyCommand(cmd.addScreen(p, s));
+  commit(cmd.addScreen(p, s));
   useSelection.getState().selectScreen(s.id);
 }
 
@@ -879,13 +916,13 @@ function ScreenTabs({ screenId }: { screenId: string | null }) {
   const sig = useProjectSelector((p) => p.screenOrder.filter((id) => p.screens[id]).map((id) => `${id}\u0001${p.screens[id]!.name}`).join('\u0002'), '');
   const tabs = useMemo(() => (sig ? sig.split('\u0002').map((t) => { const [id, name] = t.split('\u0001'); return { id: id!, name: name ?? '' }; }) : []), [sig]);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const rename = (id: string, name: string): void => { setRenaming(null); const t = name.trim(); if (t) applyCommand({ ...cmd.updateScreen(id, { name: t }), label: 'Rename screen' }); };
+  const rename = (id: string, name: string): void => { setRenaming(null); const t = name.trim(); if (t) commit({ ...cmd.updateScreen(id, { name: t }), label: 'Rename screen' }); };
   const menu = (id: string): MenuItem[] => [
     { label: 'Rename', onSelect: () => setRenaming(id) },
-    { label: 'Duplicate', onSelect: () => { const p = getProject(); const s = p?.screens[id]; if (!p || !s) return; const nid = newId('scr'); applyCommand(canvasCmd.duplicateScreen(p, id, nid, uniqueName(`${s.name} copy`, Object.values(p.screens).map((q) => q.name)), newId)); useSelection.getState().selectScreen(nid); } },
-    { label: 'Set as start screen', onSelect: () => applyCommand(cmd.setFlowInitial(id)) },
+    { label: 'Duplicate', onSelect: () => { const p = getProject(); const s = p?.screens[id]; if (!p || !s) return; const nid = newId('scr'); commit(canvasCmd.duplicateScreen(p, id, nid, uniqueName(`${s.name} copy`, Object.values(p.screens).map((q) => q.name)), newId)); useSelection.getState().selectScreen(nid); } },
+    { label: 'Set as start screen', onSelect: () => commit(cmd.setFlowInitial(id)) },
     { separator: true },
-    { label: 'Delete screen', danger: true, onSelect: () => { const p = getProject(); if (!p) return; applyCommand(cmd.removeScreen(p, id)); if (useSelection.getState().screenId === id) useSelection.getState().selectScreen(p.screenOrder.find((q) => q !== id) ?? null); } },
+    { label: 'Delete screen', danger: true, onSelect: () => { const p = getProject(); if (!p) return; commit(cmd.removeScreen(p, id)); if (useSelection.getState().screenId === id) useSelection.getState().selectScreen(p.screenOrder.find((q) => q !== id) ?? null); } },
   ];
   return (
     <div className="fm-tabs fmc-screen-tabs" role="tablist" aria-label="Screens">
@@ -1070,7 +1107,7 @@ export function WidgetLibrary() {
                 <ComponentIcon size={14} />
                 <span className="fmc-grow">{c.name}</span>
                 <span className="fmc-muted">{c.size}</span>
-                <IconButton label={`Delete component "${c.name}"`} onClick={() => applyCommand(cmd.removeComponent(c.id))}><Trash2 size={13} /></IconButton>
+                <IconButton label={`Delete component "${c.name}"`} onClick={() => commit(cmd.removeComponent(c.id))}><Trash2 size={13} /></IconButton>
               </li>
             ))}
           </ul>
@@ -1105,14 +1142,14 @@ export function LayersPanel() {
   if (!screenId) return <EmptyState title="No screen selected" />;
   const edit = (id: string, patch: { name?: string; visible?: boolean; locked?: boolean }): void => {
     const p = getProject();
-    if (p) run('Edit layer', () => applyCommand(cmd.updateWidget(p, screenId, id, patch)));
+    if (p) run('Edit layer', () => commit(cmd.updateWidget(p, screenId, id, patch)));
   };
   const drop = (targetId: string, sourceId: string): void => {
     const p = getProject();
     const src = rows.find((r) => r.id === sourceId), dst = rows.find((r) => r.id === targetId);
     if (!p || !src || !dst || src.id === dst.id) return;
     if (src.parentId !== dst.parentId) { toast('Layers can only be reordered within the same group', { kind: 'warn' }); return; }
-    run('Reorder', () => applyCommand(cmd.reorderWidget(p, screenId, src.id, dst.index)));
+    run('Reorder', () => commit(cmd.reorderWidget(p, screenId, src.id, dst.index)));
   };
   return (
     <div className="fmc-layers" data-testid="layers-panel">
@@ -1138,7 +1175,7 @@ export function LayersPanel() {
               {r.focusIndex != null ? <Badge tone="muted" title="Hardware focus index">{r.focusIndex}</Badge> : null}
               <IconButton label={r.visible ? 'Hide' : 'Show'} onClick={(e) => { e.stopPropagation(); edit(r.id, { visible: !r.visible }); }}>{r.visible ? <Eye size={13} /> : <EyeOff size={13} />}</IconButton>
               <IconButton label={r.locked ? 'Unlock' : 'Lock'} active={r.locked} onClick={(e) => { e.stopPropagation(); edit(r.id, { locked: !r.locked }); }}>{r.locked ? <Lock size={13} /> : <LockOpen size={13} />}</IconButton>
-              <IconButton label="Delete" onClick={(e) => { e.stopPropagation(); const p = getProject(); if (p) run('Delete', () => { applyCommand(cmd.removeWidgets(p, screenId, [r.id])); select(useSelection.getState().widgetIds.filter((id) => id !== r.id)); }); }}><Trash2 size={13} /></IconButton>
+              <IconButton label="Delete" onClick={(e) => { e.stopPropagation(); const p = getProject(); if (p) run('Delete', () => { commit(cmd.removeWidgets(p, screenId, [r.id])); select(useSelection.getState().widgetIds.filter((id) => id !== r.id)); }); }}><Trash2 size={13} /></IconButton>
             </li>
           ))}
         </ul>
@@ -1229,7 +1266,7 @@ function PropControl({ field, value, project, onChange }: { field: FieldDesc; va
       return <TextInput aria-label={field.label} value={typeof value === 'string' ? value : ''} onCommit={(v) => onChange(v)} />;
   }
 }
-const FONT_OPTIONS: readonly string[] = ['5x7', '6x8', '8x16', '5x7p'];
+const FONT_OPTIONS: readonly string[] = FONT_IDS;
 
 function MultilineText({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -1261,7 +1298,7 @@ function defaultRef(source: Binding['source'], project: Project): string {
 
 function BindingEditor({ project, screenId, widget, prop, kind }: { project: Project; screenId: string; widget: Widget; prop: string; kind: 'value' | 'array' }) {
   const binding = widget.bindings?.[prop];
-  const set = (b: Binding | undefined): void => run('Bind', () => applyCommand(cmd.setWidgetBinding(project, screenId, widget.id, prop, b)));
+  const set = (b: Binding | undefined): void => run('Bind', () => commit(cmd.setWidgetBinding(project, screenId, widget.id, prop, b)));
   const sources = kind === 'array' ? ARRAY_SOURCES : VALUE_SOURCES;
   if (!binding) {
     return (
@@ -1343,7 +1380,7 @@ function MultiInspector({ project, screenId, screen, ids }: { project: Project; 
   const moveTo = (axis: 'x' | 'y', v: number): void => {
     if (!bounds) return;
     const d = Math.round(v) - bounds[axis];
-    if (d !== 0) run('Move', () => applyCommand(cmd.setWidgetRects(project, screenId, top.filter((w) => !w.locked).map((w) => ({ id: w.id, [axis]: w[axis] + d })), 'Move widgets', `multi:${axis}:${ids.join(',')}`)));
+    if (d !== 0) run('Move', () => commit(cmd.setWidgetRects(project, screenId, top.filter((w) => !w.locked).map((w) => rectPatch(w.id, axis, w[axis] + d)), 'Move widgets', `multi:${axis}:${ids.join(',')}`)));
   };
   return (
     <div className="fmc-inspector" data-testid="widget-inspector">
@@ -1390,9 +1427,9 @@ export function WidgetInspector() {
   const setRect = (key: 'x' | 'y' | 'w' | 'h', v: number): void => {
     const value = key === 'w' ? Math.max(def.minSize.w, Math.round(v)) : key === 'h' ? Math.max(def.minSize.h, Math.round(v)) : Math.round(v);
     if (value === w[key]) return;
-    const rects: { id: string; x?: number; y?: number; w?: number; h?: number }[] = [{ id: w.id, [key]: value }];
+    const rects: RectPatch[] = [rectPatch(w.id, key, value)];
     if (w.type === 'group' && (key === 'w' || key === 'h')) rects.push(...scaleChildren(w, key === 'w' ? value : w.w, key === 'h' ? value : w.h));
-    run('Edit', () => applyCommand(cmd.setWidgetRects(project, screenId, rects, key === 'w' || key === 'h' ? 'Resize widget' : 'Move widget', scrub.current ? `rect:${w.id}:${key}:${scrub.current}` : undefined)));
+    run('Edit', () => commit(cmd.setWidgetRects(project, screenId, rects, key === 'w' || key === 'h' ? 'Resize widget' : 'Move widget', scrub.current ? `rect:${w.id}:${key}:${scrub.current}` : undefined)));
   };
   const rectInput = (key: 'x' | 'y' | 'w' | 'h', label: string): ReactNode => (
     <Field label={label}>
@@ -1400,23 +1437,23 @@ export function WidgetInspector() {
     </Field>
   );
   const setProp = (key: string, value: unknown, coalesce?: string): void =>
-    run('Edit', () => applyCommand(cmd.setWidgetProp(project, screenId, w.id, key, value, coalesce ? `prop:${w.id}:${key}:${coalesce}` : undefined)));
+    run('Edit', () => commit(cmd.setWidgetProp(project, screenId, w.id, key, value, coalesce ? `prop:${w.id}:${key}:${coalesce}` : undefined)));
   const groups = [...new Set(def.fields.map((f) => f.group ?? 'Properties'))];
   const bindable = bindableProps(w.type);
   return (
     <div className="fmc-inspector" data-testid="widget-inspector" data-widget={w.id}>
       <Section title={`${def.label}`} collapsible={false}>
-        <Field label="Name"><TextInput aria-label="Widget name" value={w.name} onCommit={(v) => { if (v.trim()) run('Rename', () => applyCommand(cmd.updateWidget(project, screenId, w.id, { name: v.trim() }))); }} /></Field>
+        <Field label="Name"><TextInput aria-label="Widget name" value={w.name} onCommit={(v) => { if (v.trim()) run('Rename', () => commit(cmd.updateWidget(project, screenId, w.id, { name: v.trim() }))); }} /></Field>
         <div className="fmc-grid2">{rectInput('x', 'X')}{rectInput('y', 'Y')}{rectInput('w', 'W')}{rectInput('h', 'H')}</div>
         {flat.parentId ? <div className="fmc-muted">Position is relative to its group; absolute ({flat.abs.x}, {flat.abs.y}).</div> : null}
         <div className="fm-row">
-          <Checkbox checked={w.visible !== false} label="Visible" onChange={(v) => run('Edit', () => applyCommand(cmd.updateWidget(project, screenId, w.id, { visible: v })))} />
-          <Checkbox checked={!!w.locked} label="Locked" onChange={(v) => run('Edit', () => applyCommand(cmd.updateWidget(project, screenId, w.id, { locked: v })))} />
+          <Checkbox checked={w.visible !== false} label="Visible" onChange={(v) => run('Edit', () => commit(cmd.updateWidget(project, screenId, w.id, { visible: v })))} />
+          <Checkbox checked={!!w.locked} label="Locked" onChange={(v) => run('Edit', () => commit(cmd.updateWidget(project, screenId, w.id, { locked: v })))} />
         </div>
         <Field label="Focus" title="Order in which hardware buttons / encoders reach this widget (the device has no touchscreen)">
           <span className="fm-row">
-            <Checkbox checked={w.focusIndex != null} aria-label="Focusable" onChange={(on) => run('Edit', () => applyCommand(canvasCmd.patchWidget(project, screenId, w.id, { focusIndex: on ? flattenWidgets(screen.widgets).reduce((m, f) => Math.max(m, (f.widget.focusIndex ?? -1) + 1), 0) : null })))} />
-            {w.focusIndex != null ? <NumberInput aria-label="Focus index" value={w.focusIndex} min={0} max={999} step={1} precision={0} onChange={(v, info) => { if (!info.scrubbing) run('Edit', () => applyCommand(canvasCmd.patchWidget(project, screenId, w.id, { focusIndex: Math.round(v) }))); }} /> : <span className="fmc-muted">not reachable by hardware navigation</span>}
+            <Checkbox checked={w.focusIndex != null} aria-label="Focusable" onChange={(on) => run('Edit', () => commit(canvasCmd.patchWidget(project, screenId, w.id, { focusIndex: on ? flattenWidgets(screen.widgets).reduce((m, f) => Math.max(m, (f.widget.focusIndex ?? -1) + 1), 0) : null })))} />
+            {w.focusIndex != null ? <NumberInput aria-label="Focus index" value={w.focusIndex} min={0} max={999} step={1} precision={0} onChange={(v, info) => { if (!info.scrubbing) run('Edit', () => commit(canvasCmd.patchWidget(project, screenId, w.id, { focusIndex: Math.round(v) }))); }} /> : <span className="fmc-muted">not reachable by hardware navigation</span>}
           </span>
         </Field>
         {w.componentId ? <div className="fmc-muted">Instance of component "{project.components[w.componentId]?.name ?? w.componentId}" (an editable copy).</div> : null}
@@ -1500,7 +1537,7 @@ export function ScreenInspector() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settled, screenId]);
   if (!project || !screenId || !screen) return <EmptyState title="No screen selected" />;
-  const update = (patch: Parameters<typeof cmd.updateScreen>[1], coalesceKey?: string): void => run('Edit screen', () => applyCommand({ ...cmd.updateScreen(screenId, patch), coalesceKey }));
+  const update = (patch: Parameters<typeof cmd.updateScreen>[1], coalesceKey?: string): void => run('Edit screen', () => commit({ ...cmd.updateScreen(screenId, patch), coalesceKey }));
   const instruments: SelectOption[] = [{ value: '', label: '(none)' }, ...(instrSig ? instrSig.split('\u0002').map((s) => { const [id, name] = s.split('\u0001'); return { value: id!, label: name ?? id! }; }) : [])];
   if (screen.instrumentId && !instruments.some((o) => o.value === screen.instrumentId)) instruments.push({ value: screen.instrumentId, label: `${screen.instrumentId} (missing)` });
   const t = cost?.total;
@@ -1536,7 +1573,7 @@ export function ScreenInspector() {
             <dt>Ops / slots</dt><dd>{t.ops} ops · {t.slots} live binding slot{t.slots === 1 ? '' : 's'}</dd>
             <dt>Draw cost</dt><dd title="Relative units: approximate pixels visited per full redraw">{t.drawCost}</dd>
             <dt>Bands touched</dt><dd>{t.bandsTouched} of {t.bandCount}</dd>
-            <dt>Fonts</dt><dd>{cost.fonts.join(', ') || 'none'}</dd>
+            <dt>Fonts</dt><dd>{cost!.fonts.join(', ') || 'none'}</dd>
           </dl>
         ) : <div className="fmc-muted">Estimating…</div>}
         <div className="fmc-muted">Estimates from the compiled display list; not measured on a device.</div>
@@ -1553,7 +1590,7 @@ export function ScreenInspector() {
           </ul>
         )}
       </Section>
-      <Section title="Display (hardware profile)" defaultOpen={false}>
+      <Section title="Display (hardware profile)">
         <DisplayFacts project={project} />
       </Section>
     </div>

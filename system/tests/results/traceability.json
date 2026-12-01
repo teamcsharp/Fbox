@@ -1,14 +1,12 @@
 {
-  "generatedAt": "2026-12-01T13:39:35.502Z",
-  "total": 215,
+  "generatedAt": "2026-12-01T14:24:02.179Z",
+  "total": 220,
   "counts": {
-    "IN PROGRESS": 109,
+    "IN PROGRESS": 114,
     "NOT STARTED": 99,
     "PASS": 7
   },
   "problems": [
-    "OP-6: path does not exist: system/packages/hub/src/ui.tsx",
-    "R16.10: path does not exist: docs/licenses.md",
     "R20.6: path does not exist: docs/firmware-compatibility.md"
   ],
   "requirements": [
@@ -90,6 +88,62 @@
       "requirement": "Runs on Linux and macOS as well; an `sh` launcher script in the root for Linux",
       "implementation": [
         "fbox.sh"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-8.1",
+      "section": "Operator directives",
+      "requirement": "Interface with attached FM-1 devices and capture audio from them (USB audio input)",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-8.2",
+      "section": "Operator directives",
+      "requirement": "Capture music (MIDI performance, clock, transport) from attached FM-1 devices",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-8.3",
+      "section": "Operator directives",
+      "requirement": "Extract firmware from attached FM-1 devices (read-back to a verified local image)",
+      "implementation": [
+        "system/packages/bridge"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-8.4",
+      "section": "Operator directives",
+      "requirement": "Examine extracted firmware (package/flash layout, anatomy, comparison with known releases)",
+      "implementation": [
+        "system/packages/hub",
+        "system/packages/anatomy"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-8.5",
+      "section": "Operator directives",
+      "requirement": "Upload firmware to attached FM-1 devices (with every safety gate and per-flash approval)",
+      "implementation": [
+        "system/packages/bridge"
       ],
       "tests": [],
       "evidence": [],

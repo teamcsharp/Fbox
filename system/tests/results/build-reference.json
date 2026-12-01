@@ -1,0 +1,926 @@
+{
+  "generatedAt": "2026-12-01T14:44:01.448Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.14.1"
+  },
+  "note": "Produced by `pnpm exec jiti packages/sdk/src/cli.ts reference <name>`. <repo> is the repository root. Artifacts are under system/.cache/build/<name>@<commit>/ (git-ignored).",
+  "builds": {
+    "dinghy": {
+      "name": "dinghy",
+      "ok": true,
+      "plan": {
+        "id": "dinghy@14cda7a85d86",
+        "title": "Dinghy 0.6.1 (zvenson/dinghy)"
+      },
+      "meta": {
+        "platform": "community-felucca",
+        "licence": "GPL-3.0-only",
+        "licenceNote": "Dinghy and its Felucca/SLOOP platform are GPL-3.0-only (LICENSING.md). The package also carries three Apache-2.0 files of the JieLi AC79 SDK.",
+        "source": [
+          {
+            "repo": "zvenson/dinghy",
+            "commit": "14cda7a85d867d9fce7fdc1359b811866cad360e",
+            "path": "vendor/upstream/zvenson__dinghy"
+          }
+        ],
+        "evidence": [
+          "compile flags: zvenson/dinghy tools/build.py:46 (CFLAGS), :169-170 (app), :139-140 (loader), :84-85 (cc = clang -target pi32v2)",
+          "compile units: tools/build.py:176-179 (app), :141-142 (loader)",
+          "link: tools/build.py:189-190 (app, firmware/app.ld), :144-145 (loader, firmware/loader/loader.ld)",
+          "image: tools/build.py:193-216 (.text, .ram_text at _rt_load, .data at _data_load, 0xFF padding to a word)",
+          "loader wrap: tools/build.py:116-133 (heads + LZ4 blocks), tools/lz4blk.py",
+          "package: tools/fm1pkg_make.py:132-217 (flash image, UFW, identity markers); identity and version: tools/build.py:321-329"
+        ],
+        "deviations": [
+          "Windows toolchain 2.5.3 (bin/clang.exe, bin/pi32v2-ld.exe) instead of JieLi's Linux toolchain; same clang 4.0.1 fork.",
+          "-MD -MF <obj>.d added to every compile (dependency tracking; does not change code generation).",
+          "-Map=<file> added to both links (does not change the ELF).",
+          "Section bytes are read from the ELF by FM1box instead of objcopy -O binary; the bytes are the same by construction.",
+          "The packer is the MPL-2.0 port (felucca-bsp tools/fm1pkg.py), which writes the FM-1 layout identically to Dinghy's GPL copy.",
+          "Upstream's source lint (register access outside hal/) and its disassembly checks (ROM references, calls in .ram_text) are not run."
+        ]
+      },
+      "sourceCopy": "<repo>\\system\\.cache\\build\\dinghy@14cda7a85d86",
+      "toolchain": {
+        "id": "jieli-pi32v2-2.5.3",
+        "name": "JieLi Windows toolchain 2.5.3 (PI32v2 clang 4.0.1, r3)",
+        "version": "2.5.3",
+        "identity": "402c2923cb4575a10e27ed556c4bbba0eb52492fd6d508b773040b42f54b1605",
+        "root": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32",
+        "filesVerified": 22
+      },
+      "commands": [
+        {
+          "seq": 1,
+          "kind": "compile",
+          "label": "compile firmware/loader/crt0_ldr.S",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-MD",
+            "-MF",
+            "build/loader/crt0_ldr.o.d",
+            "-c",
+            "firmware/loader/crt0_ldr.S",
+            "-o",
+            "build/loader/crt0_ldr.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\dinghy@14cda7a85d86",
+          "exitCode": 0,
+          "ms": 436
+        },
+        {
+          "seq": 2,
+          "kind": "compile",
+          "label": "compile firmware/loader/loader.c",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-Os",
+            "-ffunction-sections",
+            "-fno-builtin",
+            "-Wall",
+            "-Wno-unused-function",
+            "-Ifirmware/hal",
+            "-Ifirmware/src",
+            "-DLDR_NAME=\"DINGHY\"",
+            "-DLDR_COLOUR=0xb47fu",
+            "-MD",
+            "-MF",
+            "build/loader/loader.o.d",
+            "-c",
+            "firmware/loader/loader.c",
+            "-o",
+            "build/loader/loader.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\dinghy@14cda7a85d86",
+          "exitCode": 0,
+          "ms": 1489
+        },
+        {
+          "seq": 3,
+          "kind": "link",
+          "label": "link build/loader/loader.elf",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\pi32v2-ld.exe",
+          "args": [
+            "--gc-sections",
+            "-e",
+            "_start",
+            "-T",
+            "firmware/loader/loader.ld",
+            "build/loader/crt0_ldr.o",
+            "build/loader/loader.o",
+            "-o",
+            "build/loader/loader.elf",
+            "-Map=build/loader/loader.map"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\dinghy@14cda7a85d86",
+          "exitCode": 0,
+          "ms": 255
+        },
+        {
+          "seq": 5,
+          "kind": "compile",
+          "label": "compile firmware/crt0.S",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-MD",
+            "-MF",
+            "build/crt0.o.d",
+            "-c",
+            "firmware/crt0.S",
+            "-o",
+            "build/crt0.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\dinghy@14cda7a85d86",
+          "exitCode": 0,
+          "ms": 170
+        },
+        {
+          "seq": 6,
+          "kind": "compile",
+          "label": "compile firmware/hal/fm1_vec.S",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-MD",
+            "-MF",
+            "build/fm1_vec.o.d",
+            "-c",
+            "firmware/hal/fm1_vec.S",
+            "-o",
+            "build/fm1_vec.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\dinghy@14cda7a85d86",
+          "exitCode": 0,
+          "ms": 153
+        },
+        {
+          "seq": 7,
+          "kind": "compile",
+          "label": "compile firmware/hal/fm1_isr.S",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-MD",
+            "-MF",
+            "build/fm1_isr.o.d",
+            "-c",
+            "firmware/hal/fm1_isr.S",
+            "-o",
+            "build/fm1_isr.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\dinghy@14cda7a85d86",
+          "exitCode": 0,
+          "ms": 150
+        },
+        {
+          "seq": 8,
+          "kind": "compile",
+          "label": "compile firmware/src/dinghy.c",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-Os",
+            "-ffunction-sections",
+            "-fno-builtin",
+            "-Wall",
+            "-Wno-unused-function",
+            "-Ifirmware/hal",
+            "-Ifirmware/src",
+            "-Ifirmware/gen",
+            "-DFELUCCA_ID=\"FM-1_996\"",
+            "-DAPP_VER=\"0.6.1\"",
+            "-MD",
+            "-MF",
+            "build/dinghy.o.d",
+            "-c",
+            "firmware/src/dinghy.c",
+            "-o",
+            "build/dinghy.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\dinghy@14cda7a85d86",
+          "exitCode": 0,
+          "ms": 2478
+        },
+        {
+          "seq": 9,
+          "kind": "link",
+          "label": "link build/dinghy.elf",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\pi32v2-ld.exe",
+          "args": [
+            "--gc-sections",
+            "-e",
+            "_start",
+            "-T",
+            "firmware/app.ld",
+            "build/crt0.o",
+            "build/fm1_vec.o",
+            "build/fm1_isr.o",
+            "build/dinghy.o",
+            "-o",
+            "build/dinghy.elf",
+            "-Map=build/dinghy.map"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\dinghy@14cda7a85d86",
+          "exitCode": 0,
+          "ms": 227
+        }
+      ],
+      "images": [
+        {
+          "name": "loader",
+          "objects": [
+            {
+              "path": "build/loader/crt0_ldr.o",
+              "bytes": 528,
+              "sha256": "68de197ae58a36837fc043e1408457a8ed5c36022f218edfbac9027956a4a549",
+              "src": "firmware/loader/crt0_ldr.S",
+              "role": "loader entry",
+              "cached": false,
+              "deps": 1
+            },
+            {
+              "path": "build/loader/loader.o",
+              "bytes": 18904,
+              "sha256": "8e6c5abe4b3c57679429f5e563655f6341e7ec9d1c6690f08ce2af5e6a01c661",
+              "src": "firmware/loader/loader.c",
+              "role": "update loader (unity build)",
+              "cached": false,
+              "deps": 16
+            }
+          ],
+          "elf": {
+            "path": "build/loader/loader.elf",
+            "bytes": 13664,
+            "sha256": "5d05e1bce7034c759dccc3f219aa5cf7733c0f28bc4c3ac4f89400566882b45d",
+            "entry": 29403136,
+            "machine": 241,
+            "sections": [
+              {
+                "name": ".text",
+                "addr": 29403136,
+                "size": 10556,
+                "kind": "code",
+                "nobits": false
+              },
+              {
+                "name": ".bss",
+                "addr": 29413696,
+                "size": 11856,
+                "kind": "bss",
+                "nobits": true
+              }
+            ],
+            "loadBytes": 10556,
+            "bssBytes": 11856
+          },
+          "map": {
+            "path": "build/loader/loader.map",
+            "bytes": 3919,
+            "sha256": "b67a25d2f427ca1cd13a556fa3d8094325d2e465253fe846a2dbccdddb04e7c1"
+          },
+          "image": {
+            "path": "build/loader/loader.bin",
+            "bytes": 10556,
+            "sha256": "9f95c01b439695e534425c78bf30060b77cafae68add0e9ec9b3586d2fd60383",
+            "parts": [
+              {
+                "section": ".text",
+                "offset": 0,
+                "size": 10556,
+                "loadAddress": 29403136
+              }
+            ],
+            "maxBytes": 81920
+          },
+          "ota": {
+            "path": "build/loader/ota.bin",
+            "bytes": 9100,
+            "sha256": "b3f2065d70e477e9da0a7510dcacd32c9d435ed999ac3e9c525b90865d51201f"
+          }
+        },
+        {
+          "name": "app",
+          "objects": [
+            {
+              "path": "build/crt0.o",
+              "bytes": 548,
+              "sha256": "a038b72c3bb98101faba65f7c6df989838f2fd104ff4f8af645b61274b4a2a8c",
+              "src": "firmware/crt0.S",
+              "role": "app entry",
+              "cached": false,
+              "deps": 1
+            },
+            {
+              "path": "build/fm1_vec.o",
+              "bytes": 2888,
+              "sha256": "28b3ddb497512aa7fc9625058ad5222ebb1f66a2f29918fde6e837594ba9b570",
+              "src": "firmware/hal/fm1_vec.S",
+              "role": "vector table",
+              "cached": false,
+              "deps": 1
+            },
+            {
+              "path": "build/fm1_isr.o",
+              "bytes": 604,
+              "sha256": "ec6ab6cdb1e7fbba23a71dadaeca1ad081ec1ae21010ae7a30494710bbbba6c9",
+              "src": "firmware/hal/fm1_isr.S",
+              "role": "interrupt stubs",
+              "cached": false,
+              "deps": 1
+            },
+            {
+              "path": "build/dinghy.o",
+              "bytes": 120084,
+              "sha256": "737336173d8d04c87fa6b1096a56b3360006fac75fabe43ed6f446e5c8c7f2a6",
+              "src": "firmware/src/dinghy.c",
+              "role": "application (unity build)",
+              "cached": false,
+              "deps": 37
+            }
+          ],
+          "elf": {
+            "path": "build/dinghy.elf",
+            "bytes": 74276,
+            "sha256": "8bcd75962e6b37a650ad032b6635643e869f3e9bf60ba97a5806cb8423753d7e",
+            "entry": 33554720,
+            "machine": 241,
+            "sections": [
+              {
+                "name": ".text",
+                "addr": 33554720,
+                "size": 61000,
+                "kind": "code",
+                "nobits": false
+              },
+              {
+                "name": ".ram_text",
+                "addr": 29360128,
+                "size": 2924,
+                "kind": "code",
+                "nobits": false
+              },
+              {
+                "name": ".data",
+                "addr": 29392896,
+                "size": 44,
+                "kind": "data",
+                "nobits": false
+              },
+              {
+                "name": ".bss",
+                "addr": 29392960,
+                "size": 34128,
+                "kind": "bss",
+                "nobits": true
+              },
+              {
+                "name": ".pool",
+                "addr": 29491200,
+                "size": 30720,
+                "kind": "bss",
+                "nobits": true
+              },
+              {
+                "name": ".noinit",
+                "addr": 29868032,
+                "size": 76,
+                "kind": "bss",
+                "nobits": true
+              }
+            ],
+            "loadBytes": 63968,
+            "bssBytes": 64924
+          },
+          "map": {
+            "path": "build/dinghy.map",
+            "bytes": 10558,
+            "sha256": "c0c1028177d7aa54e1f63017760b56ce3753827192ebcf870237cc8931c0556d"
+          },
+          "image": {
+            "path": "build/dinghy.bin",
+            "bytes": 63968,
+            "sha256": "4c46eea640a47e6ddc4d91526f69ae3d1a224a5b46828facbf61ffbfe841dccd",
+            "parts": [
+              {
+                "section": ".text",
+                "offset": 0,
+                "size": 61000,
+                "loadAddress": 33554720
+              },
+              {
+                "section": ".ram_text",
+                "offset": 61000,
+                "size": 2924,
+                "loadAddress": 33615720
+              },
+              {
+                "section": ".data",
+                "offset": 63924,
+                "size": 44,
+                "loadAddress": 33618644
+              }
+            ],
+            "maxBytes": 581564
+          },
+          "ota": null
+        }
+      ],
+      "package": {
+        "path": "build/dinghy-0.6.1.fwsc",
+        "bytes": 612256,
+        "sha256": "3850a141d3d7d21c360dc763c0da1dff1fd4f46d3b03d737e86386799872d81c",
+        "identity": "FM-1_996",
+        "layout": "community-fm1",
+        "flashBytes": 602112,
+        "appBytes": 63968,
+        "appSlot": 581564,
+        "regions": [
+          {
+            "name": "boot head (flash header, directory, uboot.boot, isd_config.ini)",
+            "start": 0,
+            "end": 16384,
+            "kind": "boot-head",
+            "inImage": true
+          },
+          {
+            "name": "app area (directory, app.bin, cfg_tool.bin, cfg)",
+            "start": 16384,
+            "end": 602112,
+            "kind": "app",
+            "inImage": true
+          },
+          {
+            "name": "VM",
+            "start": 602112,
+            "end": 954368,
+            "kind": "storage",
+            "inImage": false
+          },
+          {
+            "name": "BTIF",
+            "start": 954368,
+            "end": 958464,
+            "kind": "reserved",
+            "inImage": false
+          },
+          {
+            "name": "USR",
+            "start": 958464,
+            "end": 1032192,
+            "kind": "storage",
+            "inImage": false
+          },
+          {
+            "name": "key_mac",
+            "start": 1044480,
+            "end": 1048576,
+            "kind": "reserved",
+            "inImage": false
+          }
+        ],
+        "verified": true
+      },
+      "warnings": 0,
+      "failure": null,
+      "reproducibility": {
+        "secondCleanBuildIdentical": true,
+        "package": [
+          "3850a141d3d7d21c360dc763c0da1dff1fd4f46d3b03d737e86386799872d81c",
+          "3850a141d3d7d21c360dc763c0da1dff1fd4f46d3b03d737e86386799872d81c"
+        ],
+        "differing": []
+      },
+      "incremental": {
+        "noChange": {
+          "compiled": 0,
+          "compileCached": 6,
+          "linked": 0,
+          "linkCached": 2
+        }
+      },
+      "upstreamRelease": {
+        "file": "<repo>\\vendor\\hub-samples\\dinghy-0.6.1\\dinghy-0.6.1.fwsc",
+        "sha256": "3850a141d3d7d21c360dc763c0da1dff1fd4f46d3b03d737e86386799872d81c",
+        "bytes": 612256,
+        "identity": "FM-1_996",
+        "packageIdentical": true,
+        "app": {
+          "identical": true,
+          "differingBytes": 0,
+          "firstDifference": null,
+          "upstreamBytes": 63968,
+          "ourBytes": 63968
+        },
+        "ota": {
+          "identical": true,
+          "upstreamBytes": 9100,
+          "ourBytes": 9100
+        },
+        "note": "Byte-identical to the upstream-published package."
+      },
+      "emulator": {
+        "booted": true,
+        "halted": false,
+        "audioFramesDuringBoot": 132352,
+        "lcd": {
+          "litPixels": 9944,
+          "distinctColours": 5,
+          "sha256": "9083b72597d9ffab780676624671dd75bb9ed43da516ecf93d416358a54a7935"
+        },
+        "quiet": {
+          "rms": 0,
+          "peak": 0,
+          "hz": null
+        },
+        "midiNote": {
+          "note": 60,
+          "expectedHz": 261.63,
+          "held": {
+            "rms": 0.074834,
+            "peak": 0.10588,
+            "hz": 261.62
+          },
+          "afterRelease": {
+            "rms": 0,
+            "peak": 0,
+            "hz": null
+          }
+        },
+        "key": null,
+        "wallMs": 2497,
+        "screenshot": "<repo>\\system\\tests\\results\\screenshots\\build-dinghy.bmp",
+        "verdict": "runs; LCD 9944 lit pixels, 5 colours; MIDI note 60 -> audio rms 0.074834 at 261.62 Hz (expected 261.63)"
+      }
+    },
+    "hwtest": {
+      "name": "hwtest",
+      "ok": false,
+      "plan": {
+        "id": "felucca-bsp-hwtest@1469240242ff",
+        "title": "felucca-bsp hardware test (safe image)"
+      },
+      "meta": {
+        "platform": "community-felucca-bsp",
+        "licence": "MPL-2.0",
+        "licenceNote": "Every linked source file is MPL-2.0 (felucca-bsp LICENSING.md). The package also carries three Apache-2.0 files of the JieLi AC79 SDK.",
+        "source": [
+          {
+            "repo": "hugelton/felucca-bsp",
+            "commit": "1469240242ff4bd7a5d8b0fe4ea910cb3c894daa",
+            "path": "vendor/upstream/hugelton__felucca-bsp"
+          }
+        ],
+        "evidence": [
+          "app: hugelton/felucca-bsp examples/hwtest/build.sh:14-21 (units and flags), :22 (link, no --gc-sections), :23-41 (image)",
+          "loader: charlesvestal/fm1-base tools/build.py:928-945 (units, flags -DLDR_SLOT_SWITCH=1, link), :908-925 (wrap)",
+          "package: felucca-bsp tools/fm1pkg.py; identity FM-1_1200 from examples/hwtest/hwtest.c:27 and README.md"
+        ],
+        "deviations": [
+          "Windows toolchain 2.5.3 instead of JieLi's Linux toolchain.",
+          "-MD -MF <obj>.d added to every compile; -Map=<file> added to both links.",
+          "felucca-bsp has no script that builds its loader; the loader is built with fm1-base's recipe (the only published one)."
+        ]
+      },
+      "sourceCopy": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+      "toolchain": {
+        "id": "jieli-pi32v2-2.5.3",
+        "name": "JieLi Windows toolchain 2.5.3 (PI32v2 clang 4.0.1, r3)",
+        "version": "2.5.3",
+        "identity": "402c2923cb4575a10e27ed556c4bbba0eb52492fd6d508b773040b42f54b1605",
+        "root": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32",
+        "filesVerified": 22
+      },
+      "commands": [
+        {
+          "seq": 1,
+          "kind": "compile",
+          "label": "compile loader/crt0_ldr.S",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-MD",
+            "-MF",
+            "build-fm1box/loader/crt0_ldr.o.d",
+            "-c",
+            "loader/crt0_ldr.S",
+            "-o",
+            "build-fm1box/loader/crt0_ldr.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+          "exitCode": 0,
+          "ms": 164
+        },
+        {
+          "seq": 2,
+          "kind": "compile",
+          "label": "compile loader/loader.c",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-Os",
+            "-ffunction-sections",
+            "-fno-builtin",
+            "-Wall",
+            "-Wno-unused-function",
+            "-Ichip",
+            "-Iboards/fm1",
+            "-DLDR_SLOT_SWITCH=1",
+            "-MD",
+            "-MF",
+            "build-fm1box/loader/loader.o.d",
+            "-c",
+            "loader/loader.c",
+            "-o",
+            "build-fm1box/loader/loader.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+          "exitCode": 0,
+          "ms": 1255
+        },
+        {
+          "seq": 3,
+          "kind": "link",
+          "label": "link build-fm1box/loader/loader.elf",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\pi32v2-ld.exe",
+          "args": [
+            "--gc-sections",
+            "-e",
+            "_start",
+            "-T",
+            "loader/loader.ld",
+            "build-fm1box/loader/crt0_ldr.o",
+            "build-fm1box/loader/loader.o",
+            "-o",
+            "build-fm1box/loader/loader.elf",
+            "-Map=build-fm1box/loader/loader.map"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+          "exitCode": 0,
+          "ms": 84
+        },
+        {
+          "seq": 5,
+          "kind": "compile",
+          "label": "compile chip/crt0.S",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-MD",
+            "-MF",
+            "build-fm1box/crt0.o.d",
+            "-c",
+            "chip/crt0.S",
+            "-o",
+            "build-fm1box/crt0.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+          "exitCode": 0,
+          "ms": 162
+        },
+        {
+          "seq": 6,
+          "kind": "compile",
+          "label": "compile chip/fm1_vec.S",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-MD",
+            "-MF",
+            "build-fm1box/vec.o.d",
+            "-c",
+            "chip/fm1_vec.S",
+            "-o",
+            "build-fm1box/vec.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+          "exitCode": 0,
+          "ms": 162
+        },
+        {
+          "seq": 7,
+          "kind": "compile",
+          "label": "compile chip/fm1_isr.S",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-MD",
+            "-MF",
+            "build-fm1box/isr.o.d",
+            "-c",
+            "chip/fm1_isr.S",
+            "-o",
+            "build-fm1box/isr.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+          "exitCode": 0,
+          "ms": 150
+        },
+        {
+          "seq": 8,
+          "kind": "compile",
+          "label": "compile examples/hwtest/hwtest.c",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+          "args": [
+            "-target",
+            "pi32v2",
+            "-Os",
+            "-ffunction-sections",
+            "-fno-builtin",
+            "-Wall",
+            "-Wno-unused-function",
+            "-DHWTEST_EXPERIMENTAL=0",
+            "-Ichip",
+            "-Iboards/fm1",
+            "-MD",
+            "-MF",
+            "build-fm1box/hwtest.o.d",
+            "-c",
+            "examples/hwtest/hwtest.c",
+            "-o",
+            "build-fm1box/hwtest.o"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+          "exitCode": 0,
+          "ms": 1643
+        },
+        {
+          "seq": 9,
+          "kind": "link",
+          "label": "link build-fm1box/hwtest.elf",
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\pi32v2-ld.exe",
+          "args": [
+            "-T",
+            "examples/hwtest/app.ld",
+            "build-fm1box/crt0.o",
+            "build-fm1box/vec.o",
+            "build-fm1box/isr.o",
+            "build-fm1box/hwtest.o",
+            "-o",
+            "build-fm1box/hwtest.elf",
+            "-Map=build-fm1box/hwtest.map"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+          "exitCode": 1,
+          "ms": 114
+        }
+      ],
+      "images": [
+        {
+          "name": "loader",
+          "objects": [
+            {
+              "path": "build-fm1box/loader/crt0_ldr.o",
+              "bytes": 528,
+              "sha256": "68de197ae58a36837fc043e1408457a8ed5c36022f218edfbac9027956a4a549",
+              "src": "loader/crt0_ldr.S",
+              "role": "loader entry",
+              "cached": false,
+              "deps": 1
+            },
+            {
+              "path": "build-fm1box/loader/loader.o",
+              "bytes": 29288,
+              "sha256": "70d77048e03fc86b20241c48d49a2d4885184f46898ba01741439849649f89b3",
+              "src": "loader/loader.c",
+              "role": "update loader (unity build: usb.c, ota.c, libc.c)",
+              "cached": false,
+              "deps": 21
+            }
+          ],
+          "elf": {
+            "path": "build-fm1box/loader/loader.elf",
+            "bytes": 20292,
+            "sha256": "77100d4196fef525a811612a2b8ffdd279822b30c88112fa5ccef9bbacf47735",
+            "entry": 29403136,
+            "machine": 241,
+            "sections": [
+              {
+                "name": ".text",
+                "addr": 29403136,
+                "size": 15976,
+                "kind": "code",
+                "nobits": false
+              },
+              {
+                "name": ".bss",
+                "addr": 29419120,
+                "size": 30976,
+                "kind": "bss",
+                "nobits": true
+              }
+            ],
+            "loadBytes": 15976,
+            "bssBytes": 30976
+          },
+          "map": {
+            "path": "build-fm1box/loader/loader.map",
+            "bytes": 6121,
+            "sha256": "85748ede7cc5aae609281665e7f69c3c68a4af4b969deed70d7caaf264b121e2"
+          },
+          "image": {
+            "path": "build-fm1box/loader/loader.bin",
+            "bytes": 15976,
+            "sha256": "9d5a51a34db159aa321d645a0227d2fd7b6e7fdef5c1e27d2ba716f0495920b0",
+            "parts": [
+              {
+                "section": ".text",
+                "offset": 0,
+                "size": 15976,
+                "loadAddress": 29403136
+              }
+            ],
+            "maxBytes": 81920
+          },
+          "ota": {
+            "path": "build-fm1box/loader/ota.bin",
+            "bytes": 13660,
+            "sha256": "3c12afc376d5fcd271b12a9ef5cf6d082b390f915c7a204dbc8e3c7bb2b10ad8"
+          }
+        },
+        {
+          "name": "app",
+          "objects": [
+            {
+              "path": "build-fm1box/crt0.o",
+              "bytes": 548,
+              "sha256": "a038b72c3bb98101faba65f7c6df989838f2fd104ff4f8af645b61274b4a2a8c",
+              "src": "chip/crt0.S",
+              "role": "app entry",
+              "cached": false,
+              "deps": 1
+            },
+            {
+              "path": "build-fm1box/vec.o",
+              "bytes": 2908,
+              "sha256": "d39da4753261ef4010af9c594cbb1aeca70db8005606815daf80b85e9d769d99",
+              "src": "chip/fm1_vec.S",
+              "role": "vector table",
+              "cached": false,
+              "deps": 1
+            },
+            {
+              "path": "build-fm1box/isr.o",
+              "bytes": 776,
+              "sha256": "b63ec3cd96d87c7111df1bf8936f46a28430d915e422486c22ce6a5cfa5502e3",
+              "src": "chip/fm1_isr.S",
+              "role": "interrupt stubs",
+              "cached": false,
+              "deps": 1
+            },
+            {
+              "path": "build-fm1box/hwtest.o",
+              "bytes": 33564,
+              "sha256": "ec0715273a7be981d426ba8284e79770b3144746251c601b679a5494903417db",
+              "src": "examples/hwtest/hwtest.c",
+              "role": "application (unity build)",
+              "cached": false,
+              "deps": 26
+            }
+          ],
+          "elf": null,
+          "map": null,
+          "image": null,
+          "ota": null
+        }
+      ],
+      "package": null,
+      "warnings": 0,
+      "failure": {
+        "step": "link: link build-fm1box/hwtest.elf",
+        "diagnostics": [
+          {
+            "severity": "error",
+            "file": null,
+            "line": null,
+            "col": null,
+            "code": "link-failed",
+            "hint": null,
+            "tool": "ld",
+            "message": "The linker exited with code 1: build-fm1box/isr.o: In function `isr_spi1': | (.text.isr_spi1+0x4): relocation truncated to fit: R_PI32V2_LONG_JUMP_23M2 against undefined symbol `fm1_spi1_irq'"
+          }
+        ],
+        "log": "build-fm1box/isr.o: In function `isr_spi1':\r\n(.text.isr_spi1+0x4): relocation truncated to fit: R_PI32V2_LONG_JUMP_23M2 against undefined symbol `fm1_spi1_irq'\r\n"
+      },
+      "reproducibility": null,
+      "incremental": null,
+      "upstreamRelease": null,
+      "emulator": null
+    }
+  }
+}

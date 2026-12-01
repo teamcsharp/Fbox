@@ -14,9 +14,10 @@
  *   - Edges are sorted by source state (keeping `flow.edges` order inside a state), so a state is a
  *     (first_edge, edge_count) range and matching order equals the simulator's.
  *
- * What is tested here: the tables round-trip (emit -> parse the initialisers -> equal model).
- * What is NOT: that the C runtime behaves like the TypeScript reference. No C compiler or emulator run
- * is part of this package's tests, so C <-> TS equivalence is UNVERIFIED (see `FlowEmitStats`).
+ * What is tested: the tables round-trip (emit -> parse the initialisers -> equal model), and — only when
+ * a host C compiler is installed — that the C runtime reproduces the TypeScript reference for a set of
+ * vectors (c-equivalence.test.ts). What is NOT: anything on the target. The code has not been built
+ * with the device toolchain or run in an emulator / on hardware (see `FlowEmitStats`).
  */
 import {
   displayGeometry, getHardwareProfile, type HardwareProfile, type MotionTrack, type Project,
@@ -574,8 +575,13 @@ export interface FlowEmitStats {
   warnings: string[];
   /** Size figures are derived from the struct layouts, not from a compiled binary. */
   confidence: 'inferred';
-  /** The C runtime has not been compiled/run against the TypeScript reference. */
-  cEquivalence: 'unverified';
+  /**
+   * 'host-tested': the C runtime reproduced the TypeScript reference on a host compiler
+   * (c-equivalence.test.ts). That is the strongest evidence that exists.
+   */
+  cEquivalence: 'host-tested';
+  /** Never built with the device toolchain or run in an emulator / on hardware. */
+  targetVerified: false;
 }
 
 export interface FlowEmitFile { path: string; content: string; generated: boolean }
@@ -620,7 +626,8 @@ export function emitFlowC(project: Project, opts: FlowEmitOptions = {}): FlowEmi
     skippedMotions: Object.keys(project.motions).filter((id) => !referenced.has(id)),
     warnings: validateFlow(project, profile).filter((f) => f.severity === 'warning').map((f) => f.message),
     confidence: 'inferred',
-    cEquivalence: 'unverified',
+    cEquivalence: 'host-tested',
+    targetVerified: false,
   };
   return {
     files: [

@@ -531,3 +531,126 @@ describe('AgentSession: small-context behaviour', () => {
     expect(task.toolCalls).toHaveLength(7); // the audit trail is not compacted
   });
 });
+
+describe('AgentSession: domain hooks and thinking', () => {
+  it('uses the product system prompt and family router when the service provides them', async () => {
+    const families = ['screen', 'motion', 'build', 'budget', 'bridge'];
+    const many: ToolDef[] = families.flatMap((family) => ['list', 'show', 'update'].map((verb) => defineTool({
+      name: `${family}.${verb}`, family, version: '1.0.0', description: `${verb} ${family} items`, permissions: ['project.read'], readOnly: true,
+      input: z.object({}), handler: () => ({ family, verb }),
+    })));
+    const h = harness([call('budget_show', {}, 'c1'), { content: 'Shown.' }], { extraTools: many });
+    const routed: string[] = [];
+    h.deps.routeFamilies = (text, _views, max) => { routed.push(`${max}:${text}`); return ['budget']; };
+    const task = await AgentSession.create(h.deps, { goal: 'Does it fit?' }, { systemPrompt: 'PRODUCT RULES' }).start();
+    expect(task.status).toBe('done');
+    expect(h.provider.requests[0]!.messages[0]!.content.startsWith('PRODUCT RULES\n\nTOOL FAMILIES NOT LOADED')).toBe(true);
+    expect(h.provider.requests[0]!.tools!.map((t) => t.name)).toEqual(['budget_list', 'budget_show', 'budget_update', 'tools_describe']);
+    expect(routed).toEqual(['2:Does it fit? Does it fit?', '1:Does it fit?']);
+  });
+
+  it('switches to grammar-constrained output when the server ignores think:false (reasoning leaks into the reply)', async () => {
+    const reasoning = `Okay, the user wants the name of preset 3. I should call the preset_get tool with slot 3 and then report the name.\n</think>\n\n`;
+    const h = harness([
+      { content: reasoning, toolCalls: [{ id: 'c1', name: 'preset_get', arguments: { slot: 3 } }] },
+      { content: '{"action":"final","action_input":"Preset 3 is Warm Keys."}' },
+    ]);
+    const task = await AgentSession.create(h.deps, { goal: 'Name of preset 3?' }).start();
+    expect(task).toMatchObject({ status: 'done', final: 'Preset 3 is Warm Keys.', mode: 'structured' });
+    expect(task.modeReason).toContain('ignored think:false');
+    const [first, second] = h.provider.requests;
+    expect(first!.tools).toBeDefined();
+    expect(first!.think).toBe(false);
+    expect(second!.tools).toBeUndefined();
+    expect((second!.format as { anyOf: unknown[] }).anyOf.length).toBeGreaterThan(1);
+    expect(h.events.some((e) => e.type === 'status' && e.reason?.includes('grammar-constrained'))).toBe(true);
+
+    // A server that honours think:false (no reasoning text) keeps native tool calling.
+    const honoured = harness([call('preset_get', { slot: 3 }, 'c1'), { content: 'Warm Keys.' }]);
+    expect((await AgentSession.create(honoured.deps, { goal: 'Name of preset 3?' }).start()).mode).toBe('native');
+    // The operator can keep native calling regardless.
+    const kept = harness([{ content: reasoning, toolCalls: [{ id: 'c1', name: 'preset_get', arguments: { slot: 3 } }] }, { content: 'Warm Keys.' }]);
+    expect((await AgentSession.create(kept.deps, { goal: 'Name of preset 3?' }, { preferGrammarWhenThinkIgnored: false }).start()).mode).toBe('native');
+  });
+
+  it('lists attached images for the model and records one turn (with its project revision) per operator message', async () => {
+    const h = harness([call('preset_get', { slot: 3 }), { content: 'Warm Keys' }, { content: 'Glass Bell' }], { revision: 41 });
+    const s = AgentSession.create(h.deps, { goal: 'Make a screen like this', attachments: [{ id: 'att_a1', name: 'ref.png', mime: 'image/png', width: 320, height: 240 }] });
+    await s.start();
+    expect(h.provider.requests[0]!.messages[1]!.content).toContain('ATTACHED IMAGES (pass the id as attachmentId to an image tool): att_a1 "ref.png" 320x240');
+    expect(h.provider.requests[0]!.messages[1]!.images).toBeUndefined(); // the coding model gets the id, not the pixels
+    await s.send('and this one', [{ id: 'att_b2', name: 'b.jpg', mime: 'image/jpeg', width: null, height: null }]);
+    await until(() => s.task.status === 'done' && s.task.plan.length === 2);
+    expect(s.task.turns).toMatchObject([{ startRevision: 41, firstStepId: 's1' }, { startRevision: 41, firstStepId: 's2' }]);
+    expect(s.task.attachments!.map((a) => a.id)).toEqual(['att_a1', 'att_b2']);
+    expect(h.provider.requests.at(-1)!.messages.some((m) => m.content.includes('OPERATOR MESSAGE: and this one\nATTACHED IMAGES') && m.content.includes('att_b2 "b.jpg"'))).toBe(true);
+  });
+});
+
+describe('AgentSession: one-call recipes and stutter protection', () => {
+  const recipe = (ok: boolean) => defineTool({
+    name: 'recipe.newSynthProject', family: 'recipe', version: '1.0.0', description: 'Create a new synth project in one call', permissions: ['project.write'],
+    input: z.object({ name: z.string(), style: z.string().default('fm') }),
+    handler: (i) => ({ recipe: 'newSynthProject', ok, summary: ok ? `Created project "${i.name}".` : 'Created project "Aurora". Skipped (tool not registered yet): Create the main screen.', steps: [] }),
+  });
+
+  it('a recipe that completes a one-part request ends the step itself: one model call, no rephrasing round', async () => {
+    const h = harness([call('recipe_newSynthProject', { name: 'Aurora', style: 'fm' }, 'c1'), { content: 'unused' }], { extraTools: [recipe(true)] });
+    const task = await AgentSession.create(h.deps, { goal: 'Create a new FM synth project called Aurora.' }).start();
+    expect(task).toMatchObject({ status: 'done', final: 'Created project "Aurora".' });
+    expect(h.provider.requests).toHaveLength(1);
+    expect(h.provider.remaining).toBe(1);
+    expect(task.metrics).toMatchObject({ modelCalls: 1, toolCalls: 1 });
+    expect(task.checkpoints).toHaveLength(1);
+    expect(h.provider.requests[0]!.tools![0]!.name).toBe('recipe_newSynthProject'); // recipes are listed first
+    expect(h.events.some((e) => e.type === 'token' && e.channel === 'content' && e.text === 'Created project "Aurora".')).toBe(true);
+    expect(task.messages.at(-1)).toEqual({ role: 'assistant', content: 'Created project "Aurora".' });
+  });
+
+  it('does not end early when the request has more parts, or when the recipe did not fully succeed', async () => {
+    const multi = harness([call('recipe_newSynthProject', { name: 'Aurora' }, 'c1'), call('preset_rename', { slot: 1, name: 'Init' }, 'c2'), { content: 'Project created and preset 1 renamed.' }], { extraTools: [recipe(true)] });
+    const a = await AgentSession.create(multi.deps, { goal: 'Create a new FM synth project called Aurora and rename preset 1 to Init.' }, { planning: 'single' }).start();
+    expect(a).toMatchObject({ status: 'done', final: 'Project created and preset 1 renamed.' });
+    expect(multi.provider.requests).toHaveLength(3);
+
+    const partial = harness([call('recipe_newSynthProject', { name: 'Aurora' }, 'c1'), { content: 'The project exists, but the screen could not be created yet.' }], { extraTools: [recipe(false)] });
+    const b = await AgentSession.create(partial.deps, { goal: 'Create a new FM synth project called Aurora.' }).start();
+    expect(b.final).toBe('The project exists, but the screen could not be created yet.'); // the model reads the skip and reports it
+    expect(partial.provider.requests).toHaveLength(2);
+  });
+
+  it('the verify hook still judges a recipe result', async () => {
+    const h = harness([call('recipe_newSynthProject', { name: 'Aurora' }, 'c1'), call('recipe_newSynthProject', { name: 'Aurora 2' }, 'c2')], { extraTools: [recipe(true)] });
+    h.deps.verifyStep = ({ result }) => (result.includes('Aurora 2') ? { ok: true } : { ok: false, reason: 'a project named Aurora already exists' });
+    const task = await AgentSession.create(h.deps, { goal: 'Create a new FM synth project called Aurora.' }).start();
+    expect(task).toMatchObject({ status: 'done', final: 'Created project "Aurora 2".' });
+    expect(task.plan[0]!.attempts).toBe(2);
+  });
+
+  it('an identical side-effecting call right after it succeeded is not run twice', async () => {
+    // Observed live (qwen3:4b, structured): project_create three times in a row.
+    const h = harness([
+      call('preset_rename', { slot: 3, name: 'Soft Pad' }, 'c1'),
+      call('preset_rename', { slot: 3, name: 'Soft Pad' }, 'c2'),
+      { content: 'Preset 3 is now Soft Pad.' },
+    ]);
+    const task = await AgentSession.create(h.deps, { goal: 'Rename preset 3 to Soft Pad' }).start();
+    expect(task.status).toBe('done');
+    expect(h.calls).toEqual([{ tool: 'preset.rename', input: { slot: 3, name: 'Soft Pad' } }]); // executed once
+    expect(task.toolCalls.map((c) => [c.id, c.ok, c.errorCode])).toEqual([['c1', true, undefined], ['c2', false, 'duplicate']]);
+    const fed = h.provider.requests[2]!.messages.at(-1)!.content;
+    expect(fed).toContain('ERROR duplicate: this exact call already succeeded just now and was NOT run again.');
+    expect(fed).toContain('Continue with the next action, or finish the step');
+
+    // Reading twice is allowed (state may have changed); a different write is a different call.
+    const reads = harness([call('preset_get', { slot: 3 }), call('preset_get', { slot: 3 }), call('preset_rename', { slot: 3, name: 'A' }), call('preset_rename', { slot: 3, name: 'B' }), { content: 'Done.' }]);
+    await AgentSession.create(reads.deps, { goal: 'Inspect and rename preset 3' }).start();
+    expect(reads.calls.map((c) => c.tool)).toEqual(['preset.get', 'preset.get', 'preset.rename', 'preset.rename']);
+
+    // A model that keeps stuttering is stopped by loop detection without any further execution.
+    const stuck = harness(Array.from({ length: 4 }, (_, i) => call('preset_rename', { slot: 3, name: 'Soft Pad' }, `c${i}`)));
+    const blocked = await AgentSession.create(stuck.deps, { goal: 'Rename preset 3 to Soft Pad' }, fastFail).start();
+    expect(blocked.blocker).toMatchObject({ code: 'tool_loop' });
+    expect(stuck.calls).toHaveLength(1);
+  });
+});

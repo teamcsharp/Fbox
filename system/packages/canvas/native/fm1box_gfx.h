@@ -39,7 +39,7 @@ enum {
   FM1BOX_OP_NEEDLE = 7,      /* cx, cy, r0, r1, a, color */
   FM1BOX_OP_POLYLINE = 8,    /* color, closed, n, x0, y0, ... */
   FM1BOX_OP_TEXT = 9,        /* x, y, font, scale, color, string */
-  FM1BOX_OP_NUMBER = 10,     /* x, y, w, align, font, scale, color, decimals, flags, value(lo, hi), prefix, suffix */
+  FM1BOX_OP_NUMBER = 10,     /* x, y, w, align, font, scale, color, decimals, flags, value, prefix, suffix   (value is two words: lo, hi) */
   FM1BOX_OP_BLIT = 11,       /* x, y, image, frame, scale, color */
   FM1BOX_OP_PLOT = 12        /* x, y, w, h, array, mode, color */
 };

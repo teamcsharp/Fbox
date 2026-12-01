@@ -204,7 +204,7 @@ export const INSTRUMENT_TEMPLATES: InstrumentTemplate[] = [
       .node('padHat', 'midi.trig', { note: 42 }).node('padOpen', 'midi.trig', { note: 46 })
       .node('kick', 'drum.kick').node('snare', 'drum.snare')
       .node('hat', 'drum.hat', { decay: 0.05 }).node('open', 'drum.hat', { decay: 0.4, level: 0.45 })
-      .node('mix', 'mix.mixer4', { master: 0.8 })
+      .node('mix', 'mix.mixer4', { master: 0.6 })
       .node('out', 'out.stereo')
       .connect('padKick.trig', 'kick.trig').connect('padSnare.trig', 'snare.trig')
       .connect('padHat.trig', 'hat.trig').connect('padOpen.trig', 'open.trig')
@@ -217,8 +217,8 @@ export const INSTRUMENT_TEMPLATES: InstrumentTemplate[] = [
       .expose('volume', 'Volume', ['mix.master'], { cc: 7 })
       .build(),
     presets: [
-      { id: 'tight', name: 'Tight', values: { kickTune: 50, kickDecay: 0.35, snareTone: 0.5, hatDecay: 0.05, volume: 0.8 } },
-      { id: 'boom', name: 'Boom', values: { kickTune: 42, kickDecay: 0.9, snareTone: 0.3, hatDecay: 0.08, volume: 0.8 } },
+      { id: 'tight', name: 'Tight', values: { kickTune: 50, kickDecay: 0.35, snareTone: 0.5, hatDecay: 0.05, volume: 0.6 } },
+      { id: 'boom', name: 'Boom', values: { kickTune: 42, kickDecay: 0.9, snareTone: 0.3, hatDecay: 0.08, volume: 0.6 } },
     ],
     demo: {
       duration: 2,

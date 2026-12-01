@@ -313,7 +313,7 @@ export function registerMotionTools(registry: ToolRegistry, host: HostServices):
 
   registry.register(defineTool({
     name: 'flow.removeTransition', family: 'flow', version: '1.0.0', permissions: ['project.write'],
-    description: 'Delete a transition.',
+    description: 'Delete a transition from the screen flow (undoable).',
     input: z.object({ edgeId: z.string() }),
     summarize: (i) => `Delete transition ${i.edgeId}`,
     handler: (input, ctx) => {
@@ -365,7 +365,7 @@ export function registerMotionTools(registry: ToolRegistry, host: HostServices):
 
   registry.register(defineTool({
     name: 'flow.emitC', family: 'flow', version: '1.0.0', readOnly: true, permissions: ['project.read'],
-    description: 'Preview the generated firmware code for the flow: statistics plus a slice of one file (fm1box_flow_tables.c by default). Sizes are estimates; the C runtime is not yet verified against the simulator.',
+    description: 'Preview the generated firmware code for the flow: statistics plus a slice of one file (fm1box_flow_tables.c by default). Sizes are estimates; the C runtime matches the simulator in host-compiler tests but has not been built for or run on the device.',
     input: z.object({
       file: z.enum(['fm1box_flow_tables.c', 'fm1box_flow_tables.h', 'fm1box_flow.h', 'fm1box_flow.c']).default('fm1box_flow_tables.c'),
       offset: z.number().int().min(0).default(0).describe('first line (0-based)'),
