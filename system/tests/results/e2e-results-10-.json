@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T19:05:29.754Z",
+  "ranAt": "2026-12-01T19:20:30.068Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,7 +7,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "create screens; drag a widget type from the library and drop it at a chosen pixel",
       "status": "PASS",
-      "durationMs": 7547,
+      "durationMs": 12410,
       "metrics": {},
       "error": null
     },
@@ -15,7 +15,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "select, drag-move as one undo step, resize with handles, snapping guides",
       "status": "PASS",
-      "durationMs": 7740,
+      "durationMs": 10261,
       "metrics": {},
       "error": null
     },
@@ -23,7 +23,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "marquee and shift-click multi-select, arrow-key nudge, copy / paste / duplicate / cut / delete",
       "status": "PASS",
-      "durationMs": 7190,
+      "durationMs": 9604,
       "metrics": {
         "undoRedoSteps": 10
       },
@@ -33,7 +33,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "align, distribute, group / ungroup, z-order",
       "status": "PASS",
-      "durationMs": 7777,
+      "durationMs": 9736,
       "metrics": {},
       "error": null
     },
@@ -41,7 +41,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "layers panel: select, drag to reorder, visibility, lock, rename, delete",
       "status": "PASS",
-      "durationMs": 7349,
+      "durationMs": 8869,
       "metrics": {},
       "error": null
     },
@@ -49,7 +49,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "zoom and pan, pixel grid at high zoom, 16-row band overlay, pixel-exact magnification",
       "status": "PASS",
-      "durationMs": 7147,
+      "durationMs": 9609,
       "metrics": {
         "fitZoom": 2,
         "devicePixelRatio": 1,
@@ -61,7 +61,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "every widget type: dropped from the library, painted non-empty, identical to screen.render at 1x",
       "status": "PASS",
-      "durationMs": 9671,
+      "durationMs": 15049,
       "metrics": {
         "widgetTypes": 18,
         "paintedPixelsByType": {
@@ -91,16 +91,16 @@
       "file": "10-canvas.e2e.mjs",
       "name": "inspector property editing: next-frame pixel feedback, scrub is one undo step, undo / redo",
       "status": "PASS",
-      "durationMs": 7307,
+      "durationMs": 8945,
       "metrics": {
         "editToPixelsMs": [
-          14,
+          15.4,
           9.3,
-          7.7,
-          7.3
+          9.5,
+          12.1
         ],
-        "editToPixelsP50Ms": 7.7,
-        "editToPixelsMaxMs": 14,
+        "editToPixelsP50Ms": 9.5,
+        "editToPixelsMaxMs": 15.4,
         "undoSteps": 7
       },
       "error": null
@@ -109,7 +109,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "binding editor: bind, map, format, unbind; simulated values match screen.render(simulateAtMs)",
       "status": "PASS",
-      "durationMs": 8585,
+      "durationMs": 11246,
       "metrics": {
         "bindingEditSteps": 9,
         "simulatedFramesCompared": 5,
@@ -121,7 +121,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "components: save selection, drag an instance from the library, instances are editable copies, undo",
       "status": "PASS",
-      "durationMs": 6850,
+      "durationMs": 7792,
       "metrics": {
         "componentUndoSteps": 5
       },
@@ -131,7 +131,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "tool parity: the same edits by hand and through screen.* / component.* tools give identical screens",
       "status": "PASS",
-      "durationMs": 8075,
+      "durationMs": 8659,
       "metrics": {
         "parityOperations": 15,
         "operations": [
@@ -158,7 +158,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "layout spec becomes editable, bindable widgets; hardware focus order: auto, overlay, inspector",
       "status": "PASS",
-      "durationMs": 6883,
+      "durationMs": 7454,
       "metrics": {
         "layoutWidgets": 5,
         "focusable": 4,
@@ -175,7 +175,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "hardware navigation preview: virtual encoder, buttons, push and Shift move focus and edit values (preview only)",
       "status": "PASS",
-      "durationMs": 7948,
+      "durationMs": 8275,
       "metrics": {
         "focusables": 4,
         "encoderDetentStep": 0.03125,
@@ -187,10 +187,10 @@
       "file": "10-canvas.e2e.mjs",
       "name": "R8.10 image to interface: a reference image becomes an editable screen through the vision model",
       "status": "PASS",
-      "durationMs": 18196,
+      "durationMs": 19057,
       "metrics": {
         "model": "qwen3.5:4b-q4_K_M",
-        "visionMs": 11233,
+        "visionMs": 11378,
         "widgets": 4,
         "types": {
           "text": 1,
@@ -205,7 +205,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "image import: a PNG imported in the library is drawn by an image widget, identical to screen.render",
       "status": "PASS",
-      "durationMs": 6774,
+      "durationMs": 6948,
       "metrics": {
         "imagePixelsExact": 384,
         "assetBytes": 144
@@ -216,9 +216,9 @@
       "file": "10-canvas.e2e.mjs",
       "name": "parameter binding: a knob bound to an instrument parameter follows instrument.setParam on the canvas",
       "status": "PASS",
-      "durationMs": 6489,
+      "durationMs": 6585,
       "metrics": {
-        "param": "gr_mx52gujv51ux6d.cutoff",
+        "param": "gr_mx530563597onz.cutoff",
         "range": [
           20,
           20000
@@ -229,19 +229,25 @@
     {
       "file": "10-canvas.e2e.mjs",
       "name": "live MIDI from the Twin drives a bound knob on the canvas",
-      "status": "BLOCKED",
-      "durationMs": 5348,
-      "metrics": {},
-      "error": null,
-      "reason": "no Twin live-value source: none of twin.midiState / twin.liveValues is registered (twin tools: twin.audition, twin.bench, twin.capture.compare, twin.capture.devices, twin.capture.start, twin.capture.status, twin.capture.stop, twin.close, twin.compat, twin.compatBatch, twin.core.read, twin.file.read, twin.file.write, twin.hardware.capture, twin.hardware.devices, twin.input, twin.live.input, twin.live.screenshot, twin.live.start, twin.live.status, twin.live.stop, twin.midi.devices, twin.open, twin.package.read, twin.renderAudio, twin.screenshot, twin.snapshot.list, twin.snapshot.restore, twin.snapshot.save, twin.sources, twin.status). Needs CR-canvas-3 (twin package) before the canvas can subscribe."
+      "status": "PASS",
+      "durationMs": 7455,
+      "metrics": {
+        "liveValueTool": "twin.liveValues",
+        "midiToCanvasMs": [
+          34,
+          12,
+          9
+        ]
+      },
+      "error": null
     },
     {
       "file": "10-canvas.e2e.mjs",
       "name": "OP-10: a screen studied in another firmware becomes an editable component on the canvas",
       "status": "PASS",
-      "durationMs": 9395,
+      "durationMs": 7813,
       "metrics": {
-        "analyseMs": 1860,
+        "analyseMs": 529,
         "studiedScreens": 24,
         "convertibleElements": 68,
         "copiedScreen": "overview",
@@ -257,18 +263,18 @@
       "file": "10-canvas.e2e.mjs",
       "name": "performance: drag frame time p50 / p95 on a 48-widget screen; edit-to-pixels latency",
       "status": "PASS",
-      "durationMs": 10084,
+      "durationMs": 9623,
       "metrics": {
         "widgets": 48,
         "dragFrames": 90,
-        "dragFrameWorkP50Ms": 6.3,
-        "dragFrameWorkP95Ms": 7.9,
-        "dragFrameWorkMaxMs": 8.5,
-        "inputToCanvasP50Ms": 9.2,
-        "inputToCanvasP95Ms": 11.9,
+        "dragFrameWorkP50Ms": 5.8,
+        "dragFrameWorkP95Ms": 7.6,
+        "dragFrameWorkMaxMs": 8,
+        "inputToCanvasP50Ms": 8.6,
+        "inputToCanvasP95Ms": 11.7,
         "frameIntervalP50Ms": 5,
         "frameIntervalP95Ms": 5.1,
-        "domMutationsOutsideCanvasDuringDrag": 149,
+        "domMutationsOutsideCanvasDuringDrag": 144,
         "mutatedOutside": [
           "resource-bar",
           "widget-inspector"
@@ -276,30 +282,30 @@
         "editorPanelUpdateBurstsDuringDrag": 1,
         "pointerMovesDuringDrag": 90,
         "editToPixelsMs": [
-          12.1,
-          10.7,
-          9.6
+          11.5,
+          7.3,
+          6.7
         ],
         "costEstimateMs": [
-          214.5,
-          211.9,
-          213.9,
-          210.8,
-          207.9
+          217.3,
+          211.4,
+          209.2,
+          209.4,
+          211.1
         ],
-        "costEstimateP50Ms": 211.9,
-        "costEstimateP95Ms": 214.5,
+        "costEstimateP50Ms": 211.1,
+        "costEstimateP95Ms": 217.3,
         "previewRenderMs": [
-          30.2,
-          30.4,
-          21.5,
-          17.8,
-          15.7,
+          25,
+          20.5,
+          18.7,
+          18.5,
           15.1,
-          15.5
+          15.7,
+          14.4
         ],
-        "previewRenderP50Ms": 17.8,
-        "previewRenderP95Ms": 30.4,
+        "previewRenderP50Ms": 18.5,
+        "previewRenderP95Ms": 25,
         "hardware": {
           "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
           "logicalCpus": 20,

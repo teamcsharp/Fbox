@@ -82,7 +82,8 @@ export interface GateView {
   package: { identity?: string; sha256?: string; size?: number; loaderKind?: string; error?: string | null } | null;
   overwrites: string[];
   notPreserved: string[];
-  fullRestorePhrase: string | null;
+  /** The package's loader writes the boot head: the flash needs full-restore mode (operator only, confirmed by the Flash click). */
+  fullRestore: boolean;
   note: string;
   /** The cross-firmware route (planner.ts) for this device and package; null without both. */
   plan?: FlashPlan | null;
@@ -90,8 +91,12 @@ export interface GateView {
 /** `device.flash` / `device.simulate.flash` result as the panel uses it. */
 export interface FlashOutcome {
   simulated: boolean; ok: boolean; flashedAndReidentified: boolean; summary: string; evidencePath: string;
-  failure: { kind: string; message: string; nextStep: string; likelyDeviceState: string; recoveryState: ObservedState } | null;
+  failure: { kind: string; message: string; nextStep: string; likelyDeviceState: string; recoveryState: ObservedState; stage?: number; routeInterpretation?: string | null } | null;
   stages: { verify: { requests: number; bytes: number; finished: boolean }; write: { requests: number; bytes: number; finished: boolean } };
+  /** False when the attempt stopped before anything was written (a refusal in stage 1). */
+  destructiveWriteStarted?: boolean;
+  device?: { before: string | null; after: string | null; loaderSeen: string | null };
+  package?: { identity: string; sha256: string };
 }
 /** A simulated device created for rehearsal. */
 export interface SimInfo { sim: string; packages: Record<string, { path: string; sha256: string; identity: string; buildId?: string }> }
@@ -136,13 +141,13 @@ export interface BridgeUiState {
   recoveryDoc: { markdown: string; updatedAt: string } | { error: string } | null;
   /** Packages offered by the firmware picker (hub library or simulator); null = not loaded yet. */
   library: { items: PickablePackage[]; error: string | null } | null;
-  form: { packagePath: string; expectedSha256: string; buildId: string; origin: 'project-build' | 'external'; mode: 'app-only' | 'full-restore'; phrase: string; ackPower: boolean; ackRom: boolean; ackRoute: boolean; ackNoReadback: boolean; filter: string; backupPath: string; backupLabel: string };
+  form: { packagePath: string; expectedSha256: string; buildId: string; origin: 'project-build' | 'external'; mode: 'app-only' | 'full-restore'; ackPower: boolean; ackRom: boolean; ackRoute: boolean; ackNoReadback: boolean; filter: string; backupPath: string; backupLabel: string };
   set: (patch: Partial<BridgeUiState>) => void;
   setForm: (patch: Partial<BridgeUiState['form']>) => void;
 }
 
 /** A blank flash form. */
-export const EMPTY_FORM: BridgeUiState['form'] = { packagePath: '', expectedSha256: '', buildId: '', origin: 'project-build', mode: 'app-only', phrase: '', ackPower: false, ackRom: false, ackRoute: false, ackNoReadback: false, filter: '', backupPath: '', backupLabel: '' };
+export const EMPTY_FORM: BridgeUiState['form'] = { packagePath: '', expectedSha256: '', buildId: '', origin: 'project-build', mode: 'app-only', ackPower: false, ackRom: false, ackRoute: false, ackNoReadback: false, filter: '', backupPath: '', backupLabel: '' };
 
 /** The panel's store. */
 export const useBridgeUi = create<BridgeUiState>((set) => ({
@@ -175,7 +180,7 @@ function flashInput() {
   const { form, device } = useBridgeUi.getState();
   return {
     packagePath: form.packagePath.trim(), expectedSha256: form.expectedSha256.trim() || undefined, buildId: form.buildId.trim() || undefined,
-    packageOrigin: form.origin, mode: form.mode, fullRestoreConfirmation: form.mode === 'full-restore' ? form.phrase : undefined,
+    packageOrigin: form.origin, mode: form.mode,
     acknowledge: { power: form.ackPower, romFallback: form.ackRom, route: form.ackRoute, noReadback: form.ackNoReadback },
     ...(device?.midi && !useBridgeUi.getState().sim ? { midiInputId: device.midi.inputId, midiOutputId: device.midi.outputId } : {}),
   };
@@ -219,7 +224,7 @@ export const bridgeActions = {
   async restore(backupId: string): Promise<void> {
     const st = useBridgeUi.getState();
     if (!st.device?.identity) return;
-    const input = { backupId, expectDeviceIdentity: st.device.identity, mode: st.form.mode, fullRestoreConfirmation: st.form.mode === 'full-restore' ? st.form.phrase : undefined, acknowledge: { power: st.form.ackPower, romFallback: st.form.ackRom, route: st.form.ackRoute, noReadback: st.form.ackNoReadback } };
+    const input = { backupId, expectDeviceIdentity: st.device.identity, mode: st.form.mode, acknowledge: { power: st.form.ackPower, romFallback: st.form.ackRom, route: st.form.ackRoute, noReadback: st.form.ackNoReadback } };
     const r = await run(st.sim ? 'SIMULATION: restoring…' : 'Waiting for approval, then restoring…', () => callTool<FlashOutcome>(st.sim ? 'device.simulate.restore' : 'device.restore', { ...simArg(), ...input }));
     useBridgeUi.getState().set({ outcome: r, tab: 'flash' });
     await bridgeActions.identify();
@@ -489,7 +494,7 @@ export function PlanView({ plan, items, mode }: { plan: FlashPlan | null | undef
       {plan.refusal ? <div className="fm-bridge-refusal" data-testid="bridge-plan-refusal"><strong>{plan.refusal.reason}</strong> {plan.refusal.action}</div> : null}
       {plan.feasibility === 'direct' && plan.risk.mode !== mode ? (
         <div className="fm-bridge-danger">This route needs <strong>{plan.risk.mode === 'full-restore' ? 'FULL RESTORE' : 'app-only'}</strong> mode.{' '}
-          <Button onClick={() => useBridgeUi.getState().setForm({ mode: plan.risk.mode, phrase: '' })} title="Switch the flash mode to what this route requires; a full restore still needs the typed phrase">{`Use ${plan.risk.mode === 'full-restore' ? 'FULL RESTORE' : 'app-only'} mode`}</Button>
+          <Button onClick={() => useBridgeUi.getState().setForm({ mode: plan.risk.mode })} title="Switch the flash mode to what this route requires; your click on the flash approval confirms a full restore">{`Use ${plan.risk.mode === 'full-restore' ? 'FULL RESTORE' : 'app-only'} mode`}</Button>
         </div>
       ) : null}
       {plan.routeWarning ? <div className="fm-bridge-warn" data-testid="bridge-plan-warning"><strong>Route warning.</strong> {plan.routeWarning}</div> : null}
@@ -567,9 +572,9 @@ function FlashTab() {
         {!sim ? <Field label="FM1 Open build id" hint="Only for FM1 Open packages" title="build-identity.json of the SDK build"><TextInput value={form.buildId} onChange={(v) => setForm({ buildId: v })} title="64 hex digits, FM1 Open only" /></Field> : null}
         <Field label="Mode" title="App-only never writes the boot head"><Select value={form.mode} title="Flash mode" onChange={(v) => setForm({ mode: v as 'app-only' | 'full-restore' })} options={[{ value: 'app-only', label: 'App only — boot head is never written' }, { value: 'full-restore', label: 'FULL RESTORE — rewrites the boot head' }]} /></Field>
         {form.mode === 'full-restore' ? (
-          <div className="fm-bridge-danger">
-            Full restore lets the package’s loader rewrite the bootloader. A power loss during that write leaves only mask-ROM recovery.
-            <Field label={`Type: ${gates?.fullRestorePhrase ?? 'OVERWRITE BOOT HEAD ON <identity>'}`} title="Operator only; the agent can never start a full restore"><TextInput value={form.phrase} onChange={(v) => setForm({ phrase: v })} title="Type the phrase exactly" /></Field>
+          <div className="fm-bridge-danger" data-testid="bridge-full-restore-note">
+            FULL RESTORE: the package’s loader rewrites the boot head (bootloader) of {device?.identity ?? 'the device'}. A power loss during that write leaves only mask-ROM recovery.
+            Operator only — the agent can never start it; your click on the flash approval confirms it (no typed phrase).
           </div>
         ) : null}
         <Checkbox checked={form.ackPower} onChange={(v) => setForm({ ackPower: v })} label="Battery is charged and the device is on a direct USB port" title="Battery level cannot be read over MIDI; you confirm it" />
@@ -582,7 +587,7 @@ function FlashTab() {
       </Section>
       <Section title="5 · Flash">
         <div className="fm-row">
-          <Button variant={sim ? 'primary' : 'danger'} disabled={!canFlash} onClick={() => void bridgeActions.flash()} data-testid="bridge-flash-button" title={sim ? 'Rehearse the flash on the simulated device' : 'One attempt; the approval dialog asks you to type FLASH; every gate is checked again before writing'}>
+          <Button variant={sim ? 'primary' : 'danger'} disabled={!canFlash} onClick={() => void bridgeActions.flash()} data-testid="bridge-flash-button" title={sim ? 'Rehearse the flash on the simulated device' : 'One attempt; the approval dialog asks you to confirm with one click; every gate is checked again before writing'}>
             {sim ? 'Flash the SIMULATED device' : 'Flash the device… (asks for approval)'}
           </Button>
           <span className="fm-bridge-note">One attempt. On any failure fBox stops and tells you what to do; it never retries by itself.</span>
@@ -756,7 +761,10 @@ export function DeployTab({ firmwareId }: { firmwareId: string }) {
               <li className="fm-list-item" key={p.sha256}>
                 <div><strong>{p.identity ?? 'package'}</strong> <Badge tone="muted" title="Version">{p.version}</Badge> <span className="fm-bridge-note">{p.size} bytes{p.verifiedBy ? ` · verified by ${p.verifiedBy}` : ''}</span></div>
                 <div className="fm-bridge-mono">{p.sha256}</div>
-                <Button icon={<ShieldCheck size={14} />} onClick={() => void use(p.sha256)} disabled={!!ui.busy} title="Identify the connected device and run every safety gate for this package (sends only identity queries)">Check against the connected device</Button>
+                <div className="fm-row">
+                  <Button variant="primary" icon={<Zap size={14} />} onClick={() => openFlashDialog({ firmwareId, name: lib.item!.name, version: p.version })} data-testid="bridge-deploy-flash" title="One-click flash: checks the device and every safety gate, then one click on Flash writes this package (one approval, one attempt)">Flash to FM-1…</Button>
+                  <Button icon={<ShieldCheck size={14} />} onClick={() => void use(p.sha256)} disabled={!!ui.busy} title="Identify the connected device and run every safety gate for this package (sends only identity queries)">Check against the connected device</Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -764,7 +772,7 @@ export function DeployTab({ firmwareId }: { firmwareId: string }) {
       )}
       <DeviceCard device={ui.device} />
       <GateTable gates={ui.gates} />
-      <div className="fm-bridge-note">Flashing itself happens in the Device panel (Deployment workspace → Device → Flash) with its own approval; this tab only prepares and checks.</div>
+      <div className="fm-bridge-note">“Flash to FM-1…” opens the one-click flash dialog; the detailed view (plan, gate table, backups, rehearsal faults) stays in the Device panel (Deployment workspace → Device).</div>
     </div>
   );
 }

@@ -31,3 +31,4 @@ export * from './synthetic';
 export * from './simdevice';
 export * from './simulate';
 export * from './services';
+export * from './oneclick';

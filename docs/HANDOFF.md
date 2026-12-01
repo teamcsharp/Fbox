@@ -169,7 +169,7 @@ Open work, in priority order:
    shell approval modal, e2e `23-oneclick-flash`). Check `git status`/`git diff`, finish, run its tests, rebuild
    `fbox.exe`, then let the operator do the first real flash (attached unit runs Skiff `FM-1_727`; route back to
    stock V16, fallback V15). Never flash without the operator's click.
-2. **Twin live-value feed** — an engineer was adding `twin.liveValues` + canvas Live mode (`packages/twin`,
+2. **Twin live-value feed — DONE** (`twin.liveValues`, canvas Live mode; 10-canvas 19/19). Previously: an engineer was adding `twin.liveValues` + canvas Live mode (`packages/twin`,
    `packages/canvas`, the BLOCKED test in `10-canvas`). Check its state the same way.
 3. **MCP stdio server (`fbox --mcp`, `apps/desktop/src/main/mcp-stdio.ts`)** — written but NOT yet working: the
    last test produced no output. Line 34 still uses `void server.handle(...)`; it must add the promise to
@@ -191,7 +191,7 @@ Open work, in priority order:
 | Item | Why it is not finished | What finishes it |
 |---|---|---|
 | First real flash of the attached FM-1 (gate G6, A21/A22) | Needs the operator present; the operator asked for a simpler one-click flow first (OP-18), which was still being built | Finish OP-18 (§8.1), rebuild `fbox.exe`, operator clicks Flash |
-| One-click flashing (OP-18) and Twin live-value feed | Engineers were mid-work when usage ran out; their partial changes are committed as-is | Check `git log`/tests for `packages/bridge`, `packages/hub/src/ui.tsx`, shell `ApprovalHost.tsx`, `packages/twin`, `packages/canvas`; finish and test |
+| One-click flashing (OP-18) (the live-value feed is finished) | Engineers were mid-work when usage ran out; their partial changes are committed as-is | Check `git log`/tests for `packages/bridge`, `packages/hub/src/ui.tsx`, shell `ApprovalHost.tsx`, `packages/twin`, `packages/canvas`; finish and test |
 | `fbox --mcp` stdio server | Written, but the stdio test produced no output (see §8.3) | Fix pending-promise tracking + verify stdout from the Electron binary |
 | Pre-commit docs hook + `docs/conventions.md` (OP-19) | Not started (time) | §8.4 |
 | Starter templates from popular firmwares (OP-20) | Not started (time) | §8.5 |
