@@ -121,6 +121,7 @@ in several visual styles (Help → Changelog, or the fBox icon in the top-left c
 - tools: MCP reference guide and glossary generated from the live tool registry (docs/mcp-reference.md)
 - screens: Live mode in the screen editor - bound widgets follow the live MIDI (CC, notes, pitch bend, program) and parameter values the FM-1 Twin receives; new read-only twin.liveValues tool; the project is never changed
 - docs: README for the repository front page (use, build and deploy)
+- docs: step-by-step guide to making your first FM-1 firmware (in-app Documentation)
 
 ### Fixes
 - Settings: an API key typed for an endpoint (or stored as a credential) no longer appears in the tool-call log; it is kept only in the operating system's credential storage

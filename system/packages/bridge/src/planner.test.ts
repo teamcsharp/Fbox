@@ -113,7 +113,7 @@ describe('planFlash: the transition matrix', () => {
       if (feasibility !== 'direct') expect(plan.refusal?.action.length).toBeGreaterThan(10);
       if (feasibility === 'direct') {
         expect(plan.steps.map((s) => s.id)).toEqual(expect.arrayContaining(['transfer', 'verify', 'reboot', 'verify-identity']));
-        expect(plan.operatorActions.join(' ')).toMatch(/typing FLASH/);
+        expect(plan.operatorActions.join(' ')).toMatch(/Click Flash: that one click is the approval for this one attempt/);
         expect(plan.risk.mode).toBe(plan.risk.class === 'app-area' ? 'app-only' : 'full-restore');
       }
       if (feasibility === 'via-intermediate') expect(plan.hops.at(-1)!.needs.kind).toBe('this-package');
@@ -132,7 +132,7 @@ describe('planFlash: the attached unit (Skiff 2.7, FM-1_727 on "Felucca") back t
     });
     expect(plan.steps.map((s) => s.id)).toEqual(['identify', 'enter-loader', 'await-loader', 'transfer', 'verify', 'reboot', 'verify-identity']);
     expect(plan.mayRefuse.join(' ')).toMatch(/ran V16 before Skiff goes back to V16/);
-    expect(plan.operatorActions.join(' ')).toMatch(/OVERWRITE BOOT HEAD ON FM-1_727/);
+    expect(plan.operatorActions.join(' ')).toMatch(/This route needs FULL RESTORE: the boot head of FM-1_727 will be written/);
     expect(plan.operatorActions.join(' ')).toMatch(/OCT− and OCT\+ for 5 s/);
     expect(plan.dataLoss.join(' ')).toMatch(/Reset Patches/);
     expect(plan.recovery.summary).toMatch(/Full-restore route/);

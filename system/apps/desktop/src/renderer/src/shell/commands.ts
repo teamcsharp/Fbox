@@ -4,6 +4,9 @@
  * command palette, the menus (groups File / Edit / View / Help) and the shortcut cheat sheet.
  */
 import { getDialog, getProject, registerCommand, useDialog } from '@fm1box/editor/ui';
+
+/** Dialog id of the one-click flash dialog (registered by @fm1box/bridge/ui as `FLASH_DIALOG`). */
+export const FLASH_DIALOG_ID = 'bridge.flash';
 import { navigatorApi } from '../panels/Navigator';
 import { dock } from './dock';
 import { closeProject, redoEdit, saveProject, showNewProjectDialog, showOpenProjectDialog, undoEdit } from './projectActions';
@@ -15,7 +18,7 @@ const navEntity = () => navigatorApi.active();
 
 /**
  * Register the shell commands with their shortcuts (Mod = Ctrl, or Cmd on macOS): File (new Mod+N, open Mod+O,
- * save Mod+S, close, settings Mod+,, customer copy), Edit (undo Mod+Z, redo Mod+Shift+Z / Mod+Y, rename F2,
+ * save Mod+S, close, flash firmware Mod+Shift+F, settings Mod+,, customer copy), Edit (undo Mod+Z, redo Mod+Shift+Z / Mod+Y, rename F2,
  * duplicate Mod+D, delete Delete, move screen Alt+Up/Down), View (palette Mod+K / Mod+Shift+P, workspaces
  * Mod+1..7, reset layout) and Help (shortcuts Mod+/ or ?, setup wizard). Call once at startup.
  */
@@ -25,6 +28,11 @@ export function registerShellCommands(): void {
   registerCommand({ id: 'shell.openProject', title: 'Open project…', group: 'File', keys: 'Mod+O', run: showOpenProjectDialog });
   registerCommand({ id: 'shell.save', title: 'Save project', group: 'File', keys: 'Mod+S', allowInInputs: true, when: hasProject, run: async () => { await saveProject(); } });
   registerCommand({ id: 'shell.closeProject', title: 'Close project', group: 'File', when: hasProject, run: closeProject });
+  // OP-18: one-click flashing from anywhere, with or without an open project (the dialog does not use the project).
+  registerCommand({
+    id: 'shell.flashFirmware', title: 'Flash firmware…', group: 'File', keys: 'Mod+Shift+F', separator: true,
+    when: () => !!getDialog(FLASH_DIALOG_ID), run: () => useDialog.getState().show(FLASH_DIALOG_ID, {}),
+  });
   registerCommand({
     id: 'shell.settings', title: 'Settings…', group: 'File', keys: 'Mod+,', separator: true,
     when: () => !!getDialog('runtime.settings'), run: () => useDialog.getState().show('runtime.settings'),

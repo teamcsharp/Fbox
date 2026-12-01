@@ -20,7 +20,7 @@ function gates(): GateView {
     expectedSha256: null, budget: null, backup: null, lastSuccessfulFlashAt: null, romFallbackAcknowledged: false, romTransportAvailable: false, powerAcknowledged: false,
   });
   const v = preflightVerdict(checks);
-  return { simulated: true, allowed: v.allowed, refusal: v.refusal, checks, package: null, overwrites: ['the BOOT HEAD 0x00000–0x03FFF'], notPreserved: ['user patches'], fullRestorePhrase: null, note: 'SIMULATION: no hardware is involved.' };
+  return { simulated: true, allowed: v.allowed, refusal: v.refusal, checks, package: null, overwrites: ['the BOOT HEAD 0x00000–0x03FFF'], notPreserved: ['user patches'], fullRestore: true, note: 'SIMULATION: no hardware is involved.' };
 }
 
 beforeEach(() => {
@@ -97,7 +97,7 @@ describe('bridge UI', () => {
     expect(bridgeCss).toMatch(/\.fm-romx/);
     const html = renderToString(<DeployTab firmwareId="felucca" />);
     expect(html).toContain('data-testid="bridge-deploy-tab"');
-    expect(html).toMatch(/Flashing itself happens in the Device panel/);
+    expect(html).toMatch(/opens the one-click flash dialog/);
     expect(libraryBlobPath('C:\\lib\\', 'ab'.repeat(32))).toBe(`C:\\lib\\blobs\\${'ab'.repeat(32)}`);
     expect(libraryBlobPath('/home/u/lib', 'cd'.repeat(32))).toBe(`/home/u/lib/blobs/${'cd'.repeat(32)}`);
   });
@@ -136,7 +136,9 @@ describe('bridge UI', () => {
     expect(html).toMatch(/FULL RESTORE — the boot head/);
     expect(html).toMatch(/Use FULL RESTORE mode/);
     expect(html).toMatch(/data-step="enter-loader"/);
-    expect(html).toMatch(/OVERWRITE BOOT HEAD ON FM-1_727/);
+    expect(html).toMatch(/This route needs FULL RESTORE: the boot head of FM-1_727 will be written/);
+    expect(html).toMatch(/Click Flash: that one click is the approval/);
+    expect(html).not.toMatch(/OVERWRITE BOOT HEAD|type FLASH|typing FLASH/i);
     expect(html).toMatch(/ran V16 before Skiff/);
     expect(html).toMatch(/no read-back over MIDI/);
     // every button and input carries a tooltip

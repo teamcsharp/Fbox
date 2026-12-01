@@ -1,18 +1,40 @@
 /**
  * @fm1box/hub/ui — the Firmware Hub browser panel and the Firmware Workbench popup.
  *
+ * Every card, list row, the details pane and the workbench header carry "Flash to FM-1", which opens the one-click
+ * flash dialog of @fm1box/bridge/ui (by dialog id) for that firmware and version.
+ *
  * The renderer is sandboxed and cannot reach the network: every list, picture, download and document comes
  * from a hub.* tool. Documentation and catalogue text are untrusted and are rendered as text nodes only.
  */
 import { Component, memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
-import { BookOpen, Check, ChevronDown, ChevronUp, CircleAlert, Download, FileText, FolderDown, GitCompare, LayoutGrid, List, PackageOpen, Pin, RefreshCw, Search, Upload, WifiOff, Wrench, X } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, ChevronUp, CircleAlert, Download, FileText, FolderDown, GitCompare, LayoutGrid, List, PackageOpen, Pin, RefreshCw, Search, Upload, WifiOff, Wrench, X, Zap } from 'lucide-react';
 import { create } from 'zustand';
-import { callTool, getBridge, invokeTool, listWorkbenchTabs, registerDialog, registerPanels, registerWorkbenchTab, useBridgeEvent, useDialog, type WorkbenchTab } from '@fm1box/editor/ui';
+import { callTool, getBridge, getDialog, invokeTool, listWorkbenchTabs, registerDialog, registerPanels, registerWorkbenchTab, useBridgeEvent, useDialog, type WorkbenchTab } from '@fm1box/editor/ui';
 import { HUB_ATTRIBUTION } from './catalog';
 import { parseMarkdown, type DocsComparison, type MdBlock, type OutlineItem } from './docs';
 import type { FwscSummary } from './fwsc';
 import { CAPABILITY_INFO, SOURCE_LABEL, type CapabilityInfo, type FirmwareRecord, type FirmwareSummary, type SourceId } from './model';
 import { installDocsMediaLookup, loadMediaList, mediaCss, MediaRefreshButton, MediaThumb, ProductPage, refreshMedia, useHubMedia } from './media-ui';
+
+/** Maker imagery for other packages' views (the one-click flash dialog shows the firmware's picture / logo). */
+export { MediaThumb, loadMediaList };
+
+/**
+ * Dialog id of the one-click flash dialog registered by @fm1box/bridge/ui (`FLASH_DIALOG` there). Referenced by id, not
+ * imported, because the bridge UI depends on this package.
+ */
+export const FLASH_DIALOG_ID = 'bridge.flash';
+
+/**
+ * Open the one-click flash dialog for one firmware (and version; null = newest). It finds the FM-1, downloads the
+ * package when it is not in the library, plans the route and runs every safety gate; one more click flashes.
+ */
+export function openFlash(fw: { id: string; name: string; version?: string | null }): void {
+  useDialog.getState().show(FLASH_DIALOG_ID, { target: { firmwareId: fw.id, name: fw.name, version: fw.version ?? null } });
+}
+/** The one-click flash dialog is available (the bridge UI is loaded). */
+export const canFlash = (): boolean => !!getDialog(FLASH_DIALOG_ID);
 
 // ---------------------------------------------------------------------------------------------
 // State
@@ -396,6 +418,26 @@ export function selectFirmware(id: string): void {
 
 const sameList = (a: readonly string[] | undefined, b: readonly string[] | undefined): boolean => (a ?? []).join('\n') === (b ?? []).join('\n');
 
+/**
+ * "Flash to FM-1" (OP-18): opens the one-click flash dialog for this firmware (and version). Shown on every grid card,
+ * list row, the details pane and the workbench header; not for documentation-only or withdrawn entries. It never
+ * selects the card or opens the workbench (clicks and keys stop here).
+ */
+export function FlashButton({ fw, version, primary }: { fw: Pick<FirmwareSummary, 'id' | 'name' | 'capability' | 'importStatus'>; version?: string | null; primary?: boolean }) {
+  if (fw.capability === 'docs-only' || fw.importStatus === 'withdrawn') return null;
+  const available = canFlash();
+  return (
+    <button
+      type="button" className={cx('fm-btn hub-flash-btn', primary ? 'fm-btn-primary' : 'fm-btn-sm')} data-testid="hub-flash" data-id={fw.id} disabled={!available}
+      title={available ? `Flash ${fw.name}${version ? ` ${version}` : ''} to the connected FM-1: finds the device, downloads the package if needed and runs every safety check — then one click on Flash` : 'The device tools are not loaded in this build'}
+      onClick={(e) => { e.stopPropagation(); openFlash({ id: fw.id, name: fw.name, version: version ?? null }); }}
+      onDoubleClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}
+    >
+      <Zap size={12} /> Flash to FM-1
+    </button>
+  );
+}
+
 /** One catalogue row. Memoised on what it shows, so typing in the search box only touches rows that changed. */
 const Card = memo(function Card({ fw, selected, view }: { fw: FirmwareSummary; selected: boolean; view: 'grid' | 'list' }) {
   return (
@@ -410,6 +452,7 @@ const Card = memo(function Card({ fw, selected, view }: { fw: FirmwareSummary; s
         <div className="fm-muted fm-ellipsis hub-card-by">{fw.author} · {SOURCE_LABEL[fw.source]}{fw.style.length ? ` · ${fw.style.join(', ')}` : ''}</div>
         {view === 'grid' && <div className="hub-card-desc">{fw.description}</div>}
         <FirmwareBadges fw={fw} />
+        <div className="hub-card-actions"><FlashButton fw={fw} version={fw.version} /></div>
       </div>
     </div>
   );
@@ -467,7 +510,8 @@ function Details({ id }: { id: string }) {
       <p className="hub-text">{fw.description || 'The listing gives no description.'}</p>
       {fw.notice && <p className="hub-text hub-warn" role="note">{fw.notice}</p>}
       <div className="fm-row hub-actions">
-        <button type="button" className="fm-btn fm-btn-primary" data-testid="hub-open-workbench" title="Open the Firmware Workbench for this firmware: versions, package, documentation and the tabs other tools add" onClick={() => openWorkbench(id)}><Wrench size={14} /> Open workbench</button>
+        <FlashButton fw={fw} version={v?.version ?? null} primary />
+        <button type="button" className="fm-btn" data-testid="hub-open-workbench" title="Open the Firmware Workbench for this firmware: versions, package, documentation and the tabs other tools add" onClick={() => openWorkbench(id)}><Wrench size={14} /> Open workbench</button>
         {canDownload && <button type="button" className="fm-btn" data-testid="hub-download" disabled={busy} title={v.package ? 'Check the copy in the library against its hash again' : `Download ${v.version} from the maker's release and verify its hash before it is filed`} onClick={() => void downloadFirmware(id)}><Download size={14} /> {v.package ? 'Verify / re-use' : `Download ${v.version}`}</button>}
         <button type="button" className="fm-btn" title="Open the workbench on the Documentation tab" onClick={() => openWorkbench(id, 'hub.docs')}><BookOpen size={14} /> Documentation</button>
       </div>
@@ -1299,6 +1343,7 @@ export function FirmwareWorkbench({ props }: { props?: { firmwareId?: string; ta
             {versions.map((v) => <option key={`${v.version}-${v.tag ?? ''}`} value={v.version}>{v.version}{v.package ? ' ✓' : ''}{v.pinned ? ' (pinned)' : ''}</option>)}
           </select>
         </label>
+        {fw && <FlashButton fw={fw} version={version ?? versions[0]?.version ?? null} primary />}
       </header>
       <div className="fm-tabs" role="tablist" aria-label="Workbench">
         {tabs.map((t) => <button type="button" role="tab" key={t.id} aria-selected={t.id === current?.id} className={cx('fm-tab', t.id === current?.id && 'is-active')} title={`Show the ${t.title} tab`} onClick={() => setActive(t.id)}>{t.title}</button>)}
@@ -1334,6 +1379,9 @@ export function registerHubUi(): void {
 export const hubCss = mediaCss + `
 .hub-panel { height: 100%; min-height: 0; gap: var(--fm-space-2); padding: var(--fm-space-2); container-type: inline-size; }
 .hub-panel.is-dragging { outline: 2px dashed var(--fm-accent); outline-offset: -4px; }
+.hub-card-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
+.hub-row .hub-card-actions { margin-top: 0; }
+.hub-flash-btn { white-space: nowrap; }
 .hub-sources { flex-wrap: wrap; }
 .hub-toolbar, .hub-chips, .hub-actions, .hub-import { flex-wrap: wrap; gap: var(--fm-space-2); align-items: center; }
 .hub-search { display: flex; align-items: center; gap: var(--fm-space-1); min-width: 160px; position: relative; }

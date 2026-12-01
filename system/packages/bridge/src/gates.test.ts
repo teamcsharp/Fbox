@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { getHardwareProfile } from '@fm1box/project-model';
 import {
   analyzePackage, buildSyntheticFirmware, decodeCapability, decodeFrame, decodeIdentityReply, encodeCapabilityReply, encodeIdentityReply,
-  fullRestorePhrase, hardwareFacts, packageFactsJson, preflightChecks, preflightVerdict, readDeviceIdentity, STOCK_V15_SHA256, VENDOR_LOADER_SHA256,
+  hardwareFacts, packageFactsJson, preflightChecks, preflightVerdict, readDeviceIdentity, STOCK_V15_SHA256, VENDOR_LOADER_SHA256,
   type BackupFacts, type Check, type DeviceIdentity, type PackageFacts, type PreflightContext,
 } from './index';
 import { rehearsalSet } from './testkit';
@@ -143,29 +143,24 @@ describe('preflightChecks', () => {
 describe('full restore is a separate, stronger mode', () => {
   const pkg = facts(set.headRewriting.fwsc);
   const ctx = (over: Partial<PreflightContext> = {}) => good({ pkg, expectedSha256: pkg.sha256, mode: 'full-restore', ...over });
-  const phrase = fullRestorePhrase('FM-1_SIM015');
-
-  it('needs the typed phrase that names the device', () => {
-    expect(phrase).toBe('OVERWRITE BOOT HEAD ON FM-1_SIM015');
-    expect(byId(preflightChecks(ctx()), 'layout.protected')).toMatchObject({ status: 'fail' });
-    expect(byId(preflightChecks(ctx({ fullRestoreConfirmation: 'yes' })), 'layout.protected').detail).toMatch(/typed confirmation/);
-    expect(byId(preflightChecks(ctx({ fullRestoreConfirmation: fullRestorePhrase('FM-1_SIM016') })), 'layout.protected').status).toBe('fail');
-    const ok = preflightChecks(ctx({ fullRestoreConfirmation: phrase }));
+  it('needs full-restore mode chosen by the operator; the confirmation is the Flash click (no typed phrase, OP-18)', () => {
+    expect(byId(preflightChecks(ctx({ mode: 'app-only' })), 'layout.protected')).toMatchObject({ status: 'fail' });
+    expect(byId(preflightChecks(ctx({ mode: 'app-only' })), 'layout.protected').detail).toMatch(/confirmed by your Flash click/);
+    const ok = preflightChecks(ctx());
     expect(byId(ok, 'layout.protected')).toMatchObject({ status: 'pass' });
-    expect(byId(ok, 'layout.protected').detail).toMatch(/FULL RESTORE confirmed by the operator.*WILL be rewritten/);
+    expect(byId(ok, 'layout.protected').detail).toMatch(/FULL RESTORE selected by the operator.*WILL be rewritten.*click on Flash/);
     expect(preflightVerdict(ok).allowed).toBe(true);
   });
-  it('can never be started by the agent or an extension, even with the phrase', () => {
+  it('can never be started by the agent or an extension', () => {
     for (const requestedBy of ['agent', 'extension', 'system'] as const) {
-      const c = byId(preflightChecks(ctx({ fullRestoreConfirmation: phrase, requestedBy })), 'layout.protected');
+      const c = byId(preflightChecks(ctx({ requestedBy })), 'layout.protected');
       expect(c.status).toBe('fail');
       expect(c.detail).toMatch(/only be started by the operator/);
     }
   });
-  it('the phrase does not unlock per-unit regions and is ignored in app-only mode', () => {
+  it('full restore does not unlock per-unit regions', () => {
     const perUnit = { ...pkg, flashBytes: 0x10000, writeSpan: { ...pkg.writeSpan, end: 0x100000 }, declaredRegions: [{ name: 'key_mac', start: 0xff000, end: 0x100000 }] };
-    expect(byId(preflightChecks(ctx({ pkg: perUnit, fullRestoreConfirmation: phrase })), 'layout.protected').status).toBe('fail');
-    expect(byId(preflightChecks(ctx({ mode: 'app-only', fullRestoreConfirmation: phrase })), 'layout.protected').status).toBe('fail');
+    expect(byId(preflightChecks(ctx({ pkg: perUnit })), 'layout.protected').status).toBe('fail');
   });
 });
 

@@ -9,7 +9,7 @@ import { getHardwareProfile } from '@fm1box/project-model';
 import { parseFwsc } from '@fm1box/hub';
 import {
   KNOWN_RELEASE_HASHES, READBACK_PATHS, RECOVERY_TREE, STOCK_V15_SHA256, STOCK_V16_SHA256, analyzeImage, decodeFrame, decodeIdentityReply, encodeIdentityReply,
-  fullRestorePhrase, planFlash, preflightChecks, preflightVerdict, analyzePackage, describeOverwrite, examineImage, expectedLoaderIdentity,
+  planFlash, preflightChecks, preflightVerdict, analyzePackage, describeOverwrite, examineImage, expectedLoaderIdentity,
   hardwareFacts, inspectBackupPayload, observeState, packageFactsJson, readDeviceIdentity, recoveryAfterFailure, verifyBackup, type BackupRecord, type ObservedState,
   type PackageFacts,
 } from './index';
@@ -69,7 +69,7 @@ describe('the attached unit’s first flash, planned with the real packages (Ski
     expect(planFlash(skiffUnit, skiff)).toMatchObject({ feasibility: 'direct', risk: { class: 'app-area' }, expectedLoaderIdentity: 'ota-FM-1_727' });
     // every gate, as the operator will run them: hardware, full restore, the Skiff package as backup
     const checks = preflightChecks({
-      mode: 'full-restore', fullRestoreConfirmation: fullRestorePhrase('FM-1_727'), requestedBy: 'user', simulated: false, hardware: hw, device: skiffUnit,
+      mode: 'full-restore', requestedBy: 'user', simulated: false, hardware: hw, device: skiffUnit,
       stability: { attempts: 5, replies: 5, identical: true }, pkg: v16, expectedSha256: STOCK_V16_SHA256, budget: { verdict: 'not-applicable', detail: 'official release' },
       backup: { id: 'bk', kind: 'reference-package', exists: true, readable: true, parseOk: true, hashOk: true, createdAt: '2026-12-01T10:00:00Z', identity: 'FM-1_727', product: 'FM-1', family: 'felucca-family', sha256: skiff.sha256, simulated: false },
       lastSuccessfulFlashAt: null, romFallbackAcknowledged: true, romTransportAvailable: false, powerAcknowledged: true,

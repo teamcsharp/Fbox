@@ -3,8 +3,8 @@
  * `project.list` tool (the workspace folder) and from the locally remembered recent list.
  */
 import { useMemo, useState, type FormEvent } from 'react';
-import { FilePlus2, FolderOpen } from 'lucide-react';
-import { Button, TextInput, cx, useDialog, useTool } from '@fm1box/editor/ui';
+import { FilePlus2, FolderOpen, Zap } from 'lucide-react';
+import { Button, TextInput, cx, getDialog, useDialog, useTool } from '@fm1box/editor/ui';
 import { createProject, openProject } from './projectActions';
 import { SplashScreen } from './Splash';
 import { useShell, type RecentProject } from './state';
@@ -137,6 +137,15 @@ export function Welcome({ overlay, onDone }: { overlay?: boolean; onDone?: () =>
           <h1 className="fm-welcome-logo">f<span>Box</span></h1>
           <p className="fm-muted">Firmware creation studio for the M-VAVE FM-1{appVersion ? ` · ${appVersion}` : ''}</p>
         </header>
+        {getDialog('bridge.flash') ? (
+          <section className="fm-welcome-section">
+            <h3 className="fm-section-title">FM-1</h3>
+            <div className="fm-row">
+              <Button variant="primary" icon={<Zap size={14} />} data-testid="welcome-flash" title="Flash any firmware to the connected FM-1 — no project needed: pick it, check, one click on Flash" onClick={() => { onDone?.(); useDialog.getState().show('bridge.flash', {}); }}>Flash firmware to FM-1…</Button>
+              <span className="fm-muted">No project needed.</span>
+            </div>
+          </section>
+        ) : null}
         <section className="fm-welcome-section">
           <h3 className="fm-section-title">New project</h3>
           <CreateForm autoFocus onDone={onDone} />

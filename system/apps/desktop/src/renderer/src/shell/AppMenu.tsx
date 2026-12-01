@@ -1,12 +1,16 @@
 /**
  * App-icon menu at the top-left (OP-11): the fBox icon + wordmark open a menu with the splash screen,
- * the welcome screen (also over an open project), the changelog, the documentation and About.
+ * the welcome screen (also over an open project), one-click "Flash firmware to FM-1…" (OP-18), the changelog,
+ * the documentation and About.
  * The overlays it opens live here, so they work in every state of the shell.
  */
 import { memo, useEffect, type MouseEvent as ReactMouseEvent } from 'react';
 import { create } from 'zustand';
-import { BookOpen, Info, Rocket, ScrollText, Sparkles } from 'lucide-react';
-import { Button, Modal, getDialog, openContextMenu, registerCommand, useDialog, useTool, type MenuItem } from '@fm1box/editor/ui';
+import { BookOpen, Info, Rocket, ScrollText, Sparkles, Zap } from 'lucide-react';
+import { Button, Modal, formatKeys, getDialog, openContextMenu, registerCommand, useDialog, useTool, type MenuItem } from '@fm1box/editor/ui';
+
+/** One-click flash dialog of @fm1box/bridge/ui (also File → Flash firmware…, commands.ts). */
+const FLASH_DIALOG_ID = 'bridge.flash';
 import { FmLogo, SplashScreen } from './Splash';
 import { Welcome } from './Welcome';
 
@@ -37,6 +41,8 @@ function openMenu(e: ReactMouseEvent<HTMLButtonElement>): void {
   const items: MenuItem[] = [
     { id: 'appmenu.splash', label: 'Splash screen', icon: <Sparkles size={13} />, onSelect: () => show('splash') },
     { id: 'appmenu.welcome', label: 'Welcome screen', icon: <Rocket size={13} />, onSelect: () => show('welcome') },
+    { separator: true },
+    { id: 'appmenu.flash', label: 'Flash firmware to FM-1…', icon: <Zap size={13} />, shortcut: formatKeys('Mod+Shift+F'), disabled: !getDialog(FLASH_DIALOG_ID), onSelect: () => useDialog.getState().show(FLASH_DIALOG_ID, {}) },
     { separator: true },
     { id: 'appmenu.changelog', label: 'Changelog', icon: <ScrollText size={13} />, disabled: !getDialog('docs.changelog'), onSelect: () => useDialog.getState().show('docs.changelog') },
     { id: 'appmenu.docs', label: 'Documentation', icon: <BookOpen size={13} />, shortcut: 'F1', disabled: !getDialog('docs.browser'), onSelect: () => useDialog.getState().show('docs.browser') },
@@ -99,7 +105,7 @@ export const AppMenu = memo(function AppMenu() {
   return (
     <>
       <style>{APPMENU_CSS}</style>
-      <button type="button" className="fm-appmenu-btn" data-testid="app-menu" aria-haspopup="menu" aria-label="fBox menu" title="fBox menu: splash screen, welcome screen, changelog, documentation, about" onClick={openMenu}>
+      <button type="button" className="fm-appmenu-btn" data-testid="app-menu" aria-haspopup="menu" aria-label="fBox menu" title="fBox menu: splash screen, welcome screen, flash firmware to FM-1, changelog, documentation, about" onClick={openMenu}>
         <FmLogo size={18} />
         <span className="fm-brand">f<span>Box</span></span>
       </button>

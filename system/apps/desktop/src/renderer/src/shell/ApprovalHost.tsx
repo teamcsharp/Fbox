@@ -2,18 +2,23 @@
  * Operator approval prompts. The main process emits `approval:request` when the policy engine needs a
  * decision; requests queue and are answered one at a time through bridge.respondApproval(id, approved).
  *
- * A request that includes the `flash` permission writes firmware to a physical device: it gets a
- * distinct danger treatment and Approve stays disabled until the operator types the confirmation word.
+ * A request that includes the `flash` permission writes firmware to a physical device: it gets a distinct danger
+ * treatment and a one-click "Flash device" confirm (OP-18, 2026-12-01: no typed word). That one click is the approval
+ * for that one call — nothing is cached, every flash call asks again, and Deny / Esc refuse it.
+ *
+ * One exception, decided here and nowhere else: a flash the operator started with the Flash button of the one-click
+ * flash dialog (@fm1box/bridge `oneclick.ts`) is answered by that click, so it does not raise a second modal. Only a
+ * `user`-source request carrying the single-use nonce the dialog armed for exactly that package, hash and device
+ * qualifies; agent and extension requests always show this modal (and extensions are denied `flash` by the policy).
  */
 import { useEffect, useState } from 'react';
 import { ShieldAlert, TriangleAlert, Zap } from 'lucide-react';
+import { claimOneClickApproval } from '@fm1box/bridge';
 import type { Permission } from '@fm1box/tools';
 import { Badge, Button, Modal, getBridge, toast, useBridgeEvent, type BadgeTone } from '@fm1box/editor/ui';
 import { appendLog, safeJson } from './logStore';
 import { useShell, type PendingApproval } from './state';
 
-/** Word the operator must type before a request carrying the `flash` permission can be approved. */
-export const FLASH_CONFIRM_WORD = 'FLASH';
 /** The main process stops waiting after 10 minutes and treats the request as denied. */
 const EXPIRES_MS = 10 * 60_000;
 
@@ -42,14 +47,12 @@ function ApprovalModal({ approval, queued }: { approval: PendingApproval; queued
   const { id, request } = approval;
   const resolve = useShell((s) => s.resolveApproval);
   const isFlash = request.permissions.includes('flash');
-  const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
-  const confirmed = !isFlash || typed.trim() === FLASH_CONFIRM_WORD;
   const source = SOURCE_INFO[request.source] ?? { label: request.source, tone: 'warn' as BadgeTone, meaning: 'Unknown caller' };
   const input = safeJson(request.input, 2);
 
   const respond = async (approved: boolean) => {
-    if (busy || (approved && !confirmed)) return;
+    if (busy) return;
     setBusy(true);
     try {
       await getBridge().respondApproval(id, approved);
@@ -85,8 +88,8 @@ function ApprovalModal({ approval, queued }: { approval: PendingApproval; queued
           <Button
             data-testid="approval-approve"
             variant={isFlash ? 'danger' : 'primary'}
-            title={isFlash ? (confirmed ? 'Allow this tool to write firmware to the connected device' : `Type ${FLASH_CONFIRM_WORD} below to enable flashing`) : 'Allow this one tool call to run'}
-            disabled={busy || !confirmed}
+            title={isFlash ? 'Allow this one call to write firmware to the connected device (one attempt; the next flash asks again)' : 'Allow this one tool call to run'}
+            disabled={busy}
             onClick={() => void respond(true)}
           >
             {isFlash ? 'Flash device' : 'Approve'}
@@ -100,7 +103,7 @@ function ApprovalModal({ approval, queued }: { approval: PendingApproval; queued
             <TriangleAlert size={18} />
             <div>
               <strong>This writes firmware to the connected hardware.</strong>
-              <div>An interrupted or incompatible flash can leave the device unable to start until it is recovered. Make sure a backup exists and the device identity shown by the tool is the one you intend.</div>
+              <div>An interrupted or incompatible flash can leave the device unable to start until it is recovered. Check the device identity and package below; if the summary says FULL RESTORE, your click also confirms that the boot head is rewritten. One click approves this one attempt.</div>
             </div>
           </div>
         ) : null}
@@ -120,21 +123,6 @@ function ApprovalModal({ approval, queued }: { approval: PendingApproval; queued
           <summary data-testid="approval-input-toggle">Tool input ({input.length.toLocaleString()} characters)</summary>
           <pre className="fm-code fm-scroll" data-testid="approval-input">{input}</pre>
         </details>
-        {isFlash ? (
-          <label className="fm-approval-confirm">
-            <span>Type <strong>{FLASH_CONFIRM_WORD}</strong> to enable flashing:</span>
-            <input
-              className="fm-input"
-              data-testid="approval-flash-confirm"
-              autoComplete="off"
-              spellCheck={false}
-              value={typed}
-              aria-label={`Type ${FLASH_CONFIRM_WORD} to confirm`}
-              onChange={(e) => setTyped(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-            />
-          </label>
-        ) : null}
       </div>
     </Modal>
   );
@@ -152,6 +140,13 @@ export function ApprovalHost() {
   const resolve = useShell((s) => s.resolveApproval);
   useBridgeEvent('approval:request', ({ id, request }) => {
     if (typeof id !== 'string' || !request || typeof request.tool !== 'string') return;
+    // The operator's Flash click in the one-click dialog already is the decision for exactly this call (see above).
+    const claim = Array.isArray(request.permissions) && request.permissions.includes('flash') ? claimOneClickApproval(request) : null;
+    if (claim) {
+      appendLog({ at: new Date().toISOString(), level: 'warn', scope: 'approval', message: `Approved ${request.tool} by the operator's Flash click in the one-click flash dialog (${claim.sim ? `simulated device ${claim.sim}` : `device "${claim.expectDeviceIdentity}"`}, package ${claim.expectedSha256.slice(0, 12)}…)` });
+      void getBridge().respondApproval(id, true).catch((err) => toast.error('Could not send the approval decision', String((err as Error)?.message ?? err)));
+      return;
+    }
     push({ id, request: { ...request, permissions: Array.isArray(request.permissions) ? request.permissions : [], summary: String(request.summary ?? '') }, receivedAt: Date.now() });
     appendLog({ at: new Date().toISOString(), level: 'warn', scope: 'approval', message: `Approval requested for ${request.tool} by ${request.source}` });
   });

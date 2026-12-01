@@ -42,7 +42,7 @@ for (const name of ['firmware-hub-catalog.json', 'firmware-sources-catalog.json'
 const docsOut = resolve(systemDir, 'apps/desktop/resources/docs');
 rmSync(docsOut, { recursive: true, force: true });
 mkdirSync(resolve(docsOut, 'third-party'), { recursive: true });
-const CUSTOMER_DOCS = ['changelog.md', 'setup.md', 'recovery.md', 'licenses.md', 'hardware-profiles.md', 'firmware-compatibility.md', 'user-guide.md', 'release.md'];
+const CUSTOMER_DOCS = ['changelog.md', 'first-firmware.md', 'setup.md', 'recovery.md', 'licenses.md', 'hardware-profiles.md', 'firmware-compatibility.md', 'user-guide.md', 'release.md'];
 for (const name of CUSTOMER_DOCS) {
   const src = resolve(systemDir, '../docs', name);
   if (!existsSync(src)) { console.log(`resources/docs/${name} — not written yet, skipped`); continue; }

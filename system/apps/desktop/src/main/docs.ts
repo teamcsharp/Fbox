@@ -18,9 +18,9 @@ import { safeExportName, validateExportPath } from '@fm1box/docs';
 import { isAppUrl } from './security';
 
 /** Customer-facing documents, in reading order. Internal PM documents are never exposed here. */
-const DOC_ORDER = ['changelog.md', 'user-guide.md', 'setup.md', 'recovery.md', 'firmware-compatibility.md', 'hardware-profiles.md', 'licenses.md', 'release.md', 'api-reference.md'];
+const DOC_ORDER = ['changelog.md', 'first-firmware.md', 'user-guide.md', 'setup.md', 'recovery.md', 'firmware-compatibility.md', 'hardware-profiles.md', 'licenses.md', 'release.md', 'api-reference.md'];
 const TITLES: Record<string, string> = {
-  'changelog.md': 'Changelog', 'user-guide.md': 'User guide', 'setup.md': 'Setup', 'recovery.md': 'Device recovery',
+  'changelog.md': 'Changelog', 'first-firmware.md': 'Make your first firmware', 'user-guide.md': 'User guide', 'setup.md': 'Setup', 'recovery.md': 'Device recovery',
   'firmware-compatibility.md': 'Firmware compatibility', 'hardware-profiles.md': 'Hardware profiles', 'licenses.md': 'Licences', 'release.md': 'Release notes',
   'api-reference.md': 'API reference',
 };

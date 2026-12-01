@@ -500,17 +500,19 @@ describe('simulation is never a hardware flash', () => {
     expect((await rig.call('device.simulate.state', { sim: dead.sim })).ok).toBe(false);
   });
 
-  it('rehearses a full restore: typed phrase, operator only', async () => {
+  it('rehearses a full restore: operator only, no typed phrase (OP-18)', async () => {
     const made = await rig.ok('device.simulate.create', { variant: 'stock' });
     const sim = made.sim as string;
     await rig.ok('device.backup', { sim, path: made.packages.installed.path });
     const input = { sim, packagePath: made.packages['head-rewriting'].path, expectedSha256: made.packages['head-rewriting'].sha256, expectDeviceIdentity: 'FM-1_SIM015', packageOrigin: 'external', acknowledge: ACK };
     const plain = await rig.ok('device.preflight', input);
-    expect(plain).toMatchObject({ allowed: false, refusal: { code: 'protected_region' }, fullRestorePhrase: 'OVERWRITE BOOT HEAD ON FM-1_SIM015' });
+    expect(plain).toMatchObject({ allowed: false, refusal: { code: 'protected_region' }, fullRestore: true });
+    expect(plain).not.toHaveProperty('fullRestorePhrase');
     const before = (await rig.ok('device.simulate.state', { sim }));
-    const res = await rig.call('device.simulate.flash', { ...input, mode: 'full-restore', fullRestoreConfirmation: plain.fullRestorePhrase }, 'agent');
-    expect(res.ok).toBe(false); // the agent cannot start a full restore even in simulation
-    const ok = await rig.ok('device.simulate.flash', { ...input, mode: 'full-restore', fullRestoreConfirmation: plain.fullRestorePhrase });
+    const res = await rig.call('device.simulate.flash', { ...input, mode: 'full-restore', fullRestoreConfirmation: 'OVERWRITE BOOT HEAD ON FM-1_SIM015' }, 'agent');
+    expect(res.ok).toBe(false); // the agent cannot start a full restore even in simulation, whatever it types
+    if (!res.ok) expect(res.error.message).toMatch(/only be started by the operator/);
+    const ok = await rig.ok('device.simulate.flash', { ...input, mode: 'full-restore' });
     expect(ok).toMatchObject({ ok: true, simulated: true });
     expect((await rig.ok('device.simulate.state', { sim })).identity).toBe('FM-1_SIM017');
     expect(before.identity).toBe('FM-1_SIM015');
