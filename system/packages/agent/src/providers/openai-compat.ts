@@ -53,6 +53,17 @@ export async function detectServer(baseUrlRaw: string, fetchFn: FetchLike, opts:
   let sawLlamaHeader = false;
   const note = (res: Response) => { if (/llama\.cpp/i.test(res.headers.get('server') ?? '')) sawLlamaHeader = true; };
 
+  const soft = async (path: string): Promise<{ res: Response; text: string; json: any } | null> => {
+    try {
+      const res = await get(path);
+      note(res);
+      return { res, ...(await body(res)) };
+    } catch (err) {
+      if (err instanceof ProviderError && err.code === 'cancelled') throw err;
+      return null;
+    }
+  };
+
   // 1. Ollama
   const t0 = now();
   let first: Response;
@@ -68,49 +79,41 @@ export async function detectServer(baseUrlRaw: string, fetchFn: FetchLike, opts:
   note(first);
   const v = await body(first);
   if (first.ok && v.json && typeof v.json.version === 'string') {
-    const root = await get('/').then(body).catch(() => null);
+    const root = await soft('/');
     if (root && /Ollama is running/i.test(root.text)) {
       out.kind = 'ollama';
       out.version = v.json.version;
-      return out;
     }
   }
 
-  // 2. llama-server
-  const soft = async (path: string): Promise<{ res: Response; text: string; json: any } | null> => {
-    try {
-      const res = await get(path);
-      note(res);
-      return { res, ...(await body(res)) };
-    } catch (err) {
-      if (err instanceof ProviderError && err.code === 'cancelled') throw err;
-      return null;
-    }
-  };
-  const health = await soft('/health');
-  const healthOkJson = !!health && health.res.status === 200 && health.json?.status === 'ok';
-  const healthLoading = !!health && health.res.status === 503 && /loading/i.test(health.json?.error?.message ?? '');
-  if (sawLlamaHeader || healthOkJson || healthLoading) {
-    out.kind = 'llama-server';
-    out.loading = healthLoading;
-  }
-  if (out.kind === 'llama-server' || !health || health.res.status !== 200 || health.text.trim() !== '') {
-    const props = await soft('/props');
-    if (props?.res.ok && props.json && props.json.default_generation_settings && props.json.build_info !== undefined) {
-      out.kind = 'llama-server';
-      out.props = props.json;
-      out.version = typeof props.json.build_info === 'string' ? props.json.build_info : null;
-    } else if (props && (props.res.status === 401 || props.res.status === 403) && out.kind === 'llama-server') {
-      out.unauthorized = true;
-    }
-  }
-
-  // 3. vLLM
   if (out.kind === null) {
-    const version = await soft('/version');
-    if (version?.res.ok && version.json && typeof version.json.version === 'string' && health && health.res.status === 200 && health.text.trim() === '') {
-      out.kind = 'vllm';
-      out.version = version.json.version;
+    // 2. llama-server
+    const health = await soft('/health');
+    const healthOkJson = !!health && health.res.status === 200 && health.json?.status === 'ok';
+    const healthLoading = !!health && health.res.status === 503 && /loading/i.test(health.json?.error?.message ?? '');
+    if (sawLlamaHeader || healthOkJson || healthLoading) {
+      out.kind = 'llama-server';
+      out.loading = healthLoading;
+    }
+    const vllmHealth = !!health && health.res.status === 200 && health.text.trim() === '';
+    if (out.kind === 'llama-server' || !vllmHealth) {
+      const props = await soft('/props');
+      if (props?.res.ok && props.json && props.json.default_generation_settings && props.json.build_info !== undefined) {
+        out.kind = 'llama-server';
+        out.props = props.json;
+        out.version = typeof props.json.build_info === 'string' ? props.json.build_info : null;
+      } else if (props && (props.res.status === 401 || props.res.status === 403) && out.kind === 'llama-server') {
+        out.unauthorized = true;
+      }
+    }
+
+    // 3. vLLM
+    if (out.kind === null && vllmHealth) {
+      const version = await soft('/version');
+      if (version?.res.ok && version.json && typeof version.json.version === 'string') {
+        out.kind = 'vllm';
+        out.version = version.json.version;
+      }
     }
   }
 

@@ -7,5 +7,13 @@
     ".": "./src/index.ts",
     "./node": "./src/node.ts",
     "./ui": "./src/ui.tsx"
+  },
+  "dependencies": {
+    "@fm1box/editor": "workspace:*",
+    "@fm1box/tools": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
   }
 }

@@ -234,7 +234,20 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  packages/runtime: {}
+  packages/runtime:
+    dependencies:
+      '@fm1box/editor':
+        specifier: workspace:*
+        version: link:../editor
+      '@fm1box/tools':
+        specifier: workspace:*
+        version: link:../tools
+      react:
+        specifier: ^19.0.0
+        version: 19.3.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/sdk: {}
 

@@ -1,0 +1,1017 @@
+{
+  "generatedBy": "@fm1box/runtime live.test.ts",
+  "summary": {
+    "system": {
+      "os": "Windows 11 Pro (10.0.22621)",
+      "arch": "x64",
+      "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
+      "ramGiB": 63.7,
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce RTX 3070",
+          "memoryGiB": 8,
+          "memoryKind": "dedicated",
+          "driver": "617.14"
+        }
+      ],
+      "acceleration": [
+        "cuda",
+        "vulkan",
+        "cpu"
+      ],
+      "disks": [
+        {
+          "role": "workspace",
+          "path": "C:\\Users\\Ehm Ecks\\Documents\\FM1box",
+          "freeGiB": 202.3
+        },
+        {
+          "role": "models",
+          "path": "E:\\_ai models\\",
+          "freeGiB": 282
+        },
+        {
+          "role": "appData",
+          "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp",
+          "freeGiB": 202.3
+        }
+      ],
+      "audioEndpoints": 7,
+      "midiEndpoints": 3,
+      "usbDevices": 36,
+      "warnings": 0
+    },
+    "dependencies": [
+      {
+        "id": "ollama",
+        "name": "Ollama",
+        "state": "outdated",
+        "need": "required",
+        "version": "0.22.1",
+        "remediation": "FM1box can install a managed copy of Ollama 0.40.19 side by side (your existing install and its models are not touched). Alternatively update your own Ollama, or pick a model that runs on 0.22.1."
+      },
+      {
+        "id": "blender",
+        "name": "Blender",
+        "state": "found",
+        "need": "optional",
+        "version": "5.4.0",
+        "remediation": ""
+      },
+      {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "state": "missing",
+        "need": "restricted",
+        "version": null,
+        "remediation": "Download Ghidra from https://github.com/NationalSecurityAgency/ghidra/releases, unpack it anywhere and point FM1box at the folder (Settings → Dependencies → Import), or set GHIDRA_INSTALL_DIR."
+      },
+      {
+        "id": "java",
+        "name": "Java (JDK)",
+        "state": "missing",
+        "need": "optional",
+        "version": null,
+        "remediation": "Install a JDK 21 (for example Eclipse Temurin) if you want to use Ghidra."
+      },
+      {
+        "id": "zig",
+        "name": "zig toolchain",
+        "state": "missing",
+        "need": "required",
+        "version": null,
+        "remediation": "FM1box can download the official zig toolchain from ziglang.org (checksum-verified) into its tools directory: Setup → Firmware tooling."
+      },
+      {
+        "id": "git",
+        "name": "Git",
+        "state": "found",
+        "need": "optional",
+        "version": "2.38.1",
+        "remediation": ""
+      },
+      {
+        "id": "python",
+        "name": "Python",
+        "state": "found",
+        "need": "optional",
+        "version": "3.12.5",
+        "remediation": ""
+      },
+      {
+        "id": "c-compiler",
+        "name": "C/C++ compiler",
+        "state": "found",
+        "need": "optional",
+        "version": "16.11.35706.149",
+        "remediation": ""
+      },
+      {
+        "id": "docker",
+        "name": "Docker",
+        "state": "found",
+        "need": "optional",
+        "version": "27.4.0",
+        "remediation": ""
+      },
+      {
+        "id": "jieli-toolchain",
+        "name": "JieLi pi32v2 toolchain",
+        "state": "missing",
+        "need": "restricted",
+        "version": null,
+        "remediation": "Install JieLi Windows toolchain 2.5.3 yourself (see the official FM-1 SDK README) and import its `pi32` folder (normally C:\\JL\\pi32) in Settings → Dependencies. FM1box does not redistribute it: its licence terms are unknown."
+      }
+    ]
+  },
+  "system": {
+    "detectedAt": "2026-12-01T13:53:04.004Z",
+    "durationMs": 4769,
+    "os": {
+      "platform": {
+        "value": "win32",
+        "source": "process.platform"
+      },
+      "name": {
+        "value": "Windows 11 Pro",
+        "source": "Win32_OperatingSystem.Caption"
+      },
+      "version": {
+        "value": "10.0.22621",
+        "source": "Win32_OperatingSystem.Version"
+      },
+      "build": {
+        "value": "22621",
+        "source": "Win32_OperatingSystem.BuildNumber"
+      },
+      "arch": {
+        "value": "x64",
+        "source": "process.arch"
+      }
+    },
+    "cpu": {
+      "model": {
+        "value": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+        "source": "Win32_Processor.Name"
+      },
+      "physicalCores": {
+        "value": 10,
+        "source": "Win32_Processor.NumberOfCores"
+      },
+      "logicalCores": {
+        "value": 20,
+        "source": "os.availableParallelism()"
+      }
+    },
+    "memory": {
+      "totalBytes": {
+        "value": 68378341376,
+        "source": "os.totalmem()"
+      }
+    },
+    "gpus": {
+      "value": [
+        {
+          "name": {
+            "value": "NVIDIA GeForce RTX 3070",
+            "source": "Win32_VideoController.Name"
+          },
+          "vendor": {
+            "value": "nvidia",
+            "source": "PCI vendor id"
+          },
+          "memoryBytes": {
+            "value": 8589934592,
+            "source": "nvidia-smi memory.total"
+          },
+          "memoryKind": {
+            "value": "dedicated",
+            "source": "discrete NVIDIA adapter"
+          },
+          "driverVersion": {
+            "value": "617.14",
+            "source": "nvidia-smi driver_version",
+            "note": "Windows driver package 32.0.16.1714"
+          }
+        }
+      ],
+      "source": "Get-CimInstance Win32_VideoController",
+      "note": "ignored virtual adapters: Virtual Desktop Monitor"
+    },
+    "acceleration": [
+      {
+        "id": "cuda",
+        "available": true,
+        "evidence": "NVIDIA driver responds: nvidia-smi lists NVIDIA GeForce RTX 3070 (driver 617.14)"
+      },
+      {
+        "id": "rocm",
+        "available": false,
+        "evidence": "no AMD adapter detected"
+      },
+      {
+        "id": "vulkan",
+        "available": true,
+        "evidence": "vulkaninfo lists NVIDIA GeForce RTX 3070"
+      },
+      {
+        "id": "metal",
+        "available": false,
+        "evidence": "Metal exists only on macOS"
+      },
+      {
+        "id": "cpu",
+        "available": true,
+        "evidence": "always available"
+      }
+    ],
+    "disks": [
+      {
+        "role": "workspace",
+        "path": "C:\\Users\\Ehm Ecks\\Documents\\FM1box",
+        "measuredAt": {
+          "value": "C:\\Users\\Ehm Ecks\\Documents",
+          "source": "nearest existing directory"
+        },
+        "volume": {
+          "value": "C:\\",
+          "source": "path root"
+        },
+        "freeBytes": {
+          "value": 217177313280,
+          "source": "statfs (space available to this user)"
+        },
+        "totalBytes": {
+          "value": 1998841704448,
+          "source": "statfs"
+        }
+      },
+      {
+        "role": "models",
+        "path": "E:\\_ai models\\",
+        "measuredAt": {
+          "value": "E:\\_ai models",
+          "source": "nearest existing directory"
+        },
+        "volume": {
+          "value": "E:\\",
+          "source": "path root"
+        },
+        "freeBytes": {
+          "value": 302763966464,
+          "source": "statfs (space available to this user)"
+        },
+        "totalBytes": {
+          "value": 2000381014016,
+          "source": "statfs"
+        }
+      },
+      {
+        "role": "appData",
+        "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp",
+        "measuredAt": {
+          "value": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp",
+          "source": "nearest existing directory"
+        },
+        "volume": {
+          "value": "C:\\",
+          "source": "path root"
+        },
+        "freeBytes": {
+          "value": 217177313280,
+          "source": "statfs (space available to this user)"
+        },
+        "totalBytes": {
+          "value": 1998841704448,
+          "source": "statfs"
+        }
+      }
+    ],
+    "audio": {
+      "value": [
+        {
+          "name": "Speakers (Realtek(R) Audio)",
+          "direction": "output",
+          "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{C8D19A58-B571-4676-BA35-D6976F578D3E}"
+        },
+        {
+          "name": "Line (EP-136)",
+          "direction": "input",
+          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{D2DE8F41-DEF6-424D-8F16-82F1FECF3B58}"
+        },
+        {
+          "name": "Line (EP-136)",
+          "direction": "output",
+          "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{279EDA92-A7A6-412E-99FD-91E15862E6D1}"
+        },
+        {
+          "name": "Microphone (2- Arctis Nova Pro Wireless)",
+          "direction": "input",
+          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{DCAC7FF8-D295-4A6F-9497-397108916160}"
+        },
+        {
+          "name": "LG ULTRAWIDE (NVIDIA High Definition Audio)",
+          "direction": "output",
+          "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{1E7CB079-D211-4E18-9E46-CF4835ED38C5}"
+        },
+        {
+          "name": "Analogue 1/2 (2- Audient iD14)",
+          "direction": "input",
+          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{E1B93643-73EC-4A69-B5BB-A994234F6A8E}"
+        },
+        {
+          "name": "Headphones (2- Arctis Nova Pro Wireless)",
+          "direction": "output",
+          "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{3DFAD92F-4254-442A-813B-1474FE9E84DE}"
+        }
+      ],
+      "source": "Get-PnpDevice -Class AudioEndpoint -PresentOnly"
+    },
+    "midi": {
+      "value": [
+        {
+          "name": "EP-136",
+          "direction": "input"
+        },
+        {
+          "name": "Microsoft GS Wavetable Synth",
+          "direction": "output"
+        },
+        {
+          "name": "EP-136",
+          "direction": "output"
+        }
+      ],
+      "source": "winmm midiInGetDevCaps / midiOutGetDevCaps"
+    },
+    "usb": {
+      "value": [
+        {
+          "vid": "0BDA",
+          "pid": "0411",
+          "name": "USB3.2 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0BDA",
+          "pid": "0411",
+          "name": "USB3.2 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0BDA",
+          "pid": "0411",
+          "name": "USB3.2 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0BDA",
+          "pid": "0411",
+          "name": "USB3.2 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0BDA",
+          "pid": "0411",
+          "name": "USB3.2 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0000",
+          "pid": "0002",
+          "name": "Unknown USB Device (Device Descriptor Request Failed)",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0B05",
+          "pid": "18F3",
+          "name": "AURA LED Controller",
+          "manufacturer": null,
+          "serial": "9876543210"
+        },
+        {
+          "vid": "2708",
+          "pid": "0008",
+          "name": "Audient iD14",
+          "manufacturer": "Audient",
+          "serial": null
+        },
+        {
+          "vid": "0B05",
+          "pid": "18D4",
+          "name": "ROG Gaming Display Aura Device",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0B05",
+          "pid": "48F0",
+          "name": "USB Audio",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0BDA",
+          "pid": "5411",
+          "name": "USB2.1 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "1B1C",
+          "pid": "0C32",
+          "name": "CORSAIR iCUE COMMANDER Core",
+          "manufacturer": null,
+          "serial": "207235A73334"
+        },
+        {
+          "vid": "0FD9",
+          "pid": "0060",
+          "name": "Stream Deck",
+          "manufacturer": null,
+          "serial": "AL44H1C18668"
+        },
+        {
+          "vid": "0BDA",
+          "pid": "5411",
+          "name": "USB2.1 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0BDA",
+          "pid": "5411",
+          "name": "USB2.1 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0BDA",
+          "pid": "5411",
+          "name": "USB2.1 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0BDA",
+          "pid": "5411",
+          "name": "USB2.1 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "045E",
+          "pid": "02FF",
+          "name": "USB Input Device",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "05E3",
+          "pid": "0620",
+          "name": "USB3.1 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0B05",
+          "pid": "1872",
+          "name": "AURA LED Controller",
+          "manufacturer": null,
+          "serial": "00000000001A"
+        },
+        {
+          "vid": "045E",
+          "pid": "02E3",
+          "name": "Controller",
+          "manufacturer": "Microsoft",
+          "serial": "7EED819E0D92"
+        },
+        {
+          "vid": "2109",
+          "pid": "0813",
+          "name": "USB3.0 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "056A",
+          "pid": "03AE",
+          "name": "Cintiq 16",
+          "manufacturer": "Wacom",
+          "serial": "0IW00X1000618"
+        },
+        {
+          "vid": "2367",
+          "pid": "9420",
+          "name": "EP-136",
+          "manufacturer": "Microsoft",
+          "serial": "EPDYR26D"
+        },
+        {
+          "vid": "8087",
+          "pid": "0029",
+          "name": "Intel(R) Wireless Bluetooth(R)",
+          "manufacturer": "Intel Corporation",
+          "serial": null
+        },
+        {
+          "vid": "1038",
+          "pid": "12E0",
+          "name": "Arctis Nova Pro Wireless",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "1038",
+          "pid": "183C",
+          "name": "SteelSeries Rival 5",
+          "manufacturer": "SteelSeries ApS",
+          "serial": null
+        },
+        {
+          "vid": "256F",
+          "pid": "C635",
+          "name": "SpaceMouse Compact",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "05E3",
+          "pid": "0610",
+          "name": "USB2.0 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "056A",
+          "pid": "0331",
+          "name": "ExpressKey Remote",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "0FD9",
+          "pid": "0086",
+          "name": "Stream Deck Pedal",
+          "manufacturer": null,
+          "serial": "FL51K1A04616"
+        },
+        {
+          "vid": "056E",
+          "pid": "010D",
+          "name": "HUGE TrackBall",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "05E3",
+          "pid": "0610",
+          "name": "USB2.1 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "045E",
+          "pid": "02E6",
+          "name": "XBOX ACC",
+          "manufacturer": "Microsoft Corporation",
+          "serial": "463188"
+        },
+        {
+          "vid": "2109",
+          "pid": "2813",
+          "name": "USB2.0 Hub",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "1532",
+          "pid": "0228",
+          "name": "Razer BlackWidow Elite",
+          "manufacturer": "Razer Inc",
+          "serial": null
+        }
+      ],
+      "source": "Get-PnpDevice -PresentOnly (USB\\VID_*), names from the USB product string where readable"
+    },
+    "warnings": []
+  },
+  "dependencies": {
+    "discoveredAt": "2026-12-01T13:53:06.602Z",
+    "durationMs": 2597,
+    "reports": [
+      {
+        "id": "ollama",
+        "name": "Ollama",
+        "need": "required",
+        "instances": [
+          {
+            "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
+            "version": "0.22.1",
+            "source": "PATH"
+          }
+        ],
+        "extra": {
+          "running": true,
+          "baseUrl": "http://127.0.0.1:11434",
+          "apiVersion": "0.22.1",
+          "models": [
+            {
+              "name": "qwen3:4b",
+              "sizeBytes": 2497293931,
+              "parameterSize": "4.0B",
+              "quantization": "Q4_K_M",
+              "family": "qwen3"
+            },
+            {
+              "name": "llama3:8b",
+              "sizeBytes": 4661224676,
+              "parameterSize": "8.0B",
+              "quantization": "Q4_0",
+              "family": "llama"
+            },
+            {
+              "name": "deepseek-r1:8b",
+              "sizeBytes": 4920738407,
+              "parameterSize": "8.0B",
+              "quantization": "Q4_K_M",
+              "family": "llama"
+            },
+            {
+              "name": "deepseek-r1:14b",
+              "sizeBytes": 8988112040,
+              "parameterSize": "14.8B",
+              "quantization": "Q4_K_M",
+              "family": "qwen2"
+            }
+          ],
+          "modelsDir": "E:\\_ai models\\",
+          "modelsDirSource": "OLLAMA_MODELS environment variable",
+          "managed": null,
+          "requiredVersion": "0.30.0",
+          "requiredBy": "qwen3.5:4b-q4_K_M"
+        },
+        "state": "outdated",
+        "version": "0.22.1",
+        "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
+        "detail": "Existing Ollama 0.22.1 (running at http://127.0.0.1:11434, 4 model(s)) is too old for qwen3.5:4b-q4_K_M, which needs Ollama >= 0.30.0.",
+        "remediation": "FM1box can install a managed copy of Ollama 0.40.19 side by side (your existing install and its models are not touched). Alternatively update your own Ollama, or pick a model that runs on 0.22.1."
+      },
+      {
+        "id": "blender",
+        "name": "Blender",
+        "need": "optional",
+        "state": "found",
+        "version": "5.4.0",
+        "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Blender\\blender.exe",
+        "instances": [
+          {
+            "path": "C:\\Program Files\\Blender Foundation\\Blender 3.5\\blender.exe",
+            "version": "3.5.0",
+            "source": "Program Files\\Blender Foundation",
+            "detail": "version from `blender --version`"
+          },
+          {
+            "path": "C:\\Program Files\\Blender Foundation\\Blender 4.0\\blender.exe",
+            "version": "4.0.2",
+            "source": "Program Files\\Blender Foundation",
+            "detail": "version from `blender --version`"
+          },
+          {
+            "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Blender\\blender.exe",
+            "version": "5.4.0",
+            "source": "Steam library",
+            "detail": "version from `blender --version`"
+          }
+        ],
+        "detail": "Blender 5.4.0 (3 installs found; using the newest).",
+        "remediation": ""
+      },
+      {
+        "id": "ghidra",
+        "name": "Ghidra",
+        "need": "restricted",
+        "instances": [],
+        "state": "missing",
+        "version": null,
+        "path": null,
+        "detail": "Ghidra was not found. It is only needed for binary disassembly/decompilation in Firmware Anatomy.",
+        "remediation": "Download Ghidra from https://github.com/NationalSecurityAgency/ghidra/releases, unpack it anywhere and point FM1box at the folder (Settings → Dependencies → Import), or set GHIDRA_INSTALL_DIR."
+      },
+      {
+        "id": "java",
+        "name": "Java (JDK)",
+        "need": "optional",
+        "state": "missing",
+        "version": null,
+        "path": null,
+        "instances": [],
+        "detail": "Java (JDK) was not found (needed only to run Ghidra).",
+        "remediation": "Install a JDK 21 (for example Eclipse Temurin) if you want to use Ghidra."
+      },
+      {
+        "id": "zig",
+        "name": "zig toolchain",
+        "need": "required",
+        "state": "missing",
+        "version": null,
+        "path": null,
+        "instances": [],
+        "detail": "zig toolchain was not found (host and WASM builds).",
+        "remediation": "FM1box can download the official zig toolchain from ziglang.org (checksum-verified) into its tools directory: Setup → Firmware tooling."
+      },
+      {
+        "id": "git",
+        "name": "Git",
+        "need": "optional",
+        "state": "found",
+        "version": "2.38.1",
+        "path": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
+        "instances": [
+          {
+            "path": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
+            "version": "2.38.1",
+            "source": "PATH"
+          },
+          {
+            "path": "C:\\Program Files\\Git\\cmd\\git.exe",
+            "version": "2.38.1",
+            "source": "PATH"
+          }
+        ],
+        "detail": "Git 2.38.1 (2 installs found; using the newest).",
+        "remediation": ""
+      },
+      {
+        "id": "python",
+        "name": "Python",
+        "need": "optional",
+        "state": "found",
+        "version": "3.12.5",
+        "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "instances": [
+          {
+            "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+            "version": "3.12.5",
+            "source": "PATH / Python launcher"
+          },
+          {
+            "path": "C:\\Python27\\python.exe",
+            "version": "2.7",
+            "source": "PATH / Python launcher"
+          },
+          {
+            "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
+            "version": "3.10.6",
+            "source": "PATH / Python launcher"
+          }
+        ],
+        "detail": "Python 3.12.5 (3 installs found; using the newest).",
+        "remediation": ""
+      },
+      {
+        "id": "c-compiler",
+        "name": "C/C++ compiler",
+        "need": "optional",
+        "instances": [
+          {
+            "path": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\BuildTools",
+            "version": "16.11.35706.149",
+            "source": "MSVC (Visual Studio Build Tools 2019)"
+          },
+          {
+            "path": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools",
+            "version": "17.12.35707.178",
+            "source": "MSVC (Visual Studio Build Tools 2022)"
+          },
+          {
+            "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community",
+            "version": "17.10.35122.118",
+            "source": "MSVC (Visual Studio Community 2022)"
+          }
+        ],
+        "state": "found",
+        "version": "16.11.35706.149",
+        "path": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\BuildTools",
+        "detail": "MSVC (Visual Studio Build Tools 2019) 16.11.35706.149; MSVC (Visual Studio Build Tools 2022) 17.12.35707.178; MSVC (Visual Studio Community 2022) 17.10.35122.118",
+        "remediation": ""
+      },
+      {
+        "id": "docker",
+        "name": "Docker",
+        "need": "optional",
+        "state": "found",
+        "version": "27.4.0",
+        "path": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+        "instances": [
+          {
+            "path": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+            "version": "27.4.0",
+            "source": "PATH"
+          }
+        ],
+        "detail": "Docker 27.4.0. The Docker daemon is not running.",
+        "remediation": "",
+        "extra": {
+          "daemonRunning": false,
+          "daemonVersion": null
+        }
+      },
+      {
+        "id": "jieli-toolchain",
+        "name": "JieLi pi32v2 toolchain",
+        "need": "restricted",
+        "instances": [],
+        "version": null,
+        "state": "missing",
+        "path": null,
+        "detail": "No JieLi toolchain folder is configured.",
+        "remediation": "Install JieLi Windows toolchain 2.5.3 yourself (see the official FM-1 SDK README) and import its `pi32` folder (normally C:\\JL\\pi32) in Settings → Dependencies. FM1box does not redistribute it: its licence terms are unknown."
+      }
+    ]
+  },
+  "recommendation": {
+    "mode": "gpu",
+    "gpuName": "NVIDIA GeForce RTX 3070",
+    "gpuMemoryBytes": 8589934592,
+    "ramBytes": 68378341376,
+    "default": {
+      "tag": "qwen3.5:4b-q4_K_M",
+      "params": "4.21B",
+      "quant": "Q4_K_M",
+      "capabilities": [
+        "vision",
+        "tools",
+        "thinking"
+      ],
+      "downloadBytes": 3324173934,
+      "memoryEstimateBytes": 4797915758,
+      "memoryEstimate4kBytes": 4261044846,
+      "estimateIsRough": false,
+      "requiresOllama": "0.30.0",
+      "license": "Apache-2.0",
+      "reason": "Newest Qwen generation with a ~4B size; tools, thinking and vision in one download.",
+      "fit": "fits",
+      "runsOn": "gpu"
+    },
+    "optional7b": {
+      "tag": "qwen3:8b",
+      "params": "8.2B",
+      "quant": "Q4_K_M",
+      "capabilities": [
+        "tools",
+        "thinking"
+      ],
+      "downloadBytes": 5225388164,
+      "memoryEstimateBytes": 6833347716,
+      "memoryEstimate4kBytes": 6229367940,
+      "estimateIsRough": false,
+      "requiresOllama": null,
+      "license": "Apache-2.0",
+      "reason": "7–8B option: better quality, slower. Text only.",
+      "fit": "fits",
+      "runsOn": "gpu"
+    },
+    "stepUp": {
+      "tag": "qwen3.5:9b-q4_K_M",
+      "params": "9.0B",
+      "quant": "Q4_K_M",
+      "capabilities": [
+        "vision",
+        "tools",
+        "thinking"
+      ],
+      "downloadBytes": 6550825550,
+      "memoryEstimateBytes": 8024567374,
+      "memoryEstimate4kBytes": 7487696462,
+      "estimateIsRough": false,
+      "requiresOllama": "0.30.0",
+      "license": "Apache-2.0",
+      "reason": "Same generation as the default with vision; larger.",
+      "fit": "tight",
+      "runsOn": "gpu+cpu"
+    },
+    "vision": {
+      "tag": "qwen3.5:4b-q4_K_M",
+      "params": "4.21B",
+      "quant": "Q4_K_M",
+      "capabilities": [
+        "vision",
+        "tools",
+        "thinking"
+      ],
+      "downloadBytes": 3324173934,
+      "memoryEstimateBytes": 4797915758,
+      "memoryEstimate4kBytes": 4261044846,
+      "estimateIsRough": false,
+      "requiresOllama": "0.30.0",
+      "license": "Apache-2.0",
+      "reason": "The default model already handles images: no second download.",
+      "fit": "fits",
+      "runsOn": "gpu"
+    },
+    "embedding": {
+      "tag": "nomic-embed-text:v1.5",
+      "params": "137M",
+      "quant": "F16",
+      "capabilities": [
+        "embedding"
+      ],
+      "downloadBytes": 274302450,
+      "memoryEstimateBytes": 474302450,
+      "memoryEstimate4kBytes": null,
+      "estimateIsRough": true,
+      "requiresOllama": null,
+      "license": "Apache-2.0",
+      "reason": "Small embedding model for local documentation search.",
+      "fit": "fits",
+      "runsOn": "gpu"
+    },
+    "cpuFallback": {
+      "tag": "qwen3.5:4b-q4_K_M",
+      "params": "4.21B",
+      "quant": "Q4_K_M",
+      "capabilities": [
+        "vision",
+        "tools",
+        "thinking"
+      ],
+      "downloadBytes": 3324173934,
+      "memoryEstimateBytes": 4797915758,
+      "memoryEstimate4kBytes": 4261044846,
+      "estimateIsRough": false,
+      "requiresOllama": "0.30.0",
+      "license": "Apache-2.0",
+      "reason": "Same default model on CPU (slower; speed not measured).",
+      "fit": "cpu",
+      "runsOn": "cpu"
+    },
+    "notes": [],
+    "basis": "Memory figures are estimates (download size + KV cache at 8k context + 400 MB), not measurements. Catalog fetched 2026-12-01; no model was benchmarked."
+  },
+  "provisioningPlan": [
+    {
+      "id": "ollama",
+      "kind": "download-extract",
+      "title": "Install managed Ollama 0.40.19 side by side",
+      "downloadBytes": 1718318809,
+      "selectedByDefault": true
+    },
+    {
+      "id": "model-default",
+      "kind": "model-pull",
+      "title": "Download default model qwen3.5:4b-q4_K_M",
+      "downloadBytes": 3324173934,
+      "selectedByDefault": true
+    },
+    {
+      "id": "model-embedding",
+      "kind": "model-pull",
+      "title": "Download embedding model nomic-embed-text:v1.5",
+      "downloadBytes": 274302450,
+      "selectedByDefault": true
+    },
+    {
+      "id": "model-7b",
+      "kind": "model-pull",
+      "title": "Download optional 7–8B model qwen3:8b",
+      "downloadBytes": 5225388164,
+      "selectedByDefault": false
+    },
+    {
+      "id": "zig",
+      "kind": "download-extract",
+      "title": "Install zig toolchain (latest stable)",
+      "downloadBytes": null,
+      "selectedByDefault": true
+    },
+    {
+      "id": "import-jieli-toolchain",
+      "kind": "user-import",
+      "title": "Import JieLi pi32v2 toolchain 2.5.3 (you provide it)",
+      "downloadBytes": 0,
+      "selectedByDefault": false
+    },
+    {
+      "id": "import-ghidra",
+      "kind": "user-import",
+      "title": "Import Ghidra (you provide it)",
+      "downloadBytes": 0,
+      "selectedByDefault": false
+    },
+    {
+      "id": "import-blender",
+      "kind": "reuse",
+      "title": "Reuse Blender 5.4.0",
+      "downloadBytes": 0,
+      "selectedByDefault": false
+    }
+  ]
+}

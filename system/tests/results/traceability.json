@@ -1,0 +1,2377 @@
+{
+  "generatedAt": "2026-12-01T13:39:35.502Z",
+  "total": 215,
+  "counts": {
+    "IN PROGRESS": 109,
+    "NOT STARTED": 99,
+    "PASS": 7
+  },
+  "problems": [
+    "OP-6: path does not exist: system/packages/hub/src/ui.tsx",
+    "R16.10: path does not exist: docs/licenses.md",
+    "R20.6: path does not exist: docs/firmware-compatibility.md"
+  ],
+  "requirements": [
+    {
+      "id": "OP-1",
+      "section": "Operator directives",
+      "requirement": "Project root contains a single executable `fbox.exe`",
+      "implementation": [
+        "system/apps/desktop/electron-builder.yml",
+        "system/scripts/place-exe.mjs"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-2",
+      "section": "Operator directives",
+      "requirement": "Everything else lives under `system/` or `docs/`",
+      "implementation": [
+        "system/",
+        "docs/"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-3",
+      "section": "Operator directives",
+      "requirement": "Pull and fully dissect the official FM-1 firmware; examine and modify every version",
+      "implementation": [
+        "system/packages/hub",
+        "system/packages/anatomy"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-4",
+      "section": "Operator directives",
+      "requirement": "Pull, emulate, modify, expand, amalgamate and interface with every firmware listed on fm1-editor.com/firmware, m-vave.com/download and thefirmwarehub.com",
+      "implementation": [
+        "system/packages/hub",
+        "system/packages/twin",
+        "system/packages/composer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-5",
+      "section": "Operator directives",
+      "requirement": "Use and emulate each firmware in-app; view, read, examine, export and compare documentation across projects",
+      "implementation": [
+        "system/packages/hub",
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-6",
+      "section": "Operator directives",
+      "requirement": "A popup (Firmware Workbench) for dealing with every type of firmware",
+      "implementation": [
+        "system/packages/hub/src/ui.tsx"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-7",
+      "section": "Operator directives",
+      "requirement": "Runs on Linux and macOS as well; an `sh` launcher script in the root for Linux",
+      "implementation": [
+        "fbox.sh"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R1.1",
+      "section": "§1 Mission",
+      "requirement": "Working, distributable Electron desktop app containing the complete harness (not a chat frontend, mockup, script collection or remote dashboard)",
+      "implementation": [
+        "system/apps/desktop"
+      ],
+      "tests": [
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R1.2",
+      "section": "§1 Mission",
+      "requirement": "Users can create, play, inspect, modify, combine, compile, emulate, test and safely deploy FM-1 firmware through conversation and direct visual editing",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R1.3",
+      "section": "§1 Mission",
+      "requirement": "Whole workflow runs locally without the developer's infrastructure or a paid AI service",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R1.4",
+      "section": "§1 Mission",
+      "requirement": "Default to local 4–7B models: quantized ~4B default, 7B option",
+      "implementation": [
+        "system/packages/agent",
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/models-and-providers.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R1.5",
+      "section": "§1 Mission",
+      "requirement": "Conventional editor operations never wait for AI",
+      "implementation": [
+        "system/packages/editor/src/ui.tsx"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R1.6",
+      "section": "§1 Mission",
+      "requirement": "Support Qwen 3.7 only if verified available; never invent a model tag; support other Qwen and interchangeable models",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/models-and-providers.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R1.7",
+      "section": "§1 Mission",
+      "requirement": "Larger models and private-network inference are optional",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R2.1",
+      "section": "§2 Electron application and architecture",
+      "requirement": "Electron with TypeScript/React renderer, isolated preload bridge, main-process lifecycle manager",
+      "implementation": [
+        "system/apps/desktop/src/main/index.ts",
+        "system/apps/desktop/src/preload/index.ts"
+      ],
+      "tests": [
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R2.2",
+      "section": "§2 Electron application and architecture",
+      "requirement": "Harness, project engine, firmware tooling, emulator and hardware bridge are managed local components shipped with or provisioned by the app",
+      "implementation": [
+        "system/apps/desktop/src/main/services.ts"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R2.3",
+      "section": "§2 Electron application and architecture",
+      "requirement": "Renderer: dockable visual workspace, project state, editing, previews, chat, logs, resource dashboards",
+      "implementation": [
+        "system/apps/desktop/src/renderer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R2.4",
+      "section": "§2 Electron application and architecture",
+      "requirement": "Main process: secure IPC, installation wizard, service supervision, permissions, project lifecycle, updates, recovery",
+      "implementation": [
+        "system/apps/desktop/src/main"
+      ],
+      "tests": [
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R2.5",
+      "section": "§2 Electron application and architecture",
+      "requirement": "Local harness: planning, structured tool execution, context retrieval, persistent tasks, verification, bounded repair loops",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R2.6",
+      "section": "§2 Electron application and architecture",
+      "requirement": "Real-time audio, MIDI, emulation, compilation and resource analysis run outside the renderer UI thread and the inference process",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R2.7",
+      "section": "§2 Electron application and architecture",
+      "requirement": "Shared versioned project model: manual editing, AI tools, compiler and emulator use the same authoritative state",
+      "implementation": [
+        "system/packages/project-model/src/store.ts",
+        "system/apps/desktop/src/main/projects.ts"
+      ],
+      "tests": [
+        "system/packages/project-model/src/store.test.ts",
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/unit-results.json",
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R2.8",
+      "section": "§2 Electron application and architecture",
+      "requirement": "contextIsolation, sandboxed renderer, Node integration off, restrictive CSP, typed IPC validation, no privileged APIs exposed to web content",
+      "implementation": [
+        "system/apps/desktop/src/main/security.ts",
+        "system/apps/desktop/src/main/index.ts"
+      ],
+      "tests": [
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "R2.9",
+      "section": "§2 Electron application and architecture",
+      "requirement": "Local services bind to loopback by default; explicitly enabled LAN services are authenticated",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R2.10",
+      "section": "§2 Electron application and architecture",
+      "requirement": "Monorepo with the suggested packages; single product identity FM1box",
+      "implementation": [
+        "system/packages",
+        "docs/architecture.md"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.1",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "Graphical setup wizard with progress, diagnostics, cancel/resume, repair and a clear ready state; no manual terminal/Python configuration",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.2",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "Detect OS, architecture, CPU, GPU, VRAM/unified memory, RAM, disk, drivers, acceleration, MIDI/audio endpoints, USB devices",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.3",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "Discover existing Ollama, models, Blender, compilers, SDKs, Ghidra and compatible local services; reuse where safe",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.4",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "Standalone (default), private-network and developer profiles; no network dependency after provisioning",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.5",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "Authorized LAN discovery (advertisements, configured endpoints, bounded opt-in probe, manual host/port/URL); no unrelated scanning; validate connectivity, auth, models, API, tool calling, vision, latency; distinct reachable/incompatible/offline states",
+      "implementation": [
+        "system/packages/runtime",
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.6",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "Provision Ollama from verified official sources; choose a compatible 4–7B model with size + memory estimates, consent, resumable download, integrity check; GGUF import; reuse existing models; CPU fallback and CUDA/ROCm/Vulkan/Metal as available",
+      "implementation": [
+        "system/packages/runtime",
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.7",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "Install or locate firmware SDK, compiler, emulator, local docs, MIDI/audio components, Blender integration, recovery utilities; explain restricted dependencies; lawful user-provided imports",
+      "implementation": [
+        "system/packages/runtime",
+        "system/packages/sdk"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.8",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "Configure workspace, cache, model storage, device profile, audio/MIDI routing, optional network services; secrets in OS credential storage",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.9",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "First-use smoke test (inference, tool call, reference build or verified fixture, emulator launch, audio/MIDI, device detection) with guided example project and actionable remediation",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.10",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "Settings: reconfiguration, model switching, service discovery, offline mode, dependency repair, diagnostics export, uninstall without losing projects",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R3.11",
+      "section": "§3 First-run setup and configuration",
+      "requirement": "No automatic cloud fallback, mandatory telemetry or authentication",
+      "implementation": [
+        "system/apps/desktop/src/main/host.ts"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R4.1",
+      "section": "§4 Deployment topology and inference providers",
+      "requirement": "Ollama primary; llama.cpp and OpenAI-compatible endpoints (incl. vLLM); optional Hermes/GBox; harness works without them",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R4.2",
+      "section": "§4 Deployment topology and inference providers",
+      "requirement": "Provider adapters negotiate capabilities rather than assume identical APIs",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R4.3",
+      "section": "§4 Deployment topology and inference providers",
+      "requirement": "Separate coding/vision/planning models, sequential loading, context limits, quantization selection, benchmarking, GPU offloading, model unload",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R4.4",
+      "section": "§4 Deployment topology and inference providers",
+      "requirement": "Spark developer topology optional and never hardcoded; addresses and ports discovered at setup",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R4.5",
+      "section": "§4 Deployment topology and inference providers",
+      "requirement": "Network workers authenticated, permission-scoped, explicitly selected; local fallback and reconnect",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R4.6",
+      "section": "§4 Deployment topology and inference providers",
+      "requirement": "USB/MIDI devices may sit on a trusted remote bridge; flashing still needs local operator approval and verified device identity",
+      "implementation": [
+        "system/packages/bridge"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.1",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Intelligence in deterministic tools, templates, structured firmware representations and indexed docs; model does intent, targeted edits, explanation, diagnosis",
+      "implementation": [
+        "system/packages/tools",
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.2",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Compact context, cached stable context, relevant retrieval only, validated structured output when native tool calling is unavailable",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.3",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Built-in registry and MCP-compatible extension interface with schemas, permissions, manifests, timeouts, cancellation, logs, versioning",
+      "implementation": [
+        "system/packages/tools/src/registry.ts"
+      ],
+      "tests": [
+        "system/packages/tools/src/registry.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/unit-results.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.4.1",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: project/file search and edits",
+      "implementation": [
+        "system/apps/desktop/src/main/projects.ts"
+      ],
+      "tests": [
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.4.2",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: Git",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.4.3",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: compiler/linker/package",
+      "implementation": [
+        "system/packages/sdk"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.4.4",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: screen/widget CRUD and bindings",
+      "implementation": [
+        "system/packages/canvas"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.4.5",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: DSP graph",
+      "implementation": [
+        "system/packages/instruments"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.4.6",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: transitions",
+      "implementation": [
+        "system/packages/motion"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.4.7",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: firmware acquisition and dissection",
+      "implementation": [
+        "system/packages/hub",
+        "system/packages/anatomy"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.4.8",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: Ghidra",
+      "implementation": [
+        "system/packages/anatomy"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.4.9",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: Blender",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.4.10",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: emulator start/stop/input/framebuffer/snapshots",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.4.11",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: MIDI routing and event capture",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.4.12",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: audio rendering and analysis",
+      "implementation": [
+        "system/packages/instruments"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.4.13",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: resource measurement",
+      "implementation": [
+        "system/packages/budget"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.4.14",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: device scan/backup/restore/flash",
+      "implementation": [
+        "system/packages/bridge"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.4.15",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools: tests and evidence reports",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R5.5",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Tools return machine-readable results and actionable errors",
+      "implementation": [
+        "system/packages/tools/src/registry.ts"
+      ],
+      "tests": [
+        "system/packages/tools/src/registry.test.ts",
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/unit-results.json",
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "R5.6",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Persist plans, task state, tool calls, source revisions, evidence and checkpoints",
+      "implementation": [
+        "system/packages/agent",
+        "system/apps/desktop/src/main/index.ts"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.7",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Pause/resume, crash recovery, bounded retries, escalation of blockers",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.8",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Sandbox generated code and untrusted extensions; filesystem scoped to approved workspaces; downloaded code/docs/tool output treated as untrusted data",
+      "implementation": [
+        "system/apps/desktop/src/main/projects.ts",
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R5.9",
+      "section": "§5 Small-model harness and tool system",
+      "requirement": "Approval for destructive operations, privileges, external data transfer and physical flashing; a model cannot bypass policy through shell commands",
+      "implementation": [
+        "system/packages/tools/src/policy.ts"
+      ],
+      "tests": [
+        "system/packages/tools/src/registry.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/unit-results.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R6.1",
+      "section": "§6 Main workspace and visual editing",
+      "requirement": "Dockable/resizable panels, tabs, keyboard shortcuts, undo/redo, multi-select, copy/paste, alignment, snapping, layers, reusable components, property inspector",
+      "implementation": [
+        "system/apps/desktop/src/renderer",
+        "system/packages/canvas"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R6.2",
+      "section": "§6 Main workspace and visual editing",
+      "requirement": "All manual actions work without inference and are exposed as structured agent tools",
+      "implementation": [
+        "system/packages/tools",
+        "system/packages/editor/src/ui.tsx"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R6.3",
+      "section": "§6 Main workspace and visual editing",
+      "requirement": "Chat supports text, reference images, screenshots and design requests; intent becomes inspectable project changes with undo",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R6.4",
+      "section": "§6 Main workspace and visual editing",
+      "requirement": "Layout: left library + navigation; center canvas/DSP graph/emulator; right deployment explorer + inspector; lower screen-flow/timeline + assistant/log; persistent bottom hardware resource bar",
+      "implementation": [
+        "system/apps/desktop/src/renderer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R6.5",
+      "section": "§6 Main workspace and visual editing",
+      "requirement": "Workspaces for instruments, screens, DSP, motion, firmware anatomy, testing, deployment",
+      "implementation": [
+        "system/apps/desktop/src/renderer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R6.6",
+      "section": "§6 Main workspace and visual editing",
+      "requirement": "Actual working controls, not static mockups",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R7.1",
+      "section": "§7 Official SDK and instrument library",
+      "requirement": "Acquire and inspect the official FM-1 development firmware, SDK, examples and documented sound-engine interfaces",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/upstream-inventory.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R7.2",
+      "section": "§7 Official SDK and instrument library",
+      "requirement": "Inventory every accessible instrument, synth, effect, MIDI capability, hardware service and parameter; open source vs proprietary binary",
+      "implementation": [
+        "system/packages/instruments"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/upstream-inventory.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R7.3",
+      "section": "§7 Official SDK and instrument library",
+      "requirement": "Typed component manifests: inputs/outputs, parameter ranges, presets, dependencies, control mappings, resource costs, targets, provenance, licences",
+      "implementation": [
+        "system/packages/instruments"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R7.4",
+      "section": "§7 Official SDK and instrument library",
+      "requirement": "Reusable instrument categories (FM operators, subtractive, filters, envelopes, LFOs, mod matrices, sampling, drums, wavetable, granular, physical modelling, mixers, effects, custom DSP) where supported; proposed engines never presented as official",
+      "implementation": [
+        "system/packages/instruments"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R7.5",
+      "section": "§7 Official SDK and instrument library",
+      "requirement": "Users visualize, play, modify and save instruments, design custom screens for them, drag them into projects",
+      "implementation": [
+        "system/packages/instruments"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R7.6",
+      "section": "§7 Official SDK and instrument library",
+      "requirement": "Node-based DSP editor with typed audio/control/event connections, routing, polyphony, modulation, buses, MIDI, effects",
+      "implementation": [
+        "system/packages/instruments"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R7.7",
+      "section": "§7 Official SDK and instrument library",
+      "requirement": "Validate graph semantics, cycles and resource limits; compile to efficient target code or supported SDK calls",
+      "implementation": [
+        "system/packages/instruments"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R7.8",
+      "section": "§7 Official SDK and instrument library",
+      "requirement": "Desktop live playback and target tests; presets and parameter schemas preserved",
+      "implementation": [
+        "system/packages/instruments",
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R8.1",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Every screen, menu, dialog, mode and state independently editable",
+      "implementation": [
+        "system/packages/canvas"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R8.2",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Verify physical display resolution, colour format, refresh behaviour and control layout",
+      "implementation": [
+        "system/packages/project-model/src/profiles/fm1.json"
+      ],
+      "tests": [
+        "system/packages/project-model/src/profiles.test.ts"
+      ],
+      "evidence": [
+        "docs/discovery/hardware-and-toolchain.md",
+        "docs/discovery/hardware-profile.json"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "R8.3",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Widgets: text, fonts, shapes, images, icons, knobs, faders, meters, waveform/oscilloscope, envelope, tracker, piano roll, sequencer, custom",
+      "implementation": [
+        "system/packages/canvas"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R8.4",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Bind widgets to real parameters, audio, MIDI, device state and storage",
+      "implementation": [
+        "system/packages/canvas"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R8.5",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Hardware buttons, encoders, modifiers and focus/navigation; no touchscreen assumed",
+      "implementation": [
+        "system/packages/canvas",
+        "system/packages/motion"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R8.6",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Visual scene/state graph with conditional navigation and event triggers (buttons, encoders, MIDI, timers, state)",
+      "implementation": [
+        "system/packages/motion"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R8.7",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Timeline editor: preview/scrubbing, easing, slide, fade, wipe, scroll, sprites, custom transitions",
+      "implementation": [
+        "system/packages/motion"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R8.8",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Compile efficient target implementations; measure framebuffer, flash, RAM and timing costs; flag unsupported effects",
+      "implementation": [
+        "system/packages/motion",
+        "system/packages/canvas"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R8.9",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Blender add-on: layouts, assets, animation, 3D; semantic metadata; versioned IR; export to FM1box and target formats; live reload in emulator where feasible; optional for normal editing",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R8.10",
+      "section": "§8 Screen design, transitions and Blender",
+      "requirement": "Image-to-interface generation produces editable, functional components (never flattened screenshots)",
+      "implementation": [
+        "system/packages/canvas",
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R9.1",
+      "section": "§9 Firmware Hub and acquisition",
+      "requirement": "thefirmwarehub.com as first-class browser; verified catalog endpoints, links, download rules, manifests, checksums, licensing; supported acquisition methods only",
+      "implementation": [
+        "system/packages/hub"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/firmware-hub.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R9.2",
+      "section": "§9 Firmware Hub and acquisition",
+      "requirement": "Search/filter, screenshots, versions, authors, hardware compatibility, source availability, import status",
+      "implementation": [
+        "system/packages/hub"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R9.3",
+      "section": "§9 Firmware Hub and acquisition",
+      "requirement": "Download original packages and available source/docs/assets, pin revisions, verify hashes, cache for offline use",
+      "implementation": [
+        "system/packages/hub"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R9.4",
+      "section": "§9 Firmware Hub and acquisition",
+      "requirement": "Accept local packages, repositories, ELF, binaries and authorized hardware backups",
+      "implementation": [
+        "system/packages/hub"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R9.5",
+      "section": "§9 Firmware Hub and acquisition",
+      "requirement": "Investigate the listed upstream candidates: existence, ownership, current URLs, buildability, architecture, licences",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/upstream-inventory.md",
+        "docs/discovery/upstream-inventory.json"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "R9.6",
+      "section": "§9 Firmware Hub and acquisition",
+      "requirement": "Include community styles actually available (Felucca, Melodee, SLOOP, Skiff, Groove OS, others); closed-source releases stay in the analysis catalog",
+      "implementation": [
+        "system/packages/hub"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/firmware-hub-catalog.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R10.1",
+      "section": "§10 Firmware Anatomy",
+      "requirement": "Coverage of every accessible FM-1 release and style with a per-release capability matrix",
+      "implementation": [
+        "system/packages/anatomy"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R10.2",
+      "section": "§10 Firmware Anatomy",
+      "requirement": "Ingestion, package parsing, source AST/call/dependency graphs, symbol analysis",
+      "implementation": [
+        "system/packages/anatomy",
+        "system/packages/hub"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R10.3",
+      "section": "§10 Firmware Anatomy",
+      "requirement": "Binary disassembly/decompilation (Ghidra), asset extraction, runtime tracing",
+      "implementation": [
+        "system/packages/anatomy"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R10.4",
+      "section": "§10 Firmware Anatomy",
+      "requirement": "Investigate the actual JieLi processor architecture, memory map, loader, peripherals, interrupts, packaging; no desktop-ISA assumption",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/hardware-and-toolchain.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R10.5",
+      "section": "§10 Firmware Anatomy",
+      "requirement": "Navigable semantic model (instruments, DSP, voices, sequencers, patterns, timing, effects, routing, MIDI/SysEx, screens, transitions, input, storage/presets, drivers, init, assets, resources) linked to source lines, addresses, traces and confidence",
+      "implementation": [
+        "system/packages/anatomy"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R10.6",
+      "section": "§10 Firmware Anatomy",
+      "requirement": "Distinguish verified source, approximate decompilation, observed behaviour and inference",
+      "implementation": [
+        "system/packages/project-model/src/schema.ts"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R10.7",
+      "section": "§10 Firmware Anatomy",
+      "requirement": "Cache structured findings, index for small-model retrieval, invalidate incrementally",
+      "implementation": [
+        "system/packages/anatomy",
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R10.8",
+      "section": "§10 Firmware Anatomy",
+      "requirement": "Firmware/version comparisons and editable reconstruction where feasible",
+      "implementation": [
+        "system/packages/anatomy"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R10.9",
+      "section": "§10 Firmware Anatomy",
+      "requirement": "Full source import, partial-source SDK integration, binary inspection, binary emulation and behavioural reimplementation are distinct capabilities; no lossless-recovery or universal-execution claims; record unsupported instructions/peripherals, missing source, licensing, next steps",
+      "implementation": [
+        "system/packages/anatomy"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R11.1",
+      "section": "§11 Firmware Composer",
+      "requirement": "Extract and drag compatible instruments, DSP, effects, screens, sequencers, MIDI processors, control mappings and animations from multiple firmwares into a new project",
+      "implementation": [
+        "system/packages/composer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R11.2",
+      "section": "§11 Firmware Composer",
+      "requirement": "Identify transitive dependencies, initialization, state, assets, APIs; create adapters; resolve symbols, event routing, buffers, driver conflicts, control assignments, storage, budgets",
+      "implementation": [
+        "system/packages/composer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R11.3",
+      "section": "§11 Firmware Composer",
+      "requirement": "Preserve provenance and licences; offer independent reimplementation where components cannot be reused legitimately",
+      "implementation": [
+        "system/packages/composer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R11.4",
+      "section": "§11 Firmware Composer",
+      "requirement": "Verify extracted components independently, then integration/regression tests against original behaviour",
+      "implementation": [
+        "system/packages/composer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R11.5",
+      "section": "§11 Firmware Composer",
+      "requirement": "Show compatibility blockers and alternatives; never label a component portable solely because code was copied",
+      "implementation": [
+        "system/packages/composer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R12.1",
+      "section": "§12 FM1box Twin",
+      "requirement": "Integrated virtual FM-1: accurate display and physical controls, live input, screenshots, state snapshots, debugging, audio output; local and authorized network access",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R12.2",
+      "section": "§12 FM1box Twin",
+      "requirement": "Distinct, labelled fidelity tiers: native host simulation, optional WASM/browser preview, target-binary emulation where supported, hardware-in-loop",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R12.3",
+      "section": "§12 FM1box Twin",
+      "requirement": "Investigate existing emulators and reuse lawfully",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/upstream-inventory.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R12.4",
+      "section": "§12 FM1box Twin",
+      "requirement": "Target instruction emulation models CPU, timers, interrupts, memory, display, storage, MIDI and audio; validated against hardware traces",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R12.5",
+      "section": "§12 FM1box Twin",
+      "requirement": "MIDI: attached keyboards/controllers, virtual MIDI, note/velocity/CC, clock, transport, routing, recording, playback; authorized network MIDI where feasible",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R12.6",
+      "section": "§12 FM1box Twin",
+      "requirement": "Virtual keyboard, sequencer, metronome, monitoring, recording/export, waveform/spectrum, clipping and latency diagnostics",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R12.7",
+      "section": "§12 FM1box Twin",
+      "requirement": "DAW integration (Bitwig/Ableton) via standard MIDI/audio routes; plugin interfaces secondary",
+      "implementation": [
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R12.8",
+      "section": "§12 FM1box Twin",
+      "requirement": "Audio callback avoids blocking, allocation and AI inference",
+      "implementation": [
+        "system/packages/instruments",
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R12.9",
+      "section": "§12 FM1box Twin",
+      "requirement": "Make and test actual music; compare rendered audio; verify timing, voices, presets, controls, effects with reproducible MIDI sequences and golden audio tolerances",
+      "implementation": [
+        "system/packages/instruments",
+        "system/packages/twin"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R13.1",
+      "section": "§13 SDK, builds and deployment explorer",
+      "requirement": "Reproducible firmware builds: pinned SDK/compiler/dependencies, build manifests, logs, symbols, linker maps, package verification",
+      "implementation": [
+        "system/packages/sdk"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R13.2",
+      "section": "§13 SDK, builds and deployment explorer",
+      "requirement": "Verify target compiler availability on x86-64 and ARM64; investigate emulation or authenticated build workers; report constraints",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/hardware-and-toolchain.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R13.3",
+      "section": "§13 SDK, builds and deployment explorer",
+      "requirement": "Standalone distribution has a viable build path on supported platforms; restricted toolchains never redistributed without rights",
+      "implementation": [
+        "system/packages/sdk"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R13.4",
+      "section": "§13 SDK, builds and deployment explorer",
+      "requirement": "Right sidebar shows the real source tree, instruments, screens, assets, transitions, configs, libraries, objects, ELF/map/binary, final package with sizes, hashes, dependencies, build status, package contents",
+      "implementation": [
+        "system/packages/sdk"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R13.5",
+      "section": "§13 SDK, builds and deployment explorer",
+      "requirement": "Source layout, deployment package and physical flash map shown separately with verified addresses, protected regions, loader/storage and differences from installed firmware; no invented filesystem or extension",
+      "implementation": [
+        "system/packages/sdk",
+        "system/packages/hub"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R13.6",
+      "section": "§13 SDK, builds and deployment explorer",
+      "requirement": "Build, inspect, emulate, validate, backup, deploy and restore actions",
+      "implementation": [
+        "system/packages/sdk"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R13.7",
+      "section": "§13 SDK, builds and deployment explorer",
+      "requirement": "Correct incremental builds and cache invalidation",
+      "implementation": [
+        "system/packages/sdk"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R14.1",
+      "section": "§14 Persistent hardware budget",
+      "requirement": "Bottom bar continuously shows application flash, static/dynamic RAM, stack/heap, audio buffers, sample/storage, graphics/framebuffers, DSP CPU/timing headroom",
+      "implementation": [
+        "system/packages/budget"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R14.2",
+      "section": "§14 Persistent hardware budget",
+      "requirement": "Estimates immediately during edits, measured values after build/runtime tests; unknown values labelled",
+      "implementation": [
+        "system/packages/budget"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R14.3",
+      "section": "§14 Persistent hardware budget",
+      "requirement": "Click-through to per-function, instrument, screen, asset and library breakdown",
+      "implementation": [
+        "system/packages/budget"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R14.4",
+      "section": "§14 Persistent hardware budget",
+      "requirement": "Use verified hardware profiles, linker maps, package inspection, runtime high-water marks; physical flash ≠ usable application flash; runtime voice buffers are not flash",
+      "implementation": [
+        "system/packages/budget",
+        "system/packages/project-model/src/profiles/fm1.json"
+      ],
+      "tests": [
+        "system/packages/project-model/src/profiles.test.ts"
+      ],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R14.5",
+      "section": "§14 Persistent hardware budget",
+      "requirement": "Flag budget overruns and block unsafe deployment; offer optimization without silently removing requested functionality",
+      "implementation": [
+        "system/packages/budget"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R15.1",
+      "section": "§15 Physical bridge and safety",
+      "requirement": "Detect FM-1 and hardware revision; identify firmware/loader state and supported USB/MIDI protocols",
+      "implementation": [
+        "system/packages/bridge"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R15.2",
+      "section": "§15 Physical bridge and safety",
+      "requirement": "Device status, communication, backup, approved flashing, verification, recovery",
+      "implementation": [
+        "system/packages/bridge"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R15.3",
+      "section": "§15 Physical bridge and safety",
+      "requirement": "Recovery is release-critical; investigate the observed 1 MiB flash and unbricker workflow as device-specific evidence",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/hardware-and-toolchain.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R15.4",
+      "section": "§15 Physical bridge and safety",
+      "requirement": "Before flashing verify device identity, package target, checksum, memory layout, protected regions, stable connection, known-good backup, backup readability, recovery path",
+      "implementation": [
+        "system/packages/bridge"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R15.5",
+      "section": "§15 Physical bridge and safety",
+      "requirement": "Explicit approval for each physical flash; bootloader/protected regions never overwritten by default; destructive writes never retried automatically",
+      "implementation": [
+        "system/packages/tools/src/policy.ts",
+        "system/packages/bridge"
+      ],
+      "tests": [
+        "system/packages/tools/src/registry.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/unit-results.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R15.6",
+      "section": "§15 Physical bridge and safety",
+      "requirement": "Verify post-flash boot and functional behaviour; documented recovery with operator control",
+      "implementation": [
+        "system/packages/bridge"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R15.7",
+      "section": "§15 Physical bridge and safety",
+      "requirement": "Backups stored locally and excluded from shared projects",
+      "implementation": [
+        "system/packages/bridge"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R15.8",
+      "section": "§15 Physical bridge and safety",
+      "requirement": "Recovery tested with safe fixtures/simulation first, then authorized hardware; no flashing success claimed without evidence",
+      "implementation": [
+        "system/packages/bridge"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R16.1",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "Installers/portable builds for Windows x64 and Linux ARM64 first; Linux x64 and macOS where verified",
+      "implementation": [
+        "system/apps/desktop/electron-builder.yml",
+        "fbox.sh"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R16.2",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "Reproducible packaging, per-architecture native worker builds, signed releases where available, checksums, SBOM, licence notices",
+      "implementation": [
+        "system/distribution"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R16.3",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "Bootstrap installer and offline dependency/model bundle where redistribution permits; user-provided restricted dependencies",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R16.4",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "Repair, upgrades, rollback, uninstall preserving user projects",
+      "implementation": [
+        "system/packages/runtime"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R16.5",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "Optional headless workers/server must not replace the desktop app",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R16.6",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "Versioned formats `.fm1box`, `.fm1instrument`, `.fm1screen`, `.fm1motion`, `.fm1component` including source, designs, assets, presets, MIDI, tests, reports, dependency locks, provenance, licences, build artifacts; firmware exported separately",
+      "implementation": [
+        "system/packages/project-model"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R16.7",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "Exclude secrets, private backups and conversations by default; validate archive paths and dependencies on import",
+      "implementation": [
+        "system/packages/project-model"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R16.8",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "Fork/duplicate/import/export and cross-machine reproducibility",
+      "implementation": [
+        "system/packages/project-model"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R16.9",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "After provisioning all core workflows run offline; strict offline mode enforces no external transmission or cloud fallback; LAN mode separate",
+      "implementation": [
+        "system/apps/desktop/src/main/host.ts",
+        "system/packages/tools/src/policy.ts"
+      ],
+      "tests": [
+        "system/packages/tools/src/registry.test.ts"
+      ],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R16.10",
+      "section": "§16 Distribution, offline operation and project formats",
+      "requirement": "Audit redistribution rights for models, SDKs, compilers, libraries, firmware, assets; maintain provenance and SBOM",
+      "implementation": [
+        "docs/licenses.md"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R17.1",
+      "section": "§17 Performance engineering",
+      "requirement": "Targets: editor feedback 16–33 ms, preview/search ≤100 ms, cached resource estimates ≤500 ms, simple AI commands 1–5 s on suitable hardware",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R17.2",
+      "section": "§17 Performance engineering",
+      "requirement": "Benchmark cold/warm startup, first-token latency, task completion, build time, emulator startup, memory, CPU/GPU, audio underruns, UI frame latency on consumer and Spark hardware",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R17.3",
+      "section": "§17 Performance engineering",
+      "requirement": "UI stays responsive during background work; real-time audio prioritized; GPU inference and Blender rendering scheduled; concurrency capped; idle models unloaded; low-memory operation",
+      "implementation": [
+        "system/packages/agent"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R17.4",
+      "section": "§17 Performance engineering",
+      "requirement": "Report actual hardware and model settings, p50/p95 and failures",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "G0",
+      "section": "§18 Gates",
+      "requirement": "Discovery: verified upstream inventory, SDK/licence matrix, hardware profile, build/emulation feasibility, risk register, baseline repository, requirement IDs",
+      "implementation": [
+        "docs/discovery"
+      ],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/upstream-inventory.md",
+        "docs/discovery/hardware-and-toolchain.md",
+        "docs/discovery/firmware-hub.md",
+        "docs/discovery/models-and-providers.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "G1",
+      "section": "§18 Gates",
+      "requirement": "Desktop foundation: Electron launches, secure IPC, wizard, service discovery, local Ollama 4–7B tool call, persisted project, offline test",
+      "implementation": [
+        "system/apps/desktop"
+      ],
+      "tests": [
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "G2",
+      "section": "§18 Gates",
+      "requirement": "Reference firmware: reproducible reference build, package inspection, source simulation, MIDI/audio playback, baseline resource report",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "G3",
+      "section": "§18 Gates",
+      "requirement": "Visual studio: drag/drop widgets, parameter bindings, DSP graph, screen flow, transitions, Blender round-trip, resource bar, deployment explorer",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "G4",
+      "section": "§18 Gates",
+      "requirement": "Firmware lab: Hub import, semantic analysis, source/binary classification, searchable inventory, per-release matrix, emulator evidence",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "G5",
+      "section": "§18 Gates",
+      "requirement": "Composition: extract an independently tested component, combine two compatible firmware sources, rebuild, regression test",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "G6",
+      "section": "§18 Gates",
+      "requirement": "Hardware: device detection, verified backup, safety gates, approved deployment, post-flash evidence, validated recovery procedure",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "G7",
+      "section": "§18 Gates",
+      "requirement": "Distribution: clean-machine installers, standalone 4–7B workflow, offline run, cross-machine project import, performance and security reports",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "G8",
+      "section": "§18 Gates",
+      "requirement": "Release: full traceability, documented limitations, reproducible artifacts, source commits, user documentation, release package",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R18.1",
+      "section": "§18 Gates",
+      "requirement": "PM keeps a persistent backlog and checkpoint state with owners, dependencies, acceptance tests and evidence paths",
+      "implementation": [
+        "docs/backlog.md"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R18.2",
+      "section": "§18 Gates",
+      "requirement": "Tested changes committed to the repository; push only when authorized",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "A1",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Install and launch Electron app",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "A2",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Detect hardware",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "A3",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Discover/provision Ollama and a compatible 4–7B model",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "A4",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Discover and test an authorized LAN inference endpoint",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "A5",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Switch to standalone/offline",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A6",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Create a project through conversation and a reference image",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A7",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Import a real Hub firmware with available source",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A8",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Inspect its instruments, screens, dependencies",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A9",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Launch a supported emulator and play with physical MIDI",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A10",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Extract an instrument",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A11",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Drag controls and bind real parameters",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A12",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Create multiple screens and animated transitions",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A13",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Import a compatible second firmware subsystem",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A14",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Preview and hear music",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A15",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Observe live budget and actual deployment artifacts",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A16",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Compile",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A17",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Run automated UI, MIDI, DSP, audio, storage, timing and resource tests",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A18",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Deliberately introduce a safe build failure and demonstrate agent correction",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A19",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Export/import the project on another machine",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A20",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Detect and back up a physical FM-1",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A21",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Obtain operator approval and safely deploy",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A22",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Verify boot and musical functionality on the device",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A23",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Repeat the core workflow offline",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A24",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Record actual latency and hardware utilization",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "A25",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "The same journey on DGX Spark ARM64",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N1",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: invalid packages",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N2",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: wrong hardware",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N3",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: over-budget firmware",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N4",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: unavailable model",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N5",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: interrupted download",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N6",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: unavailable server",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N7",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: malformed tool calls",
+      "implementation": [
+        "system/packages/tools/src/registry.ts"
+      ],
+      "tests": [
+        "system/packages/tools/src/registry.test.ts",
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "N8",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: unauthorized network/USB actions",
+      "implementation": [
+        "system/apps/desktop/src/main/security.ts",
+        "system/packages/tools/src/policy.ts"
+      ],
+      "tests": [
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "N9",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: unsafe archive paths",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N10",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: untrusted firmware code",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N11",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: audio underruns",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N12",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: worker crash",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N13",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: restart/resume",
+      "implementation": [
+        "system/apps/desktop/src/main/projects.ts"
+      ],
+      "tests": [
+        "system/tests/e2e/01-foundation.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "N14",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Negative: dependency/licence conflicts",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "N15",
+      "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
+      "requirement": "Protected regions and recovery validated without deliberately bricking a device",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R20.1",
+      "section": "§20 Evidence and reporting",
+      "requirement": "Maintain docs: requirements-traceability, architecture, firmware-compatibility, hardware-profiles, licenses, risk-register, setup, recovery, release; machine-readable test results",
+      "implementation": [
+        "docs/requirements-traceability.md",
+        "docs/architecture.md"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R20.2",
+      "section": "§20 Evidence and reporting",
+      "requirement": "Every requirement has an ID mapped to implementation, test, evidence, status",
+      "implementation": [
+        "docs/requirements-traceability.md"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R20.3",
+      "section": "§20 Evidence and reporting",
+      "requirement": "Record logs, screenshots, audio/MIDI captures, build maps, hashes, source commits, test environment, measured metrics, device verification",
+      "implementation": [
+        "system/tests/results"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R20.4",
+      "section": "§20 Evidence and reporting",
+      "requirement": "Failure reports include expected/actual, reproduction, source/runtime state, suspected cause, corrective test",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R20.5",
+      "section": "§20 Evidence and reporting",
+      "requirement": "Completion: real installable Electron app, embedded harness, functional visual editing, working build/emulation paths, musical playback, firmware import/dissection/composition, actual budget and deployment views, verified safety, clean-machine acceptance",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R20.6",
+      "section": "§20 Evidence and reporting",
+      "requirement": "Enumerate every discovered release and its tested capabilities; disclose gaps; no unevidenced claims",
+      "implementation": [
+        "docs/firmware-compatibility.md"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R21.1",
+      "section": "§21 Unresolved feasibility items to verify",
+      "requirement": "Verify Qwen 3.7 availability",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/models-and-providers.md"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "R21.2",
+      "section": "§21 Unresolved feasibility items to verify",
+      "requirement": "Verify upstream repositories",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/upstream-inventory.md"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "R21.3",
+      "section": "§21 Unresolved feasibility items to verify",
+      "requirement": "Verify SDK redistribution terms",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/hardware-and-toolchain.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R21.4",
+      "section": "§21 Unresolved feasibility items to verify",
+      "requirement": "Verify target compiler host compatibility",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/hardware-and-toolchain.md"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "R21.5",
+      "section": "§21 Unresolved feasibility items to verify",
+      "requirement": "Verify the actual FM-1 memory map",
+      "implementation": [],
+      "tests": [],
+      "evidence": [
+        "docs/discovery/hardware-and-toolchain.md",
+        "docs/discovery/hardware-profile.json"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "R21.6",
+      "section": "§21 Unresolved feasibility items to verify",
+      "requirement": "Verify binary emulator fidelity",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "R21.7",
+      "section": "§21 Unresolved feasibility items to verify",
+      "requirement": "Verify cross-firmware portability",
+      "implementation": [],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    }
+  ]
+}

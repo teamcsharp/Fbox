@@ -286,3 +286,26 @@ export function redactSecrets<T>(value: T): T {
   };
   return walk(value) as T;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Views returned by the settings tools
+// ---------------------------------------------------------------------------------------------
+
+export interface SettingsLoadReport {
+  /** fresh = no file yet; loaded = read as is; migrated = upgraded from an older version; recovered = file was unusable, defaults are in effect. */
+  outcome: 'fresh' | 'loaded' | 'migrated' | 'recovered';
+  fromVersion: number | null;
+  /** Copy of the previous file, when one was made (migration or recovery). */
+  backupFile: string | null;
+  problem: string | null;
+}
+
+/** Result of the `settings.get` tool. */
+export interface SettingsView {
+  settings: Settings;
+  /** Directories in effect after defaults are applied. */
+  effective: { workspace: string; cache: string; models: string; modelsSource: string; managedTools: string; userData: string };
+  /** Names only; values never leave OS credential storage. */
+  secrets: { available: boolean; names: string[] };
+  load: SettingsLoadReport | null;
+}

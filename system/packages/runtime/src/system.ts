@@ -17,7 +17,7 @@ export interface Fact<T> {
 export function fact<T>(value: T, source: string, note?: string): Fact<T> {
   return note ? { value, source, note } : { value, source };
 }
-export function unknown<T = never>(why: string): Fact<T> {
+export function unknownFact<T = never>(why: string): Fact<T> {
   return { value: null, source: `unknown: ${why}` };
 }
 export function isKnown<T>(f: Fact<T> | undefined | null): f is Fact<T> & { value: T } {
@@ -194,24 +194,24 @@ export function parseWindowsHardware(jsonText: string, nvidia: NvidiaSmiGpu[] = 
     if (smi && smi.memoryTotalBytes !== null) memoryBytes = fact(smi.memoryTotalBytes, 'nvidia-smi memory.total');
     else if (qw !== null && qw > 0) memoryBytes = fact(qw, 'registry HardwareInformation.qwMemorySize');
     else if (adapterRam !== null && adapterRam > 0 && adapterRam < 4000 * MIB) memoryBytes = fact(adapterRam, 'Win32_VideoController.AdapterRAM');
-    else if (adapterRam !== null && adapterRam >= 4000 * MIB) memoryBytes = unknown('Win32_VideoController.AdapterRAM is a 32-bit field saturated at 4 GiB and no 64-bit source was available');
-    else memoryBytes = unknown('no adapter memory reported');
+    else if (adapterRam !== null && adapterRam >= 4000 * MIB) memoryBytes = unknownFact('Win32_VideoController.AdapterRAM is a 32-bit field saturated at 4 GiB and no 64-bit source was available');
+    else memoryBytes = unknownFact('no adapter memory reported');
 
     const kind: Fact<GpuMemoryKind> = vendor === 'nvidia' || (vendor === 'amd' && isKnown(memoryBytes) && memoryBytes.value >= 2048 * MIB)
       ? fact('dedicated', vendor === 'nvidia' ? 'discrete NVIDIA adapter' : 'AMD adapter with >= 2 GiB dedicated memory')
       : vendor === 'intel' && !/\barc\b/i.test(name)
         ? fact('shared', 'integrated Intel adapter')
-        : unknown('adapter type not determined');
+        : unknownFact('adapter type not determined');
 
     const cimDriver = str(v.DriverVersion);
     gpus.push({
       name: fact(name, 'Win32_VideoController.Name'),
-      vendor: vendor ? fact(vendor, pnp ? 'PCI vendor id' : 'adapter name') : unknown('vendor not recognised'),
+      vendor: vendor ? fact(vendor, pnp ? 'PCI vendor id' : 'adapter name') : unknownFact('vendor not recognised'),
       memoryBytes,
       memoryKind: kind,
       driverVersion: smi?.driverVersion
         ? fact(smi.driverVersion, 'nvidia-smi driver_version', cimDriver ? `Windows driver package ${cimDriver}` : undefined)
-        : cimDriver ? fact(cimDriver, 'Win32_VideoController.DriverVersion') : unknown('no driver version reported'),
+        : cimDriver ? fact(cimDriver, 'Win32_VideoController.DriverVersion') : unknownFact('no driver version reported'),
     });
   }
   // NVIDIA GPUs nvidia-smi sees but CIM did not list (should not happen; keep the evidence rather than drop it).
@@ -220,9 +220,9 @@ export function parseWindowsHardware(jsonText: string, nvidia: NvidiaSmiGpu[] = 
     gpus.push({
       name: fact(g.name, 'nvidia-smi'),
       vendor: fact('nvidia', 'nvidia-smi'),
-      memoryBytes: g.memoryTotalBytes !== null ? fact(g.memoryTotalBytes, 'nvidia-smi memory.total') : unknown('nvidia-smi reported no memory.total'),
-      memoryKind: g.memoryTotalBytes !== null ? fact('dedicated', 'nvidia-smi') : unknown('not determined'),
-      driverVersion: g.driverVersion ? fact(g.driverVersion, 'nvidia-smi driver_version') : unknown('not reported'),
+      memoryBytes: g.memoryTotalBytes !== null ? fact(g.memoryTotalBytes, 'nvidia-smi memory.total') : unknownFact('nvidia-smi reported no memory.total'),
+      memoryKind: g.memoryTotalBytes !== null ? fact('dedicated', 'nvidia-smi') : unknownFact('not determined'),
+      driverVersion: g.driverVersion ? fact(g.driverVersion, 'nvidia-smi driver_version') : unknownFact('not reported'),
     });
   });
   return {
@@ -261,12 +261,12 @@ export function parseWindowsPnp(jsonText: string, known: KnownUsbDevice[] = []):
   const root = safeJson(jsonText);
   if (!root || typeof root !== 'object') {
     const why = 'PowerShell PnP query returned no JSON';
-    return { audio: unknown(why), midi: unknown(why), usb: unknown(why) };
+    return { audio: unknownFact(why), midi: unknownFact(why), usb: unknownFact(why) };
   }
   const r = rec(root);
 
   let audio: Fact<AudioEndpoint[]>;
-  if (r.audio === undefined || r.audio === false) audio = unknown('Get-PnpDevice -Class AudioEndpoint failed');
+  if (r.audio === undefined || r.audio === false) audio = unknownFact('Get-PnpDevice -Class AudioEndpoint failed');
   else {
     const list: AudioEndpoint[] = [];
     for (const e of asArray(r.audio).map(rec)) {
@@ -287,10 +287,10 @@ export function parseWindowsPnp(jsonText: string, known: KnownUsbDevice[] = []):
     for (const n of asArray(rec(m).ins)) if (str(n)) list.push({ name: str(n)!, direction: 'input' });
     for (const n of asArray(rec(m).outs)) if (str(n)) list.push({ name: str(n)!, direction: 'output' });
     midi = fact(list, 'winmm midiInGetDevCaps / midiOutGetDevCaps');
-  } else midi = unknown('winmm MIDI enumeration failed (PowerShell Add-Type unavailable?)');
+  } else midi = unknownFact('winmm MIDI enumeration failed (PowerShell Add-Type unavailable?)');
 
   let usb: Fact<UsbDevice[]>;
-  if (r.usb === undefined || r.usb === false) usb = unknown('Get-PnpDevice USB query failed');
+  if (r.usb === undefined || r.usb === false) usb = unknownFact('Get-PnpDevice USB query failed');
   else {
     // One entry per physical device node (USB\VID&PID\serial). Interface nodes (…&MI_xx) only lend a
     // better name: USB product string first, then a specific driver name, then the generic class name.
@@ -476,14 +476,14 @@ export function parseSystemProfiler(jsonText: string, totalMemBytes: number | nu
     const unified = appleSilicon || vendor === 'apple';
     gpus.push({
       name: fact(name, 'system_profiler SPDisplaysDataType'),
-      vendor: vendor ? fact(vendor, 'system_profiler') : unknown('vendor not recognised'),
+      vendor: vendor ? fact(vendor, 'system_profiler') : unknownFact('vendor not recognised'),
       memoryBytes: unified
-        ? totalMemBytes !== null ? fact(totalMemBytes, 'unified memory = total system memory') : unknown('total memory not available')
-        : vram !== null ? fact(vram, 'system_profiler spdisplays_vram') : unknown('no VRAM reported'),
-      memoryKind: unified ? fact('unified', 'Apple silicon') : vram !== null ? fact(str(g.spdisplays_vram_shared) ? 'shared' : 'dedicated', 'system_profiler') : unknown('not determined'),
+        ? totalMemBytes !== null ? fact(totalMemBytes, 'unified memory = total system memory') : unknownFact('total memory not available')
+        : vram !== null ? fact(vram, 'system_profiler spdisplays_vram') : unknownFact('no VRAM reported'),
+      memoryKind: unified ? fact('unified', 'Apple silicon') : vram !== null ? fact(str(g.spdisplays_vram_shared) ? 'shared' : 'dedicated', 'system_profiler') : unknownFact('not determined'),
       driverVersion: str(g.spdisplays_metalfamily) || str(g.spdisplays_mtlgpufamilysupport)
         ? fact((str(g.spdisplays_mtlgpufamilysupport) ?? str(g.spdisplays_metalfamily))!.replace(/^spdisplays_/, ''), 'system_profiler Metal support')
-        : unknown('macOS does not expose a GPU driver version'),
+        : unknownFact('macOS does not expose a GPU driver version'),
     });
   }
 

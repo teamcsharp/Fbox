@@ -325,3 +325,17 @@ export function registerWorkbenchTab(tab: WorkbenchTab): void {
 export function listWorkbenchTabs(): WorkbenchTab[] {
   return [...workbenchTabs.values()].sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }
+
+// ---------------------------------------------------------------------------------------------
+// Appended by the shell owner: shared UI primitives, command/shortcut registry, shell extension points.
+// (Append-only — nothing above this line was changed.)
+// ---------------------------------------------------------------------------------------------
+
+export * from './primitives';
+export * from './actions';
+export * from './extensions';
+
+/** Registered dialogs (id + title), for the command palette. */
+export function listDialogs(): { id: string; title: string; width?: number; height?: number }[] {
+  return [...dialogs.entries()].map(([id, d]) => ({ id, title: d.title, width: d.width, height: d.height }));
+}

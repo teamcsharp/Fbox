@@ -1,0 +1,163 @@
+/**
+ * Application chrome: brand, menus, quick actions, project name + save state, workspace switcher,
+ * status area, strict-offline indicator, palette / shortcuts / settings buttons.
+ *
+ * Each cluster is its own component with a narrow subscription, so a project edit re-renders only the
+ * undo/redo buttons and the save indicator — never the whole bar.
+ */
+import { memo, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react';
+import { Check, CircleDot, FilePlus2, FolderOpen, Keyboard, Redo2, Save, Search, Settings, Undo2 } from 'lucide-react';
+import {
+  IconButton, Tabs, cx, formatKeys, getCommandsVersion, getDialog, isCommandEnabled, listCommands, listPanels, openContextMenu, runCommand,
+  subscribeCommands, useDialog, useProjectMeta, useProjectSelector, type CommandDef, type MenuItem, type WorkspaceId,
+} from '@fm1box/editor/ui';
+import { dock, panelsForWorkspace } from './dock';
+import { StatusArea } from './StatusArea';
+import { WORKSPACES, useShell } from './state';
+
+const MENUS = ['File', 'Edit', 'View', 'Help'] as const;
+
+function firstKeys(def: CommandDef): string | undefined {
+  const k = Array.isArray(def.keys) ? def.keys[0] : def.keys;
+  return k ? formatKeys(k) : undefined;
+}
+
+function menuItems(group: string): MenuItem[] {
+  const items: MenuItem[] = [];
+  for (const def of listCommands()) {
+    if (def.group !== group || def.hidden) continue;
+    if (def.separator && items.length) items.push({ separator: true });
+    const workspace = def.id.startsWith('shell.workspace.') ? def.id.slice('shell.workspace.'.length) : null;
+    items.push({
+      id: def.id, label: def.title, shortcut: firstKeys(def), disabled: !isCommandEnabled(def),
+      checked: workspace ? useShell.getState().workspace === workspace : undefined,
+      onSelect: () => { runCommand(def.id); },
+    });
+  }
+  if (group === 'View') {
+    // Panels: every registered panel can be shown in the current workspace, wherever it lives by default.
+    const ws = useShell.getState().workspace;
+    const here = new Set(panelsForWorkspace(ws).map((p) => p.id));
+    const panels = [...listPanels()].sort((a, b) => Number(here.has(b.id)) - Number(here.has(a.id)) || a.title.localeCompare(b.title));
+    if (panels.length) items.push({ separator: true });
+    for (const p of panels) {
+      const open = dock.isOpen(p.id);
+      items.push({
+        id: `panel:${p.id}`, label: `Panel: ${p.title}`, checked: open, disabled: !dock.isOpen(p.id) && !document.querySelector('.fm-dock'),
+        onSelect: () => { if (open) dock.closePanel(p.id); else dock.openPanel(p.id); },
+      });
+    }
+  }
+  return items;
+}
+
+const MenuBar = memo(function MenuBar() {
+  // Re-render when commands are registered so late registrations appear.
+  useSyncExternalStore(subscribeCommands, getCommandsVersion, getCommandsVersion);
+  const open = (e: ReactMouseEvent<HTMLButtonElement>, group: string) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    openContextMenu({ x: r.left, y: r.bottom + 2 }, menuItems(group), { minWidth: 240 });
+  };
+  return (
+    <nav className="fm-menubar" aria-label="Application menu">
+      {MENUS.map((m) => (
+        <button key={m} type="button" className="fm-menubar-item" data-testid={`menu-${m.toLowerCase()}`} aria-haspopup="menu" onClick={(e) => open(e, m)}>{m}</button>
+      ))}
+    </nav>
+  );
+});
+
+/** Undo / redo follow the authoritative history, so this is the one cluster that re-renders on every edit. */
+function HistoryButtons() {
+  const { canUndo, canRedo, open } = useProjectMeta();
+  return (
+    <>
+      <IconButton label={`Undo (${formatKeys('Mod+Z')})`} data-testid="tb-undo" disabled={!open || !canUndo} onClick={() => runCommand('shell.undo')}><Undo2 size={15} /></IconButton>
+      <IconButton label={`Redo (${formatKeys('Mod+Shift+Z')})`} data-testid="tb-redo" disabled={!open || !canRedo} onClick={() => runCommand('shell.redo')}><Redo2 size={15} /></IconButton>
+    </>
+  );
+}
+
+const QuickActions = memo(function QuickActions() {
+  const open = useProjectSelector(() => true, false);
+  return (
+    <div className="fm-titlebar-group">
+      <IconButton label={`New project (${formatKeys('Mod+N')})`} data-testid="tb-new" onClick={() => runCommand('shell.newProject')}><FilePlus2 size={15} /></IconButton>
+      <IconButton label={`Open project (${formatKeys('Mod+O')})`} data-testid="tb-open" onClick={() => runCommand('shell.openProject')}><FolderOpen size={15} /></IconButton>
+      <IconButton label={`Save (${formatKeys('Mod+S')})`} data-testid="tb-save" disabled={!open} onClick={() => runCommand('shell.save')}><Save size={15} /></IconButton>
+      <span className="fm-toolbar-sep" />
+      <HistoryButtons />
+    </div>
+  );
+});
+
+function ProjectTitle() {
+  const name = useProjectSelector((p) => p.name, null as string | null);
+  const dirty = useShell((s) => s.dirty);
+  const saveError = useShell((s) => s.saveError);
+  if (name === null) return <div className="fm-titlebar-project fm-muted" data-testid="project-title">No project open</div>;
+  const state = saveError ? 'error' : dirty ? 'dirty' : 'saved';
+  const title = saveError ? `Not saved: ${saveError}` : dirty ? 'Unsaved changes — autosave is pending' : 'All changes are saved to disk';
+  return (
+    <div className="fm-titlebar-project" data-testid="project-title" data-save-state={state} title={title}>
+      <span className="fm-ellipsis fm-titlebar-name" data-testid="project-name">{name}</span>
+      <span className={cx('fm-save-state', `is-${state}`)} data-testid="save-state">
+        {state === 'saved' ? <Check size={12} /> : <CircleDot size={12} />}
+        <span>{state === 'saved' ? 'Saved' : state === 'dirty' ? 'Unsaved' : 'Save failed'}</span>
+      </span>
+    </div>
+  );
+}
+
+const WorkspaceSwitcher = memo(function WorkspaceSwitcher() {
+  const workspace = useShell((s) => s.workspace);
+  const setWorkspace = useShell((s) => s.setWorkspace);
+  return (
+    <Tabs<WorkspaceId>
+      className="fm-workspace-tabs"
+      aria-label="Workspace"
+      active={workspace}
+      onChange={setWorkspace}
+      tabs={WORKSPACES.map((w, i) => ({ id: w.id, label: w.label, title: `${w.description} (${formatKeys(`Mod+${i + 1}`)})` }))}
+    />
+  );
+});
+
+const RightButtons = memo(function RightButtons() {
+  const dialogOpen = useDialog((s) => s.open?.id ?? null);
+  const hasSettings = !!getDialog('runtime.settings');
+  return (
+    <div className="fm-titlebar-group">
+      <button type="button" className="fm-btn fm-btn-ghost fm-palette-button" data-testid="tb-palette" title="Search commands, panels and dialogs" onClick={() => runCommand('shell.commandPalette')}>
+        <Search size={13} />
+        <span>Commands</span>
+        <kbd className="fm-kbd">{formatKeys('Mod+K')}</kbd>
+      </button>
+      <IconButton label="Keyboard shortcuts" data-testid="tb-shortcuts" active={dialogOpen === 'shell.shortcuts'} onClick={() => runCommand('shell.shortcuts')}><Keyboard size={15} /></IconButton>
+      <IconButton
+        label={hasSettings ? `Settings (${formatKeys('Mod+,')})` : 'Settings (the runtime package that provides the settings dialog is not loaded)'}
+        data-testid="tb-settings"
+        disabled={!hasSettings}
+        onClick={() => runCommand('shell.settings')}
+      >
+        <Settings size={15} />
+      </IconButton>
+    </div>
+  );
+});
+
+export const TitleBar = memo(function TitleBar() {
+  return (
+    <header className="fm-titlebar" data-testid="titlebar">
+      <div className="fm-brand" title="FM1box — firmware creation studio for the M-VAVE FM-1">FM1<span>box</span></div>
+      <MenuBar />
+      <span className="fm-toolbar-sep" />
+      <QuickActions />
+      <span className="fm-toolbar-sep" />
+      <ProjectTitle />
+      <div className="fm-titlebar-center"><WorkspaceSwitcher /></div>
+      <StatusArea />
+      <RightButtons />
+    </header>
+  );
+});

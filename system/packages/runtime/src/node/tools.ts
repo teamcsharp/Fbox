@@ -1,0 +1,340 @@
+/**
+ * registerRuntimeTools(registry, service): the runtime's Tool surface. Results are compact (small
+ * models read them): summaries by default, `detail: true` for the full record.
+ *
+ * Permission notes (enforced by @fm1box/tools DefaultPolicy, plus the checks marked below):
+ *  - anything that changes the network posture or approves an endpoint is operator-only;
+ *  - consent flags (`consent: true`) are only honoured from the local operator, never from the agent
+ *    or an extension — a model cannot consent on the operator's behalf;
+ *  - secrets are write-only through tools; no tool returns a secret value.
+ */
+import { z } from 'zod';
+import { defineTool, fail, type ToolContext, type ToolDef, type ToolRegistry } from '@fm1box/tools';
+import { USER_IMPORTS } from '../catalog';
+import { summarizeDependencies } from '../deps';
+import { LAN_PROBE_LIMITS } from '../netclass';
+import { ProviderKindSchema, ProfileSchema, SettingsError } from '../settings';
+import { summarizeSystem } from '../system';
+import { SMOKE_CHECK_IDS, WIZARD_STEPS, WizardError } from '../wizard';
+import { DownloadError } from './download';
+import { NetDeniedError } from './gateway';
+import { LanRefusedError } from './lan-node';
+import { ProvisionError } from './provision';
+import { RuntimeError, type RuntimeService } from './service';
+import { ServiceError } from './supervisor';
+
+/** Translate the runtime's typed errors into actionable ToolErrors. */
+async function guard<T>(work: () => Promise<T> | T): Promise<T> {
+  try {
+    return await work();
+  } catch (err) {
+    if (err instanceof RuntimeError || err instanceof ProvisionError || err instanceof LanRefusedError || err instanceof ServiceError) fail(err.code, err.message, { hint: err.hint, retryable: false });
+    if (err instanceof DownloadError) fail(err.code, err.message, { hint: err.hint, retryable: err.code === 'network_error' });
+    if (err instanceof SettingsError) fail(err.code === 'invalid' ? 'invalid_input' : err.code, err.message, { details: err.issues, hint: 'Fix the listed settings fields. Secrets do not belong in settings: use settings.setSecret.', retryable: err.code === 'invalid' });
+    if (err instanceof WizardError) fail(err.code, err.message, { hint: 'Call setup.state to see the current step.', retryable: false });
+    if (err instanceof NetDeniedError) fail('net_denied', err.message, { hint: 'Check strict offline mode, LAN mode and the approved endpoints in Settings.', details: { code: err.code }, retryable: false });
+    throw err;
+  }
+}
+
+const operatorOnly = (ctx: ToolContext, what: string): void => {
+  if (ctx.source !== 'user') fail('denied', `${what} can only be done by the local operator`, { hint: 'Ask the operator to do this in Setup or Settings.', retryable: false });
+};
+
+export function runtimeTools(service: RuntimeService): ToolDef[] {
+  const tools: ToolDef[] = [
+    // ---- system ------------------------------------------------------------------------------
+    defineTool({
+      name: 'system.detect', family: 'system', version: '1.0.0', readOnly: true, timeoutMs: 90_000,
+      description: 'Detect OS, CPU, RAM, GPUs/VRAM, acceleration backends, disk space, audio/MIDI endpoints and USB devices. Unknown values are reported as unknown.',
+      permissions: ['device.read'],
+      input: z.object({ refresh: z.boolean().default(false), detail: z.boolean().default(false) }),
+      handler: (i) => guard(async () => {
+        const info = await service.detect({ refresh: i.refresh });
+        return i.detail ? info : { summary: summarizeSystem(info), detectedAt: info.detectedAt, warnings: info.warnings };
+      }),
+    }),
+    defineTool({
+      name: 'system.dependencies', family: 'system', version: '1.0.0', readOnly: true, timeoutMs: 120_000,
+      description: 'Discover existing Ollama (version, running, models), Blender, Ghidra + Java, zig, git, Python, C compilers, Docker and configured JieLi toolchains; each is found / missing / outdated / incompatible with a remediation.',
+      permissions: ['fs.read', 'exec'],
+      input: z.object({ refresh: z.boolean().default(false), detail: z.boolean().default(false), id: z.string().optional() }),
+      handler: (i) => guard(async () => {
+        const d = await service.dependencies({ refresh: i.refresh });
+        const reports = i.id ? d.reports.filter((r) => r.id === i.id) : d.reports;
+        return i.detail || i.id ? { discoveredAt: d.discoveredAt, reports } : { discoveredAt: d.discoveredAt, dependencies: summarizeDependencies(reports) };
+      }),
+    }),
+
+    // ---- settings ----------------------------------------------------------------------------
+    defineTool({
+      name: 'settings.get', family: 'settings', version: '1.0.0', readOnly: true,
+      description: 'Read application settings (profile, offline, LAN mode, directories, device profile, audio/MIDI routing, provider endpoints, model roles). Contains no secrets; lists only the names of stored credentials.',
+      permissions: [],
+      input: z.object({}),
+      handler: () => guard(() => service.settingsView()),
+    }),
+    defineTool({
+      name: 'settings.set', family: 'settings', version: '1.0.0',
+      description: 'Change settings with a partial object (deep-merged, validated). profile / offline / lanEnabled / providers / services can only be changed by the local operator.',
+      permissions: ['fs.write'],
+      input: z.object({ patch: z.record(z.string(), z.unknown()) }),
+      summarize: (i) => `Change settings: ${Object.keys(i.patch).join(', ')}`,
+      // service.updateSettings rejects operator-only keys for every source except "user".
+      handler: (i, ctx) => guard(async () => ({ settings: await service.updateSettings(i.patch, ctx.source) })),
+    }),
+    defineTool({
+      name: 'settings.setSecret', family: 'settings', version: '1.0.0',
+      description: 'Store (or with value null, delete) a credential in OS secure storage. Values are never written to settings or project files and cannot be read back through tools.',
+      permissions: ['secrets'],
+      input: z.object({ name: z.string().min(1).max(128), value: z.string().max(8192).nullable() }),
+      summarize: (i) => `${i.value === null ? 'Delete' : 'Store'} credential "${i.name}"`,
+      handler: (i, ctx) => guard(async () => {
+        operatorOnly(ctx, 'Storing credentials');
+        return service.setSecret(i.name, i.value);
+      }),
+    }),
+    defineTool({
+      name: 'settings.pickDirectory', family: 'settings', version: '1.0.0', timeoutMs: 600_000,
+      description: 'Open the native folder picker and return the chosen path (null when cancelled). Used by Setup and Settings for workspace / cache / model folders.',
+      permissions: ['fs.read'],
+      input: z.object({ title: z.string().max(120).default('Choose a folder'), defaultPath: z.string().optional() }),
+      handler: (i, ctx) => guard(async () => {
+        operatorOnly(ctx, 'Opening a folder dialog');
+        return { path: await service.pickDirectory(i.title, i.defaultPath) };
+      }),
+    }),
+    defineTool({
+      name: 'settings.exportDiagnostics', family: 'settings', version: '1.0.0', timeoutMs: 120_000,
+      description: 'Write one JSON diagnostics bundle: system info, dependency states, settings without secrets, service states, recent logs and the network audit log.',
+      permissions: ['fs.write'],
+      input: z.object({ path: z.string().optional(), pick: z.boolean().default(false) }),
+      summarize: (i) => `Export diagnostics${i.path ? ` to ${i.path}` : ''}`,
+      handler: (i) => guard(async () => {
+        const r = await service.exportDiagnostics({ path: i.path ?? null, pick: i.pick });
+        return { path: r.path, bytes: r.bytes, sections: Object.keys(r.bundle), logLines: r.bundle.recentLogs.length, auditEntries: r.bundle.auditLog.length };
+      }),
+    }),
+
+    // ---- network audit -----------------------------------------------------------------------
+    defineTool({
+      name: 'net.auditLog', family: 'net', version: '1.0.0', readOnly: true,
+      description: 'Read the network audit log: every destination FM1box contacted or refused (time, purpose, host, class, decision, reason).',
+      permissions: [],
+      input: z.object({ limit: z.number().int().min(1).max(2000).default(200), deniedOnly: z.boolean().default(false) }),
+      handler: (i) => guard(async () => {
+        const all = await service.auditLog(i.deniedOnly ? 2000 : i.limit);
+        const entries = (i.deniedOnly ? all.filter((e) => e.decision === 'deny') : all).slice(-i.limit);
+        return { file: service.paths.auditFile, count: entries.length, entries };
+      }),
+    }),
+
+    // ---- LAN ---------------------------------------------------------------------------------
+    defineTool({
+      name: 'lan.discover', family: 'lan', version: '1.0.0', timeoutMs: 120_000,
+      description: `Find and test inference servers on the private network: saved endpoints, hosts the operator typed, and — only with operator consent — an mDNS browse and a bounded probe of this machine's own private subnet(s) (ports ${LAN_PROBE_LIMITS.ports.join(', ')}; at most ${LAN_PROBE_LIMITS.maxHosts} hosts; never public ranges).`,
+      permissions: ['lan'],
+      input: z.object({
+        consent: z.boolean().default(false),
+        manual: z.array(z.string().min(1).max(300)).max(32).default([]),
+        includeSaved: z.boolean().default(true),
+        mdns: z.boolean().default(false),
+        subnetProbe: z.boolean().default(false),
+        ports: z.array(z.number().int().min(1).max(65535)).max(8).optional(),
+        deep: z.boolean().default(false),
+      }),
+      summarize: (i) => `Discover LAN inference servers${i.subnetProbe ? ' (probe own subnet)' : ''}${i.mdns ? ' (mDNS)' : ''}`,
+      handler: (i, ctx) => guard(async () => {
+        // Consent must come from the operator; a model passing consent:true is not consent.
+        if ((i.subnetProbe || i.mdns || i.manual.length > 0) && ctx.source !== 'user') operatorOnly(ctx, 'Probing the network');
+        const r = await service.discoverLan(i, ctx.signal);
+        return {
+          durationMs: r.durationMs, subnet: r.subnet, mdns: r.mdns, refused: r.refused,
+          candidates: r.candidates.map((c) => ({
+            baseUrl: c.baseUrl, sources: c.sources, providerId: c.providerId, state: c.probe.state, serverType: c.probe.serverType, serverVersion: c.probe.serverVersion,
+            authRequired: c.probe.authRequired, models: c.probe.models.slice(0, 20).map((m) => m.id), modelCount: c.probe.models.length,
+            api: c.probe.api, toolCalling: c.probe.toolCalling, vision: c.probe.vision, latencyMs: c.probe.latencyMs, detail: c.probe.detail, probedBy: c.probedBy,
+          })),
+        };
+      }),
+    }),
+    defineTool({
+      name: 'lan.addEndpoint', family: 'lan', version: '1.0.0', timeoutMs: 60_000,
+      description: 'Save and approve an inference endpoint (host, host:port or URL), optionally with an API key that goes to OS secure storage. Private addresses need LAN mode; public addresses need confirmPublic.',
+      permissions: ['fs.write', 'secrets'],
+      input: z.object({
+        url: z.string().min(1).max(300), kind: ProviderKindSchema.optional(), label: z.string().max(120).optional(), apiKey: z.string().max(8192).nullable().optional(),
+        probe: z.boolean().default(true), confirmPublic: z.boolean().default(false), source: z.enum(['manual', 'discovered']).default('manual'),
+      }),
+      summarize: (i) => `Approve inference endpoint ${i.url}`,
+      handler: (i, ctx) => guard(async () => {
+        operatorOnly(ctx, 'Approving a network endpoint');
+        const r = await service.addEndpoint(i);
+        return { provider: r.provider, class: r.class, probe: r.probe ? { state: r.probe.state, serverType: r.probe.serverType, models: r.probe.models.map((m) => m.id).slice(0, 20), toolCalling: r.probe.toolCalling, vision: r.probe.vision, latencyMs: r.probe.latencyMs, detail: r.probe.detail } : null };
+      }),
+    }),
+    defineTool({
+      name: 'lan.removeEndpoint', family: 'lan', version: '1.0.0',
+      description: 'Remove a saved endpoint, its stored credential and any model role that used it.',
+      permissions: ['fs.write', 'secrets'],
+      input: z.object({ id: z.string().min(1) }),
+      summarize: (i) => `Remove endpoint ${i.id}`,
+      handler: (i, ctx) => guard(async () => {
+        operatorOnly(ctx, 'Removing a network endpoint');
+        return service.removeEndpoint(i.id);
+      }),
+    }),
+
+    // ---- provisioning ------------------------------------------------------------------------
+    defineTool({
+      name: 'provision.plan', family: 'provision', version: '1.0.0', readOnly: true, timeoutMs: 150_000,
+      description: 'Plan provisioning for this machine without downloading anything: Ollama (reuse or managed side-by-side copy), recommended ~4B model plus optional 7–8B, zig toolchain, and user-provided imports — with download sizes and memory estimates.',
+      permissions: ['fs.read', 'exec', 'device.read'],
+      input: z.object({ selectedModel: z.string().optional() }),
+      handler: (i) => guard(() => service.provisionPlan({ selectedModel: i.selectedModel })),
+    }),
+    defineTool({
+      name: 'provision.resolve', family: 'provision', version: '1.0.0', timeoutMs: 45_000,
+      description: 'Fetch the official zig download index (ziglang.org) so provision.plan can show the exact zig version and size.',
+      permissions: ['network'],
+      input: z.object({}),
+      handler: () => guard(() => service.provisionResolve()),
+    }),
+    defineTool({
+      name: 'provision.start', family: 'provision', version: '1.0.0', timeoutMs: 30_000,
+      description: 'Start downloading the selected plan steps (checksum-verified, resumable). Needs the operator\'s consent after seeing the sizes. Returns immediately; follow with provision.status or the setup:progress event.',
+      permissions: ['network', 'fs.write', 'exec'],
+      input: z.object({ stepIds: z.array(z.string()).optional(), consent: z.boolean().default(false), selectedModel: z.string().optional() }),
+      summarize: (i) => `Download and install ${i.stepIds?.join(', ') ?? 'the default provisioning selection'}`,
+      handler: (i, ctx) => guard(async () => {
+        if (ctx.source !== 'user') operatorOnly(ctx, 'Starting downloads (consent)');
+        return service.provisionStart(i);
+      }),
+    }),
+    defineTool({
+      name: 'provision.cancel', family: 'provision', version: '1.0.0',
+      description: 'Cancel the running provisioning job. Partial downloads are kept and resume when the step is started again.',
+      permissions: [],
+      input: z.object({ jobId: z.string().optional() }),
+      handler: (i) => guard(() => ({ cancelled: service.provisionCancel(i.jobId) })),
+    }),
+    defineTool({
+      name: 'provision.status', family: 'provision', version: '1.0.0', readOnly: true,
+      description: 'Progress of the current or last provisioning job: per step state, bytes, total, rate and ETA, and actionable errors.',
+      permissions: [],
+      input: z.object({}),
+      handler: () => guard(async () => ({ job: await service.provisionStatus() })),
+    }),
+    defineTool({
+      name: 'provision.importPath', family: 'provision', version: '1.0.0', timeoutMs: 120_000,
+      description: `Validate and register a user-provided dependency FM1box may not download (${USER_IMPORTS.map((e) => e.id).join(', ')}). Without a path a folder/file picker opens.`,
+      permissions: ['fs.read', 'fs.write'],
+      input: z.object({ id: z.enum(['jieli-toolchain', 'ghidra', 'blender']), path: z.string().optional() }),
+      summarize: (i) => `Import ${i.id}${i.path ? ` from ${i.path}` : ''}`,
+      handler: (i) => guard(() => service.importPath(i.id, i.path ?? null)),
+    }),
+
+    // ---- services ----------------------------------------------------------------------------
+    defineTool({
+      name: 'services.list', family: 'services', version: '1.0.0', readOnly: true,
+      description: 'Managed and external services (Ollama, later emulator and build workers): state, port, restarts, last error.',
+      permissions: [],
+      input: z.object({ logsFor: z.string().optional(), logLines: z.number().int().min(1).max(500).default(50) }),
+      handler: (i) => guard(() => ({ services: service.serviceList(), ...(i.logsFor ? { logs: service.serviceLogs(i.logsFor, i.logLines) } : {}) })),
+    }),
+    defineTool({
+      name: 'services.start', family: 'services', version: '1.0.0', timeoutMs: 90_000,
+      description: 'Start a managed service. "ollama" reuses an already running Ollama when it is new enough, otherwise starts one bound to 127.0.0.1 on a free port.',
+      permissions: ['exec'],
+      input: z.object({ id: z.string().min(1) }),
+      summarize: (i) => `Start service ${i.id}`,
+      handler: (i) => guard(() => service.serviceStart(i.id)),
+    }),
+    defineTool({
+      name: 'services.stop', family: 'services', version: '1.0.0', timeoutMs: 30_000,
+      description: 'Stop a service FM1box started. A user-run (external) service is never stopped.',
+      permissions: ['exec'],
+      input: z.object({ id: z.string().min(1) }),
+      summarize: (i) => `Stop service ${i.id}`,
+      handler: (i) => guard(() => service.serviceStop(i.id)),
+    }),
+    defineTool({
+      name: 'services.restart', family: 'services', version: '1.0.0', timeoutMs: 120_000,
+      description: 'Restart a service FM1box started.',
+      permissions: ['exec'],
+      input: z.object({ id: z.string().min(1) }),
+      summarize: (i) => `Restart service ${i.id}`,
+      handler: (i) => guard(() => service.serviceRestart(i.id)),
+    }),
+
+    // ---- setup wizard ------------------------------------------------------------------------
+    defineTool({
+      name: 'setup.state', family: 'setup', version: '1.0.0', readOnly: true,
+      description: 'First-run setup state: current step, per-step status and errors, progress, last smoke-test report.',
+      permissions: [],
+      input: z.object({}),
+      handler: () => guard(() => service.setupView()),
+    }),
+    defineTool({
+      name: 'setup.advance', family: 'setup', version: '1.0.0', timeoutMs: 300_000,
+      description: 'Drive the setup wizard: run the current automatic step (detect, discover, smoke-test), or complete / skip / go back / cancel / resume / choose a profile / continue with limitations after a failed smoke test.',
+      permissions: ['exec', 'device.read', 'fs.write'],
+      input: z.object({
+        action: z.enum(['run', 'complete', 'skip', 'back', 'cancel', 'resume', 'set-profile', 'accept-degraded', 'reset']),
+        step: z.enum(WIZARD_STEPS).optional(), profile: ProfileSchema.optional(), summary: z.string().max(500).optional(), reason: z.string().max(300).optional(),
+      }),
+      summarize: (i) => `Setup: ${i.action}${i.step ? ` ${i.step}` : ''}`,
+      handler: (i, ctx) => guard(async () => {
+        operatorOnly(ctx, 'Driving first-run setup');
+        const current = service.setupView().state.current;
+        const step = i.step ?? current;
+        switch (i.action) {
+          case 'run': return service.setupRun(ctx.signal);
+          case 'complete': return service.setupEvent({ type: 'complete', step, summary: i.summary });
+          case 'skip': return service.setupEvent({ type: 'skip', step, reason: i.reason });
+          case 'set-profile':
+            if (!i.profile) fail('invalid_input', 'profile is required for set-profile', { retryable: true });
+            return service.setupEvent({ type: 'set-profile', profile: i.profile! });
+          default: return service.setupEvent({ type: i.action });
+        }
+      }),
+    }),
+    defineTool({
+      name: 'setup.runSmokeTest', family: 'setup', version: '1.0.0', timeoutMs: 900_000,
+      description: 'Run the first-use smoke test (local inference, tool call, firmware build or fixture, emulator launch, audio/MIDI, device detection). Each check reports pass / fail / skipped / blocked with a remediation.',
+      permissions: ['exec', 'device.read'],
+      input: z.object({ only: z.array(z.enum(SMOKE_CHECK_IDS)).optional() }),
+      handler: (i, ctx) => guard(async () => {
+        const state = service.setupView().state;
+        // Inside the wizard the result also moves the smoke-test step.
+        if (!i.only && state.current === 'smoke-test' && !state.cancelled && ctx.source === 'user') return (await service.setupRun(ctx.signal)).smokeReport;
+        return service.runSmokeTest({ only: i.only, signal: ctx.signal });
+      }),
+    }),
+    defineTool({
+      name: 'setup.repair', family: 'setup', version: '1.0.0', timeoutMs: 900_000,
+      description: 'Re-run a setup step that failed or needs redoing; the smoke test is verified again afterwards.',
+      permissions: ['exec', 'device.read', 'fs.write'],
+      input: z.object({ step: z.enum(WIZARD_STEPS) }),
+      summarize: (i) => `Repair setup step ${i.step}`,
+      handler: (i, ctx) => guard(async () => {
+        operatorOnly(ctx, 'Repairing setup');
+        return service.setupRepair(i.step, ctx.signal);
+      }),
+    }),
+
+    // ---- app ---------------------------------------------------------------------------------
+    defineTool({
+      name: 'app.uninstallPlan', family: 'app', version: '1.0.0', readOnly: true, timeoutMs: 120_000,
+      description: 'What uninstalling FM1box removes, what it preserves and what is optional. User projects are always preserved.',
+      permissions: [],
+      input: z.object({}),
+      handler: () => guard(() => service.uninstallPlan()),
+    }),
+  ];
+  return tools;
+}
+
+export function registerRuntimeTools(registry: ToolRegistry, service: RuntimeService): void {
+  registry.registerAll(runtimeTools(service), '@fm1box/runtime');
+}
