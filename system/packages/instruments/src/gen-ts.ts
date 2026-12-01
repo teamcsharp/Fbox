@@ -13,6 +13,11 @@ function lit(v: number, t: 'f32' | 'i32'): string {
   return v < 0 || Object.is(v, -0) ? `(${s})` : s;
 }
 
+/**
+ * TypeScript for a typed expression with float32 semantics: every f32 operation is wrapped in `f()`
+ * (Math.fround), i32 arithmetic uses `| 0` / Math.imul so it wraps like C. Throws when a library call is
+ * still present (run `inlineCalls` first).
+ */
 export function tsExpr(e: Expr): string {
   switch (e.k) {
     case 'num': return lit(e.v, e.t);
@@ -63,6 +68,7 @@ export function tsExpr(e: Expr): string {
   throw new Error('unreachable');
 }
 
+/** TypeScript for a statement list, each line prefixed with `ind`; `loop { }` becomes `for (let i = 0; i < n; i++)`. */
 export function tsStmts(list: Stmt[], ind: string): string {
   let out = '';
   for (const s of list) {
@@ -85,6 +91,10 @@ export function tsStmts(list: Stmt[], ind: string): string {
 
 const off = (base: string, i: number): string => (i === 0 ? base : `${base} + ${i}`);
 
+/**
+ * One host kernel as a `KernelFn`-shaped function `k_<id>`: inlines library calls, loads only the state,
+ * control slots, audio ports and sample resources the body uses, runs the body and writes state back.
+ */
 export function tsKernel(k: CheckedKernel, lib: Library): string {
   const { def, layout } = k;
   const body = inlineCalls(k.body, lib);
@@ -140,6 +150,8 @@ export function generateTsModule(lib: Library, kernels: CheckedKernel[]): string
   for (const t of [...tables].sort()) out += `const T_${t} = TABLES.${t}!;\n`;
   out += '\n';
   for (const k of kernels) out += tsKernel(k, lib) + '\n';
+  out += '/**\n * Host kernels for every built-in FKL kernel, keyed by kernel id (e.g. `osc.sine`). Each follows the KernelFn\n'
+    + ' * calling convention (runtime.ts), uses float32 arithmetic and is bit-identical to `interpretKernel` (kernels.equiv.test.ts).\n */\n';
   out += 'export const GENERATED_KERNELS: Record<string, KernelFn> = {\n';
   for (const k of kernels) out += `  '${k.def.id}': k_${cName(k.def.id)},\n`;
   out += '};\n';

@@ -5,7 +5,7 @@ import {
   findMvaveDataScript, forbiddenUrlReason, githubBlobToRaw, HUB_ATTRIBUTION, isPrivateVendorFile, KNOWN_OFFICIAL_PACKAGES, normalizeFm1Editor, normalizeHubCatalog, normalizeMvaveDownloads,
   normalizeSourcesSnapshot, parseFm1EditorHtml, parseMvaveDownloadsScript, pickFwscAsset,
 } from './catalog';
-import { CAPABILITY_INFO, githubRepoOf, recordFileKey, summarize, type FirmwareRecord } from './model';
+import { CAPABILITY_INFO, emptyVersion, githubRepoOf, hashMatchMessage, recordFileKey, strongerVerification, summarize, verificationFor, type FirmwareRecord } from './model';
 import { CatalogIndex } from './search';
 import {
   firmwareHubSource, GithubClient, githubVersions, HubError, limiterRecord, limiterState, mergeVersions, parseExpandedAssets, resolveRoute, userAgentFor, type KvStore, type SourceContext,
@@ -190,6 +190,33 @@ describe('fm1-editor.com and m-vave.com', () => {
     expect(stock.versions[0].changelog).toMatch(/multitimbral/);
     expect(stock.docs.map((d) => d.kind)).toContain('changelog');
     expect(s.mvave.filter((r) => r.tags.includes('tool')).every((r) => r.linkOnly && r.capability === 'docs-only')).toBe(true);
+
+    // Where each hash came from: only hashes someone else publishes are "published"; the rest are FM1box's own record.
+    expect(stock.versions[0].expected.origin).toMatchObject({ kind: 'recorded', source: expect.stringMatching(/OSS download URL/) });
+    expect(stock.versions[1].expected.origin).toMatchObject({ kind: 'maker-published', source: expect.stringMatching(/sdk\/manifest\.json/) });
+    expect(stock.versions[2].expected.origin).toMatchObject({ kind: 'recorded', source: expect.stringMatching(/carved .* M-UPGRADE-FM1\.exe/) });
+    expect(verificationFor('m-vave', stock.versions[0])).toBe('recorded-hash');
+    expect(verificationFor('m-vave', stock.versions[1])).toBe('known-hash');
+    const open = by('editor:official-open').versions;
+    expect(open.map((v) => v.expected.origin?.kind)).toEqual(['recorded', 'recorded']); // images extracted from the Workbench HTML
+    expect(open[0].expected.origin?.source).toMatch(/extracted .* FM1-Open-V14-Workbench\.html, whose own SHA-256 is published \(the image inside has none\)/);
+    expect(by('editor:felucca').versions[0].expected.origin).toMatchObject({ kind: 'github-digest' });
+    expect(verificationFor('fm1-editor', by('editor:felucca').versions[0])).toBe('github-digest');
+    expect(baud.versions[0].expected.origin).toMatchObject({ kind: 'maker-published', source: 'published by the maker on baudgirl.com' });
+  });
+
+  it('hash-match wording follows who stands behind the hash', () => {
+    const o = { kind: 'recorded' as const, source: 'carved from X', at: '2026-12-01' };
+    expect(hashMatchMessage('Stock V14', 'recorded-hash', o)).toBe('Matches the SHA-256 FM1box recorded for Stock V14 (carved from X, 2026-12-01). Nobody publishes a hash for this file, so this shows it is the same file FM1box examined, not that its maker vouches for it. Filed there.');
+    expect(hashMatchMessage('A 1', 'hub-catalog', null)).toBe('Matches the SHA-256 published by The Firmware Hub catalogue for A 1: verified and filed there.');
+    expect(hashMatchMessage('A 1', 'known-hash', null)).toMatch(/^Matches the SHA-256 the maker publishes for A 1/);
+    // no recorded origin (e.g. a catalogue cached before origins were kept): treated as FM1box's own record
+    const v = emptyVersion('1');
+    v.expected.sha256 = 'a'.repeat(64);
+    expect(verificationFor('fm1-editor', v)).toBe('recorded-hash');
+    expect(verificationFor('firmware-hub', { ...v, hubChecked: true })).toBe('hub-catalog');
+    expect(strongerVerification('recorded-hash', 'known-hash')).toBe('known-hash');
+    expect(strongerVerification('github-digest', 'recorded-hash')).toBe('github-digest');
   });
 
   it('parses the listing HTML by the documented rules (wrapped closing tags, comments, watch list)', () => {

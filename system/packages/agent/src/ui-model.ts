@@ -10,13 +10,17 @@ import type { AgentEvent, Blocker, PlanStep, TaskRecord, TaskStatus } from './se
 // Token stream batching
 // ---------------------------------------------------------------------------------------------------
 
+/** Accumulated text of the model reply currently streaming. */
 export interface StreamSnapshot {
+  /** Answer text so far. */
   content: string;
+  /** Reasoning text so far. */
   thinking: string;
   /** Characters of structured-output JSON received (not shown as text). */
   rawChars: number;
 }
 
+/** StreamBatcher timing; the scheduler and clock are injectable for tests (default setTimeout / Date.now). */
 export interface BatcherOptions {
   /** Minimum time between two sink calls. 34 ms ≈ 30 fps. */
   minIntervalMs?: number;
@@ -50,6 +54,7 @@ export class StreamBatcher {
     this.now = opts.now ?? (() => Date.now());
   }
 
+  /** Append streamed text; `raw` (structured JSON) is only counted. Schedules a sink call if none is pending. */
   push(channel: 'content' | 'thinking' | 'raw', text: string): void {
     if (!text) return;
     if (channel === 'content') this.content += text;
@@ -71,6 +76,7 @@ export class StreamBatcher {
     this.sink(this.snapshot());
   }
 
+  /** Current accumulated text (no side effects). */
   snapshot(): StreamSnapshot {
     return { content: this.content, thinking: this.thinking, rawChars: this.rawChars };
   }
@@ -90,6 +96,7 @@ export class StreamBatcher {
 // Conversation state
 // ---------------------------------------------------------------------------------------------------
 
+/** An attached image as shown in a user bubble. */
 export interface AttachmentView {
   id: string;
   name: string;
@@ -99,6 +106,7 @@ export interface AttachmentView {
   preview?: string;
 }
 
+/** One tool call shown in an assistant turn, updated from `tool_call` / `tool_result` events. */
 export interface ToolCard {
   callId: string;
   tool: string;
@@ -106,20 +114,27 @@ export interface ToolCard {
   /** Compact one-line rendering of the arguments. */
   args: string;
   status: 'running' | 'ok' | 'error';
+  /** Clipped result preview. */
   result?: string;
   errorCode?: string;
   durationMs?: number;
+  /** Id of the stored full result. */
   evidenceRef?: string;
 }
 
+/** Project changes made by one assistant turn, bounded by project revisions; the basis of "Undo turn". */
 export interface TurnChanges {
+  /** Project revision when the turn began (null = unknown / no project). */
   startRevision: number | null;
+  /** Project revision when the turn ended. */
   endRevision: number | null;
   /** Labels of the project changes made in this turn, oldest first. */
   labels: string[];
+  /** Set once the turn was undone (undo is offered only once). */
   undone: boolean;
 }
 
+/** An operator message in the conversation. */
 export interface UserItem {
   kind: 'user';
   id: string;
@@ -127,6 +142,7 @@ export interface UserItem {
   attachments: AttachmentView[];
 }
 
+/** One assistant turn: its text, tool cards, project changes, state, harness notes and speed metrics. */
 export interface AssistantItem {
   kind: 'assistant';
   id: string;
@@ -141,10 +157,14 @@ export interface AssistantItem {
   metrics: { model: string; firstTokenMs: number | null; tokensPerSecond: number | null; totalMs: number; modelCalls: number } | null;
 }
 
+/** An entry of the conversation list. */
 export type ChatItem = UserItem | AssistantItem;
 
+/** Everything the assistant panel renders (except the live token stream), produced by reduceAssistant. */
 export interface AssistantState {
+  /** Task the conversation belongs to; events of other tasks are ignored. */
   taskId: string | null;
+  /** `idle` before the first message. */
   status: TaskStatus | 'idle';
   phase: 'plan' | 'act' | 'verify' | 'idle';
   statusReason: string | null;
@@ -152,9 +172,11 @@ export interface AssistantState {
   plan: PlanStep[];
   planSource: TaskRecord['planSource'];
   blocker: Blocker | null;
+  /** Last send / task error shown above the composer (not set for an operator cancel). */
   error: string | null;
 }
 
+/** State of a new, empty conversation. */
 export const EMPTY_STATE: AssistantState = {
   taskId: null, status: 'idle', phase: 'idle', statusReason: null, items: [], plan: [], planSource: null, blocker: null, error: null,
 };
@@ -179,6 +201,7 @@ export function compactArgs(input: unknown, max = 96): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+/** Human duration from ms: "420 ms", "3.2 s", "42 s", "2 min 5 s"; "–" for null / non-finite. */
 export function formatDuration(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return '–';
   if (ms < 1000) return `${Math.round(ms)} ms`;
@@ -203,6 +226,7 @@ function updateLastAssistant(state: AssistantState, fn: (a: AssistantItem) => As
   return state;
 }
 
+/** Actions of reduceAssistant: task events, the send / start / fail lifecycle of a turn, undo, history load and reset. */
 export type AssistantAction =
   | { type: 'event'; event: AgentEvent }
   /** The operator sent something: adds the user bubble and opens a running assistant turn. */
@@ -281,6 +305,7 @@ export function reduceAssistant(state: AssistantState, action: AssistantAction):
   }
 }
 
+/** True while the task runs or waits for an approval (the composer sends follow-ups instead of new tasks). */
 export function isBusy(state: AssistantState): boolean {
   return state.status === 'running' || state.status === 'waiting_approval';
 }
@@ -329,6 +354,7 @@ export function stateFromTask(task: {
 // Changes made + undo turn
 // ---------------------------------------------------------------------------------------------------
 
+/** A project history entry as needed for undo checks: its label and who made it ("agent", "user", …). */
 export interface HistoryEntryView {
   label: string;
   source: string;
@@ -355,6 +381,7 @@ export function turnChanges(startRevision: number | null, endRevision: number | 
   return { startRevision, endRevision, labels, undone: false };
 }
 
+/** Result of planUndo: whether "Undo turn" is safe, and exactly which history entries it would undo. */
 export interface UndoPlan {
   ok: boolean;
   /** Number of project.undo calls that return the project to the revision checkpoint at the start of the turn. */
@@ -426,6 +453,7 @@ export function imageFromToolResult(data: unknown): string | null {
   return null;
 }
 
+/** Badge colour tone (same names as the editor kit's BadgeTone). */
 export type Tone = 'default' | 'ok' | 'warn' | 'danger' | 'muted' | 'accent';
 
 /** Badge for a provider state. Each state is distinct: an old server is not "offline", a bad key is not "down". */
@@ -440,6 +468,7 @@ export function providerBadge(state: string): { tone: Tone; label: string; meani
   }
 }
 
+/** Status-line speed text, e.g. "first token 420 ms · 38.5 tok/s"; "not measured yet" before any call. */
 export function speedReadout(m: { firstTokenMs: number | null; tokensPerSecond: number | null } | null | undefined): string {
   if (!m) return 'not measured yet';
   const first = m.firstTokenMs === null ? 'first token –' : `first token ${formatDuration(m.firstTokenMs)}`;

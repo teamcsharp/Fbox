@@ -1,14 +1,13 @@
 {
-  "generatedAt": "2026-12-01T14:24:02.179Z",
-  "total": 220,
+  "generatedAt": "2026-12-01T16:16:53.126Z",
+  "total": 232,
   "counts": {
-    "IN PROGRESS": 114,
-    "NOT STARTED": 99,
-    "PASS": 7
+    "IN PROGRESS": 109,
+    "PASS": 27,
+    "NOT STARTED": 92,
+    "BLOCKED": 4
   },
-  "problems": [
-    "R20.6: path does not exist: docs/firmware-compatibility.md"
-  ],
+  "problems": [],
   "requirements": [
     {
       "id": "OP-1",
@@ -94,6 +93,187 @@
       "status": "IN PROGRESS"
     },
     {
+      "id": "OP-9",
+      "section": "Operator directives",
+      "requirement": "File menu command exports a customer-deployable zip of FM1box (app, launcher, docs, licences; no private data)",
+      "implementation": [
+        "system/apps/desktop/src/main/customer-copy.ts",
+        "system/apps/desktop/src/renderer/src/shell/CustomerCopy.tsx"
+      ],
+      "tests": [
+        "system/tests/e2e/07-customer-copy.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-07-.json",
+        "system/tests/results/screenshots/customer-copy-exported.png"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "OP-11.1",
+      "section": "Operator directives",
+      "requirement": "Changelog opens from an icon in the top-left corner; the same icon gives access to the splash screen and the welcome screen",
+      "implementation": [
+        "system/packages/docs",
+        "system/apps/desktop/src/renderer/src/shell/AppMenu.tsx",
+        "system/apps/desktop/src/renderer/src/shell/Splash.tsx"
+      ],
+      "tests": [
+        "system/tests/e2e/30-docs.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-30-.json",
+        "system/tests/results/screenshots/docs-app-menu.png"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "OP-11.2",
+      "section": "Operator directives",
+      "requirement": "Every change is recorded in a markdown changelog that is kept current as the product changes (tooling + release gate)",
+      "implementation": [
+        "docs/changelog.md",
+        "system/scripts/changelog.mjs",
+        "system/packages/editor/src/changelog.ts"
+      ],
+      "tests": [
+        "system/packages/editor/src/changelog.test.ts",
+        "system/tests/e2e/30-docs.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-30-.json",
+        "system/tests/results/screenshots/docs-changelog-live-update.png"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "OP-11.3",
+      "section": "Operator directives",
+      "requirement": "Markdown source with multiple rendering styles; first style modelled on the operator's ledger reference",
+      "implementation": [
+        "system/packages/docs"
+      ],
+      "tests": [
+        "system/tests/e2e/30-docs.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/screenshots/docs-changelog-ledger.png"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "OP-12.1",
+      "section": "Operator directives",
+      "requirement": "Release log viewable in the \"groove\" style (search, group chips, numbered groups, expandable rows)",
+      "implementation": [
+        "system/packages/docs"
+      ],
+      "tests": [
+        "system/tests/e2e/30-docs.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/screenshots/docs-changelog-feature-index.png"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "OP-12.2",
+      "section": "Operator directives",
+      "requirement": "Changelog and product documentation displayable in many styles emulating the documentation of the various firmwares",
+      "implementation": [
+        "system/packages/docs"
+      ],
+      "tests": [
+        "system/tests/e2e/30-docs.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/screenshots/docs-doc-pdf-manual.png",
+        "system/tests/results/screenshots/docs-doc-firmware-card.png",
+        "system/tests/results/screenshots/docs-doc-hotkeys.png"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-13.1",
+      "section": "Operator directives",
+      "requirement": "Functions, modules and tools carry docstrings; UI controls carry tooltips; a coverage report measures both",
+      "implementation": [
+        "system/packages/docs"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-13.2",
+      "section": "Operator directives",
+      "requirement": "The app generates its own documentation (reference, hotkeys, guides) from tools, panels, commands and docstrings",
+      "implementation": [
+        "system/packages/docs",
+        "system/scripts/gen-api-docs.mjs"
+      ],
+      "tests": [
+        "system/tests/e2e/30-docs.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/screenshots/docs-app-hotkeys.png",
+        "system/tests/results/doc-coverage.json"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "OP-13.3",
+      "section": "Operator directives",
+      "requirement": "The app generates documentation, how-to guides and a pitch for firmware created in it, in the styles of FM-1 firmware manuals",
+      "implementation": [
+        "system/packages/docs"
+      ],
+      "tests": [
+        "system/tests/e2e/30-docs.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/screenshots/docs-project-manual.png",
+        "system/tests/results/screenshots/docs-project-pitch.png",
+        "system/tests/results/screenshots/docs-project-hotkeys.png"
+      ],
+      "status": "PASS"
+    },
+    {
+      "id": "OP-10.1",
+      "section": "Operator directives",
+      "requirement": "Any element (widget, function, feature, option, behaviour) of any acquired or extracted firmware can be catalogued, analysed and studied",
+      "implementation": [
+        "system/packages/anatomy",
+        "system/packages/composer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "OP-10.2",
+      "section": "Operator directives",
+      "requirement": "Widgets and other elements can be copied from firmware into custom projects as editable components",
+      "implementation": [
+        "system/packages/composer"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
+      "id": "OP-10.3",
+      "section": "Operator directives",
+      "requirement": "Custom firmware can be built from amalgamated elements of several favourite firmwares",
+      "implementation": [
+        "system/packages/composer",
+        "system/packages/sdk"
+      ],
+      "tests": [],
+      "evidence": [],
+      "status": "NOT STARTED"
+    },
+    {
       "id": "OP-8.1",
       "section": "Operator directives",
       "requirement": "Interface with attached FM-1 devices and capture audio from them (USB audio input)",
@@ -120,11 +300,14 @@
       "section": "Operator directives",
       "requirement": "Extract firmware from attached FM-1 devices (read-back to a verified local image)",
       "implementation": [
-        "system/packages/bridge"
+        "system/packages/bridge/src/romhelper",
+        "system/native/fm1box-usb"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "docs/device-io-design.md"
+      ],
+      "status": "BLOCKED"
     },
     {
       "id": "OP-8.4",
@@ -146,8 +329,11 @@
         "system/packages/bridge"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/bridge-hardware.json",
+        "docs/recovery.md"
+      ],
+      "status": "BLOCKED"
     },
     {
       "id": "R1.1",
@@ -577,15 +763,17 @@
       "section": "§5 Small-model harness and tool system",
       "requirement": "Built-in registry and MCP-compatible extension interface with schemas, permissions, manifests, timeouts, cancellation, logs, versioning",
       "implementation": [
-        "system/packages/tools/src/registry.ts"
+        "system/packages/tools/src/registry.ts",
+        "system/packages/tools/src/mcp.ts"
       ],
       "tests": [
-        "system/packages/tools/src/registry.test.ts"
+        "system/packages/tools/src/registry.test.ts",
+        "system/packages/tools/src/mcp.test.ts"
       ],
       "evidence": [
         "system/tests/results/unit-results.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R5.4.1",
@@ -616,9 +804,14 @@
       "implementation": [
         "system/packages/sdk"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/sdk/src/binary.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/build-reference.json",
+        "system/tests/results/build-project.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.4",
@@ -670,20 +863,26 @@
       "section": "§5 Small-model harness and tool system",
       "requirement": "Tools: Ghidra",
       "implementation": [
-        "system/packages/anatomy"
+        "system/packages/anatomy/src/ghidra.ts"
       ],
       "tests": [],
       "evidence": [],
-      "status": "NOT STARTED"
+      "status": "BLOCKED"
     },
     {
       "id": "R5.4.9",
       "section": "§5 Small-model harness and tool system",
       "requirement": "Tools: Blender",
-      "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "implementation": [
+        "system/packages/blender"
+      ],
+      "tests": [
+        "system/packages/blender/src/blender-live.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/blender-roundtrip.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.10",
@@ -957,9 +1156,14 @@
       "implementation": [
         "system/packages/instruments"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/packages/instruments/src/kernels.equiv.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/dsp-c-equivalence.json",
+        "system/tests/results/build-project.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R7.8",
@@ -1072,10 +1276,16 @@
       "id": "R8.9",
       "section": "§8 Screen design, transitions and Blender",
       "requirement": "Blender add-on: layouts, assets, animation, 3D; semantic metadata; versioned IR; export to FM1box and target formats; live reload in emulator where feasible; optional for normal editing",
-      "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "implementation": [
+        "system/packages/blender"
+      ],
+      "tests": [
+        "system/packages/blender/src/blender-live.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/blender-roundtrip.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R8.10",
@@ -1176,12 +1386,16 @@
       "section": "§10 Firmware Anatomy",
       "requirement": "Ingestion, package parsing, source AST/call/dependency graphs, symbol analysis",
       "implementation": [
-        "system/packages/anatomy",
-        "system/packages/hub"
+        "system/packages/anatomy"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/packages/anatomy/src/source.test.ts",
+        "system/packages/anatomy/src/cscan.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/firmware-matrix.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R10.3",
@@ -1255,11 +1469,14 @@
       "section": "§10 Firmware Anatomy",
       "requirement": "Full source import, partial-source SDK integration, binary inspection, binary emulation and behavioural reimplementation are distinct capabilities; no lossless-recovery or universal-execution claims; record unsupported instructions/peripherals, missing source, licensing, next steps",
       "implementation": [
-        "system/packages/anatomy"
+        "system/packages/anatomy/src/capability.ts"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "docs/firmware-compatibility.md",
+        "system/tests/results/firmware-matrix.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R11.1",
@@ -1424,9 +1641,14 @@
       "implementation": [
         "system/packages/sdk"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/packages/sdk/src/binary.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/build-reference.json",
+        "system/tests/results/build-toolchains.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R13.2",
@@ -1435,9 +1657,10 @@
       "implementation": [],
       "tests": [],
       "evidence": [
-        "docs/discovery/hardware-and-toolchain.md"
+        "docs/discovery/build-feasibility.md",
+        "system/tests/results/build-toolchains.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R13.3",
@@ -1492,8 +1715,10 @@
         "system/packages/sdk"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/build-project.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R14.1",
@@ -1560,9 +1785,13 @@
       "implementation": [
         "system/packages/bridge"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/22-bridge-hardware.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/bridge-hardware.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R15.2",
@@ -1582,9 +1811,11 @@
       "implementation": [],
       "tests": [],
       "evidence": [
-        "docs/discovery/hardware-and-toolchain.md"
+        "docs/discovery/hardware-and-toolchain.md",
+        "docs/device-io-design.md",
+        "docs/recovery.md"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R15.4",
@@ -1652,7 +1883,8 @@
       "requirement": "Installers/portable builds for Windows x64 and Linux ARM64 first; Linux x64 and macOS where verified",
       "implementation": [
         "system/apps/desktop/electron-builder.yml",
-        "fbox.sh"
+        "fbox.sh",
+        "system/scripts/spark-acceptance.sh"
       ],
       "tests": [],
       "evidence": [],
@@ -1831,10 +2063,18 @@
       "id": "G2",
       "section": "§18 Gates",
       "requirement": "Reference firmware: reproducible reference build, package inspection, source simulation, MIDI/audio playback, baseline resource report",
-      "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "implementation": [
+        "system/packages/sdk"
+      ],
+      "tests": [
+        "system/packages/sdk/src/binary.test.ts"
+      ],
+      "evidence": [
+        "system/tests/results/build-reference.json",
+        "system/tests/results/build-project.json",
+        "system/tests/results/emu-smoke.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "G3",
@@ -2350,8 +2590,10 @@
         "docs/firmware-compatibility.md"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/firmware-matrix.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R21.1",
@@ -2382,9 +2624,10 @@
       "implementation": [],
       "tests": [],
       "evidence": [
-        "docs/discovery/hardware-and-toolchain.md"
+        "docs/discovery/hardware-and-toolchain.md",
+        "docs/licenses.md"
       ],
-      "status": "IN PROGRESS"
+      "status": "BLOCKED"
     },
     {
       "id": "R21.4",
@@ -2393,9 +2636,9 @@
       "implementation": [],
       "tests": [],
       "evidence": [
-        "docs/discovery/hardware-and-toolchain.md"
+        "docs/discovery/build-feasibility.md"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R21.5",

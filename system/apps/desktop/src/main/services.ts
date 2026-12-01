@@ -21,12 +21,18 @@ import { registerMotionTools } from '@fm1box/motion/node';
 import { registerInstrumentsTools } from '@fm1box/instruments/node';
 import { createBlenderService, registerBlenderTools } from '@fm1box/blender/node';
 import { registerSdkTools } from '@fm1box/sdk/node';
+import { registerTwinTools } from '@fm1box/twin/node';
 import { createAnatomyService, registerAnatomyTools, targetFromHubRecord } from '@fm1box/anatomy/node';
 import { createAgentService, registerAgentTools } from '@fm1box/agent/node';
 import { registerDocsTools as registerDocsPackageTools } from '@fm1box/docs/node';
 import { registerBridgeTools } from '@fm1box/bridge/node';
 import { registerRomHelperTools } from '@fm1box/bridge/romhelper/node';
 
+/**
+ * Main-process wiring handed to {@link registerServices}: the tool registry, project service, bridge emitter,
+ * scoped log, the live (mutable) policy settings object, user-data directory, the main window, and hooks
+ * through which the runtime package takes over policy, the workspace directory and quit-time cleanup.
+ */
 export interface ServiceContext {
   registry: ToolRegistry;
   projects: ProjectService;
@@ -50,6 +56,16 @@ async function wire(ctx: ServiceContext, name: string, fn: () => void | Promise<
   }
 }
 
+/**
+ * Register the app-level tools (`app.info`, `tools.list`, `renderer.reply`, `hardware.profile`, `policy.get`,
+ * `policy.set`) and wire every package's tools. A package that fails to load is logged and skipped, never
+ * fatal. Network: until the runtime package is up, requests go through the built-in offline/LAN gateway
+ * (audited to `<userData>/logs/net-audit.jsonl`); afterwards through the runtime's audited gateway.
+ * `policy.set` needs the `secrets` permission, so the assistant can never change offline/LAN mode.
+ * Renderer-service calls time out after 30 s by default (`timeout`) and fail with `renderer_unavailable`
+ * without a window. Test-only `e2e.fakeFlash` is registered only when `FM1BOX_E2E=1` in unpackaged builds.
+ * @returns the HostServices passed to the packages.
+ */
 export async function registerServices(ctx: ServiceContext): Promise<HostServices> {
   const { registry } = ctx;
 
@@ -209,6 +225,13 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
   await wire(ctx, 'motion', () => { registerMotionTools(registry, host); });
   await wire(ctx, 'instruments', () => { registerInstrumentsTools(registry, host); });
   await wire(ctx, 'sdk', () => { registerSdkTools(registry, host); });
+  await wire(ctx, 'twin', () => {
+    const twin = registerTwinTools(registry, host, {
+      workerPath: join(__dirname, 'twin-worker.js'),
+      wasmPath: app.isPackaged ? join(host.resourcesDir, 'twin', 'fm1_web.wasm') : join(__dirname, '../../../../packages/twin/assets/fm1_web.wasm'),
+    });
+    ctx.onBeforeQuit(async () => { await twin.dispose(); });
+  });
   await wire(ctx, 'blender', () => {
     const b = createBlenderService(host, {
       appVersion: app.getVersion(),

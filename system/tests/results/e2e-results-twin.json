@@ -1,0 +1,35 @@
+{
+  "ranAt": "2026-12-01T16:54:45.904Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "20-twin-hardware.e2e.mjs",
+      "name": "capture a real FM-1 and compare it with the emulator",
+      "status": "PASS",
+      "durationMs": 82871,
+      "metrics": {
+        "latencyMedianMs": 32.61,
+        "rmsOnDb": -21.46,
+        "rmsOffDb": -71.97,
+        "floorDb": null,
+        "comparisonPass": false
+      },
+      "error": null
+    },
+    {
+      "file": "21-twin.e2e.mjs",
+      "name": "emulator UI with real pointer input",
+      "status": "PASS",
+      "durationMs": 30682,
+      "metrics": {
+        "bootToLitLcdMs": 1190,
+        "notePeak": 0.1528,
+        "noteRms": 0.0793,
+        "recordedWavBytes": 485420,
+        "cspViolations": 0
+      },
+      "error": null
+    }
+  ]
+}

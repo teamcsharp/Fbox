@@ -29,11 +29,16 @@ export interface BridgeEvents {
   log: { level: 'debug' | 'info' | 'warn' | 'error'; scope: string; message: string; at: string };
 }
 
+/** Name of a main → renderer push channel. */
 export type BridgeChannel = keyof BridgeEvents;
 
+/** Authoritative project state as returned by the `project.get` tool (used to (re)seed the renderer mirror). */
 export interface ProjectSnapshot {
+  /** null when no project is open. */
   project: Project | null;
+  /** Monotonic edit counter of the main-process store (bumps on apply, undo and redo). */
   revision: number;
+  /** File on disk, or null for a project that has never been saved. */
   path: string | null;
   canUndo: boolean;
   canRedo: boolean;
@@ -54,6 +59,10 @@ export interface Fm1boxBridge {
 
 export * from './changelog';
 
+/**
+ * Every main → renderer push channel, as a runtime list (keep in sync with {@link BridgeEvents}). All
+ * channels travel over the single `fm1box:event` IPC message; this list is informational, not a filter.
+ */
 export const BRIDGE_CHANNELS: readonly BridgeChannel[] = [
   'project:changed', 'project:opened', 'tool:progress', 'tool:log', 'approval:request', 'agent:event',
   'service:status', 'setup:progress', 'device:event', 'renderer:call', 'log',

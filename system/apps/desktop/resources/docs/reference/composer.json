@@ -2,15 +2,858 @@
  "package": "@fm1box/composer",
  "modules": [
   {
+   "file": "packages/composer/src/adapters.ts",
+   "symbols": [
+    {
+     "name": "GeneratedFile",
+     "kind": "interface",
+     "line": 22,
+     "documented": true,
+     "summary": "A file the generator wants in the project: generated text, or a byte-identical copy of a file of an analysed tree.",
+     "signature": "interface GeneratedFile",
+     "tags": []
+    },
+    {
+     "name": "GenerationReport",
+     "kind": "interface",
+     "line": 31,
+     "documented": true,
+     "summary": "What generation produced and decided, for the report and the UI.",
+     "signature": "interface GenerationReport",
+     "tags": []
+    },
+    {
+     "name": "GenerateInput",
+     "kind": "interface",
+     "line": 42,
+     "documented": true,
+     "summary": "Inputs of `generateComposition`.",
+     "signature": "interface GenerateInput",
+     "tags": []
+    },
+    {
+     "name": "STATE_BINDINGS",
+     "kind": "const",
+     "line": 61,
+     "documented": true,
+     "summary": "Composer state fields and the parameter / variable names they bind to (inferred by name).",
+     "signature": "const STATE_BINDINGS: ReadonlyArray<{ field: string; re: RegExp; note: string }>",
+     "tags": []
+    },
+    {
+     "name": "composerHeader",
+     "kind": "function",
+     "line": 74,
+     "documented": true,
+     "summary": "The FM1box component interface every adapter implements, and the shared composer state.",
+     "signature": "function composerHeader(): string",
+     "tags": []
+    },
+    {
+     "name": "namespaceBlock",
+     "kind": "function",
+     "line": 183,
+     "documented": true,
+     "summary": "`#define name <prefix>_name` for every non-static function / global of the copied code (link-level namespacing).",
+     "signature": "function namespaceBlock(plan: ExtractionPlan, el: CompositionElement): string[]",
+     "tags": []
+    },
+    {
+     "name": "controlIndex",
+     "kind": "function",
+     "line": 517,
+     "documented": true,
+     "summary": "Adapter numbering of a hardware-profile control: (kind, index) as fm1box_app.h delivers it.",
+     "signature": "function controlIndex(controls: GenerateInput['controls'], id: string):",
+     "tags": []
+    },
+    {
+     "name": "generateComposition",
+     "kind": "function",
+     "line": 750,
+     "documented": true,
+     "summary": "Generate every file of the composition. Pure: the caller writes the files and copies the originals.",
+     "signature": "function generateComposition(input: GenerateInput): GenerationReport",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/compose.ts",
+   "symbols": [
+    {
+     "name": "RESERVED_PREFIXES",
+     "kind": "const",
+     "line": 12,
+     "documented": true,
+     "summary": "Names the composer host and the platform use: an element may not define them (it is prefixed instead).",
+     "signature": "const RESERVED_PREFIXES",
+     "tags": []
+    },
+    {
+     "name": "AnalyzeInput",
+     "kind": "interface",
+     "line": 15,
+     "documented": true,
+     "summary": "Inputs of `analyzeComposition`.",
+     "signature": "interface AnalyzeInput",
+     "tags": []
+    },
+    {
+     "name": "analyzeComposition",
+     "kind": "function",
+     "line": 35,
+     "documented": true,
+     "summary": "Analyse a composition: conflicts with one-click resolutions, the control table, licences and the budget.",
+     "signature": "function analyzeComposition(input: AnalyzeInput): CompositionAnalysis",
+     "tags": []
+    },
+    {
+     "name": "uniquePrefix",
+     "kind": "function",
+     "line": 158,
+     "documented": true,
+     "summary": "A C identifier prefix for a new element, unique among `taken`.",
+     "signature": "function uniquePrefix(seed: string, taken: Iterable<string>): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/extract.ts",
+   "symbols": [
+    {
+     "name": "BOUNDARY_ROLES",
+     "kind": "const",
+     "line": 17,
+     "documented": true,
+     "summary": "Roles whose functions and globals are the host's side of the boundary: required, never copied.",
+     "signature": "const BOUNDARY_ROLES",
+     "tags": []
+    },
+    {
+     "name": "CODE_BYTES_PER_LINE",
+     "kind": "const",
+     "line": 23,
+     "documented": true,
+     "summary": "Bytes of target code per source line of a function body (pi32v2 -Os, measured on the template build: inferred).",
+     "signature": "const CODE_BYTES_PER_LINE",
+     "tags": []
+    },
+    {
+     "name": "PlanInput",
+     "kind": "interface",
+     "line": 26,
+     "documented": true,
+     "summary": "What `planExtraction` needs.",
+     "signature": "interface PlanInput",
+     "tags": []
+    },
+    {
+     "name": "roleOfKind",
+     "kind": "function",
+     "line": 47,
+     "documented": true,
+     "summary": "Role of an anatomy entity kind for the composer.",
+     "signature": "function roleOfKind(kind: string): ElementRole",
+     "tags": []
+    },
+    {
+     "name": "reimplementationTemplate",
+     "kind": "function",
+     "line": 65,
+     "documented": true,
+     "summary": "Built-in FM1box instrument template that approximates a sound source, from its name and description.",
+     "signature": "function reimplementationTemplate(text: string): string",
+     "tags": []
+    },
+    {
+     "name": "referencedNames",
+     "kind": "function",
+     "line": 94,
+     "documented": true,
+     "summary": "Identifier references of a C fragment, without field accesses, locals, parameters or keywords.",
+     "signature": "function referencedNames(text: string, knownTypes: ReadonlySet<string>, params: readonly string[] = []):",
+     "tags": []
+    },
+    {
+     "name": "planExtraction",
+     "kind": "function",
+     "line": 150,
+     "documented": true,
+     "summary": "Compute the extraction plan of one entity. Deterministic for the same inputs.",
+     "signature": "function planExtraction(input: PlanInput): ExtractionPlan",
+     "tags": []
+    },
+    {
+     "name": "mergeRanges",
+     "kind": "function",
+     "line": 598,
+     "documented": true,
+     "summary": "Merge overlapping / adjacent line ranges.",
+     "signature": "function mergeRanges(rs: Array<[number, number]>): Array<[number, number]>",
+     "tags": []
+    },
+    {
+     "name": "proposeReimplementation",
+     "kind": "function",
+     "line": 610,
+     "documented": true,
+     "summary": "The FM1box-native replacement the composer proposes for a role (no code of the original is used).",
+     "signature": "function proposeReimplementation(role: ElementRole, entity: Pick<Entity, 'name' | 'summary'>, widgetScreenId: string | null): ReimplementationProposal",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/fetables.ts",
+   "symbols": [
+    {
+     "name": "FE_FS",
+     "kind": "const",
+     "line": 11,
+     "documented": true,
+     "summary": "The rate the engines were designed at, and the only rate this port writes.",
+     "signature": "const FE_FS",
+     "tags": []
+    },
+    {
+     "name": "FE_CTL",
+     "kind": "const",
+     "line": 13,
+     "documented": true,
+     "summary": "Samples per control tick (a block).",
+     "signature": "const FE_CTL",
+     "tags": []
+    },
+    {
+     "name": "pyRound",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "Python 3 round(): half to even.",
+     "signature": "function pyRound(x: number): number",
+     "tags": []
+    },
+    {
+     "name": "feTables",
+     "kind": "function",
+     "line": 34,
+     "documented": true,
+     "summary": "The tables as numbers (for tests and the host-side harness).",
+     "signature": "function feTables(fs = FE_FS):",
+     "tags": []
+    },
+    {
+     "name": "feTablesHeader",
+     "kind": "function",
+     "line": 56,
+     "documented": true,
+     "summary": "fe_tables.h exactly as `gen_engine_tables.py fe_tables.h` writes it at 44.1 kHz.",
+     "signature": "function feTablesHeader(fs = FE_FS): string",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "packages/composer/src/index.ts",
    "symbols": [
     {
      "name": "PACKAGE",
      "kind": "const",
-     "line": 1,
+     "line": 16,
      "documented": false,
      "summary": "",
      "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/composer — the Firmware Composer (mandate §11, OP-10): extract elements of several firmwares, plan their transitive dependencies and host requirements, resolve conflicts, generate adapters and compose a new firmware. Pure entry: no node:, no DOM, no React.  model      extraction plans, compositions (project.settings.composer), conflicts, verification records licence    licence families, combination rules and conflicts (docs/licenses.md) world      what external names mean per API world; the adapter library extract    planExtraction: closure, boundary, files / ranges, licences, budget, verdict compose    analyzeComposition: symbols, audio / LCD owners, control table, storage, budget, licences adapters   C generation: copied-source assembly, per-element adapters, the composer host fetables   TypeScript port of Felucca-Engines tools/gen_engine_tables.py (MIT)  The service and the tools are in `@fm1box/composer/node`, the panels in `@fm1box/composer/ui`."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/licence.ts",
+   "symbols": [
+    {
+     "name": "licenceFamily",
+     "kind": "function",
+     "line": 9,
+     "documented": true,
+     "summary": "Family of a licence string (SPDX id, SPDX expression or free text such as \"all rights reserved (text)\").",
+     "signature": "function licenceFamily(licence: string | null | undefined): LicenceFamily",
+     "tags": []
+    },
+    {
+     "name": "reusableFamily",
+     "kind": "function",
+     "line": 25,
+     "documented": true,
+     "summary": "True when the family's terms allow copying the code into another firmware at all.",
+     "signature": "function reusableFamily(f: LicenceFamily): boolean",
+     "tags": []
+    },
+    {
+     "name": "PLATFORM_LICENCES",
+     "kind": "const",
+     "line": 30,
+     "documented": true,
+     "summary": "Licence of the FM1box platform files every composed firmware links (build-feasibility.md §6 row A).",
+     "signature": "const PLATFORM_LICENCES: ReadonlyArray<{ licence: string; scope: string }>",
+     "tags": []
+    },
+    {
+     "name": "LicenceCombination",
+     "kind": "interface",
+     "line": 37,
+     "documented": true,
+     "summary": "Combined outcome of a set of licences.",
+     "signature": "interface LicenceCombination",
+     "tags": []
+    },
+    {
+     "name": "combineLicences",
+     "kind": "function",
+     "line": 53,
+     "documented": true,
+     "summary": "Combine element licences with the platform's. Rules (docs/licenses.md §4): - any GPL-3.0 element makes the whole firmware GPL-3.0 (MPL-2.0 platform files may be combined under MPL §3.3); - proprietary / \"all rights reserved\" / unknown terms cannot be combined: blocking, alternatives named; - GPL-2.0-only cannot be combined with GPL-3.0 or Apache-2.0 code; - fonts under OFL-1.1 may be bundled with software of any licence (the font keeps its licence).",
+     "signature": "function combineLicences(items: ReadonlyArray<{ element: string; licence: string | null }>, opts: { includePlatform?: boolean } = {}): LicenceCombination",
+     "tags": []
+    },
+    {
+     "name": "spdxOf",
+     "kind": "function",
+     "line": 82,
+     "documented": true,
+     "summary": "Normalise \"GPL-3.0-only WITH … exception\" etc. to the SPDX-ish id used in project.licenses.",
+     "signature": "function spdxOf(licence: string | null): string",
+     "tags": []
+    },
+    {
+     "name": "licenceFromDocs",
+     "kind": "function",
+     "line": 96,
+     "documented": true,
+     "summary": "Licence of a file from the tree's licensing documents (LICENSING.md / CREDITS.md lines naming the file), for files without a header (generated fonts, tables). Returns null when no line names the file and a licence.",
+     "signature": "function licenceFromDocs(path: string, docs: ReadonlyArray<{ path: string; text: string }>):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/local-host.ts",
+   "symbols": [
+    {
+     "name": "createLocalHost",
+     "kind": "function",
+     "line": 12,
+     "documented": true,
+     "summary": "A host for one project directory; `cacheRoot` holds cacheDir(name) folders, `resourcesDir` may be empty.",
+     "signature": "function createLocalHost(projectDir: string, project: Project, opts: { cacheRoot: string; userDataDir?: string; resourcesDir?: string; log?: (level: string, scope: string, message: string) => void }): HostServices &",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/model.ts",
+   "symbols": [
+    {
+     "name": "EntityParamLike",
+     "kind": "interface",
+     "line": 17,
+     "documented": true,
+     "summary": "A parameter an element exposes (from the anatomy entity: name, range, default as written).",
+     "signature": "interface EntityParamLike",
+     "tags": []
+    },
+    {
+     "name": "COMPOSER_SCHEMA",
+     "kind": "const",
+     "line": 20,
+     "documented": true,
+     "summary": "Version of the persisted composition layout (`project.settings['composer']`).",
+     "signature": "const COMPOSER_SCHEMA",
+     "tags": []
+    },
+    {
+     "name": "COMPOSER_SETTINGS_KEY",
+     "kind": "const",
+     "line": 22,
+     "documented": true,
+     "summary": "Settings key of the composition in the project document.",
+     "signature": "const COMPOSER_SETTINGS_KEY",
+     "tags": []
+    },
+    {
+     "name": "COMPOSER_SRC_DIR",
+     "kind": "const",
+     "line": 24,
+     "documented": true,
+     "summary": "Directory (project-relative) of the generated adapters and the composer host: compiled by the SDK.",
+     "signature": "const COMPOSER_SRC_DIR",
+     "tags": []
+    },
+    {
+     "name": "COMPOSER_COPY_DIR",
+     "kind": "const",
+     "line": 26,
+     "documented": true,
+     "summary": "Directory (project-relative) of the byte-identical upstream copies: NOT compiled directly (outside src/).",
+     "signature": "const COMPOSER_COPY_DIR",
+     "tags": []
+    },
+    {
+     "name": "Verdict",
+     "kind": "type",
+     "line": 36,
+     "documented": true,
+     "summary": "Portability verdict of an element. portable everything it uses is inside the copied closure or available on the FM1box target as is adaptable it can be reused, but adapters are needed (listed in the plan) reimplement it cannot be reused legitimately or technically (no source, licence, closed library): an FM1box-native reimplementation is proposed blocked neither reuse nor reimplementation is possible here; `reasons` says exactly why",
+     "signature": "type Verdict",
+     "tags": []
+    },
+    {
+     "name": "VERDICT_ORDER",
+     "kind": "const",
+     "line": 38,
+     "documented": true,
+     "summary": "The verdicts from best to worst.",
+     "signature": "const VERDICT_ORDER: readonly Verdict[]",
+     "tags": []
+    },
+    {
+     "name": "ElementRole",
+     "kind": "type",
+     "line": 41,
+     "documented": true,
+     "summary": "What an element is for the composer (from the anatomy entity kind or the widget study).",
+     "signature": "type ElementRole",
+     "tags": []
+    },
+    {
+     "name": "ElementMode",
+     "kind": "type",
+     "line": 44,
+     "documented": true,
+     "summary": "How a selected element enters the project: copied source behind an adapter, an editable canvas component, or an FM1box-native reimplementation.",
+     "signature": "type ElementMode",
+     "tags": []
+    },
+    {
+     "name": "PlanMember",
+     "kind": "interface",
+     "line": 47,
+     "documented": true,
+     "summary": "One definition of the copied closure.",
+     "signature": "interface PlanMember",
+     "tags": []
+    },
+    {
+     "name": "RequirementCategory",
+     "kind": "type",
+     "line": 61,
+     "documented": true,
+     "summary": "Category of a host requirement (what kind of adapter satisfies it).",
+     "signature": "type RequirementCategory",
+     "tags": []
+    },
+    {
+     "name": "HostRequirement",
+     "kind": "interface",
+     "line": 64,
+     "documented": true,
+     "summary": "Something the element uses that it does not bring with it.",
+     "signature": "interface HostRequirement",
+     "tags": []
+    },
+    {
+     "name": "PlanFile",
+     "kind": "interface",
+     "line": 78,
+     "documented": true,
+     "summary": "A file the plan copies (or only reads facts from).",
+     "signature": "interface PlanFile",
+     "tags": []
+    },
+    {
+     "name": "AdapterNeed",
+     "kind": "interface",
+     "line": 94,
+     "documented": true,
+     "summary": "An adapter the element needs before it can run on the FM1box target.",
+     "signature": "interface AdapterNeed",
+     "tags": []
+    },
+    {
+     "name": "PlanLicences",
+     "kind": "interface",
+     "line": 104,
+     "documented": true,
+     "summary": "Licence consequences of copying the element.",
+     "signature": "interface PlanLicences",
+     "tags": []
+    },
+    {
+     "name": "PlanBudget",
+     "kind": "interface",
+     "line": 117,
+     "documented": true,
+     "summary": "Static resource estimate of the element (inferred from source facts; replaced by measurements after a build).",
+     "signature": "interface PlanBudget",
+     "tags": []
+    },
+    {
+     "name": "ReimplementationProposal",
+     "kind": "interface",
+     "line": 132,
+     "documented": true,
+     "summary": "A proposed FM1box-native replacement (no code of the original copied).",
+     "signature": "interface ReimplementationProposal",
+     "tags": []
+    },
+    {
+     "name": "ExtractionPlan",
+     "kind": "interface",
+     "line": 142,
+     "documented": true,
+     "summary": "The result of `composer.plan`: everything it takes to lift one element out of a firmware.",
+     "signature": "interface ExtractionPlan",
+     "tags": []
+    },
+    {
+     "name": "LicenceFamily",
+     "kind": "type",
+     "line": 184,
+     "documented": true,
+     "summary": "Licence families the compatibility rules work on.",
+     "signature": "type LicenceFamily",
+     "tags": []
+    },
+    {
+     "name": "CompositionElement",
+     "kind": "const",
+     "line": 191,
+     "documented": true,
+     "summary": "One element picked for the composition.",
+     "signature": "const CompositionElement",
+     "tags": []
+    },
+    {
+     "name": "ConflictResolution",
+     "kind": "const",
+     "line": 214,
+     "documented": true,
+     "summary": "A resolution the user picked for a conflict.",
+     "signature": "const ConflictResolution",
+     "tags": []
+    },
+    {
+     "name": "ComposerSettings",
+     "kind": "const",
+     "line": 224,
+     "documented": true,
+     "summary": "The persisted composition.",
+     "signature": "const ComposerSettings",
+     "tags": []
+    },
+    {
+     "name": "readComposition",
+     "kind": "function",
+     "line": 238,
+     "documented": true,
+     "summary": "The composition of a project (defaults when none was saved; invalid data is reported, not silently dropped).",
+     "signature": "function readComposition(settings: Record<string, unknown> | undefined):",
+     "tags": []
+    },
+    {
+     "name": "Conflict",
+     "kind": "interface",
+     "line": 251,
+     "documented": true,
+     "summary": "One finding of `composer.analyze`.",
+     "signature": "interface Conflict",
+     "tags": []
+    },
+    {
+     "name": "ControlAssignment",
+     "kind": "interface",
+     "line": 264,
+     "documented": true,
+     "summary": "One row of the control-assignment table (FM-1 control → what it does in the composition).",
+     "signature": "interface ControlAssignment",
+     "tags": []
+    },
+    {
+     "name": "CompositionBudget",
+     "kind": "interface",
+     "line": 274,
+     "documented": true,
+     "summary": "Budget totals of a composition against the hardware profile (unknown profile facts stay null).",
+     "signature": "interface CompositionBudget",
+     "tags": []
+    },
+    {
+     "name": "CompositionAnalysis",
+     "kind": "interface",
+     "line": 288,
+     "documented": true,
+     "summary": "Result of `composer.analyze`.",
+     "signature": "interface CompositionAnalysis",
+     "tags": []
+    },
+    {
+     "name": "VerificationCheck",
+     "kind": "interface",
+     "line": 305,
+     "documented": true,
+     "summary": "One check of `composer.verify` (component or integration level), with the numbers it rests on.",
+     "signature": "interface VerificationCheck",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/node.ts",
+   "symbols": [
+    {
+     "name": "IndexEntry",
+     "kind": "interface",
+     "line": 32,
+     "documented": true,
+     "summary": "One analysis of the anatomy cache index (the fields the composer reads).",
+     "signature": "interface IndexEntry",
+     "tags": []
+    },
+    {
+     "name": "AnatomyLike",
+     "kind": "interface",
+     "line": 35,
+     "documented": true,
+     "summary": "What the composer needs of the anatomy service (the app passes its AnatomyService).",
+     "signature": "interface AnatomyLike",
+     "tags": []
+    },
+    {
+     "name": "ComposerOptions",
+     "kind": "interface",
+     "line": 41,
+     "documented": true,
+     "summary": "Options of {@link registerComposerTools}.",
+     "signature": "interface ComposerOptions",
+     "tags": []
+    },
+    {
+     "name": "FirmwareInfo",
+     "kind": "interface",
+     "line": 54,
+     "documented": true,
+     "summary": "Compact firmware summary the composer works with.",
+     "signature": "interface FirmwareInfo",
+     "tags": []
+    },
+    {
+     "name": "ComposerService",
+     "kind": "class",
+     "line": 63,
+     "documented": true,
+     "summary": "The composer service: plans, composition, generation, copying, reimplementation and verification.",
+     "signature": "class ComposerService",
+     "tags": []
+    },
+    {
+     "name": "composerTools",
+     "kind": "function",
+     "line": 608,
+     "documented": true,
+     "summary": "The composer.* tool definitions bound to a service.",
+     "signature": "function composerTools(s: ComposerService): ToolDef[]",
+     "tags": []
+    },
+    {
+     "name": "registerComposerTools",
+     "kind": "function",
+     "line": 778,
+     "documented": true,
+     "summary": "Register the composer.* tools; returns the service.",
+     "signature": "function registerComposerTools(registry: ToolRegistry, host: HostServices, options: ComposerOptions = {}): ComposerService",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/verify-run.ts",
+   "symbols": [
+    {
+     "name": "NOTE_SCRIPT",
+     "kind": "const",
+     "line": 22,
+     "documented": true,
+     "summary": "The MIDI script every audio check plays: C4 held 0.8 s.",
+     "signature": "const NOTE_SCRIPT",
+     "tags": []
+    },
+    {
+     "name": "TOLERANCES",
+     "kind": "const",
+     "line": 24,
+     "documented": true,
+     "summary": "Tolerances (explicit, recorded with every result).",
+     "signature": "const TOLERANCES",
+     "tags": []
+    },
+    {
+     "name": "runVerification",
+     "kind": "function",
+     "line": 35,
+     "documented": true,
+     "summary": "Run the checks; returns the summary, the checks and (record) where the record and the project tests went.",
+     "signature": "async function runVerification(s: ComposerService, opts: { ids?: string[]; elements?: string[]; levels?: Array<'component' | 'integration' | 'regression'>; record?: boolean; build?: boolean }, ctx: ToolContext): Promise<Record<string, unkno",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/verify.ts",
+   "symbols": [
+    {
+     "name": "findZig",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "Locate zig: an explicit path, FM1BOX_ZIG, the managed toolchain roots, or the development cache.",
+     "signature": "function findZig(candidates: Array<string | null | undefined>): string | null",
+     "tags": []
+    },
+    {
+     "name": "compileWasi",
+     "kind": "function",
+     "line": 24,
+     "documented": true,
+     "summary": "Compile C sources to a wasm32-wasi module (freestanding host test: nothing runs natively).",
+     "signature": "function compileWasi(zig: string, sources: string[], includeDirs: string[], out: string, opts: { timeoutMs?: number; defines?: string[]; signal?: AbortSignal } = {}): Promise<{ ok: boolean; log: string; ms: number }>",
+     "tags": []
+    },
+    {
+     "name": "runWasi",
+     "kind": "function",
+     "line": 35,
+     "documented": true,
+     "summary": "Run a WASI module with no filesystem access; returns stdout.",
+     "signature": "async function runWasi(wasmPath: string, stdoutPath: string, args: string[] = ['test']): Promise<{ exitCode: number; stdout: string; ms: number }>",
+     "tags": []
+    },
+    {
+     "name": "decodePng",
+     "kind": "function",
+     "line": 52,
+     "documented": true,
+     "summary": "Decoded 8-bit RGB(A) PNG (non-interlaced), as RGB bytes.",
+     "signature": "function decodePng(buf: Uint8Array):",
+     "tags": []
+    },
+    {
+     "name": "compareImages",
+     "kind": "function",
+     "line": 86,
+     "documented": true,
+     "summary": "Pixel comparison of two same-size RGB images: equal pixels, ratio, the bounding box of the differences.",
+     "signature": "function compareImages(a: { width: number; height: number; rgb: Uint8Array }, b: { width: number; height: number; rgb: Uint8Array }, region?: { x: number; y: number; w: number; h: number }):",
+     "tags": []
+    },
+    {
+     "name": "litPixels",
+     "kind": "function",
+     "line": 100,
+     "documented": true,
+     "summary": "Number of non-black pixels of an RGB image.",
+     "signature": "function litPixels(img: { rgb: Uint8Array }): number",
+     "tags": []
+    },
+    {
+     "name": "decodeWav",
+     "kind": "function",
+     "line": 107,
+     "documented": true,
+     "summary": "Decode a PCM16 / float32 WAV into per-channel float arrays.",
+     "signature": "function decodeWav(buf: Uint8Array):",
+     "tags": []
+    },
+    {
+     "name": "DEV_SYSTEM_DIR",
+     "kind": "const",
+     "line": 129,
+     "documented": true,
+     "summary": "The `system` directory of a development checkout (packages/composer/src → ../../..); only a fallback for locating tools.",
+     "signature": "const DEV_SYSTEM_DIR",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/world.ts",
+   "symbols": [
+    {
+     "name": "AdapterTemplate",
+     "kind": "interface",
+     "line": 9,
+     "documented": true,
+     "summary": "An adapter the composer can generate, and the host names it provides.",
+     "signature": "interface AdapterTemplate",
+     "tags": []
+    },
+    {
+     "name": "ADAPTER_LIBRARY",
+     "kind": "const",
+     "line": 20,
+     "documented": true,
+     "summary": "Adapters the generator in adapters.ts implements.",
+     "signature": "const ADAPTER_LIBRARY: readonly AdapterTemplate[]",
+     "tags": []
+    },
+    {
+     "name": "C_RESERVED",
+     "kind": "const",
+     "line": 55,
+     "documented": true,
+     "summary": "Names that are part of C itself (keywords, builtin types, preprocessor operators): never host requirements.",
+     "signature": "const C_RESERVED",
+     "tags": []
+    },
+    {
+     "name": "C_TYPE_WORDS",
+     "kind": "const",
+     "line": 66,
+     "documented": true,
+     "summary": "Builtin type keywords (declaration heuristics).",
+     "signature": "const C_TYPE_WORDS",
+     "tags": []
+    },
+    {
+     "name": "NameClass",
+     "kind": "interface",
+     "line": 73,
+     "documented": true,
+     "summary": "Classification of an external name used by an element: category, the adapter that satisfies it (or null) and a note.",
+     "signature": "interface NameClass",
+     "tags": []
+    },
+    {
+     "name": "classifyExternal",
+     "kind": "function",
+     "line": 79,
+     "documented": true,
+     "summary": "Classify a name the element uses but does not bring with it. `world` is the anatomy API world of the firmware; `definedIn` is the role of the boundary file that defines it in the original, when it is in the tree.",
+     "signature": "function classifyExternal(name: string, world: string, definedIn: { role: string; path: string } | null): NameClass",
+     "tags": []
+    },
+    {
+     "name": "mapControlName",
+     "kind": "function",
+     "line": 117,
+     "documented": true,
+     "summary": "Map a firmware's control constant (BTN_OCT_DOWN, ENC_KNOB1, EN_K1, KEY(3), …) to an FM-1 hardware-profile control id by name. Inferred: the constants' values are not compared with the profile's bit order.",
+     "signature": "function mapControlName(constant: string, controls: ReadonlyArray<{ id: string; type: string; label: string }>): string | null",
      "tags": []
     }
    ]

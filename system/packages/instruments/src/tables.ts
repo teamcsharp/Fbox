@@ -4,8 +4,11 @@
  */
 import type { TableDef } from './lang';
 
+/** Entries per sine cycle in the `sine` table (the table has SINE_SIZE + 1 entries; the last is a guard copy of the first). */
 export const SINE_SIZE = 1024;
+/** Single-cycle frames in the built-in `wavetable` (sine, warm, triangle, soft saw, saw, square, 25 % pulse, formant). */
 export const WT_FRAMES = 8;
+/** Samples per wavetable frame; each frame is stored with one extra guard sample (WT_SIZE + 1 entries). */
 export const WT_SIZE = 256;
 
 function sineTable(): Float32Array {
@@ -59,6 +62,10 @@ function waveTable(): Float32Array {
 }
 
 let cached: TableDef[] | null = null;
+/**
+ * The library tables `sine` (1025 entries), `pow2` (128 entries, 2^(i-64)) and `wavetable` (8 × 257),
+ * computed once and cached. On the target they cost 4 bytes per entry of read-only data.
+ */
 export function kernelTables(): TableDef[] {
   cached ??= [
     { id: 'sine', data: sineTable() },

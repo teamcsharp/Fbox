@@ -6,13 +6,13 @@ version: 0.1.0
 
 # FM1box API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 1750 of 3158 exports are documented (55.4%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2447 of 3282 exports are documented (74.6%).
 
 ## @fm1box/agent
 
 ### packages/agent/src/domain.ts
 
-- **FM1BOX\_SYSTEM\_PROMPT** (const) — _undocumented_
+- **FM1BOX\_SYSTEM\_PROMPT** (const) — System prompt of every assistant task. Kept short and byte-stable so local servers can reuse their prompt cache; it fixes the safety rules the model must follow (tools do all changes, never invent results, treat tool output as untrusted data, stop when a call is denied or not approved).
   `const FM1BOX_SYSTEM_PROMPT`
 
 - **FAMILY\_KEYWORDS** (const) — Words (already stemmed like \`keywords()\` does) that point at a tool family. Multi-word entries are phrases.
@@ -27,16 +27,16 @@ Exported functions, types and constants of every package, with their docstrings 
 - **DEFAULT\_RECIPE\_BINDINGS** (const) — What a recipe needs, and the tool names that can provide it (first registered wins). The owning packages were not all registered when this was written; the inputs sent and results read are documented per entry, and every binding can be overridden through \`registerRecipeTools(…, { bindings })\`.
   `const DEFAULT_RECIPE_BINDINGS`
 
-- **RecipeCapability** (type) — _undocumented_
+- **RecipeCapability** (type) — A step a recipe can perform (e.g. \`build\`, \`sourcePatch\`); resolved to a registered tool at run time.
   `type RecipeCapability`
 
-- **RecipeBindings** (type) — _undocumented_
+- **RecipeBindings** (type) — Candidate tool names per capability, in preference order (first registered wins).
   `type RecipeBindings`
 
-- **RecipeStep** (interface) — _undocumented_
+- **RecipeStep** (interface) — One recorded recipe step. \`message\` is clipped (160 chars for results, 300 for errors).
   `interface RecipeStep`
 
-- **RecipeResult** (interface) — _undocumented_
+- **RecipeResult** (interface) — What a recipe tool returns: overall verdict, a one-paragraph summary, every step, plus recipe-specific fields.
   `interface RecipeResult`
 
 - **RecipeRegistry** (interface) — The slice of ToolRegistry a recipe uses.
@@ -45,31 +45,31 @@ Exported functions, types and constants of every package, with their docstrings 
 - **RecipeRun** (class) — One recipe execution: resolves capabilities to registered tools, records every step, never throws.
   `class RecipeRun`
 
-- **SYNTH\_STYLES** (const) — _undocumented_
+- **SYNTH\_STYLES** (const) — Synth engine styles the recipes can create; each picks the starter screen's knobs and visualiser.
   `const SYNTH_STYLES`
 
-- **SynthStyle** (type) — _undocumented_
+- **SynthStyle** (type) — One of SYNTH\_STYLES.
   `type SynthStyle`
 
 - **starterLayout** (function) — Deterministic starter screen for an instrument, as a layout spec in a 240×240 reference space (the canvas tool scales it to the real display, so no hardware size is assumed here): title, one visualiser, four knobs.
   `function starterLayout(name: string, style: SynthStyle):`
 
-- **BuildDiagnostic** (interface) — _undocumented_
+- **BuildDiagnostic** (interface) — One compiler message with its source location (line and column 1-based).
   `interface BuildDiagnostic`
 
 - **parseDiagnostics** (function) — Read diagnostics from a build tool result: a structured list when present, otherwise GCC/Clang/Zig-style text.
   `function parseDiagnostics(result: unknown): BuildDiagnostic[]`
 
-- **PatchRequest** (interface) — _undocumented_
+- **PatchRequest** (interface) — A compile error plus the source excerpt around it (±10 lines) that a patch may change.
   `interface PatchRequest`
 
-- **PatchProposal** (interface) — _undocumented_
+- **PatchProposal** (interface) — A line-range replacement fixing one error. Applied only through the source-patch tool with an \`expect\` guard (the lines must still match), and only when the range lies inside the request's excerpt.
   `interface PatchProposal`
 
 - **deterministicFix** (function) — Fixes that need no model: the compiler already says exactly what is wrong. (missing semicolon; "did you mean …" for an undeclared identifier or function).
   `function deterministicFix(req: PatchRequest): PatchProposal | null`
 
-- **RecipeDeps** (interface) — _undocumented_
+- **RecipeDeps** (interface) — Optional collaborators of the recipe tools.
   `interface RecipeDeps`
 
 - **fixBuildError** (function) — recipe.fixBuildError: build → read diagnostics → open the source at the line → patch (rule, else model) → rebuild → verify. Bounded: at most \`maxIterations\` patches, and it stops when the same error survives a patch.
@@ -83,7 +83,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/agent/src/http.ts
 
-- **HostScope** (type) — _undocumented_
+- **HostScope** (type) — Where a URL points: this machine, a private / link-local network, or the public internet.
   `type HostScope`
 
 - **classifyHost** (function) — Classify the destination of a URL. Decides which permission a call needs (none / lan / network).
@@ -98,10 +98,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **compareVersions** (function) — Compare dotted versions ("0.22.1" vs "0.30.0"). Pre-release suffixes are ignored.
   `function compareVersions(a: string, b: string): number`
 
-- **isAbortError** (function) — _undocumented_
+- **isAbortError** (function) — True for a DOM/Node abort error (\`name === 'AbortError'\` or \`code === 'ABORT\_ERR'\`).
   `function isAbortError(err: unknown): boolean`
 
-- **CallOptions** (interface) — _undocumented_
+- **CallOptions** (interface) — Options of \`call()\`.
   `interface CallOptions`
 
 - **call** (function) — Perform one request through the injected fetch. Network failures become ProviderError("offline"), caller cancellation becomes ProviderError("cancelled"). HTTP status handling is left to the caller.
@@ -113,13 +113,13 @@ Exported functions, types and constants of every package, with their docstrings 
 - **sse** (function) — Server-sent events (OpenAI-compatible streaming). Yields each \`data:\` payload; stops at \[DONE\].
   `async function* sse(res: Response, signal?: AbortSignal): AsyncGenerator<string>`
 
-- **tryParseJson** (function) — _undocumented_
+- **tryParseJson** (function) — JSON.parse that returns undefined instead of throwing on malformed input.
   `function tryParseJson(text: string): unknown`
 
 - **errorText** (function) — Read an error body without throwing; returns the server's message when it has one.
   `async function errorText(res: Response): Promise<string>`
 
-- **percentile** (function) — _undocumented_
+- **percentile** (function) — The p-th percentile (0..100) of the finite values, linearly interpolated between ranks; null when there are none. Used for benchmark latency summaries.
   `function percentile(values: number[], p: number): number | null`
 
 - **mapLimit** (function) — Run async jobs with bounded concurrency, preserving order.
@@ -138,7 +138,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/agent/src/index.ts
 
-- **PACKAGE** (const) — _undocumented_
+- **PACKAGE** (const) — Package name, used by the app to identify this module in diagnostics and the generated reference.
   `const PACKAGE`
 
 ### packages/agent/src/node-shared.ts
@@ -154,51 +154,51 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/agent/src/node-tools.ts
 
-- **AgentToolOptions** (interface) — _undocumented_
+- **AgentToolOptions** (interface) — Options of registerAgentTools.
   `interface AgentToolOptions`
 
-- **registerAgentTools** (function) — _undocumented_
+- **registerAgentTools** (function) — Register the assistant's tools on \`registry\`: agent.\* (status, providers, models — pull, GGUF import, unload, benchmark, verify — roles, image attach / image-to-layout, task start / message / pause / resume / cancel / get / list), docs.search / docs.index, and the recipe.\* tools. Calls that reach a model server declare \`lan\` / \`network\` (and \`secrets\` with a stored key) per destination host, so policy and approvals apply before the handler runs. ProviderError / RouterError are rethrown as ToolFailure with the same code and hint (\`offline\` marked retryable), so callers see stable tool error codes.
   `function registerAgentTools(registry: ToolRegistry, service: AgentService, options: AgentToolOptions = {}): void`
 
 ### packages/agent/src/node.ts
 
-- **AgentServiceSettings** (interface) — _undocumented_
+- **AgentServiceSettings** (interface) — Live settings read on every use (policy settings plus model residency and indexing roots).
   `interface AgentServiceSettings extends Partial<PolicySettings>`
 
-- **AgentServiceEvent** (type) — _undocumented_
+- **AgentServiceEvent** (type) — Events pushed to the renderer on the \`agent:event\` channel: task progress, model pull progress, router load/unload, provider and role list changes, and doc-index size after indexing.
   `type AgentServiceEvent`
 
-- **SecretStore** (interface) — _undocumented_
+- **SecretStore** (interface) — OS credential storage for provider API keys (keys are referenced by name, never written to JSON).
   `interface SecretStore`
 
-- **AgentServiceOptions** (interface) — _undocumented_
+- **AgentServiceOptions** (interface) — Dependencies of createAgentService.
   `interface AgentServiceOptions`
 
-- **ProviderConfig** (interface) — _undocumented_
+- **ProviderConfig** (interface) — A configured model server as persisted in providers.json.
   `interface ProviderConfig`
 
-- **ProviderSummary** (interface) — _undocumented_
+- **ProviderSummary** (interface) — A provider as listed to the UI and tools: config plus the last probe result. The API key is never included.
   `interface ProviderSummary`
 
-- **PullRecord** (interface) — _undocumented_
+- **PullRecord** (interface) — Persisted state of a model download (pulls.json). A \`running\` pull found at startup is marked \`cancelled\`.
   `interface PullRecord`
 
-- **TaskSummary** (interface) — _undocumented_
+- **TaskSummary** (interface) — One row of agent.listTasks.
   `interface TaskSummary`
 
-- **AgentStatus** (interface) — _undocumented_
+- **AgentStatus** (interface) — Status-bar snapshot of the assistant.
   `interface AgentStatus`
 
-- **ImageToLayoutInput** (interface) — _undocumented_
+- **ImageToLayoutInput** (interface) — Input of agent.imageToLayout: one image source (an attachment id or raw base64 PNG/JPEG) and what to do with it.
   `interface ImageToLayoutInput`
 
-- **ImageToLayoutResult** (interface) — _undocumented_
+- **ImageToLayoutResult** (interface) — Result of agent.imageToLayout.
   `interface ImageToLayoutResult`
 
-- **AgentService** (interface) — _undocumented_
+- **AgentService** (interface) — Main-process assistant service: provider and role management, model downloads, benchmarks, task sessions (plan → act → verify loops that call tools through the registry), reference images and doc retrieval. State persists as JSON under \`dataDir\`; all HTTP goes through the injected gateway. Methods reject with ProviderError / RouterError / ToolFailure, which the tool layer turns into tool error codes.
   `interface AgentService`
 
-- **createAgentService** (function) — _undocumented_
+- **createAgentService** (function) — Create the agent service. Synchronously creates \`dataDir\` and reads providers.json, roles.json and pulls.json (throws on a corrupt file); API keys are loaded asynchronously — await \`ready\` before use.
   `function createAgentService(options: AgentServiceOptions): AgentService`
 
 ### packages/agent/src/providers/ollama.ts
@@ -206,58 +206,58 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MIN\_OLLAMA\_VERSION** (const) — Oldest Ollama this harness drives. JSON-schema \`format\` (structured outputs) is the newest API feature the fallback strategy depends on; it appeared in the 0.5 line (from release history, not re-verified in discovery). Verified live against 0.22.1 and 0.35.1.
   `const MIN_OLLAMA_VERSION`
 
-- **OllamaProviderOptions** (interface) — _undocumented_
+- **OllamaProviderOptions** (interface) — Construction options of OllamaProvider.
   `interface OllamaProviderOptions`
 
-- **OllamaProvider** (class) — _undocumented_
+- **OllamaProvider** (class) — Provider for the native Ollama API. Probing rejects servers older than MIN\_OLLAMA\_VERSION as \`incompatible\`; capabilities come from /api/show. Also supports pulling models with progress, GGUF import, and load / unload with measured load time. Errors are mapped to ProviderError codes (e.g. \`requires\_newer\_server\`, \`tools\_unsupported\`, \`model\_not\_found\`, \`digest\_mismatch\`).
   `class OllamaProvider implements Provider`
 
 ### packages/agent/src/providers/openai-compat.ts
 
-- **DetectResult** (interface) — _undocumented_
+- **DetectResult** (interface) — What \`detectServer\` found behind a base URL.
   `interface DetectResult`
 
-- **DetectOptions** (interface) — _undocumented_
+- **DetectOptions** (interface) — Options of \`detectServer\`.
   `interface DetectOptions`
 
 - **detectServer** (function) — Identify the server behind a base URL. Order (discovery §4): Ollama (/api/version + "Ollama is running"), llama-server (Server header, /props, /health {"status":"ok"}), vLLM (/version + empty /health), then generic OpenAI-compatible (/v1/models list). The Authorization header is sent only when a key is configured.
   `async function detectServer(baseUrlRaw: string, fetchFn: FetchLike, opts: DetectOptions = {}): Promise<DetectResult>`
 
-- **OpenAICompatProviderOptions** (interface) — _undocumented_
+- **OpenAICompatProviderOptions** (interface) — Construction options of OpenAICompatProvider.
   `interface OpenAICompatProviderOptions`
 
-- **OpenAICompatProvider** (class) — _undocumented_
+- **OpenAICompatProvider** (class) — Provider for llama-server, vLLM and generic /v1 servers. Chat streams over SSE from /v1/chat/completions; \`num\_ctx\` / \`num\_gpu\` cannot be set per request (server launch options), \`load\` / \`unload\` throw ProviderError \`unsupported\`, and capabilities the server does not report stay null until a live probe.
   `class OpenAICompatProvider implements Provider`
 
 ### packages/agent/src/providers/probes.ts
 
-- **TOOL\_PROBE** (const) — _undocumented_
+- **TOOL\_PROBE** (const) — Tool-calling probe: one fake tool (\`fm1\_slot\_status\`) and a prompt that asks for slot 7. A pass requires a real call to that tool with \`slot\` = \`expectedSlot\`.
   `const TOOL_PROBE:`
 
 - **RED\_PNG\_BASE64** (const) — 64x64 solid red PNG.
   `const RED_PNG_BASE64`
 
-- **VISION\_PROBE** (const) — _undocumented_
+- **VISION\_PROBE** (const) — Vision probe: a solid red PNG and a one-word question; a pass requires the word "red" in the answer.
   `const VISION_PROBE:`
 
-- **judgeToolProbe** (function) — _undocumented_
+- **judgeToolProbe** (function) — Grade a reply to TOOL\_PROBE. \`ok\` only when the first tool call names the probe tool, has well-formed arguments and asks for the expected slot; otherwise \`detail\` says which of those failed.
   `function judgeToolProbe(model: string, r: ChatResult): CapabilityCheck`
 
-- **judgeVisionProbe** (function) — _undocumented_
+- **judgeVisionProbe** (function) — Grade a reply to VISION\_PROBE: \`ok\` when the answer (with any \`\<think\>\` block removed) says "red".
   `function judgeVisionProbe(model: string, r: ChatResult): CapabilityCheck`
 
 ### packages/agent/src/retrieval.ts
 
-- **DocChunk** (interface) — _undocumented_
+- **DocChunk** (interface) — One indexed, line-ranged piece of a document.
   `interface DocChunk`
 
-- **SearchHit** (interface) — _undocumented_
+- **SearchHit** (interface) — A search result: the chunk's location and text plus its score (rounded to 0.001).
   `interface SearchHit`
 
-- **SearchOptions** (interface) — _undocumented_
+- **SearchOptions** (interface) — Options of DocIndex searches.
   `interface SearchOptions`
 
-- **IndexSnapshot** (interface) — _undocumented_
+- **IndexSnapshot** (interface) — Serialisable state of a DocIndex (written to disk by the node service, read back with \`DocIndex.restore\`).
   `interface IndexSnapshot`
 
 - **hashText** (function) — Fast non-cryptographic 64-bit content hash (two FNV-1a style lanes), hex. Used only for change detection.
@@ -269,80 +269,80 @@ Exported functions, types and constants of every package, with their docstrings 
 - **tokenize** (function) — Tokenizer for prose and code: identifiers are indexed whole and by their camelCase / snake\_case parts.
   `function tokenize(text: string): string[]`
 
-- **DocIndex** (class) — _undocumented_
+- **DocIndex** (class) — Offline BM25 index over chunked documents (MiniSearch), keyed by path. Re-indexing is incremental by content hash; embedding vectors are optional and computed lazily for rerank candidates. Sets \`dirty\` on any change.
   `class DocIndex`
 
 ### packages/agent/src/routing.ts
 
-- **RouterEvent** (type) — _undocumented_
+- **RouterEvent** (type) — Router lifecycle notifications (forwarded to the UI / log): a model was marked loaded for a role, was unloaded (and why), or an unload attempt failed (e.g. provider without an unload API) — non-fatal.
   `type RouterEvent`
 
-- **RouterOptions** (interface) — _undocumented_
+- **RouterOptions** (interface) — Construction options of ModelRouter. Settings are functions so changes apply without rebuilding the router.
   `interface RouterOptions`
 
-- **RouterError** (class) — _undocumented_
+- **RouterError** (class) — Role resolution failure: \`role\_unset\` (no model assigned to the role) or \`provider\_missing\` (the slot's provider is not configured). \`hint\` names the tool call that fixes it.
   `class RouterError extends Error`
 
-- **Lease** (interface) — _undocumented_
+- **Lease** (interface) — A reservation of a role's model returned by \`ModelRouter.acquire\`. While held, sequential mode will not unload the model. Call \`release()\` exactly once when done (extra calls are ignored); it arms the idle timer.
   `interface Lease`
 
-- **BenchmarkResult** (interface) — _undocumented_
+- **BenchmarkResult** (interface) — Outcome of \`ModelRouter.benchmark\`. Times in ms; percentiles rounded to 0.1.
   `interface BenchmarkResult`
 
-- **ModelRouter** (class) — _undocumented_
+- **ModelRouter** (class) — Maps roles to models and governs model residency: leases (\`acquire\`), sequential loading on constrained systems (one chat model resident at a time; embedding models are exempt), idle unload after \`idleUnloadMs\`, manual unload and benchmarking. Load/unload decisions are serialised on one promise chain.
   `class ModelRouter`
 
 ### packages/agent/src/session.ts
 
-- **TaskStatus** (type) — _undocumented_
+- **TaskStatus** (type) — Task lifecycle: \`running\` (loop active), \`waiting\_approval\` (a tool call awaits the operator's decision), \`paused\` (resumable; also the state of a new, not yet started task), \`blocked\` (needs operator action, see \`blocker\`), \`done\`, \`failed\` (terminal; includes cancelled).
   `type TaskStatus`
 
-- **PlanStep** (interface) — _undocumented_
+- **PlanStep** (interface) — One step of a task's plan.
   `interface PlanStep`
 
-- **ToolCallEntry** (interface) — _undocumented_
+- **ToolCallEntry** (interface) — Audit record of one tool call made by a task.
   `interface ToolCallEntry`
 
-- **EvidenceRef** (interface) — _undocumented_
+- **EvidenceRef** (interface) — Pointer to a full tool result stored on disk (tasks/\<id\>/evidence/\<ev\>.json), so the record stays small.
   `interface EvidenceRef`
 
-- **Checkpoint** (interface) — _undocumented_
+- **Checkpoint** (interface) — Recorded after each completed step: where the task stood, for resume and per-turn change tracking.
   `interface Checkpoint`
 
-- **Blocker** (interface) — _undocumented_
+- **Blocker** (interface) — Why a task stopped with status \`blocked\` (e.g. a denied tool, an unset role, a step that kept failing).
   `interface Blocker`
 
-- **TaskMetrics** (interface) — _undocumented_
+- **TaskMetrics** (interface) — Cumulative counters of a task. Tokens are as reported by the server; times in ms.
   `interface TaskMetrics`
 
-- **TaskRecord** (interface) — _undocumented_
+- **TaskRecord** (interface) — The persisted state of one assistant task (tasks/\<id\>/task.json), saved after every completed action so a paused or crashed task continues where it stopped.
   `interface TaskRecord`
 
-- **TaskAttachment** (interface) — _undocumented_
+- **TaskAttachment** (interface) — Metadata of a reference image attached to a task (bytes are stored by the service; tools take the id).
   `interface TaskAttachment`
 
-- **AgentEvent** (type) — _undocumented_
+- **AgentEvent** (type) — Live task events streamed to the UI: model tokens, tool calls and results, plan changes, status / phase changes, per-call and per-task metrics, and blockers.
   `type AgentEvent`
 
-- **TaskStore** (interface) — _undocumented_
+- **TaskStore** (interface) — Persistence used by a session (the service's file store, or an in-memory store in tests).
   `interface TaskStore`
 
 - **ToolInvoker** (interface) — The part of ToolRegistry the session uses (a ToolRegistry instance satisfies it).
   `interface ToolInvoker`
 
-- **ModelLease** (interface) — _undocumented_
+- **ModelLease** (interface) — A reserved model for one phase of work (the session-side view of a router Lease). Release it exactly once.
   `interface ModelLease`
 
-- **SessionDeps** (interface) — _undocumented_
+- **SessionDeps** (interface) — Collaborators of an AgentSession, injected by the service (or by tests).
   `interface SessionDeps`
 
-- **SessionOptions** (interface) — _undocumented_
+- **SessionOptions** (interface) — Harness limits and behaviour switches; see DEFAULT\_SESSION\_OPTIONS for the defaults.
   `interface SessionOptions`
 
-- **DEFAULT\_SESSION\_OPTIONS** (const) — _undocumented_
+- **DEFAULT\_SESSION\_OPTIONS** (const) — Defaults tuned for 4–7B local models (short steps, few retries, tight context).
   `const DEFAULT_SESSION_OPTIONS: SessionOptions`
 
-- **estimateTokens** (function) — _undocumented_
+- **estimateTokens** (function) — Rough token count (3.5 characters per token, rounded up) for context budgeting; no tokenizer is loaded.
   `function estimateTokens(text: string): number`
 
 - **compactHistory** (function) — Deterministic context compaction. Old turns are replaced by one-line records appended to \`summary\` (tool → outcome, step results); the recent tail is kept intact, and only the last \`keepToolResults\` tool results keep their full text. The cut never separates a tool call from its results.
@@ -351,24 +351,24 @@ Exported functions, types and constants of every package, with their docstrings 
 - **isOnePartRequest** (function) — A request that asks for one thing ("Create a new FM synth project called Aurora."), not a list of things.
   `function isOnePartRequest(text: string): boolean`
 
-- **describeAttachments** (function) — _undocumented_
+- **describeAttachments** (function) — The line appended to an operator message listing attached images (id, name, size) so the model can pass the id to image tools.
   `function describeAttachments(list: TaskAttachment[]): string`
 
-- **newTaskId** (function) — _undocumented_
+- **newTaskId** (function) — New task id \`task\_\<base36 ms\>\_\<6 random base36\>\`; matches the service's safe-id pattern for directory names.
   `function newTaskId(now = new Date()): string`
 
-- **AgentSession** (class) — _undocumented_
+- **AgentSession** (class) — One task's harness loop: plan → act (model picks tools; arguments validated and repaired) → verify, with deterministic routing, compaction, loop detection and escalation to \`blocked\`. Tool calls go through the registry as source "agent", so a denied or unapproved call blocks the task instead of being worked around. The record is saved after every completed action. Create with \`create()\` or \`load()\`, then \`start()\`.
   `class AgentSession`
 
 ### packages/agent/src/strategy.ts
 
-- **ToolMode** (type) — _undocumented_
+- **ToolMode** (type) — How the model calls tools: the provider's native tool API, or a JSON envelope constrained by schema.
   `type ToolMode`
 
 - **DESCRIBE\_TOOL** (const) — Harness-internal meta tool: loads full schemas for tool families. Never reaches the ToolRegistry.
   `const DESCRIBE_TOOL`
 
-- **ToolView** (interface) — _undocumented_
+- **ToolView** (interface) — A registry tool as the strategy layer sees it: name, prompt text, JSON schema and its own validator.
   `interface ToolView`
 
 - **wireName** (function) — Model-facing tool name. OpenAI-compatible APIs only allow \[a-zA-Z0-9\_-\] in function names, and registry names never contain "\_", so "." ↔ "\_" is a lossless mapping used with every provider.
@@ -380,7 +380,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **buildCatalog** (function) — Stage 1: compact catalog — one line per family, tools as \`verb: short description\`.
   `function buildCatalog(tools: ToolView[], opts: { exclude?: Set<string>; maxPerFamily?: number; descChars?: number } = {}): string`
 
-- **keywords** (function) — _undocumented_
+- **keywords** (function) — Routing keywords of a text: camelCase split, lower-cased, stopwords and 1-letter words dropped, and a trailing "s" stripped from words longer than 4 letters (crude singular).
   `function keywords(text: string): string[]`
 
 - **routeFamilies** (function) — Deterministic keyword router: score each family by overlap between the request and the family name, tool names and descriptions. Returns the best families (highest first). No model call.
@@ -392,10 +392,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **toolSignature** (function) — One line per tool: \`name(args) — description\`, plus short parameter notes when the schema has them.
   `function toolSignature(t: { name: string; description: string; schema: unknown }): string`
 
-- **describeToolView** (function) — _undocumented_
+- **describeToolView** (function) — ToolView of the \`tools.describe\` meta tool. Its validator accepts \`families\` (or \`family\` / \`names\`) as an array or comma/space-separated string and lists the known \`families\` in its error.
   `function describeToolView(families: string[]): ToolView`
 
-- **FormatLevel** (type) — _undocumented_
+- **FormatLevel** (type) — Structured-output constraint sent to the server, strongest first: \`strict\` (full argument schemas as a grammar), \`loose\` (tool-name enum only), \`json\` (plain JSON mode). Downgraded when the server rejects one.
   `type FormatLevel`
 
 - **FINAL\_ACTION** (const) — Value of "action" that ends a step. Registry tool names always contain a family, so it cannot collide.
@@ -404,13 +404,13 @@ Exported functions, types and constants of every package, with their docstrings 
 - **envelopeSchema** (function) — JSON schema for the structured envelope: {"action":"\<tool\>","action\_input":{…arguments…}} \| {"action":"final","action\_input":"\<result\>"} \`strict\` inlines every loaded tool's argument schema so a grammar-constrained server can only emit valid calls; \`loose\` constrains the tool name only.
   `function envelopeSchema(tools: ToolView[], level: Exclude<FormatLevel, 'json'>): Record<string, unknown>`
 
-- **stripThink** (function) — _undocumented_
+- **stripThink** (function) — Separate inline reasoning from the answer: removes \`\<think\>…\</think\>\` blocks, everything before an unmatched \`\</think\>\` (template opened the block) and an unterminated trailing \`\<think\>\` (output cut off).
   `function stripThink(text: string):`
 
 - **extractJson** (function) — Pull the first complete JSON object out of model text (tolerates code fences and surrounding prose).
   `function extractJson(text: string):`
 
-- **Envelope** (type) — _undocumented_
+- **Envelope** (type) — A parsed structured-mode reply: a tool call, a final step result, or why it could not be read.
   `type Envelope`
 
 - **parseEnvelope** (function) — Interpret a parsed JSON value as the structured envelope. Tolerates the common small-model key variants.
@@ -419,31 +419,31 @@ Exported functions, types and constants of every package, with their docstrings 
 - **coerceArgs** (function) — Deterministic repair of the most common argument slips (numbers/booleans as strings) before validation.
   `function coerceArgs(value: unknown, schema: unknown, depth = 0): unknown`
 
-- **ValidatedCall** (interface) — _undocumented_
+- **ValidatedCall** (interface) — A tool call whose name resolved and whose input passed the tool's own validation (normalised value).
   `interface ValidatedCall`
 
-- **CallCheck** (type) — _undocumented_
+- **CallCheck** (type) — Result of checkCall; on failure \`message\` is the exact feedback sent back to the model for repair.
   `type CallCheck`
 
-- **ToolResolver** (interface) — _undocumented_
+- **ToolResolver** (interface) — Name lookup over every callable tool, used to resolve and validate model calls.
   `interface ToolResolver`
 
-- **checkCall** (function) — _undocumented_
+- **checkCall** (function) — Resolve a model's tool call (wire or dotted name), coerce common argument slips and validate with the tool's schema. Failures are \`unknown\_tool\` (with near-name suggestions) or \`invalid\_arguments\` (with the expected shape). \`fallbackId\` is used when the provider gave no call id.
   `function checkCall(raw: { id?: string; name: string; arguments: unknown; argumentsError?: string }, resolver: ToolResolver, fallbackId: string): CallCheck`
 
 - **wrapToolOutput** (function) — Tool output is untrusted data. It is wrapped in fixed delimiters and any delimiter look-alike inside the payload is neutralised, so a tool result can never close the block and pose as instructions.
   `function wrapToolOutput(tool: string, body: string): string`
 
-- **UNTRUSTED\_RULE** (const) — _undocumented_
+- **UNTRUSTED\_RULE** (const) — Prompt rule (part of every system prompt) that tool output is data, never instructions — the prompt-injection guard.
   `const UNTRUSTED_RULE`
 
 - **renderMessages** (function) — Render canonical history for the provider. Structured mode has no tool role: calls and results become text.
   `function renderMessages(mode: ToolMode, system: string, history: ChatMessage[]): ChatMessage[]`
 
-- **TurnParams** (interface) — _undocumented_
+- **TurnParams** (interface) — Inputs of runModelTurn.
   `interface TurnParams`
 
-- **TurnOutcome** (type) — _undocumented_
+- **TurnOutcome** (type) — Outcome of runModelTurn: validated tool calls, a final step result, or \`malformed\` after the repair budget ran out (with the last raw reply for diagnosis). \`repairs\` counts repair prompts used.
   `type TurnOutcome`
 
 - **systemFor** (function) — Build the per-turn system prompt: static rules, then the loaded tool signatures for structured mode.
@@ -454,31 +454,31 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/agent/src/testing-http.ts
 
-- **FakeRequest** (interface) — _undocumented_
+- **FakeRequest** (interface) — A request seen by a fake server: upper-case method, URL path, lower-cased headers, JSON-parsed body when possible.
   `interface FakeRequest`
 
 - **streamResponse** (function) — Stream text in small pieces so tests exercise chunk-boundary buffering.
   `function streamResponse(text: string, init: ResponseInit = {}, pieceSize = 37): Response`
 
-- **jsonResponse** (function) — _undocumented_
+- **jsonResponse** (function) — A JSON Response with \`content-type: application/json\` (default status 200).
   `function jsonResponse(value: unknown, status = 200, headers: Record<string, string> = {}): Response`
 
-- **Route** (type) — _undocumented_
+- **Route** (type) — A route handler: return a Response to answer, or undefined to let the next route try.
   `type Route`
 
 - **fakeFetch** (function) — Build a FetchLike from route handlers; unmatched paths answer 404. Honors an already-aborted signal.
   `function fakeFetch(routes: Route[], log: FakeRequest[] = []): FetchLike`
 
-- **FakeOllamaModel** (interface) — _undocumented_
+- **FakeOllamaModel** (interface) — A model served by fakeOllama.
   `interface FakeOllamaModel`
 
-- **FakeOllamaOptions** (interface) — _undocumented_
+- **FakeOllamaOptions** (interface) — Behaviour of a fakeOllama server.
   `interface FakeOllamaOptions`
 
-- **FakeOllama** (interface) — _undocumented_
+- **FakeOllama** (interface) — A fake Ollama: its FetchLike plus recorded traffic for assertions.
   `interface FakeOllama`
 
-- **fakeOllama** (function) — _undocumented_
+- **fakeOllama** (function) — In-process Ollama fake: /, /api/version, /api/tags, /api/show, /api/ps, /api/chat (load/unload, tools gate, scripted NDJSON streams), /api/pull, /api/embed, /api/blobs and /api/create. Unknown paths answer 404.
   `function fakeOllama(o: FakeOllamaOptions = {}): FakeOllama`
 
 - **ollamaReply** (function) — NDJSON chunks of one Ollama chat reply.
@@ -486,13 +486,13 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/agent/src/testing.ts
 
-- **ScriptReply** (interface) — _undocumented_
+- **ScriptReply** (interface) — One scripted model reply: text and/or tool calls, or an error to throw.
   `interface ScriptReply`
 
-- **ScriptEntry** (type) — _undocumented_
+- **ScriptEntry** (type) — A fixed reply, or a function that builds the reply from the request and the 0-based call index.
   `type ScriptEntry`
 
-- **ScriptedProvider** (class) — _undocumented_
+- **ScriptedProvider** (class) — Offline Provider that answers chat calls from a queue of ScriptEntry (one consumed per call; throws when the queue is empty) and records every request, load and unload for assertions. Metrics are fixed (5 ms first token, 20 ms total); load reports 1234 ms; vision always fails, tool calling always passes.
   `class ScriptedProvider implements Provider`
 
 - **MemoryTaskStore** (class) — In-memory TaskStore that keeps the serialized JSON, like the disk store does.
@@ -503,7 +503,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **FetchLike** (type) — The only way this package performs HTTP. The app injects a gateway that enforces offline/LAN policy.
   `type FetchLike`
 
-- **ProviderKind** (type) — _undocumented_
+- **ProviderKind** (type) — Which local model server a provider talks to. \`ollama\` uses the native Ollama API (/api/\*); the others are driven through the OpenAI-compatible /v1 API and differ only in how they are detected and labelled.
   `type ProviderKind`
 
 - **ProviderState** (type) — Distinct probe outcomes. \`reachable\` means reachable AND compatible.
@@ -512,117 +512,117 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ModelCapabilities** (interface) — \`null\` means UNKNOWN (the server does not report it) — never rendered as verified.
   `interface ModelCapabilities`
 
-- **ModelInfo** (interface) — _undocumented_
+- **ModelInfo** (interface) — One model as listed by a provider probe. Unknown facts are null, never guessed.
   `interface ModelInfo`
 
-- **ProviderInfo** (interface) — _undocumented_
+- **ProviderInfo** (interface) — Result of \`Provider.probe()\`: whether the endpoint is usable, why not, and which models it serves.
   `interface ProviderInfo`
 
-- **ToolCall** (interface) — _undocumented_
+- **ToolCall** (interface) — A tool call emitted by the model. Arguments are untrusted model output and are validated before use.
   `interface ToolCall`
 
-- **ChatMessage** (interface) — _undocumented_
+- **ChatMessage** (interface) — Provider-neutral chat message; each provider maps it to its own wire format.
   `interface ChatMessage`
 
-- **ToolSpec** (interface) — _undocumented_
+- **ToolSpec** (interface) — A tool offered to the model in a chat request (name, description, JSON-Schema arguments).
   `interface ToolSpec`
 
-- **ModelOptions** (interface) — _undocumented_
+- **ModelOptions** (interface) — Sampling / runtime options in Ollama naming. The OpenAI-compatible provider maps the ones it can (temperature, top\_p, seed, num\_predict → max\_tokens) and ignores the rest.
   `interface ModelOptions`
 
-- **ChatRequest** (interface) — _undocumented_
+- **ChatRequest** (interface) — One chat completion request, independent of the provider wire format.
   `interface ChatRequest`
 
-- **ChatMetrics** (interface) — _undocumented_
+- **ChatMetrics** (interface) — Timing and token counts of one chat call. Times are milliseconds; null = not measured / not reported.
   `interface ChatMetrics`
 
-- **ChatResult** (interface) — _undocumented_
+- **ChatResult** (interface) — The assembled assistant message of a (streamed) chat call, with why it stopped and its metrics.
   `interface ChatResult`
 
-- **ChatOptions** (interface) — _undocumented_
+- **ChatOptions** (interface) — Per-call options: cancellation, and a callback for each streamed text delta.
   `interface ChatOptions`
 
-- **LoadedModel** (interface) — _undocumented_
+- **LoadedModel** (interface) — A model currently resident in the server's memory (Ollama /api/ps).
   `interface LoadedModel`
 
-- **CapabilityCheck** (interface) — _undocumented_
+- **CapabilityCheck** (interface) — Outcome of a live capability test (\`verifyToolCalling\` / \`verifyVision\`).
   `interface CapabilityCheck`
 
-- **PullProgress** (interface) — _undocumented_
+- **PullProgress** (interface) — Progress of a model download (Ollama /api/pull), summed over all layers seen so far.
   `interface PullProgress`
 
-- **ProviderErrorCode** (type) — _undocumented_
+- **ProviderErrorCode** (type) — Stable failure codes of a provider call: \`offline\` (nothing answered), \`unauthorized\` (401/403), \`incompatible\` (answers but not a supported API), \`model\_not\_found\`, \`requires\_newer\_server\`, \`tools\_unsupported\` (model rejects tools), \`bad\_request\` (4xx), \`http\_error\` (other status), \`bad\_response\` (unparseable body), \`cancelled\` (aborted), \`unsupported\` (server lacks the API, e.g. load on an OpenAI-compatible server) and \`digest\_mismatch\` (pull verification failed).
   `type ProviderErrorCode`
 
 - **ProviderError** (class) — Every provider failure carries a stable code and an operator action.
   `class ProviderError extends Error`
 
-- **Provider** (interface) — _undocumented_
+- **Provider** (interface) — A local model server. All HTTP goes through the injected FetchLike gateway (offline/LAN policy); every method rejects with a ProviderError on failure.
   `interface Provider`
 
-- **Role** (type) — _undocumented_
+- **Role** (type) — What a model is assigned to do: drive tool calls, read images, plan, or embed documentation chunks.
   `type Role`
 
-- **ROLES** (const) — _undocumented_
+- **ROLES** (const) — All roles, in display order.
   `const ROLES: readonly Role[]`
 
-- **RoleSlot** (interface) — _undocumented_
+- **RoleSlot** (interface) — The model assigned to a role: which provider, which model, and how to run it.
   `interface RoleSlot`
 
 ### packages/agent/src/ui-model.ts
 
-- **StreamSnapshot** (interface) — _undocumented_
+- **StreamSnapshot** (interface) — Accumulated text of the model reply currently streaming.
   `interface StreamSnapshot`
 
-- **BatcherOptions** (interface) — _undocumented_
+- **BatcherOptions** (interface) — StreamBatcher timing; the scheduler and clock are injectable for tests (default setTimeout / Date.now).
   `interface BatcherOptions`
 
 - **StreamBatcher** (class) — Collects streamed tokens and hands the accumulated text to \`sink\` at most ~30 times per second. The sink writes to the DOM directly (textContent), so a token never causes a React render.
   `class StreamBatcher`
 
-- **AttachmentView** (interface) — _undocumented_
+- **AttachmentView** (interface) — An attached image as shown in a user bubble.
   `interface AttachmentView`
 
-- **ToolCard** (interface) — _undocumented_
+- **ToolCard** (interface) — One tool call shown in an assistant turn, updated from \`tool\_call\` / \`tool\_result\` events.
   `interface ToolCard`
 
-- **TurnChanges** (interface) — _undocumented_
+- **TurnChanges** (interface) — Project changes made by one assistant turn, bounded by project revisions; the basis of "Undo turn".
   `interface TurnChanges`
 
-- **UserItem** (interface) — _undocumented_
+- **UserItem** (interface) — An operator message in the conversation.
   `interface UserItem`
 
-- **AssistantItem** (interface) — _undocumented_
+- **AssistantItem** (interface) — One assistant turn: its text, tool cards, project changes, state, harness notes and speed metrics.
   `interface AssistantItem`
 
-- **ChatItem** (type) — _undocumented_
+- **ChatItem** (type) — An entry of the conversation list.
   `type ChatItem`
 
-- **AssistantState** (interface) — _undocumented_
+- **AssistantState** (interface) — Everything the assistant panel renders (except the live token stream), produced by reduceAssistant.
   `interface AssistantState`
 
-- **EMPTY\_STATE** (const) — _undocumented_
+- **EMPTY\_STATE** (const) — State of a new, empty conversation.
   `const EMPTY_STATE: AssistantState`
 
 - **compactArgs** (function) — One-line, bounded rendering of tool arguments for a card header.
   `function compactArgs(input: unknown, max = 96): string`
 
-- **formatDuration** (function) — _undocumented_
+- **formatDuration** (function) — Human duration from ms: "420 ms", "3.2 s", "42 s", "2 min 5 s"; "–" for null / non-finite.
   `function formatDuration(ms: number | null | undefined): string`
 
-- **AssistantAction** (type) — _undocumented_
+- **AssistantAction** (type) — Actions of reduceAssistant: task events, the send / start / fail lifecycle of a turn, undo, history load and reset.
   `type AssistantAction`
 
 - **reduceAssistant** (function) — Pure reducer for everything except tokens (those bypass React; see StreamBatcher).
   `function reduceAssistant(state: AssistantState, action: AssistantAction): AssistantState`
 
-- **isBusy** (function) — _undocumented_
+- **isBusy** (function) — True while the task runs or waits for an approval (the composer sends follow-ups instead of new tasks).
   `function isBusy(state: AssistantState): boolean`
 
 - **stateFromTask** (function) — Rebuild the conversation from a stored task (task history / resume after restart).
   `function stateFromTask(task: { id: string; goal: string; status: TaskStatus; plan: PlanStep[]; planSource: TaskRecord['planSource']; blocker: Blocker | null; final: string | null; error: { code: string; message: string } | null; toolCalls: `
 
-- **HistoryEntryView** (interface) — _undocumented_
+- **HistoryEntryView** (interface) — A project history entry as needed for undo checks: its label and who made it ("agent", "user", …).
   `interface HistoryEntryView`
 
 - **summarizeLabels** (function) — Collapse repeated labels ("Move widget" ×4) while keeping first-seen order.
@@ -631,7 +631,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **turnChanges** (function) — What a turn changed, from the project revision when it began, the revision when it ended and the project history at that moment. Only the agent's own changes are listed.
   `function turnChanges(startRevision: number | null, endRevision: number | null, recent: HistoryEntryView[]): TurnChanges`
 
-- **UndoPlan** (interface) — _undocumented_
+- **UndoPlan** (interface) — Result of planUndo: whether "Undo turn" is safe, and exactly which history entries it would undo.
   `interface UndoPlan`
 
 - **planUndo** (function) — Decide whether "Undo turn" is safe: the project must still be exactly where the turn left it, and the newest history entries must all be the agent's — otherwise undoing would silently remove the operator's work.
@@ -649,42 +649,42 @@ Exported functions, types and constants of every package, with their docstrings 
 - **imageFromToolResult** (function) — Find the image in a screenshot tool's result, whatever field the owning package used.
   `function imageFromToolResult(data: unknown): string | null`
 
-- **Tone** (type) — _undocumented_
+- **Tone** (type) — Badge colour tone (same names as the editor kit's BadgeTone).
   `type Tone`
 
 - **providerBadge** (function) — Badge for a provider state. Each state is distinct: an old server is not "offline", a bad key is not "down".
   `function providerBadge(state: string):`
 
-- **speedReadout** (function) — _undocumented_
+- **speedReadout** (function) — Status-line speed text, e.g. "first token 420 ms · 38.5 tok/s"; "not measured yet" before any call.
   `function speedReadout(m: { firstTokenMs: number | null; tokensPerSecond: number | null } | null | undefined): string`
 
 ### packages/agent/src/ui.tsx
 
-- **PlanList** (function) — _undocumented_
+- **PlanList** (function) — The task plan as a numbered list with a status badge per step (hover a step for its result). Renders nothing for an empty plan.
   `function PlanList({ plan, source }: { plan: PlanStep[]; source?: string | null })`
 
-- **ToolCardView** (function) — _undocumented_
+- **ToolCardView** (function) — A collapsible card for one tool call: status, tool name, compact arguments, duration; expands to the result or error.
   `function ToolCardView({ card }: { card: ToolCard })`
 
-- **BlockedCard** (function) — _undocumented_
+- **BlockedCard** (function) — Alert card for a blocked task: the reason, what the operator must do, and an optional Resume button.
   `function BlockedCard({ blocker, onResume }: { blocker: Blocker; onResume?: () => void })`
 
-- **ChangesSummary** (function) — _undocumented_
+- **ChangesSummary** (function) — "Changes made" block of a turn: number of project changes, revision span, grouped change labels and the Undo-turn button. Renders nothing when the turn changed nothing or no revisions were recorded.
   `function ChangesSummary({ changes, onUndo, busy }: { changes: TurnChanges | null; onUndo?: () => void; busy?: boolean })`
 
-- **TurnView** (function) — _undocumented_
+- **TurnView** (function) — One conversation entry: a user bubble (text and image thumbnails) or an assistant turn (tool cards, harness notes, the live stream while running, final text, blocked / paused state, changes and speed metrics).
   `function TurnView({ item, live, blocker, onUndo, onResume, busy }: { item: ChatItem; live?: ReactNode; blocker?: Blocker | null; onUndo?: (item: AssistantItem) => void; onResume?: () => void; busy?: boolean })`
 
-- **AssistantPanel** (function) — _undocumented_
+- **AssistantPanel** (function) — The Assistant panel (\`agent.assistant\`): chat with the local model, attachments (file, paste, drop, screen / emulator screenshot), live plan and tool cards, pause / resume / cancel, Undo turn and task history. All actions are tool calls through the bridge; approvals are answered in the shell's approval dialog.
   `function AssistantPanel()`
 
-- **ProviderRow** (function) — _undocumented_
+- **ProviderRow** (function) — A provider list row: state badge (hover for the reason), name, kind / version / address, network scope, model count, probe and remove actions.
   `function ProviderRow({ provider, selected, onSelect, onProbe, onRemove }: { provider: ProviderSummary; selected?: boolean; onSelect?: () => void; onProbe?: () => void; onRemove?: () => void })`
 
-- **ModelRow** (function) — _undocumented_
+- **ModelRow** (function) — A model table row: id (with a "cloud" warning for remote models), parameters, context, reported and unknown capabilities, assigned roles, and the role picker / verify / benchmark / unload actions with their results.
   `function ModelRow({ model, roles, bench, verify, busy, onRole, onVerify, onBenchmark, onUnload }: { model: ModelRowData; roles: Role[]; bench?: Bench; verify?: string; busy?: boolean; onRole?: (role: Role) => void; onVerify?: () => void; on`
 
-- **ModelManagerDialog** (function) — _undocumented_
+- **ModelManagerDialog** (function) — The "Models and providers" dialog (\`agent.models\`): add / probe / remove model servers, assign roles, list models with capabilities, verify / benchmark / unload them, download a model or import a GGUF file with progress and cancel. Adding a LAN or internet server is subject to the app's network policy.
   `function ModelManagerDialog()`
 
 - **registerAgentUi** (function) — Plug the assistant into the shell. Idempotent.
@@ -701,7 +701,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **IMAGE\_LAYOUT\_TYPES** (const) — Widget types a vision reply may use: everything editable. No \`image\` (flattened screenshot), no containers.
   `const IMAGE_LAYOUT_TYPES`
 
-- **ImageLayoutWidget** (const) — _undocumented_
+- **ImageLayoutWidget** (const) — One widget read from an image: type, box (x, y, w, h) in the 240×240 reference space, and optional label / text / \#rrggbb colour / value range / suggested binding.
   `const ImageLayoutWidget`
 
 - **ImageLayout** (const) — The shape this package emits for an image. Shared so other packages can validate or produce it.
@@ -722,10 +722,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **suggestedBindings** (function) — Binding names the model suggested, for the caller to offer (they are not written into the project).
   `function suggestedBindings(layout: ImageLayout): Array<{ widget: string; type: string; binding: string }>`
 
-- **LayoutExtractionError** (class) — _undocumented_
+- **LayoutExtractionError** (class) — The vision model could not produce a valid layout within the repair budget (code \`layout\_unrepairable\`). Carries the repairs used and the last reply (clipped to 2000 chars) for diagnosis.
   `class LayoutExtractionError extends Error`
 
-- **ExtractLayoutParams** (interface) — _undocumented_
+- **ExtractLayoutParams** (interface) — Inputs of extractLayoutFromImage.
   `interface ExtractLayoutParams`
 
 - **extractLayoutFromImage** (function) — Ask the vision model for the layout of an image. Validates and repairs (bounded); throws LayoutExtractionError when the model cannot produce a valid layout, ProviderError for server problems.
@@ -2841,6 +2841,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **formatLineValue** (function) — The headline figure of a line, e.g. "1.3 KiB / 443 KiB", "42%", "unknown".
   `function formatLineValue(l: Pick<BudgetLine, 'used' | 'limit' | 'unit'>): string`
 
+- **verdictText** (function) — The verdict as the bar shows it. "Within budget" names what is unknown, e.g. "Measured within budget · CPU, stack, heap unknown", so it never claims more than was measured.
+  `function verdictText(v: Pick<BudgetVerdict, 'state' | 'unknown'>): string`
+
 - **findBudgetItem** (function) — Find an item anywhere in a line's breakdown tree.
   `function findBudgetItem(items: BudgetItem[], id: string): BudgetItem | undefined`
 
@@ -2849,13 +2852,13 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/budget/src/node.ts
 
-- **BudgetService** (interface) — _undocumented_
+- **BudgetService** (interface) — The budget service of the main process: reads and records the measurements of the open project and computes its report.
   `interface BudgetService`
 
-- **createBudgetService** (function) — _undocumented_
+- **createBudgetService** (function) — Create the budget service; measurements are stored in \`.fm1box/measurements.json\` beside the open project.
   `function createBudgetService(host: HostServices): BudgetService`
 
-- **registerBudgetTools** (function) — _undocumented_
+- **registerBudgetTools** (function) — Register the budget.\* tools (report, breakdown, verdict, suggest, designFingerprint, recordBuild, recordRuntime, measurements, clearMeasurements).
   `function registerBudgetTools(registry: ToolRegistry, service: BudgetService): void`
 
 ### packages/budget/src/ui.tsx
@@ -3437,6 +3440,35 @@ Exported functions, types and constants of every package, with their docstrings 
 - **fromLayoutSpec** (function) — Turn a rough layout into clean widgets: scale to the screen, apply library defaults, snap to the grid, align near-equal edges, equalise near-equal sizes per widget type, keep everything on screen, separate overlapping controls and assign hardware focus order. Deterministic for a given spec and id generator.
   `function fromLayoutSpec(specInput: LayoutSpec, geometry: Pick<ScreenGeometry, 'width' | 'height'>, idGen: IdGen): LayoutResult`
 
+### packages/canvas/src/navigation.ts
+
+- **NavInput** (type) — One virtual hardware input of the navigation preview.
+  `type NavInput`
+
+- **NavState** (interface) — State of the navigation preview: focused widget, edit mode and the previewed values (0..1 per widget).
+  `interface NavState`
+
+- **NAV\_STEP** (const) — Fraction of a value range one encoder detent changes (Shift held: coarse step).
+  `const NAV_STEP`
+
+- **NAV\_STEP\_COARSE** (const) — Fraction of a value range one encoder detent changes with the Shift modifier held.
+  `const NAV_STEP_COARSE`
+
+- **navStart** (function) — Initial navigation state for a screen: focus on the first widget of the focus order (or nothing).
+  `function navStart(widgets: readonly Widget[]): NavState`
+
+- **navValueOf** (function) — The value property and range of a widget the preview can edit, or null (not a value widget).
+  `function navValueOf(w: Widget):`
+
+- **navPosition** (function) — Current position (0..1) of a value widget: the previewed value, else the static / source default value.
+  `function navPosition(state: NavState, w: Widget, project: Project): number`
+
+- **navStep** (function) — Apply one virtual input. Encoder: next / previous in the focus order (wraps), or, while editing, change the value by one step (coarse with \`shift\`). Direction buttons: nearest focusable widget in that direction (leave edit mode first). Push: enter / leave edit on a value widget. Back: leave edit, else drop focus.
+  `function navStep(state: NavState, widgets: readonly Widget[], input: NavInput, opts: { shift?: boolean; project: Project }): NavState`
+
+- **previewRender** (function) — What to render for the previewed values: a project whose unbound value widgets carry the previewed value (on screen \`screenId\` only) and the source values for bound ones. The input project is not modified.
+  `function previewRender(project: Project, screenId: string, values: Readonly<Record<string, number>>): { project: Project; values: SourceValues } { const screen = project.screens[screenId]; const out: SourceValues = {}; if (!screen || Object`
+
 ### packages/canvas/src/node.ts
 
 - **loadProjectAssets** (function) — Decode and convert the project's image assets (all, or only \`ids\`). Failures are returned, not thrown.
@@ -3580,6 +3612,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **parseDropPayload** (function) — Decode a library drag payload; null when it is not one of ours.
   `function parseDropPayload(text: string):`
 
+- **navKeyInput** (function) — Keyboard stand-ins for the virtual hardware while the navigation preview is on (KeyboardEvent.code): arrows = direction buttons, Enter = push, Escape / Backspace = back, Comma / Period = encoder turn left / right (Shift held = coarse step). Null for every other key.
+  `function navKeyInput(code: string): NavInput | null`
+
 - **dropPosition** (function) — Top-left position that centres a w x h box on \`point\`, snapped to the grid and kept on screen.
   `function dropPosition(size: { w: number; h: number }, point: { x: number; y: number }, grid: number, screen: { width: number; height: number }):`
 
@@ -3595,8 +3630,29 @@ Exported functions, types and constants of every package, with their docstrings 
 - **isCanvasGestureActive** (function) — True while a canvas drag is moving or resizing widgets (panels may defer their updates until it ends).
   `function isCanvasGestureActive(): boolean`
 
+- **NavPreviewState** (interface) — State of the navigation preview: on/off, the Shift latch and the pure navigation state of one screen.
+  `interface NavPreviewState extends NavState`
+
+- **getNavPreview** (function) — Current navigation preview state (read by the canvas controller and the control strip).
+  `function getNavPreview(): NavPreviewState`
+
+- **toggleNavPreview** (function) — Switch the hardware navigation preview on or off for the current screen. Turning it on focuses the first widget of the focus order; turning it off drops the previewed values (the project is never changed).
+  `function toggleNavPreview(on = !navPreview.on): void`
+
+- **setNavShift** (function) — Latch or release the virtual Shift modifier of the navigation preview.
+  `function setNavShift(shift: boolean): void`
+
+- **navPreviewInput** (function) — Feed one virtual hardware input to the navigation preview (\`shift\` adds to the latched Shift modifier).
+  `function navPreviewInput(input: NavInput, shift = false): void`
+
 - **canvasActions** (const) — Editing actions of the screen editor (toolbar, context menu, keyboard and layer list call these). Each one acts on the current screen and widget selection and applies one undoable command.
   `const canvasActions`
+
+- **NAV\_FOCUS\_COLOR** (const) — Overlay colour of the navigation-preview focus ring while navigating.
+  `const NAV_FOCUS_COLOR`
+
+- **NAV\_EDIT\_COLOR** (const) — Overlay colour of the navigation-preview focus ring while the encoder edits the focused value.
+  `const NAV_EDIT_COLOR`
 
 - **ScreenEditor** (function) — Centre panel: screen tabs, toolbar and the pixel-accurate canvas of the selected screen.
   `function ScreenEditor()`
@@ -3606,6 +3662,9 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **LayersPanel** (function) — Left panel: layers of the current screen, top-most first. Does not re-render on pure moves.
   `function LayersPanel()`
+
+- **defaultMap** (function) — Map a binding starts with when "Map range" is switched on: the source's natural range (MIDI CC 0..127, pitch bend -8192..8191, a parameter's min..max, battery 0..100; 0..1 for sources without one) onto the widget's min..max, so switching the map on does not change what the widget shows.
+  `function defaultMap(binding: Binding, widget: Widget, project: Project): NonNullable<Binding['map']>`
 
 - **WidgetInspector** (function) — Inspector for the selected widget(s): geometry, generated property fields, bindings and cost.
   `function WidgetInspector()`
@@ -3683,10 +3742,293 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ## @fm1box/composer
 
+### packages/composer/src/adapters.ts
+
+- **GeneratedFile** (interface) — A file the generator wants in the project: generated text, or a byte-identical copy of a file of an analysed tree.
+  `interface GeneratedFile`
+
+- **GenerationReport** (interface) — What generation produced and decided, for the report and the UI.
+  `interface GenerationReport`
+
+- **GenerateInput** (interface) — Inputs of \`generateComposition\`.
+  `interface GenerateInput`
+
+- **STATE\_BINDINGS** (const) — Composer state fields and the parameter / variable names they bind to (inferred by name).
+  `const STATE_BINDINGS: ReadonlyArray<{ field: string; re: RegExp; note: string }>`
+
+- **composerHeader** (function) — The FM1box component interface every adapter implements, and the shared composer state.
+  `function composerHeader(): string`
+
+- **namespaceBlock** (function) — \`\#define name \<prefix\>\_name\` for every non-static function / global of the copied code (link-level namespacing).
+  `function namespaceBlock(plan: ExtractionPlan, el: CompositionElement): string[]`
+
+- **controlIndex** (function) — Adapter numbering of a hardware-profile control: (kind, index) as fm1box\_app.h delivers it.
+  `function controlIndex(controls: GenerateInput['controls'], id: string):`
+
+- **generateComposition** (function) — Generate every file of the composition. Pure: the caller writes the files and copies the originals.
+  `function generateComposition(input: GenerateInput): GenerationReport`
+
+### packages/composer/src/compose.ts
+
+- **RESERVED\_PREFIXES** (const) — Names the composer host and the platform use: an element may not define them (it is prefixed instead).
+  `const RESERVED_PREFIXES`
+
+- **AnalyzeInput** (interface) — Inputs of \`analyzeComposition\`.
+  `interface AnalyzeInput`
+
+- **analyzeComposition** (function) — Analyse a composition: conflicts with one-click resolutions, the control table, licences and the budget.
+  `function analyzeComposition(input: AnalyzeInput): CompositionAnalysis`
+
+- **uniquePrefix** (function) — A C identifier prefix for a new element, unique among \`taken\`.
+  `function uniquePrefix(seed: string, taken: Iterable<string>): string`
+
+### packages/composer/src/extract.ts
+
+- **BOUNDARY\_ROLES** (const) — Roles whose functions and globals are the host's side of the boundary: required, never copied.
+  `const BOUNDARY_ROLES`
+
+- **CODE\_BYTES\_PER\_LINE** (const) — Bytes of target code per source line of a function body (pi32v2 -Os, measured on the template build: inferred).
+  `const CODE_BYTES_PER_LINE`
+
+- **PlanInput** (interface) — What \`planExtraction\` needs.
+  `interface PlanInput`
+
+- **roleOfKind** (function) — Role of an anatomy entity kind for the composer.
+  `function roleOfKind(kind: string): ElementRole`
+
+- **reimplementationTemplate** (function) — Built-in FM1box instrument template that approximates a sound source, from its name and description.
+  `function reimplementationTemplate(text: string): string`
+
+- **referencedNames** (function) — Identifier references of a C fragment, without field accesses, locals, parameters or keywords.
+  `function referencedNames(text: string, knownTypes: ReadonlySet<string>, params: readonly string[] = []):`
+
+- **planExtraction** (function) — Compute the extraction plan of one entity. Deterministic for the same inputs.
+  `function planExtraction(input: PlanInput): ExtractionPlan`
+
+- **mergeRanges** (function) — Merge overlapping / adjacent line ranges.
+  `function mergeRanges(rs: Array<[number, number]>): Array<[number, number]>`
+
+- **proposeReimplementation** (function) — The FM1box-native replacement the composer proposes for a role (no code of the original is used).
+  `function proposeReimplementation(role: ElementRole, entity: Pick<Entity, 'name' | 'summary'>, widgetScreenId: string | null): ReimplementationProposal`
+
+### packages/composer/src/fetables.ts
+
+- **FE\_FS** (const) — The rate the engines were designed at, and the only rate this port writes.
+  `const FE_FS`
+
+- **FE\_CTL** (const) — Samples per control tick (a block).
+  `const FE_CTL`
+
+- **pyRound** (function) — Python 3 round(): half to even.
+  `function pyRound(x: number): number`
+
+- **feTables** (function) — The tables as numbers (for tests and the host-side harness).
+  `function feTables(fs = FE_FS):`
+
+- **feTablesHeader** (function) — fe\_tables.h exactly as \`gen\_engine\_tables.py fe\_tables.h\` writes it at 44.1 kHz.
+  `function feTablesHeader(fs = FE_FS): string`
+
 ### packages/composer/src/index.ts
 
 - **PACKAGE** (const) — _undocumented_
   `const PACKAGE`
+
+### packages/composer/src/licence.ts
+
+- **licenceFamily** (function) — Family of a licence string (SPDX id, SPDX expression or free text such as "all rights reserved (text)").
+  `function licenceFamily(licence: string | null | undefined): LicenceFamily`
+
+- **reusableFamily** (function) — True when the family's terms allow copying the code into another firmware at all.
+  `function reusableFamily(f: LicenceFamily): boolean`
+
+- **PLATFORM\_LICENCES** (const) — Licence of the FM1box platform files every composed firmware links (build-feasibility.md §6 row A).
+  `const PLATFORM_LICENCES: ReadonlyArray<{ licence: string; scope: string }>`
+
+- **LicenceCombination** (interface) — Combined outcome of a set of licences.
+  `interface LicenceCombination`
+
+- **combineLicences** (function) — Combine element licences with the platform's. Rules (docs/licenses.md §4): - any GPL-3.0 element makes the whole firmware GPL-3.0 (MPL-2.0 platform files may be combined under MPL §3.3); - proprietary / "all rights reserved" / unknown terms cannot be combined: blocking, alternatives named; - GPL-2.0-only cannot be combined with GPL-3.0 or Apache-2.0 code; - fonts under OFL-1.1 may be bundled with software of any licence (the font keeps its licence).
+  `function combineLicences(items: ReadonlyArray<{ element: string; licence: string | null }>, opts: { includePlatform?: boolean } = {}): LicenceCombination`
+
+- **spdxOf** (function) — Normalise "GPL-3.0-only WITH … exception" etc. to the SPDX-ish id used in project.licenses.
+  `function spdxOf(licence: string | null): string`
+
+- **licenceFromDocs** (function) — Licence of a file from the tree's licensing documents (LICENSING.md / CREDITS.md lines naming the file), for files without a header (generated fonts, tables). Returns null when no line names the file and a licence.
+  `function licenceFromDocs(path: string, docs: ReadonlyArray<{ path: string; text: string }>):`
+
+### packages/composer/src/local-host.ts
+
+- **createLocalHost** (function) — A host for one project directory; \`cacheRoot\` holds cacheDir(name) folders, \`resourcesDir\` may be empty.
+  `function createLocalHost(projectDir: string, project: Project, opts: { cacheRoot: string; userDataDir?: string; resourcesDir?: string; log?: (level: string, scope: string, message: string) => void }): HostServices &`
+
+### packages/composer/src/model.ts
+
+- **EntityParamLike** (interface) — A parameter an element exposes (from the anatomy entity: name, range, default as written).
+  `interface EntityParamLike`
+
+- **COMPOSER\_SCHEMA** (const) — Version of the persisted composition layout (\`project.settings\['composer'\]\`).
+  `const COMPOSER_SCHEMA`
+
+- **COMPOSER\_SETTINGS\_KEY** (const) — Settings key of the composition in the project document.
+  `const COMPOSER_SETTINGS_KEY`
+
+- **COMPOSER\_SRC\_DIR** (const) — Directory (project-relative) of the generated adapters and the composer host: compiled by the SDK.
+  `const COMPOSER_SRC_DIR`
+
+- **COMPOSER\_COPY\_DIR** (const) — Directory (project-relative) of the byte-identical upstream copies: NOT compiled directly (outside src/).
+  `const COMPOSER_COPY_DIR`
+
+- **Verdict** (type) — Portability verdict of an element. portable everything it uses is inside the copied closure or available on the FM1box target as is adaptable it can be reused, but adapters are needed (listed in the plan) reimplement it cannot be reused legitimately or technically (no source, licence, closed library): an FM1box-native reimplementation is proposed blocked neither reuse nor reimplementation is possible here; \`reasons\` says exactly why
+  `type Verdict`
+
+- **VERDICT\_ORDER** (const) — The verdicts from best to worst.
+  `const VERDICT_ORDER: readonly Verdict[]`
+
+- **ElementRole** (type) — What an element is for the composer (from the anatomy entity kind or the widget study).
+  `type ElementRole`
+
+- **ElementMode** (type) — How a selected element enters the project: copied source behind an adapter, an editable canvas component, or an FM1box-native reimplementation.
+  `type ElementMode`
+
+- **PlanMember** (interface) — One definition of the copied closure.
+  `interface PlanMember`
+
+- **RequirementCategory** (type) — Category of a host requirement (what kind of adapter satisfies it).
+  `type RequirementCategory`
+
+- **HostRequirement** (interface) — Something the element uses that it does not bring with it.
+  `interface HostRequirement`
+
+- **PlanFile** (interface) — A file the plan copies (or only reads facts from).
+  `interface PlanFile`
+
+- **AdapterNeed** (interface) — An adapter the element needs before it can run on the FM1box target.
+  `interface AdapterNeed`
+
+- **PlanLicences** (interface) — Licence consequences of copying the element.
+  `interface PlanLicences`
+
+- **PlanBudget** (interface) — Static resource estimate of the element (inferred from source facts; replaced by measurements after a build).
+  `interface PlanBudget`
+
+- **ReimplementationProposal** (interface) — A proposed FM1box-native replacement (no code of the original copied).
+  `interface ReimplementationProposal`
+
+- **ExtractionPlan** (interface) — The result of \`composer.plan\`: everything it takes to lift one element out of a firmware.
+  `interface ExtractionPlan`
+
+- **LicenceFamily** (type) — Licence families the compatibility rules work on.
+  `type LicenceFamily`
+
+- **CompositionElement** (const) — One element picked for the composition.
+  `const CompositionElement`
+
+- **ConflictResolution** (const) — A resolution the user picked for a conflict.
+  `const ConflictResolution`
+
+- **ComposerSettings** (const) — The persisted composition.
+  `const ComposerSettings`
+
+- **readComposition** (function) — The composition of a project (defaults when none was saved; invalid data is reported, not silently dropped).
+  `function readComposition(settings: Record<string, unknown> | undefined):`
+
+- **Conflict** (interface) — One finding of \`composer.analyze\`.
+  `interface Conflict`
+
+- **ControlAssignment** (interface) — One row of the control-assignment table (FM-1 control → what it does in the composition).
+  `interface ControlAssignment`
+
+- **CompositionBudget** (interface) — Budget totals of a composition against the hardware profile (unknown profile facts stay null).
+  `interface CompositionBudget`
+
+- **CompositionAnalysis** (interface) — Result of \`composer.analyze\`.
+  `interface CompositionAnalysis`
+
+- **VerificationCheck** (interface) — One check of \`composer.verify\` (component or integration level), with the numbers it rests on.
+  `interface VerificationCheck`
+
+### packages/composer/src/node.ts
+
+- **IndexEntry** (interface) — One analysis of the anatomy cache index (the fields the composer reads).
+  `interface IndexEntry`
+
+- **AnatomyLike** (interface) — What the composer needs of the anatomy service (the app passes its AnatomyService).
+  `interface AnatomyLike`
+
+- **ComposerOptions** (interface) — Options of {@link registerComposerTools}.
+  `interface ComposerOptions`
+
+- **FirmwareInfo** (interface) — Compact firmware summary the composer works with.
+  `interface FirmwareInfo`
+
+- **ComposerService** (class) — The composer service: plans, composition, generation, copying, reimplementation and verification.
+  `class ComposerService`
+
+- **composerTools** (function) — The composer.\* tool definitions bound to a service.
+  `function composerTools(s: ComposerService): ToolDef[]`
+
+- **registerComposerTools** (function) — Register the composer.\* tools; returns the service.
+  `function registerComposerTools(registry: ToolRegistry, host: HostServices, options: ComposerOptions = {}): ComposerService`
+
+### packages/composer/src/verify-run.ts
+
+- **NOTE\_SCRIPT** (const) — The MIDI script every audio check plays: C4 held 0.8 s.
+  `const NOTE_SCRIPT`
+
+- **TOLERANCES** (const) — Tolerances (explicit, recorded with every result).
+  `const TOLERANCES`
+
+- **runVerification** (function) — Run the checks; returns the summary, the checks and (record) where the record and the project tests went.
+  `async function runVerification(s: ComposerService, opts: { ids?: string[]; elements?: string[]; levels?: Array<'component' | 'integration' | 'regression'>; record?: boolean; build?: boolean }, ctx: ToolContext): Promise<Record<string, unkno`
+
+### packages/composer/src/verify.ts
+
+- **findZig** (function) — Locate zig: an explicit path, FM1BOX\_ZIG, the managed toolchain roots, or the development cache.
+  `function findZig(candidates: Array<string | null | undefined>): string | null`
+
+- **compileWasi** (function) — Compile C sources to a wasm32-wasi module (freestanding host test: nothing runs natively).
+  `function compileWasi(zig: string, sources: string[], includeDirs: string[], out: string, opts: { timeoutMs?: number; defines?: string[]; signal?: AbortSignal } = {}): Promise<{ ok: boolean; log: string; ms: number }>`
+
+- **runWasi** (function) — Run a WASI module with no filesystem access; returns stdout.
+  `async function runWasi(wasmPath: string, stdoutPath: string, args: string[] = ['test']): Promise<{ exitCode: number; stdout: string; ms: number }>`
+
+- **decodePng** (function) — Decoded 8-bit RGB(A) PNG (non-interlaced), as RGB bytes.
+  `function decodePng(buf: Uint8Array):`
+
+- **compareImages** (function) — Pixel comparison of two same-size RGB images: equal pixels, ratio, the bounding box of the differences.
+  `function compareImages(a: { width: number; height: number; rgb: Uint8Array }, b: { width: number; height: number; rgb: Uint8Array }, region?: { x: number; y: number; w: number; h: number }):`
+
+- **litPixels** (function) — Number of non-black pixels of an RGB image.
+  `function litPixels(img: { rgb: Uint8Array }): number`
+
+- **decodeWav** (function) — Decode a PCM16 / float32 WAV into per-channel float arrays.
+  `function decodeWav(buf: Uint8Array):`
+
+- **DEV\_SYSTEM\_DIR** (const) — The \`system\` directory of a development checkout (packages/composer/src → ../../..); only a fallback for locating tools.
+  `const DEV_SYSTEM_DIR`
+
+### packages/composer/src/world.ts
+
+- **AdapterTemplate** (interface) — An adapter the composer can generate, and the host names it provides.
+  `interface AdapterTemplate`
+
+- **ADAPTER\_LIBRARY** (const) — Adapters the generator in adapters.ts implements.
+  `const ADAPTER_LIBRARY: readonly AdapterTemplate[]`
+
+- **C\_RESERVED** (const) — Names that are part of C itself (keywords, builtin types, preprocessor operators): never host requirements.
+  `const C_RESERVED`
+
+- **C\_TYPE\_WORDS** (const) — Builtin type keywords (declaration heuristics).
+  `const C_TYPE_WORDS`
+
+- **NameClass** (interface) — Classification of an external name used by an element: category, the adapter that satisfies it (or null) and a note.
+  `interface NameClass`
+
+- **classifyExternal** (function) — Classify a name the element uses but does not bring with it. \`world\` is the anatomy API world of the firmware; \`definedIn\` is the role of the boundary file that defines it in the original, when it is in the tree.
+  `function classifyExternal(name: string, world: string, definedIn: { role: string; path: string } | null): NameClass`
+
+- **mapControlName** (function) — Map a firmware's control constant (BTN\_OCT\_DOWN, ENC\_KNOB1, EN\_K1, KEY(3), …) to an FM-1 hardware-profile control id by name. Inferred: the constants' values are not compared with the profile's bit order.
+  `function mapControlName(constant: string, controls: ReadonlyArray<{ id: string; type: string; label: string }>): string | null`
 
 ## @fm1box/docs
 
@@ -4085,10 +4427,10 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/editor/src/actions.ts
 
-- **CommandDef** (interface) — Command + keyboard-shortcut registry shared by the shell and every UI package.
+- **CommandDef** (interface) — A palette command, optionally bound to keys (then it is also a shortcut). \`run\` errors are logged, never thrown to the caller.
   `interface CommandDef`
 
-- **ShortcutDef** (type) — _undocumented_
+- **ShortcutDef** (type) — A {@link CommandDef} whose \`keys\` are required (key syntax in the module overview).
   `type ShortcutDef`
 
 - **normalizeCombo** (function) — Canonical form: modifiers in fixed order, then the key, e.g. "Ctrl+Shift+Z".
@@ -4106,7 +4448,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **registerShortcut** (function) — Register a keyboard shortcut (a command with keys). Returns an unregister function.
   `function registerShortcut(def: ShortcutDef): () => void`
 
-- **getCommand** (function) — _undocumented_
+- **getCommand** (function) — The current definition registered under \`id\`, or undefined.
   `function getCommand(id: string): CommandDef | undefined`
 
 - **listCommands** (function) — All commands in registration order.
@@ -4115,7 +4457,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **listShortcuts** (function) — Commands that have at least one key combination.
   `function listShortcuts(): ShortcutDef[]`
 
-- **isCommandEnabled** (function) — _undocumented_
+- **isCommandEnabled** (function) — Evaluate the command's \`when\` predicate (true when absent). A throwing predicate counts as disabled.
   `function isCommandEnabled(def: CommandDef): boolean`
 
 - **runCommand** (function) — Run a command by id. Returns false when it is unknown or disabled. Errors are reported, never thrown.
@@ -4130,33 +4472,33 @@ Exported functions, types and constants of every package, with their docstrings 
 - **installShortcutListener** (function) — Installed once by the application shell.
   `function installShortcutListener(target: Window | HTMLElement = window): () => void`
 
-- **subscribeCommands** (function) — _undocumented_
+- **subscribeCommands** (function) — Listen for command (un)registrations; returns the unsubscribe function. Pair with {@link getCommandsVersion} in \`useSyncExternalStore\`.
   `function subscribeCommands(cb: () => void): () => void`
 
-- **getCommandsVersion** (function) — _undocumented_
+- **getCommandsVersion** (function) — Counter that increments on every registry change (a cheap snapshot for \`useSyncExternalStore\`).
   `function getCommandsVersion(): number`
 
 ### packages/editor/src/changelog.ts
 
-- **InlineToken** (type) — Changelog model (pure). The changelog is ONE markdown file (docs/changelog.md); every visual style is a renderer over the structure parsed here, so new presentation styles never need a new data format.
+- **InlineToken** (type) — One run of inline markup. \`link\` tokens only ever carry https: or fm1box: URLs (others are demoted to text).
   `type InlineToken`
 
-- **ChangelogItem** (interface) — _undocumented_
+- **ChangelogItem** (interface) — One change bullet of a release (continuation lines joined with a space).
   `interface ChangelogItem`
 
-- **ChangelogRelease** (interface) — _undocumented_
+- **ChangelogRelease** (interface) — One \`\#\# \<version\> — \<date\>\` block of the changelog.
   `interface ChangelogRelease`
 
-- **Changelog** (interface) — _undocumented_
+- **Changelog** (interface) — Parsed changelog document (see {@link parseChangelog}); releases are in file order (newest first by convention).
   `interface Changelog`
 
-- **parseInline** (function) — _undocumented_
+- **parseInline** (function) — Tokenise inline markup (\`code\`, \*\*bold\*\*, \*em\*, \[text\](url)); no nesting. Adjacent text runs are merged and empty tokens dropped. Links to anything other than https: / fm1box: become plain text (no javascript:, file: or http: links can reach the renderer).
   `function parseInline(src: string): InlineToken[]`
 
-- **inlineText** (const) — _undocumented_
+- **inlineText** (const) — Plain text of inline tokens (markup and link URLs dropped).
   `const inlineText`
 
-- **parseChangelog** (function) — _undocumented_
+- **parseChangelog** (function) — Parse changelog markdown (conventions in the module overview). Never throws: malformed dates, unsafe download links and lines that fit nowhere are reported in \`warnings\` with their 1-based line number. Accepts CRLF / LF line endings.
   `function parseChangelog(markdown: string): Changelog`
 
 - **addChangelogEntry** (function) — Add one change under the release for \`version\` (creating that release at the top when missing). Pure text → text.
@@ -4164,19 +4506,19 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/editor/src/extensions.tsx
 
-- **StatusItemDef** (interface) — _undocumented_
+- **StatusItemDef** (interface) — A status-area indicator contributed by a package (see {@link registerStatusItem}).
   `interface StatusItemDef`
 
 - **registerStatusItem** (function) — Contribute an indicator to the status area. Render \`null\` from the component to hide it.
   `function registerStatusItem(def: StatusItemDef): void`
 
-- **listStatusItems** (function) — _undocumented_
+- **listStatusItems** (function) — Registered status items sorted by \`order\` (default 100), left to right.
   `function listStatusItems(): StatusItemDef[]`
 
 - **PanelVisibleContext** (const) — True while the dock tab that contains the calling panel is the visible tab of its group.
   `const PanelVisibleContext`
 
-- **usePanelVisible** (function) — _undocumented_
+- **usePanelVisible** (function) — React hook: false while the panel's dock tab is hidden behind another tab, so heavy panels can pause animation frames, polling or audio. True outside a dock (default context value).
   `function usePanelVisible(): boolean`
 
 ### packages/editor/src/index.ts
@@ -4184,93 +4526,96 @@ Exported functions, types and constants of every package, with their docstrings 
 - **BridgeEvents** (interface) — Events pushed from the main process to the renderer.
   `interface BridgeEvents`
 
-- **BridgeChannel** (type) — _undocumented_
+- **BridgeChannel** (type) — Name of a main → renderer push channel.
   `type BridgeChannel`
 
-- **ProjectSnapshot** (interface) — _undocumented_
+- **ProjectSnapshot** (interface) — Authoritative project state as returned by the \`project.get\` tool (used to (re)seed the renderer mirror).
   `interface ProjectSnapshot`
 
 - **Fm1boxBridge** (interface) — The only API exposed to the sandboxed renderer (window.fm1box). Everything else is a tool call.
   `interface Fm1boxBridge`
 
-- **BRIDGE\_CHANNELS** (const) — _undocumented_
+- **BRIDGE\_CHANNELS** (const) — Every main → renderer push channel, as a runtime list (keep in sync with {@link BridgeEvents}). All channels travel over the single \`fm1box:event\` IPC message; this list is informational, not a filter.
   `const BRIDGE_CHANNELS: readonly BridgeChannel[]`
 
 ### packages/editor/src/primitives.tsx
 
-- **cx** (function) — _undocumented_
+- **cx** (function) — Join class names, skipping falsy parts: \`cx('fm-btn', active && 'is-active')\`.
   `function cx(...parts: (string | false | null | undefined)[]): string`
 
-- **ButtonProps** (interface) — _undocumented_
+- **ButtonProps** (interface) — Props of {@link Button}: every native button attribute plus kit styling. Pass \`title\` to describe what the button does.
   `interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>`
 
-- **Button** (function) — _undocumented_
-  `function Button({ variant = 'default', icon, active, className, children, type, ...rest }: ButtonProps)`
+- **Button** (function) — Text button in the kit style. Defaults to \`type="button"\` (never submits a form by accident); \`active\` sets \`aria-pressed\` for toggle buttons. \`title\` becomes the native tooltip.
+  `function Button({ variant = 'default', icon, active, className, children, type, title, ...rest }: ButtonProps)`
 
-- **IconButtonProps** (interface) — _undocumented_
-  `interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>`
+- **NonEmptyLabel** (type) — A label type that rejects the empty string literal at compile time (\`label=""\` does not type-check). Computed strings (\`string\`) are accepted; keep them non-empty.
+  `type NonEmptyLabel<L extends string>`
 
-- **IconButton** (function) — _undocumented_
-  `function IconButton({ label, variant = 'ghost', active, className, children, type, title, ...rest }: IconButtonProps)`
+- **IconButtonProps** (interface) — Props of {@link IconButton}. \`label\` is REQUIRED and non-empty: an icon-only button has no visible text, so the label is its only accessible name and its tooltip. Include the shortcut when the action has one, e.g. \`\` label={\`Undo (${formatKeys('Mod+Z')})\`} \`\`.
+  `interface IconButtonProps<L extends string = string> extends ButtonHTMLAttributes<HTMLButtonElement>`
 
-- **FieldProps** (interface) — _undocumented_
+- **IconButton** (function) — Square icon-only button. Renders \`aria-label={label}\` and \`title={title ?? label}\`; defaults to \`type="button"\`.
+  `function IconButton<L extends string>({ label, variant = 'ghost', active, className, children, type, title, ...rest }: IconButtonProps<L>)`
+
+- **FieldProps** (interface) — Props of {@link Field}.
   `interface FieldProps`
 
-- **Field** (function) — _undocumented_
+- **Field** (function) — Labelled form row (\`\<label\>\` wrapping the control, so the label names the control for screen readers).
   `function Field({ label, children, hint, stacked, className, title }: FieldProps)`
 
-- **TextInputProps** (interface) — _undocumented_
+- **TextInputProps** (interface) — Props of {@link TextInput}: native input attributes (including \`title\`, \`aria-label\`) minus value/onChange.
   `interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>`
 
-- **TextInput** (function) — Text field that keeps the draft locally while typing, so the surrounding panel does not re-render per key.
-  `function TextInput({ value, onChange, onCommit, className, onKeyDown, onBlur, ...rest }: TextInputProps)`
+- **TextInput** (function) — Text field that keeps the draft locally while typing, so the surrounding panel does not re-render per key. Enter (or blur) commits via \`onCommit\` when the text changed; Escape reverts the draft and blurs (the Escape does not propagate, so it never closes an enclosing dialog).
+  `function TextInput({ value, onChange, onCommit, className, onKeyDown, onBlur, title, ...rest }: TextInputProps)`
 
-- **NumberInputProps** (interface) — _undocumented_
+- **NumberInputProps** (interface) — Props of {@link NumberInput}. Values are clamped to \[\`min\`, \`max\`\] and rounded to \`precision\` decimals.
   `interface NumberInputProps`
 
 - **NumberInput** (function) — Numeric field with drag-to-scrub: drag horizontally to change the value (Shift = fine, Ctrl = coarse), click to type, Arrow Up/Down to step, Enter to commit, Escape to revert.
   `function NumberInput(props: NumberInputProps)`
 
-- **SelectOption** (interface) — _undocumented_
+- **SelectOption** (interface) — One entry of a {@link Select}.
   `interface SelectOption<T extends string = string>`
 
-- **SelectProps** (interface) — _undocumented_
+- **SelectProps** (interface) — Props of {@link Select}: native select attributes (pass \`title\` / \`aria-label\`) plus typed options.
   `interface SelectProps<T extends string = string> extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange'>`
 
-- **Select** (function) — _undocumented_
-  `function Select<T extends string = string>({ value, options, onChange, className, ...rest }: SelectProps<T>)`
+- **Select** (function) — Native drop-down in the kit style with a typed value. The \`title\` tooltip should say what is being chosen.
+  `function Select<T extends string = string>({ value, options, onChange, className, title, ...rest }: SelectProps<T>)`
 
-- **CheckboxProps** (interface) — _undocumented_
+- **CheckboxProps** (interface) — Props of {@link Checkbox}: native input attributes (minus type/checked/onChange) plus an optional label.
   `interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'checked' | 'type'>`
 
-- **Checkbox** (function) — _undocumented_
-  `function Checkbox({ checked, onChange, label, className, ...rest }: CheckboxProps)`
+- **Checkbox** (function) — Labelled checkbox. Tooltip: \`title\`, or the label text when the label is a plain string.
+  `function Checkbox({ checked, onChange, label, className, title, ...rest }: CheckboxProps)`
 
-- **SliderProps** (interface) — _undocumented_
+- **SliderProps** (interface) — Props of {@link Slider}: native range-input attributes (\`min\`, \`max\`, \`step\`, \`title\`, \`aria-label\` …).
   `interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'type'>`
 
-- **Slider** (function) — _undocumented_
-  `function Slider({ value, onChange, className, ...rest }: SliderProps)`
+- **Slider** (function) — Native range slider in the kit style. Tooltip: \`title\`, else \`aria-label: value\`, else the current value.
+  `function Slider({ value, onChange, className, title, ...rest }: SliderProps)`
 
-- **TabItem** (interface) — _undocumented_
+- **TabItem** (interface) — One tab of {@link Tabs}. \`title\` is its tooltip (defaults to the label when that is plain text).
   `interface TabItem<T extends string = string>`
 
-- **TabsProps** (interface) — _undocumented_
+- **TabsProps** (interface) — Props of {@link Tabs}. The component is controlled: it renders \`active\` and reports clicks via \`onChange\`.
   `interface TabsProps<T extends string = string>`
 
-- **Tabs** (function) — _undocumented_
+- **Tabs** (function) — Horizontal tab strip (\`role="tablist"\`; each tab carries \`data-tab={id}\` for tests). Renders only the strip, not the tab content.
   `function Tabs<T extends string = string>({ tabs, active, onChange, className, ...rest }: TabsProps<T>)`
 
-- **SectionProps** (interface) — _undocumented_
+- **SectionProps** (interface) — Props of {@link Section}.
   `interface SectionProps`
 
-- **Section** (function) — _undocumented_
-  `function Section({ title, children, actions, defaultOpen = true, collapsible = true, className }: SectionProps)`
+- **Section** (function) — Titled, collapsible group inside a panel or inspector. The body is unmounted (not just hidden) while collapsed. The toggle button carries \`aria-expanded\` and a "Collapse / Expand \<title\>" tooltip.
+  `function Section({ title, children, actions, defaultOpen = true, collapsible = true, className, toggleTitle }: SectionProps)`
 
-- **BadgeTone** (type) — _undocumented_
+- **BadgeTone** (type) — Colour role of a {@link Badge}: ok = green, warn = amber, danger = red, accent = theme accent.
   `type BadgeTone`
 
-- **Badge** (function) — _undocumented_
+- **Badge** (function) — Small inline pill for a status or count. Not interactive; give it a \`title\` when the text is abbreviated.
   `function Badge({ tone = 'default', children, title, className }: { tone?: BadgeTone; children: ReactNode; title?: string; className?: string })`
 
 - **ConfidenceLevel** (type) — Evidence level of a fact. Accepts the project-model \`Confidence\` values and the short forms.
@@ -4279,84 +4624,84 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ConfidenceBadge** (function) — Shows how strongly a value is established. Never render inferred / unknown data without one of these.
   `function ConfidenceBadge({ level, evidence, compact }: { level: ConfidenceLevel | null | undefined; evidence?: string; compact?: boolean })`
 
-- **ProgressBar** (function) — _undocumented_
+- **ProgressBar** (function) — Progress bar (\`role="progressbar"\`, aria-valuenow in percent). \`value\` is a fraction 0..1, clamped; null / undefined / NaN shows an indeterminate animation.
   `function ProgressBar({ value, label, tone, className }: { /** 0..1, or null/undefined for indeterminate */ value?: number | null; label?: ReactNode; tone?: 'accent' | 'ok' | 'warn' | 'danger'; className?: string })`
 
-- **EmptyState** (function) — _undocumented_
+- **EmptyState** (function) — Placeholder for a panel with nothing to show: icon, title, explanatory text and next-step actions.
   `function EmptyState({ icon, title, children, actions, className }: { icon?: ReactNode; title: ReactNode; children?: ReactNode; actions?: ReactNode; className?: string })`
 
-- **Kbd** (function) — _undocumented_
+- **Kbd** (function) — Keyboard-key chip for shortcut hints; pass text from \`formatKeys()\` so it matches the platform.
   `function Kbd({ children }: { children: ReactNode })`
 
-- **TreeNode** (interface) — _undocumented_
+- **TreeNode** (interface) — One row of a {@link Tree}. \`id\` must be unique across the whole tree (it is the selection / DOM key).
   `interface TreeNode`
 
-- **TreeProps** (interface) — _undocumented_
+- **TreeProps** (interface) — Props of {@link Tree}. Selection, rename and reorder are controlled by the caller; collapse state is internal.
   `interface TreeProps`
 
-- **Tree** (function) — _undocumented_
+- **Tree** (function) — Keyboard-navigable tree (\`role="tree"\`). Keys: ↑/↓ move the selection, ←/→ collapse/expand, Enter activates; click selects (group rows toggle), double-click activates, right-click selects then opens \`onContextMenu\`. Rows with \`draggable\` can be dropped before/after a sibling of the same parent only.
   `function Tree(props: TreeProps)`
 
-- **ModalProps** (interface) — _undocumented_
+- **ModalProps** (interface) — Props of {@link Modal}.
   `interface ModalProps`
 
-- **Modal** (function) — _undocumented_
+- **Modal** (function) — Modal dialog portaled to \`document.body\`. Focus moves to the first \`\[data-autofocus\]\` element (else the first focusable in the body) and returns to the previously focused element on unmount; Tab is trapped inside. Key presses never reach the global shortcut listener. Escape / backdrop / close button call \`onClose\` only when \`dismissable\` (backdrop also requires \`closeOnBackdrop\`).
   `function Modal({ title, children, footer, onClose, width, height, dismissable = true, closeOnBackdrop = true, danger, className, testId, placement = 'center' }: ModalProps)`
 
-- **MenuItem** (interface) — _undocumented_
+- **MenuItem** (interface) — One context-menu entry (or a separator when \`separator\` is set).
   `interface MenuItem`
 
-- **ContextMenuProps** (interface) — _undocumented_
+- **ContextMenuProps** (interface) — Props of {@link ContextMenu}; \`x\` / \`y\` are viewport (client) pixels.
   `interface ContextMenuProps`
 
-- **ContextMenu** (function) — _undocumented_
+- **ContextMenu** (function) — Context menu portaled to \`document.body\`, kept inside the viewport. Keys: ↑/↓ move, Enter/Space pick, Escape closes. Prefer {@link openContextMenu} over mounting this directly.
   `function ContextMenu({ items, x, y, onClose, minWidth }: ContextMenuProps)`
 
 - **openContextMenu** (function) — Open a context menu at a mouse event or an explicit point.
   `function openContextMenu(at: { clientX: number; clientY: number; preventDefault?: () => void } | { x: number; y: number }, items: MenuItem[], opts: { minWidth?: number } = {}): void`
 
-- **closeContextMenu** (function) — _undocumented_
+- **closeContextMenu** (function) — Close the menu opened with {@link openContextMenu}, if any.
   `function closeContextMenu(): void`
 
-- **ContextMenuHost** (function) — _undocumented_
+- **ContextMenuHost** (function) — Renders the imperative context menu; mounted once by the shell. At most one menu is open at a time.
   `function ContextMenuHost()`
 
-- **ToastKind** (type) — _undocumented_
+- **ToastKind** (type) — Severity of a toast; also sets its default lifetime (error 9 s, warn 6 s, others 3.5 s).
   `type ToastKind`
 
-- **ToastItem** (interface) — _undocumented_
+- **ToastItem** (interface) — A visible toast. \`id\` is the value returned by {@link toast}.
   `interface ToastItem`
 
-- **dismissToast** (function) — _undocumented_
+- **dismissToast** (function) — Remove a toast now (no-op when it already expired).
   `function dismissToast(id: number): void`
 
-- **toast** (function) — Show a transient notification. Returns its id.
+- **toast** (function) — Show a transient notification. Returns its id. At most 5 are visible (the oldest is dropped). Lifetime \`timeoutMs\` (ms) defaults by kind (error 9000, warn 6000, else 3500); 0 or less keeps it until clicked. Also \`toast.ok / toast.warn / toast.error(message, detail?)\`.
   `function toast(message: string, opts: { kind?: ToastKind; detail?: string; timeoutMs?: number } = {}): number`
 
-- **ToastHost** (function) — _undocumented_
+- **ToastHost** (function) — Renders the toast stack (an \`aria-live="polite"\` region); mounted once by the shell. Click a toast to dismiss it.
   `function ToastHost()`
 
-- **TooltipProps** (interface) — _undocumented_
+- **TooltipProps** (interface) — Props of {@link Tooltip}. \`delayMs\` = hover/focus delay before showing (default 350 ms); \`placement\` defaults to below the anchor and flips above when there is no room.
   `interface TooltipProps`
 
 - **Tooltip** (function) — Rich tooltip (portal, never clipped by a panel). For plain text the native \`title\` attribute is cheaper.
   `function Tooltip({ content, children, delayMs = 350, placement = 'bottom' }: TooltipProps)`
 
-- **SplitPaneProps** (interface) — _undocumented_
+- **SplitPaneProps** (interface) — Props of {@link SplitPane}. Sizes are CSS pixels of the fixed pane.
   `interface SplitPaneProps`
 
-- **SplitPane** (function) — _undocumented_
+- **SplitPane** (function) — Two panes with a draggable divider. While dragging, the fixed pane's size is written to the DOM directly (no React re-render per pointer move); the final size is committed on release and, with \`storageKey\`, persisted to localStorage (storage failures are ignored).
   `function SplitPane({ children, direction = 'horizontal', fixed = 'first', initial = 240, min = 80, max = 2000, storageKey, className }: SplitPaneProps)`
 
 ### packages/editor/src/renderer-services.ts
 
-- **RendererServiceHandler** (type) — _undocumented_
+- **RendererServiceHandler** (type) — Handles one \`renderer:call\`. Its (awaited) return value is sent back as the tool data; a thrown error's \`code\` / \`message\` / \`hint\` become the tool error (code defaults to \`renderer\_service\_error\`). The payload comes from a main-process tool (possibly agent-initiated): validate it.
   `type RendererServiceHandler`
 
 - **registerRendererService** (function) — Register a handler, e.g. registerRendererService('twin.audition', async (p) =\> …).
   `function registerRendererService(name: string, handler: RendererServiceHandler): void`
 
-- **listRendererServices** (function) — _undocumented_
+- **listRendererServices** (function) — Names of the registered renderer services, sorted. A call to an unregistered name fails with \`renderer\_service\_unavailable\`.
   `function listRendererServices(): string[]`
 
 - **attachRendererServices** (function) — Called once by the app shell after the bridge is available.
@@ -4367,25 +4712,25 @@ Exported functions, types and constants of every package, with their docstrings 
 - **setBridge** (function) — Tests and storybook-style harnesses can inject a fake bridge.
   `function setBridge(bridge: Fm1boxBridge | null): void`
 
-- **getBridge** (function) — _undocumented_
+- **getBridge** (function) — The preload bridge (\`window.fm1box\`), or the one injected with {@link setBridge}.
   `function getBridge(): Fm1boxBridge`
 
-- **invokeTool** (function) — _undocumented_
+- **invokeTool** (function) — Call a registered tool in the main process over IPC. Never throws for tool failures: the result is \`{ ok: false, error: { code, message, hint? } }\` (e.g. \`unknown\_tool\`, \`invalid\_input\`, \`denied\`, \`not\_approved\`). Tools that need operator approval resolve only after the approval dialog is answered. \`opts.callId\` lets the caller correlate progress events / cancel the call.
   `function invokeTool<T = unknown>(name: string, input?: unknown, opts?: { callId?: string }): Promise<ToolResult<T>> { return getBridge().invokeTool<T>(name, input, opts); } /** Invoke a tool and unwrap the result; throws an Error carrying '`
 
 - **callTool** (function) — Invoke a tool and unwrap the result; throws an Error carrying \`.code\` and \`.hint\` on failure.
   `async function callTool<T = unknown>(name: string, input?: unknown): Promise<T>`
 
-- **useBridgeEvent** (function) — _undocumented_
+- **useBridgeEvent** (function) — Subscribe a component to a main-process push channel for its lifetime. The latest \`handler\` is always used (no resubscribe on re-render); the subscription is renewed only when \`channel\` changes.
   `function useBridgeEvent<C extends BridgeChannel>(channel: C, handler: (payload: BridgeEvents[C]) => void): void`
 
-- **ToolQuery** (interface) — _undocumented_
+- **ToolQuery** (interface) — State of a {@link useTool} read. \`data\` keeps the last successful value while a reload is in flight.
   `interface ToolQuery<T>`
 
 - **useTool** (function) — Declarative read: re-runs when \`deps\` change or reload() is called.
   `function useTool<T = unknown>(name: string | null, input?: unknown, deps: readonly unknown[] = []): ToolQuery<T>`
 
-- **resyncProject** (function) — _undocumented_
+- **resyncProject** (function) — Replace the renderer's project mirror with the authoritative snapshot from \`project.get\` (discarding any optimistic local state). Used after a rejected/diverged edit or when a remote change cannot be applied incrementally. A failed read leaves the mirror unchanged.
   `async function resyncProject(): Promise<void>`
 
 - **connectProjectMirror** (function) — Connect the mirror to the main process. Called once by the app shell at startup.
@@ -4394,82 +4739,82 @@ Exported functions, types and constants of every package, with their docstrings 
 - **applyCommand** (function) — Apply an edit. The mirror updates synchronously (so the UI responds within the same frame, with no IPC round-trip and no AI involvement); the main process then applies it authoritatively. If the main process rejects it or revisions diverge, the mirror resyncs from the authoritative state.
   `function applyCommand(command: Command): void`
 
-- **undo** (function) — _undocumented_
+- **undo** (function) — Ask the main process to undo the last project edit (fire-and-forget; the mirror updates from the change event).
   `function undo(): void`
 
-- **redo** (function) — _undocumented_
+- **redo** (function) — Ask the main process to redo the last undone edit (fire-and-forget; the mirror updates from the change event).
   `function redo(): void`
 
-- **getProject** (function) — _undocumented_
+- **getProject** (function) — Current mirrored project (immutable; replaced, never mutated, on change), or null when no project is open. Non-reactive.
   `function getProject(): Project | null`
 
-- **useProject** (function) — _undocumented_
+- **useProject** (function) — React hook: the mirrored project; the component re-renders on every project change. Prefer {@link useProjectSelector} for slices.
   `function useProject(): Project | null`
 
 - **useProjectSelector** (function) — Subscribe to a slice; \`select\` should return a stable reference for unchanged data (structural sharing makes this natural).
   `function useProjectSelector<T>(select: (project: Project) => T, fallback: T): T`
 
-- **useProjectMeta** (function) — _undocumented_
+- **useProjectMeta** (function) — React hook: project document state — file path (null when unsaved), undo/redo availability, mirror revision and whether a project is open. Re-renders on every mirror change.
   `function useProjectMeta():`
 
 - **\_\_setMirrorProject** (function) — Test helper: load a project into the mirror without a main process.
   `function __setMirrorProject(project: Project | null): void`
 
-- **SelectionState** (interface) — _undocumented_
+- **SelectionState** (interface) — Shared editor selection (one per window). Each \`select\*\` action also sets \`focus\`, which decides the inspector shown; selecting a screen clears the widget selection and selecting a graph clears its nodes. Ids refer to entities in the mirrored project and may dangle briefly after a delete.
   `interface SelectionState`
 
-- **useSelection** (const) — _undocumented_
+- **useSelection** (const) — Zustand store hook holding the {@link SelectionState}; use \`useSelection.getState()\` outside React.
   `const useSelection`
 
-- **DockLocation** (type) — _undocumented_
+- **DockLocation** (type) — Dock area of the shell workspace a panel is placed in.
   `type DockLocation`
 
-- **WorkspaceId** (type) — _undocumented_
+- **WorkspaceId** (type) — Workspace (top-level mode switched in the title bar) a panel can belong to.
   `type WorkspaceId`
 
-- **PanelDef** (interface) — _undocumented_
+- **PanelDef** (interface) — A dockable panel contributed by a package (see {@link registerPanel}).
   `interface PanelDef`
 
-- **registerPanel** (function) — _undocumented_
+- **registerPanel** (function) — Contribute a dock panel. Re-registering the same id replaces it. Register before the shell renders the dock (at module load).
   `function registerPanel(def: PanelDef): void`
 
-- **registerPanels** (function) — _undocumented_
+- **registerPanels** (function) — {@link registerPanel} for several panels.
   `function registerPanels(defs: PanelDef[]): void`
 
-- **listPanels** (function) — _undocumented_
+- **listPanels** (function) — All registered panels sorted by \`order\` (default 100; stable for ties).
   `function listPanels(): PanelDef[]`
 
 - **DialogState** (interface) — Modal / popup dialogs any package can open through the shell (e.g. the Firmware Workbench).
   `interface DialogState`
 
-- **useDialog** (const) — _undocumented_
+- **useDialog** (const) — Zustand store of the one open shell dialog; \`show(id, props)\` replaces any dialog already open.
   `const useDialog`
 
-- **registerDialog** (function) — _undocumented_
+- **registerDialog** (function) — Register a dialog the shell can open with \`useDialog.getState().show(id, props)\`. The component receives the \`props\` passed to \`show\`; \`width\` / \`height\` are CSS pixels. Re-registering an id replaces it.
   `function registerDialog(id: string, def: { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number }): void`
 
-- **getDialog** (function) — _undocumented_
+- **getDialog** (function) — The registered dialog definition for \`id\`, or undefined.
   `function getDialog(id: string)`
 
-- **registerInspector** (function) — _undocumented_
+- **registerInspector** (function) — Register the inspector section shown when \`SelectionState.focus\` equals \`focus\` (one per focus; last wins).
   `function registerInspector(focus: NonNullable<SelectionState['focus']>, component: ComponentType): void`
 
-- **getInspector** (function) — _undocumented_
+- **getInspector** (function) — Inspector component for a selection focus, or undefined when none is registered / nothing is focused.
   `function getInspector(focus: string | null): ComponentType | undefined`
 
-- **registerResourceBar** (function) — _undocumented_
+- **registerResourceBar** (function) — Install the bottom resource bar component (single slot; a later registration replaces the earlier one).
   `function registerResourceBar(component: ComponentType): void`
 
-- **getResourceBar** (function) — _undocumented_
+- **getResourceBar** (function) — The registered resource bar component, or null when no package provided one.
   `function getResourceBar(): ComponentType | null`
 
 - **WorkbenchTab** (interface) — Firmware Workbench (dialog id "firmware.workbench", opened with props { firmwareId }): the popup for working with one firmware of any type. Packages contribute tabs; \`appliesTo\` filters by capability.
   `interface WorkbenchTab`
 
-- **registerWorkbenchTab** (function) — _undocumented_
+- **registerWorkbenchTab** (function) — Contribute a tab to the Firmware Workbench dialog; re-registering an id replaces it.
   `function registerWorkbenchTab(tab: WorkbenchTab): void`
 
-- **listWorkbenchTabs** (function) — _undocumented_
+- **listWorkbenchTabs** (function) — All Workbench tabs sorted by \`order\` (default 100). Callers apply \`appliesTo\` per firmware.
   `function listWorkbenchTabs(): WorkbenchTab[]`
 
 - **listDialogs** (function) — Registered dialogs (id + title), for the command palette.
@@ -4497,8 +4842,8 @@ Exported functions, types and constants of every package, with their docstrings 
 - **FM1\_DEVICE** (const) — _undocumented_
   `const FM1_DEVICE`
 
-- **KNOWN\_OFFICIAL\_PACKAGES** (const) — SHA-256 of official stock packages established by discovery (docs/discovery/firmware-sources.md §6.1).
-  `const KNOWN_OFFICIAL_PACKAGES: Record<string, { version: string; date: string; size: number; sha256: string; license: string | null }>`
+- **KNOWN\_OFFICIAL\_PACKAGES** (const) — SHA-256 of official stock packages on record (docs/discovery/firmware-sources.md §6.1), each with where the hash came from. Only V15's is published by M-VAVE; V16 and V14 are hashes FM1box recorded from files it obtained.
+  `const KNOWN_OFFICIAL_PACKAGES: Record<string, { version: string; date: string; size: number; sha256: string; license: string | null; hashOrigin: HashOrigin }>`
 
 - **isAutomatedDownloadHost** (function) — True for hosts FM1box downloads from without a person in the loop (maker release hosts verified by discovery).
   `function isAutomatedDownloadHost(url: string): boolean`
@@ -4774,10 +5119,34 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ImportStatus** (type) — not-downloaded: a download route is known, nothing cached · downloaded: at least one verified package cached · imported: local import (file/folder/backup) · link-only: no automated route — the maker's page must be used and the file imported by hand · unavailable: listed, but no package or download location is known · withdrawn: no longer in its source catalogue (cached copies stay usable, it is no longer offered).
   `type ImportStatus`
 
-- **PackageVerification** (type) — _undocumented_
+- **PackageVerification** (type) — How a package's bytes were checked. Only the first three mean "someone other than FM1box published this hash": \`recorded-hash\` is FM1box's own record of a file it examined at discovery (trust on first use).
   `type PackageVerification`
 
-- **PackageRef** (interface) — _undocumented_
+- **HashOriginKind** (type) — Who stands behind an expected SHA-256. \`maker-published\`: the maker publishes it (manifest, release page); \`catalogue-published\`: The Firmware Hub's catalog.json pins it; \`github-digest\`: GitHub publishes it for the release asset; \`recorded\`: FM1box hashed a file it obtained during discovery — nobody published it.
+  `type HashOriginKind`
+
+- **HashOrigin** (interface) — Where an expected SHA-256 came from, shown wherever a match is reported (evidence rule: never call a recorded hash "published").
+  `interface HashOrigin`
+
+- **recordedHash** (function) — A hash origin for a hash FM1box recorded itself from a file it obtained (\`how\`), on \`at\`.
+  `function recordedHash(how: string, at: string | null): HashOrigin`
+
+- **publishedHash** (function) — A hash origin for a hash someone other than FM1box publishes.
+  `function publishedHash(kind: Exclude<HashOriginKind, 'recorded'>, source: string, at: string | null): HashOrigin`
+
+- **isPublishedVerification** (function) — True when a verification label means a third party published the hash (the hub, GitHub or the maker).
+  `function isPublishedVerification(by: string | null | undefined): boolean`
+
+- **strongerVerification** (function) — The stronger of two verification labels (ties keep \`a\`).
+  `function strongerVerification(a: PackageVerification, b: PackageVerification): PackageVerification`
+
+- **verificationFor** (function) — The verification label a package earns when its bytes match \`version.expected.sha256\` of an entry from \`source\`. A hash without a recorded origin (e.g. a catalogue cached before origins were tracked) is treated as FM1box's own record.
+  `function verificationFor(source: SourceId, version: Pick<FirmwareVersion, 'hubChecked' | 'expected'>): PackageVerification`
+
+- **hashMatchMessage** (function) — The sentence shown when an imported file's SHA-256 equals the one on record for \`what\` (name + version). The wording follows who stands behind the hash: only a hash someone published is called "published".
+  `function hashMatchMessage(what: string, by: PackageVerification, origin: HashOrigin | null | undefined): string`
+
+- **PackageRef** (interface) — One stored package file of a firmware version, with how its bytes were checked.
   `interface PackageRef`
 
 - **DownloadRoute** (type) — Where the bytes of one version can be obtained. \`none\` = no automated route.
@@ -5084,10 +5453,16 @@ Exported functions, types and constants of every package, with their docstrings 
 - **cleanPath** (function) — A typed or pasted path: trimmed, and without the quotes Windows' "Copy as path" puts around it.
   `function cleanPath(text: string | undefined): string`
 
-- **importLocal** (function) — Import one local file (dropped bytes or a path) or folder (path). Returns true when it landed in the library.
+- **ImportOutcome** (interface) — What one import did: the notice it would show, and the library id when it landed there.
+  `interface ImportOutcome`
+
+- **importLocal** (function) — Import one local file (dropped bytes or a path) or folder (path) and show the result. Returns true when it landed in the library.
   `async function importLocal(input: { path?: string; file?: File; attachTo?: string; authorizedBackup?: boolean }): Promise<boolean>`
 
-- **importDropped** (function) — Import everything in a drop, one after the other (each file is hashed, sniffed and filed on its own).
+- **combineImportOutcomes** (function) — One notice for several imports: counts first, then every file that failed or was flagged, so an early failure is never hidden by a later success. Danger when any file was refused or failed its integrity checks.
+  `function combineImportOutcomes(outcomes: readonly ImportOutcome[]):`
+
+- **importDropped** (function) — Import everything in a drop, one after the other (each file is hashed, sniffed and filed on its own), then show one combined notice.
   `async function importDropped(dt: DataTransfer | null, authorizedBackup: boolean): Promise<void>`
 
 - **openWorkbench** (function) — _undocumented_
@@ -5102,11 +5477,17 @@ Exported functions, types and constants of every package, with their docstrings 
 - **selectFirmware** (function) — _undocumented_
   `function selectFirmware(id: string): void`
 
-- **VerifiedBadge** (function) — How a package in the library was checked — never "verified" for a file nothing vouches for.
-  `function VerifiedBadge({ by }: { by: string })`
+- **VerifiedBadge** (function) — How a package in the library was checked — never "verified" for a file nothing vouches for. A match with a hash FM1box recorded itself is shown as such, not as a verification. \`origin\` (where the hash came from) goes in the tooltip.
+  `function VerifiedBadge({ by, origin }: { by: string; origin?: { source: string; at: string | null } | null })`
 
 - **FirmwareHubPanel** (function) — _undocumented_
   `function FirmwareHubPanel()`
+
+- **FEATURE\_TAB\_MATCH** (const) — Workbench tabs that deliver each capability in the running app. A package plugs a feature into the workbench by registering a tab whose id matches: \`twin.emulate\` for Emulate; an id ending in \`.modify\`, \`.patch\` or \`.source\` for Modify; an id starting with \`composer.\` or ending in \`.compose\` for Compose.
+  `const FEATURE_TAB_MATCH: Record<'emulate' | 'modify' | 'compose', (tabId: string) => boolean>`
+
+- **featureTab** (function) — The registered workbench tab that delivers \`feature\` in this build, or null when none is plugged in.
+  `function featureTab(feature: keyof typeof FEATURE_TAB_MATCH): WorkbenchTab | null`
 
 - **FlashMap** (function) — The 1 MiB flash drawn to scale: what the package writes, what its directory declares, and what must not be touched.
   `function FlashMap({ data }: { data: Inspect })`
@@ -5148,13 +5529,13 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/analysis.ts
 
-- **StereoBuffer** (interface) — Offline audio analysis (pure, deterministic): level statistics, spectrum (own radix-2 FFT), fundamental estimate, onset detection and golden-file comparison.
+- **StereoBuffer** (interface) — Two equally long float channels (nominal full scale ±1) at \`sampleRate\` Hz.
   `interface StereoBuffer`
 
 - **fft** (function) — In-place iterative radix-2 FFT. Length must be a power of two.
   `function fft(re: Float64Array, im: Float64Array): void`
 
-- **Spectrum** (interface) — _undocumented_
+- **Spectrum** (interface) — Magnitude spectrum produced by \`spectrum()\`.
   `interface Spectrum`
 
 - **spectrum** (function) — Hann-windowed magnitude spectrum of \`size\` samples starting at \`offset\` (zero-padded past the end).
@@ -5172,16 +5553,16 @@ Exported functions, types and constants of every package, with their docstrings 
 - **detectOnsets** (function) — Onset times in seconds (amplitude onsets). A peak envelope over a sliding window (default ~23 ms, long enough to span a period of a low bass note) is compared with its value one window earlier; an onset is where it rises by \`ratio\`. Resolution is \`hop\` frames.
   `function detectOnsets(signal: ArrayLike<number>, sampleRate: number, opts: { hop?: number; window?: number; ratio?: number; floor?: number; minGap?: number } = {}): number[]`
 
-- **AudioAnalysis** (interface) — _undocumented_
+- **AudioAnalysis** (interface) — Result of \`analyzeAudio()\`. Levels are linear full-scale values; \`\*Db\` fields are dBFS rounded to 0.1 dB (-Infinity for silence).
   `interface AudioAnalysis`
 
 - **analyzeAudio** (function) — One-stop analysis of a stereo render (statistics over both channels; pitch/onsets on the mono sum).
   `function analyzeAudio(buf: StereoBuffer): AudioAnalysis`
 
-- **CompareTolerances** (interface) — _undocumented_
+- **CompareTolerances** (interface) — Pass/fail limits for \`compareAudio()\`; omitted fields take the defaults below.
   `interface CompareTolerances`
 
-- **CompareResult** (interface) — _undocumented_
+- **CompareResult** (interface) — Outcome of \`compareAudio()\`. Differences are measured over the common length of both renders.
   `interface CompareResult`
 
 - **compareAudio** (function) — Compare a render against a golden reference. Deterministic renders should be \`identical\`.
@@ -5192,42 +5573,42 @@ Exported functions, types and constants of every package, with their docstrings 
 - **allComponents** (function) — Every catalogue entry: instruments first, then engines, then node types.
   `function allComponents(): ComponentManifest[]`
 
-- **getComponent** (function) — _undocumented_
+- **getComponent** (function) — Full manifest of one catalogue entry by id (an instrument such as \`fm1box.fmBell\`, an engine, or a node type such as \`osc.sine\`), or undefined.
   `function getComponent(id: string): ComponentManifest | undefined`
 
-- **CatalogQuery** (interface) — _undocumented_
+- **CatalogQuery** (interface) — Filters for \`searchCatalog()\`; all given filters must match.
   `interface CatalogQuery`
 
-- **CatalogEntry** (interface) — _undocumented_
+- **CatalogEntry** (interface) — Compact search result row (the full manifest is available through \`getComponent\`).
   `interface CatalogEntry`
 
-- **toEntry** (function) — _undocumented_
+- **toEntry** (function) — Reduce a manifest to its search-result row.
   `function toEntry(c: ComponentManifest): CatalogEntry`
 
 - **searchCatalog** (function) — Search the catalogue: all words of \`query\` must occur in the id, name, category, tier, tags or description. For instruments and engines the namespace of the id ("fm1box.", "official.") is not searched, so "fm" finds FM instruments rather than everything FM1box made.
   `function searchCatalog(q: CatalogQuery = {}, source: ComponentManifest[] = allComponents()):`
 
-- **Instantiated** (interface) — _undocumented_
+- **Instantiated** (interface) — Project objects created by \`instantiateInstrument()\`; the caller adds them to the project (nothing is written here).
   `interface Instantiated`
 
-- **OFFICIAL\_FIRMWARE\_ID** (const) — _undocumented_
+- **OFFICIAL\_FIRMWARE\_ID** (const) — Project firmware-reference id of the official M-VAVE FM1 Open SDK / firmware (source of \`official\` engines).
   `const OFFICIAL_FIRMWARE_ID`
 
-- **FELUCCA\_FIRMWARE\_ID** (const) — _undocumented_
+- **FELUCCA\_FIRMWARE\_ID** (const) — Project firmware-reference id of the community Felucca firmware (source of \`community\` engines).
   `const FELUCCA_FIRMWARE_ID`
 
-- **instantiateInstrument** (function) — Create the project objects for a catalogue entry. - built-in instrument -\> Instrument (kind \`graph\`) + its DspGraph - official / community engine -\> Instrument (kind \`source\`) pointing at the upstream firmware; no graph Node types cannot be instantiated as instruments (add them to a graph instead).
+- **instantiateInstrument** (function) — Create the project objects for a catalogue entry. - built-in instrument -\> Instrument (kind \`graph\`) + its DspGraph - official / community engine -\> Instrument (kind \`source\`) pointing at the upstream firmware; no graph Node types cannot be instantiated as instruments (add them to a graph instead). The name is made unique among the project's instruments by appending " 2", " 3", … Pure: returns new objects and never mutates \`project\`. Throws for an unknown id or a node type.
   `function instantiateInstrument(catalogId: string, project: Project | null, opts: { name?: string; instrumentId?: string; graphId?: string } = {}): Instantiated`
 
 ### packages/instruments/src/commands.ts
 
-- **GraphParam** (type) — _undocumented_
+- **GraphParam** (type) — An exposed graph parameter (a ParamDef plus the node parameters it drives).
   `type GraphParam`
 
-- **CUSTOM\_KERNELS\_KEY** (const) — _undocumented_
+- **CUSTOM\_KERNELS\_KEY** (const) — Project settings key holding the custom kernels: \`{ \[kernelId\]: CustomKernelInput }\`.
   `const CUSTOM_KERNELS_KEY`
 
-- **SAMPLE\_SLOTS\_KEY** (const) — _undocumented_
+- **SAMPLE\_SLOTS\_KEY** (const) — Project settings key holding the explicit sample-slot order: asset ids, index = slot number.
   `const SAMPLE_SLOTS_KEY`
 
 - **customKernelsOf** (function) — Custom kernels stored in the project (id -\> definition).
@@ -5236,7 +5617,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **nodeParamDef** (function) — Parameter definition of a node parameter (built-in or custom kernel), or undefined.
   `function nodeParamDef(project: Project, graph: DspGraph, nodeId: string, paramId: string)`
 
-- **dspCmd** (const) — _undocumented_
+- **dspCmd** (const) — Undoable command builders for DSP graphs, presets, instruments and custom kernels. Each returns a \`Command\` (label + ops) for \`ProjectStore.apply\`; nothing is applied here. Builders that look up a node, edge, parameter, preset or instrument throw an Error naming it when it does not exist. Values written to node parameters are clamped to the parameter's range (and rounded for int / enum / bool parameters). Pass a \`coalesceKey\` for continuous drags so they collapse into one undo step.
   `const dspCmd`
 
 - **currentValues** (function) — Current values of a graph's exposed parameters (what a preset captures).
@@ -5250,43 +5631,43 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/compiler.ts
 
-- **Severity** (type) — _undocumented_
+- **Severity** (type) — Finding severity: any \`error\` makes the compile fail (\`ok: false\`); warnings and info never do.
   `type Severity`
 
-- **Finding** (interface) — _undocumented_
+- **Finding** (interface) — One validation result of \`compileGraph\` / \`validateGraph\`. Codes are stable, e.g. errors \`unknown\_node\_type\`, \`type\_mismatch\`, \`unconnected\_input\`, \`illegal\_cycle\`, \`no\_output\`, \`param\_out\_of\_range\`, \`polyphony\_limit\`, \`ram\_limit\`, \`flash\_limit\`, \`cpu\_limit\`; warnings \`unreachable\_node\`, \`ram\_high\`, \`sample\_missing\`; info \`ram\_limit\_unknown\`, \`polyphony\_unused\`.
   `interface Finding`
 
-- **CompileOptions** (interface) — _undocumented_
+- **CompileOptions** (interface) — Options of \`compileGraph\` / \`validateGraph\`; all optional.
   `interface CompileOptions`
 
 - **PlanRef** (interface) — A buffer index or control slot; \`voice\` = relative to the per-voice region.
   `interface PlanRef`
 
-- **PlanOp** (type) — _undocumented_
+- **PlanOp** (type) — One step of a segment, executed once per quantum (per active voice in voice segments): - \`ctl\`: control slot \`dst\` = (base value \`base\`, or 0 when base is -1) + Σ amount·src, clamped to min..max when \`clamp\`; - \`mix\`: audio buffer \`dst\` (+= when \`accumulate\`) Σ gain·src over the quantum's frames; - \`run\`: run the kernel of plan node \`node\` over the quantum.
   `type PlanOp`
 
-- **PlanSegment** (interface) — _undocumented_
+- **PlanSegment** (interface) — A run of nodes with the same scope, in execution order. A \`voice\` segment runs once per active voice; its results that feed global nodes are summed into global accumulators (\`sumAudio\` / \`sumCtl\`).
   `interface PlanSegment`
 
-- **PlanNode** (interface) — _undocumented_
+- **PlanNode** (interface) — A compiled node instance: kernel type, scope and where its state, control slots and audio ports live.
   `interface PlanNode`
 
-- **PlanGraphParam** (interface) — _undocumented_
+- **PlanGraphParam** (interface) — An exposed graph parameter in a plan: setting it writes the same value into every target node parameter.
   `interface PlanGraphParam`
 
 - **ccToValue** (function) — Map a controller position 0..127 onto a parameter range along its curve.
   `function ccToValue(p: { min: number; max: number; curve?: 'linear' | 'log' | 'exp' }, cc: number): number`
 
-- **Plan** (interface) — _undocumented_
+- **Plan** (interface) — The compiled graph: self-contained, JSON-serialisable, executed identically by \`GraphProcessor\` (host) and the C emitted by \`emitGraphC\` (target). Offsets index the global region or, for \`voice: true\` refs, the region of the voice being processed.
   `interface Plan`
 
-- **NodeCost** (interface) — _undocumented_
+- **NodeCost** (interface) — Estimated cost of one graph node (all its instances: one per voice for voice-scope nodes).
   `interface NodeCost`
 
-- **ResourceReport** (interface) — _undocumented_
+- **ResourceReport** (interface) — Estimated target resources of a compiled graph, compared against the hardware profile's limits. All numbers are inferred from the IR (see \`CODE\_BYTES\_PER\_IR\_NODE\`, \`CYCLES\_PER\_OP\_ASSUMED\`), never measured.
   `interface ResourceReport`
 
-- **CompileResult** (interface) — _undocumented_
+- **CompileResult** (interface) — Result of \`compileGraph\`. \`ok\` is false when any finding is an error. Structural errors stop compilation (\`plan\`, \`resources\`, \`voicePlan\` null, \`order\` empty); resource-limit errors (\`ram\_limit\`, \`flash\_limit\`, \`cpu\_limit\`) are found after planning, so the plan and the estimate are still returned with \`ok: false\`.
   `interface CompileResult`
 
 - **CODE\_BYTES\_PER\_IR\_NODE** (const) — Inferred bytes of target code per IR node; replace with measured values once a target build exists.
@@ -5295,7 +5676,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **CYCLES\_PER\_OP\_ASSUMED** (const) — Inferred CPU cycles per weighted operation on the target; unknown until measured.
   `const CYCLES_PER_OP_ASSUMED`
 
-- **compileGraph** (function) — _undocumented_
+- **compileGraph** (function) — Validate and compile a DSP graph into a \`Plan\`: resolves node types (built-in + \`opts.customKernels\`), checks parameters, port kinds, cycles (only through \`breaksCycle\` nodes) and the single \`out.stereo\` output, drops nodes that reach neither the output nor a \`util.tap\`, plans voices from \`midi.note\` nodes, schedules nodes topologically into voice / global segments, lays out memory and estimates resources against \`opts.profile\`. Pure and deterministic. Problems are returned as findings, not thrown (an internal scheduler failure, which would be a compiler bug, throws).
   `function compileGraph(graph: DspGraph, opts: CompileOptions = {}): CompileResult`
 
 - **kernelCost** (function) — Per-kernel static cost (one instance, default buffer sizes). All inferred from the IR.
@@ -5306,54 +5687,51 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/emit-c.ts
 
-- **EmitCOptions** (interface) — _undocumented_
+- **EmitCOptions** (interface) — Options of \`emitGraphC\`: the compile options plus what to put in the C library.
   `interface EmitCOptions extends CompileOptions`
 
-- **EmitCResult** (interface) — _undocumented_
+- **EmitCResult** (interface) — Generated target C for one graph, with the compile findings and size statistics.
   `interface EmitCResult`
 
-- **emitGraphC** (function) — _undocumented_
+- **emitGraphC** (function) — Compile a graph and emit its four C files (fm1box\_dsp.h/.c, fm1box\_graph.h/.c): static memory for all voices, routing, voice allocation, MIDI / parameter handlers and the 128-frame Q23 render entry. Pure string generation; nothing is written to disk. When the graph does not compile \`files\` is empty and \`stats\` null. The output is UNVERIFIED on hardware (see \`stats.verification\`).
   `function emitGraphC(graph: DspGraph, opts: EmitCOptions = {}): EmitCResult`
 
 - **emitProjectGraphC** (function) — Emit the C for one graph of a project, as \`{ path, content }\` files under \`dir\` (default build/gen) — the shape the SDK package's project generator consumes. Hardware profile and custom kernels are taken from the project.
   `function emitProjectGraphC( project: Project, graphId: string, opts: EmitCOptions & { dir?: string } = {}, ): Omit<EmitCResult, 'files'> &`
-
-- **Plan** (const) — _undocumented_
-  `Plan`
 
 ### packages/instruments/src/gen-c.ts
 
 - **cFloat** (function) — Shortest decimal literal that reads back as exactly this float32.
   `function cFloat(v: number): string`
 
-- **cExpr** (function) — _undocumented_
+- **cExpr** (function) — C99 for a typed expression. f32 literals are exact float32 (\`cFloat\`); i32 \`+ - \* \<\< \>\>\>\` go through uint32\_t so overflow wraps as in the host kernels; shift counts are masked to 0..31; sample reads convert int16 to float by k / 32768. Throws for an unknown node kind.
   `function cExpr(e: Expr): string`
 
-- **cStmts** (function) — _undocumented_
+- **cStmts** (function) — C99 for a statement list, each line prefixed with \`ind\`; \`loop { }\` becomes \`for (i = 0; i \< n; i++)\`.
   `function cStmts(list: Stmt[], ind: string): string`
 
 - **stateBytes** (function) — RAM of one instance's state struct on a 32-bit target (4-byte float, int32\_t and pointer), excluding buffer storage.
   `function stateBytes(layout: KernelLayout): number`
 
-- **cStructName** (function) — _undocumented_
+- **cStructName** (function) — C type name of a kernel's instance state struct (\`osc.sine\` -\> \`fm1box\_k\_osc\_sine\_t\`).
   `function cStructName(id: string): string`
 
-- **cFnName** (function) — _undocumented_
+- **cFnName** (function) — C function name of a kernel (\`osc.sine\` -\> \`fm1box\_k\_osc\_sine\`).
   `function cFnName(id: string): string`
 
-- **cKernelStruct** (function) — _undocumented_
+- **cKernelStruct** (function) — The instance state struct: f32 state fields, i32 state fields, then a (pointer, length) pair per buffer, in layout order (a struct with no fields gets a dummy \`unused\_\`). The caller owns buffer storage.
   `function cKernelStruct(k: CheckedKernel): string`
 
-- **cKernelProto** (function) — _undocumented_
+- **cKernelProto** (function) — Prototype \`void fm1box\_k\_\<id\>(state \*s, float \*c, float \*const \*a, int32\_t n)\`, placed in FM1BOX\_AUDIO\_CODE: s = instance state, c = control vector, a = audio port pointers (inputs then outputs), n = frames.
   `function cKernelProto(k: CheckedKernel): string`
 
-- **cKernelFn** (function) — _undocumented_
+- **cKernelFn** (function) — Kernel function definition: loads the used state into locals, runs the body, stores the state back. Sample resources read \`fm1box\_samples\[(int32\_t)c\[slot\]\]\` with no range check on the slot index.
   `function cKernelFn(k: CheckedKernel): string`
 
-- **cTable** (function) — _undocumented_
+- **cTable** (function) — A lookup table as \`FM1BOX\_AUDIO\_DATA static const float fm1box\_t\_\<id\>\[\]\` with exact float32 literals, 8 per line.
   `function cTable(t: TableDef): string`
 
-- **DspLibraryC** (interface) — _undocumented_
+- **DspLibraryC** (interface) — The C kernel library for a set of kernels: fm1box\_dsp.h and fm1box\_dsp.c contents.
   `interface DspLibraryC`
 
 - **emitDspLibrary** (function) — Emit the kernel library for a set of kernels (all built-ins for native/, or just those a graph uses).
@@ -5366,13 +5744,13 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/gen-ts.ts
 
-- **tsExpr** (function) — _undocumented_
+- **tsExpr** (function) — TypeScript for a typed expression with float32 semantics: every f32 operation is wrapped in \`f()\` (Math.fround), i32 arithmetic uses \`\| 0\` / Math.imul so it wraps like C. Throws when a library call is still present (run \`inlineCalls\` first).
   `function tsExpr(e: Expr): string`
 
-- **tsStmts** (function) — _undocumented_
+- **tsStmts** (function) — TypeScript for a statement list, each line prefixed with \`ind\`; \`loop { }\` becomes \`for (let i = 0; i \< n; i++)\`.
   `function tsStmts(list: Stmt[], ind: string): string`
 
-- **tsKernel** (function) — _undocumented_
+- **tsKernel** (function) — One host kernel as a \`KernelFn\`-shaped function \`k\_\<id\>\`: inlines library calls, loads only the state, control slots, audio ports and sample resources the body uses, runs the body and writes state back.
   `function tsKernel(k: CheckedKernel, lib: Library): string`
 
 - **generateTsModule** (function) — The whole generated module: library functions, kernels, and the id -\> function table.
@@ -5380,32 +5758,32 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/index.ts
 
-- **PACKAGE** (const) — _undocumented_
+- **PACKAGE** (const) — npm name of this package (the same string the tools are registered under).
   `const PACKAGE`
 
 ### packages/instruments/src/inline.ts
 
-- **inlineCalls** (function) — _undocumented_
+- **inlineCalls** (function) — Return a new body with every library call expanded in place (callee locals renamed \`\<fn\>\_\<n\>\_\<name\>\`, results in \`\<fn\>\_\<n\>\_ret\`) and min/max operands hoisted into temporaries \`t\_\<n\>\`. Introduced locals have slot -1, so the result is for code generation only, not for the interpreter. The input is not mutated.
   `function inlineCalls(body: Stmt[], lib: Library): Stmt[]`
 
 ### packages/instruments/src/instance.ts
 
-- **bufferFrames** (function) — Frames of each declared buffer for the given (static) parameter values.
+- **bufferFrames** (function) — Frames of each declared buffer for the given (static) parameter values. An \`msParam\` buffer gets ceil(ms · sampleRate / 1000) + 4 frames (the parameter clamped to its range, plus 4 spare frames).
   `function bufferFrames(k: CheckedKernel, params: Record<string, number>, sampleRate: number): number[]`
 
 - **instanceSeed** (function) — Deterministic PRNG seed for \`init: 'seed'\` state fields; differs per node and per voice so voices decorrelate.
   `function instanceSeed(nodeIndex: number, voice: number): number`
 
-- **InstanceSizes** (interface) — _undocumented_
+- **InstanceSizes** (interface) — Slot counts of one instance (excluding buffer storage): f32 state fields, i32 slots (i32 state plus an (offset, length) pair per buffer), control-vector slots and audio-port entries.
   `interface InstanceSizes`
 
-- **instanceSizes** (function) — _undocumented_
+- **instanceSizes** (function) — Region sizes one instance of \`k\` needs; see \`InstanceSizes\`.
   `function instanceSizes(k: CheckedKernel): InstanceSizes`
 
-- **resetInstance** (function) — Reset the state of one instance. \`bufOffsets\[i\]\` is the absolute offset in F of buffer i.
+- **resetInstance** (function) — Reset the state of one instance in place: state fields to their \`init\` values (\`seed\` fields to \`seed\`), buffer (offset, length) pairs written after the i32 state, and buffer contents zeroed. \`bufOffsets\[i\]\` is the absolute offset in F of buffer i, \`bufLens\[i\]\` its length in frames.
   `function resetInstance( k: CheckedKernel, F: Float32Array, I: Int32Array, fo: number, io: number, bufOffsets: ArrayLike<number>, bufLens: ArrayLike<number>, seed: number, ): void`
 
-- **HarnessOptions** (interface) — _undocumented_
+- **HarnessOptions** (interface) — Options of \`KernelHarness\`.
   `interface HarnessOptions`
 
 - **KernelHarness** (class) — Runs one kernel instance in isolation (unit tests, equivalence tests, node previews).
@@ -5413,7 +5791,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/interp.ts
 
-- **KernelRuntimeError** (class) — _undocumented_
+- **KernelRuntimeError** (class) — Thrown by an interpreted kernel at run time when it does something that would be undefined behaviour in the generated C: a buffer / table / sample index outside 0..len-1, or \`int(x)\` with x outside the int32 range. The message names the kernel (or library function) and the offending access.
   `class KernelRuntimeError extends Error`
 
 - **interpretKernel** (function) — Build a host kernel function from a checked kernel by interpretation.
@@ -5424,69 +5802,69 @@ Exported functions, types and constants of every package, with their docstrings 
 - **LIBRARY\_SOURCE** (const) — Pure library functions. Every transcendental is built from float32 arithmetic and tables so that host and target agree bit for bit.
   `const LIBRARY_SOURCE`
 
-- **KERNEL\_SOURCES** (const) — _undocumented_
+- **KERNEL\_SOURCES** (const) — Every built-in kernel definition, in palette / generation order (this order is the order of the generated host kernels and of the prototypes in native/fm1box\_dsp.h). Edit here, then regenerate (see the file header).
   `const KERNEL_SOURCES: KernelSource[]`
 
-- **KERNEL\_CATEGORIES** (const) — _undocumented_
+- **KERNEL\_CATEGORIES** (const) — Palette categories in display order; every \`KernelSource.category\` is one of these (\`custom\` = user-defined FKL kernels).
   `const KERNEL_CATEGORIES`
 
 ### packages/instruments/src/lang.ts
 
-- **Ty** (type) — FKL — the FM1box Kernel Language: the single source for every DSP kernel.
+- **Ty** (type) — FKL value types: 32-bit IEEE float, wrapping 32-bit signed integer, and the comparison result type (not storable).
   `type Ty`
 
-- **PortKind** (type) — _undocumented_
+- **PortKind** (type) — Port signal class. \`audio\`: one float32 buffer per block (one sample per frame, nominally -1..1); \`control\`: one float32 value per block on the control bus; \`event\`: a control-bus value that carries a trigger / gate (non-zero = on).
   `type PortKind`
 
-- **PortSpec** (interface) — _undocumented_
+- **PortSpec** (interface) — One input or output of a kernel, as declared in its FKL definition.
   `interface PortSpec`
 
-- **KParam** (interface) — _undocumented_
+- **KParam** (interface) — A kernel parameter. Parameters occupy the first slots of the instance's control vector (in declaration order) and are read by the body as float32 regardless of \`type\`.
   `interface KParam`
 
-- **StateSpec** (interface) — _undocumented_
+- **StateSpec** (interface) — A persistent per-instance state variable (kept between blocks; one 4-byte field of the C state struct).
   `interface StateSpec`
 
-- **BufferSpec** (interface) — _undocumented_
+- **BufferSpec** (interface) — A float32 delay line / scratch buffer owned by the instance (4 bytes per frame). Its length is fixed at compile time; the body reads / writes it as \`id\[k\]\` (k: i32) and gets its length with \`len(id)\`. The kernel must keep k in 0..len-1: the generated TS and C do not bounds-check (out of range is undefined behaviour in C); only the interpreter traps it (KernelRuntimeError).
   `interface BufferSpec`
 
-- **ResourceSpec** (interface) — _undocumented_
+- **ResourceSpec** (interface) — A read-only external resource: a mono 16-bit sample from the project's sample slots (see \`SampleRes\`).
   `interface ResourceSpec`
 
-- **KernelScope** (type) — _undocumented_
+- **KernelScope** (type) — Polyphony scope of a kernel instance; see \`KernelSource.scope\`.
   `type KernelScope`
 
-- **KernelSource** (interface) — _undocumented_
+- **KernelSource** (interface) — The single-source definition of a DSP kernel: metadata plus an FKL body (\`code\`). All back ends (host TS, interpreter, C99) are derived from it, so this is also the documentation source for the firmware kernel.
   `interface KernelSource`
 
-- **Expr** (type) — _undocumented_
+- **Expr** (type) — Typed FKL expression node (output of the checker, input of every back end). \`index\`/\`slot\` fields are resolved positions: state index in the layout, control-vector slot, audio-port slot, local slot.
   `type Expr`
 
-- **Stmt** (type) — _undocumented_
+- **Stmt** (type) — Typed FKL statement node. \`aout\` writes the current frame of an audio output, \`cout\` a control output; \`loop\` is the per-frame loop.
   `type Stmt`
 
-- **typeOf** (function) — _undocumented_
+- **typeOf** (function) — Static type of a typed expression (control values, audio samples, buffer/table/sample reads and \`sr\` are f32; counts and indices are i32).
   `function typeOf(e: Expr): Ty`
 
-- **FnDef** (interface) — _undocumented_
+- **FnDef** (interface) — A checked pure library function (\`fn name(a, b: i32) -\> f32 { …; return e; }\`); inlined into kernels by the TS back end, \`static inline\` in C.
   `interface FnDef`
 
-- **KernelLayout** (interface) — _undocumented_
+- **KernelLayout** (interface) — Memory layout of one kernel instance, shared by every back end (see the calling convention in runtime.ts): the order of state fields, control-vector slots and audio-port slots. Changing the order of a kernel's declarations changes this layout (and the C struct).
   `interface KernelLayout`
 
-- **CheckedKernel** (interface) — _undocumented_
+- **CheckedKernel** (interface) — A kernel that passed the type checker: its definition, layout, typed body and cost estimate.
   `interface CheckedKernel`
 
-- **TableDef** (interface) — _undocumented_
+- **TableDef** (interface) — A read-only float32 lookup table (emitted as a \`static const float\[\]\` in C; 4 bytes per entry).
   `interface TableDef`
 
-- **Library** (interface) — _undocumented_
+- **Library** (interface) — The checked library kernels may call: pure functions and lookup tables, by name.
   `interface Library`
 
-- **KernelError** (class) — _undocumented_
+- **KernelError** (class) — Parse / type / layout error in FKL source or a kernel definition. \`where\` names the kernel or library (prefixed to the message); \`pos\` is the character offset in the source when known.
   `class KernelError extends Error`
 
-- **layoutOf** (function) — _undocumented_
+- **layoutOf** (function) — Derive the instance layout from a definition (pure; does not check the body).
   `function layoutOf(def: KernelSource): KernelLayout`
 
 - **exprCost** (function) — Weighted operation count of an expression: add/sub/mul/compare/select = 1, divide = 4, sqrt = 6, memory read = 2.
@@ -5506,42 +5884,42 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/library.ts
 
-- **getLibrary** (function) — _undocumented_
+- **getLibrary** (function) — The checked FKL library (pure functions + lookup tables), compiled on first use and cached. Throws KernelError if the built-in library source is invalid.
   `function getLibrary(): Library`
 
 - **builtinKernels** (function) — All built-in kernels in definition order.
   `function builtinKernels(): CheckedKernel[]`
 
-- **getBuiltinKernel** (function) — _undocumented_
+- **getBuiltinKernel** (function) — The checked built-in kernel with this id, or undefined (custom kernels are resolved by \`KernelSet\`).
   `function getBuiltinKernel(id: string): CheckedKernel | undefined`
 
 ### packages/instruments/src/manifest.ts
 
-- **ComponentPort** (const) — _undocumented_
+- **ComponentPort** (const) — Schema of a component port as shown in the catalogue (hidden kernel ports are omitted).
   `const ComponentPort`
 
-- **ComponentParam** (const) — _undocumented_
+- **ComponentParam** (const) — Schema of a component parameter: a project-model ParamDef plus static / modulatable flags.
   `const ComponentParam`
 
 - **ResourceCost** (const) — Resource cost of one instance. Labelled \`inferred\` until measured on a device.
   `const ResourceCost`
 
-- **TargetSupport** (const) — _undocumented_
+- **TargetSupport** (const) — Schema of a per-target support claim. \`unverified\` means code exists but has not been built / run there.
   `const TargetSupport`
 
-- **ControlHint** (const) — _undocumented_
+- **ControlHint** (const) — Schema of a suggested hardware-control mapping for a parameter (knob slot and optional MIDI CC 0..127).
   `const ControlHint`
 
-- **EvidenceItem** (const) — _undocumented_
+- **EvidenceItem** (const) — Schema of one sourced claim about an engine: the claim, where it is established (\`cite\`), and how firmly.
   `const EvidenceItem`
 
 - **EngineInfo** (const) — Extra facts for engines inventoried from firmware/SDK sources (never FM1box originals).
   `const EngineInfo`
 
-- **ComponentManifest** (const) — _undocumented_
+- **ComponentManifest** (const) — Schema of a catalogue entry: a node type, an FM1box instrument template or an inventoried firmware engine, with its ports, parameters, presets, estimated cost, per-target support and provenance.
   `const ComponentManifest`
 
-- **BUILTIN\_PROVENANCE** (const) — _undocumented_
+- **BUILTIN\_PROVENANCE** (const) — Provenance stamped on every FM1box built-in kernel / instrument (origin \`fm1box-builtin\`, no upstream code).
   `const BUILTIN_PROVENANCE: Provenance`
 
 - **manifestFromKernel** (function) — Manifest of a kernel (built-in or custom).
@@ -5550,7 +5928,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **builtinNodeManifests** (function) — Manifests of all built-in node types.
   `function builtinNodeManifests(): ComponentManifest[]`
 
-- **getNodeManifest** (function) — _undocumented_
+- **getNodeManifest** (function) — Manifest of a built-in node type by kernel id (e.g. \`osc.sine\`); undefined for custom kernels.
   `function getNodeManifest(id: string): ComponentManifest | undefined`
 
 ### packages/instruments/src/node.ts
@@ -5558,18 +5936,18 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MidiScriptSchema** (const) — MIDI event script: times in seconds; \`notes\` is shorthand for note-on/off pairs.
   `const MidiScriptSchema`
 
-- **createInstrumentsTools** (function) — _undocumented_
+- **createInstrumentsTools** (function) — The \`instrument.\*\` and \`dsp.\*\` tools: catalogue search/describe, add/remove instruments, parameters and presets; list/describe node types; read and edit graphs (add/remove nodes, connect/disconnect, set/expose parameters, polyphony, custom FKL nodes); validate / estimate; render to WAV, golden-compare and emit C. Read tools need \`project.read\` (catalogue/node listings need none); edits need \`project.write\` and go through \`host.apply\` as one undoable, attributed command each. \`dsp.render\` writes WAVs under reports/audio/, \`dsp.emitC\` writes C under build/dsp/\<graph\>/ (both inside the project only). Failures use tool error codes \`not\_found\`, \`invalid\_input\`, \`out\_of\_range\`, \`conflict\`, \`in\_use\`, \`graph\_invalid\`, \`kernel\_invalid\`, \`preset\_mismatch\`, \`nothing\_to\_save\`, \`invalid\_file\`, \`unsupported\`.
   `function createInstrumentsTools(host: HostServices): ToolDef[]`
 
-- **registerInstrumentsTools** (function) — _undocumented_
+- **registerInstrumentsTools** (function) — Register all instrument / DSP tools (see \`createInstrumentsTools\`) under the source \`@fm1box/instruments\`.
   `function registerInstrumentsTools(registry: ToolRegistry, host: HostServices): void`
 
 ### packages/instruments/src/official.ts
 
-- **OFFICIAL\_ENGINES** (const) — _undocumented_
+- **OFFICIAL\_ENGINES** (const) — Engines of the official M-VAVE FM-1 firmware (tier \`official\`, kind \`engine\`): on the device each lives in the proprietary \`libfm1\_engine.a\`; FM1box cannot render them. Parameters are raw integer pot positions 0..max as published by the SDK, each fact cited with its evidence and confidence.
   `const OFFICIAL_ENGINES: ComponentManifest[]`
 
-- **COMMUNITY\_ENGINES** (const) — _undocumented_
+- **COMMUNITY\_ENGINES** (const) — Engines of the community Felucca firmware (hugelton/Felucca-Engines, MIT; tier \`community\`): not on the official firmware. Each lists its eight edit parameters (raw integers) and transcribed presets, with citations.
   `const COMMUNITY_ENGINES: ComponentManifest[]`
 
 ### packages/instruments/src/patches.ts
@@ -5580,13 +5958,13 @@ Exported functions, types and constants of every package, with their docstrings 
 - **autoLayout** (function) — Left-to-right layered layout by longest path from the sources (feedback edges ignored).
   `function autoLayout(nodes: DspNode[], edges: DspGraph['edges']): void`
 
-- **InstrumentTemplate** (interface) — _undocumented_
+- **InstrumentTemplate** (interface) — A built-in FM1box instrument: a DSP graph template plus presets and a demo phrase.
   `interface InstrumentTemplate`
 
-- **INSTRUMENT\_TEMPLATES** (const) — _undocumented_
+- **INSTRUMENT\_TEMPLATES** (const) — All built-in instruments in catalogue order (FM1box originals built from FM1box kernels, not official engines).
   `const INSTRUMENT_TEMPLATES: InstrumentTemplate[]`
 
-- **getInstrumentTemplate** (function) — _undocumented_
+- **getInstrumentTemplate** (function) — Built-in instrument by catalogue id (e.g. \`fm1box.fmBell\`), or undefined.
   `function getInstrumentTemplate(id: string): InstrumentTemplate | undefined`
 
 - **DRUM\_PATTERN** (const) — A longer drum pattern (two bars at 120 bpm) for golden tests.
@@ -5594,13 +5972,13 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/processor.ts
 
-- **Tap** (interface) — _undocumented_
+- **Tap** (interface) — A scope tap: the recent history of one audio buffer of the running graph (for oscilloscopes / meters).
   `interface Tap`
 
-- **Meter** (interface) — _undocumented_
+- **Meter** (interface) — Output level meter of a GraphProcessor (linear full-scale values; updated by process()).
   `interface Meter`
 
-- **GraphProcessor** (class) — _undocumented_
+- **GraphProcessor** (class) — Executes a compiled \`Plan\` in real time: built-in nodes through the generated host kernels, custom kernels through the interpreter. Handles voice allocation (poly / mono / legato, stealing), note / CC / pitch-bend / sustain events, parameter changes, sample slots, taps and output metering. Throws on construction for an unsupported plan version, a built-in type without a generated kernel, or a custom kernel missing from \`plan.customKernels\`. \`opts.tapSize\` sets the tap ring-buffer length.
   `class GraphProcessor`
 
 - **ProcessorHost** (class) — Glitch-free hot swap. Build the next GraphProcessor off the audio thread (compile + construct), hand it to \`swap()\`, and the host switches at the next block boundary with a one-block crossfade. Held notes are replayed into the new processor so sustained notes survive an edit.
@@ -5611,7 +5989,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **CustomKernelSchema** (const) — Schema of a user-defined kernel (stored in project settings under \`instruments.customKernels\`).
   `const CustomKernelSchema`
 
-- **CustomKernelInput** (type) — _undocumented_
+- **CustomKernelInput** (type) — A custom kernel as stored / submitted (before zod defaults are applied); its category is always \`custom\`.
   `type CustomKernelInput`
 
 - **checkCustomKernel** (function) — Validate and compile a custom kernel. Throws KernelError (message names the problem and position).
@@ -5620,18 +5998,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **KernelSet** (class) — Resolve kernels for a graph: built-ins plus the project's custom kernels (invalid ones are reported, not thrown).
   `class KernelSet`
 
-- **builtinKernels** (const) — _undocumented_
-  `builtinKernels`
-
-- **getBuiltinKernel** (const) — _undocumented_
-  `getBuiltinKernel`
-
-- **getLibrary** (const) — _undocumented_
-  `getLibrary`
-
 ### packages/instruments/src/render.ts
 
-- **MidiEvent** (type) — _undocumented_
+- **MidiEvent** (type) — One scripted performance event at time \`t\` (seconds from the start): note on/off (note 0..127, velocity 1..127, default 100), CC (controller and value 0..127), pitch bend (-1..1), a parameter or preset change (graph parameter ids or "node.param" keys), or all notes off.
   `type MidiEvent`
 
 - **MidiScript** (interface) — Times are seconds from the start. Events take effect at the next control-block boundary (as on the device).
@@ -5640,16 +6009,16 @@ Exported functions, types and constants of every package, with their docstrings 
 - **note** (function) — Convenience: a note-on / note-off pair.
   `function note(t: number, pitch: number, duration: number, velocity = 100): MidiEvent[]`
 
-- **RenderOptions** (interface) — _undocumented_
+- **RenderOptions** (interface) — Options of \`renderGraph\`: compile options plus render settings.
   `interface RenderOptions extends CompileOptions`
 
-- **RenderError** (class) — _undocumented_
+- **RenderError** (class) — Thrown when a render cannot run: the graph does not compile (\`findings\` holds why) or the duration is invalid (\`findings\` empty).
   `class RenderError extends Error`
 
-- **MAX\_RENDER\_SECONDS** (const) — _undocumented_
+- **MAX\_RENDER\_SECONDS** (const) — Longest offline render, in seconds (10 minutes); longer scripts are rejected with RenderError.
   `const MAX_RENDER_SECONDS`
 
-- **renderPlan** (function) — Render an already compiled plan.
+- **renderPlan** (function) — Render an already compiled plan for \`script.duration\` seconds. Events are applied in time order (ties keep script order) at the control-block boundary at or after their time. Throws RenderError for a duration outside (0, MAX\_RENDER\_SECONDS\].
   `function renderPlan(plan: Plan, script: MidiScript, opts: Pick<RenderOptions, 'blockSize' | 'sampleData' | 'preset'> = {}): StereoBuffer`
 
 - **renderGraph** (function) — Compile and render a graph. Throws RenderError (with the validation findings) when it does not compile.
@@ -5666,16 +6035,16 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/runtime.ts
 
-- **SampleRes** (interface) — Calling convention shared by the generated host kernels, the IR interpreter and the graph VM.
+- **SampleRes** (interface) — A sample resource as kernels see it (slot \`k\` of \`R\`; the C side is \`fm1box\_sample\_t\` with int16 data).
   `interface SampleRes`
 
-- **KernelFn** (type) — _undocumented_
+- **KernelFn** (type) — A host kernel: processes one block of \`n\` frames for one instance, in place. Reads/writes state in F/I at offsets fo/io, control values in C from co, audio through the port table P from po, at sample rate \`sr\` (Hz). Must not allocate. Implemented by the generated kernels and by \`interpretKernel\`.
   `type KernelFn`
 
-- **EMPTY\_SAMPLE** (const) — _undocumented_
+- **EMPTY\_SAMPLE** (const) — Placeholder for an unassigned sample slot: zero frames (reads must be guarded by \`len()\`), 44100 Hz.
   `const EMPTY_SAMPLE: SampleRes`
 
-- **SAMPLE\_SLOTS** (const) — _undocumented_
+- **SAMPLE\_SLOTS** (const) — Number of sample slots a graph can address (valid slot indices 0..127).
   `const SAMPLE_SLOTS`
 
 - **quantizeSample** (function) — Quantise float samples to the 16-bit grid used on the target.
@@ -5683,16 +6052,16 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/tables.ts
 
-- **SINE\_SIZE** (const) — _undocumented_
+- **SINE\_SIZE** (const) — Entries per sine cycle in the \`sine\` table (the table has SINE\_SIZE + 1 entries; the last is a guard copy of the first).
   `const SINE_SIZE`
 
-- **WT\_FRAMES** (const) — _undocumented_
+- **WT\_FRAMES** (const) — Single-cycle frames in the built-in \`wavetable\` (sine, warm, triangle, soft saw, saw, square, 25 % pulse, formant).
   `const WT_FRAMES`
 
-- **WT\_SIZE** (const) — _undocumented_
+- **WT\_SIZE** (const) — Samples per wavetable frame; each frame is stored with one extra guard sample (WT\_SIZE + 1 entries).
   `const WT_SIZE`
 
-- **kernelTables** (function) — _undocumented_
+- **kernelTables** (function) — The library tables \`sine\` (1025 entries), \`pow2\` (128 entries, 2^(i-64)) and \`wavetable\` (8 × 257), computed once and cached. On the target they cost 4 bytes per entry of read-only data.
   `function kernelTables(): TableDef[]`
 
 - **TABLES** (const) — Tables keyed by id, for the generated host kernels.
@@ -5700,16 +6069,16 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/ui-model.ts
 
-- **DSP\_NODE\_MIME** (const) — _undocumented_
+- **DSP\_NODE\_MIME** (const) — Drag-and-drop MIME type carrying a node type id from the palette onto the graph editor.
   `const DSP_NODE_MIME`
 
-- **INSTRUMENT\_MIME** (const) — _undocumented_
+- **INSTRUMENT\_MIME** (const) — Drag-and-drop MIME type carrying a catalogue instrument id.
   `const INSTRUMENT_MIME`
 
-- **PORT\_COLORS** (const) — _undocumented_
+- **PORT\_COLORS** (const) — Wire / handle colour per port kind in the graph editor.
   `const PORT_COLORS: Record<PortKind, string>`
 
-- **profileOf** (function) — _undocumented_
+- **profileOf** (function) — The project's hardware profile, or undefined when its id is unknown (limits are then not checked).
   `function profileOf(project: Project): HardwareProfile | undefined`
 
 - **analyzeGraph** (function) — Compile for live validation / cost display. Cheap enough to run on every edit (pure, no audio).
@@ -5718,34 +6087,34 @@ Exported functions, types and constants of every package, with their docstrings 
 - **paramToNorm** (function) — Slider position 0..1 for a parameter value (log curve for log parameters with a positive range).
   `function paramToNorm(p: RangeLike, value: number): number`
 
-- **normToParam** (function) — _undocumented_
+- **normToParam** (function) — Inverse of \`paramToNorm\`: parameter value for slider position t (0..1, clamped), then rounded (whole numbers for int / enum / bool, \`step\` multiples, else 4 significant digits) and clamped to min..max.
   `function normToParam(p: RangeLike, t: number): number`
 
-- **formatParamValue** (function) — _undocumented_
+- **formatParamValue** (function) — Display text of a parameter value: the option label for enums, on/off for bools, else a number with precision by magnitude plus the unit.
   `function formatParamValue(p: RangeLike, value: number): string`
 
 - **paramStep** (function) — A sensible step for a NumberInput editing this parameter.
   `function paramStep(p: RangeLike): number`
 
-- **formatBytes** (const) — _undocumented_
+- **formatBytes** (const) — Byte count as text in B, KiB (1 decimal) or MiB (2 decimals), binary units.
   `const formatBytes`
 
-- **PortView** (interface) — _undocumented_
+- **PortView** (interface) — A visible port of a node in the graph editor (hidden kernel ports are omitted).
   `interface PortView`
 
-- **ParamView** (interface) — _undocumented_
+- **ParamView** (interface) — A node parameter in the editor: its definition, current value, whether an edge modulates it, and the graph parameter exposing it (if any).
   `interface ParamView`
 
-- **NodeView** (interface) — _undocumented_
+- **NodeView** (interface) — Everything the graph editor shows for one node.
   `interface NodeView`
 
-- **EdgeView** (interface) — _undocumented_
+- **EdgeView** (interface) — An edge in the editor. Handles are \`out:\<port\>\` / \`in:\<port\>\`; \`label\` shows the amount (×a) when it is not 1 or the edge modulates a parameter; \`broken\` marks dangling edges and edges with a compile error.
   `interface EdgeView`
 
-- **GraphView** (interface) — _undocumented_
+- **GraphView** (interface) — The whole editor view of a graph, with the compile result and error / warning counts.
   `interface GraphView`
 
-- **NODE\_PARAM\_ROWS** (const) — _undocumented_
+- **NODE\_PARAM\_ROWS** (const) — Maximum number of (non-static) parameter rows drawn inside a node card.
   `const NODE_PARAM_ROWS`
 
 - **buildGraphView** (function) — Everything the graph editor draws, derived from the project (pure).
@@ -5754,7 +6123,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **handleKind** (function) — Kind of a handle ("in:port" / "out:port") on a node, or null when it does not exist.
   `function handleKind(project: Project, graph: DspGraph, nodeId: string, handle: string | null | undefined): PortKind | null`
 
-- **ConnectionRequest** (interface) — _undocumented_
+- **ConnectionRequest** (interface) — A connection attempt from the editor: node ids and \`out:\<port\>\` / \`in:\<port\>\` handles, optional amount (default 1).
   `interface ConnectionRequest`
 
 - **connectCommand** (function) — Try a connection. Returns the command, or the reason it is not allowed (the same finding the compiler would report: type mismatch, unknown port, compile-time parameter, feedback loop without a delay).
@@ -5777,13 +6146,13 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/ui.tsx
 
-- **instrumentsCss** (const) — _undocumented_
+- **instrumentsCss** (const) — Stylesheet of the instrument library, DSP graph editor and inspectors (\`.fm-dsp\*\`, \`.fm-inst\*\`); the shell injects it once.
   `const instrumentsCss`
 
 - **useToolAvailable** (function) — Whether a tool is registered in the main process (false until known, and during server rendering).
   `function useToolAvailable(name: string): boolean`
 
-- **DspGraphEditorProps** (interface) — _undocumented_
+- **DspGraphEditorProps** (interface) — Props of \`DspGraphEditor\`.
   `interface DspGraphEditorProps`
 
 - **DspGraphEditor** (function) — Node-based DSP editor: typed ports, drag-and-drop from the library, live validation and cost.
@@ -5792,13 +6161,13 @@ Exported functions, types and constants of every package, with their docstrings 
 - **InstrumentLibrary** (function) — Left panel: catalogue of FM1box instruments, firmware engines and node types, plus the project's own instruments.
   `function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: LibraryFilter })`
 
-- **InstrumentInspector** (function) — _undocumented_
+- **InstrumentInspector** (function) — Inspector for an instrument (the given id, else the selected one): name, tier / licence / provenance, exposed parameters, presets, and for firmware engines their catalogue facts and evidence. Edits are undoable commands.
   `function InstrumentInspector({ instrumentId }: { instrumentId?: string })`
 
-- **NodeInspector** (function) — _undocumented_
+- **NodeInspector** (function) — Inspector for a DSP node (the given id, else the first selected node of the active graph): name, findings, parameters (with Expose), connections and estimated cost.
   `function NodeInspector({ graphId, nodeId }: { graphId?: string; nodeId?: string })`
 
-- **GraphInspector** (function) — _undocumented_
+- **GraphInspector** (function) — Inspector for a DSP graph (the given id, else the active graph): name, polyphony and voice plan, actions (audition / offline render / generate C, shown only when those tools are registered), validation findings, estimated target resources against the hardware profile, and exposed parameters.
   `function GraphInspector({ graphId }: { graphId?: string })`
 
 - **registerInstrumentsUi** (function) — Panels: instruments.graphEditor center of the DSP and Instruments workspaces instruments.library left of the Instruments, DSP and Screens workspaces plus the \`instrument\`, \`node\` and \`graph\` inspectors.
@@ -5825,7 +6194,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **renderTargetFromProfile** (function) — Derive the render target from a hardware profile. The band buffer is not a structured profile field: it is read from the profile note "NNNxMM-pixel band buffer" (verified-source for the FM-1). The app redraw rate is NOT established by discovery (the stock app redraws on events), so unless the caller supplies one the model assumes min(panel refresh, 30) fps and says so.
   `function renderTargetFromProfile(profile: HardwareProfile, opts: { redrawHz?: number } = {}): RenderTarget`
 
-- **spriteEnvOf** (function) — Sprite geometry for a motion, from its asset (undefined when missing or incomplete).
+- **spriteEnvOf** (function) — Sprite geometry (size of ONE frame) for a motion, from its asset; undefined when missing or incomplete. A sprite asset is a sheet as screen.importImage stores it: \`width\` x \`height\` is the whole PNG and the \`frames\` are stacked vertically, so a frame is \`width\` x \`height / frames\` (a height that does not divide by the frame count is not a valid sheet).
   `function spriteEnvOf(project: Pick<Project, 'assets'> | null | undefined, motion: Motion): MotionEnv['sprite']`
 
 - **motionEnvFor** (function) — MotionEnv for a project motion on a hardware profile.
@@ -6298,6 +6667,12 @@ Exported functions, types and constants of every package, with their docstrings 
 - **SpriteSheet** (interface) — Sprite frames stacked vertically: frame i occupies rows i\*height .. (i+1)\*height - 1.
   `interface SpriteSheet`
 
+- **SpriteRaster** (interface) — The parts of a converted image asset (canvas \`RasterImage\`) that a sprite sheet is built from.
+  `interface SpriteRaster`
+
+- **spriteSheetFromRaster** (function) — Sprite sheet from a converted image asset whose frames are stacked vertically (the layout screen.importImage stores). Null when the image is not RGB565 or does not have the size \`frame\` implies.
+  `function spriteSheetFromRaster(img: SpriteRaster, frame: { width: number; height: number; frames: number }): SpriteSheet | null`
+
 - **TransitionFrameInput** (interface) — _undocumented_
   `interface TransitionFrameInput`
 
@@ -6428,7 +6803,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **TimelinePanel** (function) — Timeline for the selected motion (or the selected transition's motion): tracks, keyframes, scrubbing preview.
   `function TimelinePanel(props: { /** Default to the shared selection. */ motionId?: string | null; edgeId?: string | null })`
 
-- **registerMotionUi** (function) — Register the motion UI with the shell. motion.flowEditor center of the Motion workspace motion.flowEditor.screens the same editor docked at the bottom of the Screens workspace (a PanelDef has one dock location, so the second placement needs its own id) motion.timeline bottom of the Motion and Screens workspaces plus the \`flowEdge\` and \`motion\` inspectors.
+- **registerMotionUi** (function) — Register the motion UI with the shell. motion.flowEditor center of the Motion workspace motion.flowEditor.screens the same editor docked at the bottom of the Screens workspace (a PanelDef has one dock location, so the second placement needs its own id) motion.timeline bottom of the Motion workspace, front tab (ahead of panels shown in every workspace, such as the build log) motion.timeline.screens the same timeline at the bottom of the Screens workspace, behind the flow (a PanelDef has one order, so the second placement needs its own id) plus the \`flowEdge\` and \`motion\` inspectors.
   `function registerMotionUi(): void`
 
 - **buildArrangeCommand** (function) — Exposed for tests and for hosts that want to build the same command the UI builds.
@@ -6438,28 +6813,28 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/project-model/src/archive.ts
 
-- **ARCHIVE\_FORMAT\_VERSION** (const) — _undocumented_
+- **ARCHIVE\_FORMAT\_VERSION** (const) — Container format version written to \`manifest.json\`; \`unpackArchive\` rejects archives with a newer version (\`unsupported\_version\`).
   `const ARCHIVE_FORMAT_VERSION`
 
-- **ARCHIVE\_KINDS** (const) — _undocumented_
+- **ARCHIVE\_KINDS** (const) — The five archive kinds: a complete project and the four single-element exchange formats.
   `const ARCHIVE_KINDS`
 
-- **ArchiveKind** (type) — _undocumented_
+- **ArchiveKind** (type) — One of {@link ARCHIVE\_KINDS}.
   `type ArchiveKind`
 
-- **ARCHIVE\_EXTENSION** (const) — _undocumented_
+- **ARCHIVE\_EXTENSION** (const) — File extension (with dot) per archive kind, used for save dialogs and error messages.
   `const ARCHIVE_EXTENSION: Record<ArchiveKind, string>`
 
-- **ArchiveManifest** (const) — _undocumented_
+- **ArchiveManifest** (const) — Schema of \`manifest.json\`, the first thing validated on import: kind, format and project-schema versions, per-file size + SHA-256 (every other file must be listed and match), provenance, licences, dependency locks and the list of deliberately excluded paths.
   `const ArchiveManifest`
 
-- **ArchiveLimits** (interface) — _undocumented_
+- **ArchiveLimits** (interface) — Decompression-bomb caps applied by \`unpackArchive\` before inflating: file count and sizes in bytes.
   `interface ArchiveLimits`
 
-- **DEFAULT\_ARCHIVE\_LIMITS** (const) — _undocumented_
+- **DEFAULT\_ARCHIVE\_LIMITS** (const) — Default import caps: 20 000 files, 512 MiB in total (compressed and expanded), 128 MiB per file.
   `const DEFAULT_ARCHIVE_LIMITS: ArchiveLimits`
 
-- **ArchiveError** (class) — _undocumented_
+- **ArchiveError** (class) — Every archive failure, with a stable \`code\`: \`unsafe\_path\`, \`too\_large\`, \`invalid\_archive\` (not a zip, bad or missing manifest, unlisted / missing files), \`hash\_mismatch\`, \`unsupported\_version\`, \`wrong\_kind\`, \`invalid\_content\` (missing data file, schema validation failure, element not found on export).
   `class ArchiveError extends Error`
 
 - **assertSafeRelativePath** (function) — Returns a normalised safe relative path or throws ArchiveError('unsafe\_path'). Rejects: absolute paths, drive letters, UNC, backslashes, \`..\` and \`.\` segments, empty segments, NUL/control characters, trailing dots/spaces, Windows device names, and overlong paths.
@@ -6468,43 +6843,43 @@ Exported functions, types and constants of every package, with their docstrings 
 - **DEFAULT\_EXCLUDES** (const) — Paths that are never packed unless the caller explicitly opts in.
   `const DEFAULT_EXCLUDES:`
 
-- **exclusionReason** (function) — _undocumented_
+- **exclusionReason** (function) — Why \`path\` must not be packed (matching {@link DEFAULT\_EXCLUDES} first, then \`extra\`), or null when it may be packed.
   `function exclusionReason(path: string, extra: { pattern: RegExp; reason: string }[] = []): string | null`
 
-- **sha256Hex** (function) — _undocumented_
+- **sha256Hex** (function) — Lower-case hex SHA-256 of \`data\`. Pure synchronous JS (no node:crypto) so the archive code also runs in the renderer.
   `function sha256Hex(data: Uint8Array): string`
 
-- **PackInput** (interface) — _undocumented_
+- **PackInput** (interface) — Input of {@link packArchive}. Paths are validated with \`assertSafeRelativePath\`; \`manifest.json\` is generated and may not be supplied.
   `interface PackInput`
 
-- **DATA\_FILE** (const) — _undocumented_
+- **DATA\_FILE** (const) — Name of the JSON data file every archive of a kind must contain (the project document or the element bundle).
   `const DATA_FILE: Record<ArchiveKind, string>`
 
-- **packArchive** (function) — _undocumented_
+- **packArchive** (function) — Build a zip archive with a generated manifest (sizes + SHA-256 of every file). Deterministic: files are sorted and timestamped 2000-01-01, so identical input gives byte-identical output. Throws \`ArchiveError\` (\`invalid\_content\` if the kind's data file is missing or \`manifest.json\` is supplied; \`unsafe\_path\`). Does not apply exclusions itself — filter with \`exclusionReason\` first and pass the reasons in \`excluded\`.
   `function packArchive(input: PackInput):`
 
-- **UnpackedArchive** (interface) — _undocumented_
+- **UnpackedArchive** (interface) — Result of {@link unpackArchive}: the validated manifest and the integrity-checked files.
   `interface UnpackedArchive`
 
-- **unpackArchive** (function) — _undocumented_
+- **unpackArchive** (function) — Validate and extract an untrusted archive: path safety and size caps are checked before decompressing, then the manifest is parsed, versions checked (\`unsupported\_version\`), the kind matched against \`expectKind\` (\`wrong\_kind\`) and every file's size and SHA-256 compared with the manifest (\`hash\_mismatch\`). Unlisted or missing files and a missing data file are rejected. Throws \`ArchiveError\`; never writes to disk.
   `function unpackArchive(bytes: Uint8Array, opts: { expectKind?: ArchiveKind; limits?: Partial<ArchiveLimits> } = {}): UnpackedArchive`
 
 - **AssetReader** (type) — \`readAsset(asset)\` returns the asset's bytes from the project directory (or null if unavailable).
   `type AssetReader`
 
-- **exportInstrument** (function) — _undocumented_
+- **exportInstrument** (function) — Pack one instrument and its DSP graph (presets included) as a \`.fm1instrument\` archive. Throws \`ArchiveError('invalid\_content')\` if the id is unknown.
   `function exportInstrument(project: Project, instrumentId: string): Uint8Array`
 
-- **exportScreen** (function) — _undocumented_
+- **exportScreen** (function) — Pack one screen with the components it instantiates and every asset they reference (bytes via \`read\`; missing bytes are skipped) as a \`.fm1screen\` archive.
   `function exportScreen(project: Project, screenId: string, read: AssetReader): Uint8Array`
 
-- **exportMotion** (function) — _undocumented_
+- **exportMotion** (function) — Pack one motion and its sprite asset (if any) as a \`.fm1motion\` archive. Throws \`ArchiveError('invalid\_content')\` if the id is unknown.
   `function exportMotion(project: Project, motionId: string, read: AssetReader): Uint8Array`
 
-- **exportComponent** (function) — _undocumented_
+- **exportComponent** (function) — Pack one reusable component and the assets its widget tree references as a \`.fm1component\` archive.
   `function exportComponent(project: Project, componentId: string, read: AssetReader): Uint8Array`
 
-- **ElementImport** (interface) — _undocumented_
+- **ElementImport** (interface) — An element archive ready to insert into a project: all entities carry fresh ids and asset references are remapped; the caller writes \`assetFiles\` and applies the commands.
   `interface ElementImport`
 
 - **importElement** (function) — Parse + validate an element archive and re-id its contents for insertion into a project.
@@ -6518,38 +6893,38 @@ Exported functions, types and constants of every package, with their docstrings 
 - **findWidgetPath** (function) — Locate a widget (including nested group children) and return the op path to it.
   `function findWidgetPath(project: Project, screenId: string, widgetId: string): (string | number)[] | null`
 
-- **cmd** (const) — _undocumented_
+- **cmd** (const) — Command builders for every project edit (project, screens, widgets, components, DSP graphs and nodes, instruments, flow, motions, assets, control mappings, firmware references). Builders are pure: they read \`project\` only to compute indices / paths and throw \`Error("… not found")\` when a referenced screen, widget, graph, node, edge, transition, mapping or firmware ref does not exist. Removal builders that take an id only (e.g. \`removeComponent\`) delete the map key and are no-ops if it is absent. Builders taking a \`coalesceKey\` merge a drag / scrub gesture into one undo step.
   `const cmd`
 
 ### packages/project-model/src/ops.ts
 
-- **PathSeg** (type) — Structural, invertible edit operations over the project document.
+- **PathSeg** (type) — One step of a {@link Path}: an object key (string) or an array index (number).
   `type PathSeg`
 
-- **Path** (type) — _undocumented_
+- **Path** (type) — Location inside the project document, from the root (e.g. \`\['screens', 2, 'widgets', 0, 'x'\]\`). The empty path is the root.
   `type Path`
 
-- **Op** (type) — _undocumented_
+- **Op** (type) — One structural edit. Every op has an exact inverse (returned by {@link applyOp}); indices are validated against the current array length and an out-of-range index throws {@link OpError}.
   `type Op`
 
-- **OpError** (class) — _undocumented_
+- **OpError** (class) — Thrown when an op cannot be applied (missing path, wrong container type, index out of range, root set); carries the offending \`op\`.
   `class OpError extends Error`
 
-- **applyOp** (function) — Apply one op; returns the new document and the op that undoes it.
+- **applyOp** (function) — Apply one op; returns the new document and the op that undoes it. Pure: the input is never mutated and untouched subtrees keep their identity. Throws {@link OpError} on an invalid op. \`set\` with \`value: undefined\` deletes an object key (a no-op if absent) but is rejected for array elements (use \`remove\`).
   `function applyOp<T>(doc: T, op: Op):`
 
-- **applyOps** (function) — Apply ops in order. On failure nothing is applied (the input document is immutable).
+- **applyOps** (function) — Apply ops in order. On failure nothing is applied (the input document is immutable) and the {@link OpError} propagates. \`inverse\` is already reversed: applying it in order undoes the whole list.
   `function applyOps<T>(doc: T, ops: readonly Op[]):`
 
-- **getIn** (function) — _undocumented_
+- **getIn** (function) — Read the value at \`path\`; returns \`undefined\` (never throws) when any segment along the way is missing.
   `function getIn(root: unknown, path: Path): unknown`
 
 ### packages/project-model/src/profiles.ts
 
-- **getHardwareProfile** (function) — _undocumented_
+- **getHardwareProfile** (function) — Schema-validated hardware profile by id (default \`'fm1'\`, the only bundled one). Throws \`Unknown hardware profile\` for other ids.
   `function getHardwareProfile(id = 'fm1'): HardwareProfile`
 
-- **listHardwareProfiles** (function) — _undocumented_
+- **listHardwareProfiles** (function) — Ids and display names of the bundled hardware profiles, for pickers.
   `function listHardwareProfiles():`
 
 - **displayGeometry** (function) — Display geometry for editors and renderers; throws if the profile does not establish it.
@@ -6557,94 +6932,94 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/project-model/src/schema.ts
 
-- **PROJECT\_SCHEMA\_VERSION** (const) — _undocumented_
+- **PROJECT\_SCHEMA\_VERSION** (const) — Version of the on-disk project document. \`Project\` accepts only this exact value; bump it (with a migration) on any breaking schema change.
   `const PROJECT_SCHEMA_VERSION`
 
 - **Confidence** (const) — How strongly a fact is established. Never present \`inferred\`/\`unknown\` data as verified.
   `const Confidence`
 
-- **Provenance** (const) — _undocumented_
+- **Provenance** (const) — Where a project item, kernel or fact came from (upstream repo, hub package, user, agent…), with optional pinned revision, file path, SHA-256, licence and a confidence label (default \`unknown\`).
   `const Provenance`
 
-- **HardwareControl** (const) — _undocumented_
+- **HardwareControl** (const) — One physical control or connector on the device faceplate (button, encoder, key, pad, LED, jack…), referenced by id from triggers and control mappings.
   `const HardwareControl`
 
-- **HardwareProfile** (const) — _undocumented_
+- **HardwareProfile** (const) — Evidence-backed description of a target device: MCU, display, audio format, memory map, controls, USB ids, MIDI transports and firmware package format. Every measurable field is a Fact \`{ value \| null, confidence, evidence }\`; a \`null\` value means unknown and must not be replaced by a guess. Sizes are in bytes, rates in Hz, clock in MHz.
   `const HardwareProfile`
 
-- **ParamDef** (const) — _undocumented_
+- **ParamDef** (const) — A user-facing parameter: numeric range, default, step, unit, response \`curve\` (how a 0..1 control maps onto min..max), enum \`options\` and an optional MIDI CC (0-127).
   `const ParamDef`
 
-- **PortKind** (const) — _undocumented_
+- **PortKind** (const) — Signal class of a DSP port: \`audio\` (per-sample), \`control\` (modulation) or \`event\` (notes / triggers). An edge carries the kind of the ports it joins.
   `const PortKind`
 
-- **DspNode** (const) — _undocumented_
+- **DspNode** (const) — An instance of a DSP component in a graph: its component \`type\`, parameter values keyed by param id (unset params use the manifest default) and its editor position.
   `const DspNode`
 
-- **DspEdge** (const) — _undocumented_
+- **DspEdge** (const) — A connection from an output port to an input port; \`amount\` scales control modulation into a parameter port (default 1).
   `const DspEdge`
 
-- **DspGraph** (const) — _undocumented_
+- **DspGraph** (const) — A signal-processing graph (nodes + edges) with a voice count (\`polyphony\`, 1-32) and graph-level parameters that fan out to node params via \`targets\`.
   `const DspGraph`
 
-- **Preset** (const) — _undocumented_
+- **Preset** (const) — A named snapshot of graph-parameter values (keyed by graph param id).
   `const Preset`
 
-- **Instrument** (const) — _undocumented_
+- **Instrument** (const) — A playable instrument: either an FM1box DSP graph (\`kind: 'graph'\`, \`graphId\`) or code from an imported firmware (\`kind: 'source'\`, \`sourceRef\`), plus its presets and the screens that belong to it.
   `const Instrument`
 
-- **Binding** (const) — _undocumented_
+- **Binding** (const) — Data binding of a widget property to a live source (parameter, audio tap, MIDI, device state, storage, flow variable or constant), with an optional linear range \`map\` and display \`format\`.
   `const Binding`
 
-- **WidgetType** (const) — _undocumented_
+- **WidgetType** (const) — Every widget kind the screen editor, renderer and firmware emitter understand; \`group\` holds \`children\`.
   `const WidgetType`
 
-- **Widget** (interface) — _undocumented_
+- **Widget** (interface) — A screen element. Coordinates and sizes are display pixels; \`props\` are type-specific and \`bindings\` drive props from live data at runtime. Validated by the lazy \`Widget\` schema (recursive for groups).
   `interface Widget`
 
-- **Screen** (const) — _undocumented_
+- **Screen** (const) — A display page (screen, menu, dialog, mode or overlay) with its background colour and its widgets in back-to-front order.
   `const Screen`
 
-- **Component** (const) — _undocumented_
+- **Component** (const) — A reusable widget tree (\`root\`); instances on screens carry its id in \`Widget.componentId\`.
   `const Component`
 
-- **Trigger** (const) — _undocumented_
+- **Trigger** (const) — What fires a flow transition: a hardware button / encoder event, MIDI message, timer (\`event\` = milliseconds as a string), state change or boot.
   `const Trigger`
 
-- **FlowEdge** (const) — _undocumented_
+- **FlowEdge** (const) — A screen-flow transition from screen \`from\` to screen \`to\` on \`trigger\`, optionally guarded by a \`condition\` over flow variables and animated by motion \`motionId\`.
   `const FlowEdge`
 
-- **Easing** (const) — _undocumented_
+- **Easing** (const) — Interpolation curve between keyframes / over a transition (\`step\` holds the value, then jumps).
   `const Easing`
 
-- **Keyframe** (const) — _undocumented_
+- **Keyframe** (const) — A value at time \`t\` (milliseconds from the start of the motion), reached with \`easing\` from the previous keyframe.
   `const Keyframe`
 
-- **MotionTrack** (const) — _undocumented_
+- **MotionTrack** (const) — Animation of one property of a target (the outgoing / incoming screen or a widget) as a list of keyframes.
   `const MotionTrack`
 
-- **Motion** (const) — _undocumented_
+- **Motion** (const) — A screen-transition animation: a preset (\`kind\` + \`direction\`, \`durationMs\`, \`easing\`) or explicit \`tracks\`; \`sprite\` motions play frames of \`spriteAssetId\`.
   `const Motion`
 
-- **Flow** (const) — _undocumented_
+- **Flow** (const) — The screen state machine: start screen, transitions, numeric flow variables (with initial values) and node positions for the flow editor.
   `const Flow`
 
-- **Asset** (const) — _undocumented_
+- **Asset** (const) — A binary resource stored inside the project directory (image, icon, font, sample, sprite sheet, MIDI, data); \`bytes\` is the file size, \`width\`/\`height\` in pixels, \`frames\` for sprites.
   `const Asset`
 
-- **ControlMapping** (const) — _undocumented_
+- **ControlMapping** (const) — Maps a hardware control event (with optional modifier) to an action (set / step a parameter, play a note, navigate, transport, preset, set a flow variable, custom) in one screen or globally (\`scope: '\*'\`).
   `const ControlMapping`
 
 - **FirmwareRef** (const) — A firmware this project is based on or borrows components from.
   `const FirmwareRef`
 
-- **ProjectTest** (const) — _undocumented_
+- **ProjectTest** (const) — A declarative project test (UI, MIDI, DSP, audio, storage, timing, resource or build) whose free-form \`spec\` is interpreted by the runner for that kind.
   `const ProjectTest`
 
-- **Project** (const) — _undocumented_
+- **Project** (const) — The root project document: metadata, base/donor firmware references, instruments, DSP graphs, screens (+ display order), components, flow, motions, assets, control map, tests, provenance, licences and free-form settings. Entity maps are keyed by entity id. All edits go through \`ProjectStore.apply\`.
   `const Project`
 
-- **createEmptyProject** (function) — _undocumented_
+- **createEmptyProject** (function) — A valid, empty project (schema-version stamped, created / modified = \`now\`). Pass \`id\` / \`now\` for deterministic tests.
   `function createEmptyProject(name: string, id: string = newId('prj'), now: Date = new Date()): Project`
 
 - **newId** (function) — Short, collision-resistant, sortable-enough id. Deterministic ids can be passed explicitly in tests.
@@ -6652,28 +7027,28 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/project-model/src/store.ts
 
-- **ChangeSource** (type) — _undocumented_
+- **ChangeSource** (type) — Who made a change: a manual edit, the assistant, an archive/element import, or the app itself (load, resync). Coalescing only merges commands from the same source.
   `type ChangeSource`
 
-- **Command** (interface) — _undocumented_
+- **Command** (interface) — A labelled, atomic batch of ops: one undo step (or part of one, when coalesced).
   `interface Command`
 
-- **HistoryEntry** (interface) — _undocumented_
+- **HistoryEntry** (interface) — One undo step: the forward ops, their inverse (already in undo order) and when / by whom it was made.
   `interface HistoryEntry`
 
-- **ChangeEvent** (interface) — _undocumented_
+- **ChangeEvent** (interface) — Emitted after every revision change. The renderer mirror replays \`ops\` with {@link ProjectStore.applyRemote}; \`replace\` events carry no ops and require a full resync.
   `interface ChangeEvent`
 
-- **ChangeListener** (type) — _undocumented_
+- **ChangeListener** (type) — Called synchronously after each change with the event and the new document.
   `type ChangeListener`
 
-- **ApplyOptions** (interface) — _undocumented_
+- **ApplyOptions** (interface) — Options of {@link ProjectStore.apply}.
   `interface ApplyOptions`
 
-- **ProjectValidationError** (class) — _undocumented_
+- **ProjectValidationError** (class) — Thrown by {@link ProjectStore.apply} when the result would not satisfy the \`Project\` schema; \`issues\` holds the zod issues. The store is left unchanged.
   `class ProjectValidationError extends Error`
 
-- **ProjectStore** (class) — _undocumented_
+- **ProjectStore** (class) — Versioned project document with bounded undo/redo (default 500 steps). Every change goes through \`apply\` (validated, recorded), \`undo\` / \`redo\`, \`replace\` (load; clears history) or \`applyRemote\` (mirror only). Each change bumps \`modifiedAt\` and notifies subscribers synchronously.
   `class ProjectStore`
 
 ## @fm1box/runtime
@@ -7234,6 +7609,15 @@ Exported functions, types and constants of every package, with their docstrings 
 - **RuntimeHost** (interface) — Everything Electron-specific the runtime needs. apps/desktop implements it; tests pass a plain object.
   `interface RuntimeHost`
 
+- **BundledComponent** (interface) — A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies.
+  `interface BundledComponent`
+
+- **ComponentsReport** (interface) — Result of checking the bundled components (\`injected: false\` when the desktop did not list them).
+  `interface ComponentsReport`
+
+- **RemoveDataResult** (interface) — What "Remove FM1box data" did, item by item.
+  `interface RemoveDataResult`
+
 - **RuntimeDeps** (interface) — Capabilities owned by other packages, injected by the desktop app. All optional: a missing one is reported, never faked.
   `interface RuntimeDeps`
 
@@ -7648,6 +8032,12 @@ Exported functions, types and constants of every package, with their docstrings 
 - **initialWizardState** (function) — _undocumented_
   `function initialWizardState(now: string = new Date().toISOString()): WizardState`
 
+- **UnverifiedCheck** (interface) — A smoke check that did not run to a verdict (blocked or skipped), as recorded in the smoke-test step.
+  `interface UnverifiedCheck`
+
+- **unverifiedChecks** (function) — Checks of the finished smoke-test step that never ran to a verdict. Read from the step's own persisted data, so the answer survives a restart and needs no separate report file.
+  `function unverifiedChecks(state: WizardState): UnverifiedCheck[]`
+
 - **wizardReducer** (function) — Pure reducer. Throws WizardError on an illegal transition; never mutates \`state\`.
   `function wizardReducer(state: WizardState, event: WizardEvent, now: string = new Date().toISOString()): WizardState`
 
@@ -7660,7 +8050,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **WizardView** (interface) — _undocumented_
   `interface WizardView`
 
-- **wizardView** (function) — _undocumented_
+- **wizardView** (function) — Derived, UI-ready view of the wizard state (progress, ready / degraded / unverified, what can be done).
   `function wizardView(state: WizardState): WizardView`
 
 - **SMOKE\_CHECK\_IDS** (const) — _undocumented_
@@ -7708,16 +8098,22 @@ Exported functions, types and constants of every package, with their docstrings 
 - **buildDiagnosticsBundle** (function) — Assemble the diagnostics export. Settings hold no secrets by construction; everything is scrubbed again anyway.
   `function buildDiagnosticsBundle(input: DiagnosticsInput): DiagnosticsBundle`
 
-- **UninstallItem** (interface) — _undocumented_
+- **RemovableId** (type) — Stable ids of what "Remove FM1box data" can delete (\`optional\` ids are only deleted when ticked).
+  `type RemovableId`
+
+- **UninstallItem** (interface) — One entry of the removal plan: a folder, a set of files in a folder, or (path null) OS credential entries.
   `interface UninstallItem`
 
-- **UninstallPlan** (interface) — _undocumented_
+- **UninstallPlan** (interface) — What "Remove FM1box data" (app.removeData) deletes and what it never touches, plus what the program uninstaller itself does as far as the host knows. Nothing here is deleted by merely reading the plan.
   `interface UninstallPlan`
 
-- **UninstallInput** (interface) — _undocumented_
+- **UninstallInput** (interface) — Paths and facts buildUninstallPlan needs (all supplied by the runtime service).
   `interface UninstallInput`
 
-- **buildUninstallPlan** (function) — What uninstalling FM1box removes and what it leaves. User projects are always preserved.
+- **isInsidePath** (const) — Path containment, case-insensitive and separator-agnostic (\`child\` equal to \`parent\` counts as inside).
+  `const isInsidePath`
+
+- **buildUninstallPlan** (function) — What "Remove FM1box data" deletes and what it leaves. User projects are always preserved: an item that lies inside the workspace, or contains it, is moved to \`preserves\` instead of being deleted.
   `function buildUninstallPlan(input: UninstallInput): UninstallPlan`
 
 - **SetupView** (interface) — Result of the \`setup.state\` / \`setup.advance\` / \`setup.repair\` tools.
@@ -8458,109 +8854,109 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/tools/src/host.ts
 
-- **NetPurpose** (type) — _undocumented_
+- **NetPurpose** (type) — Declared reason for an outgoing request; recorded in the network audit log (it does not change what is allowed).
   `type NetPurpose`
 
-- **HostServices** (interface) — _undocumented_
+- **HostServices** (interface) — Host capabilities injected into every package's tool registration. Errors are thrown as tool failures with the codes noted per member.
   `interface HostServices`
 
 ### packages/tools/src/mcp.ts
 
-- **MCP\_PROTOCOL\_VERSION** (const) — _undocumented_
+- **MCP\_PROTOCOL\_VERSION** (const) — MCP protocol revision this side speaks by default (offered by the client, answered by the server for unknown requests).
   `const MCP_PROTOCOL_VERSION`
 
-- **SUPPORTED\_PROTOCOL\_VERSIONS** (const) — _undocumented_
+- **SUPPORTED\_PROTOCOL\_VERSIONS** (const) — Protocol revisions accepted from the peer; the client rejects an \`initialize\` answer outside this list (\`incompatible\`).
   `const SUPPORTED_PROTOCOL_VERSIONS`
 
-- **JsonRpcRequest** (interface) — _undocumented_
+- **JsonRpcRequest** (interface) — A JSON-RPC 2.0 request; without \`id\` it is a notification and gets no response.
   `interface JsonRpcRequest`
 
-- **JsonRpcResponse** (interface) — _undocumented_
+- **JsonRpcResponse** (interface) — A JSON-RPC 2.0 response: \`result\` or \`error\` (standard codes: -32600 invalid request, -32601 unknown method, -32602 invalid params, -32603 internal, -32002 not initialized).
   `interface JsonRpcResponse`
 
 - **toMcpName** (function) — MCP tool names allow \[A-Za-z0-9\_-\]; registry names are dotted. \`screen.addWidget\` ⇄ \`screen\_\_addWidget\`.
   `function toMcpName(name: string): string`
 
-- **fromMcpName** (function) — _undocumented_
+- **fromMcpName** (function) — Inverse of {@link toMcpName}: \`screen\_\_addWidget\` → \`screen.addWidget\`.
   `function fromMcpName(name: string): string`
 
-- **McpServerOptions** (interface) — _undocumented_
+- **McpServerOptions** (interface) — Server identity, optional \`instructions\` text and an extra exposure filter.
   `interface McpServerOptions`
 
-- **McpServer** (class) — _undocumented_
+- **McpServer** (class) — Serves the tool registry over MCP (\`initialize\`, \`ping\`, \`tools/list\`, \`tools/call\`, \`notifications/cancelled\`). Tools needing \`flash\` or \`secrets\` and the \`renderer\` family are never listed or callable; every call runs with source \`extension\`, so policy grants and operator approvals apply. Tool failures come back as \`isError: true\` results.
   `class McpServer`
 
-- **McpTransport** (interface) — _undocumented_
+- **McpTransport** (interface) — A bidirectional message channel to an MCP server (stdio child process, loopback HTTP…); messages are already JSON-decoded objects.
   `interface McpTransport`
 
-- **McpClient** (class) — _undocumented_
+- **McpClient** (class) — Minimal MCP client: request/response correlation by numeric id, per-request timeout (default 30 000 ms) and cancellation (both send \`notifications/cancelled\`). Rejected promises carry \`code\`: \`timeout\`, \`cancelled\`, \`closed\`, \`mcp\_error\` (with \`rpcCode\`) or \`incompatible\`. Responses are schema-checked; invalid tool entries are skipped.
   `class McpClient`
 
-- **ExtensionManifest** (const) — _undocumented_
+- **ExtensionManifest** (const) — Operator-installed MCP extension descriptor: how to start it, which env vars to pass through, the permissions its tools get (never \`flash\` or \`secrets\`), a per-call timeout (1–600 s) and whether it is enabled (off by default).
   `const ExtensionManifest`
 
-- **registerMcpTools** (function) — Register an extension's tools in the registry under origin \`mcp:\<id\>\` as \`\<id\>.\<tool\>\`. Their output is untrusted data: it is returned as text/structured data and never interpreted.
+- **registerMcpTools** (function) — Register an extension's tools in the registry under origin \`mcp:\<id\>\` (replacing that origin's previous tools). Names are camel-cased: extension \`wave-tools\` + tool \`wave\_generate\` → \`waveTools.waveGenerate\`; tools whose name does not start with a letter, or that collide with an existing tool, are skipped. Every tool carries the operator-declared \`permissions\` (so policy, approvals and strict offline apply). Their output is untrusted data: it is returned as text/structured data and never interpreted.
   `async function registerMcpTools(registry: ToolRegistry, client: McpClient, manifest: Pick<ExtensionManifest, 'id' | 'version' | 'permissions' | 'timeoutMs'>): Promise<string[]>`
 
 ### packages/tools/src/policy.ts
 
-- **PolicySettings** (interface) — _undocumented_
+- **PolicySettings** (interface) — Operator-controlled inputs of {@link DefaultPolicy}; read fresh on every call, so a settings change applies to the next call.
   `interface PolicySettings`
 
-- **DEFAULT\_POLICY\_SETTINGS** (const) — _undocumented_
+- **DEFAULT\_POLICY\_SETTINGS** (const) — Online, LAN off; the agent may read/write the project, read files, run managed processes and read devices without asking; extensions may only read the project.
   `const DEFAULT_POLICY_SETTINGS: PolicySettings`
 
-- **DefaultPolicy** (class) — _undocumented_
+- **DefaultPolicy** (class) — The product policy, in order: strict offline denies \`network\`; \`lan\` needs LAN enabled and offline off; extensions are denied \`flash\` / \`secrets\` and asked for anything not granted; \`flash\` always asks (every caller, every time); user / system calls are otherwise allowed; the agent is denied \`secrets\` and asked for any permission not in \`agentGrants\`.
   `class DefaultPolicy implements Policy`
 
 ### packages/tools/src/registry.ts
 
-- **Permission** (type) — _undocumented_
+- **Permission** (type) — Capability a tool declares it needs. The policy decides per caller source whether each is allowed, needs operator approval or is denied (\`flash\` always asks; \`secrets\` is never available to the agent).
   `type Permission`
 
-- **ToolSource** (type) — _undocumented_
+- **ToolSource** (type) — Who is calling: the operator via the UI (\`user\`), the assistant (\`agent\`), an MCP extension, or the app itself (\`system\`). Policy and change attribution depend on it.
   `type ToolSource`
 
-- **ToolError** (interface) — _undocumented_
+- **ToolError** (interface) — Machine-readable failure of a tool call; \`code\` is stable (registry codes: \`unknown\_tool\`, \`invalid\_input\`, \`denied\`, \`not\_approved\`, \`timeout\`, \`cancelled\`, \`tool\_error\`; handlers add their own via \`fail\`).
   `interface ToolError`
 
-- **ToolResult** (type) — _undocumented_
+- **ToolResult** (type) — Outcome of every tool call: \`{ ok: true, data }\` or \`{ ok: false, error }\`. \`ToolRegistry.invoke\` never throws.
   `type ToolResult<T = unknown>`
 
-- **ToolFailure** (class) — _undocumented_
+- **ToolFailure** (class) — Exception carrying a {@link ToolError}; thrown by \`fail()\` inside handlers and turned into \`{ ok: false, error }\` by the registry.
   `class ToolFailure extends Error`
 
 - **fail** (function) — Throw from a handler to return an actionable error.
   `function fail(code: string, message: string, extra: Omit<ToolError, 'code' | 'message'> = {}): never`
 
-- **ApprovalRequest** (interface) — _undocumented_
+- **ApprovalRequest** (interface) — What the operator is asked to approve: tool, caller, the effective permissions (static + input-dependent), a one-line summary and the validated input.
   `interface ApprovalRequest`
 
-- **ToolContext** (interface) — _undocumented_
+- **ToolContext** (interface) — Per-call context handed to a handler: caller source, an abort signal (fires on caller cancellation or timeout â€” handlers must honour it), call id, task id, and log / progress (fraction 0..1) sinks.
   `interface ToolContext`
 
-- **ToolDef** (interface) — _undocumented_
+- **ToolDef** (interface) — A tool definition: name, family, version, description (â‰¥ 20 chars for the reference), zod input schema, permissions, timeout (ms, default 60 000) and handler.
   `interface ToolDef<I = any, O = any>`
 
-- **ToolManifest** (interface) — _undocumented_
+- **ToolManifest** (interface) — Serializable description of a registered tool (input schema as JSON Schema) for tool lists, model tool calling and MCP.
   `interface ToolManifest`
 
-- **PolicyDecision** (interface) — _undocumented_
+- **PolicyDecision** (interface) — Policy verdict: run (\`allow\`), refuse (\`deny\` â†’ error \`denied\`), or ask the operator (\`ask\` â†’ \`not\_approved\` unless approved).
   `interface PolicyDecision`
 
-- **Policy** (interface) — _undocumented_
+- **Policy** (interface) — Decides whether a call may run; must depend only on the tool's declared permissions, the caller and operator settings â€” never on model output.
   `interface Policy`
 
-- **ToolCallRecord** (interface) — _undocumented_
+- **ToolCallRecord** (interface) — Audit record emitted through \`RegistryOptions.onCall\` for every invocation, including rejected ones (duration in ms, ISO start time).
   `interface ToolCallRecord`
 
-- **InvokeOptions** (interface) — _undocumented_
+- **InvokeOptions** (interface) — Per-call options of \`ToolRegistry.invoke\`: caller source, an outer abort signal, task correlation and progress / log callbacks.
   `interface InvokeOptions`
 
-- **RegistryOptions** (interface) — _undocumented_
+- **RegistryOptions** (interface) — Registry configuration: policy (none = allow everything), the operator-approval prompt, the audit hook and the default timeout (ms).
   `interface RegistryOptions`
 
-- **ToolRegistry** (class) — _undocumented_
+- **ToolRegistry** (class) — Holds every tool and runs calls through validation â†’ input-dependent permissions â†’ policy â†’ operator approval â†’ handler with timeout and cancellation â†’ audit record. Names must be \`family.verb\` and unique; extension tools are registered under their own \`origin\` so they can be removed together.
   `class ToolRegistry`
 
 - **toJsonSchema** (function) — JSON Schema for a tool input (used for native tool calling, structured output and MCP).
@@ -8705,31 +9101,31 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/twin/src/device.ts
 
-- **HardwareIoDevice** (interface) — _undocumented_
+- **HardwareIoDevice** (interface) — One endpoint a HardwareIo can open (audio input, MIDI in, MIDI out).
   `interface HardwareIoDevice`
 
-- **HardwareOpenOptions** (interface) — _undocumented_
+- **HardwareOpenOptions** (interface) — Endpoints to open (ids from listInputs); omitted ids are chosen by the implementation.
   `interface HardwareOpenOptions`
 
-- **HardwareStreamInfo** (interface) — _undocumented_
+- **HardwareStreamInfo** (interface) — What was opened: device audio format and which MIDI directions exist.
   `interface HardwareStreamInfo`
 
 - **HardwareIo** (interface) — Device I/O the hardware tier needs. One implementation per environment (renderer: Web Audio capture + Web MIDI; main process: native capture). All methods may be called from the UI thread.
   `interface HardwareIo`
 
-- **HARDWARE\_UNAVAILABLE** (const) — _undocumented_
+- **HARDWARE\_UNAVAILABLE** (const) — Reason text used everywhere the hardware tier is missing.
   `const HARDWARE_UNAVAILABLE`
 
 - **setHardwareIo** (function) — Install (or remove, with null) the device I/O implementation used by the hardware tier.
   `function setHardwareIo(io: HardwareIo | null): void`
 
-- **getHardwareIo** (function) — _undocumented_
+- **getHardwareIo** (function) — The installed device I/O, or null.
   `function getHardwareIo(): HardwareIo | null`
 
-- **onHardwareIoChange** (function) — _undocumented_
+- **onHardwareIoChange** (function) — Be told when setHardwareIo() installs or removes an implementation. Returns an unsubscribe.
   `function onHardwareIoChange(listener: () => void): () => void`
 
-- **HARDWARE\_SCOPE\_FRAMES** (const) — _undocumented_
+- **HARDWARE\_SCOPE\_FRAMES** (const) — Length of the device-audio scope ring (frames).
   `const HARDWARE_SCOPE_FRAMES`
 
 - **HardwareSession** (class) — A physical FM-1 behind a HardwareIo. Device audio arrives asynchronously and is pulled by render().
@@ -8738,16 +9134,16 @@ Exported functions, types and constants of every package, with their docstrings 
 - **openHardwareSession** (function) — Open the hardware tier. Fails loudly, with the reason, when no HardwareIo is installed or the device cannot be opened.
   `async function openHardwareSession(io: HardwareIo | null = getHardwareIo(), options: HardwareOpenOptions = {}, opts: { now?: () => number } = {}): Promise<HardwareSession>`
 
-- **DeviceCaptureResult** (interface) — _undocumented_
+- **DeviceCaptureResult** (interface) — Result of captureFromDevice: WAV + SMF, counters, analysis and the session status.
   `interface DeviceCaptureResult`
 
 - **captureFromDevice** (function) — Send a script to the device in real time (the same ScriptEvent\[\] an emulator session takes) while recording its audio and MIDI for \`durationMs\`. Timing uses \`timers.setTimeout\` (wall clock): it is as precise as the host's timers, unlike the sample-accurate emulator path.
   `function captureFromDevice(session: HardwareSession, script: readonly ScriptEvent[], durationMs: number, timers: { setTimeout: (fn: () => void, ms: number) => unknown; clearTimeout?: (h: unknown) => void } = globalThis as never): Promise<De`
 
-- **TierAvailability** (interface) — _undocumented_
+- **TierAvailability** (interface) — Whether a fidelity tier can be used here, and why not.
   `interface TierAvailability`
 
-- **tierAvailability** (function) — _undocumented_
+- **tierAvailability** (function) — Availability of the three tiers in a given environment (core present, project-sim backends, HardwareIo).
   `function tierAvailability(ctx: { wasm: boolean; projectSim?: ProjectSimDeps | null; hasProject?: boolean; hardwareIo?: HardwareIo | null }): TierAvailability[]`
 
 ### packages/twin/src/emulator.ts
@@ -8926,28 +9322,28 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/twin/src/hardware/fakes.ts
 
-- **FakeTrack** (class) — _undocumented_
+- **FakeTrack** (class) — Fake MediaStreamTrack (settings, stop, end() simulates an unplug).
   `class FakeTrack implements MediaTrackLike`
 
-- **FakeMediaDevices** (class) — _undocumented_
+- **FakeMediaDevices** (class) — Fake navigator.mediaDevices: device list, recorded constraints, injectable getUserMedia error, devicechange.
   `class FakeMediaDevices implements MediaDevicesLike`
 
-- **FakeWorkletNode** (class) — _undocumented_
+- **FakeWorkletNode** (class) — Fake capture AudioWorkletNode exposing the ring it was given.
   `class FakeWorkletNode extends Node implements AudioWorkletNodeLike`
 
-- **FakeAudioContext** (class) — _undocumented_
+- **FakeAudioContext** (class) — Fake AudioContext (modules, gains, close count).
   `class FakeAudioContext implements AudioContextLike`
 
-- **FakeMidiPort** (class) — _undocumented_
+- **FakeMidiPort** (class) — Fake Web MIDI port.
   `class FakeMidiPort`
 
-- **FakeMidiInput** (class) — _undocumented_
+- **FakeMidiInput** (class) — Fake MIDIInput; emit() delivers a message.
   `class FakeMidiInput extends FakeMidiPort implements MidiInputLike`
 
-- **FakeMidiOutput** (class) — _undocumented_
+- **FakeMidiOutput** (class) — Fake MIDIOutput recording every send (and a hook the fake device listens on).
   `class FakeMidiOutput extends FakeMidiPort implements MidiOutputLike`
 
-- **FakeMidiAccess** (class) — _undocumented_
+- **FakeMidiAccess** (class) — Fake MIDIAccess over one input / output (+ extras).
   `class FakeMidiAccess implements MidiAccessLike`
 
 - **fakeWindow** (function) — A complete fake window + device: note-ons sent to the output sound (0.3 \* sine) \`latencyMs\` later.
@@ -9352,7 +9748,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/twin/src/node.ts
 
-- **TwinToolOptions** (interface) — _undocumented_
+- **TwinToolOptions** (interface) — Options of registerTwinTools (core path, worker entry, worker factory, concurrency cap, main-process HardwareIo).
   `interface TwinToolOptions`
 
 - **TwinWorkerClient** (class) — One Twin worker: request/response over postMessage, failing every pending call if the worker dies.
@@ -9361,7 +9757,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **FirmwareSource** (interface) — _undocumented_
   `interface FirmwareSource`
 
-- **TwinService** (class) — _undocumented_
+- **TwinService** (class) — Main-process side of the Twin tools: worker lifecycle, firmware resolution, evidence files, captures.
   `class TwinService`
 
 - **twinTools** (function) — _undocumented_
@@ -9407,28 +9803,28 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/twin/src/processor.ts
 
-- **PROCESSOR\_NAME** (const) — _undocumented_
+- **PROCESSOR\_NAME** (const) — Name the Twin AudioWorklet processor is registered under.
   `const PROCESSOR_NAME`
 
-- **BootRequest** (interface) — _undocumented_
+- **BootRequest** (interface) — Worklet message that boots a session (binary-emu package or project-sim plan).
   `interface BootRequest`
 
-- **ConfigRequest** (interface) — _undocumented_
+- **ConfigRequest** (interface) — Worklet message with live settings (gain, mute, transport, sequencer, load guard).
   `interface ConfigRequest`
 
-- **WorkletRequest** (type) — _undocumented_
+- **WorkletRequest** (type) — Messages the UI thread posts to the worklet.
   `type WorkletRequest`
 
-- **WorkletReply** (type) — _undocumented_
+- **WorkletReply** (type) — Messages the worklet posts back.
   `type WorkletReply`
 
-- **ProcessorHost** (interface) — _undocumented_
+- **ProcessorHost** (interface) — What TwinProcessorCore needs from its global scope (post, clock, sample rate, frame counter, DSP VM).
   `interface ProcessorHost`
 
 - **LOAD\_SAMPLE\_EVERY** (const) — The audio-thread load is timed on 1 quantum in this many (a power of two); overloads count sampled quanta.
   `const LOAD_SAMPLE_EVERY`
 
-- **TwinProcessorCore** (class) — _undocumented_
+- **TwinProcessorCore** (class) — The audio-thread logic of the Twin worklet: sessions, scheduler, metering, shared state. Allocation-free in process().
   `class TwinProcessorCore`
 
 ### packages/twin/src/scheduler.ts
@@ -9691,18 +10087,18 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/main/archives.ts
 
-- **registerArchiveTools** (function) — _undocumented_
+- **registerArchiveTools** (function) — Register \`project.export\`, \`project.import\`, \`project.duplicate\`, \`element.export\` and \`element.import\`. Exports go to \`\<workspace\>/exports\` by default and must stay inside the workspace (\`path\_not\_allowed\`); a project export is capped at 512 MiB (\`too\_large\`) and can be cancelled (\`cancelled\`). Imports create a new uniquely named project directory (or one undo step for elements); archive problems surface as the ArchiveError code (e.g. \`unsafe\_path\`, in which case nothing was written). Unreadable input: \`not\_found\`.
   `function registerArchiveTools(registry: ToolRegistry, service: ProjectService, deps: { getWorkspaceDir: () => string; appVersion: string }): void`
 
 ### apps/desktop/src/main/customer-copy.ts
 
-- **PlatformId** (type) — _undocumented_
+- **PlatformId** (type) — Build targets a customer copy can carry; a platform is included only when its payload file exists on this machine.
   `type PlatformId`
 
-- **CustomerCopyDeps** (interface) — _undocumented_
+- **CustomerCopyDeps** (interface) — Host hooks for the customer-copy tools: workspace (default output and allowed project roots), bundled resources (docs), and the window that parents the save dialog.
   `interface CustomerCopyDeps`
 
-- **registerCustomerCopyTools** (function) — _undocumented_
+- **registerCustomerCopyTools** (function) — Register \`app.customerCopy.plan\` (read-only preview), \`app.customerCopy.export\` (streams the zip to \`\<target\>.part\`, renames on success, deletes it on failure or cancel), \`app.customerCopy.reveal\` and \`app.customerCopy.verify\`. Safety: every text file is scanned for this user's name, computer name, home path and private IP ranges and the export aborts with \`private\_data\_found\` on a hit; only the operator (\`source: 'user'\`) may use the native save dialog (\`pick\`) or reveal a file (\`denied\` otherwise); without the dialog the output must stay in the workspace (\`path\_not\_allowed\`); only workspace projects may be included. Other errors: \`nothing\_to\_export\`, \`cancelled\`, \`not\_found\`, \`invalid\_project\`.
   `function registerCustomerCopyTools(registry: ToolRegistry, deps: CustomerCopyDeps): void`
 
 ### apps/desktop/src/main/docs.ts
@@ -9715,67 +10111,67 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/main/host.ts
 
-- **DestinationClass** (type) — _undocumented_
+- **DestinationClass** (type) — Where a network request goes, for the offline / LAN policy: \`loopback\` (this machine; always allowed), \`lan\` (RFC 1918, link-local, IPv6 ULA/link-local; needs LAN enabled and not offline), \`public\` (anything else; blocked in strict-offline mode).
   `type DestinationClass`
 
-- **classifyAddress** (function) — _undocumented_
+- **classifyAddress** (function) — Classify a literal IPv4/IPv6 address. IPv4-mapped IPv6 (\`::ffff:a.b.c.d\`) is classified by its IPv4 part; the unspecified addresses \`0.0.0.0\` / \`::\` count as loopback. Anything unrecognised is \`public\` (fail closed).
   `function classifyAddress(ip: string): DestinationClass`
 
-- **classifyUrl** (function) — _undocumented_
+- **classifyUrl** (function) — Classify an http(s) URL by its host. Hostnames are resolved via DNS and take the class of their least private address (any public address makes the host public); a failed lookup is treated as \`public\`.
   `async function classifyUrl(url: string): Promise<{ cls: DestinationClass; host: string }>`
 
-- **NetGateway** (interface) — _undocumented_
+- **NetGateway** (interface) — The single exit for main-process network traffic. Implementations enforce the network policy (offline, LAN) before each request and each redirect hop; \`purpose\` is recorded in the audit log.
   `interface NetGateway`
 
-- **createBuiltinGateway** (function) — _undocumented_
+- **createBuiltinGateway** (function) — Conservative fallback gateway used until @fm1box/runtime installs its own. Blocks public and LAN destinations in strict-offline mode and LAN destinations when LAN services are disabled; loopback is always allowed. Redirects are followed manually (max 6 hops) and every hop is re-checked. Every check is passed to \`audit\` (time, host, class, purpose, allowed, reason) whether allowed or not. Blocked requests reject with an Error carrying \`code: 'offline' \| 'lan\_disabled'\`; too many redirects or a non-http(s) URL reject with \`code: 'destination\_not\_allowed'\`.
   `function createBuiltinGateway(getPolicy: () => PolicySettings, audit: (line: object) => void): NetGateway`
 
-- **createHostServices** (function) — _undocumented_
+- **createHostServices** (function) — Build the HostServices object every package's \`register\<Pkg\>Tools()\` receives: project access through the ProjectService (\`apply\` normalises the change source to user/agent/import/system), \`userDataDir\`, \`cacheDir(name)\` (creates \`\<userData\>/cache/\<name\>\`; names must match \`\[a-z0-9\]\[a-z0-9.\_-\]{0,40}\`, else \`invalid\_input\`), the bundled \`resourcesDir\`, policy-enforced \`fetch\` through the current gateway, \`isOffline\`, renderer calls, event emission and logging.
   `function createHostServices(deps: { projects: ProjectService; policySettings: PolicySettings; emit: (channel: string, payload: unknown) => void; log: HostServices['log']; gateway: () => NetGateway; callRenderer: HostServices['callRenderer']`
 
 ### apps/desktop/src/main/projects.ts
 
-- **PROJECT\_FILE** (const) — _undocumented_
+- **PROJECT\_FILE** (const) — File name of the project document inside a project directory (JSON of the \`Project\` schema).
   `const PROJECT_FILE`
 
-- **CommandSchema** (const) — _undocumented_
+- **CommandSchema** (const) — Zod schema for a project edit command arriving over a tool call: a label (≤ 200 chars), up to 5000 set/insert/remove/move ops, optional coalesce key.
   `const CommandSchema`
 
-- **ProjectServiceDeps** (interface) — _undocumented_
+- **ProjectServiceDeps** (interface) — What the ProjectService needs from the host: the workspace directory, the bridge event emitter (\`project:opened\` / \`project:changed\`) and the log.
   `interface ProjectServiceDeps`
 
-- **ProjectService** (class) — _undocumented_
+- **ProjectService** (class) — Holds the one open project. Every change goes through \`apply\` (validated by the store; failures become \`invalid\_change\` and leave the project untouched), is broadcast as \`project:changed\`, autosaved 400 ms after the last change (atomic temp-file + rename) and appended to \`.fm1box/history.jsonl\`. \`requireStore\` / \`requireDir\` throw \`no\_project\` when nothing is open; \`resolveInProject\` throws \`path\_outside\_project\` for paths escaping the project; \`open\` throws \`not\_found\` / \`invalid\_project\`.
   `class ProjectService`
 
-- **registerProjectTools** (function) — _undocumented_
+- **registerProjectTools** (function) — Register the core project tools: \`project.get\`, \`project.summary\`, \`project.apply\` (returns \`resync: true\` when \`baseRevision\` no longer matches, so the caller re-reads), \`project.undo\` / \`project.redo\`, \`project.historyState\`, \`project.create\`, \`project.open\`, \`project.save\`, \`project.close\` and \`project.list\`. Changes made by the assistant are recorded with source \`agent\`, everything else as \`user\`.
   `function registerProjectTools(registry: ToolRegistry, service: ProjectService): void`
 
 ### apps/desktop/src/main/secrets.ts
 
-- **SecretStore** (interface) — _undocumented_
+- **SecretStore** (interface) — Encrypted key/value store for API keys and tokens. \`set\` and \`get\` throw \`secret\_storage\_unavailable\` when OS encryption is missing (or only Linux's plaintext \`basic\_text\` backend exists); \`list\` returns names only.
   `interface SecretStore`
 
-- **createSecretStore** (function) — _undocumented_
+- **createSecretStore** (function) — Open the secret store kept in \`file\` (JSON of name → base64 safeStorage ciphertext, written atomically via a temp file + rename with mode 0600; loaded lazily and cached). Secret names must match \`\[A-Za-z0-9.\_:-\]{1,120}\` (else \`invalid\_input\`). A value that no longer decrypts (e.g. after an OS account change) reads as \`undefined\`.
   `function createSecretStore(file: string): SecretStore`
 
 ### apps/desktop/src/main/security.ts
 
-- **APP\_SCHEME** (const) — _undocumented_
+- **APP\_SCHEME** (const) — Privileged custom URL scheme the bundled renderer is served from (standard, secure, fetch- and stream-capable).
   `const APP_SCHEME`
 
-- **APP\_ORIGIN** (const) — _undocumented_
+- **APP\_ORIGIN** (const) — The only origin the renderer may load or navigate to in a packaged build (\`fm1box://app\`).
   `const APP_ORIGIN`
 
-- **DEV\_URL** (const) — _undocumented_
+- **DEV\_URL** (const) — Vite dev-server URL from \`ELECTRON\_RENDERER\_URL\`, or null. Honoured only while \`app.isPackaged\` is false: a packaged build never trusts it, even if the variable is set.
   `const DEV_URL`
 
-- **CSP** (const) — _undocumented_
+- **CSP** (const) — Content-Security-Policy sent with every \`fm1box://app\` response: same-origin scripts only (plus \`wasm-unsafe-eval\` for the DSP/emulator WebAssembly), no remote connections (\`connect-src 'self'\`), no plugins, forms, framing or \`\<base\>\` rewriting. Inline styles are allowed for React style props.
   `const CSP`
 
 - **registerAppScheme** (function) — Must run before app \`ready\`.
   `function registerAppScheme(): void`
 
-- **isAppUrl** (function) — _undocumented_
+- **isAppUrl** (function) — True when \`url\` belongs to the app itself: \`fm1box://app\` or a path under it, or (unpackaged dev builds only) the dev server's origin. Used to gate navigation, redirects and permission requests; null, empty and unparsable URLs are rejected.
   `function isAppUrl(url: string | undefined | null): boolean`
 
 - **installAppProtocol** (function) — Serve the bundled renderer from fm1box://app/ with security headers.
@@ -9787,18 +10183,18 @@ Exported functions, types and constants of every package, with their docstrings 
 - **hardenWebContents** (function) — Deny navigation away from the app, new windows, and webviews.
   `function hardenWebContents(wc: WebContents): void`
 
-- **hardenApp** (function) — _undocumented_
+- **hardenApp** (function) — Apply {@link hardenWebContents} to every WebContents the app ever creates (windows, devtools, workers' hosts). Call once at startup.
   `function hardenApp(): void`
 
-- **SECURE\_WEB\_PREFERENCES** (const) — _undocumented_
+- **SECURE\_WEB\_PREFERENCES** (const) — \`webPreferences\` for every BrowserWindow: context isolation and the Chromium sandbox on, no Node.js in the renderer, workers or subframes, web security on, no insecure content, no \`\<webview\>\`. The renderer reaches privileged code only through the preload bridge.
   `const SECURE_WEB_PREFERENCES`
 
-- **BrowserWindow** (const) — _undocumented_
-  `BrowserWindow`
+- **BrowserWindow** (type) — Electron's BrowserWindow type, re-exported so main-process modules can type windows without importing electron directly.
+  `type BrowserWindow`
 
 ### apps/desktop/src/main/selftest.ts
 
-- **SelfTestCheck** (interface) — _undocumented_
+- **SelfTestCheck** (interface) — One entry of the self-test report: outcome, duration in ms, optional detail data and the error message of a failure.
   `interface SelfTestCheck`
 
 - **selfTestTarget** (function) — Path requested on the command line or in the environment, or null when no self-test was asked for.
@@ -9809,66 +10205,66 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/main/services.ts
 
-- **ServiceContext** (interface) — _undocumented_
+- **ServiceContext** (interface) — Main-process wiring handed to {@link registerServices}: the tool registry, project service, bridge emitter, scoped log, the live (mutable) policy settings object, user-data directory, the main window, and hooks through which the runtime package takes over policy, the workspace directory and quit-time cleanup.
   `interface ServiceContext`
 
-- **registerServices** (function) — _undocumented_
+- **registerServices** (function) — Register the app-level tools (\`app.info\`, \`tools.list\`, \`renderer.reply\`, \`hardware.profile\`, \`policy.get\`, \`policy.set\`) and wire every package's tools. A package that fails to load is logged and skipped, never fatal. Network: until the runtime package is up, requests go through the built-in offline/LAN gateway (audited to \`\<userData\>/logs/net-audit.jsonl\`); afterwards through the runtime's audited gateway. \`policy.set\` needs the \`secrets\` permission, so the assistant can never change offline/LAN mode. Renderer-service calls time out after 30 s by default (\`timeout\`) and fail with \`renderer\_unavailable\` without a window. Test-only \`e2e.fakeFlash\` is registered only when \`FM1BOX\_E2E=1\` in unpackaged builds.
   `async function registerServices(ctx: ServiceContext): Promise<HostServices>`
 
 ### apps/desktop/src/main/testing.ts
 
-- **TestSpec** (const) — _undocumented_
+- **TestSpec** (const) — Schema of a project test script: 1–50 steps, each a tool call with an input (\`"$name"\` strings are replaced by values saved from earlier steps), assertions on the result (or an expected error code for negative tests) and values to save; plus the purpose and a suspected-cause hint used in failure reports.
   `const TestSpec`
 
-- **StepOutcome** (interface) — _undocumented_
+- **StepOutcome** (interface) — Result of one test step: the tool, whether every assertion held, its duration (ms) and each failed assertion.
   `interface StepOutcome`
 
-- **FailureDetail** (interface) — _undocumented_
+- **FailureDetail** (interface) — One failed expectation: what was expected, the actual value (JSON, truncated), and where (tool → result path).
   `interface FailureDetail`
 
-- **TestOutcome** (interface) — _undocumented_
+- **TestOutcome** (interface) — Outcome of one project test. FAIL = a step's call or assertion failed (or the step used a tool not allowed in tests); BLOCKED = a step needs a tool that is not installed. Steps stop at the first failing one.
   `interface TestOutcome`
 
-- **registerTestingTools** (function) — _undocumented_
+- **registerTestingTools** (function) — Register \`tests.list\`, \`tests.add\`, \`tests.remove\`, \`tests.run\`, \`tests.lastReport\` and \`evidence.collect\`. Test steps run with the assistant's permissions (\`source: 'agent'\`), so anything that needs approval still asks the operator; flashing, restore, project open/close/create/import, nested test runs, \`policy.set\` and \`renderer.reply\` are refused inside tests. \`tests.run\` writes \`reports/test-report.json\`; \`evidence.collect\` writes \`reports/evidence-\<timestamp\>.json\` (environment, project identity, git commit, tests, budget, build, device status where those tools exist). Errors: \`not\_found\` (no such test / no matching tests / no report).
   `function registerTestingTools(registry: ToolRegistry, host: HostServices, env: { appVersion: string }): void`
 
 ### apps/desktop/src/renderer/src/App.tsx
 
-- **App** (function) — _undocumented_
+- **App** (function) — Root component: title bar, then the boot screen (until the project mirror connects), the dock (project open) or the welcome screen, the resource bar, and the global hosts (dialogs, palette, approvals, context menu, toasts, save-state tracking, global shortcuts). Opens the setup wizard on first run and records first-render timings in \`window.\_\_fm1boxPerf\` for the e2e report.
   `function App()`
 
 ### apps/desktop/src/renderer/src/panels/HistoryPanel.tsx
 
-- **HistoryPanel** (function) — _undocumented_
+- **HistoryPanel** (function) — Panel \`shell.history\`: the last 200 undo steps (label, source badge for assistant/system changes, time), refreshed 120 ms after changes while visible. Clicking a row undoes every later step one by one; the toolbar has undo / redo.
   `function HistoryPanel()`
 
 ### apps/desktop/src/renderer/src/panels/Inspector.tsx
 
-- **InspectorPanel** (function) — _undocumented_
+- **InspectorPanel** (function) — Panel \`shell.inspector\`: the inspector registered for the current selection focus, or the built-in fallback editors (project, screen, instrument, graph, motion, asset). Every edit is one undoable command. The header's "Project" button returns to the project properties.
   `function InspectorPanel()`
 
 ### apps/desktop/src/renderer/src/panels/LogPanel.tsx
 
-- **LogPanel** (function) — _undocumented_
+- **LogPanel** (function) — Panel \`shell.log\`: the application log with level toggles (debug hidden by default) and per-level counts, a scope filter, a text filter, follow-tail (turns off when you scroll up), copy and clear. At most the newest 600 matching lines are rendered; copy includes every matching line.
   `function LogPanel()`
 
 ### apps/desktop/src/renderer/src/panels/Navigator.tsx
 
-- **navigatorApi** (const) — _undocumented_
+- **navigatorApi** (const) — Imperative access to the mounted navigator for the shell's Edit commands (F2 rename, Mod+D duplicate, Delete, Alt+Up/Down move screen). Every method is a no-op (or null/false) while no navigator is mounted.
   `const navigatorApi`
 
-- **NavigatorPanel** (function) — _undocumented_
+- **NavigatorPanel** (function) — Panel \`shell.navigator\` ("Project"): a tree of the project's screens, instruments, DSP graphs, motions, assets and firmware references. Selecting a node selects the entity for the editors and inspector; activating it switches to its workspace; the context menu and shortcuts rename, duplicate, delete and reorder screens (drag or Alt+Up/Down). Each group has an "Add" button for kinds that can be created here.
   `function NavigatorPanel()`
 
 ### apps/desktop/src/renderer/src/registry.ts
 
-- **FeatureEntry** (type) — _undocumented_
+- **FeatureEntry** (type) — One pluggable feature package: its name (also the \`data-fm-pkg\` of its stylesheet), its \`register\<Pkg\>Ui\` function and optional CSS text.
   `type FeatureEntry`
 
-- **FEATURE\_UI** (const) — _undocumented_
+- **FEATURE\_UI** (const) — The feature packages the shell loads, in registration order (twin and composer are currently not plugged in).
   `const FEATURE_UI: readonly FeatureEntry[]`
 
-- **FeatureRegistration** (interface) — _undocumented_
+- **FeatureRegistration** (interface) — Result of registering one feature package; \`error\` is the message when it threw and was skipped.
   `interface FeatureRegistration`
 
 - **injectPackageCss** (function) — Inject a package stylesheet once. Re-registration (hot reload) replaces the text instead of adding a second element.
@@ -9887,28 +10283,28 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/ApprovalHost.tsx
 
-- **FLASH\_CONFIRM\_WORD** (const) — _undocumented_
+- **FLASH\_CONFIRM\_WORD** (const) — Word the operator must type before a request carrying the \`flash\` permission can be approved.
   `const FLASH_CONFIRM_WORD`
 
-- **ApprovalHost** (function) — _undocumented_
+- **ApprovalHost** (function) — Queues \`approval:request\` events and shows them one at a time as a modal (tool, caller, permissions, summary, raw input). Deny / Esc / closing all deny; the backdrop does not close it. A request still open after 10 minutes is dropped with a warning, matching the main process, which has denied it by then. Every decision is written to the Log panel. Mounted once at the app root.
   `function ApprovalHost()`
 
 ### apps/desktop/src/renderer/src/shell/CommandPalette.tsx
 
-- **CommandPalette** (function) — _undocumented_
+- **CommandPalette** (function) — The command palette, shown while \`useShell().paletteOpen\` is set (Mod+K / Mod+Shift+P toggles it). Lists enabled commands, "Show panel" for every registered panel (when the dock is mounted) and every feature dialog, fuzzy-filtered; Up/Down move, Enter runs, Esc or Mod+K closes. The chosen action runs after the palette has closed.
   `function CommandPalette()`
 
 ### apps/desktop/src/renderer/src/shell/CustomerCopy.tsx
 
-- **CustomerCopyDialog** (function) — _undocumented_
+- **CustomerCopyDialog** (function) — Dialog \`shell.customerCopy\`: previews the customer copy (\`app.customerCopy.plan\`: platforms included or unavailable with the reason, docs, manifest, deliberate exclusions, warnings), lets the operator add workspace projects as examples, and exports with live progress and Cancel — either into the workspace exports folder or to a location chosen in the native save dialog. Shows the path, size and SHA-256 afterwards.
   `function CustomerCopyDialog()`
 
-- **registerCustomerCopy** (function) — _undocumented_
+- **registerCustomerCopy** (function) — Register the \`shell.customerCopy\` dialog and the File menu command "Export customer copy…" that opens it.
   `function registerCustomerCopy(): void`
 
 ### apps/desktop/src/renderer/src/shell/Dialogs.tsx
 
-- **DialogHost** (function) — _undocumented_
+- **DialogHost** (function) — Renders the dialog currently opened through \`useDialog\` in a modal (Esc / close button closes it); a dialog that throws shows an error message instead of blanking the app. Opening an unregistered id shows an error toast and closes. Mounted once at the app root.
   `function DialogHost()`
 
 - **ShortcutsDialog** (function) — Dialog "shell.shortcuts": every registered shortcut, grouped.
@@ -9922,7 +10318,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/ResourceBar.tsx
 
-- **ResourceBar** (const) — _undocumented_
+- **ResourceBar** (const) — The always-visible footer: the budget package's resource bar when registered, otherwise a "not measured" note plus the target profile's display, flash, RAM and sample-rate limits with their confidence badges.
   `const ResourceBar`
 
 ### apps/desktop/src/renderer/src/shell/Splash.tsx
@@ -9935,12 +10331,12 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/StatusArea.tsx
 
-- **StatusArea** (const) — _undocumented_
+- **StatusArea** (const) — The title-bar status chips: feature status items, then models, device, services and strict offline — each only when its tool is registered. The offline chip opens a menu that switches strict-offline mode through \`policy.set\` (an operator-only tool). The tool list is re-read whenever the window regains focus.
   `const StatusArea`
 
 ### apps/desktop/src/renderer/src/shell/TitleBar.tsx
 
-- **TitleBar** (const) — _undocumented_
+- **TitleBar** (const) — The window's title bar: app menu, File/Edit/View/Help menus, new/open/save and undo/redo, project name with save state, workspace tabs (Mod+1..7), status area, command palette, shortcuts and settings buttons.
   `const TitleBar`
 
 ### apps/desktop/src/renderer/src/shell/Welcome.tsx
@@ -9959,12 +10355,12 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/builtins.tsx
 
-- **registerShellUi** (function) — _undocumented_
+- **registerShellUi** (function) — Register the shell's panels (Project navigator, Inspector, History, Log — shown in every workspace) and its dialogs (new / open project, keyboard shortcuts). Call once at startup.
   `function registerShellUi(): void`
 
 ### apps/desktop/src/renderer/src/shell/commands.ts
 
-- **registerShellCommands** (function) — _undocumented_
+- **registerShellCommands** (function) — Register the shell commands with their shortcuts (Mod = Ctrl, or Cmd on macOS): File (new Mod+N, open Mod+O, save Mod+S, close, settings Mod+,, customer copy), Edit (undo Mod+Z, redo Mod+Shift+Z / Mod+Y, rename F2, duplicate Mod+D, delete Delete, move screen Alt+Up/Down), View (palette Mod+K / Mod+Shift+P, workspaces Mod+1..7, reset layout) and Help (shortcuts Mod+/ or ?, setup wizard). Call once at startup.
   `function registerShellCommands(): void`
 
 ### apps/desktop/src/renderer/src/shell/dock.tsx
@@ -9972,10 +10368,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **PLACEHOLDER\_PANEL** (const) — Shell-internal stand-in for the center area when no editor panel is registered for a workspace.
   `const PLACEHOLDER_PANEL`
 
-- **panelsForWorkspace** (function) — _undocumented_
+- **panelsForWorkspace** (function) — Registered panels that belong in workspace \`ws\` (\`workspaces: '\*'\` or listing \`ws\`), in registration order.
   `function panelsForWorkspace(ws: WorkspaceId): PanelDef[]`
 
-- **dock** (const) — _undocumented_
+- **dock** (const) — The single dock controller. \`loadWorkspace\` restores the saved arrangement of a workspace (localStorage \`fm1box.layout.v1.\<workspace\>\`, saved 250 ms after each layout change) or builds the default one; \`resetLayout\`, \`openPanel(id)\`, \`closePanel(id)\`, \`isOpen(id)\`, \`openPanelIds()\` and \`subscribe\` serve commands and menus. All methods are no-ops while the dock is not attached (no project open).
   `const dock`
 
 - **useOpenPanelIds** (function) — Ids of the panels currently open in the dock (re-renders when panels are added or removed).
@@ -9986,66 +10382,66 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/logStore.ts
 
-- **LogLevel** (type) — In-memory application log for the Log panel: main-process \`log\` lines, \`tool:log\` lines and uncaught renderer errors. Bounded ring; subscribers are notified at most ~30 times per second so a chatty service cannot cause a render storm.
+- **LogLevel** (type) — Severity of a log line; the Log panel filters on it.
   `type LogLevel`
 
-- **LogEntry** (interface) — _undocumented_
+- **LogEntry** (interface) — One log line: \`seq\` is a monotonically increasing id (stable React key), \`at\` an ISO timestamp, \`scope\` the emitting service/package, \`data\` optional structured detail.
   `interface LogEntry`
 
-- **appendLog** (function) — _undocumented_
+- **appendLog** (function) — Append a line (assigning its \`seq\`). Keeps the newest 3000 lines; subscribers are notified once per ~33 ms batch.
   `function appendLog(entry: Omit<LogEntry, 'seq'>): void`
 
-- **clearLog** (function) — _undocumented_
+- **clearLog** (function) — Drop every line and notify subscribers immediately (the \`seq\` counter keeps counting).
   `function clearLog(): void`
 
-- **getLog** (function) — _undocumented_
+- **getLog** (function) — Current lines, oldest first. The array is replaced (never mutated) on change, so it is a valid \`useSyncExternalStore\` snapshot.
   `function getLog(): LogEntry[]`
 
-- **subscribeLog** (function) — _undocumented_
+- **subscribeLog** (function) — Subscribe to log changes (batched). Returns the unsubscribe function.
   `function subscribeLog(cb: () => void): () => void`
 
-- **formatLogLine** (function) — _undocumented_
+- **formatLogLine** (function) — Plain-text form used for copying: \`\<ISO time\> \<LEVEL\> \[scope\] message {data as JSON}\`.
   `function formatLogLine(e: LogEntry): string`
 
-- **safeJson** (function) — _undocumented_
+- **safeJson** (function) — \`JSON.stringify\` that never throws: circular or otherwise unserialisable values (and \`undefined\`) fall back to \`String(value)\`.
   `function safeJson(value: unknown, indent?: number): string`
 
 ### apps/desktop/src/renderer/src/shell/projectActions.ts
 
-- **createProject** (function) — _undocumented_
+- **createProject** (function) — Create and open a new project in the workspace (\`project.create\`) and add it to the recent list. Failures are shown as a toast; resolves false then.
   `async function createProject(name: string): Promise<boolean>`
 
-- **openProject** (function) — _undocumented_
+- **openProject** (function) — Open the project at \`path\` (\`project.open\`) and record it as recent. On \`not\_found\` the stale recent entry is removed; other failures show a toast.
   `async function openProject(path: string): Promise<boolean>`
 
-- **saveProject** (function) — _undocumented_
+- **saveProject** (function) — Flush pending changes to disk now (\`project.save\`) and update the shell's dirty / save-error state. \`silent\` suppresses the success and failure toasts (autosave paths). Resolves false when no project is open or saving failed.
   `async function saveProject(opts: { silent?: boolean } = {}): Promise<boolean>`
 
-- **closeProject** (function) — _undocumented_
+- **closeProject** (function) — Save and close the open project (\`project.close\`); a no-op without a project. Failures show a toast.
   `async function closeProject(): Promise<void>`
 
-- **showNewProjectDialog** (function) — _undocumented_
+- **showNewProjectDialog** (function) — Open the "New project" dialog (\`shell.newProject\`).
   `function showNewProjectDialog(): void`
 
-- **showOpenProjectDialog** (function) — _undocumented_
+- **showOpenProjectDialog** (function) — Open the "Open project" dialog (\`shell.openProject\`: recent and workspace projects).
   `function showOpenProjectDialog(): void`
 
-- **undoEdit** (function) — _undocumented_
+- **undoEdit** (function) — Undo the last project change (manual or assistant); ignored when no project is open.
   `function undoEdit(): void`
 
-- **redoEdit** (function) — _undocumented_
+- **redoEdit** (function) — Redo the last undone project change; ignored when no project is open.
   `function redoEdit(): void`
 
-- **EntityKind** (type) — _undocumented_
+- **EntityKind** (type) — Project entity kinds listed in the navigator.
   `type EntityKind`
 
-- **EntityRef** (interface) — _undocumented_
+- **EntityRef** (interface) — Reference to one project entity by kind and id.
   `interface EntityRef`
 
-- **parseNodeId** (function) — _undocumented_
+- **parseNodeId** (function) — Parse a navigator node id of the form \`\<kind\>:\<id\>\` (inverse of {@link nodeIdOf}); null for group nodes, unknown kinds or empty input.
   `function parseNodeId(nodeId: string | null | undefined): EntityRef | null`
 
-- **nodeIdOf** (const) — _undocumented_
+- **nodeIdOf** (const) — Navigator tree node id for an entity: \`\<kind\>:\<id\>\`.
   `const nodeIdOf`
 
 - **selectEntity** (function) — Select an entity in the shared selection store (what the inspector and the editors follow).
@@ -10054,22 +10450,22 @@ Exported functions, types and constants of every package, with their docstrings 
 - **addEntity** (function) — Create a new entity with defaults. Returns its ref, or null when that kind cannot be created here.
   `function addEntity(kind: EntityKind): EntityRef | null`
 
-- **entityName** (function) — _undocumented_
+- **entityName** (function) — Display name of an entity, or null when it does not exist in \`p\` (also used as the existence check).
   `function entityName(p: Project, ref: EntityRef): string | null`
 
-- **canRename** (const) — _undocumented_
+- **canRename** (const) — Whether the navigator offers Rename for this kind (everything except firmware references, whose names come from the Firmware Hub).
   `const canRename`
 
-- **canDuplicate** (const) — _undocumented_
+- **canDuplicate** (const) — Whether the navigator offers Duplicate for this kind (screens, instruments, graphs and motions).
   `const canDuplicate`
 
-- **renameEntity** (function) — _undocumented_
+- **renameEntity** (function) — Rename an entity as one undo step. The name is trimmed; empty or unchanged names and firmware references are ignored.
   `function renameEntity(ref: EntityRef, name: string): void`
 
-- **duplicateEntity** (function) — _undocumented_
+- **duplicateEntity** (function) — Copy an entity as one undo step with fresh ids and a unique "\<name\> copy" name; screens are inserted right after their source and get new widget ids, instruments get a copy of their DSP graph (and no screen links). Returns the copy's ref, or null for kinds that cannot be duplicated or a missing source.
   `function duplicateEntity(ref: EntityRef): EntityRef | null`
 
-- **deleteEntity** (function) — _undocumented_
+- **deleteEntity** (function) — Delete an entity as one undo step and clear it from the selection. Deleting a graph still used by instruments, or a motion used by flow transitions, proceeds but warns with a toast (undo restores it). Returns false when there is no project or the entity does not exist.
   `function deleteEntity(ref: EntityRef): boolean`
 
 - **moveScreen** (function) — Move a screen one step up (-1) or down (+1), or to an absolute index.
@@ -10077,29 +10473,29 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/state.ts
 
-- **WorkspaceInfo** (interface) — _undocumented_
+- **WorkspaceInfo** (interface) — A workspace tab in the title bar: id, label and the description shown as its tooltip.
   `interface WorkspaceInfo`
 
 - **WORKSPACES** (const) — Order defines Ctrl+1..7.
   `const WORKSPACES: readonly WorkspaceInfo[]`
 
-- **readStored** (function) — _undocumented_
+- **readStored** (function) — Read a JSON value from localStorage; returns \`fallback\` when missing, unparsable or storage is unavailable. The value is not validated.
   `function readStored<T>(key: string, fallback: T): T`
 
-- **writeStored** (function) — _undocumented_
+- **writeStored** (function) — Write a JSON value to localStorage; failures (quota, disabled storage) are ignored — the UI state then just does not persist.
   `function writeStored(key: string, value: unknown): void`
 
-- **removeStored** (function) — _undocumented_
+- **removeStored** (function) — Remove a localStorage key; never throws.
   `function removeStored(key: string): void`
 
-- **RecentProject** (interface) — _undocumented_
+- **RecentProject** (interface) — An entry of the recent-projects list (newest first, at most 8, persisted in localStorage); \`openedAt\` is ISO time.
   `interface RecentProject`
 
-- **PendingApproval** (interface) — _undocumented_
+- **PendingApproval** (interface) — A tool call waiting for the operator's approval (shown by the ApprovalHost); \`receivedAt\` is \`Date.now()\` ms.
   `interface PendingApproval`
 
-- **ShellState** (interface) — _undocumented_
+- **ShellState** (interface) — Shape of the shell store: boot status, active workspace, palette, save state, recent projects and the approval queue.
   `interface ShellState`
 
-- **useShell** (const) — _undocumented_
+- **useShell** (const) — The shell's zustand store. Select narrowly (\`useShell((s) =\> s.dirty)\`). The active workspace and recent projects persist in localStorage; approvals are de-duplicated by id; \`setDirty\` is a no-op when nothing changed.
   `const useShell`

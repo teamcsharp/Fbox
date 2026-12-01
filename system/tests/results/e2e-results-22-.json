@@ -1,19 +1,16 @@
 {
-  "ranAt": "2026-12-01T16:02:35.699Z",
+  "ranAt": "2026-12-01T16:37:36.185Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
     {
       "file": "22-bridge-hardware.e2e.mjs",
       "name": "FM-1 detection and read-only identity (real hardware)",
-      "status": "PASS",
-      "durationMs": 20456,
-      "metrics": {
-        "replies": 4,
-        "candidates": 1
-      },
+      "status": "BLOCKED",
+      "durationMs": 10481,
+      "metrics": {},
       "error": null,
-      "reason": "\"FM-1_727\" answered on \"Felucca\": unknown (Optimist (own firmware)), app, confidence high."
+      "reason": "USB shows 1209:0001 but no MIDI port with a name the official updater matches (inputs: none)."
     }
   ]
 }

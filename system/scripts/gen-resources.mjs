@@ -102,3 +102,8 @@ for (const pkg of ['sdk', 'canvas', 'motion', 'instruments']) {
   rmSync(resolve(resRoot, 'anatomy'), { recursive: true, force: true });
   if (existsSync(wasm)) { cpSync(wasm, resolve(resRoot, 'anatomy'), { recursive: true }); console.log('resources/anatomy (disassembler wasm)'); }
 }
+{
+  rmSync(resolve(resRoot, 'twin'), { recursive: true, force: true });
+  cpSync(resolve(systemDir, 'packages/twin/assets'), resolve(resRoot, 'twin'), { recursive: true });
+  console.log('resources/twin (emulator wasm)');
+}

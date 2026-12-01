@@ -2304,6 +2304,10 @@ function k_out_stereo(F: Float32Array, I: Int32Array, fo: number, io: number, C:
   }
 }
 
+/**
+ * Host kernels for every built-in FKL kernel, keyed by kernel id (e.g. `osc.sine`). Each follows the KernelFn
+ * calling convention (runtime.ts), uses float32 arithmetic and is bit-identical to `interpretKernel` (kernels.equiv.test.ts).
+ */
 export const GENERATED_KERNELS: Record<string, KernelFn> = {
   'fm.op': k_fm_op,
   'osc.sine': k_osc_sine,

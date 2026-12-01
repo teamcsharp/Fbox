@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cmd, createEmptyProject, getHardwareProfile, ProjectStore, Screen, type Widget } from '@fm1box/project-model';
 import { getInstrumentTemplate } from '@fm1box/instruments';
-import { computeBudget, designFingerprint, summarizeBudget, type BuildMeasurement } from './index';
+import { computeBudget, designFingerprint, summarizeBudget, verdictText, type BuildMeasurement } from './index';
 
 const profile = getHardwareProfile('fm1');
 const widget = (id: string, type: Widget['type'], x: number, y: number, props: Record<string, unknown> = {}): Widget =>
@@ -157,6 +157,101 @@ describe('budget engine', () => {
     expect(cpu.used).toBeNull();
     expect(cpu.source).toBe('unknown');
     expect(cpu.notes[0]).toMatch(/no DSP graphs to estimate, and the platform and engine load is unknown/);
+  });
+
+  it('blocks deployment on a measured CPU overrun and on audio underruns of the current design (R14.5)', () => {
+    const store = designProject();
+    const fp = designFingerprint(store.project);
+    const current = build({ designFingerprint: fp });
+    const r = computeBudget(store.project, profile, { measurements: { build: current, runtime: { at: 'x', source: 'device', designFingerprint: fp, cpuIdleFraction: 0, audioUnderruns: 500 } } });
+    const cpu = r.lines.find((l) => l.category === 'dspCpu')!;
+    expect(cpu.status).toBe('over');
+    expect(r.verdict.deployable).toBe(false);
+    expect(r.verdict.state).toBe('over');
+    expect(r.verdict.blockers).toContain('CPU is over budget: 100% busy measured on the device, no headroom left for the audio deadline.');
+    expect(r.verdict.blockers.some((b) => /^500 audio underruns recorded on the device running this design/.test(b))).toBe(true);
+    expect(verdictText(r.verdict)).toBe('Over budget');
+
+    // underruns alone (headroom left) block too, and an emulator run says that it blocks
+    const emu = computeBudget(store.project, profile, { measurements: { build: current, runtime: { at: 'x', source: 'emulator', designFingerprint: fp, cpuIdleFraction: 0.5, audioUnderruns: 1 } } });
+    expect(emu.lines.find((l) => l.category === 'dspCpu')!.status).toBe('ok');
+    expect(emu.verdict.deployable).toBe(false);
+    expect(emu.verdict.state).toBe('over');
+    expect(emu.verdict.reason).toMatch(/^1 audio underrun recorded on the emulator running this design: the audio deadline was missed\. Emulator underruns block deployment too/);
+
+    // a clean run of the current design does not block
+    const clean = computeBudget(store.project, profile, { measurements: { build: current, runtime: { at: 'x', source: 'device', designFingerprint: fp, cpuIdleFraction: 0.3, audioUnderruns: 0 } } });
+    expect(clean.verdict.deployable).toBe(true);
+
+    // underruns of an older design are a warning (re-run), not a blocker
+    const old = computeBudget(store.project, profile, { measurements: { build: current, runtime: { at: 'x', source: 'device', designFingerprint: 'fp1-00000000000000000000000000000000', cpuIdleFraction: 0.5, audioUnderruns: 3 } } });
+    expect(old.verdict.deployable).toBe(true);
+    expect(old.verdict.warnings.join(' ')).toMatch(/3 audio underruns recorded in the last runtime test, on an older design/);
+  });
+
+  it('a measured verdict names what is unknown instead of claiming a full pass (R14.2)', () => {
+    const store = designProject();
+    const r = computeBudget(store.project, profile, { measurements: { build: build({ designFingerprint: designFingerprint(store.project), appSlotBytes: profile.memory.flashAppBytes.value!, layout: 'official' }) } });
+    expect(r.verdict.deployable).toBe(true);
+    expect(r.verdict.state).toBe('ok');
+    expect(r.verdict.unknown).toEqual(['dynamicRam', 'stack', 'dspCpu']);
+    expect(r.verdict.warnings).toContain('Not measured: heap high-water mark, stack high-water mark, CPU load. They are unknown, so the verdict does not cover them; run a runtime test in the emulator or on a device to measure them.');
+    expect(verdictText(r.verdict)).toBe('Measured within budget · heap, stack, CPU unknown');
+    // everything measured: the plain text
+    const fp = designFingerprint(store.project);
+    const full = computeBudget(store.project, profile, { measurements: {
+      build: build({ designFingerprint: fp, stackBytes: 8192, heapBytes: 4096, appSlotBytes: profile.memory.flashAppBytes.value! }),
+      runtime: { at: 'x', source: 'device', designFingerprint: fp, cpuIdleFraction: 0.5, stackHighWaterBytes: 1000, heapHighWaterBytes: 0, audioUnderruns: 0 },
+    } });
+    expect(full.verdict.unknown).toEqual([]);
+    expect(verdictText(full.verdict)).toBe('Within budget (measured)');
+  });
+
+  it('judges app flash against the measured package\'s own app slot and says so when it differs from the profile (R14.4)', () => {
+    const store = designProject();
+    const fp = designFingerprint(store.project);
+    const profileLimit = profile.memory.flashAppBytes.value!;
+    // 470 000 B fits the community layout's 581 564-byte slot but not the profile's layout
+    const r = computeBudget(store.project, profile, { measurements: { build: build({ designFingerprint: fp, appImageBytes: 470_000, appSlotBytes: 0x8dfbc, layout: 'community-fm1' }) } });
+    const flash = r.lines.find((l) => l.category === 'appFlash')!;
+    expect(flash.limit).toBe(0x8dfbc);
+    expect(flash.limitConfidence).toBe('measured');
+    expect(flash.limitEvidence).toBe('app slot of the measured package (layout community-fm1)');
+    expect(flash.status).toBe('ok');
+    expect(flash.notes.join(' ')).toMatch(new RegExp(`usable application area is ${profileLimit} bytes .*different layout, so its own slot is the limit`));
+    expect(r.verdict.warnings.some((w) => w.startsWith(`App flash is judged against the measured package's app slot (581564 B, layout community-fm1), not the hardware profile's ${profileLimit} bytes`))).toBe(true);
+    expect(r.lines.find((l) => l.category === 'storage')!.limit).toBe(0x8dfbc);
+    // over the package's slot: blocked
+    const over = computeBudget(store.project, profile, { measurements: { build: build({ designFingerprint: fp, appImageBytes: 0x8dfbc + 1, appSlotBytes: 0x8dfbc, layout: 'community-fm1' }) } });
+    expect(over.verdict.deployable).toBe(false);
+    expect(over.verdict.reason).toBe(`App flash is over budget: ${0x8dfbc + 1} of ${0x8dfbc} bytes.`);
+    // no slot stated: the profile limit, with a warning that names it
+    const noSlot = computeBudget(store.project, profile, { measurements: { build: build({ designFingerprint: fp }) } });
+    expect(noSlot.lines.find((l) => l.category === 'appFlash')!.limit).toBe(profileLimit);
+    expect(noSlot.verdict.warnings.some((w) => w.startsWith('The measured build does not state its package\'s app slot'))).toBe(true);
+  });
+
+  it('a stale runtime measurement does not hide an estimated CPU overrun of the current design', () => {
+    const store = new ProjectStore(createEmptyProject('Cpu', 'prj_cpu'));
+    const graph = { ...getInstrumentTemplate('fm1box.fmKeys')!.build('g1'), name: 'Keys' };
+    store.apply({ label: 'graph', ops: [{ op: 'set', path: ['graphs', 'g1'], value: graph }] });
+    // a profile with a known (very slow) clock, so the estimate is a load figure, and over
+    const slow = { ...profile, cpu: { ...profile.cpu, mhz: { value: 1, confidence: 'inferred' as const, evidence: 'test profile' } } };
+    const fp = designFingerprint(store.project);
+    const estimateOnly = computeBudget(store.project, slow);
+    expect(estimateOnly.lines.find((l) => l.category === 'dspCpu')!.status).toBe('over');
+    const stale = computeBudget(store.project, slow, { measurements: {
+      build: build({ designFingerprint: fp }), runtime: { at: 'x', source: 'device', designFingerprint: 'fp1-00000000000000000000000000000000', cpuIdleFraction: 0.8 },
+    } });
+    const cpu = stale.lines.find((l) => l.category === 'dspCpu')!;
+    expect(cpu.used).toBeCloseTo(0.2); // the old measured figure is still shown, labelled stale
+    expect(cpu.stale).toBe(true);
+    expect(cpu.status).toBe('over');
+    expect(stale.verdict.deployable).toBe(false);
+    expect(stale.verdict.blockers[0]).toMatch(/^CPU is over budget: the current design is estimated at \d+% \(estimate, worst case\); the last runtime test was of an older design\.$/);
+    // a CURRENT measurement is authoritative over the estimate
+    const current = computeBudget(store.project, slow, { measurements: { build: build({ designFingerprint: fp }), runtime: { at: 'x', source: 'device', designFingerprint: fp, cpuIdleFraction: 0.8 } } });
+    expect(current.lines.find((l) => l.category === 'dspCpu')!.status).toBe('ok');
   });
 
   it('summary is compact and machine-readable', () => {

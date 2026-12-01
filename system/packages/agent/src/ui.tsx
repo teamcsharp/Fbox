@@ -41,6 +41,7 @@ const errText = (e: unknown): string => {
 
 const STEP_TONE: Record<PlanStep['status'], 'ok' | 'accent' | 'danger' | 'muted'> = { done: 'ok', running: 'accent', failed: 'danger', pending: 'muted' };
 
+/** The task plan as a numbered list with a status badge per step (hover a step for its result). Renders nothing for an empty plan. */
 export function PlanList({ plan, source }: { plan: PlanStep[]; source?: string | null }) {
   if (!plan.length) return null;
   return (
@@ -57,6 +58,7 @@ export function PlanList({ plan, source }: { plan: PlanStep[]; source?: string |
   );
 }
 
+/** A collapsible card for one tool call: status, tool name, compact arguments, duration; expands to the result or error. */
 export function ToolCardView({ card }: { card: ToolCard }) {
   const tone = card.status === 'ok' ? 'ok' : card.status === 'error' ? 'danger' : 'accent';
   return (
@@ -76,17 +78,22 @@ export function ToolCardView({ card }: { card: ToolCard }) {
   );
 }
 
+/** Alert card for a blocked task: the reason, what the operator must do, and an optional Resume button. */
 export function BlockedCard({ blocker, onResume }: { blocker: Blocker; onResume?: () => void }) {
   return (
     <div className="fm-agent-blocked" role="alert" data-testid="agent-blocked">
       <div className="fm-agent-blocked-title"><TriangleAlert size={14} /> The assistant is blocked <Badge tone="warn">{blocker.code}</Badge></div>
       <div className="fm-agent-blocked-reason">{blocker.reason}</div>
       <div className="fm-agent-blocked-action"><span className="fm-label">What you need to do</span> {blocker.requiredAction}</div>
-      {onResume ? <div className="fm-row"><Button variant="primary" icon={<Play size={12} />} onClick={onResume}>Resume</Button><span className="fm-muted">or reply below to give guidance</span></div> : null}
+      {onResume ? <div className="fm-row"><Button variant="primary" icon={<Play size={12} />} onClick={onResume} title="Resume the task after you have done what is described above">Resume</Button><span className="fm-muted">or reply below to give guidance</span></div> : null}
     </div>
   );
 }
 
+/**
+ * "Changes made" block of a turn: number of project changes, revision span, grouped change labels and the
+ * Undo-turn button. Renders nothing when the turn changed nothing or no revisions were recorded.
+ */
 export function ChangesSummary({ changes, onUndo, busy }: { changes: TurnChanges | null; onUndo?: () => void; busy?: boolean }) {
   if (!changes || changes.startRevision === null || changes.endRevision === null) return null;
   const count = changes.endRevision - changes.startRevision;
@@ -107,6 +114,10 @@ export function ChangesSummary({ changes, onUndo, busy }: { changes: TurnChanges
   );
 }
 
+/**
+ * One conversation entry: a user bubble (text and image thumbnails) or an assistant turn (tool cards, harness
+ * notes, the live stream while running, final text, blocked / paused state, changes and speed metrics).
+ */
 export function TurnView({ item, live, blocker, onUndo, onResume, busy }: { item: ChatItem; live?: ReactNode; blocker?: Blocker | null; onUndo?: (item: AssistantItem) => void; onResume?: () => void; busy?: boolean }) {
   if (item.kind === 'user') {
     return (
@@ -129,7 +140,7 @@ export function TurnView({ item, live, blocker, onUndo, onResume, busy }: { item
       {live}
       {item.text ? <div className="fm-agent-text">{item.text}</div> : null}
       {item.state === 'blocked' && blocker ? <BlockedCard blocker={blocker} onResume={onResume} /> : null}
-      {item.state === 'paused' ? <div className="fm-agent-note">Paused. <button type="button" className="fm-btn fm-btn-ghost fm-btn-sm" onClick={onResume}>Resume</button></div> : null}
+      {item.state === 'paused' ? <div className="fm-agent-note">Paused. <button type="button" className="fm-btn fm-btn-ghost fm-btn-sm" title="Resume the paused task" onClick={onResume}>Resume</button></div> : null}
       <ChangesSummary changes={item.changes} busy={busy} onUndo={onUndo ? () => onUndo(item) : undefined} />
       {item.metrics ? <div className="fm-agent-metrics fm-muted">{item.metrics.model} · {speedReadout(item.metrics)} · {item.metrics.modelCalls} model call{item.metrics.modelCalls === 1 ? '' : 's'} · {formatDuration(item.metrics.totalMs)}</div> : null}
     </div>
@@ -166,7 +177,7 @@ function ModelPicker({ status, live, onChanged }: { status: AgentStatus | undefi
       <Bot size={14} />
       {status?.model && providerId ? (
         <Select
-          aria-label="Coding model" value={status.model} options={options} className="fm-agent-model-select"
+          aria-label="Coding model" title="Model that runs the assistant (the coding role)" value={status.model} options={options} className="fm-agent-model-select"
           onChange={(model) => { void callTool('agent.setRole', { role: 'coding', providerId, model }).then(onChanged, (e) => toast.error('Could not switch model', errText(e))); }}
         />
       ) : <span className="fm-muted">No model selected</span>}
@@ -178,6 +189,11 @@ function ModelPicker({ status, live, onChanged }: { status: AgentStatus | undefi
   );
 }
 
+/**
+ * The Assistant panel (`agent.assistant`): chat with the local model, attachments (file, paste, drop,
+ * screen / emulator screenshot), live plan and tool cards, pause / resume / cancel, Undo turn and task history.
+ * All actions are tool calls through the bridge; approvals are answered in the shell's approval dialog.
+ */
 export function AssistantPanel() {
   const [state, dispatch] = useReducer(reduceAssistant, EMPTY_STATE);
   const stateRef = useRef(state);
@@ -375,7 +391,7 @@ export function AssistantPanel() {
               <span className="fm-grow fm-ellipsis" title={t.blocker ?? t.goal}>{t.goal}</span>
               <span className="fm-muted">{t.steps.done}/{t.steps.total}</span>
               {t.interrupted || t.status === 'paused' || t.status === 'blocked'
-                ? <button type="button" className="fm-btn fm-btn-sm" onClick={(e) => { e.stopPropagation(); void openTask(t.id, true); }}>Resume</button> : null}
+                ? <button type="button" className="fm-btn fm-btn-sm" title="Open this task and continue it" onClick={(e) => { e.stopPropagation(); void openTask(t.id, true); }}>Resume</button> : null}
             </div>
           )) : <div className="fm-muted fm-agent-pad">{history.loading ? 'Loading…' : history.error ? history.error.message : 'No earlier tasks.'}</div>}
         </div>
@@ -409,7 +425,7 @@ export function AssistantPanel() {
               <span key={a.id} className="fm-agent-thumb">
                 {a.preview ? <img src={a.preview} alt={a.name} /> : null}
                 <span className="fm-ellipsis" title={a.name}>{a.name}</span>
-                <button type="button" className="fm-btn fm-btn-icon fm-btn-ghost" aria-label={`Remove ${a.name}`} onClick={() => setPending((l) => l.filter((x) => x.id !== a.id))}><X size={11} /></button>
+                <button type="button" className="fm-btn fm-btn-icon fm-btn-ghost" aria-label={`Remove ${a.name}`} title={`Remove ${a.name}`} onClick={() => setPending((l) => l.filter((x) => x.id !== a.id))}><X size={11} /></button>
               </span>
             ))}
           </div>
@@ -418,16 +434,17 @@ export function AssistantPanel() {
           className="fm-input fm-agent-input" rows={3} value={draft} spellCheck={false}
           placeholder={state.status === 'blocked' ? 'Reply to unblock the assistant…' : 'Ask for a change, or paste an image…'}
           aria-label="Message to the assistant"
+          title="Message to the assistant. Enter sends, Shift+Enter adds a line; paste or drop PNG/JPEG images to attach them"
           onChange={(e) => setDraft(e.target.value)} onPaste={onPaste}
           onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
         />
         <div className="fm-row">
-          <input ref={fileEl} type="file" accept="image/png,image/jpeg" multiple hidden onChange={(e) => { void attachFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
+          <input ref={fileEl} type="file" accept="image/png,image/jpeg" multiple hidden aria-label="Choose PNG or JPEG images to attach" title="Choose PNG or JPEG images to attach" onChange={(e) => { void attachFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
           <IconButton label="Attach an image (PNG or JPEG)" onClick={() => fileEl.current?.click()}><Paperclip size={14} /></IconButton>
           {tools.has('screen.render') ? <IconButton label="Attach a picture of the current screen" onClick={() => void attachScreenshot('screen.render')}><Monitor size={14} /></IconButton> : null}
           {tools.has('twin.screenshot') ? <IconButton label="Attach a screenshot of the emulator" onClick={() => void attachScreenshot('twin.screenshot')}><Camera size={14} /></IconButton> : null}
           <span className="fm-spacer" />
-          <Button variant="primary" icon={<Send size={12} />} disabled={!draft.trim() && !pending.length} onClick={() => void send()}>Send</Button>
+          <Button variant="primary" icon={<Send size={12} />} disabled={!draft.trim() && !pending.length} onClick={() => void send()} title="Send the message (Enter)">Send</Button>
         </div>
       </div>
     </div>
@@ -441,6 +458,7 @@ export function AssistantPanel() {
 const ROLE_LIST: readonly Role[] = ['coding', 'vision', 'planning', 'embedding'];
 const SCOPE_LABEL: Record<string, string> = { loopback: 'this computer', lan: 'local network', public: 'internet' };
 
+/** A provider list row: state badge (hover for the reason), name, kind / version / address, network scope, model count, probe and remove actions. */
 export function ProviderRow({ provider, selected, onSelect, onProbe, onRemove }: { provider: ProviderSummary; selected?: boolean; onSelect?: () => void; onProbe?: () => void; onRemove?: () => void }) {
   const badge = providerBadge(provider.state);
   return (
@@ -457,6 +475,10 @@ export function ProviderRow({ provider, selected, onSelect, onProbe, onRemove }:
 
 interface Bench { coldLoadMs: number | null; coldLoadNote: string | null; firstTokenMs: { p50: number | null; p95: number | null }; tokensPerSecond: { p50: number | null; p95: number | null }; runs: number }
 
+/**
+ * A model table row: id (with a "cloud" warning for remote models), parameters, context, reported and unknown
+ * capabilities, assigned roles, and the role picker / verify / benchmark / unload actions with their results.
+ */
 export function ModelRow({ model, roles, bench, verify, busy, onRole, onVerify, onBenchmark, onUnload }: {
   model: ModelRowData; roles: Role[]; bench?: Bench; verify?: string; busy?: boolean;
   onRole?: (role: Role) => void; onVerify?: () => void; onBenchmark?: () => void; onUnload?: () => void;
@@ -472,7 +494,7 @@ export function ModelRow({ model, roles, bench, verify, busy, onRole, onVerify, 
         {roles.map((r) => <Badge key={r} tone="accent" title={`Assigned to the ${r} role`}>{r}</Badge>)}
       </td>
       <td className="fm-agent-model-actions">
-        <Select aria-label={`Use ${model.id} as`} value="" options={[{ value: '', label: 'Use as…' }, ...ROLE_LIST.map((r) => ({ value: r, label: r }))]} onChange={(r) => { if (r) onRole?.(r as Role); }} disabled={busy} />
+        <Select aria-label={`Use ${model.id} as`} title={`Assign ${model.id} to a role (coding, vision, planning, embedding)`} value="" options={[{ value: '', label: 'Use as…' }, ...ROLE_LIST.map((r) => ({ value: r, label: r }))]} onChange={(r) => { if (r) onRole?.(r as Role); }} disabled={busy} />
         <IconButton label="Verify tool calling live" disabled={busy} onClick={onVerify}><Check size={12} /></IconButton>
         <IconButton label="Benchmark (cold load, first token, tokens/s)" disabled={busy} onClick={onBenchmark}><Gauge size={12} /></IconButton>
         <IconButton label="Unload from memory" disabled={busy} onClick={onUnload}><X size={12} /></IconButton>
@@ -489,6 +511,11 @@ export function ModelRow({ model, roles, bench, verify, busy, onRole, onVerify, 
 
 interface Job { kind: 'pull' | 'import'; callId: string; label: string; fraction: number | null; message: string; state: 'running' | 'done' | 'failed' | 'cancelled' }
 
+/**
+ * The "Models and providers" dialog (`agent.models`): add / probe / remove model servers, assign roles,
+ * list models with capabilities, verify / benchmark / unload them, download a model or import a GGUF file
+ * with progress and cancel. Adding a LAN or internet server is subject to the app's network policy.
+ */
 export function ModelManagerDialog() {
   const providers = useTool<ProviderSummary[]>('agent.listProviders', {}, []);
   const status = useTool<AgentStatus>('agent.status', {}, []);
@@ -553,10 +580,10 @@ export function ModelManagerDialog() {
           {providers.error ? <div className="fm-agent-error fm-agent-pad">{providers.error.message}</div> : null}
         </div>
         <div className="fm-row fm-agent-form">
-          <input className="fm-input fm-grow" aria-label="Server address" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:11434" />
-          <Select aria-label="Server type" value={kind} onChange={setKind} options={[{ value: 'auto', label: 'detect' }, { value: 'ollama', label: 'Ollama' }, { value: 'openai-compat', label: 'OpenAI-compatible' }]} />
-          <input className="fm-input" aria-label="API key (optional)" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="API key (optional)" autoComplete="off" />
-          <Button icon={<Plus size={12} />} disabled={busy !== null || !url.trim()} onClick={() => void act('add', async () => { const r = await callTool<{ id: string; state: string; reason: string | null }>('agent.addProvider', { baseUrl: url.trim(), kind, ...(apiKey ? { apiKey } : {}) }); setSelected(r.id); setApiKey(''); if (r.state !== 'reachable') toast.warn(`Added, but the server is ${r.state}`, r.reason ?? undefined); })}>Add</Button>
+          <input className="fm-input fm-grow" aria-label="Server address" title="Base URL of the model server (Ollama default: http://127.0.0.1:11434)" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="http://127.0.0.1:11434" />
+          <Select aria-label="Server type" title="Server type: detect automatically, Ollama, or OpenAI-compatible (llama-server, vLLM)" value={kind} onChange={setKind} options={[{ value: 'auto', label: 'detect' }, { value: 'ollama', label: 'Ollama' }, { value: 'openai-compat', label: 'OpenAI-compatible' }]} />
+          <input className="fm-input" aria-label="API key (optional)" title="API key, only for servers that require one; kept in the OS credential store when available, never in project files" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="API key (optional)" autoComplete="off" />
+          <Button icon={<Plus size={12} />} title="Probe the server and add it as a provider" disabled={busy !== null || !url.trim()} onClick={() => void act('add', async () => { const r = await callTool<{ id: string; state: string; reason: string | null }>('agent.addProvider', { baseUrl: url.trim(), kind, ...(apiKey ? { apiKey } : {}) }); setSelected(r.id); setApiKey(''); if (r.state !== 'reachable') toast.warn(`Added, but the server is ${r.state}`, r.reason ?? undefined); })}>Add</Button>
         </div>
       </Section>
 
@@ -570,7 +597,7 @@ export function ModelManagerDialog() {
                 <td><span className="fm-label">{role}</span></td>
                 <td className="fm-ellipsis">{slot ? `${slot.model} on ${slot.providerId}` : <span className="fm-muted">{role === 'planning' ? 'uses the coding model' : 'not assigned'}</span>}</td>
                 <td><Badge tone={badge.tone} title={badge.meaning}>{badge.label}</Badge></td>
-                <td>{slot ? <button type="button" className="fm-btn fm-btn-sm fm-btn-ghost" onClick={() => void act(`clear:${role}`, () => callTool('agent.setRole', { role, clear: true }))}>Clear</button> : null}</td>
+                <td>{slot ? <button type="button" className="fm-btn fm-btn-sm fm-btn-ghost" title={`Unassign the ${role} model`} onClick={() => void act(`clear:${role}`, () => callTool('agent.setRole', { role, clear: true }))}>Clear</button> : null}</td>
               </tr>
             );
           })}
@@ -601,22 +628,22 @@ export function ModelManagerDialog() {
 
       <Section title="Get a model">
         <div className="fm-row fm-agent-form">
-          <input className="fm-input fm-grow" aria-label="Model to download" value={pullName} onChange={(e) => setPullName(e.target.value)} placeholder="Model tag, e.g. qwen3.5:4b-q4_K_M" />
-          <Button disabled={!providerId || !pullName.trim() || job?.state === 'running'} onClick={() => void runJob('pull', pullName.trim(), 'agent.pullModel', { providerId, model: pullName.trim() })}>
+          <input className="fm-input fm-grow" aria-label="Model to download" title="Model tag to download from the Ollama library" value={pullName} onChange={(e) => setPullName(e.target.value)} placeholder="Model tag, e.g. qwen3.5:4b-q4_K_M" />
+          <Button title="Download the model to the selected provider (Ollama only; a cancelled download resumes)" disabled={!providerId || !pullName.trim() || job?.state === 'running'} onClick={() => void runJob('pull', pullName.trim(), 'agent.pullModel', { providerId, model: pullName.trim() })}>
             {job?.kind === 'pull' && job.state === 'cancelled' && job.label === pullName.trim() ? 'Resume download' : 'Download'}
           </Button>
         </div>
         <div className="fm-row fm-agent-form">
-          <input className="fm-input fm-grow" aria-label="Path of a .gguf file" value={ggufPath} onChange={(e) => setGgufPath(e.target.value)} placeholder="Path of a .gguf file on this computer" />
-          <input className="fm-input" aria-label="Name for the imported model" value={ggufName} onChange={(e) => setGgufName(e.target.value)} placeholder="Model name" />
-          <Button disabled={!providerId || !ggufPath.trim() || !ggufName.trim() || job?.state === 'running'} onClick={() => void runJob('import', ggufName.trim(), 'agent.importGguf', { providerId, path: ggufPath.trim(), model: ggufName.trim() })}>Import GGUF</Button>
+          <input className="fm-input fm-grow" aria-label="Path of a .gguf file" title="Full path of a .gguf model file on this computer" value={ggufPath} onChange={(e) => setGgufPath(e.target.value)} placeholder="Path of a .gguf file on this computer" />
+          <input className="fm-input" aria-label="Name for the imported model" title="Model name the server will list the import under" value={ggufName} onChange={(e) => setGgufName(e.target.value)} placeholder="Model name" />
+          <Button title="Create a model on the selected Ollama provider from the GGUF file" disabled={!providerId || !ggufPath.trim() || !ggufName.trim() || job?.state === 'running'} onClick={() => void runJob('import', ggufName.trim(), 'agent.importGguf', { providerId, path: ggufPath.trim(), model: ggufName.trim() })}>Import GGUF</Button>
         </div>
         {job ? (
           <div className="fm-agent-job" data-testid="agent-job">
             <div className="fm-row">
               <span className="fm-grow fm-ellipsis">{job.kind === 'pull' ? 'Downloading' : 'Importing'} {job.label}: {job.message}</span>
               {job.state === 'running'
-                ? <Button className="fm-btn-sm" onClick={() => void getBridge().cancelTool(job.callId)}>Cancel</Button>
+                ? <Button className="fm-btn-sm" title="Stop the transfer (downloaded data is kept for resume)" onClick={() => void getBridge().cancelTool(job.callId)}>Cancel</Button>
                 : <Badge tone={job.state === 'done' ? 'ok' : job.state === 'cancelled' ? 'warn' : 'danger'}>{job.state === 'cancelled' ? 'cancelled — downloaded data is kept' : job.state}</Badge>}
             </div>
             <ProgressBar value={job.state === 'running' || job.fraction !== null ? job.fraction : 0} tone={job.state === 'failed' ? 'danger' : job.state === 'done' ? 'ok' : undefined} label={job.fraction !== null ? `${Math.round(job.fraction * 100)}%` : undefined} />

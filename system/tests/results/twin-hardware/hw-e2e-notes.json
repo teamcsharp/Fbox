@@ -1,0 +1,3767 @@
+{
+  "schema": "fm1box.twin.capture/1",
+  "savedAt": "2026-12-01T16:53:49.344Z",
+  "captureId": "cap-1-mx4xrthv",
+  "name": "hw-e2e-notes",
+  "tier": "hardware",
+  "simulated": false,
+  "validatedOnHardware": false,
+  "sampleRate": 44100,
+  "frames": 506752,
+  "seconds": 11.491,
+  "midiEvents": 8,
+  "sent": 8,
+  "refused": 0,
+  "received": 555,
+  "undeliverable": 0,
+  "analysis": {
+    "peak": 0.41217,
+    "peakDb": -7.698463791511086,
+    "rms": 0.02884,
+    "rmsDb": -30.799177168953065,
+    "clipping": false,
+    "dcOffset": 0.00001,
+    "spectrumPeakHz": 328.9844410778878,
+    "silent": false
+  },
+  "health": {
+    "dcOffset": [
+      0.000012402403201078881,
+      0.000011828849640239457
+    ],
+    "peak": [
+      0.41217041015625,
+      0.41217041015625
+    ],
+    "rms": [
+      0.029174862226495096,
+      0.028507370353347
+    ],
+    "clipRuns": 0,
+    "digitalSilence": false,
+    "dropouts": [],
+    "channelsIdentical": false,
+    "sixteenBitGrid": true,
+    "notes": [
+      "Samples sit on a 16-bit grid: an indicator, not proof, that the 16-bit stream reached the app unprocessed."
+    ]
+  },
+  "activity": {
+    "notes": [
+      {
+        "note": 60,
+        "channel": 1,
+        "velocity": 100,
+        "onFrame": 33497,
+        "offFrame": 46707,
+        "onsetFrame": 34869,
+        "latencyMs": 31.11,
+        "rmsOn": 0.077134,
+        "rmsOnDb": -22.26
+      },
+      {
+        "note": 64,
+        "channel": 1,
+        "velocity": 100,
+        "onFrame": 143819,
+        "offFrame": 157098,
+        "onsetFrame": 145204,
+        "latencyMs": 31.41,
+        "rmsOn": 0.077425,
+        "rmsOnDb": -22.22
+      },
+      {
+        "note": 67,
+        "channel": 1,
+        "velocity": 100,
+        "onFrame": 254178,
+        "offFrame": 267223,
+        "onsetFrame": 255669,
+        "latencyMs": 33.81,
+        "rmsOn": 0.091707,
+        "rmsOnDb": -20.75
+      },
+      {
+        "note": 72,
+        "channel": 1,
+        "velocity": 100,
+        "onFrame": 364240,
+        "offFrame": 377425,
+        "onsetFrame": 365748,
+        "latencyMs": 34.2,
+        "rmsOn": 0.096841,
+        "rmsOnDb": -20.28
+      }
+    ],
+    "gaps": [
+      {
+        "fromFrame": 101065,
+        "toFrame": 145257,
+        "rms": 0.007397,
+        "rmsDb": -42.62
+      },
+      {
+        "fromFrame": 211456,
+        "toFrame": 255616,
+        "rms": 0.000135,
+        "rmsDb": -77.4
+      },
+      {
+        "fromFrame": 321581,
+        "toFrame": 365678,
+        "rms": 0.000252,
+        "rmsDb": -71.98
+      }
+    ],
+    "latencyMs": {
+      "min": 31.11,
+      "median": 32.61,
+      "max": 34.2,
+      "detected": 4,
+      "of": 4
+    },
+    "rmsOnMedianDb": -21.46,
+    "rmsOffMedianDb": -71.97,
+    "onOffContrastDb": 50.51,
+    "floorDb": null
+  },
+  "drift": [
+    {
+      "kind": "context-vs-wall",
+      "ppm": -111.3,
+      "effectiveRate": 44095.09,
+      "windowSeconds": 11.458,
+      "confidence": "low",
+      "discontinuities": [],
+      "meaning": "Host audio clock (frames the AudioContext delivered) against performance.now(). This is NOT the device clock: with a USB audio input the OS resamples or slaves to its own clock."
+    },
+    {
+      "kind": "midi-vs-audio",
+      "ppm": -143.5,
+      "effectiveRate": 44093.67,
+      "windowSeconds": 7.5,
+      "confidence": "low",
+      "discontinuities": [
+        {
+          "atSeconds": 5.764,
+          "jumpFrames": 89
+        }
+      ],
+      "meaning": "Audio onsets against MIDI send times: positive = audio arrives progressively earlier than predicted from the MIDI clock.",
+      "residualFrames": 1.11
+    }
+  ],
+  "timeline": {
+    "framesPerMs": 44.09509093833384,
+    "offsetFrames": -1138633.7410862243,
+    "residualMsRms": 4.403,
+    "residualMsMax": 8.368,
+    "points": 574
+  },
+  "pairing": {
+    "candidates": [
+      {
+        "audioDeviceId": "b737ff128a87e743aefefdb7938eaeabd352d786bb362173cedd4b1bd21bc0b7",
+        "label": "Line (3- Felucca) (1209:0001)",
+        "score": 190,
+        "confidence": "probed",
+        "isFm1": true,
+        "evidence": [
+          "label carries USB id 1209:0001 (felucca-bsp firmwares (Felucca, SLOOP, …); a shared pid.codes test id)",
+          "label contains \"felucca\"",
+          "label shares \"felucca\" with a MIDI port name",
+          "probe: a note sent to the device was heard on this input after 34 ms"
+        ]
+      },
+      {
+        "audioDeviceId": "aa15ac77ab210cbee1ea07a9836eb7e8ba32736f527ce502c1614b6ad4f610c5",
+        "label": "Line (EP-136) (2367:9420)",
+        "score": 20,
+        "confidence": "named",
+        "isFm1": null,
+        "evidence": [
+          "label shares \"ep-136\" with a MIDI port name"
+        ]
+      },
+      {
+        "audioDeviceId": "cab1c86766f00654df5bbe763789c09cf45521d262a990c4774b92014f83e2f8",
+        "label": "Analogue 1/2 (2- Audient iD14)",
+        "score": 0,
+        "confidence": "unknown",
+        "isFm1": null,
+        "evidence": [
+          "no evidence links this input to the device"
+        ]
+      },
+      {
+        "audioDeviceId": "1b82a90e7f343b9f9a4d4f776a63f450dbf1c024a1e238d5cf553eb6a5ab16ff",
+        "label": "Microphone (2- Arctis Nova Pro Wireless) (1038:12e0)",
+        "score": 0,
+        "confidence": "unknown",
+        "isFm1": null,
+        "evidence": [
+          "no evidence links this input to the device"
+        ]
+      }
+    ],
+    "best": {
+      "audioDeviceId": "b737ff128a87e743aefefdb7938eaeabd352d786bb362173cedd4b1bd21bc0b7",
+      "label": "Line (3- Felucca) (1209:0001)",
+      "score": 190,
+      "confidence": "probed",
+      "isFm1": true,
+      "evidence": [
+        "label carries USB id 1209:0001 (felucca-bsp firmwares (Felucca, SLOOP, …); a shared pid.codes test id)",
+        "label contains \"felucca\"",
+        "label shares \"felucca\" with a MIDI port name",
+        "probe: a note sent to the device was heard on this input after 34 ms"
+      ]
+    },
+    "expectation": "unknown",
+    "note": "Pairing is heuristic: Web MIDI ports and audio inputs share no identifier. Firmware family unknown: no expectation about a USB audio input. Best match: \"Line (3- Felucca) (1209:0001)\" (probed)."
+  },
+  "device": {
+    "audio": "Line (3- Felucca) (1209:0001)",
+    "midiIn": "Felucca",
+    "midiOut": "Felucca",
+    "contextSampleRate": 44100,
+    "trackSampleRate": 44100,
+    "trackChannelCount": 2,
+    "baseLatencyMs": 10
+  },
+  "sentEvents": [
+    {
+      "atMs": 759.567,
+      "bytes": [
+        144,
+        60,
+        100
+      ]
+    },
+    {
+      "atMs": 1059.113,
+      "bytes": [
+        128,
+        60,
+        0
+      ]
+    },
+    {
+      "atMs": 3261.208,
+      "bytes": [
+        144,
+        64,
+        100
+      ]
+    },
+    {
+      "atMs": 3562.32,
+      "bytes": [
+        128,
+        64,
+        0
+      ]
+    },
+    {
+      "atMs": 5763.675,
+      "bytes": [
+        144,
+        67,
+        100
+      ]
+    },
+    {
+      "atMs": 6059.472,
+      "bytes": [
+        128,
+        67,
+        0
+      ]
+    },
+    {
+      "atMs": 8259.417,
+      "bytes": [
+        144,
+        72,
+        100
+      ]
+    },
+    {
+      "atMs": 8558.394,
+      "bytes": [
+        128,
+        72,
+        0
+      ]
+    }
+  ],
+  "receivedEvents": [
+    {
+      "atMs": -38.869,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": -17.872,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4.126,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 23.124,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 44.116,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 65.119,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 86.117,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 106.115,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 127.112,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 148.105,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 169.108,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 189.105,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 211.098,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 234.095,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 253.098,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 279.095,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 308.087,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 320.091,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 336.089,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 357.082,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 378.079,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 399.082,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 419.075,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 440.072,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 461.075,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 482.073,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 502.07,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 523.063,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 561.059,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 567.063,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 589.061,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 607.059,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 629.056,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 650.054,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 675.051,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 691.044,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 719.041,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 733.045,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 752.043,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 796.033,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 798.038,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 815.031,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 851.032,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 866.03,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 888.027,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 908.02,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 928.018,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 945.021,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 961.019,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 982.017,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1020.013,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1023.012,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1044.01,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1065.008,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1085.001,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1107.003,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1128.996,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1151.993,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1168.991,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1192.989,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1221.99,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1252.987,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1254.982,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1272.985,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1296.982,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1314.98,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1340.972,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1356.97,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1376.973,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1401.97,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1418.963,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1442.961,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1488.961,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1488.961,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1501.954,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1522.957,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1543.954,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1566.952,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1591.944,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1608.942,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1626.945,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1656.937,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1690.933,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1690.933,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1719.93,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1736.933,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1752.931,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1773.929,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1802.921,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1813.919,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1841.921,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1856.915,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1877.917,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1896.915,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1919.908,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1941.91,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1959.908,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 1979.901,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2001.903,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2023.896,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2052.893,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2067.896,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2087.894,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2105.892,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2127.889,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2147.887,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2169.885,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2192.877,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2210.88,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2231.878,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2252.871,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2272.873,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2295.871,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2314.869,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2340.861,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2359.864,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2377.857,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2396.86,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2427.856,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2438.855,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2461.847,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2483.85,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2501.848,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2523.84,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2543.838,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2564.836,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2587.833,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2606.836,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2625.834,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2647.832,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2671.829,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2690.827,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2721.823,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2730.822,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2750.82,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2772.813,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2795.81,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2814.813,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2838.81,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2861.808,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2888.8,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2896.804,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2920.796,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2943.799,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2960.792,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 2982.789,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3012.791,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3026.789,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3048.782,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3071.784,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3091.782,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3106.78,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3138.772,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3147.776,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3168.774,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3192.766,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3212.769,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3233.761,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3251.764,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3271.762,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3292.76,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3320.757,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3337.755,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3356.753,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3382.75,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3398.748,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3418.746,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3438.739,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3462.741,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3479.739,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3502.731,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3523.734,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3543.732,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3577.723,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3586.727,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3614.724,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3636.716,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3660.714,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3687.716,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3698.715,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3717.712,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3732.711,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3752.709,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3772.706,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3796.704,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3822.696,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3836.694,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3860.697,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3878.695,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3903.687,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3918.69,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3962.685,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3962.685,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 3993.677,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4002.676,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4024.678,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4043.676,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4064.674,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4085.666,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4105.664,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4128.667,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4152.659,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4169.657,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4188.66,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4210.653,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4232.65,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4257.652,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4275.65,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4293.648,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4313.646,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4334.644,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4357.641,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4377.639,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4398.637,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4419.634,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4438.632,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4463.629,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4482.627,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4505.62,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4523.623,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4543.616,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4564.618,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4584.616,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4606.608,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4628.611,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4647.604,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4669.601,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4689.599,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4710.602,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4731.6,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4751.592,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4771.595,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4800.592,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4813.585,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4837.588,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4859.585,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4877.578,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4898.581,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4917.579,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4939.576,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4966.568,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 4983.567,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5001.57,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5028.567,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5042.565,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5068.557,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5085.555,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5106.558,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5125.556,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5154.552,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5173.55,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5200.542,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5209.546,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5232.544,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5253.541,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5272.539,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5292.537,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5314.535,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5334.527,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5357.525,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5379.527,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5398.525,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5419.523,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5438.516,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5459.514,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5487.515,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5504.509,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5522.507,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5550.508,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5563.502,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5584.505,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5610.502,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5627.495,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5652.497,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5670.495,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5692.493,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5709.486,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5732.488,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5752.481,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5774.483,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5794.476,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5813.474,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5839.471,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5855.469,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5878.467,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5898.47,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5919.462,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5941.46,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5959.463,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 5980.461,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6002.458,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6022.456,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6044.453,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6064.451,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6084.449,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6105.447,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6126.439,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6148.437,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6168.435,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6193.432,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6215.434,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6230.433,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6250.425,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6274.428,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6294.426,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6315.423,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6334.421,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6355.419,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6380.416,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6396.414,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6418.407,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6439.409,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6459.402,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6483.4,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6504.402,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6523.395,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6543.398,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6563.396,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6589.393,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6607.391,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6625.384,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6669.384,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6677.383,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6689.382,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6719.378,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6729.377,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6750.375,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6806.369,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6815.363,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6832.366,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6834.365,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6854.363,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6895.354,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6900.358,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6928.355,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6939.349,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6960.346,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 6982.349,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7000.347,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7026.344,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7044.342,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7064.335,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7083.338,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7105.33,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7126.333,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7146.326,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7168.328,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7188.321,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7208.319,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7232.321,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7251.319,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7273.312,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7293.314,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7315.312,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7335.31,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7354.308,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7376.305,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7396.303,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7418.3,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7441.298,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7461.296,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7478.294,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7500.291,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7521.284,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7544.281,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7568.284,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7584.282,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7620.278,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7626.277,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7649.275,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7669.268,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7689.265,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7710.263,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7730.266,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7750.264,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7780.26,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7794.259,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7820.256,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7834.254,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7855.252,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7875.25,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7896.242,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7918.24,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7939.237,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7962.235,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 7983.238,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8002.235,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8022.233,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8043.226,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8063.224,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8084.226,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8118.218,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8133.216,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8156.218,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8169.217,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8190.215,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8208.208,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8230.21,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8251.203,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8279.2,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8298.198,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8314.201,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8337.193,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8357.191,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8376.189,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8396.192,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8420.189,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8444.186,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8460.179,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8481.177,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8502.175,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8524.172,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8542.17,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8565.168,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8585.171,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8605.168,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8626.166,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8651.163,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8667.156,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8687.159,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8721.15,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8756.152,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8757.146,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8772.145,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8792.143,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8817.145,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8837.143,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8855.136,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8894.136,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8897.136,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8917.129,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8938.131,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8960.124,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 8984.126,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9003.119,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9026.116,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9042.115,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9074.111,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9084.11,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9105.113,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9125.11,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9147.108,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9169.106,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9187.104,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9209.096,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9229.099,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9250.092,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9271.094,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9293.092,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9315.084,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9337.087,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9354.085,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9375.083,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9397.08,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9417.078,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9447.07,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9465.068,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9481.071,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9500.069,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9521.061,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9546.059,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9562.062,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9584.054,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9604.057,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9625.055,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9646.047,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9667.05,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9687.043,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9709.045,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9729.038,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9750.041,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9772.038,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9793.031,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9813.034,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9834.027,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9861.024,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9877.022,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9899.024,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9921.022,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9938.015,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9961.012,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 9981.01,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10000.008,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10022.011,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10043.008,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10078.999,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10089.998,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10106.001,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10125.994,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10147.997,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10166.989,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10186.992,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10210.99,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10229.987,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10249.985,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10271.983,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10290.981,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10313.973,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10333.976,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10353.974,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10375.966,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10395.969,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10416.967,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10437.964,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10456.962,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10487.959,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10506.952,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10521.95,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10551.947,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10561.945,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10585.948,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10603.941,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10627.938,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10648.936,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10670.933,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10686.937,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10711.934,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10731.927,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10753.924,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10776.927,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10792.925,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10820.917,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10832.915,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10856.918,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10877.915,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10898.913,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10917.911,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10939.908,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10958.906,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10979.904,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 10999.897,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11020.899,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11048.891,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11062.89,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11083.892,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11107.885,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11125.888,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11146.885,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11168.883,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11187.881,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11211.878,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11228.871,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11249.874,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11272.871,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11302.868,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11314.867,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11332.86,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11353.862,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11391.858,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11395.853,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11417.855,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11439.848,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11466.85,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11485.848,
+      "bytes": [
+        248
+      ]
+    },
+    {
+      "atMs": 11502.846,
+      "bytes": [
+        248
+      ]
+    }
+  ],
+  "warnings": [],
+  "notes": [
+    "Samples sit on a 16-bit grid: an indicator, not proof, that the 16-bit stream reached the app unprocessed.",
+    "MIDI times were mapped to capture frames through a timeline fit over 574 anchors (residual 4.403 ms RMS, 8.368 ms max)."
+  ],
+  "manifest": {
+    "schema": 1,
+    "createdAt": "2026-12-01T16:53:49.160Z",
+    "source": "usb-audio",
+    "simulated": false,
+    "device": {
+      "audioLabel": "Line (3- Felucca) (1209:0001)",
+      "midiInName": "Felucca",
+      "midiOutName": "Felucca",
+      "firmwareIdentity": null,
+      "family": null
+    },
+    "stream": {
+      "contextSampleRate": 44100,
+      "trackSampleRate": 44100,
+      "trackChannelCount": 2,
+      "channels": 2,
+      "processingDisabled": true
+    },
+    "pairing": {
+      "confidence": "probed",
+      "evidence": [
+        "label carries USB id 1209:0001 (felucca-bsp firmwares (Felucca, SLOOP, …); a shared pid.codes test id)",
+        "label contains \"felucca\"",
+        "label shares \"felucca\" with a MIDI port name",
+        "probe: a note sent to the device was heard on this input after 34 ms"
+      ]
+    },
+    "frames": 506752,
+    "seconds": 11.491,
+    "overrunFrames": 0,
+    "lostAtFrame": null,
+    "health": {
+      "dcOffset": [
+        0.000012402403201078881,
+        0.000011828849640239457
+      ],
+      "peak": [
+        0.41217041015625,
+        0.41217041015625
+      ],
+      "rms": [
+        0.029174862226495096,
+        0.028507370353347
+      ],
+      "clipRuns": 0,
+      "digitalSilence": false,
+      "dropouts": [],
+      "channelsIdentical": false,
+      "sixteenBitGrid": true,
+      "notes": [
+        "Samples sit on a 16-bit grid: an indicator, not proof, that the 16-bit stream reached the app unprocessed."
+      ]
+    },
+    "drift": [
+      {
+        "kind": "context-vs-wall",
+        "ppm": -111.3,
+        "effectiveRate": 44095.09,
+        "windowSeconds": 11.458,
+        "confidence": "low",
+        "discontinuities": [],
+        "meaning": "Host audio clock (frames the AudioContext delivered) against performance.now(). This is NOT the device clock: with a USB audio input the OS resamples or slaves to its own clock."
+      },
+      {
+        "kind": "midi-vs-audio",
+        "ppm": -143.5,
+        "effectiveRate": 44093.67,
+        "windowSeconds": 7.5,
+        "confidence": "low",
+        "discontinuities": [
+          {
+            "atSeconds": 5.764,
+            "jumpFrames": 89
+          }
+        ],
+        "meaning": "Audio onsets against MIDI send times: positive = audio arrives progressively earlier than predicted from the MIDI clock.",
+        "residualFrames": 1.11
+      }
+    ],
+    "timeline": {
+      "framesPerMs": 44.09509093833384,
+      "offsetFrames": -1138633.7410862243,
+      "residualMsRms": 4.403,
+      "residualMsMax": 8.368,
+      "points": 574
+    },
+    "midi": {
+      "sent": 8,
+      "refused": 0,
+      "received": 555,
+      "sysexRecorded": false
+    },
+    "files": {
+      "wav": {
+        "sha256": "b6ca97ef40916a5ecaa242581de8bbbc4463b7f7ead9a67b3243e6eee61678fb",
+        "bytes": 2027052
+      },
+      "smf": {
+        "sha256": "bd7ab9160a46d3359ccc1df1b42b32cd60cd732b372d7cad136a11a4759be411",
+        "bytes": 73
+      }
+    },
+    "warnings": [],
+    "notes": [
+      "Samples sit on a 16-bit grid: an indicator, not proof, that the 16-bit stream reached the app unprocessed.",
+      "MIDI times were mapped to capture frames through a timeline fit over 574 anchors (residual 4.403 ms RMS, 8.368 ms max)."
+    ],
+    "validatedOnHardware": false
+  },
+  "files": {
+    "wav": {
+      "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.wav",
+      "sha256": "b6ca97ef40916a5ecaa242581de8bbbc4463b7f7ead9a67b3243e6eee61678fb",
+      "bytes": 2027052
+    },
+    "mid": {
+      "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.mid",
+      "sha256": "bd7ab9160a46d3359ccc1df1b42b32cd60cd732b372d7cad136a11a4759be411",
+      "bytes": 73
+    },
+    "manifest": {
+      "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.json"
+    }
+  },
+  "claims": [
+    "What the attached unit and its installed firmware played for the MIDI it was sent (as captured over USB audio)"
+  ],
+  "doesNotProve": [
+    "Behaviour of other hardware revisions / flash parts",
+    "Anything about the panel, LCD or LEDs (they cannot be driven or read over the cable)"
+  ]
+}

@@ -253,6 +253,44 @@ export function createCanvasTools(host: HostServices): ToolDef[] {
     }),
 
     defineTool({
+      name: 'screen.duplicateWidgets', family: 'screen', version: '1.0.0', permissions: [...WRITE],
+      description: 'Copy top-level widgets (with their props, bindings and group children; fresh ids, unique names, new focus indices after the existing ones) onto the same or another screen, offset by dx,dy. The editor\'s Duplicate (Ctrl+D) is dx=dy=8; the n-th Paste after a Copy is dx=dy=8n; Cut + Paste is cut:true (the originals are removed and the copies are named as if they were already gone). One undo step.',
+      input: z.object({
+        screenId: z.string(), widgetIds: z.array(z.string()).min(1).max(200),
+        /** Screen to place the copies on (default: the same screen). */
+        targetScreenId: z.string().optional(),
+        dx: z.number().int().default(8), dy: z.number().int().default(8),
+        /** Remove the originals (the editor's Cut followed by Paste). */
+        cut: z.boolean().default(false),
+      }),
+      summarize: (i) => `Duplicate ${i.widgetIds.length} widget(s)${i.targetScreenId && i.targetScreenId !== i.screenId ? ` onto ${i.targetScreenId}` : ''}`,
+      handler: (i, ctx) => {
+        const p = host.requireProject();
+        const s = screenOf(p, i.screenId);
+        const target = i.targetScreenId ?? i.screenId;
+        screenOf(p, target);
+        const ids = [...new Set(i.widgetIds)];
+        const top = s.widgets.filter((w) => ids.includes(w.id));
+        const missing = ids.filter((id) => !top.some((w) => w.id === id));
+        if (missing.length) fail('not_found', `Not top-level widgets of screen "${i.screenId}": ${missing.join(', ')}.`, { hint: 'Copy the group that contains a child, or call screen.get for top-level ids.' });
+        const label = `${i.cut ? 'Move' : 'Duplicate'} ${top.length === 1 ? 'widget' : `${top.length} widgets`}`;
+        if (!i.cut) {
+          const r = canvasCmd.paste(p, target, top, newId, { dx: i.dx, dy: i.dy, label });
+          apply(r.command, ctx);
+          const after = host.requireProject();
+          return { screenId: target, widgetIds: r.ids, widgets: r.ids.map((id) => { const w = widgetOf(after, target, id); return { id, type: w.type, name: w.name, rect: rectArr(w) }; }) };
+        }
+        // cut + paste in one command: remove the originals first, then insert the copies on top of what remains
+        const same = target === i.screenId;
+        const remaining = (same ? s.widgets.length - top.length : screenOf(p, target).widgets.length);
+        const r = canvasCmd.paste(p, target, top, newId, { dx: i.dx, dy: i.dy, label, ...(same ? { ignore: ids, index: remaining } : {}) });
+        apply({ label, ops: [...cmd.removeWidgets(p, i.screenId, top.map((w) => w.id)).ops, ...r.command.ops] }, ctx);
+        const after = host.requireProject();
+        return { screenId: target, widgetIds: r.ids, widgets: r.ids.map((id) => { const w = widgetOf(after, target, id); return { id, type: w.type, name: w.name, rect: rectArr(w) }; }) };
+      },
+    }),
+
+    defineTool({
       name: 'screen.bindWidget', family: 'screen', version: '1.0.0', permissions: [...WRITE],
       description: 'Bind a widget property to live data, or pass binding: null to unbind. Sources: param "<graphId>.<paramId>", audio "<graphId>.<tap>", midi "cc:74"/"note"/"velocity"/"pitchbend", device (battery or a hardware control id), storage key, state variable, const number. Optional map {inMin,inMax,outMin,outMax} and printf-like format ("%.1f Hz").',
       input: z.object({ screenId: z.string(), widgetId: z.string(), prop: z.string().optional(), binding: Binding.nullable() }),

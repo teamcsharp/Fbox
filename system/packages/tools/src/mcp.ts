@@ -13,10 +13,14 @@
 import { z } from 'zod';
 import { defineTool, fail, type Permission, type ToolDef, type ToolRegistry, type ToolResult } from './registry';
 
+/** MCP protocol revision this side speaks by default (offered by the client, answered by the server for unknown requests). */
 export const MCP_PROTOCOL_VERSION = '2025-06-18';
+/** Protocol revisions accepted from the peer; the client rejects an `initialize` answer outside this list (`incompatible`). */
 export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
+/** A JSON-RPC 2.0 request; without `id` it is a notification and gets no response. */
 export interface JsonRpcRequest { jsonrpc: '2.0'; id?: string | number | null; method: string; params?: unknown }
+/** A JSON-RPC 2.0 response: `result` or `error` (standard codes: -32600 invalid request, -32601 unknown method, -32602 invalid params, -32603 internal, -32002 not initialized). */
 export interface JsonRpcResponse { jsonrpc: '2.0'; id: string | number | null; result?: unknown; error?: { code: number; message: string; data?: unknown } }
 
 const RequestSchema = z.object({
@@ -28,22 +32,29 @@ const RequestSchema = z.object({
 
 /** MCP tool names allow [A-Za-z0-9_-]; registry names are dotted. `screen.addWidget` ⇄ `screen__addWidget`. */
 export function toMcpName(name: string): string { return name.replace(/\./g, '__'); }
+/** Inverse of {@link toMcpName}: `screen__addWidget` → `screen.addWidget`. */
 export function fromMcpName(name: string): string { return name.replace(/__/g, '.'); }
 
 // ---------------------------------------------------------------------------------------------
 // Server
 // ---------------------------------------------------------------------------------------------
 
+/** Server identity, optional `instructions` text and an extra exposure filter. */
 export interface McpServerOptions {
   name?: string;
   version?: string;
-  /** Limit which tools are exposed (default: all read-only tools + tools without flash/secrets). */
+  /** Further limit which tools are exposed (default: all). Tools needing flash/secrets and the `renderer` family are never exposed. */
   expose?: (tool: { name: string; family: string; permissions: Permission[]; readOnly: boolean }) => boolean;
   instructions?: string;
 }
 
 const NEVER_EXPOSED: Permission[] = ['flash', 'secrets'];
 
+/**
+ * Serves the tool registry over MCP (`initialize`, `ping`, `tools/list`, `tools/call`, `notifications/cancelled`).
+ * Tools needing `flash` or `secrets` and the `renderer` family are never listed or callable; every call runs with
+ * source `extension`, so policy grants and operator approvals apply. Tool failures come back as `isError: true` results.
+ */
 export class McpServer {
   private initialized = false;
   private active = new Map<string | number, AbortController>();
@@ -131,6 +142,7 @@ function wrapStructured(v: unknown): Record<string, unknown> {
 // Client
 // ---------------------------------------------------------------------------------------------
 
+/** A bidirectional message channel to an MCP server (stdio child process, loopback HTTP…); messages are already JSON-decoded objects. */
 export interface McpTransport {
   send(message: JsonRpcRequest): void | Promise<void>;
   /** Register the single message handler. */
@@ -149,6 +161,11 @@ const CallResult = z.object({
   isError: z.boolean().optional(),
 });
 
+/**
+ * Minimal MCP client: request/response correlation by numeric id, per-request timeout (default 30 000 ms) and
+ * cancellation (both send `notifications/cancelled`). Rejected promises carry `code`: `timeout`, `cancelled`, `closed`,
+ * `mcp_error` (with `rpcCode`) or `incompatible`. Responses are schema-checked; invalid tool entries are skipped.
+ */
 export class McpClient {
   private seq = 0;
   private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
@@ -169,6 +186,7 @@ export class McpClient {
     else p.resolve(m.result);
   }
 
+/** Send one request and resolve with its `result`; rejects on error response, timeout (ms), abort or a send failure. */
   request(method: string, params?: unknown, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<unknown> {
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
@@ -190,6 +208,7 @@ export class McpClient {
     });
   }
 
+/** Handshake: offer {@link MCP_PROTOCOL_VERSION}, verify the answer is supported, record `serverInfo`, then send `notifications/initialized`. */
   async initialize(clientInfo = { name: 'fm1box', version: '0.0.0' }): Promise<void> {
     const res = (await this.request('initialize', { protocolVersion: MCP_PROTOCOL_VERSION, capabilities: {}, clientInfo })) as { protocolVersion?: string; serverInfo?: { name?: string; version?: string } };
     if (!res || typeof res.protocolVersion !== 'string' || !SUPPORTED_PROTOCOL_VERSIONS.includes(res.protocolVersion)) {
@@ -199,6 +218,7 @@ export class McpClient {
     await this.transport.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
   }
 
+/** The server's tools (at most 500 entries; entries with an invalid name / shape are dropped). */
   async listTools(): Promise<z.infer<typeof RemoteTool>[]> {
     const res = (await this.request('tools/list')) as { tools?: unknown };
     const tools = z.array(z.unknown()).max(500).parse(res?.tools ?? []);
@@ -206,12 +226,14 @@ export class McpClient {
     return tools.flatMap((t) => { const r = RemoteTool.safeParse(t); return r.success ? [r.data] : []; });
   }
 
+/** Call a remote tool; returns its joined text content (capped at 200 000 chars), structured content and error flag. */
   async callTool(name: string, args: unknown, opts: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<{ isError: boolean; text: string; structured?: Record<string, unknown> }> {
     const res = CallResult.parse(await this.request('tools/call', { name, arguments: args ?? {} }, opts));
     const text = res.content.filter((c) => c.type === 'text' && typeof c.text === 'string').map((c) => c.text).join('\n');
     return { isError: !!res.isError, text: text.slice(0, 200_000), structured: res.structuredContent };
   }
 
+/** Reject all pending requests with `closed` and close the transport. */
   close(): void {
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(Object.assign(new Error('MCP connection closed'), { code: 'closed' })); }
     this.pending.clear();
@@ -219,6 +241,11 @@ export class McpClient {
   }
 }
 
+/**
+ * Operator-installed MCP extension descriptor: how to start it, which env vars to pass through,
+ * the permissions its tools get (never `flash` or `secrets`), a per-call timeout (1–600 s) and whether it is enabled
+ * (off by default).
+ */
 export const ExtensionManifest = z.object({
   /** Stable id: lowercase letters, digits, dashes. */
   id: z.string().regex(/^[a-z][a-z0-9-]{1,40}$/),
@@ -238,8 +265,12 @@ export const ExtensionManifest = z.object({
 export type ExtensionManifest = z.infer<typeof ExtensionManifest>;
 
 /**
- * Register an extension's tools in the registry under origin `mcp:<id>` as `<id>.<tool>`.
+ * Register an extension's tools in the registry under origin `mcp:<id>` (replacing that origin's previous
+ * tools). Names are camel-cased: extension `wave-tools` + tool `wave_generate` → `waveTools.waveGenerate`;
+ * tools whose name does not start with a letter, or that collide with an existing tool, are skipped.
+ * Every tool carries the operator-declared `permissions` (so policy, approvals and strict offline apply).
  * Their output is untrusted data: it is returned as text/structured data and never interpreted.
+ * @returns the registered tool names.
  */
 export async function registerMcpTools(registry: ToolRegistry, client: McpClient, manifest: Pick<ExtensionManifest, 'id' | 'version' | 'permissions' | 'timeoutMs'>): Promise<string[]> {
   const origin = `mcp:${manifest.id}`;

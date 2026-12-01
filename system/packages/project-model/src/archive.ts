@@ -16,13 +16,22 @@ import {
   Asset, Component, DspGraph, Instrument, Motion, Project, PROJECT_SCHEMA_VERSION, Provenance, Screen, newId, type Widget,
 } from './schema';
 
+/** Container format version written to `manifest.json`; `unpackArchive` rejects archives with a newer version (`unsupported_version`). */
 export const ARCHIVE_FORMAT_VERSION = 1;
+/** The five archive kinds: a complete project and the four single-element exchange formats. */
 export const ARCHIVE_KINDS = ['fm1box', 'fm1instrument', 'fm1screen', 'fm1motion', 'fm1component'] as const;
+/** One of {@link ARCHIVE_KINDS}. */
 export type ArchiveKind = (typeof ARCHIVE_KINDS)[number];
+/** File extension (with dot) per archive kind, used for save dialogs and error messages. */
 export const ARCHIVE_EXTENSION: Record<ArchiveKind, string> = {
   fm1box: '.fm1box', fm1instrument: '.fm1instrument', fm1screen: '.fm1screen', fm1motion: '.fm1motion', fm1component: '.fm1component',
 };
 
+/**
+ * Schema of `manifest.json`, the first thing validated on import: kind, format and project-schema versions,
+ * per-file size + SHA-256 (every other file must be listed and match), provenance, licences, dependency locks
+ * and the list of deliberately excluded paths.
+ */
 export const ArchiveManifest = z.object({
   format: z.literal('fm1box-archive'),
   formatVersion: z.number().int(),
@@ -42,13 +51,20 @@ export const ArchiveManifest = z.object({
 });
 export type ArchiveManifest = z.infer<typeof ArchiveManifest>;
 
+/** Decompression-bomb caps applied by `unpackArchive` before inflating: file count and sizes in bytes. */
 export interface ArchiveLimits {
   maxFiles: number;
   maxTotalBytes: number;
   maxFileBytes: number;
 }
+/** Default import caps: 20 000 files, 512 MiB in total (compressed and expanded), 128 MiB per file. */
 export const DEFAULT_ARCHIVE_LIMITS: ArchiveLimits = { maxFiles: 20_000, maxTotalBytes: 512 * 1024 * 1024, maxFileBytes: 128 * 1024 * 1024 };
 
+/**
+ * Every archive failure, with a stable `code`: `unsafe_path`, `too_large`, `invalid_archive` (not a zip, bad or
+ * missing manifest, unlisted / missing files), `hash_mismatch`, `unsupported_version`, `wrong_kind`, `invalid_content`
+ * (missing data file, schema validation failure, element not found on export).
+ */
 export class ArchiveError extends Error {
   constructor(readonly code: 'unsafe_path' | 'too_large' | 'invalid_archive' | 'hash_mismatch' | 'unsupported_version' | 'wrong_kind' | 'invalid_content', message: string) {
     super(message);
@@ -99,6 +115,7 @@ export const DEFAULT_EXCLUDES: { pattern: RegExp; reason: string }[] = [
   { pattern: /\.tmp-\d+$/, reason: 'temporary files' },
 ];
 
+/** Why `path` must not be packed (matching {@link DEFAULT_EXCLUDES} first, then `extra`), or null when it may be packed. */
 export function exclusionReason(path: string, extra: { pattern: RegExp; reason: string }[] = []): string | null {
   for (const e of [...DEFAULT_EXCLUDES, ...extra]) if (e.pattern.test(path)) return e.reason;
   return null;
@@ -115,6 +132,7 @@ const K = new Uint32Array([
   0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ]);
 
+/** Lower-case hex SHA-256 of `data`. Pure synchronous JS (no node:crypto) so the archive code also runs in the renderer. */
 export function sha256Hex(data: Uint8Array): string {
   const h = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
   const len = data.length;
@@ -153,6 +171,7 @@ export function sha256Hex(data: Uint8Array): string {
 // Pack / unpack
 // ---------------------------------------------------------------------------------------------
 
+/** Input of {@link packArchive}. Paths are validated with `assertSafeRelativePath`; `manifest.json` is generated and may not be supplied. */
 export interface PackInput {
   kind: ArchiveKind;
   name: string;
@@ -167,10 +186,17 @@ export interface PackInput {
   now?: Date;
 }
 
+/** Name of the JSON data file every archive of a kind must contain (the project document or the element bundle). */
 export const DATA_FILE: Record<ArchiveKind, string> = {
   fm1box: 'project.fm1box.json', fm1instrument: 'instrument.json', fm1screen: 'screen.json', fm1motion: 'motion.json', fm1component: 'component.json',
 };
 
+/**
+ * Build a zip archive with a generated manifest (sizes + SHA-256 of every file). Deterministic: files are sorted
+ * and timestamped 2000-01-01, so identical input gives byte-identical output. Throws `ArchiveError`
+ * (`invalid_content` if the kind's data file is missing or `manifest.json` is supplied; `unsafe_path`). Does not
+ * apply exclusions itself — filter with `exclusionReason` first and pass the reasons in `excluded`.
+ */
 export function packArchive(input: PackInput): { bytes: Uint8Array; manifest: ArchiveManifest } {
   if (!(DATA_FILE[input.kind] in input.files)) throw new ArchiveError('invalid_content', `Archive of kind ${input.kind} must contain ${DATA_FILE[input.kind]}`);
   const zippable: Zippable = {};
@@ -192,12 +218,19 @@ export function packArchive(input: PackInput): { bytes: Uint8Array; manifest: Ar
   return { bytes: zipSync(zippable), manifest };
 }
 
+/** Result of {@link unpackArchive}: the validated manifest and the integrity-checked files. */
 export interface UnpackedArchive {
   manifest: ArchiveManifest;
   /** Validated relative path → bytes (manifest.json excluded). */
   files: Record<string, Uint8Array>;
 }
 
+/**
+ * Validate and extract an untrusted archive: path safety and size caps are checked before decompressing, then the
+ * manifest is parsed, versions checked (`unsupported_version`), the kind matched against `expectKind` (`wrong_kind`)
+ * and every file's size and SHA-256 compared with the manifest (`hash_mismatch`). Unlisted or missing files and a
+ * missing data file are rejected. Throws `ArchiveError`; never writes to disk.
+ */
 export function unpackArchive(bytes: Uint8Array, opts: { expectKind?: ArchiveKind; limits?: Partial<ArchiveLimits> } = {}): UnpackedArchive {
   const limits = { ...DEFAULT_ARCHIVE_LIMITS, ...opts.limits };
   if (bytes.length > limits.maxTotalBytes) throw new ArchiveError('too_large', `Archive is larger than ${limits.maxTotalBytes} bytes`);
@@ -288,6 +321,7 @@ function addAssets(project: Project, ids: Iterable<string>, read: AssetReader, f
   return assets;
 }
 
+/** Pack one instrument and its DSP graph (presets included) as a `.fm1instrument` archive. Throws `ArchiveError('invalid_content')` if the id is unknown. */
 export function exportInstrument(project: Project, instrumentId: string): Uint8Array {
   const instrument = project.instruments[instrumentId];
   if (!instrument) throw new ArchiveError('invalid_content', `Instrument ${instrumentId} not found`);
@@ -298,6 +332,7 @@ export function exportInstrument(project: Project, instrumentId: string): Uint8A
   }).bytes;
 }
 
+/** Pack one screen with the components it instantiates and every asset they reference (bytes via `read`; missing bytes are skipped) as a `.fm1screen` archive. */
 export function exportScreen(project: Project, screenId: string, read: AssetReader): Uint8Array {
   const screen = project.screens[screenId];
   if (!screen) throw new ArchiveError('invalid_content', `Screen ${screenId} not found`);
@@ -311,6 +346,7 @@ export function exportScreen(project: Project, screenId: string, read: AssetRead
   return packArchive({ kind: 'fm1screen', name: screen.name, files, provenance: assets.flatMap((a) => (a.provenance ? [a.provenance] : [])), licenses: project.licenses }).bytes;
 }
 
+/** Pack one motion and its sprite asset (if any) as a `.fm1motion` archive. Throws `ArchiveError('invalid_content')` if the id is unknown. */
 export function exportMotion(project: Project, motionId: string, read: AssetReader): Uint8Array {
   const motion = project.motions[motionId];
   if (!motion) throw new ArchiveError('invalid_content', `Motion ${motionId} not found`);
@@ -320,6 +356,7 @@ export function exportMotion(project: Project, motionId: string, read: AssetRead
   return packArchive({ kind: 'fm1motion', name: motion.name, files, licenses: project.licenses }).bytes;
 }
 
+/** Pack one reusable component and the assets its widget tree references as a `.fm1component` archive. */
 export function exportComponent(project: Project, componentId: string, read: AssetReader): Uint8Array {
   const component = project.components[componentId];
   if (!component) throw new ArchiveError('invalid_content', `Component ${componentId} not found`);
@@ -340,6 +377,7 @@ function remapWidgetIds(w: Widget, assetMap: Map<string, string>): Widget {
   return { ...w, id: newId('w'), props, children: w.children?.map((c) => remapWidgetIds(c, assetMap)) };
 }
 
+/** An element archive ready to insert into a project: all entities carry fresh ids and asset references are remapped; the caller writes `assetFiles` and applies the commands. */
 export interface ElementImport {
   kind: Exclude<ArchiveKind, 'fm1box'>;
   /** Ops-ready pieces with fresh ids, so importing twice never collides. */

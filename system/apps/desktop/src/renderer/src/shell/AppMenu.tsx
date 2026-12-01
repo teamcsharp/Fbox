@@ -19,6 +19,8 @@ const APPMENU_CSS = `
 .fm-appmenu-btn:hover, .fm-appmenu-btn[aria-expanded="true"] { background: var(--fm-panel-2); border-color: var(--fm-border); }
 .fm-appmenu-btn:focus-visible { outline: none; box-shadow: var(--fm-focus); }
 .fm-appmenu-btn .fm-brand { margin-right: 0; }
+/* narrow windows (minimum 1100 px): icon only, like the other title-bar labels, so the workspace switcher is never clipped */
+@media (max-width: 1320px) { .fm-appmenu-btn .fm-brand { display: none; } .fm-appmenu-btn { padding: 0 4px; } }
 .fm-about { display: flex; flex-direction: column; gap: 14px; }
 .fm-about-head { display: flex; gap: 14px; align-items: center; }
 .fm-about-head h2 { margin: 0; font-size: 22px; }
@@ -97,7 +99,7 @@ export const AppMenu = memo(function AppMenu() {
   return (
     <>
       <style>{APPMENU_CSS}</style>
-      <button type="button" className="fm-appmenu-btn" data-testid="app-menu" aria-haspopup="menu" title="FM1box menu: splash screen, welcome screen, changelog, documentation, about" onClick={openMenu}>
+      <button type="button" className="fm-appmenu-btn" data-testid="app-menu" aria-haspopup="menu" aria-label="FM1box menu" title="FM1box menu: splash screen, welcome screen, changelog, documentation, about" onClick={openMenu}>
         <FmLogo size={18} />
         <span className="fm-brand">FM1<span>box</span></span>
       </button>

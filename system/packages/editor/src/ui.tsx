@@ -26,12 +26,22 @@ let bridgeOverride: Fm1boxBridge | null = null;
 export function setBridge(bridge: Fm1boxBridge | null): void {
   bridgeOverride = bridge;
 }
+/**
+ * The preload bridge (`window.fm1box`), or the one injected with {@link setBridge}.
+ * @throws Error when neither exists (code running outside the app's renderer).
+ */
 export function getBridge(): Fm1boxBridge {
   const b = bridgeOverride ?? (globalThis as any).fm1box;
   if (!b) throw new Error('FM1box bridge is not available (not running inside the app?)');
   return b as Fm1boxBridge;
 }
 
+/**
+ * Call a registered tool in the main process over IPC. Never throws for tool failures: the result is
+ * `{ ok: false, error: { code, message, hint? } }` (e.g. `unknown_tool`, `invalid_input`, `denied`,
+ * `not_approved`). Tools that need operator approval resolve only after the approval dialog is answered.
+ * `opts.callId` lets the caller correlate progress events / cancel the call.
+ */
 export function invokeTool<T = unknown>(name: string, input?: unknown, opts?: { callId?: string }): Promise<ToolResult<T>> {
   return getBridge().invokeTool<T>(name, input, opts);
 }
@@ -43,16 +53,24 @@ export async function callTool<T = unknown>(name: string, input?: unknown): Prom
   throw Object.assign(new Error(r.error.message), { code: r.error.code, hint: r.error.hint, details: r.error.details });
 }
 
+/**
+ * Subscribe a component to a main-process push channel for its lifetime. The latest `handler` is always
+ * used (no resubscribe on re-render); the subscription is renewed only when `channel` changes.
+ */
 export function useBridgeEvent<C extends BridgeChannel>(channel: C, handler: (payload: BridgeEvents[C]) => void): void {
   const ref = useRef(handler);
   ref.current = handler;
   useEffect(() => getBridge().on(channel, (p) => ref.current(p)), [channel]);
 }
 
+/** State of a {@link useTool} read. `data` keeps the last successful value while a reload is in flight. */
 export interface ToolQuery<T> {
+  /** Last successful result; undefined before the first success or after an error. */
   data: T | undefined;
+  /** Tool error of the last run (`code` is the tool error code). */
   error: { code: string; message: string; hint?: string } | undefined;
   loading: boolean;
+  /** Re-run the tool with the same input. */
   reload: () => void;
 }
 /** Declarative read: re-runs when `deps` change or reload() is called. */
@@ -109,6 +127,11 @@ function adopt(snap: ProjectSnapshot): void {
   notify();
 }
 
+/**
+ * Replace the renderer's project mirror with the authoritative snapshot from `project.get` (discarding
+ * any optimistic local state). Used after a rejected/diverged edit or when a remote change cannot be
+ * applied incrementally. A failed read leaves the mirror unchanged.
+ */
 export async function resyncProject(): Promise<void> {
   const r = await invokeTool<ProjectSnapshot>('project.get');
   if (r.ok) adopt(r.data);
@@ -171,12 +194,16 @@ export function applyCommand(command: Command): void {
   });
 }
 
+/** Ask the main process to undo the last project edit (fire-and-forget; the mirror updates from the change event). */
 export function undo(): void { void invokeTool('project.undo'); }
+/** Ask the main process to redo the last undone edit (fire-and-forget; the mirror updates from the change event). */
 export function redo(): void { void invokeTool('project.redo'); }
 
+/** Current mirrored project (immutable; replaced, never mutated, on change), or null when no project is open. Non-reactive. */
 export function getProject(): Project | null {
   return mirror.store?.project ?? null;
 }
+/** React hook: the mirrored project; the component re-renders on every project change. Prefer {@link useProjectSelector} for slices. */
 export function useProject(): Project | null {
   return useSyncExternalStore(subscribeMirror, getProject, getProject);
 }
@@ -188,6 +215,10 @@ export function useProjectSelector<T>(select: (project: Project) => T, fallback:
   };
   return useSyncExternalStore(subscribeMirror, snap, snap);
 }
+/**
+ * React hook: project document state — file path (null when unsaved), undo/redo availability, mirror
+ * revision and whether a project is open. Re-renders on every mirror change.
+ */
 export function useProjectMeta(): { path: string | null; canUndo: boolean; canRedo: boolean; revision: number; open: boolean } {
   useSyncExternalStore(subscribeMirror, () => mirror.version, () => mirror.version);
   return { path: mirror.path, canUndo: mirror.canUndo, canRedo: mirror.canRedo, revision: mirror.store?.revision ?? 0, open: !!mirror.store };
@@ -202,12 +233,20 @@ export function __setMirrorProject(project: Project | null): void {
 // Shared selection
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Shared editor selection (one per window). Each `select*` action also sets `focus`, which decides the
+ * inspector shown; selecting a screen clears the widget selection and selecting a graph clears its nodes.
+ * Ids refer to entities in the mirrored project and may dangle briefly after a delete.
+ */
 export interface SelectionState {
   screenId: string | null;
   widgetIds: string[];
+  /** DSP graph shown in the graph editor. */
   graphId: string | null;
+  /** Selected nodes of `graphId`. */
   nodeIds: string[];
   instrumentId: string | null;
+  /** Selected transition of the screen flow. */
   flowEdgeId: string | null;
   motionId: string | null;
   /** What the property inspector should show. */
@@ -217,6 +256,7 @@ export interface SelectionState {
   assetId: string | null;
   selectAsset: (id: string | null) => void;
   selectScreen: (id: string | null) => void;
+  /** `additive` toggles each id in/out of the current selection (Shift/Ctrl-click); otherwise replaces it. */
   selectWidgets: (ids: string[], additive?: boolean) => void;
   selectGraph: (id: string | null) => void;
   selectNodes: (ids: string[]) => void;
@@ -226,6 +266,7 @@ export interface SelectionState {
   selectFile: (ref: string | null) => void;
 }
 
+/** Zustand store hook holding the {@link SelectionState}; use `useSelection.getState()` outside React. */
 export const useSelection = create<SelectionState>((set) => ({
   screenId: null, widgetIds: [], graphId: null, nodeIds: [], instrumentId: null, flowEdgeId: null, motionId: null, focus: null, fileRef: null, assetId: null,
   selectAsset: (id) => set({ assetId: id, focus: id ? 'asset' : null }),
@@ -246,12 +287,16 @@ export const useSelection = create<SelectionState>((set) => ({
 // Panel registry
 // ---------------------------------------------------------------------------------------------
 
+/** Dock area of the shell workspace a panel is placed in. */
 export type DockLocation = 'left' | 'center' | 'right' | 'bottom';
+/** Workspace (top-level mode switched in the title bar) a panel can belong to. */
 export type WorkspaceId = 'instruments' | 'screens' | 'dsp' | 'motion' | 'anatomy' | 'testing' | 'deployment';
 
+/** A dockable panel contributed by a package (see {@link registerPanel}). */
 export interface PanelDef {
   /** Stable id, "<package>.<panel>", e.g. "canvas.screenEditor". */
   id: string;
+  /** Tab label in the dock. */
   title: string;
   component: ComponentType;
   location: DockLocation;
@@ -262,12 +307,15 @@ export interface PanelDef {
 }
 
 const panels = new Map<string, PanelDef>();
+/** Contribute a dock panel. Re-registering the same id replaces it. Register before the shell renders the dock (at module load). */
 export function registerPanel(def: PanelDef): void {
   panels.set(def.id, def);
 }
+/** {@link registerPanel} for several panels. */
 export function registerPanels(defs: PanelDef[]): void {
   for (const d of defs) registerPanel(d);
 }
+/** All registered panels sorted by `order` (default 100; stable for ties). */
 export function listPanels(): PanelDef[] {
   return [...panels.values()].sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }
@@ -278,15 +326,21 @@ export interface DialogState {
   show: (id: string, props?: unknown) => void;
   close: () => void;
 }
+/** Zustand store of the one open shell dialog; `show(id, props)` replaces any dialog already open. */
 export const useDialog = create<DialogState>((set) => ({
   open: null,
   show: (id, props) => set({ open: { id, props } }),
   close: () => set({ open: null }),
 }));
 const dialogs = new Map<string, { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number }>();
+/**
+ * Register a dialog the shell can open with `useDialog.getState().show(id, props)`. The component receives
+ * the `props` passed to `show`; `width` / `height` are CSS pixels. Re-registering an id replaces it.
+ */
 export function registerDialog(id: string, def: { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number }): void {
   dialogs.set(id, def);
 }
+/** The registered dialog definition for `id`, or undefined. */
 export function getDialog(id: string) {
   return dialogs.get(id);
 }
@@ -297,18 +351,22 @@ export function getDialog(id: string) {
 
 /** Property inspector sections, keyed by SelectionState.focus. The shell's Inspector panel renders the match. */
 const inspectors = new Map<string, ComponentType>();
+/** Register the inspector section shown when `SelectionState.focus` equals `focus` (one per focus; last wins). */
 export function registerInspector(focus: NonNullable<SelectionState['focus']>, component: ComponentType): void {
   inspectors.set(focus, component);
 }
+/** Inspector component for a selection focus, or undefined when none is registered / nothing is focused. */
 export function getInspector(focus: string | null): ComponentType | undefined {
   return focus ? inspectors.get(focus) : undefined;
 }
 
 /** Component rendered in the persistent bottom hardware resource bar (registered by @fm1box/budget). */
 let resourceBar: ComponentType | null = null;
+/** Install the bottom resource bar component (single slot; a later registration replaces the earlier one). */
 export function registerResourceBar(component: ComponentType): void {
   resourceBar = component;
 }
+/** The registered resource bar component, or null when no package provided one. */
 export function getResourceBar(): ComponentType | null {
   return resourceBar;
 }
@@ -326,9 +384,11 @@ export interface WorkbenchTab {
   appliesTo?: (firmware: { capability?: string; kind?: string }) => boolean;
 }
 const workbenchTabs = new Map<string, WorkbenchTab>();
+/** Contribute a tab to the Firmware Workbench dialog; re-registering an id replaces it. */
 export function registerWorkbenchTab(tab: WorkbenchTab): void {
   workbenchTabs.set(tab.id, tab);
 }
+/** All Workbench tabs sorted by `order` (default 100). Callers apply `appliesTo` per firmware. */
 export function listWorkbenchTabs(): WorkbenchTab[] {
   return [...workbenchTabs.values()].sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
 }

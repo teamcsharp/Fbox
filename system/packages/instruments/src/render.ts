@@ -8,6 +8,11 @@ import type { StereoBuffer } from './analysis';
 import { compileGraph, type CompileOptions, type Finding, type Plan } from './compiler';
 import { GraphProcessor } from './processor';
 
+/**
+ * One scripted performance event at time `t` (seconds from the start): note on/off (note 0..127,
+ * velocity 1..127, default 100), CC (controller and value 0..127), pitch bend (-1..1), a parameter or
+ * preset change (graph parameter ids or "node.param" keys), or all notes off.
+ */
 export type MidiEvent =
   | { t: number; type: 'noteOn'; note: number; velocity?: number }
   | { t: number; type: 'noteOff'; note: number }
@@ -29,6 +34,7 @@ export function note(t: number, pitch: number, duration: number, velocity = 100)
   return [{ t, type: 'noteOn', note: pitch, velocity }, { t: t + duration, type: 'noteOff', note: pitch }];
 }
 
+/** Options of `renderGraph`: compile options plus render settings. */
 export interface RenderOptions extends CompileOptions {
   /** Frames per process() call (default 128, the device block). Does not change the output. */
   blockSize?: number;
@@ -38,6 +44,7 @@ export interface RenderOptions extends CompileOptions {
   preset?: Record<string, number>;
 }
 
+/** Thrown when a render cannot run: the graph does not compile (`findings` holds why) or the duration is invalid (`findings` empty). */
 export class RenderError extends Error {
   constructor(message: string, readonly findings: Finding[]) {
     super(message);
@@ -45,9 +52,14 @@ export class RenderError extends Error {
   }
 }
 
+/** Longest offline render, in seconds (10 minutes); longer scripts are rejected with RenderError. */
 export const MAX_RENDER_SECONDS = 600;
 
-/** Render an already compiled plan. */
+/**
+ * Render an already compiled plan for `script.duration` seconds. Events are applied in time order (ties keep
+ * script order) at the control-block boundary at or after their time. Throws RenderError for a duration
+ * outside (0, MAX_RENDER_SECONDS].
+ */
 export function renderPlan(plan: Plan, script: MidiScript, opts: Pick<RenderOptions, 'blockSize' | 'sampleData' | 'preset'> = {}): StereoBuffer {
   if (!(script.duration > 0) || script.duration > MAX_RENDER_SECONDS) throw new RenderError(`Render duration must be between 0 and ${MAX_RENDER_SECONDS} s (got ${script.duration})`, []);
   const proc = new GraphProcessor(plan);

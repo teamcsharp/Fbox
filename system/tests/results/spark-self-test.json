@@ -1,0 +1,486 @@
+{
+  "product": "FM1box",
+  "version": "0.1.0",
+  "platform": "linux",
+  "arch": "arm64",
+  "electron": "45.5.0",
+  "ranAt": "2026-12-01T17:01:23.472Z",
+  "totalMs": 525,
+  "summary": {
+    "pass": 12,
+    "fail": 0,
+    "skipped": 1
+  },
+  "checks": [
+    {
+      "id": "renderer",
+      "title": "Renderer loads in the sandbox with the bridge",
+      "status": "pass",
+      "ms": 35,
+      "detail": {
+        "url": "fm1box://app/index.html"
+      }
+    },
+    {
+      "id": "app.info",
+      "title": "Application and runtime versions",
+      "status": "pass",
+      "ms": 0,
+      "detail": {
+        "name": "FM1box",
+        "version": "0.1.0",
+        "platform": "linux",
+        "arch": "arm64",
+        "electron": "45.5.0",
+        "chrome": "156.0.8078.109",
+        "node": "24.22.3",
+        "packaged": true,
+        "userData": "/home/ehm_eckx/fm1box-acceptance/FM1box-0.1.0-linux-arm64/userdata",
+        "skipFirstRunSetup": true
+      }
+    },
+    {
+      "id": "system.detect",
+      "title": "Hardware detection",
+      "status": "pass",
+      "ms": 157,
+      "detail": {
+        "os": "Ubuntu 24.04.5 LTS (24.04)",
+        "arch": "arm64",
+        "cpu": "ARM Cortex-X925, 10 cores / 20 threads",
+        "ramGiB": 121.7,
+        "gpus": [
+          {
+            "name": "NVIDIA GB10",
+            "memoryGiB": 121.7,
+            "memoryKind": "unified",
+            "driver": "580.178.04"
+          }
+        ],
+        "acceleration": [
+          "cuda",
+          "cpu"
+        ],
+        "disks": [
+          {
+            "role": "workspace",
+            "path": "/home/ehm_eckx/Documents/FM1box",
+            "freeGiB": 672
+          },
+          {
+            "role": "models",
+            "path": "/home/ehm_eckx/.ollama/models",
+            "freeGiB": 672
+          },
+          {
+            "role": "cache",
+            "path": "/home/ehm_eckx/fm1box-acceptance/FM1box-0.1.0-linux-arm64/userdata/cache",
+            "freeGiB": 672
+          },
+          {
+            "role": "appData",
+            "path": "/home/ehm_eckx/fm1box-acceptance/FM1box-0.1.0-linux-arm64/userdata",
+            "freeGiB": 672
+          }
+        ],
+        "audioEndpoints": 5,
+        "midiEndpoints": 0,
+        "usbDevices": 17,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "system.dependencies",
+      "title": "Existing tools discovery",
+      "status": "pass",
+      "ms": 215,
+      "detail": {
+        "discoveredAt": "2026-12-01T17:01:23.353Z",
+        "dependencies": [
+          {
+            "id": "ollama",
+            "name": "Ollama",
+            "state": "found",
+            "need": "required",
+            "version": "0.35.1",
+            "detail": "Ollama 0.35.1 running at http://127.0.0.1:11434, 49 model(s); it will be reused.",
+            "remediation": "",
+            "models": [
+              "hf.co/webAI-Official/TwIL-LM3-Pro:Q8_0",
+              "hf.co/webAI-Official/TwIL-LM3:Q8_0",
+              "minimax-m3.1-flash:cloud",
+              "hf.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF:IQ2_XXS",
+              "qwen3:8b",
+              "granite4:tiny-h",
+              "gpt-oss:20b",
+              "qwen3.8:27b-mtp-q4_K_M",
+              "huihui_ai/gemma-4-abliterated:e2b",
+              "hf.co/unsloth/Qwen3.8-27B-GGUF:Q4_K_M",
+              "hf.co/mradermacher/Qwen3-4B-Nymphaea-RP-GGUF:Q4_K_M",
+              "hf.co/bartowski/mlabonne_Qwen3-4B-abliterated-GGUF:Q4_K_M",
+              "ministral-3:3b",
+              "qwen3.5:2b",
+              "gemma4:e4b-it-qat",
+              "gemma4:12b-it-qat",
+              "gemma4:31b-it-qat",
+              "gemma4:12b",
+              "qwen3:14b",
+              "gemma3:1b",
+              "gemma3:270m",
+              "0xIbra/supergemma4-26b-uncensored-gguf-v2:Q4_K_M",
+              "gemma4:e4b",
+              "gemma4:e2b"
+            ]
+          },
+          {
+            "id": "blender",
+            "name": "Blender",
+            "state": "found",
+            "need": "optional",
+            "version": "4.0.2",
+            "detail": "Blender 4.0.2 (2 installs found; using the newest).",
+            "remediation": ""
+          },
+          {
+            "id": "ghidra",
+            "name": "Ghidra",
+            "state": "missing",
+            "need": "restricted",
+            "version": null,
+            "detail": "Ghidra was not found. It is only needed for binary disassembly/decompilation in Firmware Anatomy.",
+            "remediation": "Download Ghidra from https://github.com/NationalSecurityAgency/ghidra/releases, unpack it anywhere and point FM1box at the folder (Settings → Dependencies → Import), or set GHIDRA_INSTALL_DIR."
+          },
+          {
+            "id": "java",
+            "name": "Java (JDK)",
+            "state": "found",
+            "need": "optional",
+            "version": "25.0.4.1",
+            "detail": "Java 25.0.4.1 (major 25).",
+            "remediation": ""
+          },
+          {
+            "id": "zig",
+            "name": "zig toolchain",
+            "state": "missing",
+            "need": "required",
+            "version": null,
+            "detail": "zig toolchain was not found (host and WASM builds).",
+            "remediation": "FM1box can download the official zig toolchain from ziglang.org (checksum-verified) into its tools directory: Setup → Firmware tooling."
+          },
+          {
+            "id": "git",
+            "name": "Git",
+            "state": "found",
+            "need": "optional",
+            "version": "2.43.0",
+            "detail": "Git 2.43.0.",
+            "remediation": ""
+          },
+          {
+            "id": "python",
+            "name": "Python",
+            "state": "found",
+            "need": "optional",
+            "version": "3.12.3",
+            "detail": "Python 3.12.3.",
+            "remediation": ""
+          },
+          {
+            "id": "c-compiler",
+            "name": "C/C++ compiler",
+            "state": "found",
+            "need": "optional",
+            "version": "13.3.0",
+            "detail": "gcc 13.3.0; clang 18.1.3; gcc 13.3.0",
+            "remediation": ""
+          },
+          {
+            "id": "docker",
+            "name": "Docker",
+            "state": "found",
+            "need": "optional",
+            "version": "29.6.2",
+            "detail": "Docker 29.6.2. Daemon running (server 29.6.2).",
+            "remediation": ""
+          },
+          {
+            "id": "jieli-toolchain",
+            "name": "JieLi pi32v2 toolchain",
+            "state": "missing",
+            "need": "restricted",
+            "version": null,
+            "detail": "No JieLi toolchain folder is configured. Note: the official toolchain only runs on Windows x64 (this host is linux/arm64).",
+            "remediation": "Install JieLi Windows toolchain 2.5.3 yourself (see the official FM-1 SDK README) and import its `pi32` folder (normally C:\\JL\\pi32) in Settings → Dependencies. FM1box does not redistribute it: its licence terms are unknown."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tools",
+      "title": "Tool registry",
+      "status": "pass",
+      "ms": 14,
+      "detail": {
+        "tools": 274
+      }
+    },
+    {
+      "id": "project",
+      "title": "Create, edit, undo and save a project",
+      "status": "pass",
+      "ms": 8,
+      "detail": {
+        "id": "prj_mx4y1t85190f6a",
+        "name": "Self test",
+        "revision": 1,
+        "hardwareProfileId": "fm1",
+        "screens": [
+          {
+            "id": "scr_mx4y1t8824rlu8",
+            "name": "Main",
+            "kind": "screen",
+            "widgets": 0
+          }
+        ],
+        "initialScreen": "scr_mx4y1t8824rlu8",
+        "transitions": 0,
+        "instruments": [],
+        "graphs": [],
+        "motions": [],
+        "assets": [],
+        "firmware": []
+      }
+    },
+    {
+      "id": "screen.render",
+      "title": "Render a screen to pixels",
+      "status": "pass",
+      "ms": 21,
+      "detail": {
+        "path": "reports/screen-main-scr-mx4y1t8824rlu8.png",
+        "absolutePath": "/home/ehm_eckx/fm1box-acceptance/FM1box-0.1.0-linux-arm64/workspace/Self-test/reports/screen-main-scr-mx4y1t8824rlu8.png",
+        "sha256": "6f38604d7f7e08e4176bb58088338e3a1778f7897b9816c266640aff4c001bfe",
+        "pixelHash": "f932e0effb03428e",
+        "width": 240,
+        "height": 240,
+        "pngBytes": 317,
+        "nonBackgroundPixels": 79,
+        "bandRows": 16,
+        "contentBands": "100000000000000",
+        "bandPixels": [
+          79,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bandRenderMatchesFullRender": true,
+        "liveBindings": 0
+      }
+    },
+    {
+      "id": "budget",
+      "title": "Hardware budget",
+      "status": "pass",
+      "ms": 18,
+      "detail": {
+        "deployable": false,
+        "state": "unbuilt",
+        "blockers": [
+          "No measured build: build the project so flash and RAM use are measured from the linker map before deploying."
+        ],
+        "warnings": [
+          "Not measured: heap high-water mark, stack high-water mark, CPU load. They are unknown, so the verdict does not cover them; run a runtime test in the emulator or on a device to measure them."
+        ],
+        "unknown": [
+          "dynamicRam",
+          "stack",
+          "dspCpu"
+        ],
+        "lines": [
+          {
+            "category": "appFlash",
+            "used": 833,
+            "limit": 453921,
+            "percent": 0.2,
+            "source": "estimate",
+            "status": "ok",
+            "top": [
+              {
+                "label": "Font \"6x8\"",
+                "value": 776
+              },
+              {
+                "label": "Screen \"Main\"",
+                "value": 57
+              }
+            ]
+          },
+          {
+            "category": "staticRam",
+            "used": 0,
+            "limit": 523596,
+            "percent": 0,
+            "source": "estimate",
+            "status": "ok",
+            "top": []
+          },
+          {
+            "category": "dynamicRam",
+            "used": null,
+            "limit": null,
+            "percent": null,
+            "source": "unknown",
+            "status": "unknown",
+            "top": []
+          },
+          {
+            "category": "stack",
+            "used": null,
+            "limit": null,
+            "percent": null,
+            "source": "unknown",
+            "status": "unknown",
+            "top": []
+          },
+          {
+            "category": "audioBuffers",
+            "used": 1024,
+            "limit": 523596,
+            "percent": 0.2,
+            "source": "estimate",
+            "status": "ok",
+            "top": [
+              {
+                "label": "Output block buffer",
+                "value": 1024
+              }
+            ]
+          },
+          {
+            "category": "graphics",
+            "used": 7680,
+            "limit": 523596,
+            "percent": 1.5,
+            "source": "estimate",
+            "status": "ok",
+            "top": [
+              {
+                "label": "Display band buffer",
+                "value": 7680
+              }
+            ]
+          },
+          {
+            "category": "storage",
+            "used": 0,
+            "limit": 453921,
+            "percent": 0,
+            "source": "estimate",
+            "status": "ok",
+            "top": []
+          },
+          {
+            "category": "dspCpu",
+            "used": null,
+            "limit": 1,
+            "percent": null,
+            "source": "unknown",
+            "status": "unknown",
+            "top": []
+          }
+        ],
+        "ramTotal": {
+          "used": 8704,
+          "limit": 523596,
+          "fraction": 0.01662350361729272,
+          "status": "ok",
+          "includesUnknown": true
+        },
+        "suggestions": [],
+        "measuredBuildAt": null,
+        "measuredRuntimeAt": null,
+        "buildStale": false,
+        "runtimeStale": false
+      }
+    },
+    {
+      "id": "dsp",
+      "title": "Render audio from a built-in instrument",
+      "status": "pass",
+      "ms": 33,
+      "detail": {
+        "instrument": "fm1box.fmBell",
+        "audio": {
+          "path": "reports/audio/fm-bell-097c8cf0.wav",
+          "sha256": "097c8cf0a7b27e89ab522581c6aa707b771c61f7e68db139152c83e18ab8adca",
+          "bytes": 105884,
+          "bits": 16,
+          "sampleRate": 44100,
+          "frames": 26460,
+          "graphId": "gr_mx4y1t9p51td0c",
+          "voices": 8,
+          "events": 2,
+          "analysis": {
+            "seconds": 0.6,
+            "peakDb": -12.6,
+            "rmsDb": -21,
+            "peak": 0.2349,
+            "rms": 0.089,
+            "dcOffset": 0.00001,
+            "clipping": 0,
+            "spectralPeakHz": 654.59,
+            "fundamentalHz": 130.82,
+            "onsets": [
+              0
+            ],
+            "onsetCount": 1,
+            "silent": false
+          },
+          "fidelity": "Host simulation from the shared DSP kernels (not a device recording)."
+        }
+      }
+    },
+    {
+      "id": "hub",
+      "title": "Firmware catalogs offline",
+      "status": "pass",
+      "ms": 3,
+      "detail": {
+        "felucca": 159
+      }
+    },
+    {
+      "id": "emulator",
+      "title": "Boot a firmware in the emulator",
+      "status": "skipped",
+      "ms": 0,
+      "detail": "emulator tools not registered in this build"
+    },
+    {
+      "id": "inference",
+      "title": "Local inference providers",
+      "status": "pass",
+      "ms": 0,
+      "detail": []
+    },
+    {
+      "id": "offline",
+      "title": "Strict offline refuses network tools",
+      "status": "pass",
+      "ms": 11,
+      "detail": "denied"
+    }
+  ]
+}

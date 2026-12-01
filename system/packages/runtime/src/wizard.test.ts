@@ -213,22 +213,61 @@ describe('diagnostics bundle and uninstall plan', () => {
 
   it('uninstall always preserves user projects and user-provided tools', () => {
     const settings = { ...defaultSettings(), directories: { workspace: 'D:\\Music\\FM1box', cache: null, models: 'E:\\models' }, toolchains: { ...defaultSettings().toolchains, jieliDirs: ['C:\\JL\\pi32'], ghidraDir: 'C:\\tools\\ghidra_11.3' } };
+    const app = 'C:\\Users\\u\\AppData\\Roaming\\FM1box';
     const plan = buildUninstallPlan({
-      userDataDir: 'C:\\Users\\u\\AppData\\Roaming\\FM1box', managedToolsDir: 'C:\\Users\\u\\AppData\\Roaming\\FM1box\\tools', logsDir: 'C:\\Users\\u\\AppData\\Roaming\\FM1box\\logs',
+      userDataDir: app, managedToolsDir: `${app}\\tools`, logsDir: `${app}\\logs`, diagnosticsDir: `${app}\\diagnostics`, defaultCacheDir: `${app}\\cache`,
+      stateFiles: [`${app}\\settings.json`, `${app}\\setup-state.json`],
       settings, defaultWorkspaceDir: 'C:\\Users\\u\\Documents\\FM1box', managedModelsDir: null, externalInstalls: [{ name: 'Ollama 0.22.1', path: 'C:\\Ollama\\ollama.exe' }], secretNames: ['lan:token'],
+      installerRemovesAppData: false,
     });
     expect(plan.preserves[0]).toMatchObject({ path: 'D:\\Music\\FM1box', what: 'Your projects (workspace folder)' });
     expect(plan.preserves.map((p) => p.path)).toEqual(expect.arrayContaining(['C:\\Ollama\\ollama.exe', 'C:\\JL\\pi32', 'C:\\tools\\ghidra_11.3']));
     expect(plan.removes.map((r) => r.path)).not.toContain('D:\\Music\\FM1box');
-    expect(plan.removes.some((r) => r.what.includes('lan:token'))).toBe(true);
-    expect(plan.optional.map((o) => o.path)).toEqual(['E:\\models']);
+    expect(plan.removes.find((r) => r.id === 'credentials')!.what).toContain('lan:token');
+    expect(plan.removes.find((r) => r.id === 'settings')).toMatchObject({ path: app, files: ['settings.json', 'setup-state.json'] });
+    expect(plan.removes.map((r) => r.id)).toEqual(['credentials', 'managed-tools', 'logs', 'diagnostics', 'settings', 'download-cache']);
+    expect(plan.optional.map((o) => [o.id, o.path])).toEqual([['models', 'E:\\models']]);
+    // the installer configuration is stated as given, never assumed
+    expect(plan.installerRemovesAppData).toBe(false);
+    expect(plan.notes[0]).toMatch(/uninstaller removes the program files only.*including stored credentials/);
     // a workspace inside the app data folder is still preserved, and the plan says so
+    const home = '/home/u/.config/FM1box';
     const inside = buildUninstallPlan({
-      userDataDir: '/home/u/.config/FM1box', managedToolsDir: '/home/u/.config/FM1box/tools', logsDir: '/home/u/.config/FM1box/logs',
-      settings: { ...defaultSettings(), directories: { workspace: '/home/u/.config/FM1box/projects', cache: null, models: null } },
+      userDataDir: home, managedToolsDir: `${home}/tools`, logsDir: `${home}/logs`, diagnosticsDir: `${home}/diagnostics`, defaultCacheDir: `${home}/cache`, stateFiles: [`${home}/settings.json`],
+      settings: { ...defaultSettings(), directories: { workspace: `${home}/projects`, cache: null, models: null } },
       defaultWorkspaceDir: '/home/u/Documents/FM1box', managedModelsDir: null, externalInstalls: [], secretNames: [],
     });
-    expect(inside.preserves[0]!.path).toBe('/home/u/.config/FM1box/projects');
-    expect(inside.notes[0]).toContain('inside the app data folder');
+    expect(inside.preserves[0]!.path).toBe(`${home}/projects`);
+    expect(inside.installerRemovesAppData).toBeNull();
+    expect(inside.notes[0]).toContain('not known to this build');
+    expect(inside.notes.some((n) => n.includes('inside the app data folder'))).toBe(true);
+    // a cache folder that holds the workspace is never deleted
+    const nested = buildUninstallPlan({
+      userDataDir: home, managedToolsDir: `${home}/tools`, logsDir: `${home}/logs`, diagnosticsDir: `${home}/diagnostics`, defaultCacheDir: `${home}/cache`, stateFiles: [],
+      settings: { ...defaultSettings(), directories: { workspace: '/data/cache/projects', cache: '/data/cache', models: null } },
+      defaultWorkspaceDir: '/home/u/Documents/FM1box', managedModelsDir: null, externalInstalls: [], secretNames: [],
+    });
+    expect(nested.optional.map((o) => o.id)).toEqual([]);
+    expect(nested.preserves.some((p) => p.path === '/data/cache' && /workspace/.test(p.why))).toBe(true);
+  });
+
+  it('a ready state is "not fully verified" while smoke checks did not run, and verified only when all passed', () => {
+    const walk = (brief: { id: string; title: string; status: string; remediation: string }[]) => {
+      let s = initialWizardState('2026-01-01T00:00:00.000Z');
+      for (const step of ['detect', 'discover'] as const) s = wizardReducer(s, { type: 'complete', step, data: {} });
+      s = wizardReducer(s, { type: 'set-profile', profile: 'standalone' });
+      for (const step of ['profile', 'inference', 'firmware-tooling', 'configure'] as const) s = wizardReducer(s, { type: 'complete', step });
+      return wizardReducer(s, { type: 'complete', step: 'smoke-test', data: brief });
+    };
+    const pass = (id: string) => ({ id, title: id, status: 'pass', remediation: '' });
+    const partly = walk([pass('localInference'), pass('toolCall'), { id: 'emulatorLaunch', title: 'Emulator launch', status: 'blocked', remediation: 'Blocked until @fm1box/twin supplies it.' }]);
+    const v = wizardView(partly);
+    expect(v.ready).toBe(true);
+    expect(v.degraded).toBe(false);
+    expect(v.verified).toBe(false);
+    expect(v.unverified).toEqual([{ id: 'emulatorLaunch', title: 'Emulator launch', status: 'blocked', remediation: 'Blocked until @fm1box/twin supplies it.' }]);
+    expect(partly.steps.ready.summary).toMatch(/not fully verified: 1 smoke check/);
+    const all = wizardView(walk([pass('localInference'), pass('toolCall')]));
+    expect([all.verified, all.unverified.length]).toEqual([true, 0]);
   });
 });

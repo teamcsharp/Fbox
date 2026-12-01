@@ -67,8 +67,9 @@ describe('runtime tools', () => {
     const { registry, service } = await boot();
     const perms = Object.fromEntries(registry.list().map((t) => [t.name, t.permissions])) as Record<string, Permission[]>;
     expect(perms).toEqual({
-      'app.uninstallPlan': [],
+      'app.uninstallPlan': [], 'app.removeData': ['fs.write', 'secrets', 'destructive'],
       'lan.addEndpoint': ['fs.write', 'secrets'], 'lan.discover': ['lan'], 'lan.removeEndpoint': ['fs.write', 'secrets'],
+      'models.test': ['network'], 'models.importGguf': ['fs.read', 'exec'], 'system.components': ['fs.read'],
       'net.auditLog': [],
       'provision.cancel': [], 'provision.importPath': ['fs.read', 'fs.write'], 'provision.plan': ['fs.read', 'exec', 'device.read'], 'provision.resolve': ['network'],
       'provision.start': ['network', 'fs.write', 'exec'], 'provision.status': [],
@@ -358,7 +359,10 @@ describe('setup wizard through tools', () => {
 
     v = await b.ok<SetupView>('setup.advance', { action: 'run' });
     expect(v.smokeReport).toMatchObject({ verdict: 'incomplete', acceptable: true, counts: { pass: 5, blocked: 1, fail: 0 } });
-    expect(v.view).toMatchObject({ current: 'ready', ready: true, degraded: false, fraction: 1 });
+    expect(v.view).toMatchObject({ current: 'ready', ready: true, degraded: false, fraction: 1, verified: false });
+    // one check could not run: ready, but not presented as verified
+    expect(v.view.unverified.map((u) => [u.id, u.status])).toEqual([['deviceDetection', 'blocked']]);
+    expect(v.state.steps.ready.summary).toMatch(/not fully verified/);
     expect(v.state.steps['smoke-test'].summary).toBe('5 passed, 1 blocked, 0 skipped.');
     expect(b.host.events.some((e) => e.channel === 'setup:progress' && (e.payload as { kind: string; ready?: boolean }).kind === 'wizard' && (e.payload as { ready?: boolean }).ready === true)).toBe(true);
 
@@ -421,6 +425,159 @@ describe('setup wizard through tools', () => {
     expect(report).toMatchObject({ verdict: 'incomplete', acceptable: false, counts: { pass: 0, blocked: 6 } });
     expect(report.results.every((r) => r.remediation.length > 0)).toBe(true);
   });
+
+  it('pause, resume, and the paused discovery finishing late: the resumed run (attempt 2) owns the result', async () => {
+    // Discovery asks a (fake) git for its version; that call waits on a gate, so the test decides when each run finishes.
+    const bin = path.join(dir, 'bin');
+    await fsp.mkdir(bin, { recursive: true });
+    const fakeGit = path.join(bin, process.platform === 'win32' ? 'git.exe' : 'git');
+    await fsp.writeFile(fakeGit, '', { mode: 0o755 });
+    let blockNext: Promise<void> | null = null;
+    let blocked = 0;
+    const runner: Runner = async (command, args, opts) => {
+      console.log('RUNNER', command, args.join(' '));
+      // compared by name: discovery resolves the path (8.3 short names, symlinks)
+      const gate = path.basename(command).toLowerCase() === path.basename(fakeGit).toLowerCase() ? blockNext : null;
+      if (gate) {
+        blockNext = null;
+        blocked++;
+        await gate;
+      }
+      return noPrograms(command, args, opts);
+    };
+    const { ok, call } = await boot({ runner, env: { PATH: bin, OLLAMA_HOST: `127.0.0.1:${ollama.port}` } });
+    await ok('setup.advance', { action: 'run' }); // detect
+    let open1!: () => void;
+    blockNext = new Promise<void>((r) => { open1 = r; });
+    const run1 = call<SetupView>('setup.advance', { action: 'run' });
+    for (let i = 0; i < 2000 && blocked < 1; i++) await new Promise((r) => setTimeout(r, 5));
+    console.log('RUNNER waited', blocked, JSON.stringify((await ok<SetupView>('setup.state')).state.steps.discover));
+    expect(blocked).toBe(1);
+    expect((await ok<SetupView>('setup.state')).state.steps.discover).toMatchObject({ status: 'active', attempts: 1 });
+    await ok('setup.advance', { action: 'cancel' });
+    let v = await ok<SetupView>('setup.advance', { action: 'resume' });
+    expect(v.state.steps.discover).toMatchObject({ status: 'pending', interrupted: true });
+    let open2!: () => void;
+    blockNext = new Promise<void>((r) => { open2 = r; });
+    const run2 = call<SetupView>('setup.advance', { action: 'run' });
+    for (let i = 0; i < 200 && blocked < 2; i++) await new Promise((r) => setTimeout(r, 5));
+    expect(blocked).toBe(2);
+    // the paused run finishes first, while attempt 2 is running: its result is dropped
+    open1();
+    const r1 = await run1;
+    expect(errorOf(r1)).toMatchObject({ code: 'cancelled' });
+    v = await ok<SetupView>('setup.state');
+    expect(v.state.current).toBe('discover');
+    expect(v.state.steps.discover).toMatchObject({ status: 'active', attempts: 2 });
+    open2();
+    const r2 = await run2;
+    expect(r2.ok).toBe(true);
+    v = await ok<SetupView>('setup.state');
+    expect(v.state.steps.discover).toMatchObject({ status: 'done', attempts: 2, interrupted: false });
+    expect(v.state.current).toBe('profile');
+  });
+
+  it('the smoke-test step cannot be completed without a fresh, acceptable run', async () => {
+    const { ok, call, service } = await boot({ smokeChecks: smoke({ localInference: async () => ({ status: 'fail', detail: 'no answer' }) }) });
+    await ok('setup.advance', { action: 'run' });
+    await ok('setup.advance', { action: 'run' });
+    await ok('setup.advance', { action: 'set-profile', profile: 'standalone' });
+    await ok('setup.advance', { action: 'complete' });
+    await service.ensureOllama('qwen3:8b');
+    await ok('settings.set', { patch: { modelRoles: { coding: { providerId: 'local-ollama', model: 'qwen3:8b' } }, directories: { workspace: path.join(dir, 'ws') } } });
+    await ok('setup.advance', { action: 'complete' });
+    await ok('setup.advance', { action: 'skip' });
+    await ok('setup.advance', { action: 'complete' });
+    expect(errorOf(await call('setup.advance', { action: 'complete' }))).toMatchObject({ code: 'step_not_run' });
+    await ok('setup.advance', { action: 'run' });
+    expect(errorOf(await call('setup.advance', { action: 'complete' }))).toMatchObject({ code: 'smoke_not_passed' });
+    expect((await ok<SetupView>('setup.state')).view.ready).toBe(false);
+  });
+
+  it('a model the endpoint does not offer is refused when the Local AI step is completed (N4)', async () => {
+    const { ok, call, service } = await boot();
+    await ok('setup.advance', { action: 'run' });
+    await ok('setup.advance', { action: 'run' });
+    await ok('setup.advance', { action: 'set-profile', profile: 'standalone' });
+    await ok('setup.advance', { action: 'complete' });
+    await service.ensureOllama('qwen3:8b');
+    await ok('settings.set', { patch: { modelRoles: { coding: { providerId: 'local-ollama', model: 'no-such-model:1b' } } } });
+    const refused = errorOf(await call('setup.advance', { action: 'complete' }));
+    expect(refused).toMatchObject({ code: 'model_not_available' });
+    expect(refused!.message).toContain('qwen3:8b');
+    // "name" and "name:latest" are the same Ollama model; the listed one is accepted
+    await ok('settings.set', { patch: { modelRoles: { coding: { providerId: 'local-ollama', model: 'qwen3:8b' } } } });
+    expect((await ok<SetupView>('setup.advance', { action: 'complete' })).view.current).toBe('firmware-tooling');
+  });
+});
+
+describe('models, components and removing FM1box data', () => {
+  it('models.test runs a real chat against the endpoint: a model the server lacks fails with its HTTP error', async () => {
+    const { ok, service } = await boot();
+    await service.ensureOllama('qwen3:8b');
+    const report = await ok<{ verdict: string; acceptable: boolean; results: { id: string; status: string; detail: string; remediation: string }[] }>('models.test', { providerId: 'local-ollama', model: 'no-such-model:1b' });
+    expect(report.verdict).toBe('fail');
+    expect(report.acceptable).toBe(false);
+    expect(report.results.map((r) => [r.id, r.status])).toEqual([['localInference', 'fail'], ['toolCall', 'blocked']]);
+    expect(report.results[0]!.detail).toMatch(/HTTP 404/);
+    expect(report.results[0]!.remediation).toMatch(/has no-such-model:1b/);
+    expect(errorOf(await (await boot()).call('models.test', { providerId: 'nowhere', model: 'x' }))).toMatchObject({ code: 'invalid_input' });
+  });
+
+  it('models.importGguf checks the file before anything runs', async () => {
+    const { ok } = await boot();
+    const missing = await ok<{ ok: boolean; problems: string[] }>('models.importGguf', { path: path.join(dir, 'nope.gguf'), name: 'mine:q4' });
+    expect(missing).toMatchObject({ ok: false, problems: ['the file does not exist or cannot be read'] });
+    const notGguf = path.join(dir, 'fake.gguf');
+    await fsp.writeFile(notGguf, 'PK\u0003\u0004 not a model');
+    expect(await ok<{ ok: boolean; problems: string[] }>('models.importGguf', { path: notGguf, name: 'mine:q4' })).toMatchObject({ ok: false, problems: [expect.stringContaining('not a GGUF file')] });
+    const badName = await ok<{ ok: boolean; problems: string[] }>('models.importGguf', { path: notGguf, name: 'has spaces' });
+    expect(badName.problems[0]).toMatch(/model name/);
+  });
+
+  it('system.components says when the build listed nothing, and checks what it lists', async () => {
+    expect(await (await boot()).ok('system.components')).toMatchObject({ injected: false, components: [] });
+    const file = path.join(dir, 'emu.wasm');
+    await fsp.writeFile(file, Buffer.alloc(10));
+    const r = await (await boot({ bundledComponents: [
+      { id: 'emulator', name: 'Emulator', purpose: 'Twin', path: file },
+      { id: 'docs', name: 'Docs', purpose: 'Help', path: path.join(dir, 'missing-docs') },
+    ] })).ok<{ injected: boolean; components: { id: string; state: string; bytes: number | null }[] }>('system.components');
+    expect(r.injected).toBe(true);
+    expect(r.components.map((c) => [c.id, c.state, c.bytes])).toEqual([['emulator', 'found', 10], ['docs', 'missing', null]]);
+  });
+
+  it('app.removeData deletes credentials, tools, logs, diagnostics and setup state, keeps the workspace, and needs consent', async () => {
+    const { ok, call, host, service } = await boot();
+    const workspace = path.join(dir, 'Projects');
+    await fsp.mkdir(path.join(workspace, 'Song'), { recursive: true });
+    await fsp.writeFile(path.join(workspace, 'Song', 'project.json'), '{"keep":true}');
+    await ok('settings.set', { patch: { directories: { workspace } } });
+    await ok('settings.setSecret', { name: 'provider:x:apiKey', value: 'sk-remove-me' });
+    await ok('setup.advance', { action: 'run' });
+    await ok('settings.exportDiagnostics', {});
+    await fsp.mkdir(path.join(host.paths.userData, 'tools', 'zig'), { recursive: true });
+    await service.net.fetch(`http://127.0.0.1:${ollama.port}/api/version`, {}, { purpose: 'service-health' }).then((r) => r.text());
+    await service.net.flush();
+    const ud = host.paths.userData;
+    for (const p of [path.join(ud, 'settings.json'), path.join(ud, 'setup-state.json'), path.join(ud, 'diagnostics'), host.paths.logs]) expect(await fsp.stat(p).then(() => true, () => false)).toBe(true);
+
+    expect(errorOf(await call('app.removeData', {}))).toMatchObject({ code: 'consent_required' });
+    expect(errorOf(await call('app.removeData', { consent: true }, 'agent'))).toBeTruthy();
+    expect(host.secretValues.size).toBe(1);
+
+    const r = await ok<{ removed: { id: string }[]; failed: unknown[]; credentialsDeleted: string[] }>('app.removeData', { consent: true });
+    expect(r.failed).toEqual([]);
+    expect(r.credentialsDeleted).toEqual(['provider:x:apiKey']);
+    expect(r.removed.map((x) => x.id).sort()).toEqual(['credentials', 'diagnostics', 'download-cache', 'logs', 'managed-tools', 'settings']);
+    expect(host.secretValues.size).toBe(0);
+    for (const p of [path.join(ud, 'settings.json'), path.join(ud, 'setup-state.json'), path.join(ud, 'diagnostics'), path.join(ud, 'tools'), host.paths.logs]) expect(await fsp.stat(p).then(() => true, () => false)).toBe(false);
+    expect(await fsp.readFile(path.join(workspace, 'Song', 'project.json'), 'utf8')).toBe('{"keep":true}');
+    // nothing is written again until FM1box restarts
+    expect(errorOf(await call('settings.set', { patch: { offline: true } }))).toMatchObject({ code: 'data_removed' });
+    expect(errorOf(await call('setup.advance', { action: 'run' }))).toMatchObject({ code: 'data_removed' });
+    expect(await fsp.stat(path.join(ud, 'settings.json')).then(() => true, () => false)).toBe(false);
+  });
 });
 
 describe('credentials passed to tools', () => {
@@ -432,8 +589,10 @@ describe('credentials passed to tools', () => {
     live.push(service);
     await service.init();
     const asked: ApprovalRequest[] = [];
+    // The product policy lets the operator store credentials without a prompt; this policy asks for every
+    // call so the approval path is exercised and can be checked for the key.
     const registry = new ToolRegistry({
-      policy: new DefaultPolicy(() => ({ ...DEFAULT_POLICY_SETTINGS, ...service.policySettings() })),
+      policy: { evaluate: () => ({ action: 'ask', reason: 'every call is approved explicitly in this test' }) },
       requestApproval: async (req) => { asked.push(req); return true; },
       onCall: (r) => records.push(r),
     });
@@ -451,7 +610,12 @@ describe('credentials passed to tools', () => {
     expect(logged).toContain('"apiKey":"[redacted]"');
     expect(logged).toContain('"value":"[redacted]"');
     expect(JSON.stringify(added)).not.toContain(KEY);
-    expect(structuredClone(asked)).not.toContain(KEY);
+    // both calls went through an approval request, and neither request carries the key
+    expect(asked.map((a) => a.tool)).toEqual(['lan.addEndpoint', 'settings.setSecret']);
+    expect(JSON.stringify(structuredClone(asked))).not.toContain(KEY); // what crosses IPC to an approval dialog
+    expect(JSON.stringify(asked)).not.toContain(KEY);
+    expect(JSON.stringify(asked)).toContain('[redacted]');
+    expect(asked.map((a) => a.summary).join(' ')).not.toContain(KEY);
     // deleting still works (null passes through unchanged)
     expect(await registry.invoke('settings.setSecret', { name: 'provider:other:apiKey', value: null }, { source: 'user' })).toMatchObject({ ok: true, data: { stored: false } });
     expect(host.secretValues.has('provider:other:apiKey')).toBe(false);

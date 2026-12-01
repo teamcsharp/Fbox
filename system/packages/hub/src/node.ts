@@ -17,8 +17,8 @@ import { compareDocs, outlineOf, parseMarkdown, type DocInput } from './docs';
 import { describeFwsc, FwscError, fwscEntryData, hexDump, parseFwsc, protectionApplies, type FwscPackage } from './fwsc';
 import { atomicWrite, FileKv, hashFile, Library, readJson, resolveInside, resumableDownload, sha256Hex, type CatalogFile } from './library';
 import {
-  CAPABILITY_INFO, emptyLinks, emptyVersion, importStatusOf, isValidRepo, provenance, recordFileKey, recordId, slugify, SOURCE_IDS, SOURCE_LABEL, summarize,
-  type DocRef, type FirmwareRecord, type FirmwareSummary, type FirmwareVersion, type PackageRef, type PackageVerification, type SourceId,
+  CAPABILITY_INFO, emptyLinks, emptyVersion, hashMatchMessage, importStatusOf, isValidRepo, provenance, recordFileKey, recordId, slugify, SOURCE_IDS, SOURCE_LABEL, strongerVerification, summarize, verificationFor,
+  type DocRef, type FirmwareRecord, type FirmwareSummary, type FirmwareVersion, type HashOrigin, type PackageRef, type PackageVerification, type SourceId,
 } from './model';
 import { ArchiveError, commonTopDirectory, DEFAULT_ARCHIVE_LIMITS, listZip, readZipEntry, sniffContent, unsafePathReason, validateArchive, type ArchiveLimits, type Sniffed } from './safety';
 import { CatalogIndex, type SearchQuery } from './search';
@@ -296,8 +296,8 @@ export class HubService {
 
   // -- download -----------------------------------------------------------------------------------------
 
-  private packageRef(sha256: string, size: number, fileName: string | null, verifiedBy: PackageVerification, sniffed: Sniffed, identity: string | null): PackageRef {
-    return { sha256, size, path: `blobs/${sha256}`, fileName, identity, format: sniffed.type, verifiedBy, verifiedAt: new Date(this.now()).toISOString() };
+  private packageRef(sha256: string, size: number, fileName: string | null, verifiedBy: PackageVerification, sniffed: Sniffed, identity: string | null, hashOrigin: HashOrigin | null = null): PackageRef {
+    return { sha256, size, path: `blobs/${sha256}`, fileName, identity, format: sniffed.type, verifiedBy, verifiedAt: new Date(this.now()).toISOString(), hashOrigin };
   }
 
   private attach(rec: FirmwareRecord, version: FirmwareVersion, ref: PackageRef): FirmwareRecord {
@@ -331,7 +331,7 @@ export class HubService {
       if (d.sha256 !== v.expected.sha256) throw new HubError('hash_mismatch', `${what}: the cached blob no longer matches its name; remove it and download again.`);
       sha256 = d.sha256;
       size = statSync(this.lib.blobPath(sha256)).size;
-      verifiedBy = rec.source === 'firmware-hub' && v.hubChecked ? 'hub-catalog' : v.identity && KNOWN_OFFICIAL_PACKAGES[v.identity]?.sha256 === sha256 ? 'known-hash' : 'github-digest';
+      verifiedBy = verificationFor(rec.source, v);
     } else {
       const plan = await FIRMWARE_SOURCES[rec.source].resolveDownload(this.ctx, rec, v);
       p.progress?.(0.03, `Resolved ${plan.fileName}`);
@@ -362,9 +362,14 @@ export class HubService {
       await reject('invalid_package', `the package does not pass its own checks (${err instanceof Error ? err.message : String(err)}).`);
     }
     const known = identity ? KNOWN_OFFICIAL_PACKAGES[identity] : undefined;
+    let hashOrigin: HashOrigin | null = v.expected.sha256 === sha256 ? v.expected.origin ?? null : null;
     if (known && rec.kind === 'official') {
       if (known.sha256 !== sha256) await reject('hash_mismatch', `it identifies as ${identity} but its SHA-256 is not the one recorded for that official build.`);
-      verifiedBy = verifiedBy === 'hub-catalog' ? verifiedBy : 'known-hash';
+      // A hash M-VAVE publishes verifies the file; one FM1box recorded itself only shows it is the file FM1box examined.
+      const byKnown: PackageVerification = known.hashOrigin.kind === 'maker-published' ? 'known-hash' : 'recorded-hash';
+      const next = strongerVerification(verifiedBy, byKnown);
+      if (next !== verifiedBy || (next === byKnown && !hashOrigin)) hashOrigin = known.hashOrigin;
+      verifiedBy = next;
     }
     if (v.identity && identity && v.identity !== identity) {
       if (verifiedBy === 'unverified' || verifiedBy === 'etag-md5') await reject('invalid_package', `it identifies as ${identity}, expected ${v.identity}.`);
@@ -376,7 +381,7 @@ export class HubService {
       target = rec.versions.find((x) => x.version === known.version) ?? { ...emptyVersion(known.version), date: known.date, identity };
       warnings.push(`The download is ${known.version} (${identity}), filed under that version.`);
     }
-    const ref = this.packageRef(sha256, size, fileName, verifiedBy, sniffed, identity);
+    const ref = this.packageRef(sha256, size, fileName, verifiedBy, sniffed, identity, hashOrigin);
     this.attach(rec, target, ref);
     p.progress?.(1, 'Verified and stored');
     this.host.log('info', 'hub', `downloaded ${id} ${target.version} sha256=${sha256} verifiedBy=${verifiedBy}`);
@@ -409,7 +414,7 @@ export class HubService {
     for (const [identity, k] of Object.entries(KNOWN_OFFICIAL_PACKAGES)) {
       if (k.sha256 !== sha256 || out.some((m) => m.rec.id === stockId)) continue;
       const rec = this.index.get(stockId);
-      if (rec) out.push({ rec, version: rec.versions.find((v) => v.version === k.version) ?? { ...emptyVersion(k.version), date: k.date, identity } });
+      if (rec) out.push({ rec, version: rec.versions.find((v) => v.version === k.version && v.expected.sha256 === k.sha256) ?? { ...emptyVersion(k.version), date: k.date, identity, expected: { sha256: k.sha256, size: k.size, md5: null, fileName: `${identity}.fwsc`, origin: k.hashOrigin } } });
     }
     // The same file may be listed by several sources: the maker's own listing first, then the hub, then the index site.
     const rank = (r: FirmwareRecord): number => (r.source === 'm-vave' ? 0 : r.source === 'firmware-hub' ? 1 : r.source === 'fm1-editor' ? 2 : 3);
@@ -468,7 +473,7 @@ export class HubService {
       identity = pkg.identity || null;
     }
     if (sniffed.type === 'flash-image' && bytes.length === 0x100000 && input.authorizedBackup !== true) {
-      throw new HubError('invalid_input', 'This is a full 1 MiB flash dump of a device.', { hint: 'Import it with authorizedBackup: true to confirm it is a backup of a device you own or are authorised to service. It contains per-unit data (Bluetooth address, key_mac) and is never uploaded.' });
+      throw new HubError('invalid_input', 'This is a full 1 MiB flash dump of a device.', { hint: 'In the Firmware Hub, tick "backup of my own device" next to Import (tool callers pass authorizedBackup: true) to confirm it is a backup of a device you own or are authorised to service. It contains per-unit data (Bluetooth address, key_mac) and is never uploaded.' });
     }
 
     // 1. The hash is one a catalogue pins: this is that firmware, verified.
@@ -476,14 +481,16 @@ export class HubService {
     const match = input.attachTo ? matches.find((m) => m.rec.id === input.attachTo) : matches[0];
     if (match) {
       this.lib.putBlob(bytes);
-      const verifiedBy = (m: { rec: FirmwareRecord; version: FirmwareVersion }): PackageVerification => (m.rec.source === 'firmware-hub' && m.version.hubChecked ? 'hub-catalog' : 'known-hash');
+      // The label follows who stands behind the hash of each listing: published (hub, GitHub, maker) or recorded by FM1box.
+      const verifiedBy = (m: { rec: FirmwareRecord; version: FirmwareVersion }): PackageVerification => verificationFor(m.rec.source, m.version);
       // Every listing that pins this exact file shows it as present; the reply names the primary one.
-      for (const m of matches) if (m !== match) this.attach(m.rec, m.version, this.packageRef(sha256, bytes.length, fileName, verifiedBy(m), sniffed, identity));
+      for (const m of matches) if (m !== match) this.attach(m.rec, m.version, this.packageRef(sha256, bytes.length, fileName, verifiedBy(m), sniffed, identity, m.version.expected.origin ?? null));
       const by = verifiedBy(match);
-      const saved = this.attach(match.rec, match.version, this.packageRef(sha256, bytes.length, fileName, by, sniffed, identity));
+      const origin = match.version.expected.origin ?? null;
+      const saved = this.attach(match.rec, match.version, this.packageRef(sha256, bytes.length, fileName, by, sniffed, identity, origin));
       return result(saved, {
-        matched: true, integrity: 'ok', version: match.version.version, verifiedBy: by, identity, alsoListedAs: matches.filter((m) => m !== match).map((m) => m.rec.id),
-        message: `Matches the published SHA-256 of ${match.rec.name} ${match.version.version}: verified and filed there.`, warnings,
+        matched: true, integrity: 'ok', version: match.version.version, verifiedBy: by, hashOrigin: origin, identity, alsoListedAs: matches.filter((m) => m !== match).map((m) => m.rec.id),
+        message: hashMatchMessage(`${match.rec.name} ${match.version.version}`, by, origin), warnings,
       });
     }
     // 2. Attach to a chosen entry: refused when that entry pins a different hash for the chosen version.
@@ -745,7 +752,7 @@ export class HubService {
       const m = this.index.get(r.id) ?? r;
       return {
         id: m.id, name: m.name, source: m.source, importStatus: m.importStatus, license: m.license, lastVerifiedAt: m.lastVerifiedAt,
-        packages: m.versions.filter((v) => v.package).map((v) => ({ version: v.version, sha256: v.package!.sha256, size: v.package!.size, identity: v.package!.identity, verifiedBy: v.package!.verifiedBy, present: this.lib.hasBlob(v.package!.sha256) })),
+        packages: m.versions.filter((v) => v.package).map((v) => ({ version: v.version, sha256: v.package!.sha256, size: v.package!.size, identity: v.package!.identity, verifiedBy: v.package!.verifiedBy, hashOrigin: v.package!.hashOrigin ?? null, present: this.lib.hasBlob(v.package!.sha256) })),
         sources: m.versions.filter((v) => v.sourcePath).map((v) => ({ version: v.version, rev: v.sourceRev, path: v.sourcePath })),
         docs: m.docs.filter((d) => d.path).length,
       };

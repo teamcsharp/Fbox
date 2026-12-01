@@ -7,6 +7,11 @@
  */
 import { typeOf, type Expr, type Library, type Stmt } from './lang';
 
+/**
+ * Return a new body with every library call expanded in place (callee locals renamed `<fn>_<n>_<name>`,
+ * results in `<fn>_<n>_ret`) and min/max operands hoisted into temporaries `t_<n>`. Introduced locals have
+ * slot -1, so the result is for code generation only, not for the interpreter. The input is not mutated.
+ */
 export function inlineCalls(body: Stmt[], lib: Library): Stmt[] {
   let counter = 0;
 

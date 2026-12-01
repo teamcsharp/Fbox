@@ -11,6 +11,7 @@
  *   geometry     editor geometry (hit-test, snap, align, distribute, resize, z-order, clipboard, groups, focus)
  *   interaction  pointer / keyboard state machine of the editor
  *   edit         command builders for screen edits
+ *   navigation   hardware navigation preview (encoder / buttons / push / Shift over the focus order)
  *   layout       describe / validate / layout-spec -> widgets
  *   emitc        C table emission for the firmware band renderer (native/fm1box_gfx.c)
  */
@@ -26,5 +27,6 @@ export * from './png';
 export * from './geometry';
 export * from './interaction';
 export * from './edit';
+export * from './navigation';
 export * from './layout';
 export * from './emitc';

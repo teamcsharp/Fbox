@@ -18,14 +18,88 @@ export type Capability = 'full-source' | 'partial-source' | 'binary-only' | 'doc
  */
 export type ImportStatus = 'not-downloaded' | 'downloaded' | 'imported' | 'link-only' | 'unavailable' | 'withdrawn';
 
+/**
+ * How a package's bytes were checked. Only the first three mean "someone other than FM1box published this hash":
+ * `recorded-hash` is FM1box's own record of a file it examined at discovery (trust on first use).
+ */
 export type PackageVerification =
-  | 'hub-catalog'    // sha256 pinned by the Firmware Hub catalogue
+  | 'hub-catalog'    // sha256 published (pinned) by the Firmware Hub catalogue
   | 'github-digest'  // sha256 digest published by GitHub for the release asset
-  | 'known-hash'     // sha256 recorded in FM1box discovery data (official images, maker-published hashes)
+  | 'known-hash'     // sha256 published by the maker itself (e.g. pinned in M-VAVE's own sdk/manifest.json)
+  | 'recorded-hash'  // sha256 FM1box recorded at discovery from a file it obtained; nobody published it (trust on first use)
   | 'etag-md5'       // MD5 published as the storage ETag/Content-MD5 (weak; plus container CRCs)
   | 'local-file'     // user-provided file: hash recorded, nothing to compare against
   | 'unverified';    // downloaded, but its source publishes no hash: recorded on first use only
 
+/**
+ * Who stands behind an expected SHA-256. `maker-published`: the maker publishes it (manifest, release page);
+ * `catalogue-published`: The Firmware Hub's catalog.json pins it; `github-digest`: GitHub publishes it for the release
+ * asset; `recorded`: FM1box hashed a file it obtained during discovery — nobody published it.
+ */
+export type HashOriginKind = 'maker-published' | 'catalogue-published' | 'github-digest' | 'recorded';
+
+/** Where an expected SHA-256 came from, shown wherever a match is reported (evidence rule: never call a recorded hash "published"). */
+export interface HashOrigin {
+  kind: HashOriginKind;
+  /** Plain words: who published it, or how FM1box obtained the file it hashed (e.g. "carved from M-UPGRADE-FM1.exe"). */
+  source: string;
+  /** Date (YYYY-MM-DD) the hash was read or recorded; null when not known. */
+  at: string | null;
+}
+
+/** A hash origin for a hash FM1box recorded itself from a file it obtained (`how`), on `at`. */
+export function recordedHash(how: string, at: string | null): HashOrigin {
+  return { kind: 'recorded', source: how, at: at ? at.slice(0, 10) : null };
+}
+
+/** A hash origin for a hash someone other than FM1box publishes. */
+export function publishedHash(kind: Exclude<HashOriginKind, 'recorded'>, source: string, at: string | null): HashOrigin {
+  return { kind, source, at: at ? at.slice(0, 10) : null };
+}
+
+/** True when a verification label means a third party published the hash (the hub, GitHub or the maker). */
+export function isPublishedVerification(by: string | null | undefined): boolean {
+  return by === 'hub-catalog' || by === 'github-digest' || by === 'known-hash';
+}
+
+/** Strength order of verification labels: published hashes, then FM1box's own record, then weaker checks. */
+const VERIFICATION_RANK: Record<PackageVerification, number> = { 'hub-catalog': 6, 'known-hash': 6, 'github-digest': 5, 'recorded-hash': 4, 'etag-md5': 3, 'local-file': 1, unverified: 0 };
+
+/** The stronger of two verification labels (ties keep `a`). */
+export function strongerVerification(a: PackageVerification, b: PackageVerification): PackageVerification {
+  return VERIFICATION_RANK[b] > VERIFICATION_RANK[a] ? b : a;
+}
+
+/**
+ * The verification label a package earns when its bytes match `version.expected.sha256` of an entry from `source`.
+ * A hash without a recorded origin (e.g. a catalogue cached before origins were tracked) is treated as FM1box's own record.
+ */
+export function verificationFor(source: SourceId, version: Pick<FirmwareVersion, 'hubChecked' | 'expected'>): PackageVerification {
+  if (!version.expected.sha256) return version.expected.md5 ? 'etag-md5' : 'unverified';
+  if (source === 'firmware-hub' && version.hubChecked) return 'hub-catalog';
+  switch (version.expected.origin?.kind) {
+    case 'catalogue-published': return 'hub-catalog';
+    case 'github-digest': return 'github-digest';
+    case 'maker-published': return 'known-hash';
+    default: return 'recorded-hash';
+  }
+}
+
+/**
+ * The sentence shown when an imported file's SHA-256 equals the one on record for `what` (name + version).
+ * The wording follows who stands behind the hash: only a hash someone published is called "published".
+ */
+export function hashMatchMessage(what: string, by: PackageVerification, origin: HashOrigin | null | undefined): string {
+  const src = origin?.source ? ` (${origin.source}${origin.at ? `, ${origin.at}` : ''})` : '';
+  switch (by) {
+    case 'hub-catalog': return `Matches the SHA-256 published by The Firmware Hub catalogue for ${what}${src}: verified and filed there.`;
+    case 'github-digest': return `Matches the SHA-256 digest GitHub publishes for the release asset of ${what}${src}: verified and filed there.`;
+    case 'known-hash': return `Matches the SHA-256 the maker publishes for ${what}${src}: verified and filed there.`;
+    default: return `Matches the SHA-256 FM1box recorded for ${what}${src}. Nobody publishes a hash for this file, so this shows it is the same file FM1box examined, not that its maker vouches for it. Filed there.`;
+  }
+}
+
+/** One stored package file of a firmware version, with how its bytes were checked. */
 export interface PackageRef {
   sha256: string;
   size: number;
@@ -38,6 +112,8 @@ export interface PackageRef {
   format: string;
   verifiedBy: PackageVerification;
   verifiedAt: string;
+  /** Where the hash it was checked against came from (absent for local files and older records). */
+  hashOrigin?: HashOrigin | null;
 }
 
 /** Where the bytes of one version can be obtained. `none` = no automated route. */
@@ -59,7 +135,8 @@ export interface FirmwareVersion {
   sourceRev: string | null;
   /** Extracted source tree relative to the library root (`sources/<id>@<rev>`), when imported. */
   sourcePath: string | null;
-  expected: { sha256: string | null; size: number | null; md5: string | null; fileName: string | null };
+  /** What the package should be. `origin` says who stands behind `sha256` (absent = treat as FM1box's own record). */
+  expected: { sha256: string | null; size: number | null; md5: string | null; fileName: string | null; origin?: HashOrigin | null };
   route: DownloadRoute;
   releaseUrl: string | null;
   identity: string | null;

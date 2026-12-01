@@ -4,6 +4,7 @@
  */
 import type { Permission, Policy, PolicyDecision, ToolDef, ToolSource } from './registry';
 
+/** Operator-controlled inputs of {@link DefaultPolicy}; read fresh on every call, so a settings change applies to the next call. */
 export interface PolicySettings {
   /** Strict offline: no external transmission of any kind. */
   offline: boolean;
@@ -15,6 +16,7 @@ export interface PolicySettings {
   extensionGrants: Permission[];
 }
 
+/** Online, LAN off; the agent may read/write the project, read files, run managed processes and read devices without asking; extensions may only read the project. */
 export const DEFAULT_POLICY_SETTINGS: PolicySettings = {
   offline: false,
   lanEnabled: false,
@@ -27,6 +29,11 @@ const ALWAYS_ASK: Permission[] = ['flash'];
 /** Permissions that need approval unless the human operator performed the action directly. */
 const ASK_UNLESS_USER: Permission[] = ['destructive', 'network', 'device.write', 'secrets', 'fs.write'];
 
+/**
+ * The product policy, in order: strict offline denies `network`; `lan` needs LAN enabled and offline off; extensions are
+ * denied `flash` / `secrets` and asked for anything not granted; `flash` always asks (every caller, every time);
+ * user / system calls are otherwise allowed; the agent is denied `secrets` and asked for any permission not in `agentGrants`.
+ */
 export class DefaultPolicy implements Policy {
   constructor(private getSettings: () => PolicySettings) {}
 

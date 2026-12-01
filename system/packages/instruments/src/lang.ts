@@ -13,12 +13,21 @@
  * Pure: no node:, no DOM.
  */
 
+/** FKL value types: 32-bit IEEE float, wrapping 32-bit signed integer, and the comparison result type (not storable). */
 export type Ty = 'f32' | 'i32' | 'bool';
+/**
+ * Port signal class. `audio`: one float32 buffer per block (one sample per frame, nominally -1..1);
+ * `control`: one float32 value per block on the control bus; `event`: a control-bus value that carries
+ * a trigger / gate (non-zero = on).
+ */
 export type PortKind = 'audio' | 'control' | 'event';
 
+/** One input or output of a kernel, as declared in its FKL definition. */
 export interface PortSpec {
+  /** Identifier used in the kernel body (an audio input reads the current frame and is only valid inside `loop { }`; outputs are write-only). */
   id: string;
   kind: PortKind;
+  /** Display name; defaults to the id. */
   name?: string;
   /** Validation error when nothing is connected. */
   required?: boolean;
@@ -29,21 +38,31 @@ export interface PortSpec {
   description?: string;
 }
 
+/**
+ * A kernel parameter. Parameters occupy the first slots of the instance's control vector (in declaration
+ * order) and are read by the body as float32 regardless of `type`.
+ */
 export interface KParam {
   id: string;
   name: string;
+  /** Editor semantics only (`int` / `bool` / `enum` values are whole numbers stored as float). Default `float`. */
   type?: 'float' | 'int' | 'bool' | 'enum';
+  /** Inclusive range, in `unit`. */
   min: number;
   max: number;
   default: number;
   step?: number;
+  /** Display unit, e.g. `Hz`, `ms`, `dB`, `st` (semitones), `%`. */
   unit?: string;
+  /** Knob response: how a normalised 0..1 control maps onto min..max. Default `linear`. */
   curve?: 'linear' | 'log' | 'exp';
+  /** Labels of an `enum` parameter; value k selects `options[k]`. */
   options?: string[];
   /** Compile-time parameter (buffer sizes, sample slot, voice mode): cannot be modulated, changing it needs a recompile. */
   static?: boolean;
 }
 
+/** A persistent per-instance state variable (kept between blocks; one 4-byte field of the C state struct). */
 export interface StateSpec {
   id: string;
   type: 'f32' | 'i32';
@@ -53,6 +72,12 @@ export interface StateSpec {
   host?: boolean;
 }
 
+/**
+ * A float32 delay line / scratch buffer owned by the instance (4 bytes per frame). Its length is fixed at
+ * compile time; the body reads / writes it as `id[k]` (k: i32) and gets its length with `len(id)`. The kernel
+ * must keep k in 0..len-1: the generated TS and C do not bounds-check (out of range is undefined behaviour in C);
+ * only the interpreter traps it (KernelRuntimeError).
+ */
 export interface BufferSpec {
   id: string;
   /** Fixed length in frames … */
@@ -61,6 +86,7 @@ export interface BufferSpec {
   msParam?: string;
 }
 
+/** A read-only external resource: a mono 16-bit sample from the project's sample slots (see `SampleRes`). */
 export interface ResourceSpec {
   id: string;
   kind: 'sample';
@@ -68,11 +94,18 @@ export interface ResourceSpec {
   slotParam: string;
 }
 
+/** Polyphony scope of a kernel instance; see `KernelSource.scope`. */
 export type KernelScope = 'auto' | 'voice' | 'global';
 
+/**
+ * The single-source definition of a DSP kernel: metadata plus an FKL body (`code`). All back ends (host TS,
+ * interpreter, C99) are derived from it, so this is also the documentation source for the firmware kernel.
+ */
 export interface KernelSource {
+  /** Dotted id, e.g. `osc.sine`; custom kernels use `custom.<name>`. */
   id: string;
   name: string;
+  /** Palette group (see `KERNEL_CATEGORIES`); `custom` for user kernels. */
   category: string;
   description: string;
   inputs: PortSpec[];
@@ -85,6 +118,7 @@ export interface KernelSource {
   scope?: KernelScope;
   /** Reads its input one block late, so it may close a feedback loop. */
   breaksCycle?: boolean;
+  /** FKL body: statements run once per block; `loop { }` runs its body once per frame (`i` = frame index). */
   code: string;
 }
 
@@ -92,6 +126,10 @@ export interface KernelSource {
 // Typed AST
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Typed FKL expression node (output of the checker, input of every back end). `index`/`slot` fields are
+ * resolved positions: state index in the layout, control-vector slot, audio-port slot, local slot.
+ */
 export type Expr =
   | { k: 'num'; v: number; t: 'f32' | 'i32' }
   | { k: 'local'; name: string; slot: number; t: Ty }
@@ -118,6 +156,7 @@ export type Expr =
   | { k: 'resLen'; res: string; index: number }
   | { k: 'resRate'; res: string; index: number };
 
+/** Typed FKL statement node. `aout` writes the current frame of an audio output, `cout` a control output; `loop` is the per-frame loop. */
 export type Stmt =
   | { k: 'let'; name: string; slot: number; t: Ty; e: Expr }
   | { k: 'setLocal'; name: string; slot: number; e: Expr }
@@ -128,6 +167,7 @@ export type Stmt =
   | { k: 'if'; c: Expr; a: Stmt[]; b: Stmt[] }
   | { k: 'loop'; body: Stmt[] };
 
+/** Static type of a typed expression (control values, audio samples, buffer/table/sample reads and `sr` are f32; counts and indices are i32). */
 export function typeOf(e: Expr): Ty {
   switch (e.k) {
     case 'num': case 'local': case 'state': case 'bin': case 'neg': case 'sel': case 'prim': case 'call': return e.t;
@@ -137,6 +177,7 @@ export function typeOf(e: Expr): Ty {
   }
 }
 
+/** A checked pure library function (`fn name(a, b: i32) -> f32 { …; return e; }`); inlined into kernels by the TS back end, `static inline` in C. */
 export interface FnDef {
   name: string;
   params: { name: string; t: 'f32' | 'i32'; slot: number }[];
@@ -149,38 +190,55 @@ export interface FnDef {
   uses: { fns: string[]; tables: string[] };
 }
 
+/**
+ * Memory layout of one kernel instance, shared by every back end (see the calling convention in runtime.ts):
+ * the order of state fields, control-vector slots and audio-port slots. Changing the order of a kernel's
+ * declarations changes this layout (and the C struct).
+ */
 export interface KernelLayout {
   /** f32 state fields in storage order. */
   floats: string[];
   /** i32 state fields in storage order; followed by (offset, length) pairs for each buffer. */
   ints: string[];
+  /** Buffer ids in storage order. */
   buffers: string[];
   /** Control vector: params, then control/event inputs, then control/event outputs. */
   control: { id: string; role: 'param' | 'in' | 'out'; kind: 'control' | 'event' }[];
   /** Audio port table: audio inputs, then audio outputs. */
   audio: { id: string; role: 'in' | 'out' }[];
+  /** Sample resource ids. */
   resources: string[];
 }
 
+/** A kernel that passed the type checker: its definition, layout, typed body and cost estimate. */
 export interface CheckedKernel {
   def: KernelSource;
   layout: KernelLayout;
   body: Stmt[];
+  /** Number of local-variable slots the body needs (interpreter frame size). */
   locals: number;
+  /** Library functions and tables the body references (only these are emitted into C). */
   uses: { fns: string[]; tables: string[] };
+  /** Weighted operation counts (see `exprCost`): per frame inside `loop`, per block outside it, and AST size. */
   cost: { perSample: number; perBlock: number; nodes: number };
 }
 
+/** A read-only float32 lookup table (emitted as a `static const float[]` in C; 4 bytes per entry). */
 export interface TableDef {
   id: string;
   data: Float32Array;
 }
 
+/** The checked library kernels may call: pure functions and lookup tables, by name. */
 export interface Library {
   fns: Map<string, FnDef>;
   tables: Map<string, TableDef>;
 }
 
+/**
+ * Parse / type / layout error in FKL source or a kernel definition. `where` names the kernel or library
+ * (prefixed to the message); `pos` is the character offset in the source when known.
+ */
 export class KernelError extends Error {
   constructor(message: string, readonly where: string, readonly pos?: number) {
     super(`${where}: ${message}`);
@@ -449,6 +507,7 @@ class Parser {
 const RESERVED = new Set(['sr', 'n', 'nf', 'i', 'let', 'if', 'else', 'loop', 'fn', 'return', 'f32', 'i32',
   'abs', 'sqrt', 'min', 'max', 'float', 'int', 'clamp', 'len', 'srate']);
 
+/** Derive the instance layout from a definition (pure; does not check the body). */
 export function layoutOf(def: KernelSource): KernelLayout {
   const state = def.state ?? [];
   const control: KernelLayout['control'] = [];

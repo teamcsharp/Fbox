@@ -27,7 +27,7 @@ async function assertClean(a, errors) {
   assert.deepEqual(diag.features.filter((f) => !f.ok), [], 'every feature package registered');
   assert.deepEqual(errors, [], 'no console errors');
 }
-const screenRows = (page) => page.locator('[data-testid="navigator"] [data-node-id^="screen:"]');
+const screenRows = (page) => navRows(page, 'screen');
 const screenNames = (page) => screenRows(page).locator('.fm-tree-label').allTextContents();
 async function projectDoc(a) {
   const r = await a.tool('project.get', {});
@@ -68,6 +68,17 @@ const waitForPanel = (page, id, open) => page.waitForFunction(([panel, want]) =>
 /** The shell has rendered and the project mirror is connected. */
 const waitForShell = (page) => page.waitForSelector('.fm-app[data-ready="true"]');
 const tabTitles = (page) => page.locator('[data-testid="dock"] .dv-default-tab-content').allTextContents();
+/**
+ * The dock tab whose title is exactly `title`. A substring match is ambiguous once feature panels land
+ * (e.g. 'Log' also matched the SDK's "Build Log" tab).
+ */
+const dockTab = (page, title) => page.locator('[data-testid="dock"] .dv-default-tab')
+  .filter({ has: page.locator('.dv-default-tab-content', { hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) });
+/**
+ * Navigator rows of one entity kind. Scoped to the navigator: other panels' trees may list the same entities
+ * under the same `<kind>:<id>` ids (the SDK's "Source layout" tree shows motions, screens, instruments, assets).
+ */
+const navRows = (page, kind) => page.locator(`[data-testid="navigator"] [data-node-id^="${kind}:"]`);
 
 export const tests = {
   async 'welcome → create project → navigator shows it'({ launchApp }) {
@@ -188,12 +199,12 @@ export const tests = {
       await page.click('[data-testid="nav-add-motion"]');
       const withMore = await waitForProject(a, (p) => Object.keys(p.instruments).length === 1 && Object.keys(p.motions).length === 1, 'instrument + motion');
       assert.equal(Object.keys(withMore.graphs).length, 1, 'a new instrument brings its DSP graph');
-      await page.locator('[data-node-id^="motion:"]').click({ button: 'right' });
+      await navRows(page, 'motion').click({ button: 'right' });
       await page.click('[data-menu-id="delete"]');
       await waitForProject(a, (p) => Object.keys(p.motions).length === 0, 'delete motion');
 
       // history panel lists the steps and can undo from its toolbar
-      await page.locator('[data-testid="dock"] .dv-default-tab', { hasText: 'History' }).click();
+      await dockTab(page, 'History').click();
       await page.waitForSelector('[data-testid="history-panel"] .fm-history-row');
       const steps = await page.locator('[data-testid="history-panel"] .fm-history-row').count();
       assert.ok(steps >= 6, `history lists the undoable steps (got ${steps})`);
@@ -208,7 +219,7 @@ export const tests = {
       await page.waitForSelector('[data-testid="project-title"][data-save-state="saved"]', { timeout: 5000 });
 
       // inspector edit of the project name is a normal undoable command
-      await page.locator('[data-testid="dock"] .dv-default-tab', { hasText: 'Inspector' }).click();
+      await dockTab(page, 'Inspector').click();
       await page.click('[data-testid="navigator-project"]');
       await page.fill('[data-testid="project-name-input"]', 'Renamed Project');
       await page.keyboard.press('Enter');
@@ -335,7 +346,7 @@ export const tests = {
       await page.waitForSelector('[data-testid="command-palette"]', { state: 'detached' });
 
       // log panel: main-process lines arrive, level filter works, copy reports the count
-      await page.locator('[data-testid="dock"] .dv-default-tab', { hasText: 'Log' }).click();
+      await dockTab(page, 'Log').click();
       await page.waitForSelector('[data-testid="log-panel"] .fm-log-row');
       const lines = await page.locator('[data-testid="log-panel"] .fm-log-row').allTextContents();
       assert.ok(lines.some((l) => /Opened project "Palette"/.test(l)), `log shows the main-process project line (got ${lines.length} lines)`);
@@ -393,7 +404,7 @@ export const tests = {
         };
       });
 
-      await page.locator('[data-testid="dock"] .dv-default-tab', { hasText: 'Log' }).click();
+      await dockTab(page, 'Log').click();
       await page.waitForSelector('[data-testid="log-panel"]');
       // 1) drag-to-scrub the motion duration: 60 pointer moves, 4 px each = +600 ms
       //    (the resource bar is not in this list: the budget engine recomputes on every project change by design)
@@ -512,7 +523,7 @@ export const tests = {
       await page.waitForSelector(modal, { state: 'detached' });
 
       // the decisions are in the log
-      await page.locator('[data-testid="dock"] .dv-default-tab', { hasText: 'Log' }).click();
+      await dockTab(page, 'Log').click();
       const log = (await page.locator('[data-testid="log-panel"] .fm-log-row').allTextContents()).join('\n');
       assert.equal((log.match(/Denied e2e\.fakeFlash/g) ?? []).length, 2);
       assert.equal((log.match(/Approved e2e\.fakeFlash/g) ?? []).length, 2);

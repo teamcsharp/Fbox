@@ -18,6 +18,7 @@
  * Inline markup inside bullets and notes: `code`, **bold**, *emphasis*, [text](url).
  */
 
+/** One run of inline markup. `link` tokens only ever carry https: or fm1box: URLs (others are demoted to text). */
 export type InlineToken =
   | { type: 'text'; text: string }
   | { type: 'code'; text: string }
@@ -25,6 +26,7 @@ export type InlineToken =
   | { type: 'em'; text: string }
   | { type: 'link'; text: string; url: string };
 
+/** One change bullet of a release (continuation lines joined with a space). */
 export interface ChangelogItem {
   /** Sub-heading the item sits under, if any. */
   section: string | null;
@@ -32,22 +34,30 @@ export interface ChangelogItem {
   area: string | null;
   /** Plain text of the item (markup removed). */
   text: string;
+  /** The same text as inline tokens, for styled rendering. */
   inline: InlineToken[];
 }
 
+/** One `## <version> — <date>` block of the changelog. */
 export interface ChangelogRelease {
+  /** Heading text before the dash, e.g. "0.2.0" or "Unreleased". */
   version: string;
   /** Normalised to YYYY.MM.DD; null when the heading has no date (e.g. "Unreleased"). */
   date: string | null;
+  /** The release's download link (a line consisting only of a safe https:/fm1box: link before the first bullet). */
   download: { label: string; url: string } | null;
+  /** Blockquote lines of the release, joined. */
   note: InlineToken[] | null;
   items: ChangelogItem[];
   /** 1-based line of the heading in the source (for editors and error messages). */
   line: number;
 }
 
+/** Parsed changelog document (see {@link parseChangelog}); releases are in file order (newest first by convention). */
 export interface Changelog {
+  /** Text of the `#` heading, or '' when absent. */
   title: string;
+  /** Non-empty lines before the first release, joined with spaces. */
   intro: string;
   releases: ChangelogRelease[];
   /** Lines the parser could not place (kept so nothing is silently dropped). */
@@ -56,6 +66,11 @@ export interface Changelog {
 
 const SAFE_URL = /^(https:\/\/|fm1box:)[^\s<>"']+$/i;
 
+/**
+ * Tokenise inline markup (`code`, **bold**, *em*, [text](url)); no nesting. Adjacent text runs are merged
+ * and empty tokens dropped. Links to anything other than https: / fm1box: become plain text (no
+ * javascript:, file: or http: links can reach the renderer).
+ */
 export function parseInline(src: string): InlineToken[] {
   const out: InlineToken[] = [];
   const push = (t: InlineToken) => {
@@ -81,7 +96,8 @@ export function parseInline(src: string): InlineToken[] {
   return out;
 }
 
-export const inlineText = (tokens: InlineToken[]): string => tokens.map((t) => t.text).join('');
+/** Plain text of inline tokens (markup and link URLs dropped). */
+export const inlineText =(tokens: InlineToken[]): string => tokens.map((t) => t.text).join('');
 
 function normaliseDate(raw: string): string | null {
   const m = /^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})$/.exec(raw.trim());
@@ -89,6 +105,11 @@ function normaliseDate(raw: string): string | null {
   return `${m[1]}.${m[2]!.padStart(2, '0')}.${m[3]!.padStart(2, '0')}`;
 }
 
+/**
+ * Parse changelog markdown (conventions in the module overview). Never throws: malformed dates, unsafe
+ * download links and lines that fit nowhere are reported in `warnings` with their 1-based line number.
+ * Accepts CRLF / LF line endings.
+ */
 export function parseChangelog(markdown: string): Changelog {
   const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
   const log: Changelog = { title: '', intro: '', releases: [], warnings: [] };

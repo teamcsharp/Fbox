@@ -7,6 +7,8 @@
  *   offline      renderGraph, encodeWav, analyzeAudio, compareAudio
  *   catalogue    component manifests, built-in instruments, official / community engine inventory
  */
+
+/** npm name of this package (the same string the tools are registered under). */
 export const PACKAGE = '@fm1box/instruments';
 
 export * from './lang';

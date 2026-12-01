@@ -13,6 +13,12 @@ import { registerCustomerCopy } from './CustomerCopy';
 const hasProject = () => !!getProject();
 const navEntity = () => navigatorApi.active();
 
+/**
+ * Register the shell commands with their shortcuts (Mod = Ctrl, or Cmd on macOS): File (new Mod+N, open Mod+O,
+ * save Mod+S, close, settings Mod+,, customer copy), Edit (undo Mod+Z, redo Mod+Shift+Z / Mod+Y, rename F2,
+ * duplicate Mod+D, delete Delete, move screen Alt+Up/Down), View (palette Mod+K / Mod+Shift+P, workspaces
+ * Mod+1..7, reset layout) and Help (shortcuts Mod+/ or ?, setup wizard). Call once at startup.
+ */
 export function registerShellCommands(): void {
   // -- File ---------------------------------------------------------------------------------------
   registerCommand({ id: 'shell.newProject', title: 'New project…', group: 'File', keys: 'Mod+N', run: showNewProjectDialog });

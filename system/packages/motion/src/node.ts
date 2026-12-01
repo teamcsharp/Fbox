@@ -10,6 +10,7 @@ import { z } from 'zod';
 import {
   cmd, displayGeometry, getHardwareProfile, newId, type FlowEdge, type HardwareProfile, type Motion, type Project, type Trigger,
 } from '@fm1box/project-model';
+import { loadProjectAssets } from '@fm1box/canvas/node';
 import { defineTool, fail, type HostServices, type ToolRegistry } from '@fm1box/tools';
 import { motionCmd } from './commands';
 import { estimateMotionCost, motionEnvFor, renderTargetFromProfile, type MotionCost } from './cost';
@@ -20,7 +21,7 @@ import {
 import { GUARD_EVENT_VALUE, isValidVariableName, normalizeCondition, parseGuard } from './guard';
 import {
   checkMotion, createPresetMotion, hashFrame, motionDuration, motionRequirements, motionToTracks, parseColor565, renderTransitionFrame,
-  rgb565ToRgba, solidFrame, testPatternFrame, type SpriteSheet,
+  rgb565ToRgba, solidFrame, spriteSheetFromRaster, testPatternFrame, type SpriteSheet,
 } from './motion';
 import { decodePng, encodePng, rgbaToRgb565 } from './node-png';
 import { applyPreset, materializeMotion, setMotionDuration } from './timeline';
@@ -556,8 +557,21 @@ export function registerMotionTools(registry: ToolRegistry, host: HostServices):
       if (needs.sprite) {
         const asset = motion.spriteAssetId ? project.assets[motion.spriteAssetId] : undefined;
         if (!asset || !env.sprite) fail('motion_unsupported', 'The sprite asset of this motion is missing or has no size.');
-        const px = loadImage(host, asset!.path, undefined, env.sprite!.width, env.sprite!.height * env.sprite!.frames, 'sprite asset', { width: env.sprite!.width * env.sprite!.frames, height: env.sprite!.height, frames: env.sprite!.frames });
-        sprite = { width: env.sprite!.width, height: env.sprite!.height, frames: env.sprite!.frames, pixels: px };
+        const { width: fw, height: fh, frames } = env.sprite!;
+        if (extname(asset!.path).toLowerCase() === '.png') {
+          // the same conversion every image asset gets (screen.render, screen.assetData, the Timeline
+          // preview): RGB565 with colour-key transparency from the PNG alpha
+          const loaded = loadProjectAssets(host, project, [asset!.id]);
+          const img = loaded.assets[asset!.id];
+          if (!img) fail('unreadable_image', `Sprite asset "${asset!.id}" could not be decoded: ${loaded.errors[asset!.id] ?? 'not an image'}.`);
+          const sheet = spriteSheetFromRaster(img!, env.sprite!);
+          if (!sheet) fail('size_mismatch', `Sprite asset "${asset!.id}" is ${img!.w}x${img!.h} (${img!.format}); expected an RGB565 sheet of ${frames} frames of ${fw}x${fh} stacked vertically.`);
+          sprite = sheet!;
+        } else {
+          // raw RGB565 frames (no alpha, hence no colour key)
+          const px = loadImage(host, asset!.path, undefined, fw, fh * frames, 'sprite asset', { width: fw * frames, height: fh, frames });
+          sprite = { width: fw, height: fh, frames, pixels: px };
+        }
       }
       const duration = motionDuration(motion);
       const times = (input.times ?? Array.from({ length: input.frames }, (_, i) => Math.round((duration * i) / (input.frames - 1)))).map((t) => Math.min(duration, Math.round(t)));

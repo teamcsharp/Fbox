@@ -5,17 +5,22 @@
  */
 import MiniSearch, { type Options as MiniSearchOptions } from 'minisearch';
 
+/** One indexed, line-ranged piece of a document. */
 export interface DocChunk {
+  /** Index-unique id (never reused within one index). */
   id: number;
   path: string;
+  /** Collection the document belongs to (e.g. "docs", "source"); default "docs". */
   scope: string;
   /** 1-based, inclusive. */
   startLine: number;
   endLine: number;
+  /** Heading trail ("A > B") for markdown, else the file name. */
   title: string;
   text: string;
 }
 
+/** A search result: the chunk's location and text plus its score (rounded to 0.001). */
 export interface SearchHit {
   path: string;
   scope: string;
@@ -23,22 +28,30 @@ export interface SearchHit {
   endLine: number;
   title: string;
   text: string;
+  /** BM25 score for `search`; 0.4 × normalised BM25 + 0.6 × cosine similarity for `searchReranked`. */
   score: number;
 }
 
+/** Options of DocIndex searches. */
 export interface SearchOptions {
+  /** Number of hits (default 8, clamped to 1..50). */
   k?: number;
   /** A scope name, or a path prefix; several are OR-ed. */
   scope?: string | string[];
 }
 
+/** Serialisable state of a DocIndex (written to disk by the node service, read back with `DocIndex.restore`). */
 export interface IndexSnapshot {
   version: 1;
   nextId: number;
+  /** Indexed documents with their content hash and chunk ids. */
   docs: Array<{ path: string; hash: string; scope: string; chunkIds: number[] }>;
   chunks: DocChunk[];
+  /** MiniSearch JSON state. */
   mini: unknown;
+  /** Embedding model the cached vectors belong to. */
   vectorModel: string | null;
+  /** Cached chunk vectors as [chunkId, vector] pairs (components rounded to 1e-4). */
   vectors: Array<[number, number[]]>;
 }
 
@@ -138,6 +151,10 @@ function cosine(a: number[], b: number[]): number {
   return na && nb ? dot / Math.sqrt(na * nb) : 0;
 }
 
+/**
+ * Offline BM25 index over chunked documents (MiniSearch), keyed by path. Re-indexing is incremental by content
+ * hash; embedding vectors are optional and computed lazily for rerank candidates. Sets `dirty` on any change.
+ */
 export class DocIndex {
   private mini: MiniSearch<DocChunk>;
   private docs = new Map<string, { path: string; hash: string; scope: string; chunkIds: number[] }>();
@@ -178,6 +195,7 @@ export class DocIndex {
     return { changed: true, chunks: chunkIds.length };
   }
 
+  /** Drop a document with its chunks and cached vectors. Returns false when it was not indexed. */
   remove(path: string): boolean {
     const doc = this.docs.get(path);
     if (!doc) return false;
@@ -191,10 +209,12 @@ export class DocIndex {
     return true;
   }
 
+  /** Indexed document paths, optionally only those of one scope. */
   paths(scope?: string): string[] {
     return [...this.docs.values()].filter((d) => !scope || d.scope === scope).map((d) => d.path);
   }
 
+  /** Counts of documents, chunks and cached vectors, and documents per scope. */
   stats(): { docs: number; chunks: number; vectors: number; scopes: Record<string, number> } {
     const scopes: Record<string, number> = {};
     for (const d of this.docs.values()) scopes[d.scope] = (scopes[d.scope] ?? 0) + 1;
@@ -252,6 +272,7 @@ export class DocIndex {
     return scored.map(({ c, score }) => ({ path: c.path, scope: c.scope, startLine: c.startLine, endLine: c.endLine, title: c.title, text: c.text, score: Math.round(score * 1000) / 1000 }));
   }
 
+  /** Serialise the index (clears `dirty`). */
   snapshot(): IndexSnapshot {
     this.dirty = false;
     return {
@@ -265,6 +286,7 @@ export class DocIndex {
     };
   }
 
+  /** Rebuild an index from `snapshot()`. Throws on an unsupported snapshot version. */
   static restore(snapshot: IndexSnapshot): DocIndex {
     if (!snapshot || snapshot.version !== 1) throw new Error('Unsupported document index snapshot version');
     const index = new DocIndex();

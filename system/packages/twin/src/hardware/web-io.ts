@@ -159,7 +159,20 @@ export class WebHardwareIo implements HardwareIo {
     try { audio = await this.audioInputs(); }
     catch (err) { this.dispatch({ type: 'fail', code: 'permission_denied', message: `Audio devices could not be listed: ${(err as Error)?.message ?? err}` }); throw failure('permission_denied', `Audio devices could not be listed: ${(err as Error)?.message ?? err}`); }
     if (audio.length && audio.every((d) => !d.label)) this.warn('labels_hidden', 'Device labels are hidden until media access is granted: names appear after the first capture.');
+    const fresh = !this.access;
     await this.ensureMidi();
+    // A freshly granted access may still be adding its ports (statechange events; seen on Windows right after
+    // the window starts): wait until the port count is non-zero and unchanged for 3 looks 100 ms apart, at
+    // most 2 s, once per window.
+    if (fresh && this.access) {
+      let last = -1, stable = 0;
+      for (let i = 0; i < 20 && stable < 3; i++) {
+        const n = this.access.inputs.size + this.access.outputs.size;
+        stable = n > 0 && n === last ? stable + 1 : 0;
+        last = n;
+        if (stable < 3) await new Promise<void>((res) => setTimeoutLike(this.deps, res, 100));
+      }
+    }
     const ports = this.midiPorts();
     this.dispatch({ type: 'enumerated', audioInputs: audio.length, midiPorts: ports.length });
     if (this.deps.identity) {
@@ -434,19 +447,22 @@ export class WebHardwareIo implements HardwareIo {
     if (!wasOpen) await this.open({ audioInputId, midiOutId });
     const sr = this.ctx?.sampleRate ?? CAPTURE_SAMPLE_RATE;
     const listenMs = opts.listenMs ?? 1200;
-    const buf = new Float32Array(Math.ceil((sr * (listenMs + 400)) / 1000));
+    const buf = new Float32Array(Math.ceil((sr * (listenMs + 3400)) / 1000));
     let n = 0;
     const off = this.onAudio((inter, frames) => { for (let i = 0; i < frames && n < buf.length; i++) buf[n++] = 0.5 * (inter[2 * i]! + inter[2 * i + 1]!); });
     const ch = Math.max(0, Math.min(15, (opts.channel ?? 1) - 1)), note = opts.note ?? 60;
     let sendFrame = 0, latencyMs: number | null = null, onset: { atFrame: number } | null = null;
     try {
-      await new Promise<void>((res) => setTimeoutLike(this.deps, res, 300));
+      // a freshly opened stream needs a moment before frames flow: wait for 300 ms of real audio (max 3 s), so
+      // the onset is judged against what the input carried before the note
+      const lead = Math.round(0.3 * sr);
+      for (let waited = 0; n < lead && waited < 3000; waited += 50) await new Promise<void>((res) => setTimeoutLike(this.deps, res, 50));
       sendFrame = n;
       this.sendMidi([0x90 | ch, note, 100]);
       await new Promise<void>((res) => setTimeoutLike(this.deps, res, 400));
       this.sendMidi([0x80 | ch, note, 0]);
       await new Promise<void>((res) => setTimeoutLike(this.deps, res, listenMs - 400));
-      onset = detectOnset(buf.subarray(0, n), sr, { fromFrame: Math.max(0, sendFrame - Math.round(0.2 * sr)), thresholdDb: -55, minMs: 3, leadMs: 180 });
+      onset = sendFrame > 0 ? detectOnset(buf.subarray(0, n), sr, { fromFrame: Math.max(0, sendFrame - Math.round(0.2 * sr)), thresholdDb: -55, minMs: 3, leadMs: Math.min(180, Math.round((sendFrame * 1000) / sr) - 5) }) : null;
       if (onset && onset.atFrame < sendFrame) onset = null; // something was already sounding: not caused by the probe
       latencyMs = onset ? +(((onset.atFrame - sendFrame) * 1000) / sr).toFixed(1) : null;
     } finally {

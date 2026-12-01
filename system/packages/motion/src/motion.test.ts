@@ -4,7 +4,7 @@ import { clampTrackValue, easeQ15, easingTable, EASING_IDS, lerpQ15, Q15_ONE, ti
 import {
   blend565, checkMotion, createPresetMotion, hashFrame, MOTION_DIRECTIONS, motionDuration, motionRequirements, motionToTracks,
   normalizeTracks, opacityToA5, parseColor565, renderTransitionBand, renderTransitionFrame, rgb565, rgb565ToRgba, sampleMotion,
-  sampleTrack, solidFrame, type MotionEnv, type SpriteSheet,
+  sampleTrack, solidFrame, spriteSheetFromRaster, type MotionEnv, type SpriteSheet,
 } from './motion';
 import { lcg, motion, testFrame } from './test-helpers';
 
@@ -403,3 +403,16 @@ const GOLDEN: Record<string, string[]> = {
   sprite: ['a74fcd4f', 'd621e064', 'f44dcefb', 'f44dcefb', '8b4c960e'],
   custom: ['bc7157a5', '97afd558', '35a81b45', '53339755', 'e3dad125'],
 };
+
+describe('sprite sheets from converted image assets', () => {
+  it('accepts an RGB565 sheet of the frame size with frames stacked vertically, keeping its colour key', () => {
+    const data = new Uint16Array(4 * 6 * 3).map((_, i) => i);
+    const sheet = spriteSheetFromRaster({ w: 4, h: 18, format: 'rgb565', data, key: 0xf81f }, { width: 4, height: 6, frames: 3 });
+    expect(sheet).toEqual({ width: 4, height: 6, frames: 3, pixels: data, transparentKey: 0xf81f });
+    expect(spriteSheetFromRaster({ w: 4, h: 18, format: 'rgb565', data, key: -1 }, { width: 4, height: 6, frames: 3 })).not.toHaveProperty('transparentKey');
+  });
+  it('refuses 1-bit images and sheets of another size', () => {
+    expect(spriteSheetFromRaster({ w: 4, h: 18, format: 'mono1', data: new Uint8Array(18), key: -1 }, { width: 4, height: 6, frames: 3 })).toBeNull();
+    expect(spriteSheetFromRaster({ w: 12, h: 6, format: 'rgb565', data: new Uint16Array(72), key: -1 }, { width: 4, height: 6, frames: 3 })).toBeNull();
+  });
+});

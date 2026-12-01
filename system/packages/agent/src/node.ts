@@ -34,6 +34,7 @@ import {
 // Public types
 // ---------------------------------------------------------------------------------------------------
 
+/** Live settings read on every use (policy settings plus model residency and indexing roots). */
 export interface AgentServiceSettings extends Partial<PolicySettings> {
   /** Constrained system: keep only one chat model loaded at a time. Default true. */
   sequentialLoading?: boolean;
@@ -43,6 +44,10 @@ export interface AgentServiceSettings extends Partial<PolicySettings> {
   docRoots?: string[];
 }
 
+/**
+ * Events pushed to the renderer on the `agent:event` channel: task progress, model pull progress, router
+ * load/unload, provider and role list changes, and doc-index size after indexing.
+ */
 export type AgentServiceEvent =
   | { kind: 'task'; event: AgentEvent }
   | { kind: 'pull'; providerId: string; model: string; status: 'running' | 'done' | 'failed' | 'cancelled'; progress?: PullProgress; error?: string }
@@ -51,30 +56,41 @@ export type AgentServiceEvent =
   | { kind: 'roles'; roles: Partial<Record<Role, RoleSlot>> }
   | { kind: 'index'; docs: number; chunks: number };
 
+/** OS credential storage for provider API keys (keys are referenced by name, never written to JSON). */
 export interface SecretStore {
   get(key: string): Promise<string | undefined>;
   set(key: string, value: string): Promise<void>;
   delete(key: string): Promise<void>;
 }
 
+/** Dependencies of createAgentService. */
 export interface AgentServiceOptions {
+  /** Registry the task sessions call tools through (policy and approvals apply). */
   registry: ToolRegistry;
   /** Directory owned by this service (created if missing). */
   dataDir: string;
   /** Network gateway: every request of every provider goes through it. */
   fetch: FetchLike;
+  /** Read on every use, so settings changes apply immediately. */
   getSettings: () => AgentServiceSettings;
+  /** Push an event to the renderer. Exceptions from it are swallowed. */
   emit: (channel: 'agent:event', payload: AgentServiceEvent) => void;
+  /** Current project revision, recorded in task checkpoints (null when no project is open). */
   getProjectRevision?: () => number | null;
   /** OS credential storage for provider API keys. Without it, keys live in memory for this run only. */
   secrets?: SecretStore;
+  /** Overrides of DEFAULT_SESSION_OPTIONS for every task. */
   sessionOptions?: Partial<SessionOptions>;
 }
 
+/** A configured model server as persisted in providers.json. */
 export interface ProviderConfig {
+  /** Stable id (slug), referenced by role slots. */
   id: string;
+  /** Adapter: native Ollama, or the OpenAI-compatible adapter (llama-server, vLLM, generic). */
   kind: 'ollama' | 'openai-compat';
   baseUrl: string;
+  /** Display name. */
   label?: string;
   /** Name of the secret holding the API key (never the key itself). */
   apiKeyRef?: string;
@@ -84,20 +100,27 @@ export interface ProviderConfig {
   verified?: Record<string, { tools?: { ok: boolean; detail: string; at: string }; vision?: { ok: boolean; detail: string; at: string } }>;
 }
 
+/** A provider as listed to the UI and tools: config plus the last probe result. The API key is never included. */
 export interface ProviderSummary {
   id: string;
+  /** Detected server kind after a probe, else the configured adapter. */
   kind: string;
   baseUrl: string;
   label: string | null;
+  /** Network scope of the host; decides whether calls need the `lan` or `network` permission. */
   scope: 'loopback' | 'lan' | 'public';
   hasApiKey: boolean;
+  /** State from the last probe, `unknown` before the first. */
   state: ProviderInfo['state'] | 'unknown';
   version: string | null;
   reason: string | null;
+  /** Number of models from the last probe. */
   models: number | null;
+  /** ISO time of the last probe. */
   probedAt: string | null;
 }
 
+/** Persisted state of a model download (pulls.json). A `running` pull found at startup is marked `cancelled`. */
 export interface PullRecord {
   providerId: string;
   model: string;
@@ -105,22 +128,28 @@ export interface PullRecord {
   completedBytes: number;
   totalBytes: number;
   error?: string;
+  /** ISO timestamps. */
   startedAt: string;
   updatedAt: string;
 }
 
+/** One row of agent.listTasks. */
 export interface TaskSummary {
   id: string;
   goal: string;
   status: TaskRecord['status'];
   /** The record says running but no loop owns it (app restarted): resume it with agent.resumeTask. */
   interrupted: boolean;
+  /** Plan progress: steps done / total. */
   steps: { done: number; total: number };
   updatedAt: string;
+  /** Why the task is blocked, when it is. */
   blocker: string | null;
 }
 
+/** Status-bar snapshot of the assistant. */
 export interface AgentStatus {
+  /** Model of the coding role, or null when unassigned. */
   model: string | null;
   provider: string | null;
   /** Provider state from the last probe, "unknown" before any probe, "unset" when no coding model is assigned. */
@@ -131,8 +160,11 @@ export interface AgentStatus {
   runningTasks: number;
 }
 
+/** Input of agent.imageToLayout: one image source (an attachment id or raw base64 PNG/JPEG) and what to do with it. */
 export interface ImageToLayoutInput {
+  /** Id returned by attachImage. */
   attachmentId?: string;
+  /** Raw image bytes, base64 (no data: prefix); size-capped by MAX_IMAGE_BYTES. */
   imageBase64?: string;
   /** What the image shows, in the operator's words. */
   hint?: string;
@@ -144,11 +176,17 @@ export interface ImageToLayoutInput {
   apply?: boolean;
 }
 
+/** Result of agent.imageToLayout. */
 export interface ImageToLayoutResult {
+  /** True when a screen was created / replaced through screen.fromLayoutSpec. */
   applied: boolean;
+  /** Vision model that read the image. */
   model: string;
+  /** Number of widgets extracted. */
   widgets: number;
+  /** Widget count per type. */
   types: Record<string, number>;
+  /** Times the model's reply had to be repaired before it validated. */
   repairs: number;
   /** Suggested parameter bindings (suggestions only; nothing is bound automatically). */
   bindings: Array<{ widget: string; type: string; binding: string }>;
@@ -156,31 +194,60 @@ export interface ImageToLayoutResult {
   screen?: unknown;
   /** The canvas LayoutSpec, returned when it was not applied. */
   spec?: unknown;
+  /** The validated model-level layout. */
   layout?: ImageLayout;
+  /** Wall time in ms. */
   ms: number;
 }
 
+/**
+ * Main-process assistant service: provider and role management, model downloads, benchmarks, task sessions
+ * (plan → act → verify loops that call tools through the registry), reference images and doc retrieval.
+ * State persists as JSON under `dataDir`; all HTTP goes through the injected gateway. Methods reject with
+ * ProviderError / RouterError / ToolFailure, which the tool layer turns into tool error codes.
+ */
 export interface AgentService {
   /** Resolves when persisted providers (and their secrets) are loaded. */
   readonly ready: Promise<void>;
   readonly router: ModelRouter;
   listProviders(): ProviderSummary[];
+  /**
+   * Probe and add a model server (`auto` detects the kind). The API key goes to the SecretStore when available
+   * (`apiKeyPersisted` false = memory only for this run; null = no key given).
+   */
   addProvider(input: { id?: string; kind: 'auto' | 'ollama' | 'openai-compat'; baseUrl: string; label?: string; apiKey?: string }, signal?: AbortSignal): Promise<ProviderSummary & { apiKeyPersisted: boolean | null }>;
+  /** Remove a provider, its stored key, and every role that pointed at it. Fails `in_use` while a running task uses it. */
   removeProvider(id: string): Promise<{ removed: boolean; clearedRoles: Role[] }>;
   probeProvider(id: string, signal?: AbortSignal): Promise<ProviderInfo>;
+  /**
+   * Models of a provider from the last probe; probes again when `refresh` is set or the cached probe was not
+   * reachable. Rejects with ProviderError `offline` / `unauthorized` / `incompatible`.
+   */
   listModels(id: string, opts?: { refresh?: boolean; signal?: AbortSignal }): Promise<ModelInfo[]>;
+  /**
+   * Download a model (Ollama only, else fails `unsupported`; `in_progress` when the same pull runs). The server
+   * resumes a partial download. Progress is also emitted as `pull` events and persisted in pulls.json.
+   */
   pullModel(id: string, model: string, opts?: { signal?: AbortSignal; onProgress?: (p: PullProgress) => void }): Promise<{ model: string; totalBytes: number; resumedFromBytes: number }>;
+  /** Create an Ollama model from a local .gguf file (uploaded as a blob unless the server already has its sha256). */
   importGguf(id: string, path: string, model: string, opts?: { signal?: AbortSignal; onProgress?: (fraction: number, message: string) => void }): Promise<{ model: string; digest: string; bytes: number; uploaded: boolean }>;
+  /** Assign (or clear with null) a role's model; returns warnings such as missing capabilities. Persists roles.json. */
   setRole(role: Role, slot: { providerId: string; model: string; contextLimit?: number; options?: RoleSlot['options']; think?: boolean } | null, signal?: AbortSignal): Promise<{ role: Role; slot: RoleSlot | null; warnings: string[] }>;
+  /** Unload now; fails while a running task uses the model, or with `unsupported` on servers without unload. */
   unloadModel(providerId: string, model: string): Promise<void>;
+  /** ModelRouter.benchmark, with the result appended to benchmarks.jsonl. */
   benchmark(target: { providerId: string; model: string; options?: RoleSlot['options'] }, opts?: { runs?: number; signal?: AbortSignal }): Promise<BenchmarkResult>;
+  /** Run live tool-calling / vision probes and record the outcome on the provider config. */
   verifyModel(providerId: string, model: string, checks: Array<'tools' | 'vision'>, signal?: AbortSignal): Promise<CapabilityCheck[]>;
+  /** Create a task and start its loop in the background; resolves with the initial record. */
   startTask(input: { goal: string; plan?: string[]; role?: Role; attachments?: string[] }): Promise<TaskRecord>;
+  /** Add an operator message (and optional attachments) to a task and continue it. */
   sendMessage(taskId: string, text: string, attachments?: string[]): Promise<TaskRecord>;
   /** Role and status of a task without awaiting (in memory, else one small synchronous read). For permission checks. */
   peekTask(taskId: string): { role: Role; status: TaskRecord['status'] } | null;
   /** Store a reference image (PNG/JPEG, size-capped, identified by its bytes). */
   attachImage(input: { dataBase64: string; name?: string }): Promise<TaskAttachment & { bytes: number }>;
+  /** Read a stored attachment back (null when unknown). */
   loadAttachment(id: string): Promise<{ meta: TaskAttachment; base64: string } | null>;
   /** What the status bar shows: the coding model, its provider state and the last measured speed. */
   status(): AgentStatus;
@@ -188,21 +255,29 @@ export interface AgentService {
   imageToLayout(input: ImageToLayoutInput, ctx: { source: ToolSource; signal?: AbortSignal; taskId?: string }): Promise<ImageToLayoutResult>;
   /** Ask the coding model for a small source patch (used by recipe.fixBuildError). */
   proposePatch(request: PatchRequest, signal: AbortSignal): Promise<Omit<PatchProposal, 'source'>>;
+  /** Pause at the next safe point: the in-flight model call is aborted, a running tool call completes. Resumable. */
   pauseTask(taskId: string): Promise<TaskRecord>;
+  /** Continue a paused, blocked or interrupted task in the background. Fails `task_closed` for done / failed tasks. */
   resumeTask(taskId: string): Promise<TaskRecord>;
+  /** Abort the running model call and any running tool call; the task ends as failed (code `cancelled`). */
   cancelTask(taskId: string): Promise<TaskRecord>;
   getTask(taskId: string): Promise<TaskRecord | null>;
+  /** Full stored output of a tool call (the task record keeps only a preview + this reference). */
   getEvidence(taskId: string, evidenceId: string): Promise<unknown>;
   listTasks(): Promise<TaskSummary[]>;
   /** Resolves when the task's loop stops (done / paused / blocked / failed). For tests and scripted use. */
   waitForTask(taskId: string): Promise<TaskRecord | null>;
+  /** BM25 search of the local doc index, reranked with the embedding role when requested and available. */
   searchDocs(query: string, opts?: { k?: number; scope?: string | string[]; rerank?: boolean }): Promise<{ hits: SearchHit[]; reranked: boolean; rerankError: string | null; ms: number }>;
+  /** Walk `roots` and (re)index changed text files by content hash; removes files that disappeared. Persists index/docs.json. */
   indexDocs(input: { roots: string[]; scope?: string; extensions?: string[]; maxFileBytes?: number }, signal?: AbortSignal): Promise<{ files: number; changed: number; removed: number; skipped: number; chunks: number; ms: number }>;
   /** URL the role's provider lives at (for permission gating), or null when the role is unset. */
   roleUrl(role: Role): string | null;
+  /** Base URL of a provider (for permission gating), or null when unknown. */
   providerUrl(id: string): string | null;
   /** Approved roots for docs.index (from settings). */
   docRoots(): string[];
+  /** App shutdown: pause running tasks (resumable later), stop idle timers, save the index and flush pending writes. Idempotent. */
   dispose(): Promise<void>;
 }
 
@@ -341,6 +416,10 @@ function slug(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'provider';
 }
 
+/**
+ * Create the agent service. Synchronously creates `dataDir` and reads providers.json, roles.json and
+ * pulls.json (throws on a corrupt file); API keys are loaded asynchronously — await `ready` before use.
+ */
 export function createAgentService(options: AgentServiceOptions): AgentService {
   const { registry, dataDir, getSettings } = options;
   mkdirSync(dataDir, { recursive: true });

@@ -22,15 +22,25 @@ export const MIN_OLLAMA_VERSION = '0.5.0';
 
 const NEWER_SERVER_RE = /requires a newer version of ollama|newer version of ollama|manifest: 412/i;
 
+/** Construction options of OllamaProvider. */
 export interface OllamaProviderOptions {
+  /** Provider id used in role slots and error messages. */
   id: string;
   baseUrl: string;
+  /** Policy-enforcing HTTP gateway; the provider never calls global fetch. */
   fetch: FetchLike;
   /** Only for hosted/proxied Ollama; the local API has no authentication. */
   apiKey?: string;
+  /** Clock in ms (tests). */
   now?: () => number;
 }
 
+/**
+ * Provider for the native Ollama API. Probing rejects servers older than MIN_OLLAMA_VERSION as
+ * `incompatible`; capabilities come from /api/show. Also supports pulling models with progress, GGUF import,
+ * and load / unload with measured load time. Errors are mapped to ProviderError codes (e.g.
+ * `requires_newer_server`, `tools_unsupported`, `model_not_found`, `digest_mismatch`).
+ */
 export class OllamaProvider implements Provider {
   readonly kind = 'ollama' as const;
   readonly id: string;

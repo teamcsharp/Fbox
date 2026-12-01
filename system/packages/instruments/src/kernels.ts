@@ -106,6 +106,10 @@ const COMBS = [1116, 1188, 1277, 1356];
 const ALLPASS = [556, 441, 579, 464];
 const GRAINS = [0, 1, 2, 3];
 
+/**
+ * Every built-in kernel definition, in palette / generation order (this order is the order of the generated host
+ * kernels and of the prototypes in native/fm1box_dsp.h). Edit here, then regenerate (see the file header).
+ */
 export const KERNEL_SOURCES: KernelSource[] = [
   // ------------------------------------------------------------------------------------- FM
   {
@@ -942,6 +946,7 @@ export const KERNEL_SOURCES: KernelSource[] = [
   },
 ];
 
+/** Palette categories in display order; every `KernelSource.category` is one of these (`custom` = user-defined FKL kernels). */
 export const KERNEL_CATEGORIES = [
   'fm', 'oscillator', 'wavetable', 'filter', 'envelope', 'lfo', 'modulation', 'sampling', 'drums', 'granular', 'physical',
   'mixer', 'effect', 'utility', 'output', 'custom',

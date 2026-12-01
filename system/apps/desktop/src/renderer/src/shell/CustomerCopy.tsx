@@ -21,6 +21,12 @@ interface ProjectList { projects: { name: string; path: string; modifiedAt: stri
 const mb = (n: number) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const PLATFORM_LABEL: Record<string, string> = { 'win-x64': 'Windows x64', 'linux-x64': 'Linux x64', 'linux-arm64': 'Linux ARM64', 'mac-arm64': 'macOS (Apple silicon)', 'mac-x64': 'macOS (Intel)' };
 
+/**
+ * Dialog `shell.customerCopy`: previews the customer copy (`app.customerCopy.plan`: platforms included or
+ * unavailable with the reason, docs, manifest, deliberate exclusions, warnings), lets the operator add
+ * workspace projects as examples, and exports with live progress and Cancel — either into the workspace
+ * exports folder or to a location chosen in the native save dialog. Shows the path, size and SHA-256 afterwards.
+ */
 export function CustomerCopyDialog() {
   const close = useDialog((s) => s.close);
   const [selected, setSelected] = useState<string[]>([]);
@@ -74,7 +80,7 @@ export function CustomerCopyDialog() {
             <div className="fm-section-title" style={{ marginTop: 12 }}>Example projects (optional)</div>
             {projects.data?.projects.length ? projects.data.projects.map((pr) => (
               <div key={pr.path} className="fm-row">
-                <Checkbox checked={selected.includes(pr.path)} label={pr.name}
+                <Checkbox checked={selected.includes(pr.path)} label={pr.name} title={`Include "${pr.name}" as an example project (.fm1box archive)`}
                   onChange={(on: boolean) => setSelected((s) => (on ? [...s, pr.path] : s.filter((x) => x !== pr.path)))} />
               </div>
             )) : <div style={{ color: 'var(--fm-muted)' }}>No projects in the workspace.</div>}
@@ -94,20 +100,23 @@ export function CustomerCopyDialog() {
             <div className="fm-code" style={{ wordBreak: 'break-all' }}>{result.path}</div>
             <div style={{ color: 'var(--fm-muted)', marginTop: 4 }}>{mb(result.bytes)} · {result.files} files · platforms: {result.platforms.join(', ')}</div>
             <div className="fm-code" style={{ wordBreak: 'break-all', fontSize: 11, marginTop: 4 }}>SHA-256 {result.sha256}</div>
-            <div className="fm-row" style={{ marginTop: 6 }}><Button onClick={() => void invokeTool('app.customerCopy.reveal', { path: result.path })}>Show in folder</Button></div>
+            <div className="fm-row" style={{ marginTop: 6 }}><Button title="Show the exported zip in the system file manager" onClick={() => void invokeTool('app.customerCopy.reveal', { path: result.path })}>Show in folder</Button></div>
           </div>
         ) : null}
       </div>
       {busy ? <ProgressBar value={busy.fraction} label={busy.message || 'Writing'} /> : null}
       <div className="fm-row" style={{ justifyContent: 'flex-end', gap: 8 }}>
-        {busy ? <Button onClick={() => void getBridge().cancelTool(busy.callId)}>Cancel</Button> : <Button onClick={close}>Close</Button>}
+        {busy
+          ? <Button title="Stop the export; the partial zip is deleted" onClick={() => void getBridge().cancelTool(busy.callId)}>Cancel</Button>
+          : <Button title="Close this dialog (Esc)" onClick={close}>Close</Button>}
         <Button disabled={!!busy || !p || p.platforms.included.length === 0} onClick={() => void run(false)} title="Writes into the workspace exports folder">Export to workspace</Button>
-        <Button variant="primary" disabled={!!busy || !p || p.platforms.included.length === 0} onClick={() => void run(true)}>Choose location and export…</Button>
+        <Button variant="primary" title="Pick where to save the zip, then export" disabled={!!busy || !p || p.platforms.included.length === 0} onClick={() => void run(true)}>Choose location and export…</Button>
       </div>
     </div>
   );
 }
 
+/** Register the `shell.customerCopy` dialog and the File menu command "Export customer copy…" that opens it. */
 export function registerCustomerCopy(): void {
   registerDialog('shell.customerCopy', { title: 'Export customer copy', component: CustomerCopyDialog, width: 760, height: 640 });
   registerCommand({

@@ -7,7 +7,7 @@ import { buildFwsc, describeFwsc, hexDump, parseFwsc } from './fwsc';
 import { CAPABILITY_INFO, summarize } from './model';
 import { randomBytes, readBytes, SAMPLES, skipReason } from './test-helpers';
 import {
-  CompareView, DocsView, FirmwareHubPanel, FirmwareWorkbench, FlashMap, hubCss, HUB_WORKBENCH_TABS, MarkdownView, PackageView, registerHubUi, useHubUi, useWorkbench, workbenchTabsFor,
+  combineImportOutcomes, CompareView, DocsView, FirmwareHubPanel, FirmwareWorkbench, FlashMap, hubCss, HUB_WORKBENCH_TABS, MarkdownView, PackageView, registerHubUi, useHubUi, useWorkbench, workbenchTabsFor,
 } from './ui';
 
 const catalog = normalizeHubCatalog({
@@ -95,6 +95,20 @@ describe('FirmwareHubPanel (renderToString smoke)', () => {
   });
 });
 
+describe('several imports in one drop', () => {
+  it('one notice names every failure; an early failure is never hidden by a later success', () => {
+    const ok = { what: 'a.fwsc', ok: true, tone: 'ok' as const, text: 'Imported "a"', id: 'local:a' };
+    const bad = { what: 'b.fwsc', ok: false, tone: 'danger' as const, text: 'Not imported: damaged', id: null };
+    const flagged = { what: 'c.fwsc', ok: true, tone: 'danger' as const, text: 'Integrity error in "c.fwsc"', id: 'local:c' };
+    const c = combineImportOutcomes([bad, ok]);
+    expect(c.tone).toBe('danger');
+    expect(c.text).toBe('1 imported, 1 failed of 2 files. "b.fwsc": Not imported: damaged');
+    expect(combineImportOutcomes([ok, flagged])).toMatchObject({ tone: 'danger', text: expect.stringMatching(/^1 imported, 1 kept for inspection only \(integrity error\) of 2 files\. "c\.fwsc": Integrity error/) });
+    expect(combineImportOutcomes([ok, { ...ok, what: 'd.fwsc' }])).toEqual({ tone: 'ok', text: '2 imported of 2 files. "a.fwsc", "d.fwsc" are in the library.' });
+    expect(combineImportOutcomes([bad])).toEqual({ tone: 'danger', text: 'Not imported: damaged' });
+  });
+});
+
 describe('FirmwareWorkbench (renderToString smoke)', () => {
   beforeEach(() => { seedStore(); registerHubUi(); useWorkbench.setState({ firmwareId: null, version: null }); });
 
@@ -111,6 +125,10 @@ describe('FirmwareWorkbench (renderToString smoke)', () => {
     expect(html).toContain('Compose');
     expect(html).toContain('hub:felucca');
     expect(html).toContain('Use as project base');
+    // no package has plugged Emulate / Modify / Compose into the workbench yet: the rows say so instead of describing them as available
+    for (const f of ['emulate', 'modify', 'compose']) expect(html).toContain(`data-feature="${f}" data-available="false"`);
+    expect(html).toContain('not available in this build');
+    expect(html).toContain('The Twin emulator is not plugged into the app yet.');
 
     // a firmware with nothing but public descriptions has no Package tab
     html = renderToString(<FirmwareWorkbench props={{ firmwareId: 'hub:groove-os' }} />);
@@ -126,6 +144,11 @@ describe('FirmwareWorkbench (renderToString smoke)', () => {
     html = renderToString(<FirmwareWorkbench props={{ firmwareId: 'hub:felucca', tab: 'twin.emulate' }} />);
     expect(html).toContain('emulating <!-- -->hub:felucca');
     expect(html).toMatch(/role="tab"[^>]*>Deploy</);
+    // once the Emulate tab is plugged in, the Overview says where to find it
+    html = renderToString(<FirmwareWorkbench props={{ firmwareId: 'hub:felucca', tab: 'hub.overview' }} />);
+    expect(html).toContain('data-feature="emulate" data-available="true"');
+    expect(html).toContain('available: <!-- -->Emulate<!-- --> tab');
+    expect(html).toContain('data-feature="modify" data-available="false"');
     // an unknown firmware id still renders a frame instead of throwing
     expect(renderToString(<FirmwareWorkbench props={{ firmwareId: 'hub:unknown' }} />)).toContain('Loading…');
     expect(renderToString(<FirmwareWorkbench />)).toContain('No firmware selected');

@@ -8,11 +8,13 @@ import { HardwareProfile } from './schema';
 const profiles = new Map<string, HardwareProfile>();
 profiles.set('fm1', HardwareProfile.parse(fm1Json));
 
+/** Schema-validated hardware profile by id (default `'fm1'`, the only bundled one). Throws `Unknown hardware profile` for other ids. */
 export function getHardwareProfile(id = 'fm1'): HardwareProfile {
   const p = profiles.get(id);
   if (!p) throw new Error(`Unknown hardware profile "${id}"`);
   return p;
 }
+/** Ids and display names of the bundled hardware profiles, for pickers. */
 export function listHardwareProfiles(): { id: string; name: string }[] {
   return [...profiles.values()].map((p) => ({ id: p.id, name: p.name }));
 }

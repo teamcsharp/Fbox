@@ -12,25 +12,34 @@ import {
 } from '../types';
 import { TOOL_PROBE, VISION_PROBE, judgeToolProbe, judgeVisionProbe } from './probes';
 
+/** What `detectServer` found behind a base URL. */
 export interface DetectResult {
   /** null = the host answered but no known API was recognised. */
   kind: ProviderKind | null;
   version: string | null;
+  /** /api/version answered at all (any status). When false nothing else was tried. */
   reachable: boolean;
+  /** /props or /v1/models answered 401/403. */
   unauthorized: boolean;
   /** llama-server answering 503 "Loading model". */
   loading: boolean;
+  /** Why detection failed (network error or unrecognised API), else null. */
   reason: string | null;
+  /** Round-trip of the first request in ms. */
   latencyMs: number | null;
   /** Raw /props (llama-server) and /v1/models payloads when they were readable. */
   props: Record<string, any> | null;
   models: Array<Record<string, any>> | null;
 }
 
+/** Options of `detectServer`. */
 export interface DetectOptions {
+  /** Sent as `Authorization: Bearer …` only when set. */
   apiKey?: string;
   signal?: AbortSignal;
+  /** Per-request timeout in ms (default 4000). */
   timeoutMs?: number;
+  /** Clock in ms (tests); default performance.now. */
   now?: () => number;
 }
 
@@ -137,14 +146,24 @@ export async function detectServer(baseUrlRaw: string, fetchFn: FetchLike, opts:
   return out;
 }
 
+/** Construction options of OpenAICompatProvider. */
 export interface OpenAICompatProviderOptions {
+  /** Provider id used in role slots and error messages. */
   id: string;
   baseUrl: string;
+  /** Policy-enforcing HTTP gateway; the provider never calls global fetch. */
   fetch: FetchLike;
+  /** Bearer key for servers started with --api-key. */
   apiKey?: string;
+  /** Clock in ms (tests). */
   now?: () => number;
 }
 
+/**
+ * Provider for llama-server, vLLM and generic /v1 servers. Chat streams over SSE from /v1/chat/completions;
+ * `num_ctx` / `num_gpu` cannot be set per request (server launch options), `load` / `unload` throw
+ * ProviderError `unsupported`, and capabilities the server does not report stay null until a live probe.
+ */
 export class OpenAICompatProvider implements Provider {
   readonly id: string;
   readonly baseUrl: string;

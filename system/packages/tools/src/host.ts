@@ -6,8 +6,10 @@
 import type { ChangeEvent, ChangeSource, Command, Project, ProjectStore } from '@fm1box/project-model';
 import type { ToolContext } from './registry';
 
+/** Declared reason for an outgoing request; recorded in the network audit log (it does not change what is allowed). */
 export type NetPurpose = 'catalog' | 'download' | 'inference' | 'discovery' | 'update-check' | 'other';
 
+/** Host capabilities injected into every package's tool registration. Errors are thrown as tool failures with the codes noted per member. */
 export interface HostServices {
   // ---- project -------------------------------------------------------------------------------
   /** The open project's authoritative store, or null. */
@@ -41,6 +43,7 @@ export interface HostServices {
    * "lan_disabled" or "destination_not_allowed" when blocked.
    */
   fetch(url: string, init?: RequestInit, opts?: { purpose?: NetPurpose }): Promise<Response>;
+/** True while strict offline mode is on (`fetch` then rejects every non-loopback destination with code `offline`). */
   isOffline(): boolean;
 
   // ---- renderer services ------------------------------------------------------------------------
@@ -54,5 +57,6 @@ export interface HostServices {
   // ---- events & logging --------------------------------------------------------------------------
   /** Push an event to the renderer (channels are declared in @fm1box/editor BridgeEvents). */
   emit(channel: string, payload: unknown): void;
+/** Write a line to the host log; `scope` names the package or subsystem. */
   log(level: 'debug' | 'info' | 'warn' | 'error', scope: string, message: string): void;
 }

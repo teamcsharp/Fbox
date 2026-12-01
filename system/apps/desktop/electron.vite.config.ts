@@ -14,7 +14,7 @@ export default defineConfig({
     define,
     build: { outDir: `${OUT}/main`, lib: {
         // Extra entries are worker_threads scripts that main-process services start by file path.
-        entry: { index: resolve(__dirname, 'src/main/index.ts'), 'anatomy-worker': resolve(__dirname, '../../packages/anatomy/src/worker.ts') },
+        entry: { index: resolve(__dirname, 'src/main/index.ts'), 'anatomy-worker': resolve(__dirname, '../../packages/anatomy/src/worker.ts'), 'twin-worker': resolve(__dirname, '../../packages/twin/src/twin.worker.ts') },
         formats: ['cjs'],
       } },
   },

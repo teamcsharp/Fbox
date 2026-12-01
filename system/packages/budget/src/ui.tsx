@@ -16,7 +16,7 @@ import {
   ConfidenceBadge, invokeTool, registerPanels, registerResourceBar, runCommand, useBridgeEvent, usePanelVisible, useProject, useProjectMeta, useSelection,
 } from '@fm1box/editor/ui';
 import {
-  computeBudget, formatBytes, formatItemValue, formatLineValue, GROUP_TITLES,
+  computeBudget, formatBytes, formatItemValue, formatLineValue, GROUP_TITLES, verdictText,
   type BudgetCategory, type BudgetEntity, type BudgetGroup, type BudgetItem, type BudgetLine, type BudgetReport, type Measurements,
 } from './index';
 
@@ -45,7 +45,8 @@ export const budgetCss = `
 .fm-budget-fill { display: block; height: 100%; min-width: 1px; background: var(--fm-accent); }
 .fm-budget-fill.is-warn { background: var(--fm-warn); }
 .fm-budget-fill.is-over { background: var(--fm-danger); }
-.fm-budget-verdict { display: flex; align-items: center; flex: none; max-width: 230px; padding: 0 8px; gap: 6px; border: 0; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; border-radius: 3px; border-left: 1px solid var(--fm-border); margin-left: 3px; }
+.fm-budget-verdict { display: flex; align-items: center; flex: none; max-width: 320px; padding: 0 8px; gap: 6px; border: 0; background: transparent; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; border-radius: 3px; border-left: 1px solid var(--fm-border); margin-left: 3px; }
+.fm-budget-verdict-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .fm-budget-verdict:hover { background: var(--fm-panel-2); }
 .fm-budget-verdict:focus-visible { outline: none; box-shadow: inset var(--fm-focus); }
 .fm-budget-verdict.is-over, .fm-budget-verdict.is-unsupported { color: var(--fm-danger); font-weight: 600; }
@@ -220,10 +221,6 @@ const Segment = memo(function Segment({ line, active }: { line: BudgetLine; acti
   );
 });
 
-const VERDICT_TEXT: Record<BudgetReport['verdict']['state'], string> = {
-  ok: 'Within budget (measured)', over: 'Over budget', unsupported: 'Not supported on this hardware', rebuild: 'Rebuild needed', unbuilt: 'Estimates only — not built',
-};
-
 function Bar() {
   const report = useBudgetUi((s) => s.report);
   const failure = useBudgetUi((s) => s.failure);
@@ -240,16 +237,19 @@ function Bar() {
     );
   }
   const v = report.verdict;
-  const worst = report.lines.find((l) => l.status === 'over') ?? report.lines.find((l) => l.stale) ?? null;
+  // over with no line over = audio underruns (a timing overrun): the CPU line explains it
+  const worst = report.lines.find((l) => l.status === 'over') ?? (v.state === 'over' ? report.lines.find((l) => l.category === 'dspCpu') : undefined) ?? report.lines.find((l) => l.stale) ?? null;
+  const text = verdictText(v);
   return (
     <div className="fm-budget-bar" role="status" aria-label="Hardware budget" data-budget-compute-ms={report.computeMs.toFixed(1)} data-budget-revision={revision}>
       {report.lines.map((l) => <Segment key={l.category} line={l} active={showing && category === l.category} />)}
       <button
-        type="button" className={`fm-budget-verdict is-${v.state}`} title={[...v.blockers, ...v.warnings].join('\n') || 'No issues'}
-        data-budget-deployable={String(v.deployable)} data-budget-verdict={v.state}
+        type="button" className={`fm-budget-verdict is-${v.state}`}
+        title={[`${text}${v.deployable ? ' — deployable' : ' — deployment blocked'}`, ...v.blockers.map((b) => `Blocks: ${b}`), ...v.warnings, 'Click for the breakdown of the line that needs attention.'].join('\n')}
+        data-budget-deployable={String(v.deployable)} data-budget-verdict={v.state} data-budget-unknown={v.unknown.join(' ')}
         onClick={() => showBudgetCategory(worst?.category ?? category)}
       >
-        <span className={`fm-budget-dot is-${v.state}`} />{VERDICT_TEXT[v.state]}
+        <span className={`fm-budget-dot is-${v.state}`} /><span className="fm-budget-verdict-text">{text}</span>
       </button>
     </div>
   );

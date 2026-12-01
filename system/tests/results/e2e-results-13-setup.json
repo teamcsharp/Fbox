@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T16:07:54.684Z",
+  "ranAt": "2026-12-01T16:39:15.176Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,7 +7,7 @@
       "file": "13-setup.e2e.mjs",
       "name": "wizard: opens on first run and walks detect → discover → profile → LAN → inference → tooling → configure → smoke test → ready with real results",
       "status": "PASS",
-      "durationMs": 92749,
+      "durationMs": 79314,
       "metrics": {
         "ollamaVersion": "0.22.1",
         "ollamaModels": [
@@ -16,8 +16,8 @@
           "deepseek-r1:8b",
           "deepseek-r1:14b"
         ],
-        "wizardVisibleMs": 574,
-        "detectMs": 19339,
+        "wizardVisibleMs": 639,
+        "detectMs": 17071,
         "system": {
           "os": "Windows 11 Pro (10.0.22621)",
           "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
@@ -40,8 +40,8 @@
           "usbDevices": 37,
           "disks": 4
         },
-        "stepSwitchMs": 286,
-        "discoverMs": 10533,
+        "stepSwitchMs": 238,
+        "discoverMs": 8463,
         "dependencies": {
           "ollama": "outdated 0.22.1",
           "blender": "found 5.4.0",
@@ -54,10 +54,10 @@
           "docker": "found 27.4.0",
           "jieli-toolchain": "missing"
         },
-        "probeOfflineMs": 403,
-        "probeIncompatibleMs": 466,
-        "probeReachableMs": 1102,
-        "lanLatency": "7 ms",
+        "probeOfflineMs": 161,
+        "probeIncompatibleMs": 225,
+        "probeReachableMs": 1018,
+        "lanLatency": "12 ms",
         "lanModels": 6,
         "lanToolCalling": "yes",
         "badgeColours": [
@@ -66,7 +66,7 @@
           "reachable: rgb(63, 185, 122)"
         ],
         "assistantModel": "qwen3:4b",
-        "smokeMs": 13791,
+        "smokeMs": 7361,
         "smoke": {
           "localInference": "pass",
           "toolCall": "pass",
@@ -76,9 +76,9 @@
           "deviceDetection": "blocked"
         },
         "smokeVerdict": "incomplete",
-        "smokeInferenceMs": 8666,
-        "smokeToolCallMs": 4711,
-        "smokeTokensPerSecond": 76.8,
+        "smokeInferenceMs": 2747,
+        "smokeToolCallMs": 4019,
+        "smokeTokensPerSecond": 80.8,
         "smokeReply": "ready"
       },
       "error": null
@@ -87,14 +87,14 @@
       "file": "13-setup.e2e.mjs",
       "name": "wizard: a failed smoke test shows diagnostics, Repair re-runs it, and fixing the cause in an earlier step makes it pass",
       "status": "PASS",
-      "durationMs": 59383,
+      "durationMs": 69175,
       "metrics": {
-        "detectMs": 12911,
-        "discoverMs": 6534,
-        "failedSmokeMs": 355,
-        "repairedSmokeMs": 7419,
-        "inferenceDetail": "qwen3:4b on Local Ollama (http://127.0.0.1:11434) answered \"ready\" in 1.9 s, 78 tokens/s.",
-        "toolCallDetail": "qwen3:4b on Local Ollama (http://127.0.0.1:11434) called set_led_color({\"color\":\"green\"}) in 4.6 s.",
+        "detectMs": 19758,
+        "discoverMs": 9229,
+        "failedSmokeMs": 139,
+        "repairedSmokeMs": 7240,
+        "inferenceDetail": "qwen3:4b on Local Ollama (http://127.0.0.1:11434) answered \"ready\" in 2.6 s, 85 tokens/s.",
+        "toolCallDetail": "qwen3:4b on Local Ollama (http://127.0.0.1:11434) called set_led_color({\"color\":\"green\"}) in 4.1 s.",
         "attempts": 3
       },
       "error": null
@@ -102,21 +102,27 @@
     {
       "file": "13-setup.e2e.mjs",
       "name": "wizard: pause while a step runs, close and reopen; quit during a step and quit between steps, relaunch resumes where it was",
-      "status": "PASS",
-      "durationMs": 75246,
-      "metrics": {
-        "resumedDiscoverMs": 18028,
-        "resumeVisibleMs": 514
-      },
-      "error": null
+      "status": "FAIL",
+      "durationMs": 169623,
+      "metrics": {},
+      "error": "page.waitForSelector: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"setup-wizard\"][data-step=\"discover\"][data-working=\"false\"][data-status=\"done\"]') to be visible\u001b[22m\n\n    at waitWizard (C:\\_tools\\Fbox\\system\\tests\\e2e\\13-setup.e2e.mjs:71:60)\n    at wizard: pause while a step runs, close and reopen; quit during a step and quit between steps, relaunch resumes where it was (C:\\_tools\\Fbox\\system\\tests\\e2e\\13-setup.e2e.mjs:645:13)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     },
     {
       "file": "13-setup.e2e.mjs",
       "name": "settings: profile, strict offline, model roles, dependency repair, diagnostics without secrets, network log, uninstall plan; an API key only in OS credential storage",
-      "status": "FAIL",
-      "durationMs": 46064,
-      "metrics": {},
-      "error": "page.waitForSelector: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"dialog-runtime.settings\"]') to be visible\u001b[22m\n\n    at settings: profile, strict offline, model roles, dependency repair, diagnostics without secrets, network log, uninstall plan; an API key only in OS credential storage (C:\\_tools\\Fbox\\system\\tests\\e2e\\13-setup.e2e.mjs:695:18)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "status": "PASS",
+      "durationMs": 49684,
+      "metrics": {
+        "ctrlCommaOpensSettings": false,
+        "focusAtStartup": "input[new-project-name].fm-input",
+        "auditRows": 1,
+        "rescanMs": 10377,
+        "repairDiscoverMs": 3978,
+        "diagnosticsBytes": 59531,
+        "focusBeforeEscape": "div[dialog-runtime.settings]",
+        "filesScanned": 72
+      },
+      "error": null
     }
   ]
 }

@@ -1,8 +1,10 @@
-// Firmware Hub browser + Firmware Workbench popup in the running app (§9, OP-3..OP-6; R9.1–R9.6, N1, N5, N9).
+// Firmware Hub browser + Firmware Workbench popup in the running app (§9, OP-3..OP-6; R9.1, R9.2, R9.4, R9.6, N1, N9).
 // Everything here is offline: catalogues come from the bundled seed, packages from vendor/ on disk. Nothing touches
 // hardware and nothing reaches the internet — every test ends by asserting that the network audit log has no
 // contacted destination (strict offline is switched on before any firmware is selected, so no picture or release
-// history is fetched either).
+// history is fetched either), followed by a positive control proving the audit log records a refused request.
+// NOT covered here (unit tests only, see the BLOCKED test at the end): downloading, resuming an interrupted download
+// (N5), quarantine on hash mismatch, the live catalogue refresh and fetching screenshots (R9.3, R9.2 pictures).
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -13,13 +15,24 @@ const vendorRoots = [resolve(process.cwd(), 'vendor'), resolve(process.cwd(), '.
 const findVendor = (rel) => vendorRoots.map((r) => join(r, rel)).find((p) => existsSync(p)) ?? null;
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
-/** Every official FM-1 build on disk (docs/discovery/firmware-sources.md §6, firmware-sources-catalog.json). */
+/**
+ * Every official FM-1 build on disk (docs/discovery/firmware-sources.md §6, firmware-sources-catalog.json), with the
+ * wording its hash match must use. Only stock V15's SHA-256 is published (by M-VAVE, in sdk/manifest.json; the hub's
+ * catalog.json pins it too). V16 was hashed by FM1box from the OSS download, V14 was carved from M-UPGRADE-FM1.exe and
+ * the Open images were extracted from the Workbench HTML files: those are FM1box's own record, never "published".
+ */
+const RECORDED_NOTE = /Nobody publishes a hash for this file, so this shows it is the same file FM1box examined, not that its maker vouches for it\./;
 const OFFICIAL = [
-  { label: 'stock V14', rel: 'firmware-sources/m-vave/fm-1-ntfs-V14-windows/_extracted/_carved_from_exe/FM-1.fwsc', version: 'V14', identity: 'FM-1_014', sha256: 'a1adca99b1f9823ff2873292be74877a7a14ca0846fca3d25a23aba2750162d3', size: 704052 },
-  { label: 'stock V15', rel: 'upstream/m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc', version: 'V15', identity: 'FM-1_015', sha256: 'db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a', size: 699956 },
-  { label: 'stock V16', rel: 'firmware-sources/m-vave/fm-1-V16/FM-1.fwsc', version: 'V16', identity: 'FM-1_016', sha256: 'd017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5', size: 718196 },
-  { label: 'Open V12', rel: 'firmware-sources/fm1-editor/official-open-V12/_extracted/_workbench_embedded/FM-1_8000012.fwsc', version: 'V12', identity: 'FM-1_8000012', sha256: '2dd4f2d2f020851f8797752371704a9a541aa747f4e20419d629de9aa2c66f43', size: 475700 },
-  { label: 'Open V14', rel: 'firmware-sources/fm1-editor/official-open-V14/_extracted/_workbench_embedded/FM-1_8000014.fwsc', version: 'V14', identity: 'FM-1_8000014', sha256: '7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6', size: 492084 },
+  { label: 'stock V14', rel: 'firmware-sources/m-vave/fm-1-ntfs-V14-windows/_extracted/_carved_from_exe/FM-1.fwsc', version: 'V14', identity: 'FM-1_014', sha256: 'a1adca99b1f9823ff2873292be74877a7a14ca0846fca3d25a23aba2750162d3', size: 704052,
+    message: [/Matches the SHA-256 FM1box recorded for FM-1 stock firmware V14 \(carved by FM1box discovery from M-UPGRADE-FM1\.exe in M-VAVE's FM1\.zip, 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
+  { label: 'stock V15', rel: 'upstream/m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc', version: 'V15', identity: 'FM-1_015', sha256: 'db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a', size: 699956,
+    message: [/Matches the SHA-256 the maker publishes for FM-1 stock firmware V15 \(pinned by M-VAVE in sdk\/manifest\.json and sdk\/WebUpdate\.js of m-vave\/fm1_open, 2026-12-01\): verified and filed there\./], verifiedBy: ['known-hash', 'hub-catalog'] },
+  { label: 'stock V16', rel: 'firmware-sources/m-vave/fm-1-V16/FM-1.fwsc', version: 'V16', identity: 'FM-1_016', sha256: 'd017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5', size: 718196,
+    message: [/Matches the SHA-256 FM1box recorded for FM-1 stock firmware V16 \(hashed by FM1box discovery from the file M-VAVE serves at its OSS download URL; M-VAVE publishes only an MD5 ETag for it, 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
+  { label: 'Open V12', rel: 'firmware-sources/fm1-editor/official-open-V12/_extracted/_workbench_embedded/FM-1_8000012.fwsc', version: 'V12', identity: 'FM-1_8000012', sha256: '2dd4f2d2f020851f8797752371704a9a541aa747f4e20419d629de9aa2c66f43', size: 475700,
+    message: [/Matches the SHA-256 FM1box recorded for .* V12 \(extracted and hashed by FM1box discovery from FM1-Open-V12-Workbench\.html, whose own SHA-256 is published \(the image inside has none\), 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
+  { label: 'Open V14', rel: 'firmware-sources/fm1-editor/official-open-V14/_extracted/_workbench_embedded/FM-1_8000014.fwsc', version: 'V14', identity: 'FM-1_8000014', sha256: '7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6', size: 492084,
+    message: [/Matches the SHA-256 FM1box recorded for .* V14 \(extracted and hashed by FM1box discovery from FM1-Open-V14-Workbench\.html, whose own SHA-256 is published \(the image inside has none\), 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
 ];
 /** One file (or folder) of every firmware kind the import accepts. */
 const KINDS = {
@@ -46,13 +59,64 @@ async function assertClean(a, errors) {
   assert.deepEqual(diag.errors, [], 'no renderer errors');
   assert.deepEqual(errors, [], 'no console errors / page errors');
 }
-/** No destination may have been contacted: tests are offline by contract (the hub allows one catalogue read per day). */
+/**
+ * No destination may have been contacted: tests are offline by contract. Then a positive control: a guarded request
+ * to a documentation-only address (TEST-NET-3, 203.0.113.10) under strict offline must appear in the same audit log
+ * as a "deny" — so an empty log means "nothing went out", not "nothing is recorded". (Hub tools that need the network
+ * are refused by the tool registry before they reach the gateway, so they never appear in the log at all.)
+ */
 async function assertNoNetwork(a) {
   const log = await a.tool('net.auditLog', { limit: 500 });
   assert.equal(log.ok, true, JSON.stringify(log).slice(0, 300));
   const contacted = log.data.entries.filter((e) => e.decision !== 'deny');
   assert.deepEqual(contacted, [], `no network destination contacted: ${JSON.stringify(contacted).slice(0, 400)}`);
-  return { auditEntries: log.data.count, contacted: contacted.length };
+  assert.equal((await a.tool('policy.get', {})).data.offline, true, 'strict offline is on for the positive control');
+  const probe = await a.tool('lan.addEndpoint', { url: 'http://203.0.113.10:11434', probe: true, confirmPublic: true, label: 'audit-log positive control' });
+  assert.equal(probe.ok, false, `the control request is refused under strict offline (${JSON.stringify(probe).slice(0, 200)})`);
+  let control = [];
+  for (let i = 0; i < 20 && !control.length; i++) {
+    control = (await a.tool('net.auditLog', { limit: 50, deniedOnly: true })).data.entries.filter((e) => e.host === '203.0.113.10' && e.decision === 'deny');
+    if (!control.length) await a.page.waitForTimeout(100);
+  }
+  assert.ok(control.length >= 1, 'positive control: the refused request is recorded in the network audit log');
+  return { auditEntries: log.data.count, contacted: contacted.length, auditControlDenied: control.length };
+}
+
+/** Every path named `name` under `dir` (recursive; symbolic links are not followed). */
+function findNamed(dir, name, out = []) {
+  let entries;
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of entries) {
+    const p = join(dir, e.name);
+    if (e.name === name) out.push(p);
+    if (e.isDirectory() && !e.isSymbolicLink()) findNamed(p, name, out);
+  }
+  return out;
+}
+
+/** CRC-16/XMODEM (poly 0x1021), as the JieLi container uses. */
+function crc16(bytes, begin, length) {
+  let v = 0;
+  for (let i = begin; i < begin + length; i++) {
+    v ^= bytes[i] << 8;
+    for (let b = 0; b < 8; b++) v = v & 0x8000 ? ((v << 1) ^ 0x1021) & 0xffff : (v << 1) & 0xffff;
+  }
+  return v;
+}
+/** The self-inverse LFSR header cipher of the JieLi container. */
+function lfsr(bytes, begin, length, key) {
+  let state = key & 0xffff;
+  for (let i = begin; i < begin + length; i++) { bytes[i] ^= state & 0xff; state = ((state << 1) ^ (state & 0x8000 ? 0x1021 : 0)) & 0xffff; }
+}
+/** A synthetic 1 MiB flash dump: erased flash with a valid (ciphered, CRC-checked) JieLi flash header. No real device data. */
+function syntheticFlashDump() {
+  const dump = Buffer.alloc(0x100000, 0xff);
+  const head = Buffer.alloc(32, 0x11);
+  const c = crc16(head, 2, 30);
+  head[0] = c & 255; head[1] = c >> 8;
+  lfsr(head, 0, 32, 0xffff);
+  head.copy(dump, 0);
+  return dump;
 }
 
 /** Create a project, switch strict offline on, and open the Anatomy workspace where the Firmware Hub browser lives. */
@@ -317,8 +381,10 @@ export const tests = {
     try {
       await openHub(a);
       const expect = {
-        official: { tone: 'ok', text: /Matches the published SHA-256/, verified: /^verified: (known-hash|hub-catalog)$/ },
-        community: { tone: 'ok', text: /Imported "/, verified: /verified|not verified/ },
+        // stock V15: M-VAVE publishes its hash (sdk/manifest.json); filed under M-VAVE's own listing first
+        official: { tone: 'ok', text: /Matches the SHA-256 the maker publishes for FM-1 stock firmware V15 \(pinned by M-VAVE in sdk\/manifest\.json/, verified: /^verified: known-hash$/, verifiedAttr: 'known-hash' },
+        // Felucca 1.8.4: The Firmware Hub's catalog.json pins this exact file
+        community: { tone: 'ok', text: /Matches the SHA-256 published by The Firmware Hub catalogue for Felucca 1\.8\.4 \(pinned in The Firmware Hub catalog\.json/, verified: /^verified: hub-catalog$/, verifiedAttr: 'hub-catalog' },
         raw: { tone: 'ok', text: /Imported "/, badge: 'raw binary' },
         zip: { tone: 'ok', text: /ZIP archive/, badge: 'zip archive' },
         folder: { tone: 'ok', text: /files, \d+ bytes copied/, badge: /git checkout|source directory/ },
@@ -336,7 +402,8 @@ export const tests = {
           if (expect[kind].badge instanceof RegExp) assert.match(badge, expect[kind].badge); else assert.equal(badge, expect[kind].badge, `${kind}: type badge`);
         }
         const verified = await details.locator('[data-testid="hub-details-library"] [data-verified]').allInnerTexts();
-        if (expect[kind].verified) assert.ok(verified.some((v) => expect[kind].verified.test(v)), `${kind}: library row says how it was checked (${verified.join(', ')})`);
+        if (expect[kind].verified) assert.ok(verified.length > 0 && verified.every((v) => expect[kind].verified.test(v)), `${kind}: library row says how it was checked (${verified.join(', ')})`);
+        if (expect[kind].verifiedAttr) assert.deepEqual(await details.locator('[data-testid="hub-details-library"] [data-verified]').evaluateAll((els) => [...new Set(els.map((e) => e.dataset.verified))]), [expect[kind].verifiedAttr]);
         await a.shot(`hub12-import-${kind}`);
         await openWorkbenchFromDetails(page);
         const walk = await walkWorkbenchTabs(a, kind);
@@ -386,8 +453,10 @@ export const tests = {
     try {
       await openHub(a);
       const expect = {
-        official: { text: /Matches the published SHA-256/, verified: /^verified: known-hash$/ },
-        community: { text: /Imported "/, verified: /^verified: (hub-catalog|known-hash|github-digest)$|not verified/ },
+        // stock V16: M-VAVE publishes no SHA-256 (only an MD5 ETag); the match is with FM1box's own record, labelled as such
+        official: { text: /Matches the SHA-256 FM1box recorded for FM-1 stock firmware V16 \(hashed by FM1box discovery from the file M-VAVE serves at its OSS download URL/, notText: /published SHA-256|verified and filed/, verified: /^matches FM1box record$/ },
+        // SLOOP 2.8.5: pinned by The Firmware Hub's catalog.json
+        community: { text: /Matches the SHA-256 published by The Firmware Hub catalogue for SLOOP 2\.8\.5/i, verified: /^verified: hub-catalog$/ },
         raw: { text: /Imported "/, badge: 'raw binary', verified: /^not verified \(local file\)$/ },
         zip: { text: /ZIP archive: \d+ files/, badge: 'zip archive' },
       };
@@ -399,11 +468,12 @@ export const tests = {
         assert.equal(n.overlay, true, `${kind}: the drop target highlights while dragging`);
         assert.notEqual(n.tone, 'danger', `${kind}: dropped file imported (${n.text})`);
         assert.match(n.text, expect[kind].text, `${kind}: notice`);
+        if (expect[kind].notText) assert.doesNotMatch(n.text, expect[kind].notText, `${kind}: a hash nobody publishes is not called published or verified`);
         const details = page.locator(`${HUB} [data-testid="hub-details"]`);
         await details.waitFor();
         if (expect[kind].badge) assert.equal(await details.locator('[data-badge="type"]').innerText(), expect[kind].badge);
         const verified = await details.locator('[data-testid="hub-details-library"] [data-verified]').allInnerTexts();
-        if (expect[kind].verified) assert.ok(verified.some((v) => expect[kind].verified.test(v)), `${kind}: ${verified.join(', ')}`);
+        if (expect[kind].verified) assert.ok(verified.length > 0 && verified.every((v) => expect[kind].verified.test(v)), `${kind}: ${verified.join(', ')}`);
         const id = await selectedId(page);
         const lib = await a.tool('hub.library', {});
         const item = lib.data.items.find((i) => i.id === id);
@@ -418,14 +488,25 @@ export const tests = {
       // several files in one drop: each one is hashed, sniffed and filed on its own
       const before = Number(await page.locator(`${HUB} .hub-sources [role="tab"][data-source="local"]`).getAttribute('data-count'));
       const multi = await dropFiles(a, [{ name: basename(files.multiA), bytes: readFileSync(files.multiA) }, { name: basename(files.multiB), bytes: readFileSync(files.multiB) }]);
-      assert.notEqual(multi.tone, 'danger', multi.text);
+      assert.equal(multi.tone, 'ok', multi.text);
+      assert.match(multi.text, /^2 imported of 2 files\. "skiff-2\.7\.2\.fwsc", "melodee-1\.6\.1\.fwsc" are in the library\./);
       await page.click(`${HUB} .hub-chip[data-chip="library"]`);
       await page.waitForFunction((sel) => document.querySelector(`${sel} .hub-chip[data-chip="library"]`)?.getAttribute('aria-pressed') === 'true', HUB);
       await page.waitForTimeout(200);
       const inLibrary = await page.locator(`${HUB} .hub-results [role="option"] .hub-card-name`).allInnerTexts();
       assert.ok(inLibrary.some((n) => /skiff/i.test(n)) && inLibrary.some((n) => /melodee/i.test(n)), `both dropped files are in the library (${inLibrary.join(' | ')})`);
       await a.shot('hub12-drop-multi-library');
-      out.multi = { inLibraryAfter: inLibrary.length, localBefore: before };
+      out.multi = { inLibraryAfter: inLibrary.length, localBefore: before, notice: multi.text.slice(0, 120) };
+      await page.click(`${HUB} .hub-chip[data-chip="library"]`);
+      await page.waitForFunction((sel) => document.querySelector(`${sel} .hub-chip[data-chip="library"]`)?.getAttribute('aria-pressed') === 'false', HUB);
+
+      // N1 in a multi-file drop: a damaged file FIRST, a good one after it — the failure stays visible in one combined notice
+      const truncated = readFileSync(files.official).subarray(0, 400_000);
+      const mixed = await dropFiles(a, [{ name: 'FM-1-truncated.fwsc', bytes: truncated }, { name: basename(files.raw), bytes: readFileSync(files.raw) }]);
+      assert.equal(mixed.tone, 'danger', `a drop with a failed file is reported as a failure (${mixed.text})`);
+      assert.match(mixed.text, /^1 imported, 1 failed of 2 files\. "FM-1-truncated\.fwsc": Not imported: .*damaged/);
+      await a.shot('hub12-drop-mixed');
+      out.mixed = mixed.text.slice(0, 200);
       await assertClean(a, errors);
       return { metrics: { ...out, folderDrop: 'not exercised: a DataTransfer built by a script cannot carry a directory entry (webkitGetAsEntry); folders are imported by typed path', ...(await assertNoNetwork(a)) } };
     } finally { await a.cleanup(); }
@@ -446,7 +527,8 @@ export const tests = {
         assert.equal(sha256(bytes), o.sha256, `${o.label}: file on disk is the recorded build`);
         const n = await importByTypedPath(page, o.path);
         assert.notEqual(n.tone, 'danger', `${o.label}: ${n.text}`);
-        assert.match(n.text, /Matches the published SHA-256/, `${o.label}: verified by hash (${n.text})`);
+        for (const re of o.message) assert.match(n.text, re, `${o.label}: the match names where the hash came from (${n.text})`);
+        if (!o.verifiedBy.some((v) => ['known-hash', 'hub-catalog', 'github-digest'].includes(v))) assert.doesNotMatch(n.text, /published SHA-256|verified and filed/, `${o.label}: a hash nobody publishes is never called published or verified`);
         const id = await selectedId(page);
         const insp = await a.tool('hub.inspectPackage', { sha256: o.sha256 });
         assert.equal(insp.ok, true, JSON.stringify(insp).slice(0, 300));
@@ -454,11 +536,12 @@ export const tests = {
         assert.equal(insp.data.allCrcOk, true, `${o.label}: every CRC is valid`);
         const lib = await a.tool('hub.library', {});
         const pkgs = lib.data.items.flatMap((i) => i.packages.filter((p) => p.sha256 === o.sha256).map((p) => ({ id: i.id, ...p })));
-        assert.ok(pkgs.length >= 1 && pkgs.every((p) => p.present && ['known-hash', 'hub-catalog'].includes(p.verifiedBy)), `${o.label}: filed as verified (${JSON.stringify(pkgs)})`);
+        assert.ok(pkgs.length >= 1 && pkgs.every((p) => p.present && o.verifiedBy.includes(p.verifiedBy) && p.hashOrigin?.source), `${o.label}: filed with the label its hash earns (${o.verifiedBy.join('/')}) and where the hash came from (${JSON.stringify(pkgs).slice(0, 600)})`);
+        assert.equal(pkgs.find((p) => p.id === id)?.verifiedBy, o.verifiedBy[0], `${o.label}: the primary listing's label`);
         const versions = await a.tool('hub.versions', { id });
         const row = versions.data.versions.find((v) => v.sha256 === o.sha256);
         assert.ok(row?.downloaded, `${o.label}: the ${id} version list shows it in the library`);
-        rows.push({ label: o.label, version: row.version, size: bytes.length, sha256: o.sha256, identity: insp.data.identity, chip: insp.data.chip, allCrcOk: insp.data.allCrcOk, entries: insp.data.entries.length, filedUnder: pkgs.map((p) => p.id), verifiedBy: [...new Set(pkgs.map((p) => p.verifiedBy))], path: o.rel });
+        rows.push({ label: o.label, version: row.version, size: bytes.length, sha256: o.sha256, identity: insp.data.identity, chip: insp.data.chip, allCrcOk: insp.data.allCrcOk, entries: insp.data.entries.length, filedUnder: pkgs.map((p) => p.id), verifiedBy: [...new Set(pkgs.map((p) => p.verifiedBy))], hashOrigins: [...new Set(pkgs.map((p) => `${p.hashOrigin.kind}: ${p.hashOrigin.source}`))], path: o.rel });
       }
       // the workbench of the official open firmware: both versions in the library, packages parse with their own layout
       const open = rows.find((r) => r.identity === 'FM-1_8000014');
@@ -493,7 +576,22 @@ export const tests = {
         await page.waitForSelector(`${WB} [data-testid="hub-versions"] tr[data-version]`);
         const inLib = await page.locator(`${WB} [data-testid="hub-versions"] tr[data-in-library="true"]`).evaluateAll((r) => r.map((x) => x.dataset.version));
         for (const v of rows.filter((r) => /^FM-1_0/.test(r.identity)).map((r) => r.version)) assert.ok(inLib.includes(v), `stock ${v} in the library (${inLib.join(', ')})`);
+        // the Checks column says how each copy was checked: V15 by M-VAVE's published hash, V16/V14 against FM1box's own record
+        const badges = await page.locator(`${WB} [data-testid="hub-versions"] tr[data-in-library="true"]`).evaluateAll((r) => Object.fromEntries(r.map((x) => [x.dataset.version, x.querySelector('[data-verified]')?.dataset.verified ?? null])));
+        if (badges.V15) assert.equal(badges.V15, 'known-hash');
+        if (badges.V16) assert.equal(badges.V16, 'recorded-hash');
+        if (badges.V14) assert.equal(badges.V14, 'recorded-hash');
         await a.shot('hub12-official-stock-versions');
+        // pin a version with the mouse (R9.3 "pin revisions", offline part): the row, the version picker and hub.versions agree
+        const v15row = page.locator(`${WB} [data-testid="hub-versions"] tr[data-version="V15"]`);
+        await v15row.locator('button[title="Pin this version"]').click();
+        await v15row.locator('.fm-badge', { hasText: 'pinned' }).waitFor();
+        assert.equal((await a.tool('hub.versions', { id: 'mvave:fm-1-stock-firmware' })).data.versions.find((v) => v.version === 'V15')?.pinned, true, 'V15 is pinned');
+        await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} select[aria-label="Version"] option`)].some((o) => o.value === 'V15' && /\(pinned\)/.test(o.textContent)), WB);
+        await a.shot('hub12-official-stock-pinned');
+        await v15row.locator('button[title="Unpin"]').click();
+        await page.waitForFunction((sel) => !document.querySelector(`${sel} [data-testid="hub-versions"] tr[data-version="V15"] button[title="Unpin"]`), WB);
+        assert.equal((await a.tool('hub.versions', { id: 'mvave:fm-1-stock-firmware' })).data.versions.find((v) => v.version === 'V15')?.pinned, false, 'V15 is unpinned again');
         await closeWorkbench(page);
       }
       writeFileSync(join(resultsDir, 'hub-official-versions.json'), JSON.stringify({ generatedAt: new Date().toISOString(), method: 'Imported through the Firmware Hub import bar (typed path) in the running app; identity and CRCs from hub.inspectPackage; filing and verification from hub.library.', versions: rows, missing: missing.map((m) => ({ label: m.label, rel: m.rel })) }, null, 2));
@@ -504,7 +602,7 @@ export const tests = {
     } finally { await a.cleanup(); }
   },
 
-  async 'integrity: corrupted and truncated packages show errors and are never filed as verified; garbage and unsafe archives are refused (N1, N9)'({ launchApp }) {
+  async 'integrity: corrupted and truncated packages show errors and are never filed as verified; garbage is classed as raw binary, never as a package; unsafe archives are refused (N1, N9)'({ launchApp }) {
     const src = findVendor(KINDS.official.rel);
     if (!src) return { status: 'BLOCKED', reason: `package not present: ${KINDS.official.rel}` };
     const a = await launchApp();
@@ -568,15 +666,83 @@ export const tests = {
       assert.equal((await a.tool('hub.inspectPackage', { path: paths.garbage })).ok, false, 'garbage does not parse as a package');
       out.garbage = 'raw binary, not a package';
 
-      // N9: a zip with a path that escapes its folder is refused and writes nothing outside the library
+      // N9: a zip with a path that escapes its folder is refused and writes nothing, inside or outside the library.
+      // Archives are extracted under <userData>/cache/firmware/sources/<id>, so '../../escape.txt' would land inside
+      // userData: search all of userData and the workspace, and the folder that holds both.
+      const libBefore = (await a.tool('hub.library', {})).data.items.map((i) => i.id).sort();
+      const escapesBefore = [...findNamed(a.userData, 'escape.txt'), ...findNamed(a.workspace, 'escape.txt')];
+      assert.deepEqual(escapesBefore, [], 'no escape.txt anywhere before the import');
       n = await importByTypedPath(page, paths.unsafeZip);
       assert.equal(n.tone, 'danger', `unsafe archive refused (${n.text})`);
-      assert.match(n.text, /Not imported/);
-      assert.equal(existsSync(join(a.workspace, '..', 'escape.txt')), false);
+      assert.match(n.text, /Not imported: Archive rejected: .*"\.\.\/\.\.\/escape\.txt".*Nothing was extracted\./);
+      const escapes = [...findNamed(a.userData, 'escape.txt'), ...findNamed(a.workspace, 'escape.txt'), ...[join(a.userData, '..'), join(a.workspace, '..')].map((d) => join(d, 'escape.txt')).filter((p) => existsSync(p))];
+      assert.deepEqual(escapes, [], 'no escape.txt was written anywhere under userData, the workspace or their parent folder');
+      assert.equal(findNamed(join(a.userData, 'cache', 'firmware'), 'README.md').length, 0, 'not even the safe member of the rejected archive was extracted');
+      assert.deepEqual((await a.tool('hub.library', {})).data.items.map((i) => i.id).sort(), libBefore, 'the library gained no item');
       await a.shot('hub12-integrity-unsafe-zip');
       out.unsafeZip = n.text.slice(0, 200);
       await assertClean(a, errors);
       return { metrics: { ...out, ...(await assertNoNetwork(a)) } };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'import by typed path: an ELF file, and a 1 MiB hardware backup refused until "backup of my own device" is ticked with the mouse (R9.4)'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      await openHub(a, { name: 'Backups' });
+      // a minimal ELF32 little-endian header, e_type EXEC, e_machine 241 (JieLi pi32v2)
+      const elf = Buffer.alloc(128);
+      Buffer.from([0x7f, 0x45, 0x4c, 0x46, 1, 1, 1]).copy(elf, 0); elf[16] = 2; elf[18] = 241;
+      const elfPath = join(a.workspace, 'app.elf');
+      writeFileSync(elfPath, elf);
+      let n = await importByTypedPath(page, elfPath);
+      assert.equal(n.tone, 'ok', n.text);
+      assert.match(n.text, /ELF32 little-endian, e_machine 241 \(JieLi pi32v2\)/);
+      const details = page.locator(`${HUB} [data-testid="hub-details"]`);
+      await details.waitFor();
+      assert.equal(await details.locator('[data-badge="type"]').innerText(), 'ELF');
+      assert.deepEqual(await details.locator('[data-testid="hub-details-library"] [data-verified]').allInnerTexts(), ['not verified (local file)']);
+      await a.shot('hub12-import-elf');
+      await openWorkbenchFromDetails(page);
+      await walkWorkbenchTabs(a, 'ELF');
+      await closeWorkbench(page);
+
+      // a synthetic full-chip dump (erased flash with a valid header; no device data)
+      const dump = syntheticFlashDump();
+      const dumpPath = join(a.workspace, 'fm1-backup.bin');
+      writeFileSync(dumpPath, dump);
+      const box = page.locator(`${HUB} .hub-import input[type="checkbox"]`);
+      assert.equal(await box.isChecked(), false, 'the authorisation box starts unticked');
+      n = await importByTypedPath(page, dumpPath);
+      assert.equal(n.tone, 'danger', `refused without the authorisation (${n.text})`);
+      assert.match(n.text, /Not imported: This is a full 1 MiB flash dump of a device\. — In the Firmware Hub, tick "backup of my own device"/);
+      const libBefore = (await a.tool('hub.library', {})).data.items.length;
+      await a.shot('hub12-backup-refused');
+      // the path is still in the field: tick the box with the mouse, then Import with the mouse
+      assert.equal(await page.locator(`${HUB} input[aria-label="Path to import"]`).inputValue(), dumpPath, 'a refused path stays in the field');
+      await page.locator(`${HUB} .hub-import label.fm-checkbox`, { hasText: 'backup of my own device' }).click();
+      assert.equal(await box.isChecked(), true);
+      await dismissNotice(page);
+      await page.click(`${HUB} [data-testid="hub-import"]`);
+      await page.waitForSelector(`${HUB} [data-testid="hub-notice"]`, { timeout: 60_000 });
+      await page.waitForFunction((sel) => !document.querySelector(sel)?.textContent?.includes('Importing'), `${HUB} [data-testid="hub-import"]`);
+      const ok = { tone: await notice(page).getAttribute('data-tone'), text: await notice(page).innerText() };
+      assert.equal(ok.tone, 'ok', ok.text);
+      assert.match(ok.text, /JieLi flash image, 1 MiB \(full chip dump\)/);
+      await details.waitFor();
+      assert.equal(await details.locator('[data-badge="type"]').innerText(), 'hardware backup');
+      const lib = (await a.tool('hub.library', {})).data.items;
+      assert.equal(lib.length, libBefore + 1, 'the backup is in the library');
+      const item = lib.find((i) => i.packages.some((p) => p.sha256 === sha256(dump)));
+      assert.ok(item, 'stored bytes hash to the dump');
+      assert.deepEqual((await a.tool('hub.get', { id: item.id })).data.firmware.tags, ['hardware-backup', 'flash-image']);
+      await a.shot('hub12-backup-imported');
+      await page.locator(`${HUB} .hub-import label.fm-checkbox`, { hasText: 'backup of my own device' }).click();
+      assert.equal(await box.isChecked(), false);
+      await assertClean(a, errors);
+      return { metrics: { elf: 'imported, badge ELF', backupBytes: dump.length, backupRefusal: 'refused until ticked', libraryItems: lib.length, ...(await assertNoNetwork(a)) } };
     } finally { await a.cleanup(); }
   },
 
@@ -631,6 +797,13 @@ export const tests = {
         await card.dblclick();
         await page.waitForSelector(WB);
         walked[cid] = (await walkWorkbenchTabs(a, cid)).tabs;
+        // the Overview never describes Emulate / Modify / Compose as available unless a tab for it is plugged in
+        await page.locator(`${WB} [role="tab"]`, { hasText: 'Overview' }).click();
+        await page.waitForSelector(`${WB} tr[data-feature="emulate"]`);
+        const features = await page.locator(`${WB} tr[data-feature]`).evaluateAll((r) => Object.fromEntries(r.map((x) => [x.dataset.feature, { available: x.dataset.available === 'true', text: x.innerText }])));
+        assert.equal(features.emulate.available, walked[cid].includes('Emulate'), `${cid}: Emulate row agrees with the tabs (${walked[cid].join(', ')})`);
+        for (const [f, v] of Object.entries(features)) if (!v.available) assert.match(v.text, /not available in this build/, `${cid}: ${f} row says it is not available`);
+        walked[`${cid} features`] = Object.entries(features).map(([f, v]) => `${f}:${v.available ? 'available' : 'not in this build'}`);
         if (cid === 'hub:felucca') {
           await page.locator(`${WB} [role="tab"]`, { hasText: 'Versions' }).click();
           await page.click(`${WB} [data-testid="hub-reload-history"]`);
@@ -643,6 +816,43 @@ export const tests = {
       const net = await assertNoNetwork(a);
       return { metrics: { onlineRefreshTitle: onlineTitle, downloadRefusal: jobText.slice(0, 200), workbenchesWalked: walked, ...net } };
     } finally { await a.cleanup(); }
+  },
+
+  async 'OP-5 / OP-3: the workbench of a library firmware offers Emulate, and the Overview says so'({ launchApp }) {
+    const v15 = findVendor(KINDS.official.rel);
+    if (!v15) return { status: 'BLOCKED', reason: `package not present: ${KINDS.official.rel}` };
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      await openHub(a, { name: 'Emulate' });
+      const n = await importByTypedPath(page, v15);
+      assert.notEqual(n.tone, 'danger', n.text);
+      await openWorkbenchFromDetails(page);
+      const walk = await walkWorkbenchTabs(a, 'stock V15');
+      await page.locator(`${WB} [role="tab"]`, { hasText: 'Overview' }).click();
+      const row = page.locator(`${WB} tr[data-feature="emulate"]`);
+      await row.waitFor();
+      const available = (await row.getAttribute('data-available')) === 'true';
+      const modify = (await page.locator(`${WB} tr[data-feature="modify"]`).getAttribute('data-available')) === 'true';
+      await a.shot('hub12-wb-features');
+      await closeWorkbench(page);
+      await assertClean(a, errors);
+      const metrics = { tabs: walk.tabs, emulateRow: available, modifyRow: modify, ...(await assertNoNetwork(a)) };
+      if (!walk.tabs.includes('Emulate')) {
+        assert.equal(available, false, 'without an Emulate tab the Overview must not call emulation available');
+        return { status: 'BLOCKED', reason: 'OP-5 "emulate each firmware": no Emulate tab in the running app — registerTwinUi is commented out in apps/desktop/src/renderer/src/registry.ts (shared file; change request filed). The Overview correctly says "not available in this build". OP-3 "modify": no workbench tab edits or patches firmware yet.', metrics };
+      }
+      assert.equal(available, true, 'the Overview names the Emulate tab once it is plugged in');
+      return { metrics };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'R9.3 / N5 / R9.2 pictures: download, resume after an interrupted transfer, quarantine on hash mismatch, live catalogue refresh and screenshot fetch through the UI'() {
+    return {
+      status: 'BLOCKED',
+      reason: 'Covered by unit tests only (packages/hub/src/node.test.ts, fake fetch + loopback fixture). A real-app test needs the app to reach a local loopback server for github.com / thefirmwarehub.com / m-vave.com, and the app has no configurable source base URL or upstream proxy: the runtime gateway connects to the DNS-resolved addresses itself (packages/runtime/src/node/gateway.ts send(), agent:false), so HTTPS_PROXY / NODE_USE_ENV_PROXY are ignored, and editing the OS hosts file is out of bounds. Change request filed: an operator-configurable upstream HTTP(S) proxy in the runtime gateway (a real need behind corporate proxies), after which this test serves catalogue, release assets and pictures from a loopback MITM proxy trusted via NODE_EXTRA_CA_CERTS and drives Download, Cancel/resume, Pin and the picture through the UI.',
+    };
   },
 
   async 'documentation: outline, find, export into reports/ as folder and zip, side-by-side comparison of two firmwares'({ launchApp }) {

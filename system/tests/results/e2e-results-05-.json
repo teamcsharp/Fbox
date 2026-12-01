@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T14:47:37.145Z",
+  "ranAt": "2026-12-01T16:34:34.947Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,12 +7,12 @@
       "file": "05-resource-bar.e2e.mjs",
       "name": "resource bar: 8 segments + verdict, evidence-based flash limit, follows edits, computes fast",
       "status": "PASS",
-      "durationMs": 6005,
+      "durationMs": 10575,
       "metrics": {
-        "firstComputeMs": 0.1,
-        "recomputeMs": 0.1,
-        "appFlashEmpty": "App flash0 B / 443 KiB est",
-        "appFlashWithScreen": "App flash1.3 KiB / 443 KiB est",
+        "firstComputeMs": 0.4,
+        "recomputeMs": 2.5,
+        "appFlashEmpty": "App flashestimate0 B / 443 KiB",
+        "appFlashWithScreen": "App flashestimate1.4 KiB / 443 KiB",
         "changedCategories": [
           "appFlash",
           "graphics"

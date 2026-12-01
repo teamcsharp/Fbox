@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T16:10:09.114Z",
+  "generatedAt": "2026-12-01T16:54:53.821Z",
   "method": "Imported through the Firmware Hub import bar (typed path) in the running app; identity and CRCs from hub.inspectPackage; filing and verification from hub.library.",
   "versions": [
     {
@@ -15,7 +15,10 @@
         "mvave:fm-1-stock-firmware"
       ],
       "verifiedBy": [
-        "known-hash"
+        "recorded-hash"
+      ],
+      "hashOrigins": [
+        "recorded: carved by FM1box discovery from M-UPGRADE-FM1.exe in M-VAVE's FM1.zip"
       ],
       "path": "firmware-sources/m-vave/fm-1-ntfs-V14-windows/_extracted/_carved_from_exe/FM-1.fwsc"
     },
@@ -33,7 +36,12 @@
         "hub:official-v15"
       ],
       "verifiedBy": [
-        "known-hash"
+        "known-hash",
+        "hub-catalog"
+      ],
+      "hashOrigins": [
+        "maker-published: pinned by M-VAVE in sdk/manifest.json and sdk/WebUpdate.js of m-vave/fm1_open",
+        "catalogue-published: pinned in The Firmware Hub catalog.json"
       ],
       "path": "upstream/m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc"
     },
@@ -51,7 +59,11 @@
         "editor:stock"
       ],
       "verifiedBy": [
-        "known-hash"
+        "recorded-hash"
+      ],
+      "hashOrigins": [
+        "recorded: hashed by FM1box discovery from the file M-VAVE serves at its OSS download URL; M-VAVE publishes only an MD5 ETag for it",
+        "recorded: hashed by FM1box discovery from the file it downloaded from https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc"
       ],
       "path": "firmware-sources/m-vave/fm-1-V16/FM-1.fwsc"
     },
@@ -68,7 +80,10 @@
         "editor:official-open"
       ],
       "verifiedBy": [
-        "known-hash"
+        "recorded-hash"
+      ],
+      "hashOrigins": [
+        "recorded: extracted and hashed by FM1box discovery from FM1-Open-V12-Workbench.html, whose own SHA-256 is published (the image inside has none)"
       ],
       "path": "firmware-sources/fm1-editor/official-open-V12/_extracted/_workbench_embedded/FM-1_8000012.fwsc"
     },
@@ -85,7 +100,10 @@
         "editor:official-open"
       ],
       "verifiedBy": [
-        "known-hash"
+        "recorded-hash"
+      ],
+      "hashOrigins": [
+        "recorded: extracted and hashed by FM1box discovery from FM1-Open-V14-Workbench.html, whose own SHA-256 is published (the image inside has none)"
       ],
       "path": "firmware-sources/fm1-editor/official-open-V14/_extracted/_workbench_embedded/FM-1_8000014.fwsc"
     }

@@ -3,14 +3,25 @@
  * block for the renderer session. The renderer can only load its own bundled files; every external
  * request is made by main-process services through the policy-enforcing net gateway.
  */
-import { app, protocol, session, type BrowserWindow, type WebContents } from 'electron';
+import { app, protocol, session, type BrowserWindow as ElectronBrowserWindow, type WebContents } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 
+/** Privileged custom URL scheme the bundled renderer is served from (standard, secure, fetch- and stream-capable). */
 export const APP_SCHEME = 'fm1box';
+/** The only origin the renderer may load or navigate to in a packaged build (`fm1box://app`). */
 export const APP_ORIGIN = `${APP_SCHEME}://app`;
+/**
+ * Vite dev-server URL from `ELECTRON_RENDERER_URL`, or null. Honoured only while `app.isPackaged` is false:
+ * a packaged build never trusts it, even if the variable is set.
+ */
 export const DEV_URL = process.env.ELECTRON_RENDERER_URL ?? null;
 
+/**
+ * Content-Security-Policy sent with every `fm1box://app` response: same-origin scripts only (plus
+ * `wasm-unsafe-eval` for the DSP/emulator WebAssembly), no remote connections (`connect-src 'self'`),
+ * no plugins, forms, framing or `<base>` rewriting. Inline styles are allowed for React style props.
+ */
 export const CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval'",
@@ -41,6 +52,11 @@ export function registerAppScheme(): void {
   ]);
 }
 
+/**
+ * True when `url` belongs to the app itself: `fm1box://app` or a path under it, or (unpackaged dev builds
+ * only) the dev server's origin. Used to gate navigation, redirects and permission requests; null,
+ * empty and unparsable URLs are rejected.
+ */
 export function isAppUrl(url: string | undefined | null): boolean {
   if (!url) return false;
   if (url === APP_ORIGIN || url.startsWith(`${APP_ORIGIN}/`)) return true;
@@ -109,10 +125,16 @@ export function hardenWebContents(wc: WebContents): void {
   wc.on('will-attach-webview', (event) => event.preventDefault());
 }
 
+/** Apply {@link hardenWebContents} to every WebContents the app ever creates (windows, devtools, workers' hosts). Call once at startup. */
 export function hardenApp(): void {
   app.on('web-contents-created', (_e, wc) => hardenWebContents(wc));
 }
 
+/**
+ * `webPreferences` for every BrowserWindow: context isolation and the Chromium sandbox on, no Node.js in
+ * the renderer, workers or subframes, web security on, no insecure content, no `<webview>`. The renderer
+ * reaches privileged code only through the preload bridge.
+ */
 export const SECURE_WEB_PREFERENCES = {
   contextIsolation: true,
   sandbox: true,
@@ -125,4 +147,5 @@ export const SECURE_WEB_PREFERENCES = {
   spellcheck: false,
 } as const;
 
-export type { BrowserWindow };
+/** Electron's BrowserWindow type, re-exported so main-process modules can type windows without importing electron directly. */
+export type BrowserWindow = ElectronBrowserWindow;

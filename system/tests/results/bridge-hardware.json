@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "test": "tests/e2e/22-bridge-hardware.e2e.mjs",
-  "ranAt": "2026-12-01T16:02:15.245Z",
+  "ranAt": "2026-12-01T16:37:25.703Z",
   "host": {
     "platform": "win32",
     "arch": "x64",
@@ -12,8 +12,8 @@
     "usb": "4C4A:C755",
     "midiPortName": "FM-1 Midi"
   },
-  "status": "PASS",
-  "reason": "\"FM-1_727\" answered on \"Felucca\": unknown (Optimist (own firmware)), app, confidence high.",
+  "status": "BLOCKED",
+  "reason": "USB shows 1209:0001 but no MIDI port with a name the official updater matches (inputs: none).",
   "usb": {
     "queried": true,
     "reason": null,
@@ -40,109 +40,18 @@
   },
   "midi": {
     "sysexEnabled": true,
-    "inputs": [
-      {
-        "id": "input-0",
-        "name": "EP-136",
-        "manufacturer": "Teenage Engineering",
-        "state": "connected"
-      },
-      {
-        "id": "input-1",
-        "name": "Felucca",
-        "manufacturer": "Generic",
-        "state": "connected"
-      }
-    ],
-    "outputs": [
-      {
-        "id": "output-1",
-        "name": "EP-136",
-        "manufacturer": "Teenage Engineering",
-        "state": "connected"
-      },
-      {
-        "id": "output-2",
-        "name": "Felucca",
-        "manufacturer": "Generic",
-        "state": "connected"
-      }
-    ]
+    "inputs": [],
+    "outputs": []
   },
-  "candidates": [
-    {
-      "inputId": "input-1",
-      "outputId": "output-2",
-      "name": "Felucca"
-    }
-  ],
-  "exchanges": [
-    {
-      "port": "Felucca",
-      "error": null,
-      "wire": [
-        {
-          "t": 0,
-          "dir": "tx",
-          "hex": "f0 00 32 45 00 00 00 40 7f f7",
-          "summary": "identity len=0"
-        },
-        {
-          "t": 11,
-          "dir": "rx",
-          "hex": "f0 00 32 45 58 01 00 00 23 4d 5a 44 79 75 46 4c 1b 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 03 f7",
-          "summary": "identity \"FM-1_727\""
-        },
-        {
-          "t": 0,
-          "dir": "tx",
-          "hex": "f0 00 32 45 08 00 00 40 00 7e 01 f7",
-          "summary": "identity len=1"
-        }
-      ],
-      "realtimeBytesIgnored": 56,
-      "fullIdentityQueryAnswered": false
-    }
-  ],
-  "identity": {
-    "port": "Felucca",
-    "identityText": "FM-1_727",
-    "product": "FM-1",
-    "firmwareFamily": "unknown",
-    "firmwareName": "Optimist (own firmware)",
-    "version": "727",
-    "loaderState": "app",
-    "confidence": "high",
-    "flashJedecId": null,
-    "hardwareRevisionHints": [
-      "flash part: not reported over MIDI by this firmware (readable only in mask-ROM mode with an external tool)"
-    ],
-    "notes": [],
-    "deviceKey": "FM-1__unknown__FM-1_727",
-    "rawReplyText": "FM-1_727"
-  },
-  "stability": {
-    "attempts": 3,
-    "replies": 3,
-    "identical": true,
-    "texts": [
-      "FM-1_727"
-    ]
-  },
-  "appTools": {
-    "wired": false,
-    "note": "the desktop app does not register the device.* tools yet (bridge not wired); the identity was read through the app window's Web MIDI with the bridge decoder"
-  },
-  "commandsSent": [
-    "identity len=0",
-    "identity len=1"
-  ],
+  "candidates": [],
+  "exchanges": [],
+  "identity": null,
+  "stability": null,
+  "appTools": null,
+  "commandsSent": [],
   "onlyIdentityQueriesSent": true,
   "discrepancies": [
-    "The operator stated USB 4C4A:C755; the OS reports 1209:0001 (Felucca-family firmware running (Felucca, SLOOP, Dinghy, fm1-base, RemoteFM1)).",
-    "No MIDI port is named \"FM-1 Midi\"; inputs: \"EP-136\", \"Felucca\"."
+    "The operator stated USB 4C4A:C755; the OS reports 1209:0001 (Felucca-family firmware running (Felucca, SLOOP, Dinghy, fm1-base, RemoteFM1))."
   ],
-  "notes": [
-    "USB 1209:0001 = Felucca-family firmware running (Felucca, SLOOP, Dinghy, fm1-base, RemoteFM1); identity \"FM-1_727\" = Optimist (own firmware) (app)."
-  ]
+  "notes": []
 }

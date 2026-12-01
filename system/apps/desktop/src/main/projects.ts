@@ -10,6 +10,7 @@ import { createEmptyProject, Project, ProjectStore, ProjectValidationError, type
 import { defineTool, fail, type ToolRegistry } from '@fm1box/tools';
 import type { BridgeEvents, ProjectSnapshot } from '@fm1box/editor';
 
+/** File name of the project document inside a project directory (JSON of the `Project` schema). */
 export const PROJECT_FILE = 'project.fm1box.json';
 
 const OpSchema = z.discriminatedUnion('op', [
@@ -18,14 +19,23 @@ const OpSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('remove'), path: z.array(z.union([z.string(), z.number()])), index: z.number().int() }),
   z.object({ op: z.literal('move'), path: z.array(z.union([z.string(), z.number()])), from: z.number().int(), to: z.number().int() }),
 ]);
+/** Zod schema for a project edit command arriving over a tool call: a label (≤ 200 chars), up to 5000 set/insert/remove/move ops, optional coalesce key. */
 export const CommandSchema = z.object({ label: z.string().max(200), ops: z.array(OpSchema).max(5000), coalesceKey: z.string().optional() });
 
+/** What the ProjectService needs from the host: the workspace directory, the bridge event emitter (`project:opened` / `project:changed`) and the log. */
 export interface ProjectServiceDeps {
   getWorkspaceDir: () => string;
   emit: <C extends keyof BridgeEvents>(channel: C, payload: BridgeEvents[C]) => void;
   log: (level: 'info' | 'warn' | 'error', message: string) => void;
 }
 
+/**
+ * Holds the one open project. Every change goes through `apply` (validated by the store; failures become
+ * `invalid_change` and leave the project untouched), is broadcast as `project:changed`, autosaved 400 ms
+ * after the last change (atomic temp-file + rename) and appended to `.fm1box/history.jsonl`.
+ * `requireStore` / `requireDir` throw `no_project` when nothing is open; `resolveInProject` throws
+ * `path_outside_project` for paths escaping the project; `open` throws `not_found` / `invalid_project`.
+ */
 export class ProjectService {
   private store: ProjectStore | null = null;
   private dir: string | null = null;
@@ -184,6 +194,12 @@ export class ProjectService {
   }
 }
 
+/**
+ * Register the core project tools: `project.get`, `project.summary`, `project.apply` (returns `resync: true`
+ * when `baseRevision` no longer matches, so the caller re-reads), `project.undo` / `project.redo`,
+ * `project.historyState`, `project.create`, `project.open`, `project.save`, `project.close` and `project.list`.
+ * Changes made by the assistant are recorded with source `agent`, everything else as `user`.
+ */
 export function registerProjectTools(registry: ToolRegistry, service: ProjectService): void {
   registry.registerAll([
     defineTool({

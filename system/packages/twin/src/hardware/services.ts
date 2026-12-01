@@ -49,6 +49,8 @@ export interface CaptureStartInput extends HardwareOpenOptions {
   name?: string;
   /** Stop automatically after this many ms (default 60 000, at most MAX_RECORD_MS). */
   maxMs?: number;
+  /** "Between notes" starts this long after each note-off (+ latency), past the sound's release (default 150). */
+  releaseGuardMs?: number;
 }
 
 /** What a finished capture returns (files as base64 when short enough, else written through twin.file.write). */
@@ -104,7 +106,7 @@ export class CaptureController {
   private readonly deps: HardwareCaptureDeps;
   private active: {
     id: string; name: string; session: HardwareSession; startedAtMs: number; startFrame: number; timers: unknown[]; auto: unknown;
-    script: ScriptEvent[]; options: HardwareOpenOptions; received: Array<{ timeMs: number; bytes: number[] }>; offMidi: () => void;
+    script: ScriptEvent[]; options: CaptureStartInput; received: Array<{ timeMs: number; bytes: number[] }>; offMidi: () => void;
   } | null = null;
   private stopping: Promise<CaptureOutcome> | null = null;
   private seq = 0;
@@ -195,7 +197,7 @@ export class CaptureController {
       const mono = new Float32Array(rec.l.length);
       for (let i = 0; i < mono.length; i++) mono[i] = 0.5 * (rec.l[i]! + rec.r[i]!);
       const notes = notesFromMessages(sentEvents.map((e) => ({ frame: Math.round((e.atMs * sr) / 1000), bytes: e.bytes })));
-      const activity = analyzeActivity(mono, sr, notes);
+      const activity = analyzeActivity(mono, sr, notes, { releaseGuardMs: a.options.releaseGuardMs });
       const health = analyzeHealth(rec.l, rec.r, sr);
       const midiDrift = driftFromLags(activity.notes.filter((n) => n.onsetFrame !== null).map((n) => ({ atSeconds: n.onFrame / sr, lagFrames: n.onsetFrame! - n.onFrame })), sr, 'midi-vs-audio');
       const finalised = finaliseRecording({ wav: rec.wav, smf: rec.smf, frames: rec.frames, midiEvents: rec.midiEvents }, sr, snap);
@@ -309,6 +311,9 @@ export function registerHardwareCapture(deps: HardwareCaptureDeps = {}): { io: W
   // answer "unavailable" with the reason instead of pretending.
   const capable = !!mediaDevices && (!!deps.createAudioContext || !!AC);
   if (capable) setHardwareIo(io);
+  // The first enumerateDevices() of a window can take seconds (measured ~12 s on the development machine
+  // with many virtual cameras / audio endpoints; ~0.25 s afterwards): warm it up in the background.
+  if (capable && !deps.mediaDevices) void mediaDevices!.enumerateDevices().catch(() => undefined);
   useCapture.setState({ available: capable });
   const guard = <T>(fn: () => T | Promise<T>) => async (): Promise<T> => {
     if (!capable) throw Object.assign(new Error(`${HARDWARE_UNAVAILABLE}: this window has no ${mediaDevices ? 'Web Audio' : 'media devices'} (getUserMedia)`), { code: 'no_device_bridge' });

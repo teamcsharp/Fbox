@@ -17,6 +17,7 @@ function reportFailure(what: string, error: { message: string; hint?: string }):
   toast.error(`${what} failed`, error.hint ? `${error.message}\n${error.hint}` : error.message);
 }
 
+/** Create and open a new project in the workspace (`project.create`) and add it to the recent list. Failures are shown as a toast; resolves false then. */
 export async function createProject(name: string): Promise<boolean> {
   const r = await invokeTool<{ path: string; id: string; name: string }>('project.create', { name: name.trim() });
   if (!r.ok) { reportFailure('Create project', r.error); return false; }
@@ -24,6 +25,7 @@ export async function createProject(name: string): Promise<boolean> {
   return true;
 }
 
+/** Open the project at `path` (`project.open`) and record it as recent. On `not_found` the stale recent entry is removed; other failures show a toast. */
 export async function openProject(path: string): Promise<boolean> {
   const r = await invokeTool<{ path: string; id: string; name: string }>('project.open', { path });
   if (!r.ok) {
@@ -35,6 +37,10 @@ export async function openProject(path: string): Promise<boolean> {
   return true;
 }
 
+/**
+ * Flush pending changes to disk now (`project.save`) and update the shell's dirty / save-error state.
+ * `silent` suppresses the success and failure toasts (autosave paths). Resolves false when no project is open or saving failed.
+ */
 export async function saveProject(opts: { silent?: boolean } = {}): Promise<boolean> {
   if (!getProject()) return false;
   const r = await invokeTool<{ saved: boolean; path: string | null }>('project.save', {});
@@ -48,25 +54,33 @@ export async function saveProject(opts: { silent?: boolean } = {}): Promise<bool
   return true;
 }
 
+/** Save and close the open project (`project.close`); a no-op without a project. Failures show a toast. */
 export async function closeProject(): Promise<void> {
   if (!getProject()) return;
   const r = await invokeTool('project.close', {});
   if (!r.ok) reportFailure('Close project', r.error);
 }
 
+/** Open the "New project" dialog (`shell.newProject`). */
 export function showNewProjectDialog(): void { useDialog.getState().show('shell.newProject'); }
+/** Open the "Open project" dialog (`shell.openProject`: recent and workspace projects). */
 export function showOpenProjectDialog(): void { useDialog.getState().show('shell.openProject'); }
 
+/** Undo the last project change (manual or assistant); ignored when no project is open. */
 export function undoEdit(): void { if (getProject()) undo(); }
+/** Redo the last undone project change; ignored when no project is open. */
 export function redoEdit(): void { if (getProject()) redo(); }
 
 // ---------------------------------------------------------------------------------------------
 // Navigator entities
 // ---------------------------------------------------------------------------------------------
 
+/** Project entity kinds listed in the navigator. */
 export type EntityKind = 'screen' | 'instrument' | 'graph' | 'motion' | 'asset' | 'firmware';
+/** Reference to one project entity by kind and id. */
 export interface EntityRef { kind: EntityKind; id: string }
 
+/** Parse a navigator node id of the form `<kind>:<id>` (inverse of {@link nodeIdOf}); null for group nodes, unknown kinds or empty input. */
 export function parseNodeId(nodeId: string | null | undefined): EntityRef | null {
   if (!nodeId) return null;
   const i = nodeId.indexOf(':');
@@ -75,6 +89,7 @@ export function parseNodeId(nodeId: string | null | undefined): EntityRef | null
   if (!['screen', 'instrument', 'graph', 'motion', 'asset', 'firmware'].includes(kind)) return null;
   return { kind, id: nodeId.slice(i + 1) };
 }
+/** Navigator tree node id for an entity: `<kind>:<id>`. */
 export const nodeIdOf = (ref: EntityRef): string => `${ref.kind}:${ref.id}`;
 
 function uniqueName(base: string, taken: Iterable<string>): string {
@@ -136,6 +151,7 @@ export function addEntity(kind: EntityKind): EntityRef | null {
   }
 }
 
+/** Display name of an entity, or null when it does not exist in `p` (also used as the existence check). */
 export function entityName(p: Project, ref: EntityRef): string | null {
   switch (ref.kind) {
     case 'screen': return p.screens[ref.id]?.name ?? null;
@@ -147,9 +163,12 @@ export function entityName(p: Project, ref: EntityRef): string | null {
   }
 }
 
+/** Whether the navigator offers Rename for this kind (everything except firmware references, whose names come from the Firmware Hub). */
 export const canRename = (kind: EntityKind): boolean => kind !== 'firmware';
+/** Whether the navigator offers Duplicate for this kind (screens, instruments, graphs and motions). */
 export const canDuplicate = (kind: EntityKind): boolean => kind === 'screen' || kind === 'instrument' || kind === 'graph' || kind === 'motion';
 
+/** Rename an entity as one undo step. The name is trimmed; empty or unchanged names and firmware references are ignored. */
 export function renameEntity(ref: EntityRef, name: string): void {
   const p = getProject();
   const next = name.trim();
@@ -164,6 +183,11 @@ export function renameEntity(ref: EntityRef, name: string): void {
   }
 }
 
+/**
+ * Copy an entity as one undo step with fresh ids and a unique "<name> copy" name; screens are inserted right
+ * after their source and get new widget ids, instruments get a copy of their DSP graph (and no screen links).
+ * Returns the copy's ref, or null for kinds that cannot be duplicated or a missing source.
+ */
 export function duplicateEntity(ref: EntityRef): EntityRef | null {
   const p = getProject();
   if (!p) return null;
@@ -208,6 +232,11 @@ export function duplicateEntity(ref: EntityRef): EntityRef | null {
   }
 }
 
+/**
+ * Delete an entity as one undo step and clear it from the selection. Deleting a graph still used by instruments,
+ * or a motion used by flow transitions, proceeds but warns with a toast (undo restores it).
+ * Returns false when there is no project or the entity does not exist.
+ */
 export function deleteEntity(ref: EntityRef): boolean {
   const p = getProject();
   if (!p || entityName(p, ref) === null) return false;

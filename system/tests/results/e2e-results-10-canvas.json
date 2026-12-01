@@ -1,22 +1,289 @@
 {
-  "ranAt": "2026-12-01T16:13:59.030Z",
+  "ranAt": "2026-12-01T17:00:40.685Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
     {
       "file": "10-canvas.e2e.mjs",
-      "name": "OP-10: a screen studied in another firmware becomes an editable component on the canvas",
+      "name": "create screens; drag a widget type from the library and drop it at a chosen pixel",
       "status": "PASS",
-      "durationMs": 16562,
+      "durationMs": 23335,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "select, drag-move as one undo step, resize with handles, snapping guides",
+      "status": "PASS",
+      "durationMs": 21103,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "marquee and shift-click multi-select, arrow-key nudge, copy / paste / duplicate / cut / delete",
+      "status": "PASS",
+      "durationMs": 21196,
       "metrics": {
-        "analyseMs": 646,
-        "studiedScreens": 24,
-        "convertibleElements": 68,
-        "copiedScreen": "overview",
-        "copiedWidgets": 9,
-        "positioned": 1,
-        "stacked": 8,
-        "paintedPixels": 5568
+        "undoRedoSteps": 10
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "align, distribute, group / ungroup, z-order",
+      "status": "PASS",
+      "durationMs": 20772,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "layers panel: select, drag to reorder, visibility, lock, rename, delete",
+      "status": "PASS",
+      "durationMs": 16626,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "zoom and pan, pixel grid at high zoom, 16-row band overlay, pixel-exact magnification",
+      "status": "PASS",
+      "durationMs": 13361,
+      "metrics": {
+        "fitZoom": 2,
+        "devicePixelRatio": 1,
+        "magnifiedMismatchPixels": 0
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "every widget type: dropped from the library, painted non-empty, identical to screen.render at 1x",
+      "status": "PASS",
+      "durationMs": 16575,
+      "metrics": {
+        "widgetTypes": 18,
+        "paintedPixelsByType": {
+          "text": 45,
+          "rect": 1536,
+          "line": 48,
+          "ellipse": 812,
+          "image": 184,
+          "icon": 100,
+          "knob": 266,
+          "fader": 328,
+          "list": 1289,
+          "meter": 530,
+          "waveform": 212,
+          "scope": 872,
+          "envelope": 157,
+          "tracker": 1897,
+          "pianoroll": 2304,
+          "sequencer": 2048,
+          "group": 0,
+          "custom": 239
+        }
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "inspector property editing: next-frame pixel feedback, scrub is one undo step, undo / redo",
+      "status": "PASS",
+      "durationMs": 15593,
+      "metrics": {
+        "editToPixelsMs": [
+          26.9,
+          22.5,
+          15.8,
+          13.1
+        ],
+        "editToPixelsP50Ms": 15.8,
+        "editToPixelsMaxMs": 26.9,
+        "undoSteps": 7
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "binding editor: bind, map, format, unbind; simulated values match screen.render(simulateAtMs)",
+      "status": "PASS",
+      "durationMs": 17921,
+      "metrics": {
+        "bindingEditSteps": 9,
+        "simulatedFramesCompared": 5,
+        "distinctKnobFrames": 5
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "components: save selection, drag an instance from the library, instances are editable copies, undo",
+      "status": "PASS",
+      "durationMs": 10823,
+      "metrics": {
+        "componentUndoSteps": 5
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "tool parity: the same edits by hand and through screen.* / component.* tools give identical screens",
+      "status": "FAIL",
+      "durationMs": 11814,
+      "metrics": {},
+      "error": "AssertionError [ERR_ASSERTION]: the screen edited by hand and the screen edited by tools have the same widgets\n+ actual - expected\n... Skipped lines\n\n  [\n    {\n      bindings: {},\n      children: null,\n      component: null,\n...\n      locked: false,\n+     name: 'Group 4',\n-     name: 'Group 5',\n      props: {},\n      type: 'group',\n      visible: true,\n      w: 102,\n      x: 54,\n\n    at file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:1568:12\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:318:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "layout spec becomes editable, bindable widgets; hardware focus order: auto, overlay, inspector",
+      "status": "PASS",
+      "durationMs": 9838,
+      "metrics": {
+        "layoutWidgets": 5,
+        "focusable": 4,
+        "focusOrder": [
+          "Cut",
+          "Res",
+          "Fader 4",
+          "List 5"
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "hardware navigation preview: virtual encoder, buttons, push and Shift move focus and edit values (preview only)",
+      "status": "FAIL",
+      "durationMs": 8958,
+      "metrics": {},
+      "error": "AssertionError [ERR_ASSERTION]: a cyan focus ring is drawn around Cut (480 overlay pixels)\n    at file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:1712:12\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:318:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "R8.10 image to interface: a reference image becomes an editable screen through the vision model",
+      "status": "BLOCKED",
+      "durationMs": 11630,
+      "metrics": {
+        "providers": 1,
+        "models": [
+          "qwen3:4b",
+          "llama3:8b",
+          "deepseek-r1:8b",
+          "deepseek-r1:14b"
+        ],
+        "visionModels": 0
+      },
+      "error": null,
+      "reason": "no vision-capable model available (providers: local-ollama reachable; models: qwen3:4b, llama3:8b, deepseek-r1:8b, deepseek-r1:14b). agent.imageToLayout refused with no_vision_model and changed nothing (checked). To run this test, pull a vision model (for example: ollama pull qwen2.5vl:3b) and re-run."
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "image import: a PNG imported in the library is drawn by an image widget, identical to screen.render",
+      "status": "PASS",
+      "durationMs": 9283,
+      "metrics": {
+        "imagePixelsExact": 384,
+        "assetBytes": 144
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "parameter binding: a knob bound to an instrument parameter follows instrument.setParam on the canvas",
+      "status": "PASS",
+      "durationMs": 9800,
+      "metrics": {
+        "param": "gr_mx4xzj005893ch.cutoff",
+        "range": [
+          20,
+          20000
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "live MIDI from the Twin drives a bound knob on the canvas",
+      "status": "BLOCKED",
+      "durationMs": 8142,
+      "metrics": {},
+      "error": null,
+      "reason": "no Twin live-value source: none of twin.midiState / twin.liveValues is registered (twin tools: none). Needs CR-canvas-3 (twin package) before the canvas can subscribe."
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "OP-10: a screen studied in another firmware becomes an editable component on the canvas",
+      "status": "FAIL",
+      "durationMs": 39091,
+      "metrics": {},
+      "error": "page.waitForSelector: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"anatomy-panel\"]') to be visible\u001b[22m\n\n    at C:\\_tools\\Fbox\\system\\tests\\e2e\\10-canvas.e2e.mjs:2012:16\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:318:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "performance: drag frame time p50 / p95 on a 48-widget screen; edit-to-pixels latency",
+      "status": "PASS",
+      "durationMs": 14590,
+      "metrics": {
+        "widgets": 48,
+        "dragFrames": 90,
+        "dragFrameWorkP50Ms": 8.9,
+        "dragFrameWorkP95Ms": 12,
+        "dragFrameWorkMaxMs": 17.2,
+        "inputToCanvasP50Ms": 12.2,
+        "inputToCanvasP95Ms": 15.7,
+        "frameIntervalP50Ms": 5,
+        "frameIntervalP95Ms": 10,
+        "domMutationsOutsideCanvasDuringDrag": 159,
+        "mutatedOutside": [
+          "resource-bar",
+          "widget-inspector"
+        ],
+        "editorPanelUpdateBurstsDuringDrag": 1,
+        "pointerMovesDuringDrag": 90,
+        "editToPixelsMs": [
+          13.6,
+          12.3,
+          11.5
+        ],
+        "costEstimateMs": [
+          218.5,
+          214.7,
+          221.4,
+          215.7,
+          215.8
+        ],
+        "costEstimateP50Ms": 215.8,
+        "costEstimateP95Ms": 221.4,
+        "previewRenderMs": [
+          32.6,
+          25.3,
+          20.9,
+          26.5,
+          28.3,
+          23.7,
+          20
+        ],
+        "previewRenderP50Ms": 25.3,
+        "previewRenderP95Ms": 32.6,
+        "hardware": {
+          "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+          "logicalCpus": 20,
+          "memoryGb": 64,
+          "platform": "win32 x64",
+          "gpu": {
+            "vendor": "Google Inc. (NVIDIA)",
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x00002484) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+          },
+          "window": {
+            "width": 1584,
+            "height": 941,
+            "devicePixelRatio": 1
+          },
+          "canvasZoom": 2,
+          "note": "Latencies end when the canvas backing store holds the new pixels (getImageData / a frame after putImageData), not at on-screen presentation; frame intervals far below 16.7 ms mean the e2e window is not vsync-limited, so these are lower bounds on perceived feedback."
+        }
       },
       "error": null
     }

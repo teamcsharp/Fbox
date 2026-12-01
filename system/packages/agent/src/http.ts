@@ -4,6 +4,7 @@
  */
 import { ProviderError, type FetchLike } from './types';
 
+/** Where a URL points: this machine, a private / link-local network, or the public internet. */
 export type HostScope = 'loopback' | 'lan' | 'public';
 
 /** Classify the destination of a URL. Decides which permission a call needs (none / lan / network). */
@@ -67,11 +68,14 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
+/** True for a DOM/Node abort error (`name === 'AbortError'` or `code === 'ABORT_ERR'`). */
 export function isAbortError(err: unknown): boolean {
   return !!err && typeof err === 'object' && ((err as { name?: string }).name === 'AbortError' || (err as { code?: string }).code === 'ABORT_ERR');
 }
 
+/** Options of `call()`. */
 export interface CallOptions {
+  /** Caller cancellation; also cancels a streaming body after the headers arrived. */
   signal?: AbortSignal;
   /** Time allowed until response headers arrive. Streaming bodies are not limited by it. */
   timeoutMs?: number;
@@ -192,6 +196,7 @@ export async function* sse(res: Response, signal?: AbortSignal): AsyncGenerator<
   }
 }
 
+/** JSON.parse that returns undefined instead of throwing on malformed input. */
 export function tryParseJson(text: string): unknown {
   try { return JSON.parse(text); } catch { return undefined; }
 }
@@ -210,6 +215,10 @@ export async function errorText(res: Response): Promise<string> {
   return body.trim().slice(0, 300) || `HTTP ${res.status}`;
 }
 
+/**
+ * The p-th percentile (0..100) of the finite values, linearly interpolated between ranks; null when there
+ * are none. Used for benchmark latency summaries.
+ */
 export function percentile(values: number[], p: number): number | null {
   const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
   if (!v.length) return null;

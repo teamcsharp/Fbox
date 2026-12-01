@@ -9,11 +9,15 @@ import { compileGraph, kernelCost, type CompileResult, type Finding, type NodeCo
 import type { CheckedKernel, KParam, PortKind } from './lang';
 import { KernelSet } from './registry';
 
+/** Drag-and-drop MIME type carrying a node type id from the palette onto the graph editor. */
 export const DSP_NODE_MIME = 'application/x-fm1box-dsp-node';
+/** Drag-and-drop MIME type carrying a catalogue instrument id. */
 export const INSTRUMENT_MIME = 'application/x-fm1box-instrument';
 
+/** Wire / handle colour per port kind in the graph editor. */
 export const PORT_COLORS: Record<PortKind, string> = { audio: '#4c9bf5', control: '#e0a33a', event: '#c678dd' };
 
+/** The project's hardware profile, or undefined when its id is unknown (limits are then not checked). */
 export function profileOf(project: Project): HardwareProfile | undefined {
   try { return getHardwareProfile(project.hardwareProfileId); } catch { return undefined; }
 }
@@ -33,6 +37,10 @@ export function paramToNorm(p: RangeLike, value: number): number {
   if (p.curve === 'exp') return Math.sqrt((v - p.min) / (p.max - p.min));
   return (v - p.min) / (p.max - p.min);
 }
+/**
+ * Inverse of `paramToNorm`: parameter value for slider position t (0..1, clamped), then rounded (whole
+ * numbers for int / enum / bool, `step` multiples, else 4 significant digits) and clamped to min..max.
+ */
 export function normToParam(p: RangeLike, t: number): number {
   const x = Math.min(1, Math.max(0, t));
   let v = p.curve === 'log' && p.min > 0 ? p.min * Math.pow(p.max / p.min, x) : p.curve === 'exp' ? p.min + (p.max - p.min) * x * x : p.min + (p.max - p.min) * x;
@@ -41,6 +49,7 @@ export function normToParam(p: RangeLike, t: number): number {
   else v = Number(v.toPrecision(4));
   return Math.min(p.max, Math.max(p.min, v));
 }
+/** Display text of a parameter value: the option label for enums, on/off for bools, else a number with precision by magnitude plus the unit. */
 export function formatParamValue(p: RangeLike, value: number): string {
   if (p.options) return p.options[Math.round(value)] ?? String(value);
   if (p.type === 'bool') return value >= 0.5 ? 'on' : 'off';
@@ -55,31 +64,48 @@ export function paramStep(p: RangeLike): number {
   const span = p.max - p.min;
   return span > 2000 ? 1 : span > 100 ? 0.1 : span > 10 ? 0.01 : 0.001;
 }
+/** Byte count as text in B, KiB (1 decimal) or MiB (2 decimals), binary units. */
 export const formatBytes = (n: number): string => (n >= 1024 * 1024 ? `${(n / 1048576).toFixed(2)} MiB` : n >= 1024 ? `${(n / 1024).toFixed(1)} KiB` : `${n} B`);
 
+/** A visible port of a node in the graph editor (hidden kernel ports are omitted). */
 export interface PortView { id: string; name: string; kind: PortKind; required: boolean; connected: boolean }
+/** A node parameter in the editor: its definition, current value, whether an edge modulates it, and the graph parameter exposing it (if any). */
 export interface ParamView { def: KParam; value: number; modulated: boolean; exposedAs: string | null }
+/** Everything the graph editor shows for one node. */
 export interface NodeView {
   id: string;
+  /** Kernel id. */
   type: string;
+  /** Node name, else its id. */
   title: string;
+  /** Kernel category, or `unknown` for an unknown type. */
   category: string;
+  /** False when the node type is neither built-in nor a valid custom kernel. */
   known: boolean;
   x: number;
   y: number;
   inputs: PortView[];
   outputs: PortView[];
   params: ParamView[];
+  /** Compile findings about this node. */
   errors: Finding[];
   warnings: Finding[];
+  /** Voice / global as compiled; null when not compiled (graph error or unreachable node). */
   scope: 'voice' | 'global' | null;
+  /** Compiled cost (all instances), else the single-instance kernel estimate; null for unknown types. */
   cost: { opsPerSample: number; ramBytes: number; instances: number } | null;
   /** Rough height for layout and server rendering. */
   height: number;
 }
+/**
+ * An edge in the editor. Handles are `out:<port>` / `in:<port>`; `label` shows the amount (×a) when it is
+ * not 1 or the edge modulates a parameter; `broken` marks dangling edges and edges with a compile error.
+ */
 export interface EdgeView { id: string; source: string; target: string; sourceHandle: string; targetHandle: string; kind: PortKind; amount: number; label: string | null; broken: boolean }
+/** The whole editor view of a graph, with the compile result and error / warning counts. */
 export interface GraphView { nodes: NodeView[]; edges: EdgeView[]; compiled: CompileResult; errors: number; warnings: number }
 
+/** Maximum number of (non-static) parameter rows drawn inside a node card. */
 export const NODE_PARAM_ROWS = 6;
 
 /** Everything the graph editor draws, derived from the project (pure). */
@@ -137,6 +163,7 @@ export function handleKind(project: Project, graph: DspGraph, nodeId: string, ha
   return param && !param.static ? 'control' : null;
 }
 
+/** A connection attempt from the editor: node ids and `out:<port>` / `in:<port>` handles, optional amount (default 1). */
 export interface ConnectionRequest { source: string; sourceHandle: string | null | undefined; target: string; targetHandle: string | null | undefined; amount?: number }
 
 /**

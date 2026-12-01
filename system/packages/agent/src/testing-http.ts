@@ -3,6 +3,7 @@
  */
 import type { FetchLike } from './types';
 
+/** A request seen by a fake server: upper-case method, URL path, lower-cased headers, JSON-parsed body when possible. */
 export interface FakeRequest {
   method: string;
   path: string;
@@ -24,10 +25,12 @@ export function streamResponse(text: string, init: ResponseInit = {}, pieceSize 
   return new Response(body, init);
 }
 
+/** A JSON Response with `content-type: application/json` (default status 200). */
 export function jsonResponse(value: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json', ...headers } });
 }
 
+/** A route handler: return a Response to answer, or undefined to let the next route try. */
 export type Route = (req: FakeRequest) => Response | Promise<Response> | undefined;
 
 /** Build a FetchLike from route handlers; unmatched paths answer 404. Honors an already-aborted signal. */
@@ -49,14 +52,20 @@ export function fakeFetch(routes: Route[], log: FakeRequest[] = []): FetchLike {
   };
 }
 
+/** A model served by fakeOllama. */
 export interface FakeOllamaModel {
   name: string;
+  /** Ollama capability names (default ["completion"]); include "tools" to accept tool requests. */
   capabilities?: string[];
+  /** Context length in tokens (default 8192). */
   contextLength?: number;
+  /** Parameter size label (default "4.0B"). */
   params?: string;
 }
 
+/** Behaviour of a fakeOllama server. */
 export interface FakeOllamaOptions {
+  /** Reported /api/version (default "0.40.19"). */
   version?: string;
   models?: FakeOllamaModel[];
   /** Newer servers put capabilities / context_length in /api/tags; old ones need /api/show. */
@@ -65,17 +74,27 @@ export interface FakeOllamaOptions {
   chat?: Array<Record<string, unknown>[] | ((body: any) => Record<string, unknown>[])>;
   /** NDJSON objects for /api/pull, per model. */
   pull?: Record<string, Record<string, unknown>[]>;
+  /** Blob digests already present (HEAD /api/blobs answers 200 for these). */
   blobs?: Set<string>;
 }
 
+/** A fake Ollama: its FetchLike plus recorded traffic for assertions. */
 export interface FakeOllama {
   fetch: FetchLike;
+  /** Every request, in order. */
   log: FakeRequest[];
+  /** Models unloaded via keep_alive 0. */
   unloads: string[];
+  /** Bodies of /api/create calls (GGUF imports). */
   created: any[];
+  /** Remaining scripted chat replies (tests may push more). */
   chat: NonNullable<FakeOllamaOptions['chat']>;
 }
 
+/**
+ * In-process Ollama fake: /, /api/version, /api/tags, /api/show, /api/ps, /api/chat (load/unload, tools gate,
+ * scripted NDJSON streams), /api/pull, /api/embed, /api/blobs and /api/create. Unknown paths answer 404.
+ */
 export function fakeOllama(o: FakeOllamaOptions = {}): FakeOllama {
   const log: FakeRequest[] = [];
   const unloads: string[] = [];

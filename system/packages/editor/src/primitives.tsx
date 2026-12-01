@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, ChevronRight, X } from 'lucide-react';
 
+/** Join class names, skipping falsy parts: `cx('fm-btn', active && 'is-active')`. */
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
 }
@@ -19,18 +20,26 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 // Buttons
 // ---------------------------------------------------------------------------------------------
 
+/** Props of {@link Button}: every native button attribute plus kit styling. Pass `title` to describe what the button does. */
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** `primary` = the dialog's main action, `danger` = destructive, `ghost` = toolbar style. */
   variant?: 'default' | 'primary' | 'danger' | 'ghost';
+  /** Leading icon (rendered before the children). */
   icon?: ReactNode;
   /** Pressed / toggled-on state. */
   active?: boolean;
 }
-export function Button({ variant = 'default', icon, active, className, children, type, ...rest }: ButtonProps) {
+/**
+ * Text button in the kit style. Defaults to `type="button"` (never submits a form by accident); `active`
+ * sets `aria-pressed` for toggle buttons. `title` becomes the native tooltip.
+ */
+export function Button({ variant = 'default', icon, active, className, children, type, title, ...rest }: ButtonProps) {
   return (
     <button
       type={type ?? 'button'}
       className={cx('fm-btn', variant !== 'default' && `fm-btn-${variant}`, active && 'is-active', className)}
       aria-pressed={active === undefined ? undefined : active}
+      title={title}
       {...rest}
     >
       {icon}
@@ -39,13 +48,29 @@ export function Button({ variant = 'default', icon, active, className, children,
   );
 }
 
-export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Accessible name; also the native tooltip. */
-  label: string;
+/**
+ * A label type that rejects the empty string literal at compile time (`label=""` does not type-check).
+ * Computed strings (`string`) are accepted; keep them non-empty.
+ */
+export type NonEmptyLabel<L extends string> = L extends '' ? never : L;
+
+/**
+ * Props of {@link IconButton}. `label` is REQUIRED and non-empty: an icon-only button has no visible text,
+ * so the label is its only accessible name and its tooltip. Include the shortcut when the action has one,
+ * e.g. `` label={`Undo (${formatKeys('Mod+Z')})`} ``.
+ */
+export interface IconButtonProps<L extends string = string> extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Accessible name (`aria-label`); also the native tooltip unless `title` gives a longer one. */
+  label: NonEmptyLabel<L>;
+  /** Optional longer tooltip; defaults to `label`. */
+  title?: string;
+  /** Default `ghost` (toolbar style). */
   variant?: 'default' | 'primary' | 'danger' | 'ghost';
+  /** Pressed / toggled-on state (`aria-pressed`). */
   active?: boolean;
 }
-export function IconButton({ label, variant = 'ghost', active, className, children, type, title, ...rest }: IconButtonProps) {
+/** Square icon-only button. Renders `aria-label={label}` and `title={title ?? label}`; defaults to `type="button"`. */
+export function IconButton<L extends string>({ label, variant = 'ghost', active, className, children, type, title, ...rest }: IconButtonProps<L>) {
   return (
     <button
       type={type ?? 'button'}
@@ -64,15 +89,20 @@ export function IconButton({ label, variant = 'ghost', active, className, childr
 // Form controls
 // ---------------------------------------------------------------------------------------------
 
+/** Props of {@link Field}. */
 export interface FieldProps {
   label: ReactNode;
+  /** The control(s); clicking the label focuses the first labelable one. */
   children: ReactNode;
+  /** Small helper text after the control. */
   hint?: ReactNode;
   /** Stack the label above the control instead of the default label | control row. */
   stacked?: boolean;
   className?: string;
+  /** Tooltip for the whole row: explain what the setting does, its unit and range. */
   title?: string;
 }
+/** Labelled form row (`<label>` wrapping the control, so the label names the control for screen readers). */
 export function Field({ label, children, hint, stacked, className, title }: FieldProps) {
   return (
     <label className={cx('fm-field', stacked && 'fm-field-stacked', className)} title={title}>
@@ -85,15 +115,21 @@ export function Field({ label, children, hint, stacked, className, title }: Fiel
   );
 }
 
+/** Props of {@link TextInput}: native input attributes (including `title`, `aria-label`) minus value/onChange. */
 export interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> {
+  /** Committed value; the field shows a local draft while the operator types. */
   value: string;
   /** Fires on every keystroke. */
   onChange?: (value: string) => void;
   /** Fires on Enter / blur when the text differs from `value` (use this for undoable edits). */
   onCommit?: (value: string) => void;
 }
-/** Text field that keeps the draft locally while typing, so the surrounding panel does not re-render per key. */
-export function TextInput({ value, onChange, onCommit, className, onKeyDown, onBlur, ...rest }: TextInputProps) {
+/**
+ * Text field that keeps the draft locally while typing, so the surrounding panel does not re-render per key.
+ * Enter (or blur) commits via `onCommit` when the text changed; Escape reverts the draft and blurs (the
+ * Escape does not propagate, so it never closes an enclosing dialog).
+ */
+export function TextInput({ value, onChange, onCommit, className, onKeyDown, onBlur, title, ...rest }: TextInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
     if (draft !== null && draft !== value) onCommit?.(draft);
@@ -104,6 +140,7 @@ export function TextInput({ value, onChange, onCommit, className, onKeyDown, onB
       type="text"
       spellCheck={false}
       className={cx('fm-input', className)}
+      title={title}
       value={draft ?? value}
       onChange={(e) => { setDraft(e.target.value); onChange?.(e.target.value); }}
       onBlur={(e) => { commit(); onBlur?.(e); }}
@@ -117,6 +154,7 @@ export function TextInput({ value, onChange, onCommit, className, onKeyDown, onB
   );
 }
 
+/** Props of {@link NumberInput}. Values are clamped to [`min`, `max`] and rounded to `precision` decimals. */
 export interface NumberInputProps {
   value: number;
   /** `scrubbing` is true for intermediate values of a drag; `final` marks a committed value. */
@@ -126,10 +164,12 @@ export interface NumberInputProps {
   step?: number;
   /** Decimal places shown and kept. Default: derived from `step`. */
   precision?: number;
+  /** Unit suffix shown after the number (display only, e.g. "ms", "Hz", "dB"). */
   unit?: string;
   disabled?: boolean;
   className?: string;
   id?: string;
+  /** Tooltip; defaults to a hint about dragging / arrow keys. */
   title?: string;
   'aria-label'?: string;
   /** Start / end of one drag gesture (set a coalesce key so the drag is one undo step). */
@@ -211,6 +251,7 @@ export function NumberInput(props: NumberInputProps) {
         spellCheck={false}
         disabled={disabled}
         aria-label={props['aria-label']}
+        title={title ?? 'Drag sideways or press ↑/↓ to change (Shift = fine, Ctrl = coarse); click to type'}
         value={shown}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commitDraft}
@@ -237,15 +278,20 @@ export function NumberInput(props: NumberInputProps) {
   );
 }
 
+/** One entry of a {@link Select}. */
 export interface SelectOption<T extends string = string> { value: T; label: string; disabled?: boolean }
+/** Props of {@link Select}: native select attributes (pass `title` / `aria-label`) plus typed options. */
 export interface SelectProps<T extends string = string> extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange'> {
   value: T;
+  /** Options; a bare string is both value and label. */
   options: readonly (SelectOption<T> | T)[];
+  /** Called with the chosen option's value (typed as `T`). */
   onChange: (value: T) => void;
 }
-export function Select<T extends string = string>({ value, options, onChange, className, ...rest }: SelectProps<T>) {
+/** Native drop-down in the kit style with a typed value. The `title` tooltip should say what is being chosen. */
+export function Select<T extends string = string>({ value, options, onChange, className, title, ...rest }: SelectProps<T>) {
   return (
-    <select className={cx('fm-select', className)} value={value} onChange={(e) => onChange(e.target.value as T)} {...rest}>
+    <select className={cx('fm-select', className)} title={title} value={value} onChange={(e) => onChange(e.target.value as T)} {...rest}>
       {options.map((o) => {
         const opt = typeof o === 'string' ? { value: o, label: o } : o;
         return <option key={opt.value} value={opt.value} disabled={opt.disabled}>{opt.label}</option>;
@@ -254,40 +300,52 @@ export function Select<T extends string = string>({ value, options, onChange, cl
   );
 }
 
+/** Props of {@link Checkbox}: native input attributes (minus type/checked/onChange) plus an optional label. */
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'checked' | 'type'> {
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** Visible text after the box (clicking it toggles the box). */
   label?: ReactNode;
 }
-export function Checkbox({ checked, onChange, label, className, ...rest }: CheckboxProps) {
+/** Labelled checkbox. Tooltip: `title`, or the label text when the label is a plain string. */
+export function Checkbox({ checked, onChange, label, className, title, ...rest }: CheckboxProps) {
+  const tip = title ?? (typeof label === 'string' ? label : undefined);
   return (
-    <label className={cx('fm-checkbox', className)}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} {...rest} />
+    <label className={cx('fm-checkbox', className)} title={tip}>
+      <input type="checkbox" title={tip} checked={checked} onChange={(e) => onChange(e.target.checked)} {...rest} />
       {label !== undefined ? <span>{label}</span> : null}
     </label>
   );
 }
 
+/** Props of {@link Slider}: native range-input attributes (`min`, `max`, `step`, `title`, `aria-label` …). */
 export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'type'> {
   value: number;
+  /** Fires continuously while dragging, with the numeric value. */
   onChange: (value: number) => void;
 }
-export function Slider({ value, onChange, className, ...rest }: SliderProps) {
-  return <input type="range" className={cx('fm-slider', className)} value={value} onChange={(e) => onChange(Number(e.target.value))} {...rest} />;
+/** Native range slider in the kit style. Tooltip: `title`, else `aria-label: value`, else the current value. */
+export function Slider({ value, onChange, className, title, ...rest }: SliderProps) {
+  const tip = title ?? (rest['aria-label'] ? `${rest['aria-label']}: ${value}` : String(value));
+  return <input type="range" className={cx('fm-slider', className)} title={tip} value={value} onChange={(e) => onChange(Number(e.target.value))} {...rest} />;
 }
 
 // ---------------------------------------------------------------------------------------------
 // Tabs, sections, badges, progress, empty state
 // ---------------------------------------------------------------------------------------------
 
+/** One tab of {@link Tabs}. `title` is its tooltip (defaults to the label when that is plain text). */
 export interface TabItem<T extends string = string> { id: T; label: ReactNode; icon?: ReactNode; badge?: ReactNode; disabled?: boolean; title?: string }
+/** Props of {@link Tabs}. The component is controlled: it renders `active` and reports clicks via `onChange`. */
 export interface TabsProps<T extends string = string> {
   tabs: readonly TabItem<T>[];
   active: T;
   onChange: (id: T) => void;
   className?: string;
+  /** Names the tab list for screen readers. */
   'aria-label'?: string;
 }
+/** Horizontal tab strip (`role="tablist"`; each tab carries `data-tab={id}` for tests). Renders only the strip, not the tab content. */
 export function Tabs<T extends string = string>({ tabs, active, onChange, className, ...rest }: TabsProps<T>) {
   return (
     <div className={cx('fm-tabs', className)} role="tablist" aria-label={rest['aria-label']}>
@@ -298,7 +356,7 @@ export function Tabs<T extends string = string>({ tabs, active, onChange, classN
           role="tab"
           aria-selected={t.id === active}
           disabled={t.disabled}
-          title={t.title}
+          title={t.title ?? (typeof t.label === 'string' ? t.label : undefined)}
           data-tab={t.id}
           className={cx('fm-tab', t.id === active && 'is-active')}
           onClick={() => onChange(t.id)}
@@ -312,22 +370,32 @@ export function Tabs<T extends string = string>({ tabs, active, onChange, classN
   );
 }
 
+/** Props of {@link Section}. */
 export interface SectionProps {
   title: ReactNode;
   children: ReactNode;
   /** Controls rendered at the right edge of the title row. */
   actions?: ReactNode;
+  /** Initial open state (uncontrolled afterwards). Default true. */
   defaultOpen?: boolean;
+  /** Default true; false renders a static title without the toggle. */
   collapsible?: boolean;
   className?: string;
+  /** Tooltip of the collapse toggle. Default "Collapse <title>" / "Expand <title>". */
+  toggleTitle?: string;
 }
-export function Section({ title, children, actions, defaultOpen = true, collapsible = true, className }: SectionProps) {
+/**
+ * Titled, collapsible group inside a panel or inspector. The body is unmounted (not just hidden) while
+ * collapsed. The toggle button carries `aria-expanded` and a "Collapse / Expand <title>" tooltip.
+ */
+export function Section({ title, children, actions, defaultOpen = true, collapsible = true, className, toggleTitle }: SectionProps) {
   const [open, setOpen] = useState(defaultOpen);
+  const name = typeof title === 'string' || typeof title === 'number' ? String(title) : 'section';
   return (
     <section className={cx('fm-section', !open && 'is-collapsed', className)}>
       <div className="fm-section-title">
         {collapsible ? (
-          <button type="button" className="fm-section-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <button type="button" className="fm-section-toggle" aria-expanded={open} title={toggleTitle ?? `${open ? 'Collapse' : 'Expand'} ${name}`} onClick={() => setOpen((o) => !o)}>
             {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
             <span>{title}</span>
           </button>
@@ -339,7 +407,9 @@ export function Section({ title, children, actions, defaultOpen = true, collapsi
   );
 }
 
+/** Colour role of a {@link Badge}: ok = green, warn = amber, danger = red, accent = theme accent. */
 export type BadgeTone = 'default' | 'ok' | 'warn' | 'danger' | 'muted' | 'accent';
+/** Small inline pill for a status or count. Not interactive; give it a `title` when the text is abbreviated. */
 export function Badge({ tone = 'default', children, title, className }: { tone?: BadgeTone; children: ReactNode; title?: string; className?: string }) {
   return <span className={cx('fm-badge', tone !== 'default' && `fm-badge-${tone}`, className)} title={title}>{children}</span>;
 }
@@ -365,6 +435,10 @@ export function ConfidenceBadge({ level, evidence, compact }: { level: Confidenc
   );
 }
 
+/**
+ * Progress bar (`role="progressbar"`, aria-valuenow in percent). `value` is a fraction 0..1, clamped;
+ * null / undefined / NaN shows an indeterminate animation.
+ */
 export function ProgressBar({ value, label, tone, className }: { /** 0..1, or null/undefined for indeterminate */ value?: number | null; label?: ReactNode; tone?: 'accent' | 'ok' | 'warn' | 'danger'; className?: string }) {
   const indeterminate = value === null || value === undefined || !Number.isFinite(value);
   const pct = indeterminate ? 0 : Math.round(Math.min(1, Math.max(0, value!)) * 100);
@@ -382,6 +456,7 @@ export function ProgressBar({ value, label, tone, className }: { /** 0..1, or nu
   );
 }
 
+/** Placeholder for a panel with nothing to show: icon, title, explanatory text and next-step actions. */
 export function EmptyState({ icon, title, children, actions, className }: { icon?: ReactNode; title: ReactNode; children?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
     <div className={cx('fm-empty', className)}>
@@ -393,6 +468,7 @@ export function EmptyState({ icon, title, children, actions, className }: { icon
   );
 }
 
+/** Keyboard-key chip for shortcut hints; pass text from `formatKeys()` so it matches the platform. */
 export function Kbd({ children }: { children: ReactNode }) {
   return <kbd className="fm-kbd">{children}</kbd>;
 }
@@ -401,7 +477,9 @@ export function Kbd({ children }: { children: ReactNode }) {
 // Tree
 // ---------------------------------------------------------------------------------------------
 
+/** One row of a {@link Tree}. `id` must be unique across the whole tree (it is the selection / DOM key). */
 export interface TreeNode {
+  /** Unique id; rendered as `data-node-id`. */
   id: string;
   label: string;
   icon?: ReactNode;
@@ -413,9 +491,12 @@ export interface TreeNode {
   selectable?: boolean;
   /** Can be renamed inline / dragged to reorder among its siblings. */
   draggable?: boolean;
+  /** Dimmed styling (e.g. disabled / unused entries). */
   muted?: boolean;
+  /** Row tooltip. */
   title?: string;
 }
+/** Props of {@link Tree}. Selection, rename and reorder are controlled by the caller; collapse state is internal. */
 export interface TreeProps {
   nodes: TreeNode[];
   selectedId?: string | null;
@@ -431,12 +512,18 @@ export interface TreeProps {
   onMove?: (dragId: string, targetId: string, where: 'before' | 'after') => void;
   /** Extra key handling (runs before the built-in arrow-key navigation; call preventDefault to consume). */
   onKeyDown?: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
+  /** Ids of nodes that start collapsed (read once on mount). */
   defaultCollapsed?: readonly string[];
   className?: string;
   'aria-label'?: string;
 }
 interface FlatRow { node: TreeNode; depth: number; parent: string | null; hasChildren: boolean }
 
+/**
+ * Keyboard-navigable tree (`role="tree"`). Keys: ↑/↓ move the selection, ←/→ collapse/expand, Enter
+ * activates; click selects (group rows toggle), double-click activates, right-click selects then opens
+ * `onContextMenu`. Rows with `draggable` can be dropped before/after a sibling of the same parent only.
+ */
 export function Tree(props: TreeProps) {
   const { nodes, selectedId, onSelect, onActivate, onContextMenu, editingId, onRename, onRenameCancel, onMove } = props;
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(props.defaultCollapsed ?? []));
@@ -537,6 +624,7 @@ export function Tree(props: TreeProps) {
           >
             <span
               className="fm-tree-twisty"
+              title={hasChildren ? `${collapsed.has(node.id) ? 'Expand' : 'Collapse'} ${node.label} (→ / ←)` : undefined}
               onClick={hasChildren ? (e) => { e.stopPropagation(); toggle(node.id); } : undefined}
             >
               {hasChildren ? (collapsed.has(node.id) ? <ChevronRight size={12} /> : <ChevronDown size={12} />) : null}
@@ -571,6 +659,7 @@ function TreeRenameInput({ initial, onCommit, onCancel }: { initial: string; onC
       defaultValue={initial}
       spellCheck={false}
       aria-label="Rename"
+      title="New name: Enter or click away to apply, Escape to cancel"
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onBlur={() => finish(true)}
@@ -589,11 +678,15 @@ function TreeRenameInput({ initial, onCommit, onCancel }: { initial: string; onC
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Props of {@link Modal}. */
 export interface ModalProps {
+  /** Header text; when undefined no header (and no close button) is rendered. */
   title?: ReactNode;
   children: ReactNode;
+  /** Button row at the bottom (put the primary action last). */
   footer?: ReactNode;
   onClose?: () => void;
+  /** CSS width / height (number = px). */
   width?: number | string;
   height?: number | string;
   /** Escape / backdrop click / the close button call onClose. Default true. */
@@ -608,6 +701,12 @@ export interface ModalProps {
   /** Pin to the top of the window (command palette style) instead of centering. */
   placement?: 'center' | 'top';
 }
+/**
+ * Modal dialog portaled to `document.body`. Focus moves to the first `[data-autofocus]` element (else the
+ * first focusable in the body) and returns to the previously focused element on unmount; Tab is trapped
+ * inside. Key presses never reach the global shortcut listener. Escape / backdrop / close button call
+ * `onClose` only when `dismissable` (backdrop also requires `closeOnBackdrop`).
+ */
 export function Modal({ title, children, footer, onClose, width, height, dismissable = true, closeOnBackdrop = true, danger, className, testId, placement = 'center' }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -650,7 +749,7 @@ export function Modal({ title, children, footer, onClose, width, height, dismiss
           <div className="fm-modal-header">
             <div className="fm-modal-title">{title}</div>
             {dismissable && onClose ? (
-              <button type="button" className="fm-btn fm-btn-icon fm-btn-ghost" aria-label="Close" title="Close" onClick={onClose}><X size={14} /></button>
+              <button type="button" className="fm-btn fm-btn-icon fm-btn-ghost" aria-label="Close" title="Close (Esc)" onClick={onClose}><X size={14} /></button>
             ) : null}
           </div>
         ) : null}
@@ -666,9 +765,13 @@ export function Modal({ title, children, footer, onClose, width, height, dismiss
 // Context menu
 // ---------------------------------------------------------------------------------------------
 
+/** One context-menu entry (or a separator when `separator` is set). */
 export interface MenuItem {
+  /** Rendered as `data-menu-id` (stable hook for tests). */
   id?: string;
   label?: string;
+  /** Tooltip; defaults to the label plus its shortcut hint. Use it to explain consequences (e.g. "deletes 3 widgets"). */
+  title?: string;
   icon?: ReactNode;
   /** Shortcut hint shown at the right (display only). */
   shortcut?: string;
@@ -677,15 +780,22 @@ export interface MenuItem {
   checked?: boolean;
   /** Render a divider instead of an item. */
   separator?: boolean;
+  /** Runs after the menu has closed. */
   onSelect?: () => void;
 }
+/** Props of {@link ContextMenu}; `x` / `y` are viewport (client) pixels. */
 export interface ContextMenuProps {
   items: MenuItem[];
   x: number;
   y: number;
+  /** Called on Escape, a pick, a pointer-down outside, window blur or resize. */
   onClose: () => void;
   minWidth?: number;
 }
+/**
+ * Context menu portaled to `document.body`, kept inside the viewport. Keys: ↑/↓ move, Enter/Space pick,
+ * Escape closes. Prefer {@link openContextMenu} over mounting this directly.
+ */
 export function ContextMenu({ items, x, y, onClose, minWidth }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y });
@@ -740,6 +850,7 @@ export function ContextMenu({ items, x, y, onClose, minWidth }: ContextMenuProps
           type="button"
           role="menuitem"
           data-menu-id={it.id}
+          title={it.title ?? (it.shortcut ? `${it.label ?? ''} (${it.shortcut})` : it.label)}
           disabled={it.disabled}
           className={cx('fm-menu-item', i === active && 'is-active', it.danger && 'is-danger')}
           onMouseEnter={() => setActive(i)}
@@ -768,9 +879,11 @@ export function openContextMenu(at: { clientX: number; clientY: number; preventD
   if ('clientX' in at) { at.preventDefault?.(); setOpenMenu({ items, x: at.clientX, y: at.clientY, ...opts }); }
   else setOpenMenu({ items, x: at.x, y: at.y, ...opts });
 }
+/** Close the menu opened with {@link openContextMenu}, if any. */
 export function closeContextMenu(): void {
   if (openMenu) setOpenMenu(null);
 }
+/** Renders the imperative context menu; mounted once by the shell. At most one menu is open at a time. */
 export function ContextMenuHost() {
   const menu = useSyncExternalStore((cb) => { menuListeners.add(cb); return () => menuListeners.delete(cb); }, () => openMenu, () => openMenu);
   if (!menu) return null;
@@ -781,7 +894,9 @@ export function ContextMenuHost() {
 // Toasts
 // ---------------------------------------------------------------------------------------------
 
+/** Severity of a toast; also sets its default lifetime (error 9 s, warn 6 s, others 3.5 s). */
 export type ToastKind = 'info' | 'ok' | 'warn' | 'error';
+/** A visible toast. `id` is the value returned by {@link toast}. */
 export interface ToastItem { id: number; kind: ToastKind; message: string; detail?: string }
 let toasts: ToastItem[] = [];
 let toastSeq = 0;
@@ -790,10 +905,15 @@ function setToasts(next: ToastItem[]): void {
   toasts = next;
   for (const l of toastListeners) l();
 }
+/** Remove a toast now (no-op when it already expired). */
 export function dismissToast(id: number): void {
   setToasts(toasts.filter((t) => t.id !== id));
 }
-/** Show a transient notification. Returns its id. */
+/**
+ * Show a transient notification. Returns its id. At most 5 are visible (the oldest is dropped). Lifetime
+ * `timeoutMs` (ms) defaults by kind (error 9000, warn 6000, else 3500); 0 or less keeps it until clicked.
+ * Also `toast.ok / toast.warn / toast.error(message, detail?)`.
+ */
 export function toast(message: string, opts: { kind?: ToastKind; detail?: string; timeoutMs?: number } = {}): number {
   const id = ++toastSeq;
   const kind = opts.kind ?? 'info';
@@ -806,13 +926,14 @@ toast.ok = (message: string, detail?: string) => toast(message, { kind: 'ok', de
 toast.warn = (message: string, detail?: string) => toast(message, { kind: 'warn', detail });
 toast.error = (message: string, detail?: string) => toast(message, { kind: 'error', detail });
 
+/** Renders the toast stack (an `aria-live="polite"` region); mounted once by the shell. Click a toast to dismiss it. */
 export function ToastHost() {
   const items = useSyncExternalStore((cb) => { toastListeners.add(cb); return () => toastListeners.delete(cb); }, () => toasts, () => toasts);
   if (!items.length) return null;
   return createPortal(
     <div className="fm-toasts" role="status" aria-live="polite">
       {items.map((t) => (
-        <div key={t.id} className={cx('fm-toast', `fm-toast-${t.kind}`)} data-toast={t.kind} onClick={() => dismissToast(t.id)}>
+        <div key={t.id} className={cx('fm-toast', `fm-toast-${t.kind}`)} data-toast={t.kind} title="Click to dismiss" onClick={() => dismissToast(t.id)}>
           <div className="fm-toast-message">{t.message}</div>
           {t.detail ? <div className="fm-toast-detail">{t.detail}</div> : null}
         </div>
@@ -826,6 +947,10 @@ export function ToastHost() {
 // Tooltip
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Props of {@link Tooltip}. `delayMs` = hover/focus delay before showing (default 350 ms); `placement`
+ * defaults to below the anchor and flips above when there is no room.
+ */
 export interface TooltipProps { content: ReactNode; children: ReactNode; delayMs?: number; placement?: 'top' | 'bottom' }
 /** Rich tooltip (portal, never clipped by a panel). For plain text the native `title` attribute is cheaper. */
 export function Tooltip({ content, children, delayMs = 350, placement = 'bottom' }: TooltipProps) {
@@ -858,6 +983,7 @@ export function Tooltip({ content, children, delayMs = 350, placement = 'bottom'
 // SplitPane
 // ---------------------------------------------------------------------------------------------
 
+/** Props of {@link SplitPane}. Sizes are CSS pixels of the fixed pane. */
 export interface SplitPaneProps {
   /** Exactly two children. */
   children: [ReactNode, ReactNode];
@@ -865,13 +991,20 @@ export interface SplitPaneProps {
   direction?: 'horizontal' | 'vertical';
   /** Which pane has the fixed pixel size; the other one flexes. */
   fixed?: 'first' | 'second';
+  /** Starting size when nothing is stored. Default 240. */
   initial?: number;
+  /** Drag limits. Default 80 / 2000. */
   min?: number;
   max?: number;
   /** Persist the size in localStorage under this key. */
   storageKey?: string;
   className?: string;
 }
+/**
+ * Two panes with a draggable divider. While dragging, the fixed pane's size is written to the DOM directly
+ * (no React re-render per pointer move); the final size is committed on release and, with `storageKey`,
+ * persisted to localStorage (storage failures are ignored).
+ */
 export function SplitPane({ children, direction = 'horizontal', fixed = 'first', initial = 240, min = 80, max = 2000, storageKey, className }: SplitPaneProps) {
   const [size, setSize] = useState(() => {
     if (storageKey) {
@@ -912,6 +1045,7 @@ export function SplitPane({ children, direction = 'horizontal', fixed = 'first',
       className="fm-split-divider"
       role="separator"
       aria-orientation={horizontal ? 'vertical' : 'horizontal'}
+      title="Drag to resize"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

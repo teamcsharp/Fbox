@@ -27,6 +27,11 @@ export interface InferenceSmokeDeps {
   localProviderId: string;
   /** Per-request timeout; the smoke runner applies its own overall timeout as well. */
   timeoutMs?: number;
+  /**
+   * Test this endpoint and model instead of the assistant's (settings.modelRoles.coding). Used by
+   * "Test" on an endpoint or a model role, so a model can be checked before it is chosen.
+   */
+  target?: () => { providerId: string; model: string };
 }
 
 /** The tool offered to the model by the tool-call check: small, unambiguous, with an enum argument. */
@@ -69,7 +74,7 @@ function parseArgs(raw: unknown): unknown {
 
 async function resolveTarget(deps: InferenceSmokeDeps): Promise<Resolved> {
   const s = deps.getSettings();
-  const role = s.modelRoles.coding;
+  const role = deps.target ? deps.target() : s.modelRoles.coding;
   if (!role) {
     return { ok: false, outcome: { status: 'blocked', detail: 'No model is selected for the assistant, so there is nothing to test.', remediation: 'Choose a model in Setup → Local AI (or Settings → Local AI), then run the smoke test again.' } };
   }
@@ -154,7 +159,9 @@ export function createInferenceSmokeChecks(deps: InferenceSmokeDeps): { localInf
     } catch (err) {
       return failed(t, err, t.provider.id === deps.localProviderId ? `Check that Ollama runs and has ${t.model} (Settings → Local AI), then repair this step.` : `Check that ${t.baseUrl} is running and serves ${t.model} (Settings → Network → Test), then repair this step.`);
     }
-    const evidence = { provider: t.provider.id, model: t.model, baseUrl: t.baseUrl, latencyMs: reply.latencyMs, evalCount: reply.evalCount, tokensPerSecond: reply.tokensPerSecond, reply: reply.text.slice(0, 80) };
+    // The verdict needs an answer; whether it followed the one-word instruction is recorded as evidence.
+    const matchedPrompt = /^\W*ready\W*$/i.test(reply.text);
+    const evidence = { provider: t.provider.id, model: t.model, baseUrl: t.baseUrl, latencyMs: reply.latencyMs, evalCount: reply.evalCount, tokensPerSecond: reply.tokensPerSecond, reply: reply.text.slice(0, 80), matchedPrompt };
     if (!reply.text) return { status: 'fail', detail: `${where(t)} answered with no text.`, remediation: 'Pick another model in Settings → Local AI and run the test again.', evidence };
     const speed = reply.tokensPerSecond !== null ? `, ${reply.tokensPerSecond} tokens/s` : '';
     return { status: 'pass', detail: `${where(t)} answered "${reply.text.slice(0, 40)}" in ${(reply.latencyMs / 1000).toFixed(1)} s${speed}.`, evidence };

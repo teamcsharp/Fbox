@@ -13,6 +13,11 @@
  *   shared     the worklet <-> UI shared state block and its lock-free rings
  *   processor  the AudioWorklet processor logic (TwinProcessorCore)
  *   headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker)
+ *   hardware   capture of a real FM-1 (pure core): ring, state machine, MIDI allowlist, health, drift,
+ *              timeline, alignment, hardware-in-the-loop comparison, pairing, manifest (docs/device-io-design.md §6)
+ *
+ * Renderer-only parts (Web Audio / Web MIDI / Vite asset imports) are reached through `@fm1box/twin/ui`:
+ * engine.ts, assets.ts, hardware/web-io.ts, hardware/services.ts, hardware/assets.ts.
  *
  * Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`.
  */

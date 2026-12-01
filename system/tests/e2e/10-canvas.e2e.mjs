@@ -1,10 +1,12 @@
 // Screen editor (package canvas) in the running app: real pointer + keyboard input against the Screens workspace.
-// Requirements exercised: R6.1, R6.2, R6.6, R8.1, R8.3, R8.4, R8.5, R17.1 (see the individual tests).
+// Requirements exercised: R6.1, R6.2, R6.6, R8.1, R8.3, R8.4, R8.5, R8.10, R17.1, OP-10 (see the individual tests;
+// each test says which half of a requirement it covers when it covers only part of it).
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpus, totalmem } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 
 // ---------------------------------------------------------------------------------------------
 // Harness helpers
@@ -112,7 +114,10 @@ async function canvasPixels(page) {
   }, VIEWPORT);
   return new Uint8Array(Buffer.from(b64, 'base64'));
 }
-/** Count overlay-canvas pixels (device pixels of the overlay) matching a colour predicate, optionally inside a client rect. */
+/**
+ * Count overlay-canvas pixels (device pixels of the overlay) matching a colour predicate, optionally inside a client rect.
+ * `kind` is 'any' | 'guide' | 'grid' | 'white', or { rgb: [r, g, b], tol } for one exact colour (opaque pixels only).
+ */
 async function overlayCount(page, kind, clientRect) {
   return page.evaluate(([sel, kind, cr]) => {
     const c = document.querySelector(`${sel} canvas.fmc-overlay`);
@@ -127,6 +132,7 @@ async function overlayCount(page, kind, clientRect) {
       const r = d[i], g = d[i + 1], b = d[i + 2], al = d[i + 3];
       if (al === 0) continue;
       if (kind === 'any') n++;
+      else if (typeof kind === 'object') { const t = kind.tol ?? 8; if (al > 200 && Math.abs(r - kind.rgb[0]) <= t && Math.abs(g - kind.rgb[1]) <= t && Math.abs(b - kind.rgb[2]) <= t) n++; }
       else if (kind === 'guide') { if (r > 200 && g < 110 && b > 200 && al > 128) n++; }                  // #ff3df2
       else if (kind === 'grid') { if (Math.abs(r - 128) < 12 && Math.abs(g - 128) < 12 && Math.abs(b - 128) < 12 && al < 120) n++; } // rgba(128,128,128,.22)
       else if (kind === 'white') { if (r > 240 && g > 240 && b > 240 && al > 200) n++; }
@@ -244,6 +250,27 @@ async function simFrame(page) {
 async function readPixelProbe(page) {
   await page.waitForFunction(() => window.__probe?.done === true, null, { timeout: 5000 });
   return page.evaluate(() => window.__probe);
+}
+/** #rrggbb / #rgb / rgb(...) → [r, g, b]. */
+function parseColour(s) {
+  const t = String(s).trim();
+  let m = /^#([0-9a-f]{6})$/i.exec(t);
+  if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16));
+  m = /^#([0-9a-f]{3})$/i.exec(t);
+  if (m) return [0, 1, 2].map((i) => parseInt(m[1][i] + m[1][i], 16));
+  m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(t);
+  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+  throw new Error(`cannot parse colour "${s}"`);
+}
+/** Minimal PNG encoder (8-bit RGBA, filter 0) for test inputs. */
+function encodePng(width, height, rgba) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (buf) => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type, 'latin1'), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(width, 0); ihdr.writeUInt32BE(height, 4); ihdr[8] = 8; ihdr[9] = 6;
+  const raw = Buffer.alloc(height * (width * 4 + 1));
+  for (let y = 0; y < height; y++) Buffer.from(rgba.buffer, rgba.byteOffset + y * width * 4, width * 4).copy(raw, y * (width * 4 + 1) + 1);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))];
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -377,6 +404,32 @@ export const tests = {
       assert.equal(widgetsOf(p3, sid).length, 2, 'first screen untouched');
       assert.equal(widgetsOf(p3, sid2).length, 1);
       assert.equal(e.type, 'ellipse');
+
+      // R8.1: menus and dialogs are screens of their own kind, chosen in the screen inspector and edited independently
+      const kindSel = '[data-testid="screen-inspector"] select[aria-label="Screen kind"]';
+      await page.click(`.fmc-screen-tabs [data-screen="${sid2}"]`);
+      await page.waitForSelector(`[data-testid="screen-inspector"][data-screen="${sid2}"]`);
+      assert.deepEqual(await page.locator(`${kindSel} option`).evaluateAll((els) => els.map((o) => o.value)), ['screen', 'menu', 'dialog', 'mode', 'overlay'], 'the kind selector offers every screen kind');
+      await page.selectOption(kindSel, 'menu');
+      await waitForProject(a, (q) => q.screens[sid2].kind === 'menu', 'second screen becomes a menu');
+      const sid3 = await addScreenViaUi(a);
+      await page.waitForSelector(`[data-testid="screen-inspector"][data-screen="${sid3}"]`);
+      await page.selectOption(kindSel, 'dialog');
+      await waitForProject(a, (q) => q.screens[sid3].kind === 'dialog', 'third screen becomes a dialog');
+      const dl = await dropFromLibrary(a, sid3, tile('text'), 120, 60);
+      const p4 = await projectDoc(a);
+      assert.deepEqual([sid, sid2, sid3].map((id) => [p4.screens[id].kind, widgetsOf(p4, id).length]), [['screen', 2], ['menu', 1], ['dialog', 1]], 'screen, menu and dialog each keep their own kind and widgets');
+      assert.equal(widgetsOf(p4, sid3)[0].id, dl.id);
+      const listed = await ok(a, 'screen.list', {});
+      assert.deepEqual(listed.screens.map((s) => s.kind), ['screen', 'menu', 'dialog'], 'screen.list reports the kinds');
+      await settle(page);
+      assert.equal((await diffAgainstRender(a, sid3, 'e2e-dialog.png')).diff, 0, 'the dialog screen is painted like any screen');
+      await page.locator(VIEWPORT).focus();
+      await page.keyboard.press('Control+z');
+      await waitForProject(a, (q) => widgetsOf(q, sid3).length === 0, 'undo the drop on the dialog');
+      await page.keyboard.press('Control+z');
+      await waitForProject(a, (q) => q.screens[sid3].kind === 'screen', 'undo the kind change');
+      assert.equal((await projectDoc(a)).screens[sid2].kind, 'menu', 'undo on the dialog does not touch the menu');
       await page.click(`.fmc-screen-tabs [data-screen="${sid}"]`);
       await page.waitForSelector(`${VIEWPORT}[data-screen="${sid}"]`);
     }
@@ -892,8 +945,23 @@ export const tests = {
     await settle(page);
     const px = await canvasPixels(page);
     const clipDev = { x: 20, y: 140, w: 60, h: 16 };
+    // centre the compared region in the panel first (middle-button pan), so the check does not depend on the window size
+    const centreOf = (vv) => ({ x: vv.host.left + vv.host.width / 2, y: vv.host.top + vv.host.height / 2 });
+    const regionMid = at(v, clipDev.x + clipDev.w / 2, clipDev.y + clipDev.h / 2);
+    const panBy = { x: Math.round(centreOf(v).x - regionMid.x), y: Math.round(centreOf(v).y - regionMid.y) };
+    const panDrag = async (d) => {
+      const c = centreOf(await view(page));
+      await page.mouse.move(c.x, c.y);
+      await page.mouse.down({ button: 'middle' });
+      await page.mouse.move(c.x + d.x, c.y + d.y, { steps: 6 });
+      await page.mouse.up({ button: 'middle' });
+      await settle(page);
+    };
+    await panDrag(panBy);
+    v = await view(page);
     const clip = { x: v.left + clipDev.x * 4, y: v.top + clipDev.y * 4, width: clipDev.w * 4, height: clipDev.h * 4 };
-    assert.ok(clip.x >= v.host.left && clip.y >= v.host.top && clip.x + clip.width <= v.host.left + v.host.width && clip.y + clip.height <= v.host.top + v.host.height, 'the compared region is inside the viewport');
+    assert.ok(clip.x >= v.host.left && clip.y >= v.host.top && clip.x + clip.width <= v.host.left + v.host.width && clip.y + clip.height <= v.host.top + v.host.height,
+      `the compared region is inside the viewport after centring it (clip ${JSON.stringify(clip)}, panel ${JSON.stringify(v.host)})`);
     const shotFile = `${a.workspace}/magnified.png`;
     await page.screenshot({ path: shotFile, clip, scale: 'css' });
     const shot = decodePng(shotFile);
@@ -906,6 +974,9 @@ export const tests = {
     }
     assert.ok(lit > 200, `the compared region contains text pixels (${lit})`);
     assert.equal(blurry, 0, `every device pixel is shown as a uniform 4x4 block of the same colour (devicePixelRatio ${dpr}; mismatching screen pixels: ${blurry})`);
+    // pan back so the screen centre is in the middle of the panel again
+    await panDrag({ x: -panBy.x, y: -panBy.y });
+    v = await view(page);
 
     // wheel zoom keeps the device pixel under the pointer in place
     const anchor = at(v, 120, 115);
@@ -1051,8 +1122,8 @@ export const tests = {
     return { metrics: { widgetTypes: types.length, paintedPixelsByType: painted } };
   }),
 
-  // R6.1 (property inspector), R17.1 (editor feedback): inspector edits repaint the canvas in the same frame; undo/redo.
-  'inspector property editing: same-frame pixel feedback, scrub is one undo step, undo / redo': scenario('inspector', async (a, page) => {
+  // R6.1 (property inspector), R17.1 (editor feedback): inspector edits are on the canvas by the next animation frame; undo/redo.
+  'inspector property editing: next-frame pixel feedback, scrub is one undo step, undo / redo': scenario('inspector', async (a, page) => {
     await openScreens(a, 'Canvas Inspector');
     const { sid, ids: [A, T] } = await seed(a, [
       { type: 'rect', x: 40, y: 40, w: 60, h: 40, name: 'A', props: { fill: '#FF0000' } },
@@ -1075,7 +1146,7 @@ export const tests = {
     await page.keyboard.press('Enter');
     let probe = await readPixelProbe(page);
     assert.equal(probe.after, '0,255,0', `the rectangle turns green on the canvas (${JSON.stringify(probe)})`);
-    assert.ok(probe.frames <= 1, `the new colour is on the canvas before the first frame after the key press (frames waited: ${probe.frames}, painted inside the event: ${probe.sync})`);
+    assert.ok(probe.frames <= 1, `the new colour is on the canvas by the next animation frame after the key press (frames waited: ${probe.frames}, painted inside the event: ${probe.sync})`);
     latencies.push(probe.ms);
     let p = await waitForProject(a, (q) => byId(q, sid, A).props.fill === '#00FF00', 'fill committed');
     assert.equal((await history(a)).recent.length, depth0 + 1, 'one edit, one undo step');
@@ -1089,7 +1160,7 @@ export const tests = {
     await page.keyboard.press('Enter');
     probe = await readPixelProbe(page);
     assert.equal(probe.after, '0,255,0', 'the rectangle is painted at its new x');
-    assert.ok(probe.frames <= 1, `x edit: same-frame feedback (frames: ${probe.frames})`);
+    assert.ok(probe.frames <= 1, `x edit: next-frame feedback (frames: ${probe.frames})`);
     latencies.push(probe.ms);
     await waitForProject(a, (q) => byId(q, sid, A).x === 120, 'x committed');
     // Arrow Up steps the focused field by one
@@ -1102,7 +1173,7 @@ export const tests = {
     await page.keyboard.press('ArrowUp');
     probe = await readPixelProbe(page);
     assert.equal(probe.after, '0,255,0', 'the rectangle grows by one row');
-    assert.ok(probe.frames <= 1, `h step: same-frame feedback (frames: ${probe.frames})`);
+    assert.ok(probe.frames <= 1, `h step: next-frame feedback (frames: ${probe.frames})`);
     latencies.push(probe.ms);
     await waitForProject(a, (q) => byId(q, sid, A).h === 41, 'h stepped');
     await settle(page);
@@ -1129,7 +1200,7 @@ export const tests = {
     await armPixelProbe(page, 'Enter', 0, 0, { region: { x: 20, y: 150, w: 160, h: 20 } });
     await page.keyboard.press('Control+Enter');
     probe = await readPixelProbe(page);
-    assert.ok(probe.frames <= 1, `text edit: same-frame feedback (frames: ${probe.frames})`);
+    assert.ok(probe.frames <= 1, `text edit: next-frame feedback (frames: ${probe.frames})`);
     latencies.push(probe.ms);
     await waitForProject(a, (q) => byId(q, sid, T).props.text === 'Hello FM-1 world', 'text committed');
     const after = nonBackground(await canvasPixels(page), 240, { x: 20, y: 150, w: 160, h: 20 });
@@ -1184,20 +1255,25 @@ export const tests = {
     await page.locator(`${kv} select[aria-label="Binding reference"]`).selectOption('cc:74');
     p = await waitForProject(a, (q) => byId(q, sid, K).bindings.value.ref === 'cc:74', 'ref → CC 74');
     assert.match(await page.textContent(kv), /bound/, 'the bound property shows "bound" instead of its static control');
-    // map the CC range 0..127 onto the knob range
+    // switching "Map range" on starts from the CC's natural range 0..127 (not 0..1, which would saturate at CC >= 1)
+    const renderCc = async (cc) => (await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:74': cc } }, fileName: `e2e-bind-${cc}.png` })).sha256;
+    const unmapped = [await renderCc(1), await renderCc(64), await renderCc(127)];
     await page.locator(`${kv} label`, { hasText: 'Map range' }).locator('input').check();
-    await waitForProject(a, (q) => !!byId(q, sid, K).bindings.value.map, 'Map range adds a map');
-    const srcMax = page.locator(`${kv} input[aria-label="Source max"]`);
-    await srcMax.click();
+    p = await waitForProject(a, (q) => !!byId(q, sid, K).bindings.value.map, 'Map range adds a map');
+    assert.deepEqual(byId(p, sid, K).bindings.value, { source: 'midi', ref: 'cc:74', map: { inMin: 0, inMax: 127, outMin: 0, outMax: 1 } }, 'the map starts from the natural CC range onto the knob range');
+    assert.deepEqual([await renderCc(1), await renderCc(64), await renderCc(127)], unmapped, 'switching the map on does not change what any CC value shows');
+    // edit the map: value max 0.5 → CC 127 shows the knob half way
+    const valMax = page.locator(`${kv} input[aria-label="Value max"]`);
+    await valMax.click();
     await page.keyboard.press('Control+a');
-    await page.keyboard.type('127');
+    await page.keyboard.type('0.5');
     await page.keyboard.press('Enter');
-    p = await waitForProject(a, (q) => byId(q, sid, K).bindings.value.map?.inMax === 127, 'source max 127');
-    assert.deepEqual(byId(p, sid, K).bindings.value, { source: 'midi', ref: 'cc:74', map: { inMin: 0, inMax: 127, outMin: 0, outMax: 1 } });
-    // the binding is real: the deterministic renderer follows the CC value
-    const r0 = await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:74': 0 } }, fileName: 'e2e-bind-0.png' });
-    const r1 = await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:74': 127 } }, fileName: 'e2e-bind-127.png' });
-    assert.notEqual(r0.sha256, r1.sha256, 'CC 74 = 0 and = 127 render different knobs');
+    p = await waitForProject(a, (q) => byId(q, sid, K).bindings.value.map?.outMax === 0.5, 'value max 0.5');
+    assert.deepEqual(byId(p, sid, K).bindings.value, { source: 'midi', ref: 'cc:74', map: { inMin: 0, inMax: 127, outMin: 0, outMax: 0.5 } });
+    // the binding is real: the deterministic renderer follows the CC value through the map
+    const [r1, r64, r127] = [await renderCc(1), await renderCc(64), await renderCc(127)];
+    assert.ok(r1 !== r64 && r64 !== r127, 'CC 74 = 1, 64 and 127 render three different knobs (no saturation)');
+    assert.notEqual(r127, unmapped[2], 'with value max 0.5, CC 127 no longer shows the knob fully turned');
 
     // text → constant 440 with a printf format
     await clickAt(page, v, 30, 125);
@@ -1456,6 +1532,30 @@ export const tests = {
     const saved = await ok(a, 'component.save', { screenId: tl.sid, widgetIds: [tGroup.id], name: comp.name });
     await ok(a, 'component.instantiate', { screenId: tl.sid, componentId: saved.componentId, x: inst.x, y: inst.y });
     ops.push('component.save', 'component.instantiate');
+    // 10. clipboard and duplicate (keyboard) ↔ screen.duplicateWidgets (cut: true for Cut + Paste)
+    const count = async (sid) => widgetsOf(await projectDoc(a), sid).length;
+    await page.locator(VIEWPORT).focus();
+    await clickAt(page, v, 40, 35);
+    await waitSelection(page, [G.id], 'the group is selected for the clipboard');
+    const n0 = await count(ui.sid);
+    await page.keyboard.press('Control+c');
+    await page.keyboard.press('Control+v');
+    p = await waitForProject(a, (q) => widgetsOf(q, ui.sid).length === n0 + 1, 'hand: copy + paste');
+    const pasted = widgetsOf(p, ui.sid).at(-1);
+    await waitSelection(page, [pasted.id]);
+    await page.keyboard.press('Control+d');
+    p = await waitForProject(a, (q) => widgetsOf(q, ui.sid).length === n0 + 2, 'hand: duplicate the pasted copy');
+    const dup = widgetsOf(p, ui.sid).at(-1);
+    await waitSelection(page, [dup.id]);
+    await page.keyboard.press('Control+x');
+    await waitForProject(a, (q) => widgetsOf(q, ui.sid).length === n0 + 1 && !byId(q, ui.sid, dup.id), 'hand: cut the duplicate');
+    await page.keyboard.press('Control+v');
+    p = await waitForProject(a, (q) => widgetsOf(q, ui.sid).length === n0 + 2, 'hand: paste after cut');
+    const tGroupId = tGroup.id;
+    const c1 = await ok(a, 'screen.duplicateWidgets', { screenId: tl.sid, widgetIds: [tGroupId], dx: 8, dy: 8 });
+    const d1 = await ok(a, 'screen.duplicateWidgets', { screenId: tl.sid, widgetIds: [c1.widgetIds[0]], dx: 8, dy: 8 });
+    await ok(a, 'screen.duplicateWidgets', { screenId: tl.sid, widgetIds: [d1.widgetIds[0]], dx: 8, dy: 8, cut: true });
+    ops.push('copy-paste', 'duplicate', 'cut-paste');
 
     // compare: same structure (ids aside) and identical pixels
     p = await projectDoc(a);
@@ -1474,8 +1574,9 @@ export const tests = {
     return { metrics: { parityOperations: ops.length, operations: ops } };
   }),
 
-  // R8.10 (layout → editable widgets), R8.5 (hardware focus order, no touchscreen).
-  'layout spec becomes editable widgets; hardware focus order: auto, overlay, inspector': scenario('layout', async (a, page) => {
+  // R8.10, second half only (a layout spec → editable, bindable widgets; the image → spec half is the next test),
+  // R8.5 authoring half (focus order: auto, overlay, inspector; moving through it is the navigation-preview test).
+  'layout spec becomes editable, bindable widgets; hardware focus order: auto, overlay, inspector': scenario('layout', async (a, page) => {
     await openScreens(a, 'Canvas Layout');
     const r = await ok(a, 'screen.fromLayoutSpec', { spec: {
       name: 'From reference', reference: { width: 480, height: 480 },
@@ -1512,14 +1613,22 @@ export const tests = {
     // focus order: generated widgets are reachable by hardware navigation
     const focusables = ws.filter((w) => w.focusIndex != null);
     assert.ok(focusables.length >= 4, `knobs, fader and list get a focus index (${focusables.map((w) => `${w.type}:${w.focusIndex}`).join(', ')})`);
-    // show the order on the canvas: one numbered badge per focusable widget on the overlay
+    // show the order on the canvas: one numbered badge (warning colour) per focusable widget on the overlay
     await page.keyboard.press('Escape');
     await settle(page);
-    const off = await overlayCount(page, 'any');
+    const warn = parseColour(await page.evaluate((sel) => getComputedStyle(document.querySelector(sel)).getPropertyValue('--fm-warn').trim() || '#ffb020', VIEWPORT));
+    const badgeColour = { rgb: warn, tol: 6 };
+    const off = await overlayCount(page, badgeColour);
     await page.click(toolbar('Show hardware focus order'));
     await settle(page);
-    const on = await overlayCount(page, 'any');
-    assert.ok(on - off > focusables.length * 40, `focus badges are drawn (${off} → ${on} warning-colour overlay pixels)`);
+    const on = await overlayCount(page, badgeColour);
+    assert.equal(off, 0, 'no badge-colour pixels before the overlay is switched on');
+    assert.ok(on > focusables.length * 40, `focus badges are drawn (${on} overlay pixels in the badge colour rgb(${warn.join(',')}) for ${focusables.length} badges)`);
+    for (const f of focusables) {
+      const b = edge(v, f.x, f.y);
+      const n = await overlayCount(page, badgeColour, { x: b.x - 1, y: b.y - 13, w: 24, h: 13 });
+      assert.ok(n > 20, `a badge sits on the top-left corner of ${f.name} (${n} badge pixels)`);
+    }
     await a.shot('canvas-12-focus-order');
     // reorder: put the list first in the inspector, then let Auto focus restore reading order
     const list = ws[4];
@@ -1535,18 +1644,356 @@ export const tests = {
     await page.locator('.fmc-toolbar button', { hasText: 'Auto focus' }).click();
     p = await waitForProject(a, (q) => byId(q, sid, list.id).focusIndex !== 0, 'Auto focus reassigns the order');
     const order = widgetsOf(p, sid).filter((w) => w.focusIndex != null).sort((x, y) => x.focusIndex - y.focusIndex);
-    for (let i = 1; i < order.length; i++) {
-      const prev = order[i - 1], cur = order[i];
-      assert.ok(prev.y <= cur.y + cur.h / 2, `reading order: ${prev.name} (${prev.x},${prev.y}) before ${cur.name} (${cur.x},${cur.y})`);
-    }
-    assert.equal(order.at(-1).id, list.id, 'the list (bottom of the screen) is reached last');
+    // rows by centre y within 8 px: Cut and Res (centre y 67.5) form the first row, the fader (centre y 80) the
+    // second, the list the third; left to right inside a row
+    assert.deepEqual(order.map((w) => w.id), [ws[1].id, ws[2].id, ws[3].id, ws[4].id], `exact reading order Cut, Res, fader, list (got ${order.map((w) => `${w.name}@${w.x},${w.y}`).join(' → ')})`);
+    assert.deepEqual(order.map((w) => w.focusIndex), [0, 1, 2, 3]);
     const val = await ok(a, 'screen.validate', { screenId: sid });
     assert.ok(!JSON.stringify(val).includes('overlapping_focusables'), 'no overlapping focusable widgets');
-    return { metrics: { layoutWidgets: r.created, focusable: order.length } };
+
+    // the generated value widgets are functional: bind the generated "Cut" knob to MIDI CC 71 in the binding editor
+    await page.click(toolbar('Show hardware focus order'));
+    await clickAt(page, v, knob.x + Math.floor(knob.w / 2), knob.y + 10);
+    await waitSelection(page, [knob.id]);
+    const kv = `[data-testid="widget-inspector"][data-widget="${knob.id}"] [data-prop="value"]`;
+    await page.locator(`${kv} button`, { hasText: 'Bind' }).click();
+    await waitForProject(a, (q) => !!byId(q, sid, knob.id).bindings?.value, 'bind the generated knob');
+    await page.locator(`${kv} select[aria-label="Binding source"]`).selectOption('midi');
+    await page.locator(`${kv} select[aria-label="Binding reference"]`).selectOption('cc:71');
+    p = await waitForProject(a, (q) => byId(q, sid, knob.id).bindings.value?.source === 'midi' && byId(q, sid, knob.id).bindings.value.ref === 'cc:71', 'generated knob bound to CC 71');
+    const rLo = await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:71': 0 } }, fileName: 'e2e-layout-cc0.png' });
+    const rHi = await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:71': 127 } }, fileName: 'e2e-layout-cc127.png' });
+    assert.notEqual(rLo.sha256, rHi.sha256, 'the generated knob follows CC 71 (CC 0 and CC 127 render differently)');
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-layout.png')).diff, 0, 'canvas equals screen.render with the binding');
+    return { metrics: { layoutWidgets: r.created, focusable: order.length, focusOrder: order.map((w) => w.name) } };
   }),
 
-  // OP-10: a screen studied in another firmware (the official open FM-1 app source, GPL-3.0-only per its LICENSE.md)
-  // is copied into the project as a component of real canvas widgets, placed from the library and edited by hand.
+  // R8.5 (moving through the focus order with hardware controls; no touchscreen): the navigation preview's virtual
+  // encoder, direction buttons, push and Shift modifier, driven with the real mouse and keyboard.
+  'hardware navigation preview: virtual encoder, buttons, push and Shift move focus and edit values (preview only)': scenario('navigate', async (a, page) => {
+    await openScreens(a, 'Canvas Navigate');
+    const { sid, ids: [K1, K2, F, L, R] } = await seed(a, [
+      { type: 'knob', x: 20, y: 20, w: 40, h: 50, name: 'Cut', props: { value: 0.5 } },
+      { type: 'knob', x: 100, y: 20, w: 40, h: 50, name: 'Res', props: { value: 0.25 } },
+      { type: 'fader', x: 180, y: 20, w: 16, h: 64, name: 'Level', props: { value: 0 } },
+      { type: 'list', x: 20, y: 140, w: 200, h: 60, name: 'Presets', props: { items: ['Init', 'Bass', 'Lead'] } },
+      { type: 'rect', x: 0, y: 220, w: 40, h: 20, name: 'Deco' },
+    ]);
+    // the encoder's bound control: Res follows MIDI CC 74, so the preview must render what the device renderer renders for that CC
+    await ok(a, 'screen.bindWidget', { screenId: sid, widgetId: K2, prop: 'value', binding: { source: 'midi', ref: 'cc:74' } });
+    const v = await view(page);
+    await page.locator('.fmc-toolbar button', { hasText: 'Auto focus' }).click();
+    let p = await waitForProject(a, (q) => [K1, K2, F, L].every((id) => byId(q, sid, id).focusIndex != null), 'Auto focus gives the controls a focus index');
+    assert.deepEqual([K1, K2, F, L].map((id) => byId(p, sid, id).focusIndex), [0, 1, 2, 3], 'reading order Cut, Res, Level, Presets');
+    assert.equal(byId(p, sid, R).focusIndex ?? null, null, 'a decoration rectangle is not focusable');
+    const projectBefore = JSON.stringify(p.screens[sid]);
+    const depth0 = (await history(a)).recent.length;
+    await settle(page);
+    const staticPx = await canvasPixels(page);
+
+    const navFocus = () => page.getAttribute(VIEWPORT, 'data-nav-focus');
+    const navMode = () => page.getAttribute(VIEWPORT, 'data-nav-mode');
+    const waitNav = async (id, mode, what) => {
+      try { await page.waitForFunction(([sel, id, mode]) => { const h = document.querySelector(sel); return h?.getAttribute('data-nav-focus') === id && h?.getAttribute('data-nav-mode') === mode; }, [VIEWPORT, id, mode], { timeout: 3000 }); }
+      catch { assert.deepEqual({ focus: await navFocus(), mode: await navMode() }, { focus: id, mode }, what); }
+    };
+    // the control strip opens above the canvas and moves it down: the view is re-read when it appears
+    let vn = v;
+    const ringCount = async (id, colour) => { const w = byId(p, sid, id); const tl = edge(vn, w.x, w.y); return overlayCount(page, { rgb: parseColour(colour), tol: 10 }, { x: tl.x - 6, y: tl.y - 6, w: w.w * vn.zoom + 12, h: w.h * vn.zoom + 12 }); };
+    const hw = (label) => page.locator(`[data-testid="nav-preview"] [aria-label="${label}"]`);
+
+    assert.equal(await navMode(), null, 'no navigation preview until it is switched on');
+    await page.click(toolbar('Preview hardware navigation'));
+    assert.equal(await page.getAttribute(toolbar('Preview hardware navigation'), 'aria-pressed'), 'true');
+    await page.waitForSelector('[data-testid="nav-preview"]');
+    await waitNav(K1, 'navigate', 'the preview starts on the first widget of the focus order');
+    await settle(page);
+    vn = await view(page);
+    const dprN = await page.evaluate(() => window.devicePixelRatio);
+    const ringK1 = await ringCount(K1, '#00e5ff');
+    // a 2 px ring around (40 x 50) * zoom + 6 px: about 2 * 2 * (40 + 50) * zoom device-independent pixels
+    assert.ok(ringK1 >= 0.9 * 4 * ((40 + 50) * vn.zoom + 12) * dprN * dprN, `a 2 px cyan focus ring is drawn around Cut (${ringK1} overlay pixels at zoom ${vn.zoom})`);
+    assert.equal(await ringCount(K2, '#00e5ff'), 0, 'and only around the focused widget');
+    assert.match(await page.textContent('[data-testid="nav-status"]'), /Focus: Cut \(knob\) = 0\.5/);
+    await a.shot('canvas-14-nav-focus');
+
+    // encoder turns (virtual controls, real mouse) walk the focus order and wrap
+    await hw('Encoder turn right').click();
+    await waitNav(K2, 'navigate', 'encoder right → Res');
+    await hw('Encoder turn right').click();
+    await waitNav(F, 'navigate', 'encoder right → Level');
+    await hw('Encoder turn right').click();
+    await waitNav(L, 'navigate', 'encoder right → Presets');
+    await hw('Encoder turn right').click();
+    await waitNav(K1, 'navigate', 'encoder right wraps → Cut');
+    await hw('Encoder turn left').click();
+    await waitNav(L, 'navigate', 'encoder left wraps back → Presets');
+    // direction buttons move to the nearest focusable widget in that direction; the keyboard stands in for them
+    await hw('Up button').click();
+    const up = await navFocus();
+    assert.ok([K1, K2].includes(up), `up from Presets reaches the knob row (${up})`);
+    await page.locator(VIEWPORT).focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await waitNav(K1, 'navigate', 'arrow left (left button) reaches Cut and stays at the edge');
+    await page.keyboard.press('ArrowRight');
+    await waitNav(K2, 'navigate', 'arrow right → Res');
+    await page.keyboard.press('Period');
+    await waitNav(F, 'navigate', 'period = encoder right → Level');
+    await page.keyboard.press('Comma');
+    await waitNav(K2, 'navigate', 'comma = encoder left → Res');
+    p = await projectDoc(a);
+    assert.equal(JSON.stringify(p.screens[sid]), projectBefore, 'arrow keys navigate in the preview; they do not nudge widgets');
+
+    // push: the encoder now edits Res (bound to CC 74); the preview renders the CC value the encoder dialled in
+    await hw('Push').click();
+    await waitNav(K2, 'edit', 'push enters edit on a value widget');
+    await settle(page);
+    assert.ok(await ringCount(K2, '#3dff6e') > 100, 'the focus ring turns green while editing');
+    for (let i = 0; i < 4; i++) await hw('Encoder turn right').click();
+    await page.waitForFunction(() => /Editing: Res \(knob\) = 0\.125/.test(document.querySelector('[data-testid="nav-status"]')?.textContent ?? ''), null, { timeout: 3000 });
+    await settle(page);
+    let d = await (async () => { const r = await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:74': 0.125 * 127 } }, fileName: 'e2e-nav-cc.png' }); const png = decodePng(r.absolutePath); const px = await canvasPixels(page); let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i] !== png.rgba[i] || px[i + 1] !== png.rgba[i + 1] || px[i + 2] !== png.rgba[i + 2]) n++; return n; })();
+    assert.equal(d, 0, 'four detents (4/32 of the range) show exactly what screen.render shows for CC 74 = 15.875');
+    // Shift modifier (latched on the strip): one detent is a coarse step (1/4 of the range)
+    await hw('Shift modifier').click();
+    assert.equal(await hw('Shift modifier').getAttribute('aria-pressed'), 'true');
+    await hw('Encoder turn right').click();
+    await page.waitForFunction(() => /Editing: Res \(knob\) = 0\.375/.test(document.querySelector('[data-testid="nav-status"]')?.textContent ?? ''), null, { timeout: 3000 });
+    await hw('Shift modifier').click();
+    // the physical Shift key does the same for the keyboard encoder (Shift+Period)
+    await page.locator(VIEWPORT).focus();
+    await page.keyboard.press('Shift+Period');
+    await page.waitForFunction(() => /Editing: Res \(knob\) = 0\.625/.test(document.querySelector('[data-testid="nav-status"]')?.textContent ?? ''), null, { timeout: 3000 });
+    // Enter (push) leaves edit; the encoder navigates again; the unbound Cut knob is edited the same way
+    await page.keyboard.press('Enter');
+    await waitNav(K2, 'navigate', 'Enter leaves edit');
+    await page.keyboard.press('Comma');
+    await waitNav(K1, 'navigate', 'comma → Cut');
+    await page.keyboard.press('Enter');
+    await waitNav(K1, 'edit', 'Enter edits Cut');
+    const knobBefore = nonBackground(await canvasPixels(page), 240, { x: 20, y: 20, w: 40, h: 50 });
+    for (let i = 0; i < 8; i++) await page.keyboard.press('Period');
+    await page.waitForFunction(() => /Editing: Cut \(knob\) = 0\.75/.test(document.querySelector('[data-testid="nav-status"]')?.textContent ?? ''), null, { timeout: 3000 });
+    await settle(page);
+    const previewPx = await canvasPixels(page);
+    const knobAfter = nonBackground(previewPx, 240, { x: 20, y: 20, w: 40, h: 50 });
+    assert.notEqual(knobAfter, knobBefore, `the unbound knob's arc grows on the canvas (${knobBefore} → ${knobAfter} lit pixels)`);
+    // the list has no value: push does not enter edit
+    await page.keyboard.press('Escape');
+    await waitNav(K1, 'navigate', 'Escape (back) leaves edit');
+    await hw('Down button').click();
+    await waitNav(L, 'navigate', 'down → Presets');
+    await hw('Push').click();
+    await page.waitForTimeout(100);
+    assert.equal(await navMode(), 'navigate', 'push on a widget without a value does not enter edit');
+    await hw('Back button').click();
+    await waitNav('', 'navigate', 'back with nothing to leave drops the focus');
+    await a.shot('canvas-14-nav-edit');
+
+    // preview only: nothing was written to the project and nothing is on the undo stack
+    p = await projectDoc(a);
+    assert.equal(JSON.stringify(p.screens[sid]), projectBefore, 'the preview did not change the project');
+    assert.equal((await history(a)).recent.length, depth0, 'the preview added no undo step');
+    // switching it off shows the stored values again, pixel-identical to screen.render
+    await page.click(toolbar('Preview hardware navigation'));
+    await page.waitForSelector('[data-testid="nav-preview"]', { state: 'detached' });
+    assert.equal(await navMode(), null);
+    await settle(page);
+    d = await diffAgainstRender(a, sid, 'e2e-nav.png');
+    assert.equal(d.diff, 0, 'after the preview the canvas equals screen.render');
+    let same = 0;
+    for (let i = 0; i < staticPx.length; i++) if (staticPx[i] === d.px[i]) same++;
+    assert.equal(same, staticPx.length, 'and is exactly what it was before the preview');
+    assert.equal(await overlayCount(page, { rgb: parseColour('#00e5ff'), tol: 10 }), 0, 'no focus ring without the preview');
+    // with the preview off the arrow keys edit again (nudge the selected widget)
+    await clickAt(page, v, 10, 230);
+    await waitSelection(page, [R]);
+    await page.keyboard.press('ArrowRight');
+    await waitForProject(a, (q) => byId(q, sid, R).x === 1, 'arrow keys nudge again once the preview is off');
+    return { metrics: { focusables: 4, encoderDetentStep: 1 / 32, shiftDetentStep: 1 / 4 } };
+  }),
+
+  // R8.10, first half (reference image → layout → editable screen through agent.imageToLayout, the vision path of the
+  // agent package). Needs a vision-capable local model; without one the app must refuse without touching the project.
+  'R8.10 image to interface: a reference image becomes an editable screen through the vision model': scenario('vision', async (a, page) => {
+    await openScreens(a, 'Canvas Vision');
+    // the reference image: a synth page rendered by the app itself (knobs, fader, title) at 1x
+    const ref = await seed(a, [
+      { type: 'text', x: 8, y: 4, w: 160, h: 12, name: 'Title', props: { text: 'FM BASS' } },
+      { type: 'knob', x: 10, y: 40, w: 48, h: 56, name: 'Cut', props: { label: 'CUT', value: 0.6 } },
+      { type: 'knob', x: 70, y: 40, w: 48, h: 56, name: 'Res', props: { label: 'RES', value: 0.3 } },
+      { type: 'fader', x: 150, y: 30, w: 16, h: 90, name: 'Level', props: { value: 0.7 } },
+    ], 'Reference');
+    const shot = await ok(a, 'screen.render', { screenId: ref.sid, scale: 2, fileName: 'e2e-vision-reference.png' });
+    const base64 = readFileSync(shot.absolutePath).toString('base64');
+    const att = await ok(a, 'agent.attachImage', { dataBase64: base64, name: 'reference.png' });
+    const attachmentId = att.id ?? att.attachmentId;
+    assert.ok(attachmentId, `agent.attachImage returns an id (${JSON.stringify(att).slice(0, 200)})`);
+    // which vision-capable models exist? The e2e profile starts without providers: add the local Ollama server (if one
+    // answers) the way an operator would, then ask every provider for vision-capable models.
+    const local = await a.tool('agent.addProvider', { baseUrl: 'http://127.0.0.1:11434', kind: 'auto', id: 'local-ollama' });
+    const providers = await ok(a, 'agent.listProviders', {});
+    const allModels = [];
+    const vision = [];
+    for (const pr of providers) {
+      const all = await a.tool('agent.listModels', { providerId: pr.id, limit: 50 });
+      if (all.ok) for (const mdl of all.data.models ?? all.data ?? []) allModels.push(mdl.name ?? mdl.id ?? mdl.model);
+      const r = await a.tool('agent.listModels', { providerId: pr.id, capability: 'vision', limit: 20 });
+      if (r.ok) for (const mdl of r.data.models ?? r.data ?? []) vision.push({ providerId: pr.id, model: mdl.name ?? mdl.id ?? mdl.model });
+    }
+    const before = await projectDoc(a);
+    const status = await ok(a, 'agent.status', {});
+    const role = status.roles?.vision ?? null;
+    if (!role?.model && vision.length === 0) {
+      // the refusal path is part of the requirement: no silent fallback to a flattened screenshot
+      const r = await a.tool('agent.imageToLayout', { attachmentId, name: 'From reference' });
+      assert.equal(r.ok, false, 'without a vision model the image is not turned into anything');
+      assert.equal(r.error.code, 'no_vision_model', `refusal code (${JSON.stringify(r.error)})`);
+      assert.match(`${r.error.message} ${r.error.hint ?? ''}`, /vision/i, 'the refusal says what is missing');
+      const after = await projectDoc(a);
+      assert.deepEqual(after.screenOrder, before.screenOrder, 'no screen was created');
+      assert.equal(Object.keys(after.assets).length, Object.keys(before.assets).length, 'and no image asset was embedded');
+      return {
+        status: 'BLOCKED',
+        reason: `no vision-capable model available (providers: ${providers.map((x) => `${x.id} ${x.state ?? ''}`.trim()).join(', ') || (local.ok ? 'none' : `none; local Ollama not added: ${local.error?.code}`)}; models: ${allModels.join(', ') || 'none'}). agent.imageToLayout refused with no_vision_model and changed nothing (checked). To run this test, pull a vision model (for example: ollama pull qwen2.5vl:3b) and re-run.`,
+        metrics: { providers: providers.length, models: allModels, visionModels: 0 },
+      };
+    }
+    if (!role?.model) await ok(a, 'agent.setRole', { role: 'vision', providerId: vision[0].providerId, model: vision[0].model });
+    const t0 = Date.now();
+    const made = await ok(a, 'agent.imageToLayout', { attachmentId, name: 'From reference', hint: 'FM-1 synth page: a title, two knobs (CUT, RES) and a vertical fader' });
+    const visionMs = Date.now() - t0;
+    assert.equal(made.applied, true);
+    const p = await projectDoc(a);
+    const sid = p.screenOrder.find((id) => !before.screens[id]);
+    assert.ok(sid, 'a new screen was created');
+    const ws = widgetsOf(p, sid);
+    assert.ok(ws.length >= 2, `several widgets were extracted (${ws.map((w) => w.type).join(', ')})`);
+    assert.ok(!ws.some((w) => w.type === 'image'), 'real widgets, not the screenshot embedded as an image');
+    const valueWidget = ws.find((w) => ['knob', 'fader', 'meter'].includes(w.type));
+    assert.ok(valueWidget, `at least one value widget (knob / fader / meter) was recognised (${ws.map((w) => w.type).join(', ')})`);
+    // open it in the editor and bind the value widget with the binding editor (functional, not a picture)
+    await page.click(`.fmc-screen-tabs [data-screen="${sid}"]`);
+    await page.waitForSelector(`${VIEWPORT}[data-screen="${sid}"]`);
+    await showLayers(page);
+    await page.locator(`[data-testid="layers-panel"] [data-layer="${valueWidget.id}"] .fmc-ellipsis`).click();
+    await waitSelection(page, [valueWidget.id]);
+    const kv = `[data-testid="widget-inspector"][data-widget="${valueWidget.id}"] [data-prop="value"]`;
+    await page.locator(`${kv} button`, { hasText: 'Bind' }).click();
+    await page.locator(`${kv} select[aria-label="Binding source"]`).selectOption('midi');
+    await page.locator(`${kv} select[aria-label="Binding reference"]`).selectOption('cc:74');
+    await waitForProject(a, (q) => byId(q, sid, valueWidget.id).bindings?.value?.ref === 'cc:74', 'the extracted value widget is bound');
+    const r0 = await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:74': 0 } }, fileName: 'e2e-vision-0.png' });
+    const r1 = await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:74': 127 } }, fileName: 'e2e-vision-127.png' });
+    assert.notEqual(r0.sha256, r1.sha256, 'the extracted widget follows its binding');
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-vision.png')).diff, 0, 'canvas equals screen.render');
+    await a.shot('canvas-15-vision');
+    return { metrics: { model: made.model, visionMs, widgets: ws.length, types: made.types, repairs: made.repairs } };
+  }),
+
+  // R8.3 (images): a real PNG imported with the library's Import field, shown by an image widget, pixel-exact.
+  'image import: a PNG imported in the library is drawn by an image widget, identical to screen.render': scenario('image', async (a, page) => {
+    await openScreens(a, 'Canvas Image');
+    const sid = await addScreenViaUi(a);
+    // 24x16 PNG: four colour quadrants (pure RGB565-representable colours) with a white diagonal
+    const W = 24, H = 16, rgba = new Uint8Array(W * H * 4);
+    const quad = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = x === y ? [255, 255, 255] : quad[(y < H / 2 ? 0 : 2) + (x < W / 2 ? 0 : 1)];
+      rgba.set([...c, 255], (y * W + x) * 4);
+    }
+    const file = join(a.workspace, 'e2e-quadrants.png');
+    writeFileSync(file, encodePng(W, H, rgba));
+    await showLibrary(page);
+    const pathIn = page.locator('[data-testid="widget-library"] input[aria-label="PNG file path"]');
+    await pathIn.click();
+    await page.keyboard.type(file);
+    await page.locator('[data-testid="widget-library"] .fmc-import button', { hasText: 'Import' }).click();
+    let p = await waitForProject(a, (q) => Object.values(q.assets).some((x) => x.name === 'e2e-quadrants'), 'the PNG is imported as an asset');
+    const asset = Object.values(p.assets).find((x) => x.name === 'e2e-quadrants');
+    assert.deepEqual([asset.kind, asset.width, asset.height], ['image', W, H], 'asset kind and size');
+    // drop an image widget and pick the asset in the inspector
+    const w = await dropFromLibrary(a, sid, tile('image'), 120, 120);
+    await waitSelection(page, [w.id]);
+    await page.locator(`[data-testid="widget-inspector"][data-widget="${w.id}"] [data-prop="assetId"] select`).selectOption(asset.id);
+    p = await waitForProject(a, (q) => byId(q, sid, w.id).props.assetId === asset.id, 'the image widget uses the asset');
+    // the canvas fetches the converted asset asynchronously: wait until the quadrant colours are on screen
+    await page.waitForFunction(([sel, x, y]) => { const c = document.querySelector(`${sel} canvas.fmc-pixels`); const d = c.getContext('2d').getImageData(x, y, 1, 1).data; return d[0] === 255 && d[1] === 0 && d[2] === 0; }, [VIEWPORT, w.x + 2, w.y + 5], { timeout: 5000 });
+    await settle(page);
+    const d = await diffAgainstRender(a, sid, 'e2e-image.png');
+    assert.equal(d.diff, 0, `canvas equals screen.render with the imported image (first difference: ${JSON.stringify(d.first)})`);
+    let exact = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = ((w.y + y) * 240 + w.x + x) * 4, j = (y * W + x) * 4;
+      if (d.px[i] === rgba[j] && d.px[i + 1] === rgba[j + 1] && d.px[i + 2] === rgba[j + 2]) exact++;
+    }
+    assert.equal(exact, W * H, `every pixel of the PNG is on the canvas at the widget's top-left (${exact}/${W * H}); not the missing-image placeholder`);
+    await a.shot('canvas-16-image');
+    return { metrics: { imagePixelsExact: exact, assetBytes: asset.bytes } };
+  }),
+
+  // R8.4 (parameters): a knob bound to an instrument parameter in the binding editor follows the parameter's value.
+  'parameter binding: a knob bound to an instrument parameter follows instrument.setParam on the canvas': scenario('param', async (a, page) => {
+    await openScreens(a, 'Canvas Param');
+    const { sid, ids: [K] } = await seed(a, [{ type: 'knob', x: 60, y: 40, w: 80, h: 90, name: 'Cutoff knob', props: { value: 0 } }]);
+    const added = await ok(a, 'instrument.add', { catalogId: 'fm1box.subBass' });
+    let p = await projectDoc(a);
+    const inst = Object.values(p.instruments)[0];
+    assert.ok(inst?.graphId && p.graphs[inst.graphId], `instrument.add created a graph instrument (${JSON.stringify(added).slice(0, 200)})`);
+    const graph = p.graphs[inst.graphId];
+    const param = graph.params.find((q) => q.max > q.min && (q.type ?? 'float') === 'float') ?? graph.params.find((q) => q.max - q.min >= 2);
+    assert.ok(param, 'the instrument exposes a parameter with a range');
+    const ref = `${graph.id}.${param.id}`;
+    await page.click(`.fmc-screen-tabs [data-screen="${sid}"]`);
+    await page.waitForSelector(`${VIEWPORT}[data-screen="${sid}"]`);
+    const v = await view(page);
+    await clickAt(page, v, 100, 70);
+    await waitSelection(page, [K]);
+    const kv = `[data-testid="widget-inspector"][data-widget="${K}"] [data-prop="value"]`;
+    await page.locator(`${kv} button`, { hasText: 'Bind' }).click();
+    p = await waitForProject(a, (q) => !!byId(q, sid, K).bindings?.value, 'Bind');
+    assert.equal(byId(p, sid, K).bindings.value.source, 'param', 'with an instrument in the project, Bind starts with a parameter');
+    const refSel = page.locator(`${kv} select[aria-label="Binding reference"]`);
+    const labels = await refSel.locator('option').allTextContents();
+    assert.ok(labels.some((l) => l.includes(inst.name) && l.includes(param.name)), `parameter options are labelled with the instrument (${labels.slice(0, 4).join(' | ')})`);
+    await refSel.selectOption(ref);
+    await waitForProject(a, (q) => byId(q, sid, K).bindings.value.ref === ref, `bound to ${ref}`);
+    const knobHash = async () => { await settle(page); const px = await canvasPixels(page); let h = 0; for (let y = 40; y < 130; y++) for (let x = 60; x < 140; x++) { const i = (y * 240 + x) * 4; h = (h * 31 + px[i] * 7 + px[i + 1] * 3 + px[i + 2]) | 0; } return h; };
+    const looks = [];
+    const mid = (param.type ?? 'float') === 'float' ? (param.min + param.max) / 2 : Math.round((param.min + param.max) / 2);
+    for (const value of [param.min, mid, param.max]) {
+      await ok(a, 'instrument.setParam', { instrumentId: inst.id, param: param.id, value });
+      await waitForProject(a, (q) => q.graphs[graph.id].params.find((x) => x.id === param.id).default === value, `${param.id} = ${value}`);
+      looks.push(await knobHash());
+      assert.equal((await diffAgainstRender(a, sid, 'e2e-param.png')).diff, 0, `canvas equals screen.render with ${param.id} = ${value}`);
+    }
+    assert.equal(new Set(looks).size, 3, `the bound knob shows three different positions for min / mid / max of ${param.name}`);
+    await a.shot('canvas-17-param');
+    return { metrics: { param: ref, range: [param.min, param.max] } };
+  }),
+
+  // R8.4 (live MIDI): a CC arriving at the Twin's virtual MIDI input (never the physical FM-1) should move a bound knob
+  // on the canvas. The Twin does not expose its live MIDI state to other packages yet (change request CR-canvas-3).
+  'live MIDI from the Twin drives a bound knob on the canvas': async ({ launchApp }) => {
+    const a = await launchApp();
+    try {
+      await waitForShell(a.page);
+      const names = (await a.page.evaluate(() => window.fm1box.listTools())).map((t) => t.name);
+      const live = names.filter((n) => /^twin\.(midiState|liveValues)$/.test(n));
+      if (live.length === 0) {
+        return { status: 'BLOCKED', reason: `no Twin live-value source: none of twin.midiState / twin.liveValues is registered (twin tools: ${names.filter((n) => n.startsWith('twin.')).join(', ') || 'none'}). Needs CR-canvas-3 (twin package) before the canvas can subscribe.` };
+      }
+      assert.fail(`Twin live values exist (${live.join(', ')}) but the canvas "Live values" mode that consumes them is not implemented yet: wire it in packages/canvas/src/ui.tsx (EditorController.paint env.values)`);
+    } finally { await a.cleanup(); }
+  },
+
+  // OP-10 (partial): a screen studied in another firmware (the official open FM-1 app source, GPL-3.0-only per its
+  // LICENSE.md) is copied with the Anatomy workspace's own "Copy to project" button into the project as a component
+  // of real canvas widgets, placed from the library and edited by hand. One open-source firmware only; widgets whose
+  // position the original computes are stacked, and the test checks that this is stated to the operator.
   'OP-10: a screen studied in another firmware becomes an editable component on the canvas': scenario('op10', async (a, page) => {
     const src = fileURLToPath(new URL('../../../vendor/upstream/m-vave__fm1_open', import.meta.url));
     if (!existsSync(join(src, 'app'))) return { status: 'BLOCKED', reason: `firmware source tree not present at ${src}` };
@@ -1561,16 +2008,50 @@ export const tests = {
     // the studied screen with the most convertible elements that all have constant geometry
     const pick = [...list.screens].sort((x, y) => y.convertible - x.convertible).find((s) => s.convertible >= 2);
     assert.ok(pick, 'a studied screen with at least two convertible elements');
-    const r = await ok(a, 'anatomy.widgetToComponent', { firmwareId: 'local:fm1_open-e2e', screenId: pick.id, name: `fm1_open ${pick.name}`.slice(0, 80) });
-    assert.equal(r.applied, true);
-    let p = await waitForProject(a, (q) => !!q.components[r.componentId], 'the component is in the project');
-    const comp = p.components[r.componentId];
+    const before = await projectDoc(a);
+    const depthBeforeCopy = (await history(a)).recent.length;
+
+    // the copy is made the way an operator makes it: Anatomy workspace → Widgets → the routine → "Copy to project"
+    await page.click('.fm-workspace-tabs [data-tab="anatomy"]');
+    await page.waitForSelector('[data-testid="dock"][data-workspace="anatomy"]');
+    await showPanel(page, 'Anatomy', 'anatomy-panel');
+    await page.click('[data-testid="anatomy-panel"] [role="tablist"][aria-label="Anatomy views"] [data-tab="widgets"]');
+    await page.waitForSelector('[data-testid="anatomy-widget-screens"] tr[data-clickable]', { timeout: 20_000 });
+    const sameName = list.screens.filter((s) => s.name === pick.name);
+    const row = page.locator('[data-testid="anatomy-widget-screens"] tr[data-clickable]').filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^${pick.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).nth(sameName.findIndex((s) => s.id === pick.id));
+    await row.click();
+    const copyBtn = page.locator('[data-testid="anatomy-copy-widgets"]');
+    await copyBtn.waitFor({ state: 'visible', timeout: 20_000 });
+    const addScreenBox = page.locator('.ana-toolbar label', { hasText: 'Also add a screen' }).locator('input');
+    assert.equal(await addScreenBox.isChecked(), true, '"Also add a screen" is on by default');
+    await a.shot('canvas-13-op10-anatomy');
+    await copyBtn.click();
+    let p = await waitForProject(a, (q) => Object.keys(q.components).length === Object.keys(before.components).length + 1, 'the Anatomy copy button added a component');
+    const comp = Object.values(p.components).find((c) => !before.components[c.id]);
+    const copiedScreenId = p.screenOrder.find((id) => !before.screens[id]);
+    assert.ok(copiedScreenId, 'the copy also added a screen holding the copied widgets');
+    assert.equal((await history(a)).recent.length, depthBeforeCopy + 1, 'copying is one undo step');
     assert.equal(comp.provenance?.license, 'GPL-3.0-only', 'the original licence travels with the component');
     assert.equal(comp.provenance?.confidence, 'inferred', 'the widget mapping is labelled inferred, not verified');
-    const kinds = (comp.root.children ?? [comp.root]).map((c) => c.type);
+    assert.match(comp.provenance?.origin ?? '', /^anatomy:local:fm1_open-e2e$/, 'provenance names the studied firmware');
+    const kids = comp.root.children ?? [comp.root];
+    const kinds = kids.map((c) => c.type);
     assert.ok(!kinds.includes('image'), `real widgets, not a flattened bitmap (${kinds.join(', ')})`);
+    // how much of the original layout was recovered is stated, not hidden: "<n> positioned ..., <m> stacked"
+    const m = /(\d+) positioned from constant arguments, (\d+) stacked/.exec(comp.provenance?.note ?? '');
+    assert.ok(m, `the provenance note states the positioned / stacked counts (${comp.provenance?.note})`);
+    const positioned = Number(m[1]), stacked = Number(m[2]);
+    assert.equal(positioned + stacked, kids.length, 'positioned + stacked = copied widgets');
+    assert.match(p.screens[copiedScreenId].notes ?? '', new RegExp(`${positioned} positioned from constant arguments, ${stacked} stacked`), 'the added screen carries the same statement');
+    const toastText = await page.locator('.fm-toasts .fm-toast', { hasText: 'editable widget' }).first().textContent({ timeout: 5000 });
+    assert.match(toastText, new RegExp(`Copied ${kids.length} editable widget\\(s\\).*${positioned} positioned, ${stacked} stacked`), `the operator is told how many positions were invented (toast: ${toastText})`);
+    assert.equal(widgetsOf(p, copiedScreenId).length, kids.length, 'the added screen holds the copied widgets');
 
-    // the library lists it; drag it onto the screen with the mouse
+    // back to the screen editor: the library lists the component; drag it onto the screen with the mouse
+    await page.click('.fm-workspace-tabs [data-tab="screens"]');
+    await page.waitForSelector('[data-testid="dock"][data-workspace="screens"]');
+    await page.click(`.fmc-screen-tabs [data-screen="${sid}"]`);
+    await page.waitForSelector(`${VIEWPORT}[data-screen="${sid}"]`);
     await showLibrary(page);
     const item = `[data-testid="widget-library"] [data-component="${comp.id}"]`;
     await page.waitForSelector(item);
@@ -1582,24 +2063,34 @@ export const tests = {
     const lit = nonBackground(d.px, 240, { x: 0, y: 0, w: 240, h: 240 });
     assert.ok(lit > 0, `the copied widgets are painted (${lit} pixels)`);
     await a.shot('canvas-13-op10-component');
-    // edit one copied widget by hand: enter the instance with a double-click on one of its children and recolour / move it
-    const child = (inst.children ?? []).find((c) => ['rect', 'text', 'line', 'ellipse'].includes(c.type) && c.w >= 2 && c.h >= 2);
-    if (child) {
-      const v = await view(page);
-      const cx = inst.x + child.x + Math.floor(child.w / 2), cy = inst.y + child.y + Math.floor(child.h / 2);
-      await page.mouse.dblclick(at(v, cx, cy).x, at(v, cx, cy).y);
-      await page.waitForFunction(([sel]) => (document.querySelector(sel)?.getAttribute('data-selection') ?? '').length > 0, [VIEWPORT]);
-      const selected = (await selection(page))[0];
-      assert.ok(inst.children.some((c) => c.id === selected), 'double-click selects a copied widget inside the instance');
-      await page.keyboard.press('ArrowRight');
-      p = await waitForProject(a, (q) => byId(q, sid, inst.id).children.find((c) => c.id === selected).x === inst.children.find((c) => c.id === selected).x + 1, 'the copied widget is nudged like any widget');
-      assert.deepEqual(p.components[comp.id], comp, 'the component itself is unchanged by editing an instance');
-    }
+    // edit one copied widget by hand: enter the instance with a double-click on one of its children and nudge it.
+    // Pick a child whose centre no later sibling covers (that is the one a deep hit-test returns).
+    const inside = (c, x, y) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h;
+    const kidsOf = inst.children ?? [];
+    const child = kidsOf.find((c, i) => {
+      if (c.w < 3 || c.h < 3 || c.locked || c.visible === false) return false;
+      const cx = c.x + Math.floor(c.w / 2), cy = c.y + Math.floor(c.h / 2);
+      return !kidsOf.slice(i + 1).some((o) => o.visible !== false && inside(o, cx, cy)) && inst.x + cx < 240 && inst.y + cy < 240;
+    });
+    assert.ok(child, `an editable copied widget is reachable on the canvas (children: ${kidsOf.map((c) => `${c.type}@${c.x},${c.y} ${c.w}x${c.h}`).join('; ')})`);
+    const v = await view(page);
+    const cx = inst.x + child.x + Math.floor(child.w / 2), cy = inst.y + child.y + Math.floor(child.h / 2);
+    await page.mouse.dblclick(at(v, cx, cy).x, at(v, cx, cy).y);
+    await waitSelection(page, [child.id], `double-click selects the copied ${child.type} inside the instance`);
+    await page.keyboard.press('ArrowRight');
+    p = await waitForProject(a, (q) => byId(q, sid, inst.id).children.find((c) => c.id === child.id).x === child.x + 1, 'the copied widget is nudged like any widget');
+    assert.deepEqual(p.components[comp.id], comp, 'the component itself is unchanged by editing an instance');
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-op10.png')).diff, 0, 'canvas equals screen.render after the edit');
+    // undo: the nudge, the placement, then the copy itself (component and added screen go together)
     await page.locator(VIEWPORT).focus();
     await page.keyboard.press('Control+z');
+    await waitForProject(a, (q) => byId(q, sid, inst.id)?.children.find((c) => c.id === child.id).x === child.x, 'undo the nudge');
     await page.keyboard.press('Control+z');
-    await waitForProject(a, (q) => widgetsOf(q, sid).length === 0, 'undo the edit and the placement');
-    return { metrics: { analyseMs, studiedScreens: list.totals.screens, convertibleElements: list.totals.convertible, copiedScreen: pick.name, copiedWidgets: r.widgets, positioned: r.positioned, stacked: r.stacked, paintedPixels: lit } };
+    await waitForProject(a, (q) => widgetsOf(q, sid).length === 0, 'undo the placement');
+    await page.keyboard.press('Control+z');
+    p = await waitForProject(a, (q) => !q.components[comp.id] && !q.screens[copiedScreenId], 'undo the copy: component and added screen are gone');
+    return { metrics: { analyseMs, studiedScreens: list.totals.screens, convertibleElements: list.totals.convertible, copiedScreen: pick.name, copiedWidgets: kids.length, positioned, stacked, paintedPixels: lit, firmwaresCopiedFrom: 1 } };
   }),
 
   // R17.1: editor feedback 16–33 ms. A drag over a busy screen: per-frame work, input-to-canvas latency, frame
@@ -1690,6 +2181,63 @@ export const tests = {
     }
     m.editToPixelsMs = edits.map(round1);
     assert.ok(Math.max(...edits) <= 33, `edit-to-pixels within 33 ms (${m.editToPixelsMs.join(', ')})`);
+
+    // cached resource estimate (R17.1: within 500 ms): from the Enter that commits a new width to the updated
+    // "Draw cost" in the inspector's cost section (the estimate is debounced by 200 ms by design)
+    await page.locator('[data-testid="widget-inspector"] button.fm-section-toggle', { hasText: 'Resource cost (estimate)' }).click();
+    await page.waitForSelector('[data-testid="widget-inspector"] dd[title^="Relative units"]');
+    const costMs = [];
+    for (const width of [40, 56, 30, 48, 34]) {
+      const wIn = page.locator(`[data-testid="widget-inspector"][data-widget="${R}"] input[aria-label="W"]`);
+      await wIn.click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type(String(width));
+      await page.evaluate(() => {
+        const dd = document.querySelector('[data-testid="widget-inspector"] dd[title^="Relative units"]');
+        const before = dd.textContent;
+        window.__cost = { done: false };
+        let t0 = 0;
+        const onKey = (e) => { if (e.key === 'Enter') { t0 = e.timeStamp; window.removeEventListener('keydown', onKey, true); } };
+        window.addEventListener('keydown', onKey, true);
+        const mo = new MutationObserver(() => {
+          const cur = document.querySelector('[data-testid="widget-inspector"] dd[title^="Relative units"]');
+          if (t0 && cur && cur.textContent !== before) { window.__cost = { done: true, ms: performance.now() - t0, before, after: cur.textContent }; mo.disconnect(); }
+        });
+        mo.observe(document.querySelector('[data-testid="widget-inspector"]'), { subtree: true, childList: true, characterData: true });
+      });
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => window.__cost?.done === true, null, { timeout: 3000 });
+      costMs.push((await page.evaluate(() => window.__cost)).ms);
+    }
+    const cs = [...costMs].sort((x, y) => x - y);
+    m.costEstimateMs = costMs.map(round1);
+    m.costEstimateP50Ms = round1(pct(cs, 50));
+    m.costEstimateP95Ms = round1(pct(cs, 95));
+    assert.ok(m.costEstimateP95Ms <= 500, `cached resource estimate updates within 500 ms of the edit (p95 ${m.costEstimateP95Ms} ms)`);
+
+    // preview: screen.render of this 48-widget screen (tool round trip: compile, rasterize, PNG encode, write)
+    const renderMs = [];
+    for (let i = 0; i < 7; i++) { const t0 = performance.now(); await ok(a, 'screen.render', { screenId: sid, scale: 1, fileName: 'e2e-perf-preview.png' }); renderMs.push(performance.now() - t0); }
+    const rs = [...renderMs].sort((x, y) => x - y);
+    m.previewRenderMs = renderMs.map(round1);
+    m.previewRenderP50Ms = round1(pct(rs, 50));
+    m.previewRenderP95Ms = round1(pct(rs, 95));
+    assert.ok(m.previewRenderP95Ms <= 100, `screen.render preview within 100 ms (p95 ${m.previewRenderP95Ms} ms)`);
+
+    // what these numbers were measured on (latencies are to the canvas backing store, not to the photons on the panel)
+    const gpu = await page.evaluate(() => {
+      try {
+        const gl = document.createElement('canvas').getContext('webgl');
+        const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+        return ext ? { vendor: gl.getParameter(ext.UNMASKED_VENDOR_WEBGL), renderer: gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) } : { renderer: gl ? gl.getParameter(gl.RENDERER) : 'no webgl' };
+      } catch (e) { return { renderer: `unavailable: ${e.message}` }; }
+    });
+    const win = await page.evaluate(() => ({ innerWidth, innerHeight, devicePixelRatio, refreshEstimate: null }));
+    m.hardware = {
+      cpu: cpus()[0]?.model?.trim(), logicalCpus: cpus().length, memoryGb: Math.round(totalmem() / 2 ** 30), platform: `${process.platform} ${process.arch}`,
+      gpu, window: { width: win.innerWidth, height: win.innerHeight, devicePixelRatio: win.devicePixelRatio }, canvasZoom: v.zoom,
+      note: 'Latencies end when the canvas backing store holds the new pixels (getImageData / a frame after putImageData), not at on-screen presentation; frame intervals far below 16.7 ms mean the e2e window is not vsync-limited, so these are lower bounds on perceived feedback.',
+    };
     return { metrics: m };
   }),
 };

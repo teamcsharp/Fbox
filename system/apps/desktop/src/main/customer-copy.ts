@@ -19,12 +19,14 @@ import { ARCHIVE_EXTENSION, DATA_FILE, Project, exclusionReason, packArchive } f
 import { defineTool, fail, type ToolContext, type ToolRegistry } from '@fm1box/tools';
 import { PROJECT_FILE } from './projects';
 
+/** Build targets a customer copy can carry; a platform is included only when its payload file exists on this machine. */
 export type PlatformId = 'win-x64' | 'linux-x64' | 'linux-arm64' | 'mac-arm64' | 'mac-x64';
 const PLATFORM_IDS = ['win-x64', 'linux-x64', 'linux-arm64', 'mac-arm64', 'mac-x64'] as const;
 
 interface Payload { platform: PlatformId; source: string; nameInZip: string; bytes: number; kind: 'portable-exe' | 'archive' }
 interface PlanEntry { path: string; bytes: number; kind: 'app' | 'launcher' | 'doc' | 'license' | 'project' | 'manifest' }
 
+/** Host hooks for the customer-copy tools: workspace (default output and allowed project roots), bundled resources (docs), and the window that parents the save dialog. */
 export interface CustomerCopyDeps {
   getWorkspaceDir: () => string;
   resourcesDir: string;
@@ -100,6 +102,8 @@ case "$OS" in
       PKG="$(ls "$ROOT"/platforms/FM1box-*-linux-"$ARCH".tar.gz 2>/dev/null | head -n 1 || true)"
       [ -n "$PKG" ] || die "this copy does not contain a Linux $ARCH build (see README.txt for the platforms it includes)"
       mkdir -p "$DEST" && tar -xzf "$PKG" -C "$DEST" --strip-components=1
+      # archives built on Windows carry no Unix permission bits
+      chmod +x "$DEST/fbox" "$DEST/chrome_crashpad_handler" 2>/dev/null || true
     fi
     exec "$DEST/fbox" "$@" ;;
   Darwin)
@@ -191,6 +195,15 @@ function assertNoPrivateData(name: string, text: string): void {
   if (/\b(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/.test(text)) fail('private_data_found', `Refusing to export: "${name}" contains a private network address.`, { hint: 'This is a packaging defect; the copy was not written.' });
 }
 
+/**
+ * Register `app.customerCopy.plan` (read-only preview), `app.customerCopy.export` (streams the zip to
+ * `<target>.part`, renames on success, deletes it on failure or cancel), `app.customerCopy.reveal` and
+ * `app.customerCopy.verify`. Safety: every text file is scanned for this user's name, computer name, home
+ * path and private IP ranges and the export aborts with `private_data_found` on a hit; only the operator
+ * (`source: 'user'`) may use the native save dialog (`pick`) or reveal a file (`denied` otherwise); without
+ * the dialog the output must stay in the workspace (`path_not_allowed`); only workspace projects may be
+ * included. Other errors: `nothing_to_export`, `cancelled`, `not_found`, `invalid_project`.
+ */
 export function registerCustomerCopyTools(registry: ToolRegistry, deps: CustomerCopyDeps): void {
   const version = app.getVersion();
   const exported = new Set<string>();

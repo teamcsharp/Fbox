@@ -3,6 +3,7 @@
  * fundamental estimate, onset detection and golden-file comparison.
  */
 
+/** Two equally long float channels (nominal full scale ±1) at `sampleRate` Hz. */
 export interface StereoBuffer {
   left: Float32Array;
   right: Float32Array;
@@ -39,10 +40,13 @@ export function fft(re: Float64Array, im: Float64Array): void {
   }
 }
 
+/** Magnitude spectrum produced by `spectrum()`. */
 export interface Spectrum {
   /** Magnitude per bin 0..size/2, normalised so a full-scale sine reads about 1. */
   magnitude: Float64Array;
+  /** Bin width in Hz (sampleRate / size); bin k is centred on k * binHz. */
   binHz: number;
+  /** FFT length in samples (power of two). */
   size: number;
 }
 
@@ -157,14 +161,17 @@ export function detectOnsets(signal: ArrayLike<number>, sampleRate: number, opts
   return onsets;
 }
 
+/** Result of `analyzeAudio()`. Levels are linear full-scale values; `*Db` fields are dBFS rounded to 0.1 dB (-Infinity for silence). */
 export interface AudioAnalysis {
   frames: number;
   seconds: number;
   /** Largest absolute sample over both channels. */
   peak: number;
   peakDb: number;
+  /** RMS over both channels. */
   rms: number;
   rmsDb: number;
+  /** Mean sample value over both channels. */
   dcOffset: number;
   /** Samples at or beyond full scale (|x| >= 1). */
   clipping: number;
@@ -172,7 +179,9 @@ export interface AudioAnalysis {
   spectralPeakHz: number;
   /** Estimated fundamental (Hz) or null when not periodic. */
   fundamentalHz: number | null;
+  /** Onset times in seconds (see `detectOnsets`), rounded to 0.1 ms. */
   onsets: number[];
+  /** Peak below 1e-6 (about -120 dBFS); spectral fields are then 0 / null / empty. */
   silent: boolean;
 }
 
@@ -219,6 +228,7 @@ function roundOrNull(x: number | null): number | null {
   return x === null ? null : Math.round(x * 100) / 100;
 }
 
+/** Pass/fail limits for `compareAudio()`; omitted fields take the defaults below. */
 export interface CompareTolerances {
   /** Largest allowed absolute sample difference (default 1e-4, about -80 dBFS). */
   maxAbs?: number;
@@ -228,7 +238,9 @@ export interface CompareTolerances {
   lengthFrames?: number;
 }
 
+/** Outcome of `compareAudio()`. Differences are measured over the common length of both renders. */
 export interface CompareResult {
+  /** Within all tolerances (and equal sample rates). */
   equal: boolean;
   /** Which tolerances failed. */
   failed: string[];
@@ -237,8 +249,9 @@ export interface CompareResult {
   maxAbsAt: { frame: number; seconds: number; channel: 'L' | 'R' } | null;
   rmsDiff: number;
   rmsDiffDb: number;
+  /** a.length - b.length, in frames. */
   lengthDiff: number;
-  /** Bit-exact over the common length. */
+  /** Bit-exact, same length and same sample rate. */
   identical: boolean;
   tolerances: Required<CompareTolerances>;
 }

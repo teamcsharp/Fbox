@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T16:03:56.300Z",
+  "ranAt": "2026-12-01T16:59:00.496Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,7 +7,7 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: one node per screen with a live thumbnail of the real rasterizer output",
       "status": "PASS",
-      "durationMs": 15777,
+      "durationMs": 16816,
       "metrics": {
         "nodes": 3,
         "thumbnailCssPx": 163.125
@@ -16,15 +16,23 @@
     },
     {
       "file": "11-motion.e2e.mjs",
+      "name": "thumbnails and the timeline preview draw image assets exactly like screen.render",
+      "status": "PASS",
+      "durationMs": 25938,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "11-motion.e2e.mjs",
       "name": "flow editor: dragging a node persists its layout and is one undo step per drag",
       "status": "PASS",
-      "durationMs": 26088,
+      "durationMs": 30475,
       "metrics": {
         "zoom": 1.35938,
         "dragFrameMsP50": 5,
-        "dragFrameMsP95": 5.12,
-        "dragFrameMsMax": 14.97,
-        "dragFrames": 191
+        "dragFrameMsP95": 5.36,
+        "dragFrameMsMax": 15.23,
+        "dragFrames": 270
       },
       "error": null
     },
@@ -32,7 +40,7 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: dragging from a handle to another node creates a transition (one undo step), Delete removes it",
       "status": "PASS",
-      "durationMs": 11682,
+      "durationMs": 17479,
       "metrics": {
         "defaultTriggers": [
           "button.OCT_DOWN",
@@ -45,7 +53,7 @@
       "file": "11-motion.e2e.mjs",
       "name": "transition inspector: trigger types with controls from the FM-1 profile, live guard errors, motion assignment",
       "status": "PASS",
-      "durationMs": 12487,
+      "durationMs": 19297,
       "metrics": {
         "buttonControls": 14,
         "keyControls": 27,
@@ -57,7 +65,7 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: start screen marker and validation badges (unreachable screen, ambiguous trigger)",
       "status": "PASS",
-      "durationMs": 9097,
+      "durationMs": 13090,
       "metrics": {},
       "error": null
     },
@@ -65,12 +73,12 @@
       "file": "11-motion.e2e.mjs",
       "name": "simulate mode: virtual hardware controls walk the state machine and highlight the active screen and transition",
       "status": "PASS",
-      "durationMs": 15627,
+      "durationMs": 16135,
       "metrics": {
-        "pressToHighlightMs": 161,
-        "timerFiredAfterMs": 1459,
-        "simulatedWallMs": 5419,
-        "motionId": "motion_mx4vyz9eh1n1kd"
+        "pressToHighlightMs": 172,
+        "timerFiredAfterMs": 1446,
+        "simulatedWallMs": 5521,
+        "motionId": "motion_mx4xws5ih71r3q"
       },
       "error": null
     },
@@ -78,18 +86,67 @@
       "file": "11-motion.e2e.mjs",
       "name": "timeline: every motion preset, scrubbed with the pointer, shows exactly the pixels motion.renderFrames produces; scrub frame times",
       "status": "PASS",
-      "durationMs": 36490,
+      "durationMs": 32302,
       "metrics": {
         "variants": 14,
         "framesComparedPixelExact": 40,
+        "scrubLongestFrameNote": "max includes any GC / background pause during the 6 sweeps",
         "scrubFrameMsP50": 5,
-        "scrubFrameMsP95": 5.15,
-        "scrubFrameMsMax": 330.2,
-        "scrubFrames": 2155,
-        "scrubInputToFrameMsP50": 3.93,
-        "scrubInputToFrameMsP95": 6.84,
+        "scrubFrameMsP95": 5.13,
+        "scrubFrameMsMax": 14.97,
+        "scrubFrames": 1049,
+        "scrubInputToFrameMsP50": 3.48,
+        "scrubInputToFrameMsP95": 6.38,
         "scrubPointerMoves": 361,
+        "playbackFrameMsP50": 5.04,
+        "playbackFrameMsP95": 10.08,
         "sampled": "slide-left@92/200/324 slide-right@92/200/324 slide-up@92/200/324 slide-down@92/200/324 scroll-left@92/200/324 scroll-right@92/200/324 scroll-up@92/200/324 scroll-down@92/200/324 wipe-left@92/200/324 wipe-right@92/200/324 wipe-up@92/200/324 wipe-down@92/200/324 fade@92/200/324 none@0"
+      },
+      "error": null
+    },
+    {
+      "file": "11-motion.e2e.mjs",
+      "name": "timeline: sprite preset with an imported sprite sheet previews exactly like motion.renderFrames (colour-keyed frames)",
+      "status": "PASS",
+      "durationMs": 16641,
+      "metrics": {
+        "spriteFlashBytes": 15360,
+        "classification": "ok"
+      },
+      "error": null
+    },
+    {
+      "file": "11-motion.e2e.mjs",
+      "name": "timeline: duration and easing, keyframe drag (one undo step, snapping), double-click adds, Delete removes — preview stays pixel-exact",
+      "status": "PASS",
+      "durationMs": 12959,
+      "metrics": {
+        "snappedTo": 500,
+        "keyframesAfter": "to.x:2 from.opacity:2"
+      },
+      "error": null
+    },
+    {
+      "file": "11-motion.e2e.mjs",
+      "name": "cost badge: every preset classified like motion.cost; unsupported effects flagged with their reason; motion inspector offers the cheaper alternative",
+      "status": "PASS",
+      "durationMs": 10070,
+      "metrics": {
+        "classes": "{\"none\":\"ok\",\"slide-left\":\"ok\",\"slide-up\":\"ok\",\"scroll-left\":\"expensive\",\"scroll-up\":\"ok\",\"wipe-left\":\"ok\",\"wipe-up\":\"ok\",\"fade\":\"expensive\"}",
+        "fade": "expensive",
+        "alternative": "wipe-up"
+      },
+      "error": null
+    },
+    {
+      "file": "11-motion.e2e.mjs",
+      "name": "flow.emitC generates the tables of the flow drawn in the editor; the flow editor is also docked in the Screens workspace",
+      "status": "PASS",
+      "durationMs": 12109,
+      "metrics": {
+        "stats": "{\"states\":3,\"edges\":3,\"actions\":0,\"variables\":1,\"controls\":49,\"motions\":1,\"tracks\":1,\"keyframes\":2,\"widgets\":0,\"sprites\":0,\"guardBytes\":6,\"guardEncoding\":\"bytecode\",\"tableBytes\":170,\"runtimeRamBytes\":708,\"skippedMotions\":[],\"warnings\":[],\"confidence\":\"inferred\",\"cEquivalence\":\"host-tested\",\"targetVerified\":false}",
+        "tablesLines": 152,
+        "files": "fm1box_flow_tables.h:3310 fm1box_flow_tables.c:3965 fm1box_flow.h:12134 fm1box_flow.c:25236"
       },
       "error": null
     }

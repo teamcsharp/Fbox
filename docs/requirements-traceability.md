@@ -20,23 +20,23 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | OP-5 | Use and emulate each firmware in-app; view, read, examine, export and compare documentation across projects | system/packages/hub; system/packages/twin | | | IN PROGRESS |
 | OP-6 | A popup (Firmware Workbench) for dealing with every type of firmware | system/packages/hub/src/ui.tsx | | | IN PROGRESS |
 | OP-7 | Runs on Linux and macOS as well; an `sh` launcher script in the root for Linux | fbox.sh | | | IN PROGRESS |
-| OP-9 | File menu command exports a customer-deployable zip of FM1box (app, launcher, docs, licences; no private data) | system/apps/desktop/src/main/customer-copy.ts; system/apps/desktop/src/renderer/src/shell/CustomerCopy.tsx | | | IN PROGRESS |
-| OP-11.1 | Changelog opens from an icon in the top-left corner; the same icon gives access to the splash screen and the welcome screen | system/apps/desktop/src/renderer/src/shell | | | IN PROGRESS |
-| OP-11.2 | Every change is recorded in a markdown changelog that is kept current as the product changes (tooling + release gate) | docs/changelog.md; system/scripts/changelog.mjs; system/packages/editor/src/changelog.ts | system/packages/editor/src/changelog.test.ts | | IN PROGRESS |
-| OP-11.3 | Markdown source with multiple rendering styles; first style modelled on the operator's ledger reference | system/apps/desktop/src/renderer/src | | | IN PROGRESS |
-| OP-12.1 | Release log viewable in the "groove" style (search, group chips, numbered groups, expandable rows) | system/apps/desktop/src/renderer/src | | | IN PROGRESS |
-| OP-12.2 | Changelog and product documentation displayable in many styles emulating the documentation of the various firmwares | system/apps/desktop/src/renderer/src | | | IN PROGRESS |
+| OP-9 | File menu command exports a customer-deployable zip of FM1box (app, launcher, docs, licences; no private data) | system/apps/desktop/src/main/customer-copy.ts; system/apps/desktop/src/renderer/src/shell/CustomerCopy.tsx | system/tests/e2e/07-customer-copy.e2e.mjs | system/tests/results/e2e-results-07-.json; system/tests/results/screenshots/customer-copy-exported.png | PASS |
+| OP-11.1 | Changelog opens from an icon in the top-left corner; the same icon gives access to the splash screen and the welcome screen | system/packages/docs; system/apps/desktop/src/renderer/src/shell/AppMenu.tsx; system/apps/desktop/src/renderer/src/shell/Splash.tsx | system/tests/e2e/30-docs.e2e.mjs | system/tests/results/e2e-results-30-.json; system/tests/results/screenshots/docs-app-menu.png | PASS |
+| OP-11.2 | Every change is recorded in a markdown changelog that is kept current as the product changes (tooling + release gate) | docs/changelog.md; system/scripts/changelog.mjs; system/packages/editor/src/changelog.ts | system/packages/editor/src/changelog.test.ts; system/tests/e2e/30-docs.e2e.mjs | system/tests/results/e2e-results-30-.json; system/tests/results/screenshots/docs-changelog-live-update.png | PASS |
+| OP-11.3 | Markdown source with multiple rendering styles; first style modelled on the operator's ledger reference | system/packages/docs | system/tests/e2e/30-docs.e2e.mjs | system/tests/results/screenshots/docs-changelog-ledger.png | PASS |
+| OP-12.1 | Release log viewable in the "groove" style (search, group chips, numbered groups, expandable rows) | system/packages/docs | system/tests/e2e/30-docs.e2e.mjs | system/tests/results/screenshots/docs-changelog-feature-index.png | PASS |
+| OP-12.2 | Changelog and product documentation displayable in many styles emulating the documentation of the various firmwares | system/packages/docs | system/tests/e2e/30-docs.e2e.mjs | system/tests/results/screenshots/docs-doc-pdf-manual.png; system/tests/results/screenshots/docs-doc-firmware-card.png; system/tests/results/screenshots/docs-doc-hotkeys.png | IN PROGRESS |
 | OP-13.1 | Functions, modules and tools carry docstrings; UI controls carry tooltips; a coverage report measures both | system/packages/docs | | | IN PROGRESS |
-| OP-13.2 | The app generates its own documentation (reference, hotkeys, guides) from tools, panels, commands and docstrings | system/packages/docs | | | IN PROGRESS |
-| OP-13.3 | The app generates documentation, how-to guides and a pitch for firmware created in it, in the styles of FM-1 firmware manuals | system/packages/docs | | | IN PROGRESS |
+| OP-13.2 | The app generates its own documentation (reference, hotkeys, guides) from tools, panels, commands and docstrings | system/packages/docs; system/scripts/gen-api-docs.mjs | system/tests/e2e/30-docs.e2e.mjs | system/tests/results/screenshots/docs-app-hotkeys.png; system/tests/results/doc-coverage.json | PASS |
+| OP-13.3 | The app generates documentation, how-to guides and a pitch for firmware created in it, in the styles of FM-1 firmware manuals | system/packages/docs | system/tests/e2e/30-docs.e2e.mjs | system/tests/results/screenshots/docs-project-manual.png; system/tests/results/screenshots/docs-project-pitch.png; system/tests/results/screenshots/docs-project-hotkeys.png | PASS |
 | OP-10.1 | Any element (widget, function, feature, option, behaviour) of any acquired or extracted firmware can be catalogued, analysed and studied | system/packages/anatomy; system/packages/composer | | | NOT STARTED |
 | OP-10.2 | Widgets and other elements can be copied from firmware into custom projects as editable components | system/packages/composer | | | NOT STARTED |
 | OP-10.3 | Custom firmware can be built from amalgamated elements of several favourite firmwares | system/packages/composer; system/packages/sdk | | | NOT STARTED |
 | OP-8.1 | Interface with attached FM-1 devices and capture audio from them (USB audio input) | system/packages/twin | | | IN PROGRESS |
 | OP-8.2 | Capture music (MIDI performance, clock, transport) from attached FM-1 devices | system/packages/twin | | | IN PROGRESS |
-| OP-8.3 | Extract firmware from attached FM-1 devices (read-back to a verified local image) | system/packages/bridge | | | IN PROGRESS |
+| OP-8.3 | Extract firmware from attached FM-1 devices (read-back to a verified local image) | system/packages/bridge/src/romhelper; system/native/fm1box-usb |  | docs/device-io-design.md | BLOCKED |
 | OP-8.4 | Examine extracted firmware (package/flash layout, anatomy, comparison with known releases) | system/packages/hub; system/packages/anatomy | | | IN PROGRESS |
-| OP-8.5 | Upload firmware to attached FM-1 devices (with every safety gate and per-flash approval) | system/packages/bridge | | | IN PROGRESS |
+| OP-8.5 | Upload firmware to attached FM-1 devices (with every safety gate and per-flash approval) | system/packages/bridge |  | system/tests/results/bridge-hardware.json; docs/recovery.md | BLOCKED |
 
 ## §1 Mission
 
@@ -98,16 +98,16 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 |---|---|---|---|---|---|
 | R5.1 | Intelligence in deterministic tools, templates, structured firmware representations and indexed docs; model does intent, targeted edits, explanation, diagnosis | system/packages/tools; system/packages/agent | | | IN PROGRESS |
 | R5.2 | Compact context, cached stable context, relevant retrieval only, validated structured output when native tool calling is unavailable | system/packages/agent | | | IN PROGRESS |
-| R5.3 | Built-in registry and MCP-compatible extension interface with schemas, permissions, manifests, timeouts, cancellation, logs, versioning | system/packages/tools/src/registry.ts | system/packages/tools/src/registry.test.ts | system/tests/results/unit-results.json | IN PROGRESS |
+| R5.3 | Built-in registry and MCP-compatible extension interface with schemas, permissions, manifests, timeouts, cancellation, logs, versioning | system/packages/tools/src/registry.ts; system/packages/tools/src/mcp.ts | system/packages/tools/src/registry.test.ts; system/packages/tools/src/mcp.test.ts | system/tests/results/unit-results.json | PASS |
 | R5.4.1 | Tools: project/file search and edits | system/apps/desktop/src/main/projects.ts | system/tests/e2e/01-foundation.e2e.mjs | | IN PROGRESS |
 | R5.4.2 | Tools: Git | | | | NOT STARTED |
-| R5.4.3 | Tools: compiler/linker/package | system/packages/sdk | | | NOT STARTED |
+| R5.4.3 | Tools: compiler/linker/package | system/packages/sdk | system/packages/sdk/src/binary.test.ts | system/tests/results/build-reference.json; system/tests/results/build-project.json | PASS |
 | R5.4.4 | Tools: screen/widget CRUD and bindings | system/packages/canvas | | | IN PROGRESS |
 | R5.4.5 | Tools: DSP graph | system/packages/instruments | | | IN PROGRESS |
 | R5.4.6 | Tools: transitions | system/packages/motion | | | IN PROGRESS |
 | R5.4.7 | Tools: firmware acquisition and dissection | system/packages/hub; system/packages/anatomy | | | IN PROGRESS |
-| R5.4.8 | Tools: Ghidra | system/packages/anatomy | | | NOT STARTED |
-| R5.4.9 | Tools: Blender | | | | NOT STARTED |
+| R5.4.8 | Tools: Ghidra | system/packages/anatomy/src/ghidra.ts |  |  | BLOCKED |
+| R5.4.9 | Tools: Blender | system/packages/blender | system/packages/blender/src/blender-live.test.ts | system/tests/results/blender-roundtrip.json | PASS |
 | R5.4.10 | Tools: emulator start/stop/input/framebuffer/snapshots | system/packages/twin | | | NOT STARTED |
 | R5.4.11 | Tools: MIDI routing and event capture | system/packages/twin | | | NOT STARTED |
 | R5.4.12 | Tools: audio rendering and analysis | system/packages/instruments | | | IN PROGRESS |
@@ -141,7 +141,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R7.4 | Reusable instrument categories (FM operators, subtractive, filters, envelopes, LFOs, mod matrices, sampling, drums, wavetable, granular, physical modelling, mixers, effects, custom DSP) where supported; proposed engines never presented as official | system/packages/instruments | | | IN PROGRESS |
 | R7.5 | Users visualize, play, modify and save instruments, design custom screens for them, drag them into projects | system/packages/instruments | | | IN PROGRESS |
 | R7.6 | Node-based DSP editor with typed audio/control/event connections, routing, polyphony, modulation, buses, MIDI, effects | system/packages/instruments | | | IN PROGRESS |
-| R7.7 | Validate graph semantics, cycles and resource limits; compile to efficient target code or supported SDK calls | system/packages/instruments | | | IN PROGRESS |
+| R7.7 | Validate graph semantics, cycles and resource limits; compile to efficient target code or supported SDK calls | system/packages/instruments | system/packages/instruments/src/kernels.equiv.test.ts | system/tests/results/dsp-c-equivalence.json; system/tests/results/build-project.json | PASS |
 | R7.8 | Desktop live playback and target tests; presets and parameter schemas preserved | system/packages/instruments; system/packages/twin | | | IN PROGRESS |
 
 ## §8 Screen design, transitions and Blender
@@ -156,7 +156,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R8.6 | Visual scene/state graph with conditional navigation and event triggers (buttons, encoders, MIDI, timers, state) | system/packages/motion | | | IN PROGRESS |
 | R8.7 | Timeline editor: preview/scrubbing, easing, slide, fade, wipe, scroll, sprites, custom transitions | system/packages/motion | | | IN PROGRESS |
 | R8.8 | Compile efficient target implementations; measure framebuffer, flash, RAM and timing costs; flag unsupported effects | system/packages/motion; system/packages/canvas | | | IN PROGRESS |
-| R8.9 | Blender add-on: layouts, assets, animation, 3D; semantic metadata; versioned IR; export to FM1box and target formats; live reload in emulator where feasible; optional for normal editing | | | | NOT STARTED |
+| R8.9 | Blender add-on: layouts, assets, animation, 3D; semantic metadata; versioned IR; export to FM1box and target formats; live reload in emulator where feasible; optional for normal editing | system/packages/blender | system/packages/blender/src/blender-live.test.ts | system/tests/results/blender-roundtrip.json | PASS |
 | R8.10 | Image-to-interface generation produces editable, functional components (never flattened screenshots) | system/packages/canvas; system/packages/agent | | | IN PROGRESS |
 
 ## §9 Firmware Hub and acquisition
@@ -175,14 +175,14 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
 | R10.1 | Coverage of every accessible FM-1 release and style with a per-release capability matrix | system/packages/anatomy | | | NOT STARTED |
-| R10.2 | Ingestion, package parsing, source AST/call/dependency graphs, symbol analysis | system/packages/anatomy; system/packages/hub | | | IN PROGRESS |
+| R10.2 | Ingestion, package parsing, source AST/call/dependency graphs, symbol analysis | system/packages/anatomy | system/packages/anatomy/src/source.test.ts; system/packages/anatomy/src/cscan.test.ts | system/tests/results/firmware-matrix.json | PASS |
 | R10.3 | Binary disassembly/decompilation (Ghidra), asset extraction, runtime tracing | system/packages/anatomy | | | NOT STARTED |
 | R10.4 | Investigate the actual JieLi processor architecture, memory map, loader, peripherals, interrupts, packaging; no desktop-ISA assumption | | | docs/discovery/hardware-and-toolchain.md | IN PROGRESS |
 | R10.5 | Navigable semantic model (instruments, DSP, voices, sequencers, patterns, timing, effects, routing, MIDI/SysEx, screens, transitions, input, storage/presets, drivers, init, assets, resources) linked to source lines, addresses, traces and confidence | system/packages/anatomy | | | NOT STARTED |
 | R10.6 | Distinguish verified source, approximate decompilation, observed behaviour and inference | system/packages/project-model/src/schema.ts | | | IN PROGRESS |
 | R10.7 | Cache structured findings, index for small-model retrieval, invalidate incrementally | system/packages/anatomy; system/packages/agent | | | NOT STARTED |
 | R10.8 | Firmware/version comparisons and editable reconstruction where feasible | system/packages/anatomy | | | NOT STARTED |
-| R10.9 | Full source import, partial-source SDK integration, binary inspection, binary emulation and behavioural reimplementation are distinct capabilities; no lossless-recovery or universal-execution claims; record unsupported instructions/peripherals, missing source, licensing, next steps | system/packages/anatomy | | | NOT STARTED |
+| R10.9 | Full source import, partial-source SDK integration, binary inspection, binary emulation and behavioural reimplementation are distinct capabilities; no lossless-recovery or universal-execution claims; record unsupported instructions/peripherals, missing source, licensing, next steps | system/packages/anatomy/src/capability.ts |  | docs/firmware-compatibility.md; system/tests/results/firmware-matrix.json | PASS |
 
 ## §11 Firmware Composer
 
@@ -212,13 +212,13 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
-| R13.1 | Reproducible firmware builds: pinned SDK/compiler/dependencies, build manifests, logs, symbols, linker maps, package verification | system/packages/sdk | | | NOT STARTED |
-| R13.2 | Verify target compiler availability on x86-64 and ARM64; investigate emulation or authenticated build workers; report constraints | | | docs/discovery/hardware-and-toolchain.md | IN PROGRESS |
+| R13.1 | Reproducible firmware builds: pinned SDK/compiler/dependencies, build manifests, logs, symbols, linker maps, package verification | system/packages/sdk | system/packages/sdk/src/binary.test.ts | system/tests/results/build-reference.json; system/tests/results/build-toolchains.json | PASS |
+| R13.2 | Verify target compiler availability on x86-64 and ARM64; investigate emulation or authenticated build workers; report constraints |  |  | docs/discovery/build-feasibility.md; system/tests/results/build-toolchains.json | PASS |
 | R13.3 | Standalone distribution has a viable build path on supported platforms; restricted toolchains never redistributed without rights | system/packages/sdk | | | NOT STARTED |
 | R13.4 | Right sidebar shows the real source tree, instruments, screens, assets, transitions, configs, libraries, objects, ELF/map/binary, final package with sizes, hashes, dependencies, build status, package contents | system/packages/sdk | | | NOT STARTED |
 | R13.5 | Source layout, deployment package and physical flash map shown separately with verified addresses, protected regions, loader/storage and differences from installed firmware; no invented filesystem or extension | system/packages/sdk; system/packages/hub | | | NOT STARTED |
 | R13.6 | Build, inspect, emulate, validate, backup, deploy and restore actions | system/packages/sdk | | | NOT STARTED |
-| R13.7 | Correct incremental builds and cache invalidation | system/packages/sdk | | | NOT STARTED |
+| R13.7 | Correct incremental builds and cache invalidation | system/packages/sdk |  | system/tests/results/build-project.json | PASS |
 
 ## §14 Persistent hardware budget
 
@@ -234,9 +234,9 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
-| R15.1 | Detect FM-1 and hardware revision; identify firmware/loader state and supported USB/MIDI protocols | system/packages/bridge | | | NOT STARTED |
+| R15.1 | Detect FM-1 and hardware revision; identify firmware/loader state and supported USB/MIDI protocols | system/packages/bridge | system/tests/e2e/22-bridge-hardware.e2e.mjs | system/tests/results/bridge-hardware.json | IN PROGRESS |
 | R15.2 | Device status, communication, backup, approved flashing, verification, recovery | system/packages/bridge | | | NOT STARTED |
-| R15.3 | Recovery is release-critical; investigate the observed 1 MiB flash and unbricker workflow as device-specific evidence | | | docs/discovery/hardware-and-toolchain.md | IN PROGRESS |
+| R15.3 | Recovery is release-critical; investigate the observed 1 MiB flash and unbricker workflow as device-specific evidence |  |  | docs/discovery/hardware-and-toolchain.md; docs/device-io-design.md; docs/recovery.md | PASS |
 | R15.4 | Before flashing verify device identity, package target, checksum, memory layout, protected regions, stable connection, known-good backup, backup readability, recovery path | system/packages/bridge | | | NOT STARTED |
 | R15.5 | Explicit approval for each physical flash; bootloader/protected regions never overwritten by default; destructive writes never retried automatically | system/packages/tools/src/policy.ts; system/packages/bridge | system/packages/tools/src/registry.test.ts | system/tests/results/unit-results.json | IN PROGRESS |
 | R15.6 | Verify post-flash boot and functional behaviour; documented recovery with operator control | system/packages/bridge | | | NOT STARTED |
@@ -247,7 +247,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
-| R16.1 | Installers/portable builds for Windows x64 and Linux ARM64 first; Linux x64 and macOS where verified | system/apps/desktop/electron-builder.yml; fbox.sh | | | IN PROGRESS |
+| R16.1 | Installers/portable builds for Windows x64 and Linux ARM64 first; Linux x64 and macOS where verified | system/apps/desktop/electron-builder.yml; fbox.sh; system/scripts/spark-acceptance.sh |  |  | IN PROGRESS |
 | R16.2 | Reproducible packaging, per-architecture native worker builds, signed releases where available, checksums, SBOM, licence notices | system/distribution | | | NOT STARTED |
 | R16.3 | Bootstrap installer and offline dependency/model bundle where redistribution permits; user-provided restricted dependencies | system/packages/runtime | | | NOT STARTED |
 | R16.4 | Repair, upgrades, rollback, uninstall preserving user projects | system/packages/runtime | | | NOT STARTED |
@@ -273,7 +273,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 |---|---|---|---|---|---|
 | G0 | Discovery: verified upstream inventory, SDK/licence matrix, hardware profile, build/emulation feasibility, risk register, baseline repository, requirement IDs | docs/discovery | | docs/discovery/upstream-inventory.md; docs/discovery/hardware-and-toolchain.md; docs/discovery/firmware-hub.md; docs/discovery/models-and-providers.md | IN PROGRESS |
 | G1 | Desktop foundation: Electron launches, secure IPC, wizard, service discovery, local Ollama 4–7B tool call, persisted project, offline test | system/apps/desktop | system/tests/e2e/01-foundation.e2e.mjs | system/tests/results/e2e-results.json | IN PROGRESS |
-| G2 | Reference firmware: reproducible reference build, package inspection, source simulation, MIDI/audio playback, baseline resource report | | | | NOT STARTED |
+| G2 | Reference firmware: reproducible reference build, package inspection, source simulation, MIDI/audio playback, baseline resource report | system/packages/sdk | system/packages/sdk/src/binary.test.ts | system/tests/results/build-reference.json; system/tests/results/build-project.json; system/tests/results/emu-smoke.json | PASS |
 | G3 | Visual studio: drag/drop widgets, parameter bindings, DSP graph, screen flow, transitions, Blender round-trip, resource bar, deployment explorer | | | | IN PROGRESS |
 | G4 | Firmware lab: Hub import, semantic analysis, source/binary classification, searchable inventory, per-release matrix, emulator evidence | | | | IN PROGRESS |
 | G5 | Composition: extract an independently tested component, combine two compatible firmware sources, rebuild, regression test | | | | NOT STARTED |
@@ -337,7 +337,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R20.3 | Record logs, screenshots, audio/MIDI captures, build maps, hashes, source commits, test environment, measured metrics, device verification | system/tests/results | | | IN PROGRESS |
 | R20.4 | Failure reports include expected/actual, reproduction, source/runtime state, suspected cause, corrective test | | | | NOT STARTED |
 | R20.5 | Completion: real installable Electron app, embedded harness, functional visual editing, working build/emulation paths, musical playback, firmware import/dissection/composition, actual budget and deployment views, verified safety, clean-machine acceptance | | | | IN PROGRESS |
-| R20.6 | Enumerate every discovered release and its tested capabilities; disclose gaps; no unevidenced claims | docs/firmware-compatibility.md | | | NOT STARTED |
+| R20.6 | Enumerate every discovered release and its tested capabilities; disclose gaps; no unevidenced claims | docs/firmware-compatibility.md |  | system/tests/results/firmware-matrix.json | IN PROGRESS |
 
 ## §21 Unresolved feasibility items to verify
 
@@ -345,8 +345,8 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 |---|---|---|---|---|---|
 | R21.1 | Verify Qwen 3.7 availability | | | docs/discovery/models-and-providers.md | PASS |
 | R21.2 | Verify upstream repositories | | | docs/discovery/upstream-inventory.md | PASS |
-| R21.3 | Verify SDK redistribution terms | | | docs/discovery/hardware-and-toolchain.md | IN PROGRESS |
-| R21.4 | Verify target compiler host compatibility | | | docs/discovery/hardware-and-toolchain.md | IN PROGRESS |
+| R21.3 | Verify SDK redistribution terms |  |  | docs/discovery/hardware-and-toolchain.md; docs/licenses.md | BLOCKED |
+| R21.4 | Verify target compiler host compatibility |  |  | docs/discovery/build-feasibility.md | PASS |
 | R21.5 | Verify the actual FM-1 memory map | | | docs/discovery/hardware-and-toolchain.md; docs/discovery/hardware-profile.json | PASS |
 | R21.6 | Verify binary emulator fidelity | | | | NOT STARTED |
 | R21.7 | Verify cross-firmware portability | | | | NOT STARTED |
@@ -356,3 +356,10 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 - **R21.1**: verified outcome is negative — no "Qwen 3.7" exists in the Ollama library or as open weights (2026-12-01). FM1box therefore does not offer that tag; the newest small Qwen family available is used instead.
 - **R9.5 / R21.2**: all 13 candidates exist; licences, forks, source availability and architecture are recorded per repository.
 - **R8.2 / R21.5**: display 240×240 RGB565 ST7789 (no touch), control list and memory map are taken from official source with citations; fields that remain unknown are labelled unknown in the profile.
+
+## Notes on blocked and partial items
+- **OP-12.2**: six styles render every document (ledger, feature index, printable manual, firmware page, hotkeys, readable). Two references could not be studied: the BeatLab PDF manual (the operator's link was an expired signed URL; no public copy found) and the jakehandy H1 hotkeys page (fetch returned only metadata), so those two styles are generic layouts. Needed: a copy of the BeatLab PDF and a screenshot of the H1 page.
+- **OP-8.3**: firmware can be read back from an FM-1 only in the chip's mask-ROM download mode (no read path exists over MIDI for stock, FM1 Open or Felucca-family firmware; docs/device-io-design.md section 2). The read-only helper and the extraction engine pass end-to-end against the helper's simulator (1 MiB read twice, identical, 0 writes). A real extraction needs the operator's decision (asked first, by request), the operator's own wl82loader.bin, entering download mode by hand, a UAC prompt and a power cycle.
+- **OP-8.5**: the attached unit answers FM-1_727 on USB 1209:0001 (a Felucca-family community firmware), so the target gate refuses every package for it. Flashing waits for the operator to choose route A (return to stock with that firmware's own installer, then stock update in full-restore mode) or route B (an update within its own firmware line) as written at the end of docs/recovery.md, and for an in-app approval.
+- **R5.4.8**: Ghidra and a JDK are not installed (B-3). Detection, the headless runner and the output parser exist and are tested on a fixture; no real Ghidra run. Needed: the operator installs Ghidra + JDK or approves their download.
+- **R21.3**: the JieLi toolchain's licence text is not published; it is downloaded from the vendor at setup with consent and never bundled. Needed: licence terms from JieLi or M-VAVE.

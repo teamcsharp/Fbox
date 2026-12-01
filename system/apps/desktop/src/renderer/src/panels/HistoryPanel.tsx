@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Redo2, Undo2 } from 'lucide-react';
-import { Badge, IconButton, cx, invokeTool, toast, useProjectMeta, usePanelVisible } from '@fm1box/editor/ui';
+import { Badge, IconButton, cx, formatKeys, invokeTool, toast, useProjectMeta, usePanelVisible } from '@fm1box/editor/ui';
 import { redoEdit, undoEdit } from '../shell/projectActions';
 
 interface HistoryRow { label: string; source: string; at: string }
@@ -16,6 +16,11 @@ function timeOf(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString();
 }
 
+/**
+ * Panel `shell.history`: the last 200 undo steps (label, source badge for assistant/system changes, time),
+ * refreshed 120 ms after changes while visible. Clicking a row undoes every later step one by one; the
+ * toolbar has undo / redo.
+ */
 export function HistoryPanel() {
   const { revision, canUndo, canRedo, open } = useProjectMeta();
   const visible = usePanelVisible();
@@ -57,8 +62,8 @@ export function HistoryPanel() {
   return (
     <div className="fm-panel fm-history" data-testid="history-panel">
       <div className="fm-toolbar">
-        <IconButton label="Undo" disabled={!canUndo || busy} data-testid="history-undo" onClick={undoEdit}><Undo2 size={14} /></IconButton>
-        <IconButton label="Redo" disabled={!canRedo || busy} data-testid="history-redo" onClick={redoEdit}><Redo2 size={14} /></IconButton>
+        <IconButton label="Undo" title={`Undo the last change (${formatKeys('Mod+Z')})`} disabled={!canUndo || busy} data-testid="history-undo" onClick={undoEdit}><Undo2 size={14} /></IconButton>
+        <IconButton label="Redo" title={`Redo the last undone change (${formatKeys('Mod+Shift+Z')})`} disabled={!canRedo || busy} data-testid="history-redo" onClick={redoEdit}><Redo2 size={14} /></IconButton>
         <span className="fm-spacer" />
         <span className="fm-muted" data-testid="history-count">{rows.length >= LIMIT ? `last ${LIMIT} steps` : `${rows.length} step${rows.length === 1 ? '' : 's'}`}</span>
       </div>

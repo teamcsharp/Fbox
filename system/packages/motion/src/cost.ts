@@ -90,11 +90,18 @@ export function renderTargetFromProfile(profile: HardwareProfile, opts: { redraw
   };
 }
 
-/** Sprite geometry for a motion, from its asset (undefined when missing or incomplete). */
+/**
+ * Sprite geometry (size of ONE frame) for a motion, from its asset; undefined when missing or incomplete.
+ * A sprite asset is a sheet as screen.importImage stores it: `width` x `height` is the whole PNG and the
+ * `frames` are stacked vertically, so a frame is `width` x `height / frames` (a height that does not divide
+ * by the frame count is not a valid sheet).
+ */
 export function spriteEnvOf(project: Pick<Project, 'assets'> | null | undefined, motion: Motion): MotionEnv['sprite'] {
   const a = motion.spriteAssetId ? project?.assets[motion.spriteAssetId] : undefined;
   if (!a || !a.width || !a.height) return undefined;
-  return { frames: Math.max(1, a.frames ?? 1), width: a.width, height: a.height };
+  const frames = Math.max(1, a.frames ?? 1);
+  if (a.height % frames !== 0) return undefined;
+  return { frames, width: a.width, height: a.height };
 }
 
 /** MotionEnv for a project motion on a hardware profile. */

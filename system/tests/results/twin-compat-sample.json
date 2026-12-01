@@ -1,6 +1,6 @@
 {
   "schema": "fm1box.twin.compat-matrix/1",
-  "ranAt": "2026-12-01T15:26:41.662Z",
+  "ranAt": "2026-12-01T16:48:40.196Z",
   "tool": "twin.compatBatch (via ToolRegistry, worker_threads)",
   "claims": "Each entry is what the probe measured in the fm1-emu model for that exact package. No entry asserts behaviour on a physical FM-1.",
   "skipped": [],
@@ -17,7 +17,7 @@
       "loadError": null,
       "halted": false,
       "cpu1Fault": false,
-      "bootWallMs": 2563.4,
+      "bootWallMs": 2474.6,
       "firstLcdMs": 336.7,
       "firstAudioMs": 348.3,
       "litPixels": 57600,
@@ -86,7 +86,7 @@
         "sounded": true
       },
       "firmwareStarved": 0,
-      "realtimeFactor": 1.48,
+      "realtimeFactor": 1.2,
       "emulatedMs": 10318,
       "summary": {
         "boots": true,
@@ -138,7 +138,7 @@
         "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
         "logicalCpus": 20
       },
-      "ranAt": "2026-12-01T15:26:21.606Z"
+      "ranAt": "2026-12-01T16:48:19.431Z"
     },
     {
       "schema": "fm1box.twin.compat/1",
@@ -152,7 +152,7 @@
       "loadError": null,
       "halted": false,
       "cpu1Fault": false,
-      "bootWallMs": 4885.9,
+      "bootWallMs": 5013.3,
       "firstLcdMs": 661.8,
       "firstAudioMs": 394.7,
       "litPixels": 55823,
@@ -243,7 +243,7 @@
         "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
         "logicalCpus": 20
       },
-      "ranAt": "2026-12-01T15:26:24.739Z"
+      "ranAt": "2026-12-01T16:48:22.131Z"
     },
     {
       "schema": "fm1box.twin.compat/1",
@@ -257,7 +257,7 @@
       "loadError": null,
       "halted": false,
       "cpu1Fault": false,
-      "bootWallMs": 1202.8,
+      "bootWallMs": 1412.9,
       "firstLcdMs": 371.5,
       "firstAudioMs": 336.7,
       "litPixels": 9944,
@@ -302,7 +302,7 @@
         "sounded": true
       },
       "firmwareStarved": 0,
-      "realtimeFactor": 2.41,
+      "realtimeFactor": 2.44,
       "emulatedMs": 8378,
       "summary": {
         "boots": true,
@@ -354,7 +354,7 @@
         "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
         "logicalCpus": 20
       },
-      "ranAt": "2026-12-01T15:26:28.281Z"
+      "ranAt": "2026-12-01T16:48:26.204Z"
     },
     {
       "schema": "fm1box.twin.compat/1",
@@ -368,7 +368,7 @@
       "loadError": null,
       "halted": false,
       "cpu1Fault": false,
-      "bootWallMs": 2860.1,
+      "bootWallMs": 2937.2,
       "firstLcdMs": 267,
       "firstAudioMs": 278.6,
       "litPixels": 13471,
@@ -401,7 +401,7 @@
         "sounded": true
       },
       "firmwareStarved": 0,
-      "realtimeFactor": 0.99,
+      "realtimeFactor": 0.96,
       "emulatedMs": 7371,
       "summary": {
         "boots": true,
@@ -453,7 +453,7 @@
         "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
         "logicalCpus": 20
       },
-      "ranAt": "2026-12-01T15:26:29.114Z"
+      "ranAt": "2026-12-01T16:48:27.124Z"
     }
   ]
 }

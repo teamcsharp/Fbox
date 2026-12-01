@@ -33,6 +33,11 @@ function cInt(v: number): string {
 
 const U = (s: string): string => `(uint32_t)${s}`;
 
+/**
+ * C99 for a typed expression. f32 literals are exact float32 (`cFloat`); i32 `+ - * << >>>` go through
+ * uint32_t so overflow wraps as in the host kernels; shift counts are masked to 0..31; sample reads convert
+ * int16 to float by k / 32768. Throws for an unknown node kind.
+ */
 export function cExpr(e: Expr): string {
   switch (e.k) {
     case 'num': return e.t === 'f32' ? cFloat(e.v) : cInt(e.v);
@@ -86,6 +91,7 @@ export function cExpr(e: Expr): string {
 
 const cType = (t: string): string => (t === 'i32' ? 'int32_t' : 'float');
 
+/** C99 for a statement list, each line prefixed with `ind`; `loop { }` becomes `for (i = 0; i < n; i++)`. */
 export function cStmts(list: Stmt[], ind: string): string {
   let out = '';
   for (const s of list) {
@@ -116,9 +122,15 @@ export function stateBytes(layout: KernelLayout): number {
   return Math.max(4, 4 * (layout.floats.length + layout.ints.length) + 8 * layout.buffers.length);
 }
 
+/** C type name of a kernel's instance state struct (`osc.sine` -> `fm1box_k_osc_sine_t`). */
 export function cStructName(id: string): string { return `fm1box_k_${cName(id)}_t`; }
+/** C function name of a kernel (`osc.sine` -> `fm1box_k_osc_sine`). */
 export function cFnName(id: string): string { return `fm1box_k_${cName(id)}`; }
 
+/**
+ * The instance state struct: f32 state fields, i32 state fields, then a (pointer, length) pair per buffer,
+ * in layout order (a struct with no fields gets a dummy `unused_`). The caller owns buffer storage.
+ */
 export function cKernelStruct(k: CheckedKernel): string {
   const { layout } = k;
   const fields = [
@@ -130,10 +142,51 @@ export function cKernelStruct(k: CheckedKernel): string {
   return `typedef struct {\n${fields.join('\n')}\n} ${cStructName(k.def.id)};\n`;
 }
 
+/** C-comment-safe text on one line. */
+const cText = (s: string): string => s.replace(/\*\//g, '* /').replace(/\s+/g, ' ').trim();
+
+/**
+ * Doc comment for a kernel's prototype in fm1box_dsp.h: what it does, and the meaning of every slot of the
+ * control vector `c[]` and audio port table `a[]` (the layout callers must follow), plus buffers and
+ * sample resources. Derived from the FKL definition, so it cannot drift from the code.
+ */
+function cKernelDoc(k: CheckedKernel): string {
+  const { def, layout } = k;
+  const lines = [`/* ${cText(def.id)} — ${cText(def.name)} [${cText(def.category)}${def.scope && def.scope !== 'auto' ? `, ${def.scope}` : ''}${def.breaksCycle ? ', one-block delay' : ''}]`];
+  if (def.description) lines.push(` *   ${cText(def.description)}`);
+  const unit = (u?: string): string => (u ? ` ${cText(u)}` : '');
+  layout.control.forEach((c, i) => {
+    if (c.role === 'param') {
+      const p = def.params.find((x) => x.id === c.id)!;
+      const opts = p.options ? ` {${p.options.map((o, j) => `${j}=${cText(o)}`).join(', ')}}` : '';
+      lines.push(` *   c[${i}] param ${c.id}: ${cText(p.name)}, ${p.min}..${p.max}${unit(p.unit)}, default ${p.default}${opts}${p.static ? ' (static)' : ''}`);
+    } else {
+      const port = (c.role === 'in' ? def.inputs : def.outputs).find((x) => x.id === c.id)!;
+      const dflt = c.role === 'in' ? `, default ${port.default ?? 0}` : '';
+      lines.push(` *   c[${i}] ${c.role === 'in' ? 'in' : 'out'} ${c.id}: ${cText(port.name ?? c.id)} (${c.kind}${dflt})`);
+    }
+  });
+  layout.audio.forEach((a, i) => {
+    const port = (a.role === 'in' ? def.inputs : def.outputs).find((x) => x.id === a.id)!;
+    lines.push(` *   a[${i}] ${a.role} ${a.id}: ${cText(port.name ?? a.id)} (audio, n frames)`);
+  });
+  for (const b of def.buffers ?? []) lines.push(` *   buffer ${b.id}: ${b.frames !== undefined ? `${b.frames} frames` : `sized from param "${b.msParam}" (ms)`}`);
+  for (const r of def.resources ?? []) lines.push(` *   ${r.kind} ${r.id}: fm1box_samples[c[slot of "${r.slotParam}"]]`);
+  return `${lines.join('\n')}\n */\n`;
+}
+
+/**
+ * Prototype `void fm1box_k_<id>(state *s, float *c, float *const *a, int32_t n)`, placed in FM1BOX_AUDIO_CODE:
+ * s = instance state, c = control vector, a = audio port pointers (inputs then outputs), n = frames.
+ */
 export function cKernelProto(k: CheckedKernel): string {
   return `FM1BOX_AUDIO_CODE void ${cFnName(k.def.id)}(${cStructName(k.def.id)} *s, float *c, float *const *a, int32_t n)`;
 }
 
+/**
+ * Kernel function definition: loads the used state into locals, runs the body, stores the state back.
+ * Sample resources read `fm1box_samples[(int32_t)c[slot]]` with no range check on the slot index.
+ */
 export function cKernelFn(k: CheckedKernel): string {
   const { def, layout } = k;
   const used = collectUsage(k.body);
@@ -167,6 +220,7 @@ export function cKernelFn(k: CheckedKernel): string {
   return `/* ${def.id} — ${def.name} */\n${cKernelProto(k)} {\n${pre}${cStmts(k.body, '  ')}${post}}\n`;
 }
 
+/** A lookup table as `FM1BOX_AUDIO_DATA static const float fm1box_t_<id>[]` with exact float32 literals, 8 per line. */
 export function cTable(t: TableDef): string {
   const rows: string[] = [];
   for (let i = 0; i < t.data.length; i += 8) {
@@ -175,8 +229,11 @@ export function cTable(t: TableDef): string {
   return `FM1BOX_AUDIO_DATA static const float fm1box_t_${t.id}[${t.data.length}] = {\n${rows.join(',\n')}\n};\n`;
 }
 
+/** The C kernel library for a set of kernels: fm1box_dsp.h and fm1box_dsp.c contents. */
 export interface DspLibraryC {
+  /** fm1box_dsp.h: configuration macros, sample type, and per kernel a doc comment, state struct and prototype. */
   header: string;
+  /** fm1box_dsp.c: the used tables, library functions (static inline) and kernel functions. */
   source: string;
   /** Bytes of read-only table data (4 bytes per entry). */
   tableBytes: number;
@@ -216,7 +273,7 @@ extern const fm1box_sample_t fm1box_samples[];
 
 /* Kernel calling convention: s = instance state, c = control vector (params, control inputs,
  * control outputs), a = audio port pointers (inputs then outputs), n = frames in this block. */
-${kernels.map((k) => `${cKernelStruct(k)}${cKernelProto(k)};\n`).join('\n')}
+${kernels.map((k) => `${cKernelDoc(k)}${cKernelStruct(k)}${cKernelProto(k)};\n`).join('\n')}
 #endif
 `;
   let tableBytes = 0;

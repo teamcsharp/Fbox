@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-01T15:16:43.545Z",
+  "generatedAt": "2026-12-01T16:54:50.185Z",
   "note": "Measured by packages/agent/src/live.test.ts against real servers. totalMs is wall time for the whole task (all model calls + tool execution); firstTokenMs is the first model call; tokensPerSecond is the mean of the server-reported generation speed per call.",
   "endpoints": {
     "local": {
       "url": "http://127.0.0.1:11434",
       "state": "reachable",
       "version": "0.22.1",
-      "latencyMs": 117,
+      "latencyMs": 141,
       "models": 4,
       "down": null
     },
@@ -14,7 +14,7 @@
       "url": "http://10.89.1.246:11434",
       "state": "reachable",
       "version": "0.35.1",
-      "latencyMs": 31,
+      "latencyMs": 24,
       "models": 49,
       "down": null
     }
@@ -29,9 +29,9 @@
       "strategy": "structured",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 28494,
-      "totalMs": 35318,
-      "tokensPerSecond": 71.8,
+      "firstTokenMs": 9126,
+      "totalMs": 15150,
+      "tokensPerSecond": 75.4,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
@@ -45,9 +45,9 @@
       "strategy": "structured",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 32863,
-      "totalMs": 45521,
-      "tokensPerSecond": 3.9,
+      "firstTokenMs": 10392,
+      "totalMs": 15298,
+      "tokensPerSecond": 14.5,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
@@ -140,7 +140,10 @@
       "modelCalls": 1,
       "toolCalls": null,
       "repairs": null,
-      "detail": "Identified the test image colour: \"Red\"."
+      "detail": "Identified the test image colour: \"Red\".",
+      "carriedOver": true,
+      "measuredAt": "2026-12-01T15:16:43.545Z",
+      "skippedNow": "LAN Ollama at http://10.89.1.246:11434 has no vision-capable model under 8 GB that is already loaded (this run does not load models on the shared server)"
     },
     {
       "test": "LAN benchmark",
@@ -175,22 +178,22 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 212,
-        "p95": 377,
-        "min": 169,
-        "max": 413
+        "p50": 411,
+        "p95": 435,
+        "min": 273,
+        "max": 439
       },
       "totalMs": {
-        "p50": 29306,
-        "p95": 93545,
-        "min": 28117,
-        "max": 109464
+        "p50": 6087,
+        "p95": 19163,
+        "min": 5851,
+        "max": 22402
       },
       "modelCallsPerRun": 1.4,
       "completionTokensP50": 398,
-      "tokensPerSecond": 13.6,
+      "tokensPerSecond": 73.6,
       "withinTarget": false,
-      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=109464,28117,29306,29867,29075"
+      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=22402,5851,5991,6207,6087"
     },
     {
       "test": "local simple command (structured)",
@@ -204,22 +207,22 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 432,
-        "p95": 624,
-        "min": 395,
-        "max": 660
+        "p50": 682,
+        "p95": 733,
+        "min": 548,
+        "max": 738
       },
       "totalMs": {
-        "p50": 3318,
-        "p95": 5278,
-        "min": 2587,
-        "max": 5471
+        "p50": 1330,
+        "p95": 1368,
+        "min": 1138,
+        "max": 1376
       },
       "modelCallsPerRun": 1,
       "completionTokensP50": 38,
-      "tokensPerSecond": 13,
-      "withinTarget": false,
-      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=3318,2587,3166,5471,4504"
+      "tokensPerSecond": 78.6,
+      "withinTarget": true,
+      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=1138,1229,1334,1330,1376"
     },
     {
       "test": "LAN simple command (native, thinking disabled)",
@@ -248,7 +251,10 @@
       "completionTokensP50": 43,
       "tokensPerSecond": 21.9,
       "withinTarget": true,
-      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=2098,2120,2094,1813,2068"
+      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=2098,2120,2094,1813,2068",
+      "carriedOver": true,
+      "measuredAt": "2026-12-01T15:16:43.545Z",
+      "skippedNow": "no tool-capable chat model is loaded on the shared LAN Ollama right now (loaded: nomic-embed-text:latest); this run does not load models there"
     },
     {
       "test": "LAN simple command (native, thinking enabled)",
@@ -277,7 +283,10 @@
       "completionTokensP50": 147,
       "tokensPerSecond": 20.6,
       "withinTarget": false,
-      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=7706,7390,7200,7213,6685"
+      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=7706,7390,7200,7213,6685",
+      "carriedOver": true,
+      "measuredAt": "2026-12-01T15:16:43.545Z",
+      "skippedNow": "no tool-capable chat model is loaded on the shared LAN Ollama right now (loaded: nomic-embed-text:latest); this run does not load models there"
     }
   ]
 }

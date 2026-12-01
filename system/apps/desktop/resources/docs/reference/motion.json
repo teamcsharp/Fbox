@@ -57,16 +57,16 @@
     {
      "name": "spriteEnvOf",
      "kind": "function",
-     "line": 94,
+     "line": 99,
      "documented": true,
-     "summary": "Sprite geometry for a motion, from its asset (undefined when missing or incomplete).",
+     "summary": "Sprite geometry (size of ONE frame) for a motion, from its asset; undefined when missing or incomplete. A sprite asset is a sheet as screen.importImage stores it: `width` x `height` is the whole PNG and the `frames` are stacked vertically, so a frame is `width` x `height / frames` (a height that does not divide by the frame count is not a valid sheet).",
      "signature": "function spriteEnvOf(project: Pick<Project, 'assets'> | null | undefined, motion: Motion): MotionEnv['sprite']",
      "tags": []
     },
     {
      "name": "motionEnvFor",
      "kind": "function",
-     "line": 101,
+     "line": 108,
      "documented": true,
      "summary": "MotionEnv for a project motion on a hardware profile.",
      "signature": "function motionEnvFor(project: Pick<Project, 'assets'> | null | undefined, motion: Motion, size: { width: number; height: number }): MotionEnv",
@@ -75,7 +75,7 @@
     {
      "name": "CostClass",
      "kind": "type",
-     "line": 105,
+     "line": 112,
      "documented": false,
      "summary": "",
      "signature": "type CostClass",
@@ -84,7 +84,7 @@
     {
      "name": "CostThresholds",
      "kind": "interface",
-     "line": 107,
+     "line": 114,
      "documented": false,
      "summary": "",
      "signature": "interface CostThresholds",
@@ -93,7 +93,7 @@
     {
      "name": "DEFAULT_COST_THRESHOLDS",
      "kind": "const",
-     "line": 119,
+     "line": 126,
      "documented": false,
      "summary": "",
      "signature": "const DEFAULT_COST_THRESHOLDS: CostThresholds",
@@ -102,7 +102,7 @@
     {
      "name": "COST_WEIGHTS",
      "kind": "const",
-     "line": 129,
+     "line": 136,
      "documented": true,
      "summary": "Relative weights of the per-pixel work (inferred, not measured).",
      "signature": "const COST_WEIGHTS",
@@ -111,7 +111,7 @@
     {
      "name": "TABLE_BYTES",
      "kind": "const",
-     "line": 132,
+     "line": 139,
      "documented": true,
      "summary": "Bytes per table entry in the generated C (see emit.ts / fm1box_flow.h).",
      "signature": "const TABLE_BYTES",
@@ -120,7 +120,7 @@
     {
      "name": "MotionCost",
      "kind": "interface",
-     "line": 134,
+     "line": 141,
      "documented": false,
      "summary": "",
      "signature": "interface MotionCost",
@@ -129,7 +129,7 @@
     {
      "name": "estimateMotionCost",
      "kind": "function",
-     "line": 198,
+     "line": 205,
      "documented": true,
      "summary": "Estimate what a motion costs on the target. `project` is used to size the sprite asset and to judge widget tracks; it may be omitted for a bare motion.",
      "signature": "function estimateMotionCost( motion: Motion, target: RenderTarget, opts: { project?: Pick<Project, 'assets' | 'screens'> | null; thresholds?: Partial<CostThresholds>; suggest?: boolean } = {}, ): MotionCost",
@@ -138,7 +138,7 @@
     {
      "name": "estimateProjectMotionCost",
      "kind": "function",
-     "line": 412,
+     "line": 419,
      "documented": true,
      "summary": "Estimate a project motion on the project's hardware profile.",
      "signature": "function estimateProjectMotionCost(project: Project, motionId: string, profile: HardwareProfile, opts: { redrawHz?: number; thresholds?: Partial<CostThresholds> } = {}): MotionCost",
@@ -1472,9 +1472,27 @@
      "tags": []
     },
     {
+     "name": "SpriteRaster",
+     "kind": "interface",
+     "line": 428,
+     "documented": true,
+     "summary": "The parts of a converted image asset (canvas `RasterImage`) that a sprite sheet is built from.",
+     "signature": "interface SpriteRaster",
+     "tags": []
+    },
+    {
+     "name": "spriteSheetFromRaster",
+     "kind": "function",
+     "line": 441,
+     "documented": true,
+     "summary": "Sprite sheet from a converted image asset whose frames are stacked vertically (the layout screen.importImage stores). Null when the image is not RGB565 or does not have the size `frame` implies.",
+     "signature": "function spriteSheetFromRaster(img: SpriteRaster, frame: { width: number; height: number; frames: number }): SpriteSheet | null",
+     "tags": []
+    },
+    {
      "name": "TransitionFrameInput",
      "kind": "interface",
-     "line": 427,
+     "line": 447,
      "documented": false,
      "summary": "",
      "signature": "interface TransitionFrameInput",
@@ -1483,7 +1501,7 @@
     {
      "name": "TransitionBandInput",
      "kind": "interface",
-     "line": 443,
+     "line": 463,
      "documented": false,
      "summary": "",
      "signature": "interface TransitionBandInput extends TransitionFrameInput",
@@ -1492,7 +1510,7 @@
     {
      "name": "renderTransitionFrame",
      "kind": "function",
-     "line": 553,
+     "line": 573,
      "documented": true,
      "summary": "Composite one full frame of a transition. Pass `out` to reuse a buffer (width x height).",
      "signature": "function renderTransitionFrame(input: TransitionFrameInput, out?: Uint16Array): Uint16Array",
@@ -1501,7 +1519,7 @@
     {
      "name": "renderTransitionBand",
      "kind": "function",
-     "line": 565,
+     "line": 585,
      "documented": true,
      "summary": "Composite one band (rows bandY .. bandY + bandRows - 1). The pixels are identical to the same rows of `renderTransitionFrame`; rows past the bottom of the display are filled with the background colour.",
      "signature": "function renderTransitionBand(input: TransitionBandInput, out?: Uint16Array): Uint16Array",
@@ -1510,7 +1528,7 @@
     {
      "name": "createPresetMotion",
      "kind": "function",
-     "line": 575,
+     "line": 595,
      "documented": true,
      "summary": "Create a motion from a preset with sensible defaults.",
      "signature": "function createPresetMotion( id: string, kind: MotionKind, opts: { name?: string; direction?: MotionDirection; durationMs?: number; easing?: Easing; spriteAssetId?: string } = {}, ): Motion",
@@ -1588,7 +1606,7 @@
     {
      "name": "registerMotionTools",
      "kind": "function",
-     "line": 186,
+     "line": 187,
      "documented": true,
      "summary": "Register the flow.* and motion.* tools.",
      "signature": "function registerMotionTools(registry: ToolRegistry, host: HostServices): void",
@@ -1823,7 +1841,7 @@
     {
      "name": "FlowEditor",
      "kind": "function",
-     "line": 303,
+     "line": 356,
      "documented": true,
      "summary": "Screen-flow graph: one node per screen, transitions as edges, with a hardware-driven simulate mode.",
      "signature": "function FlowEditor()",
@@ -1832,7 +1850,7 @@
     {
      "name": "FlowEdgeInspector",
      "kind": "function",
-     "line": 765,
+     "line": 818,
      "documented": true,
      "summary": "Inspector for the selected transition: endpoints, trigger, condition, motion, state variables.",
      "signature": "function FlowEdgeInspector(props: { /** Defaults to the shared selection. */ edgeId?: string | null })",
@@ -1841,7 +1859,7 @@
     {
      "name": "MotionInspector",
      "kind": "function",
-     "line": 829,
+     "line": 882,
      "documented": true,
      "summary": "Inspector for the selected motion: preset, timing, sprite, estimated cost and where it is used.",
      "signature": "function MotionInspector(props: { /** Defaults to the shared selection. */ motionId?: string | null })",
@@ -1850,7 +1868,7 @@
     {
      "name": "TimelinePanel",
      "kind": "function",
-     "line": 1005,
+     "line": 1058,
      "documented": true,
      "summary": "Timeline for the selected motion (or the selected transition's motion): tracks, keyframes, scrubbing preview.",
      "signature": "function TimelinePanel(props: { /** Default to the shared selection. */ motionId?: string | null; edgeId?: string | null })",
@@ -1859,16 +1877,16 @@
     {
      "name": "registerMotionUi",
      "kind": "function",
-     "line": 1299,
+     "line": 1363,
      "documented": true,
-     "summary": "Register the motion UI with the shell. motion.flowEditor center of the Motion workspace motion.flowEditor.screens the same editor docked at the bottom of the Screens workspace (a PanelDef has one dock location, so the second placement needs its own id) motion.timeline bottom of the Motion and Screens workspaces plus the `flowEdge` and `motion` inspectors.",
+     "summary": "Register the motion UI with the shell. motion.flowEditor center of the Motion workspace motion.flowEditor.screens the same editor docked at the bottom of the Screens workspace (a PanelDef has one dock location, so the second placement needs its own id) motion.timeline bottom of the Motion workspace, front tab (ahead of panels shown in every workspace, such as the build log) motion.timeline.screens the same timeline at the bottom of the Screens workspace, behind the flow (a PanelDef has one order, so the second placement needs its own id) plus the `flowEdge` and `motion` inspectors.",
      "signature": "function registerMotionUi(): void",
      "tags": []
     },
     {
      "name": "buildArrangeCommand",
      "kind": "function",
-     "line": 1311,
+     "line": 1376,
      "documented": true,
      "summary": "Exposed for tests and for hosts that want to build the same command the UI builds.",
      "signature": "function buildArrangeCommand(project: Project): Command",

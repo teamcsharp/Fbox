@@ -5,7 +5,7 @@
    "package": "@fm1box/agent",
    "file": "agent.json",
    "exports": 227,
-   "documented": 83
+   "documented": 227
   },
   {
    "package": "@fm1box/anatomy",
@@ -28,20 +28,20 @@
   {
    "package": "@fm1box/budget",
    "file": "budget.json",
-   "exports": 35,
-   "documented": 32
+   "exports": 36,
+   "documented": 36
   },
   {
    "package": "@fm1box/canvas",
    "file": "canvas.json",
-   "exports": 255,
-   "documented": 126
+   "exports": 273,
+   "documented": 144
   },
   {
    "package": "@fm1box/composer",
    "file": "composer.json",
-   "exports": 1,
-   "documented": 0
+   "exports": 88,
+   "documented": 87
   },
   {
    "package": "@fm1box/docs",
@@ -52,38 +52,38 @@
   {
    "package": "@fm1box/editor",
    "file": "editor.json",
-   "exports": 126,
-   "documented": 37
+   "exports": 127,
+   "documented": 127
   },
   {
    "package": "@fm1box/hub",
    "file": "hub.json",
-   "exports": 215,
-   "documented": 84
+   "exports": 227,
+   "documented": 98
   },
   {
    "package": "@fm1box/instruments",
    "file": "instruments.json",
-   "exports": 202,
-   "documented": 79
+   "exports": 198,
+   "documented": 198
   },
   {
    "package": "@fm1box/motion",
    "file": "motion.json",
-   "exports": 200,
-   "documented": 106
+   "exports": 202,
+   "documented": 108
   },
   {
    "package": "@fm1box/project-model",
    "file": "project-model.json",
    "exports": 76,
-   "documented": 13
+   "documented": 76
   },
   {
    "package": "@fm1box/runtime",
    "file": "runtime.json",
-   "exports": 333,
-   "documented": 101
+   "exports": 340,
+   "documented": 112
   },
   {
    "package": "@fm1box/sdk",
@@ -95,19 +95,19 @@
    "package": "@fm1box/tools",
    "file": "tools.json",
    "exports": 35,
-   "documented": 5
+   "documented": 35
   },
   {
    "package": "@fm1box/twin",
    "file": "twin.json",
    "exports": 344,
-   "documented": 205
+   "documented": 232
   },
   {
    "package": "@fm1box/desktop",
    "file": "desktop.json",
    "exports": 117,
-   "documented": 29
+   "documented": 117
   }
  ]
 }

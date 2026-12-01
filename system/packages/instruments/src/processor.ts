@@ -27,7 +27,9 @@ const NOTE_STACK = 16;
 /** Routing arithmetic is rounded to float32 at every step, exactly like the emitted C. */
 const fr = Math.fround;
 
+/** A scope tap: the recent history of one audio buffer of the running graph (for oscilloscopes / meters). */
 export interface Tap {
+  /** Tap id: the util.tap node's name (or id), or the id given in `CompileOptions.taps`. */
   id: string;
   /** Ring buffer of the most recent samples. */
   buffer: Float32Array;
@@ -37,6 +39,7 @@ export interface Tap {
   peak: number;
 }
 
+/** Output level meter of a GraphProcessor (linear full-scale values; updated by process()). */
 export interface Meter {
   peakL: number; peakR: number; rmsL: number; rmsR: number;
   /** Samples beyond full scale (|x| > 1) since the last resetMeter(). */
@@ -45,6 +48,13 @@ export interface Meter {
 
 interface ParamRef { node: number; param: number }
 
+/**
+ * Executes a compiled `Plan` in real time: built-in nodes through the generated host kernels, custom
+ * kernels through the interpreter. Handles voice allocation (poly / mono / legato, stealing), note / CC /
+ * pitch-bend / sustain events, parameter changes, sample slots, taps and output metering.
+ * Throws on construction for an unsupported plan version, a built-in type without a generated kernel, or
+ * a custom kernel missing from `plan.customKernels`. `opts.tapSize` sets the tap ring-buffer length.
+ */
 export class GraphProcessor {
   readonly sampleRate: number;
   readonly quantum: number;
@@ -238,6 +248,7 @@ export class GraphProcessor {
     for (const t of this.tapList) { t.tap.buffer.fill(0); t.tap.writeIndex = 0; t.tap.peak = 0; }
   }
 
+  /** Zero the output meter (peaks, RMS and the clip count). */
   resetMeter(): void {
     const m = this.meter;
     m.peakL = 0; m.peakR = 0; m.rmsL = 0; m.rmsR = 0; m.clipped = 0;
@@ -278,6 +289,7 @@ export class GraphProcessor {
     this.warmStep(quanta);
     this.reset();
   }
+  /** Start a muted warm-up: reset, then hold a note on every voice and trigger every drum note (finish with warmStep + reset). */
   beginWarmUp(): void {
     this.reset();
     for (let v = 0; v < this.voices; v++) this.noteOn(36 + ((v * 5) % 60), 100);
@@ -550,6 +562,7 @@ export class GraphProcessor {
     return this.setNodeParam(ref.node, ref.param, value);
   }
 
+  /** Current value of a graph parameter ("cutoff") or node parameter ("filter1.cutoff"); undefined when unknown. */
   getParam(id: string): number | undefined {
     const ref = this.paramIndex.get(id);
     if (ref === undefined) return undefined;
@@ -591,8 +604,11 @@ export class GraphProcessor {
 
   // ---- introspection ------------------------------------------------------------------------------
 
+  /** The tap with this id (live object, updated in place by process()). */
   getTap(id: string): Tap | undefined { return this.tapMap.get(id); }
+  /** Ids of all taps. */
   get taps(): string[] { return this.tapList.map((t) => t.tap.id); }
+  /** Number of voices currently sounding (including released voices still decaying). */
   get activeVoices(): number {
     let n = 0;
     for (let v = 0; v < this.voices; v++) n += this.vActive[v]!;
@@ -614,6 +630,7 @@ export class GraphProcessor {
  * replayed into the new processor so sustained notes survive an edit.
  */
 export class ProcessorHost {
+  /** The processor currently producing audio (null = silence). */
   current: GraphProcessor | null = null;
   private pending: GraphProcessor | null = null;
   private scratchL: Float32Array;
@@ -646,6 +663,11 @@ export class ProcessorHost {
   /** True while a queued processor is still warming up or waiting for the next block. */
   get swapping(): boolean { return this.pending !== null; }
 
+  /**
+   * Render `frames` into outL/outR from the current processor (silence when none). While a queued processor
+   * warms up (≤ 4 quanta per call) the current one keeps playing; then the queued one takes over with a
+   * linear crossfade over the first min(frames, maxBlock) frames. `frames` must not exceed `maxBlock`.
+   */
   process(outL: Float32Array, outR: Float32Array, frames: number): void {
     if (this.pending !== null && this.warmLeft > 0) {
       // warm the queued processor a little per block; keep playing the current one meanwhile
@@ -684,6 +706,7 @@ export class ProcessorHost {
   /** The queued processor, unless it is still warming up (then it must not receive performance events). */
   private get live(): GraphProcessor | null { return this.warmLeft > 0 ? null : this.pending; }
 
+  /** Note events go to the current and the (warmed) queued processor; held notes are remembered for replay after a swap. */
   noteOn(note: number, velocity = 100): void {
     if (note >= 0 && note < 128) this.held[note] = velocity > 0 ? (velocity > 127 ? 127 : velocity) : 0;
     this.current?.noteOn(note, velocity);

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T16:08:15.050Z",
+  "ranAt": "2026-12-01T16:51:48.797Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,61 +7,70 @@
       "file": "02-shell.e2e.mjs",
       "name": "welcome → create project → navigator shows it",
       "status": "PASS",
-      "durationMs": 16543,
+      "durationMs": 8179,
       "metrics": {
-        "shellFirstCommitMs": 152,
-        "shellFirstRenderMs": 152.3,
-        "firstRenderSinceNavigationMs": 839.3,
-        "registrationMs": 10.4,
-        "mirrorReadyMs": 24.4
+        "shellFirstCommitMs": 126.9,
+        "shellFirstRenderMs": 129.1,
+        "firstRenderSinceNavigationMs": 571.2,
+        "registrationMs": 10,
+        "mirrorReadyMs": 12.8
       },
       "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo",
-      "status": "FAIL",
-      "durationMs": 16334,
+      "status": "PASS",
+      "durationMs": 11016,
       "metrics": {},
-      "error": "locator.click: Error: strict mode violation: locator('[data-node-id^=\"motion:\"]') resolved to 2 elements:\n    1) <div role=\"treeitem\" draggable=\"false\" aria-selected=\"true\" data-node-id=\"motion:mo_mx4w3n9767rpg0\" class=\"fm-tree-row fm-list-item is-selected\">…</div> aka getByRole('treeitem', { name: 'Motion 1 slide' })\n    2) <div role=\"treeitem\" draggable=\"false\" aria-selected=\"false\" data-node-id=\"motion:mo_mx4w3n9767rpg0\" class=\"fm-tree-row fm-list-item is-group\">…</div> aka getByRole('treeitem', { name: 'Motion 1', exact: true })\n\nCall log:\n\u001b[2m  - waiting for locator('[data-node-id^=\"motion:\"]')\u001b[22m\n\n    at screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo (C:\\_tools\\Fbox\\system\\tests\\e2e\\02-shell.e2e.mjs:191:55)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "workspace switching changes panels, layouts persist per workspace and across relaunch",
       "status": "PASS",
-      "durationMs": 23840,
+      "durationMs": 23114,
       "metrics": {},
       "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "command palette opens, filters and runs commands; shortcuts stay out of text fields",
-      "status": "FAIL",
-      "durationMs": 17581,
+      "status": "PASS",
+      "durationMs": 12517,
       "metrics": {},
-      "error": "locator.click: Error: strict mode violation: locator('[data-testid=\"dock\"] .dv-default-tab').filter({ hasText: 'Log' }) resolved to 2 elements:\n    1) <div class=\"dv-default-tab\">…</div> aka locator('div').filter({ hasText: /^Build Log$/ }).nth(1)\n    2) <div class=\"dv-default-tab\">…</div> aka locator('div').filter({ hasText: /^Log$/ }).nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"dock\"] .dv-default-tab').filter({ hasText: 'Log' })\u001b[22m\n\n    at command palette opens, filters and runs commands; shortcuts stay out of text fields (C:\\_tools\\Fbox\\system\\tests\\e2e\\02-shell.e2e.mjs:338:86)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step",
-      "status": "FAIL",
-      "durationMs": 11857,
-      "metrics": {},
-      "error": "locator.click: Error: strict mode violation: locator('[data-testid=\"dock\"] .dv-default-tab').filter({ hasText: 'Log' }) resolved to 2 elements:\n    1) <div class=\"dv-default-tab\">…</div> aka locator('div').filter({ hasText: /^Build Log$/ }).nth(1)\n    2) <div class=\"dv-default-tab\">…</div> aka locator('div').filter({ hasText: /^Log$/ }).nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"dock\"] .dv-default-tab').filter({ hasText: 'Log' })\u001b[22m\n\n    at editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step (C:\\_tools\\Fbox\\system\\tests\\e2e\\02-shell.e2e.mjs:396:86)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "status": "PASS",
+      "durationMs": 18017,
+      "metrics": {
+        "scrubFrames": 341,
+        "scrubMaxFrameMs": 30.1,
+        "scrubMeanFrameMs": 6.9,
+        "typingMaxFrameMs": 15
+      },
+      "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "approval (real tool call): flash needs the typed word; Deny → not_approved; Approve runs the tool; every call asks again",
-      "status": "FAIL",
-      "durationMs": 16425,
-      "metrics": {},
-      "error": "locator.click: Error: strict mode violation: locator('[data-testid=\"dock\"] .dv-default-tab').filter({ hasText: 'Log' }) resolved to 2 elements:\n    1) <div class=\"dv-default-tab\">…</div> aka locator('div').filter({ hasText: /^Build Log$/ }).nth(1)\n    2) <div class=\"dv-default-tab\">…</div> aka locator('div').filter({ hasText: /^Log$/ }).nth(1)\n\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"dock\"] .dv-default-tab').filter({ hasText: 'Log' })\u001b[22m\n\n    at approval (real tool call): flash needs the typed word; Deny → not_approved; Approve runs the tool; every call asks again (C:\\_tools\\Fbox\\system\\tests\\e2e\\02-shell.e2e.mjs:515:86)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "status": "PASS",
+      "durationMs": 12793,
+      "metrics": {
+        "prompts": 4,
+        "denied": 2,
+        "approved": 2
+      },
+      "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "approval modal variants (agent / extension sources, non-flash, queue) answer through the respond IPC",
       "status": "PASS",
-      "durationMs": 11204,
+      "durationMs": 14811,
       "metrics": {
         "approvalPath": "main-emitted approval:request events; decisions observed at the respond IPC handler"
       },

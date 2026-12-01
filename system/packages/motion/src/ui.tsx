@@ -10,16 +10,16 @@
  *   - cost figures are estimates and are labelled as such.
  */
 import '@xyflow/react/dist/style.css';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   Background, BaseEdge, Controls, EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, getBezierPath,
   type Connection, type Edge, type EdgeProps, type Node, type NodeProps, type OnNodeDrag, type OnNodesChange,
 } from '@xyflow/react';
 import { Diamond, Flag, LayoutGrid, Pause, Play, Plus, Power, Repeat, RotateCcw, SkipBack, Trash2, TriangleAlert, Zap } from 'lucide-react';
-import { compileScreen, renderToBuffer } from '@fm1box/canvas';
+import { ASSET_OPTIONS_SETTING, compileScreen, rasterFromWire, renderToBuffer, type RasterImage, type WireImage } from '@fm1box/canvas';
 import {
-  Badge, Button, Checkbox, ConfidenceBadge, EmptyState, Field, IconButton, NumberInput, Section, Select, TextInput, applyCommand, cx,
-  getProject, registerInspector, registerPanels, usePanelVisible, useProject, useSelection,
+  Badge, Button, Checkbox, ConfidenceBadge, EmptyState, Field, IconButton, NumberInput, Section, Select, TextInput, applyCommand, callTool, cx,
+  getProject, registerInspector, registerPanels, usePanelVisible, useProject, useProjectSelector, useSelection,
 } from '@fm1box/editor/ui';
 import {
   cmd, displayGeometry, getHardwareProfile, newId, type Command, type Easing, type FlowEdge, type HardwareProfile, type Motion, type MotionTrack,
@@ -36,7 +36,7 @@ import { autoLayoutFlow, buildFlowGraph, defaultTriggerFor, flowEdgeDetour, summ
 import { GUARD_EVENT_VALUE, isValidVariableName, parseGuard } from './guard';
 import {
   MOTION_DIRECTIONS, MOTION_KINDS, MOTION_PROPERTIES, WIDGET_TRACK_PROPERTIES, applyWidgetOverrides, checkMotion, createPresetMotion,
-  isLayerTarget, motionDuration, motionToTracks, renderTransitionFrame, rgb565ToRgba, testPatternFrame,
+  isLayerTarget, motionDuration, motionToTracks, renderTransitionFrame, rgb565ToRgba, spriteSheetFromRaster, testPatternFrame,
   type FrameInput, type MotionEnv, type MotionProperty, type WidgetOverrides,
 } from './motion';
 import {
@@ -140,27 +140,79 @@ interface ScreenFrame {
   error?: string;
 }
 
-const frameCache = new Map<string, { screen: unknown; assets: unknown; graphs: unknown; frame: ScreenFrame }>();
+// ---- image assets: converted in the main process (screen.assetData, the same conversion screen.render
+// uses), decoded once here and shared by every thumbnail and preview of this package ----------------
+const assetCache = new Map<string, { key: string; img: RasterImage | null }>();
+const assetPending = new Set<string>();
+let assetVersion = 0;
+const assetListeners = new Set<() => void>();
+const subscribeAssets = (cb: () => void): (() => void) => { assetListeners.add(cb); return () => { assetListeners.delete(cb); }; };
+const EMPTY_ASSETS: Project['assets'] = {};
 
-/** Render a screen with the canvas rasterizer; failures yield a clearly synthetic placeholder, never a fake screen. */
-function renderScreen(project: Project, screenId: string, size: { width: number; height: number }, overrides?: WidgetOverrides): ScreenFrame {
+function assetKey(a: Project['assets'][string], options: unknown): string {
+  return `${a.id}:${a.sha256 ?? ''}:${a.bytes}:${a.frames ?? 1}:${a.path}:${JSON.stringify((options as Record<string, unknown> | undefined)?.[a.id] ?? null)}`;
+}
+
+/**
+ * Decoded image assets of the open project by asset id, for the screen renderer. The record keeps its
+ * identity until an asset (or its conversion options) changes, so it can be a memo dependency.
+ * Until an asset has arrived the renderer draws its missing-image placeholder, as the screen editor does.
+ */
+function useMotionAssets(): Record<string, RasterImage> {
+  const assets = useProjectSelector((p) => p.assets, EMPTY_ASSETS);
+  const options = useProjectSelector((p) => p.settings[ASSET_OPTIONS_SETTING], undefined as unknown);
+  const version = useSyncExternalStore(subscribeAssets, () => assetVersion, () => assetVersion);
+  useEffect(() => {
+    for (const a of Object.values(assets)) {
+      if (a.kind !== 'image' && a.kind !== 'icon' && a.kind !== 'sprite') continue;
+      const key = assetKey(a, options);
+      if (assetCache.get(a.id)?.key === key || assetPending.has(key)) continue;
+      assetPending.add(key);
+      callTool<WireImage>('screen.assetData', { assetId: a.id })
+        .then((wire) => { assetCache.set(a.id, { key, img: rasterFromWire(wire) }); })
+        .catch((err: unknown) => {
+          // keep the failure (no retry loop); the renderer shows its missing-image placeholder
+          assetCache.set(a.id, { key, img: null });
+          console.warn(`screen.assetData failed for "${a.id}":`, err instanceof Error ? err.message : err);
+        })
+        .finally(() => { assetPending.delete(key); assetVersion++; for (const l of assetListeners) l(); });
+    }
+  }, [assets, options]);
+  return useMemo(() => {
+    const out: Record<string, RasterImage> = {};
+    for (const a of Object.values(assets)) {
+      const hit = assetCache.get(a.id);
+      if (hit && hit.img && hit.key === assetKey(a, options)) out[a.id] = hit.img;
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assets, options, version]);
+}
+
+const frameCache = new Map<string, { screen: unknown; images: unknown; graphs: unknown; frame: ScreenFrame }>();
+
+/**
+ * Render a screen with the canvas rasterizer (with the project's decoded image assets, so the pixels equal
+ * screen.render); failures yield a clearly synthetic placeholder, never a fake screen.
+ */
+function renderScreen(project: Project, screenId: string, size: { width: number; height: number }, images: Record<string, RasterImage>, overrides?: WidgetOverrides): ScreenFrame {
   const patched = overrides && Object.keys(overrides).length > 0 ? applyWidgetOverrides(project, screenId, overrides) : project;
   const cacheable = patched === project;
   const key = `${project.id}:${screenId}:${size.width}x${size.height}`;
   if (cacheable) {
     const hit = frameCache.get(key);
-    if (hit && hit.screen === project.screens[screenId] && hit.assets === project.assets && hit.graphs === project.graphs) return hit.frame;
+    if (hit && hit.screen === project.screens[screenId] && hit.images === images && hit.graphs === project.graphs) return hit.frame;
   }
   let frame: ScreenFrame;
   try {
-    const px = renderToBuffer(compileScreen(patched, screenId));
+    const px = renderToBuffer(compileScreen(patched, screenId, { assets: images }));
     if (px.length !== size.width * size.height) throw new Error(`renderer produced ${px.length} pixels, expected ${size.width}x${size.height}`);
     frame = { pixels: px, placeholder: false };
   } catch (err) {
     const seed = [...screenId].reduce((s, c) => (s + c.charCodeAt(0)) % 97, 0);
     frame = { pixels: testPatternFrame(seed, size.width, size.height), placeholder: true, error: (err as Error).message };
   }
-  if (cacheable) frameCache.set(key, { screen: project.screens[screenId], assets: project.assets, graphs: project.graphs, frame });
+  if (cacheable) frameCache.set(key, { screen: project.screens[screenId], images, graphs: project.graphs, frame });
   return frame;
 }
 
@@ -212,12 +264,13 @@ type FlowViewEdge = Edge<{ model: FlowEdgeModel; active: boolean }, 'flow'>;
 
 function ScreenThumb({ screenId, width, height }: { screenId: string; width: number; height: number }) {
   const project = useProject();
+  const images = useMotionAssets();
   const ref = useRef<HTMLCanvasElement>(null);
   const frame = useMemo(
-    () => (project && project.screens[screenId] ? renderScreen(project, screenId, { width, height }) : null),
+    () => (project && project.screens[screenId] ? renderScreen(project, screenId, { width, height }, images) : null),
     // re-render the thumbnail only when this screen (or shared resources) changed
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [project?.screens[screenId], project?.assets, project?.graphs, screenId, width, height],
+    [project?.screens[screenId], images, project?.graphs, screenId, width, height],
   );
   useEffect(() => { if (frame) drawFrame(ref.current, frame.pixels, width, height); }, [frame, width, height]);
   return (
@@ -1036,6 +1089,7 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
   const profile = useMemo(() => profileOf(project), [project.hardwareProfileId]); // eslint-disable-line react-hooks/exhaustive-deps
   const geometry = useMemo(() => geometryOf(profile), [profile]);
   const size = geometry ?? { width: 240, height: 240 };
+  const images = useMotionAssets();
   const env = useMemo<MotionEnv>(() => motionEnvFor(project, motion, size), [project.assets, motion, size.width, size.height]); // eslint-disable-line react-hooks/exhaustive-deps
   const tracks = useMemo(() => motionToTracks(motion, env), [motion, env]);
   const duration = motionDuration(motion);
@@ -1067,10 +1121,10 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
   // frames of the two screens (static unless the motion animates widgets)
   const frames = useMemo(() => {
     const widgetTargets = tracks.filter((t) => !isLayerTarget(t.target)).map((t) => t.target);
-    const fromFrame = from ? renderScreen(project, from, size) : null;
-    const toFrame = to ? renderScreen(project, to, size) : null;
+    const fromFrame = from ? renderScreen(project, from, size, images) : null;
+    const toFrame = to ? renderScreen(project, to, size, images) : null;
     const provider = (screenId: string | null, fallback: Uint16Array): FrameInput => (
-      widgetTargets.length > 0 && screenId ? (ov: WidgetOverrides) => renderScreen(project, screenId, size, ov).pixels : fallback
+      widgetTargets.length > 0 && screenId ? (ov: WidgetOverrides) => renderScreen(project, screenId, size, images, ov).pixels : fallback
     );
     const a = fromFrame?.pixels ?? testPatternFrame(1, size.width, size.height);
     const b = toFrame?.pixels ?? testPatternFrame(2, size.width, size.height);
@@ -1080,17 +1134,24 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
       why: fromFrame?.error ?? toFrame?.error ?? (!fromFrame || !toFrame ? 'the project has fewer than two screens' : undefined),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project.screens, project.assets, project.graphs, from, to, tracks, size.width, size.height]);
+  }, [project.screens, images, project.graphs, from, to, tracks, size.width, size.height]);
   const spriteTracks = tracks.some((t) => t.target === 'sprite');
+  // the sprite sheet as the main process converts it (screen.assetData): the same pixels motion.renderFrames uses
+  const spriteImage = motion.spriteAssetId ? images[motion.spriteAssetId] : undefined;
+  const sprite = useMemo(() => (spriteImage && env.sprite ? spriteSheetFromRaster(spriteImage, env.sprite) : null), [spriteImage, env.sprite]);
+  const spriteMissing = spriteTracks && !sprite;
 
   const draw = useCallback(() => {
     const m = draftRef.current ?? motion;
     const tr = draftRef.current ? motionToTracks(m, env) : tracks;
     const t = Math.min(motionDuration(m), playheadRef.current);
-    // preview (sprite frames cannot be loaded in the renderer yet: the sprite layer is left out and flagged in the UI)
+    // preview; while the sprite sheet is not available the sprite layer is left out and flagged in the UI
     try {
       const out = (outRef.current ??= new Uint16Array(size.width * size.height));
-      renderTransitionFrame({ from: frames.from, to: frames.to, motion: m, tMs: t, width: size.width, height: size.height, tracks: tr.filter((x) => x.target !== 'sprite') }, out);
+      renderTransitionFrame({
+        from: frames.from, to: frames.to, motion: m, tMs: t, width: size.width, height: size.height,
+        ...(sprite ? { sprite, tracks: tr } : { tracks: tr.filter((x) => x.target !== 'sprite') }),
+      }, out);
       drawFrame(previewRef.current, out, size.width, size.height);
     } catch (err) {
       console.warn('motion preview failed', err);
@@ -1110,7 +1171,7 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
       paintTimeline(ctx, tr, layout, h, t, sel, readColors(canvas));
     }
     if (timeLabelRef.current) timeLabelRef.current.textContent = `${t} / ${motionDuration(m)} ms`;
-  }, [motion, env, tracks, frames, layout, selected, size.width, size.height]);
+  }, [motion, env, tracks, frames, sprite, layout, selected, size.width, size.height]);
 
   useEffect(() => { draw(); }, [draw]);
   useEffect(() => {
@@ -1248,7 +1309,7 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
           <div className="fm-motion-preview-info">
             {edge ? `${project.screens[edge.from]?.name ?? edge.from} → ${project.screens[edge.to]?.name ?? edge.to} · ${formatTrigger(edge.trigger, profile)}` : 'not used by a transition — previewing the first two screens'}
             {frames.placeholder ? <div className="fm-motion-warn" title={frames.why}>placeholder pattern shown — screen could not be rendered</div> : null}
-            {spriteTracks ? <div className="fm-motion-warn">sprite layer not shown: sprite assets cannot be loaded in the preview yet</div> : null}
+            {spriteMissing ? <div className="fm-motion-warn" data-sprite-missing="">{motion.spriteAssetId ? 'sprite layer not shown: the sprite sheet is not loaded or is not an RGB565 sheet of the asset frame size' : 'sprite layer not shown: no sprite asset'}</div> : null}
           </div>
         </div>
         <div className="fm-motion-tracks" ref={wrapRef}>
@@ -1293,7 +1354,10 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
  *   motion.flowEditor          center of the Motion workspace
  *   motion.flowEditor.screens  the same editor docked at the bottom of the Screens workspace
  *                              (a PanelDef has one dock location, so the second placement needs its own id)
- *   motion.timeline            bottom of the Motion and Screens workspaces
+ *   motion.timeline            bottom of the Motion workspace, front tab (ahead of panels shown in every
+ *                              workspace, such as the build log)
+ *   motion.timeline.screens    the same timeline at the bottom of the Screens workspace, behind the flow
+ *                              (a PanelDef has one order, so the second placement needs its own id)
  * plus the `flowEdge` and `motion` inspectors.
  */
 export function registerMotionUi(): void {
@@ -1301,7 +1365,8 @@ export function registerMotionUi(): void {
     // order below the screen editor's 10: in the Motion workspace the flow graph is the front centre tab
     { id: 'motion.flowEditor', title: 'Flow', component: FlowEditor, location: 'center', workspaces: ['motion'], order: 5 },
     { id: 'motion.flowEditor.screens', title: 'Flow', component: FlowEditor, location: 'bottom', workspaces: ['screens'], order: 40 },
-    { id: 'motion.timeline', title: 'Timeline', component: TimelinePanel, location: 'bottom', workspaces: ['motion', 'screens'], order: 50 },
+    { id: 'motion.timeline', title: 'Timeline', component: TimelinePanel, location: 'bottom', workspaces: ['motion'], order: 5 },
+    { id: 'motion.timeline.screens', title: 'Timeline', component: TimelinePanel, location: 'bottom', workspaces: ['screens'], order: 50 },
   ]);
   registerInspector('flowEdge', FlowEdgeInspector);
   registerInspector('motion', MotionInspector);

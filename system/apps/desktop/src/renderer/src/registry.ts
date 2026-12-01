@@ -24,7 +24,7 @@ import { registerMotionUi, motionCss } from '@fm1box/motion/ui';
 import { registerInstrumentsUi, instrumentsCss } from '@fm1box/instruments/ui';
 import { registerHubUi, hubCss } from '@fm1box/hub/ui';
 import { registerAgentUi, agentCss } from '@fm1box/agent/ui';
-// import { registerTwinUi, twinCss } from '@fm1box/twin/ui';
+import { registerTwinUi, twinCss } from '@fm1box/twin/ui';
 import { registerSdkUi, sdkCss } from '@fm1box/sdk/ui';
 import { registerAnatomyUi, anatomyCss } from '@fm1box/anatomy/ui';
 // import { registerComposerUi } from '@fm1box/composer/ui';
@@ -32,11 +32,13 @@ import { registerBridgeUi, bridgeCss } from '@fm1box/bridge/ui';
 import { registerBlenderUi, blenderCss } from '@fm1box/blender/ui';
 import { registerDocsUi, docsCss } from '@fm1box/docs/ui';
 
+/** One pluggable feature package: its name (also the `data-fm-pkg` of its stylesheet), its `register<Pkg>Ui` function and optional CSS text. */
 export type FeatureEntry = readonly [name: string, register: () => void, css?: string];
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // … and one entry per package: [name, register function, css string (optional)]
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
+/** The feature packages the shell loads, in registration order (twin and composer are currently not plugged in). */
 export const FEATURE_UI: readonly FeatureEntry[] = [
   ['budget', registerBudgetUi, budgetCss],
   ['runtime', registerRuntimeUi, runtimeCss],
@@ -45,7 +47,7 @@ export const FEATURE_UI: readonly FeatureEntry[] = [
   ['instruments', registerInstrumentsUi, instrumentsCss],
   ['hub', registerHubUi, hubCss],
   ['agent', registerAgentUi, agentCss],
-  // ['twin', registerTwinUi, twinCss],
+  ['twin', registerTwinUi, twinCss],
   ['sdk', registerSdkUi, sdkCss],
   ['anatomy', registerAnatomyUi, anatomyCss],
   // ['composer', registerComposerUi],
@@ -55,6 +57,7 @@ export const FEATURE_UI: readonly FeatureEntry[] = [
 ];
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
+/** Result of registering one feature package; `error` is the message when it threw and was skipped. */
 export interface FeatureRegistration { name: string; ok: boolean; error?: string }
 
 /** Inject a package stylesheet once. Re-registration (hot reload) replaces the text instead of adding a second element. */

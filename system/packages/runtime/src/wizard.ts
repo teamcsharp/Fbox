@@ -106,6 +106,24 @@ function withStep(state: WizardState, id: WizardStepId, patch: Partial<StepState
   return { ...state, steps: { ...state.steps, [id]: { ...state.steps[id], ...patch } } };
 }
 
+/** A smoke check that did not run to a verdict (blocked or skipped), as recorded in the smoke-test step. */
+export interface UnverifiedCheck { id: string; title: string; status: 'blocked' | 'skipped'; remediation: string | null }
+
+/**
+ * Checks of the finished smoke-test step that never ran to a verdict. Read from the step's own
+ * persisted data, so the answer survives a restart and needs no separate report file.
+ */
+export function unverifiedChecks(state: WizardState): UnverifiedCheck[] {
+  const step = state.steps['smoke-test'];
+  if (step.status !== 'done' || !Array.isArray(step.data)) return [];
+  const out: UnverifiedCheck[] = [];
+  for (const r of step.data as { id?: unknown; title?: unknown; status?: unknown; remediation?: unknown }[]) {
+    if (!r || (r.status !== 'blocked' && r.status !== 'skipped')) continue;
+    out.push({ id: String(r.id), title: typeof r.title === 'string' ? r.title : String(r.id), status: r.status, remediation: typeof r.remediation === 'string' && r.remediation ? r.remediation : null });
+  }
+  return out;
+}
+
 /** Move to the next step that needs work; marks `ready` done when nothing is left. */
 function advance(state: WizardState, now: string): WizardState {
   let next = { ...state };
@@ -116,7 +134,9 @@ function advance(state: WizardState, now: string): WizardState {
   const target = firstUnsettled(next.steps);
   next.current = target;
   if (target === 'ready') {
-    next = withStep(next, 'ready', { status: 'done', finishedAt: now, summary: next.degraded ? 'Ready with limitations.' : 'Ready.' });
+    const notRun = unverifiedChecks(next).length;
+    const summary = next.degraded ? 'Ready with limitations.' : notRun ? `Ready, not fully verified: ${notRun} smoke check(s) could not run.` : 'Ready.';
+    next = withStep(next, 'ready', { status: 'done', finishedAt: now, summary });
     next.completedAt = next.completedAt ?? now;
   }
   return next;
@@ -265,7 +285,15 @@ export interface WizardView {
   /** 0..1 over the steps before "ready". */
   fraction: number;
   ready: boolean;
+  /** The operator finished setup although a smoke check failed. */
   degraded: boolean;
+  /**
+   * Smoke checks that never ran (blocked or skipped) in the finished smoke test. A ready state with
+   * entries here is "ready, not fully verified": what these checks stand for was not shown to work.
+   */
+  unverified: UnverifiedCheck[];
+  /** Every smoke check ran and passed: the only state that may be presented as fully verified. */
+  verified: boolean;
   cancelled: boolean;
   canSkip: boolean;
   canGoBack: boolean;
@@ -273,9 +301,13 @@ export interface WizardView {
   interrupted: WizardStepId[];
 }
 
+/** Derived, UI-ready view of the wizard state (progress, ready / degraded / unverified, what can be done). */
 export function wizardView(state: WizardState): WizardView {
   const work = WIZARD_STEPS.filter((s) => s !== 'ready');
   const settledCount = work.filter((s) => settled(state.steps[s])).length;
+  const unverified = unverifiedChecks(state);
+  const smoke = state.steps['smoke-test'];
+  const smokeData = Array.isArray(smoke.data) ? (smoke.data as { status?: unknown }[]) : [];
   return {
     current: state.current,
     index: indexOf(state.current),
@@ -283,6 +315,8 @@ export function wizardView(state: WizardState): WizardView {
     fraction: settledCount / work.length,
     ready: state.steps.ready.status === 'done' && !!state.completedAt,
     degraded: state.degraded,
+    unverified,
+    verified: smoke.status === 'done' && !state.degraded && smokeData.length > 0 && smokeData.every((r) => r?.status === 'pass'),
     cancelled: state.cancelled,
     canSkip: WIZARD_STEP_INFO[state.current].skippable && !state.cancelled,
     canGoBack: indexOf(state.current) > 0 && !state.cancelled,
@@ -502,21 +536,46 @@ export function buildDiagnosticsBundle(input: DiagnosticsInput): DiagnosticsBund
 // Uninstall plan
 // ---------------------------------------------------------------------------------------------
 
-export interface UninstallItem { path: string | null; what: string; why: string }
+/** Stable ids of what "Remove FM1box data" can delete (`optional` ids are only deleted when ticked). */
+export type RemovableId = 'credentials' | 'managed-tools' | 'download-cache' | 'diagnostics' | 'logs' | 'settings' | 'models' | 'cache';
+
+/** One entry of the removal plan: a folder, a set of files in a folder, or (path null) OS credential entries. */
+export interface UninstallItem {
+  /** Set for items "Remove FM1box data" deletes; absent for items that are only listed (preserved). */
+  id?: RemovableId;
+  path: string | null;
+  /** When set, only these files inside `path` are deleted, never the folder itself. */
+  files?: string[];
+  what: string;
+  why: string;
+}
+/**
+ * What "Remove FM1box data" (app.removeData) deletes and what it never touches, plus what the program
+ * uninstaller itself does as far as the host knows. Nothing here is deleted by merely reading the plan.
+ */
 export interface UninstallPlan {
-  /** Removed by uninstall. */
+  /** Deleted by "Remove FM1box data". */
   removes: UninstallItem[];
-  /** Never removed by uninstall. */
+  /** Never deleted by FM1box, neither by "Remove FM1box data" nor by the uninstaller. */
   preserves: UninstallItem[];
-  /** Removed only if the operator ticks them. */
+  /** Deleted by "Remove FM1box data" only when the operator ticks them. */
   optional: UninstallItem[];
+  /** Whether the program uninstaller also deletes the app data folder: true / false as configured by the host, null when the host did not say. */
+  installerRemovesAppData: boolean | null;
   notes: string[];
 }
 
+/** Paths and facts buildUninstallPlan needs (all supplied by the runtime service). */
 export interface UninstallInput {
   userDataDir: string;
   managedToolsDir: string;
   logsDir: string;
+  /** Diagnostics exports written to the app folder. */
+  diagnosticsDir: string;
+  /** Default download / build cache in the app folder (used when settings.directories.cache is not set). */
+  defaultCacheDir: string;
+  /** Runtime state files in the app data folder (settings, setup state, smoke report, provisioning state). */
+  stateFiles: string[];
   settings: Settings;
   /** Default workspace when settings.directories.workspace is not set. */
   defaultWorkspaceDir: string;
@@ -525,26 +584,35 @@ export interface UninstallInput {
   /** Installs FM1box found but did not create (never touched). */
   externalInstalls: { name: string; path: string | null }[];
   secretNames: string[];
+  /** From the host: does the program uninstaller delete the app data folder? null when unknown. */
+  installerRemovesAppData?: boolean | null;
 }
 
-const isInside = (child: string, parent: string): boolean => {
+/** Path containment, case-insensitive and separator-agnostic (`child` equal to `parent` counts as inside). */
+export const isInsidePath = (child: string, parent: string): boolean => {
   const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
   const c = norm(child);
   const p = norm(parent);
   return c === p || c.startsWith(`${p}/`);
 };
+const baseName = (p: string): string => p.replace(/\\/g, '/').split('/').filter(Boolean).at(-1) ?? p;
 
-/** What uninstalling FM1box removes and what it leaves. User projects are always preserved. */
+/**
+ * What "Remove FM1box data" deletes and what it leaves. User projects are always preserved: an item that
+ * lies inside the workspace, or contains it, is moved to `preserves` instead of being deleted.
+ */
 export function buildUninstallPlan(input: UninstallInput): UninstallPlan {
   const workspace = input.settings.directories.workspace ?? input.defaultWorkspaceDir;
   const removes: UninstallItem[] = [
-    { path: input.managedToolsDir, what: 'Managed tools (Ollama copy, zig toolchain)', why: 'Downloaded by FM1box; can be provisioned again.' },
-    { path: input.logsDir, what: 'Logs and the network audit log', why: 'Application data.' },
-    { path: input.userDataDir, what: 'Settings, setup state and caches in the app data folder', why: 'Application data. Anything listed under "preserved" inside this folder is kept.' },
-    { path: null, what: `Stored credentials (${input.secretNames.length ? input.secretNames.join(', ') : 'none stored'})`, why: 'Removed from OS credential storage so no secret outlives the app.' },
+    { id: 'credentials', path: null, what: `Stored credentials (${input.secretNames.length ? input.secretNames.join(', ') : 'none stored'})`, why: 'Deleted from the encrypted credential store so no secret outlives FM1box.' },
+    { id: 'managed-tools', path: input.managedToolsDir, what: 'Managed tools (Ollama copy, zig toolchain)', why: 'Downloaded by FM1box; can be provisioned again.' },
+    { id: 'logs', path: input.logsDir, what: 'Logs and the network audit log', why: 'Application data.' },
+    { id: 'diagnostics', path: input.diagnosticsDir, what: 'Diagnostics exports saved in the app folder', why: 'Application data.' },
+    { id: 'settings', path: input.userDataDir, files: input.stateFiles.map(baseName), what: 'Settings, setup progress and the last smoke-test and download state', why: 'FM1box starts with first-run setup afterwards.' },
   ];
+  if (!input.settings.directories.cache) removes.push({ id: 'download-cache', path: input.defaultCacheDir, what: 'Download and build cache', why: 'Can be rebuilt.' });
   const preserves: UninstallItem[] = [
-    { path: workspace, what: 'Your projects (workspace folder)', why: 'User projects are never removed by uninstall.' },
+    { path: workspace, what: 'Your projects (workspace folder)', why: 'User projects are never deleted by FM1box.' },
   ];
   for (const e of input.externalInstalls) preserves.push({ path: e.path, what: e.name, why: 'Installed by you, not by FM1box.' });
   for (const dir of input.settings.toolchains.jieliDirs) preserves.push({ path: dir, what: 'JieLi toolchain folder', why: 'Imported by you; FM1box only references it.' });
@@ -553,15 +621,31 @@ export function buildUninstallPlan(input: UninstallInput): UninstallPlan {
 
   const optional: UninstallItem[] = [];
   const models = input.settings.directories.models ?? input.managedModelsDir;
-  if (models) optional.push({ path: models, what: 'Downloaded AI models', why: 'Large and reusable by another Ollama; kept unless you choose to delete them.' });
-  if (input.settings.directories.cache) optional.push({ path: input.settings.directories.cache, what: 'Download and build cache', why: 'Can be rebuilt.' });
+  if (models) optional.push({ id: 'models', path: models, what: 'Downloaded AI models', why: 'Large and reusable by another Ollama; kept unless you tick this.' });
+  if (input.settings.directories.cache) optional.push({ id: 'cache', path: input.settings.directories.cache, what: 'Download and build cache (your chosen folder)', why: 'Can be rebuilt.' });
 
-  const notes: string[] = [];
-  if (isInside(workspace, input.userDataDir)) {
-    notes.push('The workspace folder is inside the app data folder: uninstall keeps it and removes everything else around it.');
+  // Never delete the workspace or anything that contains it.
+  const safe = (item: UninstallItem): boolean => !item.path || item.files !== undefined || !(isInsidePath(workspace, item.path) || isInsidePath(item.path, workspace));
+  for (const list of [removes, optional]) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const item = list[i]!;
+      if (safe(item)) continue;
+      list.splice(i, 1);
+      preserves.push({ path: item.path, what: item.what, why: 'Kept because it contains or lies inside your workspace folder.' });
+    }
   }
+
+  const installer = input.installerRemovesAppData ?? null;
+  const notes: string[] = [];
+  notes.push(installer === false
+    ? 'The program uninstaller removes the program files only. It leaves everything listed under "Deleted by Remove FM1box data" in place, including stored credentials. Use "Remove FM1box data" before uninstalling if you want it gone.'
+    : installer === true
+      ? 'The program uninstaller also deletes the app data folder. Your workspace folder is kept.'
+      : 'Whether the program uninstaller also deletes the app data folder is not known to this build. Use "Remove FM1box data" before uninstalling to be sure.');
+  notes.push('Other FM1box components may keep their own data in the app data folder (for example the firmware library). "Remove FM1box data" deletes only the items listed here.');
+  if (isInsidePath(workspace, input.userDataDir)) notes.push('The workspace folder is inside the app data folder: it is kept, and only the listed items around it are deleted.');
   notes.push('Models pulled into your own Ollama store stay there and remain usable from Ollama.');
-  return { removes, preserves, optional, notes };
+  return { removes, preserves, optional, installerRemovesAppData: installer, notes };
 }
 
 /** Result of the `setup.state` / `setup.advance` / `setup.repair` tools. */

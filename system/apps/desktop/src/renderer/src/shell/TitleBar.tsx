@@ -62,7 +62,7 @@ const MenuBar = memo(function MenuBar() {
   return (
     <nav className="fm-menubar" aria-label="Application menu">
       {MENUS.map((m) => (
-        <button key={m} type="button" className="fm-menubar-item" data-testid={`menu-${m.toLowerCase()}`} aria-haspopup="menu" onClick={(e) => open(e, m)}>{m}</button>
+        <button key={m} type="button" className="fm-menubar-item" data-testid={`menu-${m.toLowerCase()}`} aria-haspopup="menu" title={`Open the ${m} menu`} onClick={(e) => open(e, m)}>{m}</button>
       ))}
     </nav>
   );
@@ -129,12 +129,12 @@ const RightButtons = memo(function RightButtons() {
   const hasSettings = !!getDialog('runtime.settings');
   return (
     <div className="fm-titlebar-group">
-      <button type="button" className="fm-btn fm-btn-ghost fm-palette-button" data-testid="tb-palette" title="Search commands, panels and dialogs" onClick={() => runCommand('shell.commandPalette')}>
+      <button type="button" className="fm-btn fm-btn-ghost fm-palette-button" data-testid="tb-palette" title={`Search commands, panels and dialogs (${formatKeys('Mod+K')})`} onClick={() => runCommand('shell.commandPalette')}>
         <Search size={13} />
         <span>Commands</span>
         <kbd className="fm-kbd">{formatKeys('Mod+K')}</kbd>
       </button>
-      <IconButton label="Keyboard shortcuts" data-testid="tb-shortcuts" active={dialogOpen === 'shell.shortcuts'} onClick={() => runCommand('shell.shortcuts')}><Keyboard size={15} /></IconButton>
+      <IconButton label="Keyboard shortcuts" title={`Keyboard shortcuts (${formatKeys('Mod+/')})`} data-testid="tb-shortcuts" active={dialogOpen === 'shell.shortcuts'} onClick={() => runCommand('shell.shortcuts')}><Keyboard size={15} /></IconButton>
       <IconButton
         label={hasSettings ? `Settings (${formatKeys('Mod+,')})` : 'Settings (the runtime package that provides the settings dialog is not loaded)'}
         data-testid="tb-settings"
@@ -147,6 +147,7 @@ const RightButtons = memo(function RightButtons() {
   );
 });
 
+/** The window's title bar: app menu, File/Edit/View/Help menus, new/open/save and undo/redo, project name with save state, workspace tabs (Mod+1..7), status area, command palette, shortcuts and settings buttons. */
 export const TitleBar = memo(function TitleBar() {
   return (
     <header className="fm-titlebar" data-testid="titlebar">

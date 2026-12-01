@@ -14,6 +14,7 @@ class Node implements AudioNodeLike {
   connect(d: AudioNodeLike) { this.connected.push(d); return d; }
   disconnect() { this.disconnected++; }
 }
+/** Fake MediaStreamTrack (settings, stop, end() simulates an unplug). */
 export class FakeTrack implements MediaTrackLike {
   readonly label = 'fake track';
   readyState = 'live';
@@ -25,6 +26,7 @@ export class FakeTrack implements MediaTrackLike {
   /** Simulate an unplug. */
   end() { this.readyState = 'ended'; this.onended?.(); }
 }
+/** Fake navigator.mediaDevices: device list, recorded constraints, injectable getUserMedia error, devicechange. */
 export class FakeMediaDevices implements MediaDevicesLike {
   devices: MediaDeviceInfoLike[];
   constraints: unknown[] = [];
@@ -53,11 +55,13 @@ export class FakeMediaDevices implements MediaDevicesLike {
   /** Remove a device and fire devicechange. */
   unplug(id: string) { this.devices = this.devices.filter((d) => d.deviceId !== id); for (const l of this.listeners) l(); }
 }
+/** Fake capture AudioWorkletNode exposing the ring it was given. */
 export class FakeWorkletNode extends Node implements AudioWorkletNodeLike {
   onprocessorerror: ((ev?: unknown) => void) | null = null;
   readonly ring: CaptureRing;
   constructor(readonly name: string, readonly options: CaptureNodeOptions) { super(); this.ring = attachCaptureRing(options.processorOptions.ring); }
 }
+/** Fake AudioContext (modules, gains, close count). */
 export class FakeAudioContext implements AudioContextLike {
   readonly sampleRate: number;
   state = 'running';
@@ -74,6 +78,7 @@ export class FakeAudioContext implements AudioContextLike {
   async resume() { this.state = 'running'; }
   async close() { this.closed++; this.state = 'closed'; }
 }
+/** Fake Web MIDI port. */
 export class FakeMidiPort {
   state = 'connected';
   closed = 0;
@@ -81,10 +86,12 @@ export class FakeMidiPort {
   async close() { this.closed++; }
   async open() { return this; }
 }
+/** Fake MIDIInput; emit() delivers a message. */
 export class FakeMidiInput extends FakeMidiPort implements MidiInputLike {
   onmidimessage: ((e: MidiMessageEventLike) => void) | null = null;
   emit(bytes: number[], timeStamp: number) { this.onmidimessage?.({ data: Uint8Array.from(bytes), timeStamp }); }
 }
+/** Fake MIDIOutput recording every send (and a hook the fake device listens on). */
 export class FakeMidiOutput extends FakeMidiPort implements MidiOutputLike {
   sent: { bytes: number[]; at: number }[] = [];
   onSend: ((bytes: number[]) => void) | null = null;
@@ -95,6 +102,7 @@ function portMap<T extends { id: string }>(ports: T[]): MidiPortMapLike<T> {
   const m = new Map(ports.map((p) => [p.id, p] as const));
   return { get: (id) => m.get(id), forEach: (cb) => m.forEach((p, id) => cb(p, id)), get size() { return m.size; } };
 }
+/** Fake MIDIAccess over one input / output (+ extras). */
 export class FakeMidiAccess implements MidiAccessLike {
   readonly inputs: MidiPortMapLike<FakeMidiInput>;
   readonly outputs: MidiPortMapLike<FakeMidiOutput>;

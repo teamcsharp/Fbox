@@ -92,6 +92,16 @@ const paramLine = (p: ComponentParam | GraphParam) => ({
   ...('static' in p && p.static ? { static: true } : {}), ...(p.cc !== undefined ? { cc: p.cc } : {}),
 });
 
+/**
+ * The `instrument.*` and `dsp.*` tools: catalogue search/describe, add/remove instruments, parameters and
+ * presets; list/describe node types; read and edit graphs (add/remove nodes, connect/disconnect, set/expose
+ * parameters, polyphony, custom FKL nodes); validate / estimate; render to WAV, golden-compare and emit C.
+ * Read tools need `project.read` (catalogue/node listings need none); edits need `project.write` and go
+ * through `host.apply` as one undoable, attributed command each. `dsp.render` writes WAVs under
+ * reports/audio/, `dsp.emitC` writes C under build/dsp/<graph>/ (both inside the project only).
+ * Failures use tool error codes `not_found`, `invalid_input`, `out_of_range`, `conflict`, `in_use`,
+ * `graph_invalid`, `kernel_invalid`, `preset_mismatch`, `nothing_to_save`, `invalid_file`, `unsupported`.
+ */
 export function createInstrumentsTools(host: HostServices): ToolDef[] {
   const apply = (command: Command, ctx: ToolContext): number => host.apply(command, ctx).revision;
   const READ = ['project.read'] as const, WRITE = ['project.read', 'project.write'] as const;
@@ -721,6 +731,7 @@ function describeComponent(c: ComponentManifest) {
   };
 }
 
+/** Register all instrument / DSP tools (see `createInstrumentsTools`) under the source `@fm1box/instruments`. */
 export function registerInstrumentsTools(registry: ToolRegistry, host: HostServices): void {
   registry.registerAll(createInstrumentsTools(host), '@fm1box/instruments');
 }

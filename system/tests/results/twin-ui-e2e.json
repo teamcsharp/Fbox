@@ -1,0 +1,116 @@
+{
+  "ranAt": "2026-12-01T16:54:23.062Z",
+  "steps": [
+    {
+      "name": "library",
+      "entries": [
+        "editor:sloop@v2.8.5",
+        "hub:sloop@2.8.5",
+        "hub:dinghy@0.6.1"
+      ],
+      "core": "b1679a6cca4789de73ab5b8ce0ef567ce18b1b442830eb3543dcc480251ce8aa"
+    },
+    {
+      "name": "booted",
+      "bootToLitLcdMs": 1190,
+      "lit": 7468,
+      "tier": "binary-emu",
+      "sharedArrayBuffer": true,
+      "audioState": "running",
+      "sampleRate": 44100
+    },
+    {
+      "name": "encoder.0 wheel x3",
+      "before": "fcfc797d",
+      "after": "cf30543d",
+      "changed": true
+    },
+    {
+      "name": "button.SEQ press",
+      "lcdChanged": true,
+      "ledsBefore": 1,
+      "ledsAfter": 1
+    },
+    {
+      "name": "virtual key C4",
+      "peak": 0.1528,
+      "rms": 0.0793
+    },
+    {
+      "name": "record",
+      "wavPath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-cpWCRw\\Twin-e2e\\reports\\twin\\audio\\twin-20261201-105436.wav",
+      "bytes": 485420,
+      "sha256": "5eae1957ee4db02c211f1c2080ddf9cc47b52a8ba3ac50b1f722f94a298065d3",
+      "seconds": 2.75
+    },
+    {
+      "name": "snap-mx4xt3nl",
+      "bytes": 585303,
+      "packageSha256": null,
+      "firmware": "SLOOP v2.8.5",
+      "restoredLit": 7468,
+      "status": "running"
+    },
+    {
+      "name": "toolbar controls",
+      "tabs": [
+        "twin-power",
+        "twin-reset",
+        "twin-transport",
+        "twin-snapshot-save",
+        "twin-snapshot-restore",
+        "twin-screenshot",
+        "twin-record-audio",
+        "twin-record-midi",
+        "twin-ctl-button.OCT_DOWN",
+        "twin-ctl-button.OCT_UP",
+        "twin-ctl-button.FX",
+        "twin-ctl-button.SCL",
+        "twin-ctl-button.ENV",
+        "twin-ctl-button.LFO",
+        "twin-ctl-button.EDIT",
+        "twin-ctl-button.GLO",
+        "twin-ctl-button.HOME",
+        "twin-ctl-button.SAVE",
+        "twin-ctl-button.ARP",
+        "twin-ctl-button.SEQ",
+        "twin-ctl-button.PLAY",
+        "twin-ctl-button.REC",
+        "twin-ctl-key.00",
+        "twin-ctl-key.01",
+        "twin-ctl-key.02",
+        "twin-ctl-key.03",
+        "twin-ctl-key.04",
+        "twin-ctl-key.05",
+        "twin-ctl-key.06",
+        "twin-ctl-key.07",
+        "twin-ctl-key.08",
+        "twin-ctl-key.09",
+        "twin-ctl-key.10",
+        "twin-ctl-key.11",
+        "twin-ctl-key.12",
+        "twin-ctl-key.13",
+        "twin-ctl-key.14",
+        "twin-ctl-key.15",
+        "twin-ctl-key.16",
+        "twin-ctl-key.17",
+        "twin-ctl-key.18",
+        "twin-ctl-key.19",
+        "twin-ctl-key.20",
+        "twin-ctl-key.21",
+        "twin-ctl-key.22",
+        "twin-ctl-key.23",
+        "twin-ctl-key.24",
+        "twin-ctl-key.25",
+        "twin-ctl-key.26"
+      ]
+    }
+  ],
+  "metrics": {
+    "bootToLitLcdMs": 1190,
+    "notePeak": 0.1528,
+    "noteRms": 0.0793,
+    "recordedWavBytes": 485420,
+    "cspViolations": 0
+  }
+}

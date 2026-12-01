@@ -28,6 +28,7 @@ import { SNAPSHOT_LIMITS, TIER_INFO, type FidelityTier } from './tiers.ts';
 import { DEFAULT_MHZ } from './emulator.ts';
 import BUNDLED_PROVENANCE from '../assets/fm1_web.wasm.json';
 
+/** Options of registerTwinTools (core path, worker entry, worker factory, concurrency cap, main-process HardwareIo). */
 export interface TwinToolOptions {
   /** Absolute path of fm1_web.wasm. Default: <resourcesDir>/twin/fm1_web.wasm, then the package's assets/ folder. */
   wasmPath?: string;
@@ -140,6 +141,7 @@ const SourceInput = {
   source: z.enum(['project-build', 'project-sim']).optional().describe('"project-build": the newest .fwsc under the open project\'s build/ folder (binary-emu). "project-sim": simulate the open project (NOT binary-compatible evidence).'),
 };
 
+/** Main-process side of the Twin tools: worker lifecycle, firmware resolution, evidence files, captures. */
 export class TwinService {
   readonly host: HostServices;
   readonly registry: ToolRegistry;
@@ -927,12 +929,16 @@ export function twinTools(service: TwinService): ToolDef[] {
     }),
     // ---- device capture (renderer WebHardwareIo; files under reports/captures/) ----------------------------
     defineTool({
-      name: 'twin.capture.devices', family: 'twin', version: '1.0.0', readOnly: true, permissions: ['device.read'],
+      name: 'twin.capture.devices', family: 'twin', version: '1.0.0', readOnly: true, permissions: ['device.read'], timeoutMs: 60_000,
       description: 'Audio inputs and MIDI ports the app window can capture from, with the FM-1 pairing ranking (heuristic: unknown < named < co-arrived < probed) and its evidence. Every real input is listed.',
       input: z.object({}),
       handler: async (_i, ctx) => {
-        try { return await s.host.callRenderer<Record<string, unknown>>('twin.hw.list', {}, { timeoutMs: 15_000, signal: ctx.signal }); }
-        catch (err) { const e = err as { code?: string; message?: string }; return fail(e.code === 'renderer_service_unavailable' ? 'no_device_bridge' : e.code ?? 'twin_error', `${HARDWARE_UNAVAILABLE}: ${e.message ?? String(err)}`, { hint: 'The capture path lives in the app window (registerTwinUi).' }); }
+        try { return await s.host.callRenderer<Record<string, unknown>>('twin.hw.list', {}, { timeoutMs: 55_000, signal: ctx.signal }); }
+        catch (err) {
+          const e = err as { code?: string; message?: string; error?: { code?: string } };
+          const code = e.code ?? e.error?.code;
+          return fail(code === 'renderer_service_unavailable' || code === 'renderer_unavailable' ? 'no_device_bridge' : code ?? 'twin_error', `${HARDWARE_UNAVAILABLE}: ${e.message ?? String(err)}`, { hint: 'The capture path lives in the app window (registerTwinUi).' });
+        }
       },
     }),
     defineTool({
@@ -944,9 +950,10 @@ export function twinTools(service: TwinService): ToolDef[] {
         script: Script.default([]).describe('MIDI to play to the device during the recording (control events are undeliverable to a physical device).'),
         name: z.string().max(80).optional().describe('File name stem under reports/captures/.'),
         maxMs: z.number().min(100).max(600_000).default(60_000).describe('Stop automatically after this long.'),
+        releaseGuardMs: z.number().min(0).max(10_000).optional().describe('"Between notes" is measured from this long after each note-off (past the release tail). Default 150.'),
       }),
       summarize: (i) => `Record the attached FM-1${i.script.length ? ` while sending it ${i.script.length} MIDI event(s)` : ''}`,
-      handler: (i, ctx) => s.host.callRenderer<Record<string, unknown>>('twin.hw.start', i, { timeoutMs: 45_000, signal: ctx.signal }),
+      handler: (i, ctx) => s.host.callRenderer<Record<string, unknown>>('twin.hw.start', i, { timeoutMs: 55_000, signal: ctx.signal }),
     }),
     defineTool({
       name: 'twin.capture.status', family: 'twin', version: '1.0.0', readOnly: true, permissions: ['device.read'],

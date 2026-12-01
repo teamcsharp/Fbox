@@ -15,21 +15,34 @@ import type { CheckedKernel, KernelSource, KParam, PortKind } from './lang';
 import { getLibrary } from './library';
 import { KernelSet } from './registry';
 
+/** Finding severity: any `error` makes the compile fail (`ok: false`); warnings and info never do. */
 export type Severity = 'error' | 'warning' | 'info';
 
+/**
+ * One validation result of `compileGraph` / `validateGraph`. Codes are stable, e.g. errors `unknown_node_type`,
+ * `type_mismatch`, `unconnected_input`, `illegal_cycle`, `no_output`, `param_out_of_range`, `polyphony_limit`,
+ * `ram_limit`, `flash_limit`, `cpu_limit`; warnings `unreachable_node`, `ram_high`, `sample_missing`; info
+ * `ram_limit_unknown`, `polyphony_unused`.
+ */
 export interface Finding {
   severity: Severity;
   /** Stable machine-readable code, e.g. "type_mismatch". */
   code: string;
+  /** Human-readable explanation naming the node / port / value. */
   message: string;
+  /** Node id the finding is about, if any. */
   node?: string;
+  /** Edge id, if any. */
   edge?: string;
+  /** Port id, if any. */
   port?: string;
+  /** Parameter id (node or graph parameter), if any. */
   param?: string;
   /** What to do about it. */
   hint?: string;
 }
 
+/** Options of `compileGraph` / `validateGraph`; all optional. */
 export interface CompileOptions {
   /** Defaults to the hardware profile's sample rate, else 44100. */
   sampleRate?: number;
@@ -43,19 +56,31 @@ export interface CompileOptions {
   samples?: Record<number, { frames: number; rate: number }>;
   /** Extra scope taps on arbitrary audio outputs. */
   taps?: { id: string; node: string; port: string }[];
+  /** Upper bound on polyphony (default 32); more is a `polyphony_limit` error. */
   maxVoices?: number;
 }
 
 /** A buffer index or control slot; `voice` = relative to the per-voice region. */
 export interface PlanRef { off: number; voice: boolean }
 
+/**
+ * One step of a segment, executed once per quantum (per active voice in voice segments):
+ *  - `ctl`: control slot `dst` = (base value `base`, or 0 when base is -1) + Σ amount·src, clamped to min..max when `clamp`;
+ *  - `mix`: audio buffer `dst` (+= when `accumulate`) Σ gain·src over the quantum's frames;
+ *  - `run`: run the kernel of plan node `node` over the quantum.
+ */
 export type PlanOp =
   | { op: 'ctl'; dst: PlanRef; base: number; min: number; max: number; clamp: boolean; terms: { src: PlanRef; amount: number }[] }
   | { op: 'mix'; dst: PlanRef; accumulate: boolean; terms: { src: PlanRef; gain: number }[] }
   | { op: 'run'; node: number };
 
+/**
+ * A run of nodes with the same scope, in execution order. A `voice` segment runs once per active voice;
+ * its results that feed global nodes are summed into global accumulators (`sumAudio` / `sumCtl`).
+ */
 export interface PlanSegment {
   scope: 'voice' | 'global';
+  /** Plan node indices in this segment. */
   nodes: number[];
   ops: PlanOp[];
   /** Voice segments: global accumulators cleared before the voice loop … */
@@ -66,19 +91,25 @@ export interface PlanSegment {
   sumCtl: { dst: number; src: number; amount: number }[];
 }
 
+/** A compiled node instance: kernel type, scope and where its state, control slots and audio ports live. */
 export interface PlanNode {
+  /** Node id in the source graph. */
   id: string;
+  /** Kernel id. */
   type: string;
   name?: string;
   scope: 'voice' | 'global';
+  /** Custom (user FKL) kernel: interpreted on the host; its definition is in `Plan.customKernels`. */
   custom: boolean;
   /** Offsets relative to the node's region (global or one voice). */
   fOff: number; iOff: number; cOff: number; pOff: number;
+  /** Delay lines in the float region: offset and length in frames. */
   bufs: { off: number; frames: number }[];
   /** Audio port -> buffer (inputs, then outputs). */
   ports: PlanRef[];
   /** Index of this node's first parameter in the base-value array. */
   paramBase: number;
+  /** Base value of every kernel parameter (defaults overridden by the graph node). */
   params: number[];
   /** Per parameter: true when edges modulate it (then a ctl op computes it every quantum). */
   modulated: boolean[];
@@ -92,10 +123,14 @@ export interface PlanNode {
   host: Record<string, number>;
 }
 
+/** An exposed graph parameter in a plan: setting it writes the same value into every target node parameter. */
 export interface PlanGraphParam {
-  id: string; name: string; min: number; max: number; default: number; curve: 'linear' | 'log' | 'exp'; cc?: number;
+  id: string; name: string; min: number; max: number; default: number; curve: 'linear' | 'log' | 'exp';
+  /** MIDI CC number (0..127) that drives this parameter, if mapped. */
+  cc?: number;
   /** Value for each controller position 0..127 (float32). Precomputed so host and target map CCs identically, without pow(). */
   ccTable?: number[];
+  /** Plan node index and kernel parameter index of each live target. */
   targets: { node: number; param: number }[];
 }
 
@@ -107,38 +142,54 @@ export function ccToValue(p: { min: number; max: number; curve?: 'linear' | 'log
   return Math.fround(p.min + (p.max - p.min) * t);
 }
 
+/**
+ * The compiled graph: self-contained, JSON-serialisable, executed identically by `GraphProcessor` (host) and
+ * the C emitted by `emitGraphC` (target). Offsets index the global region or, for `voice: true` refs, the
+ * region of the voice being processed.
+ */
 export interface Plan {
   version: 1;
   graphId: string;
   name: string;
+  /** Hz. */
   sampleRate: number;
+  /** Control block in frames (control values update once per quantum). */
   quantum: number;
   /** Number of voices (0 = the graph has no per-voice nodes). */
   voices: number;
+  /** Voice mode from the first midi.note node (`mono` / `legato` use one voice). */
   mode: 'poly' | 'mono' | 'legato';
+  /** Voice stealing when all voices are busy (`none` drops the new note). */
   steal: 'oldest' | 'quietest' | 'none';
+  /** Nodes in execution order. */
   nodes: PlanNode[];
   segments: PlanSegment[];
   /** Region sizes: floats, ints, control slots, audio buffers, port-table entries. */
   global: { f: number; i: number; c: number; a: number; p: number };
   voice: { f: number; i: number; c: number; a: number; p: number };
+  /** Length of the parameter base-value array (sum of all nodes' parameter counts). */
   paramCount: number;
   /** Global buffers holding the master output. */
   out: { l: number; r: number };
   graphParams: PlanGraphParam[];
+  /** Scope taps (util.tap nodes and `CompileOptions.taps`): audio buffers readable for metering. */
   taps: { id: string; buf: PlanRef }[];
   /** Definitions of the custom kernels this plan uses (interpreted on the host, emitted as C for the target). */
   customKernels: Record<string, KernelSource>;
 }
 
+/** Estimated cost of one graph node (all its instances: one per voice for voice-scope nodes). */
 export interface NodeCost {
   node: string;
   type: string;
   scope: 'voice' | 'global';
+  /** Number of instances (voices for voice-scope nodes, else 1). */
   instances: number;
   /** Bytes for all instances: state structs + delay lines + control slots + audio buffers. */
   ramBytes: number;
+  /** State-struct bytes, all instances. */
   stateBytes: number;
+  /** Delay-line bytes (4 per frame), all instances. */
   bufferBytes: number;
   /** Weighted operations per output frame, all instances. */
   opsPerSample: number;
@@ -146,16 +197,25 @@ export interface NodeCost {
   codeBytes: number;
 }
 
+/**
+ * Estimated target resources of a compiled graph, compared against the hardware profile's limits. All
+ * numbers are inferred from the IR (see `CODE_BYTES_PER_IR_NODE`, `CYCLES_PER_OP_ASSUMED`), never measured.
+ */
 export interface ResourceReport {
   /** Every number here is an estimate from the IR, not a measurement on hardware. */
   confidence: 'inferred';
+  /** How the estimate was made (assumptions in words). */
   basis: string;
+  /** Total RAM, bytes. */
   ramBytes: number;
+  /** Total flash (code + tables + samples), bytes. */
   flashBytes: number;
+  /** Weighted operations per output frame, whole graph. */
   opsPerSample: number;
   voices: number;
   nodes: NodeCost[];
   overhead: { routingOpsPerSample: number; voiceBookkeepingBytes: number; tableBytes: number; glueCodeBytes: number; sampleBytes: number };
+  /** Limits from the hardware profile (null = unknown / no profile) and how firmly each is established. */
   limits: {
     ramBytes: number | null; flashAppBytes: number | null; cpuMhz: number | null;
     ramConfidence: string; flashConfidence: string; cpuConfidence: string;
@@ -164,13 +224,19 @@ export interface ResourceReport {
   usage: { ram: number | null; flash: number | null; cpu: number | null };
 }
 
+/**
+ * Result of `compileGraph`. `ok` is false when any finding is an error. Structural errors stop compilation
+ * (`plan`, `resources`, `voicePlan` null, `order` empty); resource-limit errors (`ram_limit`, `flash_limit`,
+ * `cpu_limit`) are found after planning, so the plan and the estimate are still returned with `ok: false`.
+ */
 export interface CompileResult {
   ok: boolean;
   findings: Finding[];
   plan: Plan | null;
   resources: ResourceReport | null;
-  /** Node ids in execution order. */
+  /** Node ids in execution order (unreachable nodes are not compiled and not listed). */
   order: string[];
+  /** Voice count / mode and which nodes run per voice vs. once globally. */
   voicePlan: { voices: number; mode: Plan['mode']; steal: Plan['steal']; voiceNodes: string[]; globalNodes: string[] } | null;
 }
 
@@ -208,6 +274,14 @@ function near(want: string, have: string[]): string {
   return (same.length ? same : have).slice(0, 10).join(', ');
 }
 
+/**
+ * Validate and compile a DSP graph into a `Plan`: resolves node types (built-in + `opts.customKernels`),
+ * checks parameters, port kinds, cycles (only through `breaksCycle` nodes) and the single `out.stereo`
+ * output, drops nodes that reach neither the output nor a `util.tap`, plans voices from `midi.note` nodes, schedules nodes
+ * topologically into voice / global segments, lays out memory and estimates resources against
+ * `opts.profile`. Pure and deterministic. Problems are returned as findings, not thrown (an internal
+ * scheduler failure, which would be a compiler bug, throws).
+ */
 export function compileGraph(graph: DspGraph, opts: CompileOptions = {}): CompileResult {
   const findings: Finding[] = [];
   const add = (severity: Severity, code: string, message: string, extra: Partial<Finding> = {}) => findings.push({ severity, code, message, ...extra });

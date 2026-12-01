@@ -21,8 +21,10 @@ import { FLAG, H, M, OUT_SRC, allocateSharedBuffer, drainCommands, drainOut, dra
 import type { TimedMidi } from './midi.ts';
 import type { FidelityTier } from './tiers.ts';
 
+/** Name the Twin AudioWorklet processor is registered under. */
 export const PROCESSOR_NAME = 'fm1box-twin';
 
+/** Worklet message that boots a session (binary-emu package or project-sim plan). */
 export interface BootRequest {
   type: 'boot';
   seq: number;
@@ -44,6 +46,7 @@ export interface BootRequest {
   flashPart?: 'p25q80' | 'uc25hq80';
 }
 
+/** Worklet message with live settings (gain, mute, transport, sequencer, load guard). */
 export interface ConfigRequest {
   type: 'config';
   gain?: number; muted?: boolean; paused?: boolean; recording?: boolean;
@@ -52,6 +55,7 @@ export interface ConfigRequest {
   loadGuard?: boolean; timelineLoop?: boolean;
 }
 
+/** Messages the UI thread posts to the worklet. */
 export type WorkletRequest =
   | { type: 'init'; wasm: ArrayBuffer | Uint8Array | null; state?: ArrayBufferLike | null }
   | BootRequest
@@ -68,6 +72,7 @@ export type WorkletRequest =
   | { type: 'status'; request: number }
   | { type: 'shutdown' };
 
+/** Messages the worklet posts back. */
 export type WorkletReply =
   | { type: 'ready'; shared: boolean; projectSim: string[] }
   | { type: 'booted'; seq: number; tier: FidelityTier; board: number; notes: string[]; restoredSectors: number }
@@ -77,6 +82,7 @@ export type WorkletReply =
   | { type: 'status'; request: number; status: unknown }
   | { type: 'frame'; header: Int32Array; meters: Float32Array; leds: Float32Array; lcd: Uint16Array | null; scope: Float32Array; rec: Float32Array | null; out: Int32Array | null };
 
+/** What TwinProcessorCore needs from its global scope (post, clock, sample rate, frame counter, DSP VM). */
 export interface ProcessorHost {
   post(message: WorkletReply, transfer?: Transferable[]): void;
   /** Wall clock in ms (statistics only; never fed to the session). */
@@ -95,6 +101,7 @@ const TIER_CODE: Record<FidelityTier, number> = { 'project-sim': 1, 'binary-emu'
 /** The audio-thread load is timed on 1 quantum in this many (a power of two); overloads count sampled quanta. */
 export const LOAD_SAMPLE_EVERY = 16;
 
+/** The audio-thread logic of the Twin worklet: sessions, scheduler, metering, shared state. Allocation-free in process(). */
 export class TwinProcessorCore {
   private readonly host: ProcessorHost;
   private state: SharedState;

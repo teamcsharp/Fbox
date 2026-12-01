@@ -12,8 +12,17 @@ import type { ChangeSource, Command } from '@fm1box/project-model';
 import { fail, type HostServices, type NetPurpose, type PolicySettings, type ToolContext } from '@fm1box/tools';
 import type { ProjectService } from './projects';
 
+/**
+ * Where a network request goes, for the offline / LAN policy: `loopback` (this machine; always allowed),
+ * `lan` (RFC 1918, link-local, IPv6 ULA/link-local; needs LAN enabled and not offline), `public` (anything
+ * else; blocked in strict-offline mode).
+ */
 export type DestinationClass = 'loopback' | 'lan' | 'public';
 
+/**
+ * Classify a literal IPv4/IPv6 address. IPv4-mapped IPv6 (`::ffff:a.b.c.d`) is classified by its IPv4 part;
+ * the unspecified addresses `0.0.0.0` / `::` count as loopback. Anything unrecognised is `public` (fail closed).
+ */
 export function classifyAddress(ip: string): DestinationClass {
   const v = ip.toLowerCase();
   if (v === '::1' || v.startsWith('127.') || v === '0.0.0.0' || v === '::') return 'loopback';
@@ -27,6 +36,11 @@ export function classifyAddress(ip: string): DestinationClass {
   return 'public';
 }
 
+/**
+ * Classify an http(s) URL by its host. Hostnames are resolved via DNS and take the class of their least
+ * private address (any public address makes the host public); a failed lookup is treated as `public`.
+ * @throws Error with `code: 'destination_not_allowed'` for any scheme other than http/https; `new URL` errors on malformed input.
+ */
 export async function classifyUrl(url: string): Promise<{ cls: DestinationClass; host: string }> {
   const u = new URL(url);
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw Object.assign(new Error(`Unsupported URL scheme ${u.protocol}`), { code: 'destination_not_allowed' });
@@ -44,10 +58,23 @@ export async function classifyUrl(url: string): Promise<{ cls: DestinationClass;
   }
 }
 
+/**
+ * The single exit for main-process network traffic. Implementations enforce the network policy (offline,
+ * LAN) before each request and each redirect hop; `purpose` is recorded in the audit log.
+ */
 export interface NetGateway {
   fetch(url: string, init?: RequestInit, opts?: { purpose?: NetPurpose }): Promise<Response>;
 }
 
+/**
+ * Conservative fallback gateway used until @fm1box/runtime installs its own. Blocks public and LAN
+ * destinations in strict-offline mode and LAN destinations when LAN services are disabled; loopback is
+ * always allowed. Redirects are followed manually (max 6 hops) and every hop is re-checked.
+ * Every check is passed to `audit` (time, host, class, purpose, allowed, reason) whether allowed or not.
+ * Blocked requests reject with an Error carrying `code: 'offline' | 'lan_disabled'`; too many redirects or a
+ * non-http(s) URL reject with `code: 'destination_not_allowed'`.
+ * @param getPolicy read on every request, so policy changes apply immediately.
+ */
 export function createBuiltinGateway(getPolicy: () => PolicySettings, audit: (line: object) => void): NetGateway {
   const check = async (url: string, purpose: NetPurpose | undefined) => {
     const { cls, host } = await classifyUrl(url);
@@ -80,6 +107,13 @@ export function createBuiltinGateway(getPolicy: () => PolicySettings, audit: (li
   };
 }
 
+/**
+ * Build the HostServices object every package's `register<Pkg>Tools()` receives: project access through
+ * the ProjectService (`apply` normalises the change source to user/agent/import/system), `userDataDir`,
+ * `cacheDir(name)` (creates `<userData>/cache/<name>`; names must match `[a-z0-9][a-z0-9._-]{0,40}`, else
+ * `invalid_input`), the bundled `resourcesDir`, policy-enforced `fetch` through the current gateway,
+ * `isOffline`, renderer calls, event emission and logging.
+ */
 export function createHostServices(deps: {
   projects: ProjectService;
   policySettings: PolicySettings;

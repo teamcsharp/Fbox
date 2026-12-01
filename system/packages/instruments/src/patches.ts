@@ -75,6 +75,7 @@ export function autoLayout(nodes: DspNode[], edges: DspGraph['edges']): void {
   }
 }
 
+/** A built-in FM1box instrument: a DSP graph template plus presets and a demo phrase. */
 export interface InstrumentTemplate {
   /** Catalog id, "fm1box.<name>". */
   id: string;
@@ -82,6 +83,7 @@ export interface InstrumentTemplate {
   category: string;
   description: string;
   tags: string[];
+  /** Build a fresh graph with the given id (new objects on every call; nodes auto-laid out). */
   build(graphId: string): DspGraph;
   /** Values keyed by graph parameter id. */
   presets: Preset[];
@@ -91,6 +93,7 @@ export interface InstrumentTemplate {
 
 const seq = (...parts: MidiEvent[][]): MidiEvent[] => parts.flat();
 
+/** All built-in instruments in catalogue order (FM1box originals built from FM1box kernels, not official engines). */
 export const INSTRUMENT_TEMPLATES: InstrumentTemplate[] = [
   {
     id: 'fm1box.fmBell', name: 'FM Bell', category: 'fm', tags: ['fm', 'bell', 'poly'],
@@ -333,6 +336,7 @@ export const INSTRUMENT_TEMPLATES: InstrumentTemplate[] = [
   },
 ];
 
+/** Built-in instrument by catalogue id (e.g. `fm1box.fmBell`), or undefined. */
 export function getInstrumentTemplate(id: string): InstrumentTemplate | undefined {
   return INSTRUMENT_TEMPLATES.find((t) => t.id === id);
 }

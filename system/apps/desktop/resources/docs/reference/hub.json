@@ -61,16 +61,16 @@
     {
      "name": "KNOWN_OFFICIAL_PACKAGES",
      "kind": "const",
-     "line": 37,
+     "line": 40,
      "documented": true,
-     "summary": "SHA-256 of official stock packages established by discovery (docs/discovery/firmware-sources.md §6.1).",
-     "signature": "const KNOWN_OFFICIAL_PACKAGES: Record<string, { version: string; date: string; size: number; sha256: string; license: string | null }>",
+     "summary": "SHA-256 of official stock packages on record (docs/discovery/firmware-sources.md §6.1), each with where the hash came from. Only V15's is published by M-VAVE; V16 and V14 are hashes FM1box recorded from files it obtained.",
+     "signature": "const KNOWN_OFFICIAL_PACKAGES: Record<string, { version: string; date: string; size: number; sha256: string; license: string | null; hashOrigin: HashOrigin }>",
      "tags": []
     },
     {
      "name": "isAutomatedDownloadHost",
      "kind": "function",
-     "line": 48,
+     "line": 61,
      "documented": true,
      "summary": "True for hosts FM1box downloads from without a person in the loop (maker release hosts verified by discovery).",
      "signature": "function isAutomatedDownloadHost(url: string): boolean",
@@ -79,7 +79,7 @@
     {
      "name": "DENIED_HOSTS",
      "kind": "const",
-     "line": 61,
+     "line": 74,
      "documented": true,
      "summary": "Hosts FM1box never fetches from automatically, with the reason shown to the user. Seeded from discovery: baudgirl.com's robots.txt disallows automated / AI agents (docs/discovery/firmware-sources.md §2.6), so its firmware is listed with the maker's published URLs and hashes as a manual download + import.",
      "signature": "const DENIED_HOSTS: Readonly<Record<string, string>> = { 'baudgirl.com': 'baudgirl.com does not allow automated downloads (robots.txt). Open the page in your browser, download the file yourself, then import it — FM1box checks it against the",
@@ -88,7 +88,7 @@
     {
      "name": "isPrivateVendorFile",
      "kind": "function",
-     "line": 70,
+     "line": 83,
      "documented": true,
      "summary": "Files that must never be listed, shown or re-exported: M-VAVE's FM1.zip ships vendor debug logs and an AppConfig.ini whose paths contain a private account identifier (docs/discovery/firmware-sources.md §5). Applied to every documentation / asset listing built from an archive or folder.",
      "signature": "function isPrivateVendorFile(path: string): boolean",
@@ -97,7 +97,7 @@
     {
      "name": "forbiddenUrlReason",
      "kind": "function",
-     "line": 82,
+     "line": 95,
      "documented": true,
      "summary": "The hub's written rule: read catalog.json only; packages, pictures and source mirrors under /fw/ and /src/ (and its pages) are off limits. Returns the reason when a URL must not be requested.",
      "signature": "function forbiddenUrlReason(url: string, denyHosts: Readonly<Record<string, string>> = DENIED_HOSTS): string | null { let u: URL; try { u = new URL(url); } catch { return 'not a valid URL'; } if (u.protocol !== 'https:' && u.protocol !== 'h",
@@ -106,7 +106,7 @@
     {
      "name": "githubBlobToRaw",
      "kind": "function",
-     "line": 113,
+     "line": 126,
      "documented": true,
      "summary": "github.com/<o>/<r>/blob/<ref>/<path> -> raw.githubusercontent.com/<o>/<r>/<ref>/<path>.",
      "signature": "function githubBlobToRaw(url: string | null): string | null",
@@ -115,7 +115,7 @@
     {
      "name": "HubCatalog",
      "kind": "interface",
-     "line": 139,
+     "line": 152,
      "documented": false,
      "summary": "",
      "signature": "interface HubCatalog",
@@ -124,7 +124,7 @@
     {
      "name": "hubLinkOnlyCards",
      "kind": "function",
-     "line": 253,
+     "line": 270,
      "documented": true,
      "summary": "Cards the hub shows (or mentions) outside catalog.json. They are appended to a live catalogue so that closed and link-only firmware never disappears from the browser. Facts and wording: docs/discovery/firmware-hub.md §5, observed 2026-12-01.",
      "signature": "function hubLinkOnlyCards(at: string): FirmwareRecord[]",
@@ -133,7 +133,7 @@
     {
      "name": "normalizeHubCatalog",
      "kind": "function",
-     "line": 305,
+     "line": 322,
      "documented": true,
      "summary": "Normalise the hub catalogue (live `catalog.json` or the discovery snapshot). Unknown fields are ignored, never fatal.",
      "signature": "function normalizeHubCatalog(input: unknown, fetchedAt?: string): HubCatalog",
@@ -142,7 +142,7 @@
     {
      "name": "Fm1EditorItem",
      "kind": "interface",
-     "line": 345,
+     "line": 362,
      "documented": true,
      "summary": "Intermediate shape shared by the HTML parser and the discovery snapshot.",
      "signature": "interface Fm1EditorItem",
@@ -151,7 +151,7 @@
     {
      "name": "parseFm1EditorHtml",
      "kind": "function",
-     "line": 382,
+     "line": 399,
      "documented": true,
      "summary": "Parse the pre-rendered listing page. Rules from docs/discovery/firmware-sources.md §2.2: one `<article class=\"firmware-entry\" id=...>` per firmware; closing tags may be wrapped (`</a\\n>`); HTML comments contain example markup and are stripped first. The watch list (`li.firmware-watch-item`) is returned separately.",
      "signature": "function parseFm1EditorHtml(html: string):",
@@ -160,7 +160,7 @@
     {
      "name": "pickFwscAsset",
      "kind": "function",
-     "line": 442,
+     "line": 459,
      "documented": true,
      "summary": "Pick the FM-1 `.fwsc` among release asset names (other devices' builds are filtered by name, §2.5).",
      "signature": "function pickFwscAsset<T extends { name: string }>(assets: readonly T[], pattern?: string | null): T | null",
@@ -169,7 +169,7 @@
     {
      "name": "normalizeFm1Editor",
      "kind": "function",
-     "line": 543,
+     "line": 578,
      "documented": false,
      "summary": "",
      "signature": "function normalizeFm1Editor(input: { items: readonly unknown[]; watchList?: readonly unknown[] }, fetchedAt: string, snapshot = false): CatalogEntry[]",
@@ -178,7 +178,7 @@
     {
      "name": "findMvaveDataScript",
      "kind": "function",
-     "line": 564,
+     "line": 599,
      "documented": true,
      "summary": "Find the generated data script in /download (its file name carries a content hash).",
      "signature": "function findMvaveDataScript(html: string, base = MVAVE_DOWNLOAD_URL): string | null",
@@ -187,7 +187,7 @@
     {
      "name": "parseMvaveDownloadsScript",
      "kind": "function",
-     "line": 599,
+     "line": 634,
      "documented": true,
      "summary": "The script defines `const SOFTWARE_DOWNLOADS = [...]` and `const FIRMWARE_DOWNLOADS = [...]`, both valid JSON arrays. Never evaluated.",
      "signature": "function parseMvaveDownloadsScript(js: string):",
@@ -196,7 +196,7 @@
     {
      "name": "normalizeMvaveDownloads",
      "kind": "function",
-     "line": 657,
+     "line": 692,
      "documented": true,
      "summary": "Records for the FM-1 items of the live data script (`supports` contains \"fm-1\").",
      "signature": "function normalizeMvaveDownloads(data: { firmware: Array<Record<string, any>>; software: Array<Record<string, any>> }, fetchedAt: string): CatalogEntry[] { const supports = (x: Record<string, any>): boolean => Array.isArray(x.supports) && x",
@@ -205,7 +205,7 @@
     {
      "name": "normalizeMvaveSnapshot",
      "kind": "function",
-     "line": 687,
+     "line": 722,
      "documented": true,
      "summary": "Records from the discovery snapshot (firmware-sources-catalog.json, sources[id=m-vave].items).",
      "signature": "function normalizeMvaveSnapshot(items: readonly unknown[], fetchedAt: string): CatalogEntry[]",
@@ -214,7 +214,7 @@
     {
      "name": "normalizeSourcesSnapshot",
      "kind": "function",
-     "line": 728,
+     "line": 768,
      "documented": true,
      "summary": "Split the discovery `firmware-sources-catalog.json` into per-source catalogues.",
      "signature": "function normalizeSourcesSnapshot(input: unknown):",
@@ -905,25 +905,97 @@
     {
      "name": "PackageVerification",
      "kind": "type",
-     "line": 21,
-     "documented": false,
-     "summary": "",
+     "line": 25,
+     "documented": true,
+     "summary": "How a package's bytes were checked. Only the first three mean \"someone other than FM1box published this hash\": `recorded-hash` is FM1box's own record of a file it examined at discovery (trust on first use).",
      "signature": "type PackageVerification",
+     "tags": []
+    },
+    {
+     "name": "HashOriginKind",
+     "kind": "type",
+     "line": 39,
+     "documented": true,
+     "summary": "Who stands behind an expected SHA-256. `maker-published`: the maker publishes it (manifest, release page); `catalogue-published`: The Firmware Hub's catalog.json pins it; `github-digest`: GitHub publishes it for the release asset; `recorded`: FM1box hashed a file it obtained during discovery — nobody published it.",
+     "signature": "type HashOriginKind",
+     "tags": []
+    },
+    {
+     "name": "HashOrigin",
+     "kind": "interface",
+     "line": 42,
+     "documented": true,
+     "summary": "Where an expected SHA-256 came from, shown wherever a match is reported (evidence rule: never call a recorded hash \"published\").",
+     "signature": "interface HashOrigin",
+     "tags": []
+    },
+    {
+     "name": "recordedHash",
+     "kind": "function",
+     "line": 51,
+     "documented": true,
+     "summary": "A hash origin for a hash FM1box recorded itself from a file it obtained (`how`), on `at`.",
+     "signature": "function recordedHash(how: string, at: string | null): HashOrigin",
+     "tags": []
+    },
+    {
+     "name": "publishedHash",
+     "kind": "function",
+     "line": 56,
+     "documented": true,
+     "summary": "A hash origin for a hash someone other than FM1box publishes.",
+     "signature": "function publishedHash(kind: Exclude<HashOriginKind, 'recorded'>, source: string, at: string | null): HashOrigin",
+     "tags": []
+    },
+    {
+     "name": "isPublishedVerification",
+     "kind": "function",
+     "line": 61,
+     "documented": true,
+     "summary": "True when a verification label means a third party published the hash (the hub, GitHub or the maker).",
+     "signature": "function isPublishedVerification(by: string | null | undefined): boolean",
+     "tags": []
+    },
+    {
+     "name": "strongerVerification",
+     "kind": "function",
+     "line": 69,
+     "documented": true,
+     "summary": "The stronger of two verification labels (ties keep `a`).",
+     "signature": "function strongerVerification(a: PackageVerification, b: PackageVerification): PackageVerification",
+     "tags": []
+    },
+    {
+     "name": "verificationFor",
+     "kind": "function",
+     "line": 77,
+     "documented": true,
+     "summary": "The verification label a package earns when its bytes match `version.expected.sha256` of an entry from `source`. A hash without a recorded origin (e.g. a catalogue cached before origins were tracked) is treated as FM1box's own record.",
+     "signature": "function verificationFor(source: SourceId, version: Pick<FirmwareVersion, 'hubChecked' | 'expected'>): PackageVerification",
+     "tags": []
+    },
+    {
+     "name": "hashMatchMessage",
+     "kind": "function",
+     "line": 92,
+     "documented": true,
+     "summary": "The sentence shown when an imported file's SHA-256 equals the one on record for `what` (name + version). The wording follows who stands behind the hash: only a hash someone published is called \"published\".",
+     "signature": "function hashMatchMessage(what: string, by: PackageVerification, origin: HashOrigin | null | undefined): string",
      "tags": []
     },
     {
      "name": "PackageRef",
      "kind": "interface",
-     "line": 29,
-     "documented": false,
-     "summary": "",
+     "line": 103,
+     "documented": true,
+     "summary": "One stored package file of a firmware version, with how its bytes were checked.",
      "signature": "interface PackageRef",
      "tags": []
     },
     {
      "name": "DownloadRoute",
      "kind": "type",
-     "line": 44,
+     "line": 120,
      "documented": true,
      "summary": "Where the bytes of one version can be obtained. `none` = no automated route.",
      "signature": "type DownloadRoute",
@@ -932,7 +1004,7 @@
     {
      "name": "FirmwareVersion",
      "kind": "interface",
-     "line": 51,
+     "line": 127,
      "documented": false,
      "summary": "",
      "signature": "interface FirmwareVersion",
@@ -941,7 +1013,7 @@
     {
      "name": "Screenshot",
      "kind": "interface",
-     "line": 74,
+     "line": 151,
      "documented": false,
      "summary": "",
      "signature": "interface Screenshot",
@@ -950,7 +1022,7 @@
     {
      "name": "DocKind",
      "kind": "type",
-     "line": 82,
+     "line": 159,
      "documented": false,
      "summary": "",
      "signature": "type DocKind",
@@ -959,7 +1031,7 @@
     {
      "name": "DocFormat",
      "kind": "type",
-     "line": 83,
+     "line": 160,
      "documented": false,
      "summary": "",
      "signature": "type DocFormat",
@@ -968,7 +1040,7 @@
     {
      "name": "DocRef",
      "kind": "interface",
-     "line": 85,
+     "line": 162,
      "documented": false,
      "summary": "",
      "signature": "interface DocRef",
@@ -977,7 +1049,7 @@
     {
      "name": "Compatibility",
      "kind": "interface",
-     "line": 99,
+     "line": 176,
      "documented": false,
      "summary": "",
      "signature": "interface Compatibility",
@@ -986,7 +1058,7 @@
     {
      "name": "FirmwareLinks",
      "kind": "interface",
-     "line": 110,
+     "line": 187,
      "documented": false,
      "summary": "",
      "signature": "interface FirmwareLinks",
@@ -995,7 +1067,7 @@
     {
      "name": "FirmwareRecord",
      "kind": "interface",
-     "line": 123,
+     "line": 200,
      "documented": false,
      "summary": "",
      "signature": "interface FirmwareRecord",
@@ -1004,7 +1076,7 @@
     {
      "name": "CatalogEntry",
      "kind": "type",
-     "line": 164,
+     "line": 241,
      "documented": true,
      "summary": "A catalogue row is a FirmwareRecord before any local state (packages, cached docs) is merged in.",
      "signature": "type CatalogEntry",
@@ -1013,7 +1085,7 @@
     {
      "name": "CapabilityInfo",
      "kind": "interface",
-     "line": 170,
+     "line": 247,
      "documented": false,
      "summary": "",
      "signature": "interface CapabilityInfo",
@@ -1022,7 +1094,7 @@
     {
      "name": "CAPABILITY_INFO",
      "kind": "const",
-     "line": 179,
+     "line": 256,
      "documented": false,
      "summary": "",
      "signature": "const CAPABILITY_INFO: Record<Capability, CapabilityInfo>",
@@ -1031,7 +1103,7 @@
     {
      "name": "SOURCE_PREFIX",
      "kind": "const",
-     "line": 218,
+     "line": 295,
      "documented": false,
      "summary": "",
      "signature": "const SOURCE_PREFIX: Record<SourceId, string>",
@@ -1040,7 +1112,7 @@
     {
      "name": "SOURCE_LABEL",
      "kind": "const",
-     "line": 226,
+     "line": 303,
      "documented": false,
      "summary": "",
      "signature": "const SOURCE_LABEL: Record<SourceId, string>",
@@ -1049,7 +1121,7 @@
     {
      "name": "recordId",
      "kind": "function",
-     "line": 234,
+     "line": 311,
      "documented": false,
      "summary": "",
      "signature": "function recordId(source: SourceId, slug: string): string",
@@ -1058,7 +1130,7 @@
     {
      "name": "recordFileKey",
      "kind": "function",
-     "line": 239,
+     "line": 316,
      "documented": true,
      "summary": "File-system safe form of a record id (ids contain `:` and may contain `/`).",
      "signature": "function recordFileKey(id: string): string",
@@ -1067,7 +1139,7 @@
     {
      "name": "slugify",
      "kind": "function",
-     "line": 243,
+     "line": 320,
      "documented": false,
      "summary": "",
      "signature": "function slugify(text: string): string",
@@ -1076,7 +1148,7 @@
     {
      "name": "githubRepoOf",
      "kind": "function",
-     "line": 248,
+     "line": 325,
      "documented": true,
      "summary": "`owner/name` from any github.com URL, or null.",
      "signature": "function githubRepoOf(url: string | null | undefined): string | null",
@@ -1085,7 +1157,7 @@
     {
      "name": "isValidRepo",
      "kind": "function",
-     "line": 254,
+     "line": 331,
      "documented": false,
      "summary": "",
      "signature": "function isValidRepo(repo: string): boolean",
@@ -1094,7 +1166,7 @@
     {
      "name": "emptyLinks",
      "kind": "function",
-     "line": 258,
+     "line": 335,
      "documented": false,
      "summary": "",
      "signature": "function emptyLinks(): FirmwareLinks",
@@ -1103,7 +1175,7 @@
     {
      "name": "emptyVersion",
      "kind": "function",
-     "line": 262,
+     "line": 339,
      "documented": false,
      "summary": "",
      "signature": "function emptyVersion(version: string): FirmwareVersion",
@@ -1112,7 +1184,7 @@
     {
      "name": "httpUrl",
      "kind": "function",
-     "line": 272,
+     "line": 349,
      "documented": true,
      "summary": "Only http(s) URLs survive; anything else (javascript:, data:, relative) becomes null.",
      "signature": "function httpUrl(u: unknown): string | null",
@@ -1121,7 +1193,7 @@
     {
      "name": "importStatusOf",
      "kind": "function",
-     "line": 282,
+     "line": 359,
      "documented": false,
      "summary": "",
      "signature": "function importStatusOf(rec: Pick<FirmwareRecord, 'versions' | 'linkOnly' | 'source'>, withdrawn = false): ImportStatus",
@@ -1130,7 +1202,7 @@
     {
      "name": "provenance",
      "kind": "function",
-     "line": 290,
+     "line": 367,
      "documented": false,
      "summary": "",
      "signature": "function provenance(origin: string, extra: Partial<Provenance> = {}, confidence: Confidence = 'observed'): Provenance",
@@ -1139,7 +1211,7 @@
     {
      "name": "FirmwareSummary",
      "kind": "interface",
-     "line": 295,
+     "line": 372,
      "documented": true,
      "summary": "Compact row for lists and tool results (small models read these).",
      "signature": "interface FirmwareSummary",
@@ -1148,7 +1220,7 @@
     {
      "name": "summarize",
      "kind": "function",
-     "line": 317,
+     "line": 394,
      "documented": false,
      "summary": "",
      "signature": "function summarize(rec: FirmwareRecord, descriptionChars = 160): FirmwareSummary",
@@ -1180,7 +1252,7 @@
     {
      "name": "createHubService",
      "kind": "function",
-     "line": 1127,
+     "line": 1134,
      "documented": false,
      "summary": "",
      "signature": "function createHubService(host: HostServices, options: HubServiceOptions = {}): HubService",
@@ -1189,7 +1261,7 @@
     {
      "name": "hubTools",
      "kind": "function",
-     "line": 1157,
+     "line": 1164,
      "documented": false,
      "summary": "",
      "signature": "function hubTools(service: HubService): ToolDef[]",
@@ -1198,7 +1270,7 @@
     {
      "name": "registerHubTools",
      "kind": "function",
-     "line": 1333,
+     "line": 1340,
      "documented": false,
      "summary": "",
      "signature": "function registerHubTools(registry: ToolRegistry, service: HubService): void",
@@ -1828,27 +1900,45 @@
      "tags": []
     },
     {
-     "name": "importLocal",
-     "kind": "function",
+     "name": "ImportOutcome",
+     "kind": "interface",
      "line": 188,
      "documented": true,
-     "summary": "Import one local file (dropped bytes or a path) or folder (path). Returns true when it landed in the library.",
+     "summary": "What one import did: the notice it would show, and the library id when it landed there.",
+     "signature": "interface ImportOutcome",
+     "tags": []
+    },
+    {
+     "name": "importLocal",
+     "kind": "function",
+     "line": 237,
+     "documented": true,
+     "summary": "Import one local file (dropped bytes or a path) or folder (path) and show the result. Returns true when it landed in the library.",
      "signature": "async function importLocal(input: { path?: string; file?: File; attachTo?: string; authorizedBackup?: boolean }): Promise<boolean>",
+     "tags": []
+    },
+    {
+     "name": "combineImportOutcomes",
+     "kind": "function",
+     "line": 249,
+     "documented": true,
+     "summary": "One notice for several imports: counts first, then every file that failed or was flagged, so an early failure is never hidden by a later success. Danger when any file was refused or failed its integrity checks.",
+     "signature": "function combineImportOutcomes(outcomes: readonly ImportOutcome[]):",
      "tags": []
     },
     {
      "name": "importDropped",
      "kind": "function",
-     "line": 228,
+     "line": 261,
      "documented": true,
-     "summary": "Import everything in a drop, one after the other (each file is hashed, sniffed and filed on its own).",
+     "summary": "Import everything in a drop, one after the other (each file is hashed, sniffed and filed on its own), then show one combined notice.",
      "signature": "async function importDropped(dt: DataTransfer | null, authorizedBackup: boolean): Promise<void>",
      "tags": []
     },
     {
      "name": "openWorkbench",
      "kind": "function",
-     "line": 245,
+     "line": 288,
      "documented": false,
      "summary": "",
      "signature": "function openWorkbench(firmwareId: string, tab?: string): void",
@@ -1857,7 +1947,7 @@
     {
      "name": "localTypeOf",
      "kind": "function",
-     "line": 283,
+     "line": 326,
      "documented": false,
      "summary": "",
      "signature": "function localTypeOf(tags: readonly string[] | undefined):",
@@ -1866,7 +1956,7 @@
     {
      "name": "FirmwareBadges",
      "kind": "function",
-     "line": 290,
+     "line": 333,
      "documented": false,
      "summary": "",
      "signature": "function FirmwareBadges({ fw }: { fw: BadgeFields })",
@@ -1875,7 +1965,7 @@
     {
      "name": "selectFirmware",
      "kind": "function",
-     "line": 343,
+     "line": 386,
      "documented": false,
      "summary": "",
      "signature": "function selectFirmware(id: string): void",
@@ -1884,25 +1974,43 @@
     {
      "name": "VerifiedBadge",
      "kind": "function",
-     "line": 383,
+     "line": 430,
      "documented": true,
-     "summary": "How a package in the library was checked — never \"verified\" for a file nothing vouches for.",
-     "signature": "function VerifiedBadge({ by }: { by: string })",
+     "summary": "How a package in the library was checked — never \"verified\" for a file nothing vouches for. A match with a hash FM1box recorded itself is shown as such, not as a verification. `origin` (where the hash came from) goes in the tooltip.",
+     "signature": "function VerifiedBadge({ by, origin }: { by: string; origin?: { source: string; at: string | null } | null })",
      "tags": []
     },
     {
      "name": "FirmwareHubPanel",
      "kind": "function",
-     "line": 605,
+     "line": 654,
      "documented": false,
      "summary": "",
      "signature": "function FirmwareHubPanel()",
      "tags": []
     },
     {
+     "name": "FEATURE_TAB_MATCH",
+     "kind": "const",
+     "line": 714,
+     "documented": true,
+     "summary": "Workbench tabs that deliver each capability in the running app. A package plugs a feature into the workbench by registering a tab whose id matches: `twin.emulate` for Emulate; an id ending in `.modify`, `.patch` or `.source` for Modify; an id starting with `composer.` or ending in `.compose` for Compose.",
+     "signature": "const FEATURE_TAB_MATCH: Record<'emulate' | 'modify' | 'compose', (tabId: string) => boolean>",
+     "tags": []
+    },
+    {
+     "name": "featureTab",
+     "kind": "function",
+     "line": 721,
+     "documented": true,
+     "summary": "The registered workbench tab that delivers `feature` in this build, or null when none is plugged in.",
+     "signature": "function featureTab(feature: keyof typeof FEATURE_TAB_MATCH): WorkbenchTab | null",
+     "tags": []
+    },
+    {
      "name": "FlashMap",
      "kind": "function",
-     "line": 792,
+     "line": 875,
      "documented": true,
      "summary": "The 1 MiB flash drawn to scale: what the package writes, what its directory declares, and what must not be touched.",
      "signature": "function FlashMap({ data }: { data: Inspect })",
@@ -1911,7 +2019,7 @@
     {
      "name": "HexPager",
      "kind": "function",
-     "line": 844,
+     "line": 927,
      "documented": true,
      "summary": "One page of bytes with paging and a hex offset field. The page is fetched by a tool; nothing is held in the window.",
      "signature": "function HexPager({ hexData, offset, onOffset, children }: { hexData: HexData | undefined; offset: number; onOffset: (o: number) => void; children?: ReactNode })",
@@ -1920,7 +2028,7 @@
     {
      "name": "PackageView",
      "kind": "function",
-     "line": 918,
+     "line": 1001,
      "documented": false,
      "summary": "",
      "signature": "function PackageView({ data, target, offset, extracted, onTarget, onOffset, onExtract }: { data: Inspect; target: string; offset: number; extracted: string | null; onTarget: (t: string) => void; onOffset: (o: number) => void; onExtract: () ",
@@ -1929,7 +2037,7 @@
     {
      "name": "MarkdownView",
      "kind": "function",
-     "line": 967,
+     "line": 1050,
      "documented": true,
      "summary": "Render parsed Markdown blocks as React text nodes (never HTML).",
      "signature": "function MarkdownView({ blocks, highlight }: { blocks: readonly MdBlock[]; highlight?: string })",
@@ -1938,7 +2046,7 @@
     {
      "name": "CompareView",
      "kind": "function",
-     "line": 1002,
+     "line": 1085,
      "documented": false,
      "summary": "",
      "signature": "function CompareView({ cmp }: { cmp: Compare })",
@@ -1947,7 +2055,7 @@
     {
      "name": "DocsNote",
      "kind": "type",
-     "line": 1063,
+     "line": 1146,
      "documented": true,
      "summary": "A message under the Documentation toolbar; a plain string is shown as a warning.",
      "signature": "type DocsNote",
@@ -1956,7 +2064,7 @@
     {
      "name": "DocsView",
      "kind": "function",
-     "line": 1069,
+     "line": 1152,
      "documented": true,
      "summary": "The Documentation tab's view: document list with outline, reader with find highlighting, export into the project's reports/ folder, and the side-by-side comparison with another firmware's documentation.",
      "signature": "function DocsView(p: { docs: DocRow[] | null; docId: string | null; doc: DocRead | null; blocks: readonly MdBlock[]; find: string; hits: number; note: DocsNote | string | null; other: string; matches: FirmwareSummary[]; cmp: Compare | null;",
@@ -1965,7 +2073,7 @@
     {
      "name": "workbenchTabsFor",
      "kind": "function",
-     "line": 1132,
+     "line": 1215,
      "documented": true,
      "summary": "Tabs that apply to a firmware, in order. Exported for tests and for shells that render the frame themselves.",
      "signature": "function workbenchTabsFor(fw: { capability?: string; kind?: string } | undefined): WorkbenchTab[]",
@@ -1974,7 +2082,7 @@
     {
      "name": "FirmwareWorkbench",
      "kind": "function",
-     "line": 1140,
+     "line": 1223,
      "documented": true,
      "summary": "The popup for working with ONE firmware of any type: header, version picker, and tabs contributed by every package.",
      "signature": "function FirmwareWorkbench({ props }: { props?: { firmwareId?: string; tab?: string; version?: string } })",
@@ -1983,7 +2091,7 @@
     {
      "name": "HUB_WORKBENCH_TABS",
      "kind": "const",
-     "line": 1195,
+     "line": 1278,
      "documented": false,
      "summary": "",
      "signature": "const HUB_WORKBENCH_TABS: WorkbenchTab[]",
@@ -1992,7 +2100,7 @@
     {
      "name": "registerHubUi",
      "kind": "function",
-     "line": 1202,
+     "line": 1285,
      "documented": false,
      "summary": "",
      "signature": "function registerHubUi(): void",
@@ -2001,7 +2109,7 @@
     {
      "name": "hubCss",
      "kind": "const",
-     "line": 1211,
+     "line": 1294,
      "documented": false,
      "summary": "",
      "signature": "const hubCss",

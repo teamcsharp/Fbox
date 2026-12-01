@@ -77,6 +77,12 @@ function GlobalKeys() {
   return null;
 }
 
+/**
+ * Root component: title bar, then the boot screen (until the project mirror connects), the dock (project
+ * open) or the welcome screen, the resource bar, and the global hosts (dialogs, palette, approvals,
+ * context menu, toasts, save-state tracking, global shortcuts). Opens the setup wizard on first run and
+ * records first-render timings in `window.__fm1boxPerf` for the e2e report.
+ */
 export function App() {
   const ready = useShell((s) => s.ready);
   const bootError = useShell((s) => s.bootError);

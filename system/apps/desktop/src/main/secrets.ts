@@ -7,6 +7,10 @@ import { safeStorage } from 'electron';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+/**
+ * Encrypted key/value store for API keys and tokens. `set` and `get` throw `secret_storage_unavailable`
+ * when OS encryption is missing (or only Linux's plaintext `basic_text` backend exists); `list` returns names only.
+ */
 export interface SecretStore {
   get(key: string): Promise<string | undefined>;
   set(key: string, value: string): Promise<void>;
@@ -17,6 +21,12 @@ export interface SecretStore {
   available(): boolean;
 }
 
+/**
+ * Open the secret store kept in `file` (JSON of name → base64 safeStorage ciphertext, written atomically via
+ * a temp file + rename with mode 0600; loaded lazily and cached). Secret names must match
+ * `[A-Za-z0-9._:-]{1,120}` (else `invalid_input`). A value that no longer decrypts (e.g. after an OS
+ * account change) reads as `undefined`.
+ */
 export function createSecretStore(file: string): SecretStore {
   let cache: Record<string, string> | null = null;
   const load = async (): Promise<Record<string, string>> => {

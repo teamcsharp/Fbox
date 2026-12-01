@@ -33,6 +33,14 @@ function requirePath(project: Project, screenId: string, widgetId: string): (str
   return p;
 }
 
+/**
+ * Command builders for every project edit (project, screens, widgets, components, DSP graphs and nodes,
+ * instruments, flow, motions, assets, control mappings, firmware references). Builders are pure: they read
+ * `project` only to compute indices / paths and throw `Error("… not found")` when a referenced screen, widget,
+ * graph, node, edge, transition, mapping or firmware ref does not exist. Removal builders that take an id
+ * only (e.g. `removeComponent`) delete the map key and are no-ops if it is absent. Builders taking a
+ * `coalesceKey` merge a drag / scrub gesture into one undo step.
+ */
 export const cmd = {
   // -- project ---------------------------------------------------------------------------------
   renameProject: (name: string): Command => ({ label: 'Rename project', ops: [{ op: 'set', path: ['name'], value: name }] }),

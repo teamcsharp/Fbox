@@ -33,6 +33,11 @@ function timeOf(iso: string): string {
   return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
 }
 
+/**
+ * Panel `shell.log`: the application log with level toggles (debug hidden by default) and per-level counts,
+ * a scope filter, a text filter, follow-tail (turns off when you scroll up), copy and clear. At most the
+ * newest 600 matching lines are rendered; copy includes every matching line.
+ */
 export function LogPanel() {
   const visible = usePanelVisible();
   const all = useSyncExternalStore(subscribeLog, getLog, getLog);
@@ -85,17 +90,18 @@ export function LogPanel() {
         <Select
           className="fm-log-scope"
           aria-label="Filter by scope"
+          title="Show only lines from one service or package"
           data-testid="log-scope"
           value={scope}
           options={[{ value: '', label: 'All scopes' }, ...scopes.map((s) => ({ value: s, label: s }))]}
           onChange={setScope}
         />
-        <input className="fm-input fm-log-search" type="search" placeholder="Filter text" aria-label="Filter log text" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="fm-input fm-log-search" type="search" placeholder="Filter text" aria-label="Filter log text" title="Show only lines whose message or scope contains this text" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
         <span className="fm-spacer" />
         <span className="fm-muted fm-log-total" data-testid="log-count">{filtered.length === all.length ? `${all.length} lines` : `${filtered.length} of ${all.length}`}</span>
         <IconButton label={follow ? 'Following the newest line' : 'Jump to newest and follow'} active={follow} onClick={() => setFollow((f) => !f)}><ArrowDown size={14} /></IconButton>
-        <IconButton label="Copy filtered lines" data-testid="log-copy" onClick={() => void copy(filtered)}><ClipboardCopy size={14} /></IconButton>
-        <IconButton label="Clear log" data-testid="log-clear" onClick={clearLog}><Eraser size={14} /></IconButton>
+        <IconButton label="Copy filtered lines" title="Copy every line matching the filters to the clipboard" data-testid="log-copy" onClick={() => void copy(filtered)}><ClipboardCopy size={14} /></IconButton>
+        <IconButton label="Clear log" title="Remove all lines from the log (this session only)" data-testid="log-clear" onClick={clearLog}><Eraser size={14} /></IconButton>
       </div>
       <div
         ref={listRef}

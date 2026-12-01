@@ -11,11 +11,11 @@
  */
 import type { HostServices } from '@fm1box/tools';
 import {
-  FM1_EDITOR_URL, HUB_ATTRIBUTION, HUB_CATALOG_URL, KNOWN_OFFICIAL_PACKAGES, MVAVE_DOWNLOAD_URL, findMvaveDataScript, forbiddenUrlReason,
+  FM1_EDITOR_URL, HUB_ATTRIBUTION, HUB_CATALOG_URL, MVAVE_DOWNLOAD_URL, findMvaveDataScript, forbiddenUrlReason,
   normalizeFm1Editor, normalizeHubCatalog, normalizeMvaveDownloads, parseFm1EditorHtml, parseMvaveDownloadsScript, pickFwscAsset, FM1_DEVICE,
 } from './catalog';
 import {
-  emptyLinks, emptyVersion, importStatusOf, isValidRepo, provenance, recordId,
+  emptyLinks, emptyVersion, importStatusOf, isValidRepo, provenance, publishedHash, recordId, verificationFor,
   type CatalogEntry, type FirmwareRecord, type FirmwareVersion, type PackageVerification, type SourceId,
 } from './model';
 
@@ -375,7 +375,7 @@ export async function resolveRoute(ctx: SourceContext, entry: CatalogEntry, vers
       const known = version.expected.sha256;
       return {
         url: route.url, fileName: version.expected.fileName ?? route.url.split('/').pop()!.split(/[?#]/)[0] ?? 'package.fwsc', sha256: known, md5: version.expected.md5, size: version.expected.size,
-        verifiedBy: known ? (hub && version.hubChecked ? 'hub-catalog' : version.identity && KNOWN_OFFICIAL_PACKAGES[version.identity]?.sha256 === known ? 'known-hash' : 'github-digest') : version.expected.md5 ? 'etag-md5' : 'unverified',
+        verifiedBy: verificationFor(entry.source, version),
         note: known ? null : 'The source publishes no SHA-256 for this file.',
       };
     }
@@ -436,7 +436,7 @@ export async function githubVersions(ctx: SourceContext, repo: string, perPage =
     v.sourceRev = rel.tag_name;
     const asset = pickFwscAsset(apiAssets(rel));
     if (asset) {
-      v.expected = { sha256: asset.sha256, size: asset.size, md5: null, fileName: asset.name };
+      v.expected = { sha256: asset.sha256, size: asset.size, md5: null, fileName: asset.name, origin: asset.sha256 ? publishedHash('github-digest', `GitHub release-asset digest of ${repo} ${rel.tag_name}`, new Date(ctx.now()).toISOString()) : null };
       v.route = { kind: 'url', url: asset.url };
     } else {
       v.route = { kind: 'none', reason: 'This release has no single FM-1 .fwsc asset.', openUrl: v.releaseUrl };

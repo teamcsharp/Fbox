@@ -96,6 +96,13 @@ export interface BuildMeasurement {
   packageSha256?: string;
   /** Bytes of the application image written to the app flash region. */
   appImageBytes: number;
+  /**
+   * Size of the application slot in the measured package's own flash layout (bytes). When present it is the
+   * app-flash limit of the measurement: the package, not the profile, decides which layout is deployed.
+   */
+  appSlotBytes?: number;
+  /** Id of the measured package's flash layout, e.g. "community-fm1" or "official". */
+  layout?: string;
   /** .data + .bss (and other static RAM sections). */
   staticRamBytes: number;
   stackBytes?: number;
@@ -131,7 +138,17 @@ export interface Measurements {
 /** Overall budget state; see BudgetVerdict.state. */
 export type VerdictState = 'ok' | 'over' | 'unsupported' | 'rebuild' | 'unbuilt';
 
-/** Whether the design may be deployed, and why not. Used as the deploy safety gate. */
+/**
+ * Whether the design may be deployed, and why not. Used as the deploy safety gate.
+ *
+ * Blocking policy: deployment is blocked by any line over its limit (estimate or measurement), by a measured
+ * CPU busy fraction of 100 % (no headroom for the audio deadline), by audio underruns in a runtime test of the
+ * current design (emulator runs included: a device run without underruns replaces that measurement), by an
+ * unsupported feature, and by the lack of a measured build of the current design. A value that is UNKNOWN
+ * (not measured, e.g. CPU load, stack or heap high-water before any runtime test) does not block, because
+ * nothing is known to be over; it is listed in `unknown` and in the warnings, so "within budget" never
+ * claims more than was measured.
+ */
 export interface BudgetVerdict {
   /** True only when a measured build exists, matches the current design and nothing is over budget. */
   deployable: boolean;
@@ -141,6 +158,8 @@ export interface BudgetVerdict {
   reason: string | null;
   blockers: string[];
   warnings: string[];
+  /** Budget lines whose figure is unknown (the verdict says nothing about them). */
+  unknown: BudgetCategory[];
 }
 
 /** An optimization hint. Suggestions are only offered, never applied. */
@@ -177,6 +196,17 @@ export const WARN_FRACTION = 0.85;
 
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const statusOf = (fraction: number | null): BudgetStatus => (fraction == null ? 'unknown' : fraction > 1 ? 'over' : fraction >= WARN_FRACTION ? 'warn' : 'ok');
+const STATUS_RANK: Record<BudgetStatus, number> = { unknown: 0, ok: 1, warn: 2, over: 3 };
+const worseStatus = (a: BudgetStatus, b: BudgetStatus): BudgetStatus => (STATUS_RANK[b] > STATUS_RANK[a] ? b : a);
+/** Short names of the lines for the verdict text ("CPU, stack, heap unknown"). */
+const SHORT_NAME: Record<BudgetCategory, string> = {
+  appFlash: 'flash', staticRam: 'static RAM', dynamicRam: 'heap', stack: 'stack', audioBuffers: 'audio buffers', graphics: 'graphics', storage: 'samples', dspCpu: 'CPU',
+};
+/** What is not known when a line is unknown, for the verdict warning. */
+const UNKNOWN_NAME: Record<BudgetCategory, string> = {
+  appFlash: 'app flash use', staticRam: 'static RAM use', dynamicRam: 'heap high-water mark', stack: 'stack high-water mark', audioBuffers: 'audio buffer use',
+  graphics: 'graphics RAM use', storage: 'sample data size', dspCpu: 'CPU load',
+};
 const sum = (items: BudgetItem[]): number => items.reduce((a, i) => a + (i.value ?? 0), 0);
 const byValue = (a: BudgetItem, b: BudgetItem): number => (b.value ?? -1) - (a.value ?? -1);
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -635,14 +665,35 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
   const staleNote = 'Measured on a different design: the project changed after this build. Rebuild to measure the current design; its estimates are listed below the measured rows.';
   const attribution = 'Design estimates below attribute the measured total; they are not added to it.';
 
-  // Application flash: usable app flash from the profile — never the physical flash size.
-  const flashNotes = [`Limit is the usable application area (${mem.flashAppBytes.evidence ?? 'hardware profile'}), not the ${mem.flashPhysicalBytes.value ?? '?'}-byte physical flash.`];
+  // Application flash: the app slot of the measured package's layout when the build states it, otherwise the usable
+  // app flash of the profile — never the physical flash size.
+  const profileFlash = mem.flashAppBytes;
+  const profileFlashText = `${profileFlash.value ?? '?'} bytes (${profileFlash.evidence ?? 'hardware profile'})`;
+  const slot = build?.appSlotBytes ?? null;
+  const layoutName = build?.layout ?? build?.target ?? 'unknown';
+  const flashLimit: LimitFact = slot != null
+    ? { value: slot, confidence: 'measured', evidence: `app slot of the measured package (layout ${layoutName})` }
+    : profileFlash;
+  const flashNotes: string[] = [];
+  if (slot != null) {
+    flashNotes.push(`Limit is the ${slot}-byte app slot of the measured package (layout ${layoutName}), not the ${mem.flashPhysicalBytes.value ?? '?'}-byte physical flash.`);
+    if (slot !== profileFlash.value) {
+      flashNotes.push(`The hardware profile's usable application area is ${profileFlashText}: this package uses a different layout, so its own slot is the limit.`);
+      if (buildCurrent) warnings.push(`App flash is judged against the measured package's app slot (${slot} B, layout ${layoutName}), not the hardware profile's ${profileFlashText}.`);
+    }
+  } else {
+    flashNotes.push(`Limit is the usable application area (${profileFlash.evidence ?? 'hardware profile'}), not the ${mem.flashPhysicalBytes.value ?? '?'}-byte physical flash.`);
+    if (build) {
+      flashNotes.push('The measured build does not state its package\'s app slot, so the limit is the hardware profile\'s layout, which may differ from the layout of the package.');
+      if (buildCurrent) warnings.push(`The measured build does not state its package's app slot: app flash is judged against the hardware profile's usable area, ${profileFlashText}.`);
+    }
+  }
   if (build) {
     flashNotes.push(buildCurrent ? attribution : staleNote);
-    line('appFlash', 'App flash', build.appImageBytes, mem.flashAppBytes, 'measured', 'measured', [...mapItems('flash'), ...flashItems], flashNotes, { stale: buildStale });
+    line('appFlash', 'App flash', build.appImageBytes, flashLimit, 'measured', 'measured', [...mapItems('flash'), ...flashItems], flashNotes, { stale: buildStale });
   } else {
     flashNotes.push('Estimate covers design content only (screens, DSP, motions, samples). Platform, engine and library code are unknown until the first build is measured.');
-    line('appFlash', 'App flash', sum(flashItems), mem.flashAppBytes, 'estimate', 'inferred', flashItems, flashNotes);
+    line('appFlash', 'App flash', sum(flashItems), flashLimit, 'estimate', 'inferred', flashItems, flashNotes);
   }
 
   const ramLimit = mem.ramBytes;
@@ -666,7 +717,7 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
   const inStatics = build ? ' Already contained in the measured static RAM figure when statically allocated.' : '';
   line('audioBuffers', 'Audio buffers', sum(audioItems), ramLimit, 'estimate', 'inferred', audioItems, [`RAM (never flash). Shown as a share of total RAM.${inStatics}`]);
   line('graphics', 'Graphics', sum(graphicsItems), ramLimit, 'estimate', 'inferred', graphicsItems, [`Band buffer, transition scratch band and live screen data (RAM). Image and font data are part of app flash.${inStatics}`]);
-  line('storage', 'Samples / storage', sum(sampleItems), mem.flashAppBytes, 'estimate', 'inferred', sampleItems, [
+  line('storage', 'Samples / storage', sum(sampleItems), flashLimit, 'estimate', 'inferred', sampleItems, [
     'Sample data the firmware carries. The FM1box code generator embeds the samples its sample.player nodes play in the application image, so this is a share of app flash (included in the App flash figure, not added to it).',
     mem.storageBytes.value != null
       ? `The ${mem.storageBytes.value}-byte user storage partition is separate: the generated firmware places nothing there at build time, and its use at run time is unknown until measured.`
@@ -677,26 +728,41 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
   // DSP CPU / timing headroom
   const deadline = a.blockSize.value != null && a.sampleRate.value ? `Audio deadline: one ${a.blockSize.value}-frame block every ${((a.blockSize.value / a.sampleRate.value) * 1000).toFixed(2)} ms at ${a.sampleRate.value} Hz.` : 'Audio deadline unknown: the profile does not give block size and sample rate.';
   const opsText = cpuOps != null && cpuItems.length ? `${Math.round(cpuOps)} ops/frame` : undefined;
+  // Without DSP graphs there is nothing to estimate, but the platform's own load is still unknown: never "0%".
+  const cpuEstimate = cpuItems.length === 0 ? null : cpuFraction;
+  const cpuEstimateNote = cpuItems.length === 0
+    ? 'Unknown: there are no DSP graphs to estimate, and the platform and engine load is unknown until a runtime test is measured.'
+    : cpuEstimate == null
+      ? `Unknown: ${profile.cpu.mhz.value == null ? 'the CPU clock is not established' : 'a DSP graph does not compile'}, so ${cpuOps != null ? `${Math.round(cpuOps)} weighted operations per frame` : 'the operation count'} cannot be converted to a load figure. Run the design in the emulator or on a device to measure it.`
+      : 'Estimated DSP load with every voice of every instrument active (worst case); run the design in the emulator or on a device to measure it.';
+  /** Why the CPU line is over budget, in the verdict's words (null when it is not over). */
+  let cpuOverReason: string | null = null;
   if (rt?.cpuIdleFraction != null) {
     const busy = 1 - rt.cpuIdleFraction;
+    const where = `on the ${rt.source}${rt.source === 'emulator' ? ' (emulated timing)' : ''}`;
+    // A fully busy CPU has no headroom left for the audio deadline: that is an overrun, not "near the limit".
+    const measuredStatus: BudgetStatus = busy >= 1 ? 'over' : statusOf(busy);
+    // A measurement of an older design must not hide an estimated overrun of the current one: the worse of the two counts.
+    const estimateStatus = statusOf(cpuEstimate);
+    const status = runtimeStale ? worseStatus(measuredStatus, estimateStatus) : measuredStatus;
+    if (status === 'over') {
+      cpuOverReason = runtimeStale && STATUS_RANK[estimateStatus] > STATUS_RANK[measuredStatus]
+        ? `CPU is over budget: the current design is estimated at ${Math.round((cpuEstimate ?? 0) * 100)}% (estimate, worst case); the last runtime test was of an older design.`
+        : `CPU is over budget: ${Math.round(busy * 100)}% busy measured ${where}, no headroom left for the audio deadline${runtimeStale ? ' (measured on an older design)' : ''}.`;
+    }
     line('dspCpu', 'CPU', busy, { value: 1, confidence: 'measured' }, 'measured', rtConfidence,
       [measured('runtime', 'runtime', 'cpu-busy', `Busy time measured on the ${rt.source}`, Math.round(busy * 1000) / 10, rt.note), ...cpuItems],
       [
-        `Measured busy fraction on the ${rt.source}${rt.source === 'emulator' ? ' (emulated timing is not proof of hardware timing)' : ''}: ${Math.round((1 - busy) * 100)}% headroom.`,
-        ...(runtimeStale ? ['Measured on a different design or package: re-run the test.'] : []),
-        ...(rt.audioUnderruns ? [`${rt.audioUnderruns} audio underruns recorded.`] : []), deadline,
-      ], { unit: 'fraction', itemUnit: 'ops', stale: runtimeStale, ...rtCaveat });
+        `Measured busy fraction on the ${rt.source}${rt.source === 'emulator' ? ' (emulated timing is not proof of hardware timing)' : ''}: ${Math.round((1 - busy) * 100)}% headroom.${busy >= 1 ? ' No headroom: the audio deadline cannot be met.' : ''}`,
+        ...(runtimeStale ? [
+          'Measured on a different design or package: re-run the test.',
+          `Current design: ${cpuEstimate == null ? 'the estimate is unknown' : `estimated at ${Math.round(cpuEstimate * 100)}% (worst case)`}. The status shown is the worse of the old measurement and the current estimate.`,
+        ] : []),
+        ...(rt.audioUnderruns ? [`${plural(rt.audioUnderruns, 'audio underrun')} recorded.`] : []), deadline,
+      ], { unit: 'fraction', itemUnit: 'ops', stale: runtimeStale, status, ...rtCaveat });
   } else {
-    // Without DSP graphs there is nothing to estimate, but the platform's own load is still unknown: never "0%".
-    const known = cpuItems.length === 0 ? null : cpuFraction;
-    line('dspCpu', 'CPU', known, { value: 1, confidence: profile.cpu.mhz.confidence, evidence: profile.cpu.mhz.evidence }, 'estimate', 'inferred', cpuItems, [
-      cpuItems.length === 0
-        ? 'Unknown: there are no DSP graphs to estimate, and the platform and engine load is unknown until a runtime test is measured.'
-        : known == null
-          ? `Unknown: ${profile.cpu.mhz.value == null ? 'the CPU clock is not established' : 'a DSP graph does not compile'}, so ${cpuOps != null ? `${Math.round(cpuOps)} weighted operations per frame` : 'the operation count'} cannot be converted to a load figure. Run the design in the emulator or on a device to measure it.`
-          : 'Estimated DSP load with every voice of every instrument active (worst case); run the design in the emulator or on a device to measure it.',
-      deadline,
-    ], { unit: 'fraction', itemUnit: 'ops', ...(opsText ? { secondary: opsText } : {}) });
+    line('dspCpu', 'CPU', cpuEstimate, { value: 1, confidence: profile.cpu.mhz.confidence, evidence: profile.cpu.mhz.evidence }, 'estimate', 'inferred', cpuItems, [cpuEstimateNote, deadline],
+      { unit: 'fraction', itemUnit: 'ops', ...(opsText ? { secondary: opsText } : {}) });
   }
 
   // ---- RAM total + verdict ---------------------------------------------------------------------------------
@@ -711,16 +777,28 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
   const over: string[] = [];
   for (const l of lines) {
     if (l.category === 'storage') continue; // a share of app flash: the app-flash line carries the verdict
-    if (l.status === 'over') over.push(`${l.label} is over budget: ${fmt(l)}${l.source === 'estimate' ? ' (estimate)' : l.stale ? ' (measured on an older design)' : ''}.`);
+    if (l.status === 'over') over.push(l.category === 'dspCpu' && cpuOverReason ? cpuOverReason : `${l.label} is over budget: ${fmt(l)}${l.source === 'estimate' ? ' (estimate)' : l.stale ? ' (measured on an older design)' : ''}.`);
     else if (l.status === 'warn') warnings.push(`${l.label} is at ${Math.round((l.fraction ?? 0) * 100)}% of its limit.`);
   }
   if (ramTotal.status === 'over') over.push(`Total RAM is over budget: ${ramUsed} of ${ramLimit.value} bytes.`);
+  // Underruns are a missed audio deadline: a timing overrun. Measured on the current design they block (an emulator
+  // run too: a later device run without underruns replaces the measurement); on an older design they are a warning.
+  if (rt?.audioUnderruns) {
+    const n = plural(rt.audioUnderruns, 'audio underrun');
+    if (runtimeCurrent) over.push(`${n} recorded on the ${rt.source} running this design: the audio deadline was missed.${rt.source === 'emulator' ? ' Emulator underruns block deployment too; a device run without underruns replaces this measurement.' : ''}`);
+    else warnings.push(`${n} recorded in the last runtime test, on an older design or package.`);
+  }
   blockers.unshift(...over);
   if (!build) blockers.push('No measured build: build the project so flash and RAM use are measured from the linker map before deploying.');
-  else if (!buildCurrent) blockers.push(build.designFingerprint ? 'The measured build does not match the current design: rebuild before deploying.' : 'The measured build carries no design fingerprint, so it cannot be matched to the current design: rebuild before deploying.');
+  else if (!buildCurrent) blockers.push(build.designFingerprint ? 'The measured build does not match the current design: rebuild before deploying.' : 'The measured build does not say which design it was built from (no design fingerprint or revision), so it cannot be matched to the current design: rebuild before deploying.');
   if (errors.length) warnings.push(`${errors.length} part(s) of the design could not be estimated and are not included.`);
   if (runtimeStale) warnings.push('The runtime measurements were taken on a different design or package: re-run the runtime test.');
-  if (rt?.audioUnderruns) warnings.push(`${rt.audioUnderruns} audio underruns were recorded in the last runtime test.`);
+  // Unknown is not "within budget": say what the verdict does not cover. (Unknown does not block: nothing is known to be over.)
+  const unknownLines = lines.filter((l) => l.used == null && l.category !== 'storage');
+  if (unknownLines.length) {
+    const names = unknownLines.map((l) => UNKNOWN_NAME[l.category]);
+    warnings.push(`Not measured: ${names.join(', ')}. ${unknownLines.length === 1 ? 'It is' : 'They are'} unknown, so the verdict does not cover ${unknownLines.length === 1 ? 'it' : 'them'}; run a runtime test in the emulator or on a device to measure ${unknownLines.length === 1 ? 'it' : 'them'}.`);
+  }
 
   // Optimization hints for categories at or over their limit. Nothing is ever applied automatically.
   const largest = (items: BudgetItem[], category: BudgetCategory, what: string, count: number): void => {
@@ -746,7 +824,7 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
   const state: VerdictState = over.length ? 'over' : unsupported ? 'unsupported' : !build ? 'unbuilt' : !buildCurrent ? 'rebuild' : 'ok';
   return {
     profileId: profile.id, lines, ramTotal,
-    verdict: { deployable: blockers.length === 0, state, reason: blockers[0] ?? null, blockers, warnings },
+    verdict: { deployable: blockers.length === 0, state, reason: blockers[0] ?? null, blockers, warnings, unknown: unknownLines.map((l) => l.category) },
     suggestions, errors, computeMs: now() - t0,
     measuredBuildAt: build?.at ?? null, measuredRuntimeAt: rt?.at ?? null, buildStale, runtimeStale,
   };
@@ -782,6 +860,20 @@ export function formatLineValue(l: Pick<BudgetLine, 'used' | 'limit' | 'unit'>):
   return `${formatBytes(l.used)} / ${l.limit != null ? formatBytes(l.limit) : 'unknown'}`;
 }
 
+/**
+ * The verdict as the bar shows it. "Within budget" names what is unknown, e.g.
+ * "Measured within budget · CPU, stack, heap unknown", so it never claims more than was measured.
+ */
+export function verdictText(v: Pick<BudgetVerdict, 'state' | 'unknown'>): string {
+  switch (v.state) {
+    case 'ok': return v.unknown.length ? `Measured within budget · ${v.unknown.map((c) => SHORT_NAME[c]).join(', ')} unknown` : 'Within budget (measured)';
+    case 'over': return 'Over budget';
+    case 'unsupported': return 'Not supported on this hardware';
+    case 'rebuild': return 'Rebuild needed';
+    case 'unbuilt': return 'Estimates only — not built';
+  }
+}
+
 /** Find an item anywhere in a line's breakdown tree. */
 export function findBudgetItem(items: BudgetItem[], id: string): BudgetItem | undefined {
   for (const i of items) {
@@ -799,6 +891,7 @@ export function summarizeBudget(report: BudgetReport) {
     state: report.verdict.state,
     blockers: report.verdict.blockers,
     warnings: report.verdict.warnings,
+    unknown: report.verdict.unknown,
     lines: report.lines.map((l) => ({
       category: l.category, used: l.used, limit: l.limit, percent: l.fraction == null ? null : Math.round(l.fraction * 1000) / 10,
       source: l.source, status: l.status, ...(l.stale ? { stale: true } : {}), ...(l.caveat ? { caveat: l.caveat } : {}), ...(l.secondary ? { secondary: l.secondary } : {}),

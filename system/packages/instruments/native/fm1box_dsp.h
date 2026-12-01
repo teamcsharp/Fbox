@@ -24,6 +24,17 @@ extern const fm1box_sample_t fm1box_samples[];
 
 /* Kernel calling convention: s = instance state, c = control vector (params, control inputs,
  * control outputs), a = audio port pointers (inputs then outputs), n = frames in this block. */
+/* fm.op — FM operator [fm]
+ *   Phase-modulation sine operator with ratio, detune and self-feedback. Build algorithms by routing operator outputs into "pm" inputs; the edge amount is the modulation index in cycles.
+ *   c[0] param ratio: Ratio, 0..32, default 1
+ *   c[1] param detune: Detune, -100..100 ct, default 0
+ *   c[2] param level: Level, 0..1, default 1
+ *   c[3] param feedback: Feedback, 0..1, default 0
+ *   c[4] in pitch: Pitch (note) (control, default 69)
+ *   c[5] in env: Level env (control, default 1)
+ *   a[0] in pm: Phase mod (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   float phase;
   float y1;
@@ -32,49 +43,131 @@ typedef struct {
 } fm1box_k_fm_op_t;
 FM1BOX_AUDIO_CODE void fm1box_k_fm_op(fm1box_k_fm_op_t *s, float *c, float *const *a, int32_t n);
 
+/* osc.sine — Sine oscillator [oscillator]
+ *   Table-lookup sine with linear interpolation and a phase-modulation input.
+ *   c[0] param coarse: Coarse, -48..48 st, default 0
+ *   c[1] param fine: Fine, -100..100 ct, default 0
+ *   c[2] param ratio: Ratio, 0.125..16, default 1
+ *   c[3] param gain: Gain, 0..2, default 1
+ *   c[4] in pitch: Pitch (note) (control, default 69)
+ *   a[0] in pm: Phase mod (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   float phase;
 } fm1box_k_osc_sine_t;
 FM1BOX_AUDIO_CODE void fm1box_k_osc_sine(fm1box_k_osc_sine_t *s, float *c, float *const *a, int32_t n);
 
+/* osc.saw — Saw oscillator [oscillator]
+ *   Band-limited sawtooth (polyBLEP).
+ *   c[0] param coarse: Coarse, -48..48 st, default 0
+ *   c[1] param fine: Fine, -100..100 ct, default 0
+ *   c[2] param gain: Gain, 0..2, default 1
+ *   c[3] in pitch: Pitch (note) (control, default 69)
+ *   a[0] out out: Out (audio, n frames)
+ */
 typedef struct {
   float phase;
 } fm1box_k_osc_saw_t;
 FM1BOX_AUDIO_CODE void fm1box_k_osc_saw(fm1box_k_osc_saw_t *s, float *c, float *const *a, int32_t n);
 
+/* osc.pulse — Pulse oscillator [oscillator]
+ *   Band-limited pulse with variable width (polyBLEP on both edges, DC removed).
+ *   c[0] param coarse: Coarse, -48..48 st, default 0
+ *   c[1] param fine: Fine, -100..100 ct, default 0
+ *   c[2] param width: Pulse width, 0.05..0.95, default 0.5
+ *   c[3] param gain: Gain, 0..2, default 1
+ *   c[4] in pitch: Pitch (note) (control, default 69)
+ *   a[0] out out: Out (audio, n frames)
+ */
 typedef struct {
   float phase;
 } fm1box_k_osc_pulse_t;
 FM1BOX_AUDIO_CODE void fm1box_k_osc_pulse(fm1box_k_osc_pulse_t *s, float *c, float *const *a, int32_t n);
 
+/* osc.tri — Triangle oscillator [oscillator]
+ *   Band-limited triangle: a polyBLEP square through a leaky integrator.
+ *   c[0] param coarse: Coarse, -48..48 st, default 0
+ *   c[1] param fine: Fine, -100..100 ct, default 0
+ *   c[2] param gain: Gain, 0..2, default 1
+ *   c[3] in pitch: Pitch (note) (control, default 69)
+ *   a[0] out out: Out (audio, n frames)
+ */
 typedef struct {
   float phase;
   float y;
 } fm1box_k_osc_tri_t;
 FM1BOX_AUDIO_CODE void fm1box_k_osc_tri(fm1box_k_osc_tri_t *s, float *c, float *const *a, int32_t n);
 
+/* osc.noise — Noise [oscillator]
+ *   White noise (32-bit LCG) with a one-pole "color" low-pass.
+ *   c[0] param color: Color, 0..1, default 0
+ *   c[1] param gain: Gain, 0..2, default 1
+ *   a[0] out out: Out (audio, n frames)
+ */
 typedef struct {
   float lp;
   int32_t seed;
 } fm1box_k_osc_noise_t;
 FM1BOX_AUDIO_CODE void fm1box_k_osc_noise(fm1box_k_osc_noise_t *s, float *c, float *const *a, int32_t n);
 
+/* wt.osc — Wavetable oscillator [wavetable]
+ *   Morphs through 8 built-in single-cycle frames (sine, warm, triangle, soft saw, saw, square, pulse, formant). Tables hold at most 24 harmonics and are not mip-mapped.
+ *   c[0] param coarse: Coarse, -48..48 st, default 0
+ *   c[1] param fine: Fine, -100..100 ct, default 0
+ *   c[2] param position: Position, 0..1, default 0
+ *   c[3] param gain: Gain, 0..2, default 1
+ *   c[4] in pitch: Pitch (note) (control, default 69)
+ *   a[0] in pm: Phase mod (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   float phase;
 } fm1box_k_wt_osc_t;
 FM1BOX_AUDIO_CODE void fm1box_k_wt_osc(fm1box_k_wt_osc_t *s, float *c, float *const *a, int32_t n);
 
+/* filter.svf — State-variable filter [filter]
+ *   Zero-delay-feedback (trapezoidal) 12 dB/oct state-variable filter with low-, band- and high-pass outputs.
+ *   c[0] param cutoff: Cutoff, 20..20000 Hz, default 1000
+ *   c[1] param res: Resonance, 0..1, default 0.2
+ *   c[2] param keytrack: Key track, 0..1, default 0
+ *   c[3] in mod: Cutoff mod (oct) (control, default 0)
+ *   c[4] in pitch: Key track pitch (control, default 60)
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out lp: Low-pass (audio, n frames)
+ *   a[2] out bp: Band-pass (audio, n frames)
+ *   a[3] out hp: High-pass (audio, n frames)
+ */
 typedef struct {
   float ic1;
   float ic2;
 } fm1box_k_filter_svf_t;
 FM1BOX_AUDIO_CODE void fm1box_k_filter_svf(fm1box_k_filter_svf_t *s, float *c, float *const *a, int32_t n);
 
+/* filter.onepole — One-pole filter [filter]
+ *   6 dB/oct low-pass or high-pass.
+ *   c[0] param cutoff: Cutoff, 20..20000 Hz, default 1000
+ *   c[1] param mode: Mode, 0..1, default 0 {0=low-pass, 1=high-pass}
+ *   c[2] in mod: Cutoff mod (oct) (control, default 0)
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   float z;
 } fm1box_k_filter_onepole_t;
 FM1BOX_AUDIO_CODE void fm1box_k_filter_onepole(fm1box_k_filter_onepole_t *s, float *c, float *const *a, int32_t n);
 
+/* filter.ladder — Ladder filter [filter]
+ *   Four cascaded one-pole stages with saturating resonance feedback (24 dB/oct, ladder-style; unit delay in the feedback path).
+ *   c[0] param cutoff: Cutoff, 20..20000 Hz, default 1000
+ *   c[1] param res: Resonance, 0..1, default 0.3
+ *   c[2] param drive: Drive, 0.1..4, default 1
+ *   c[3] param keytrack: Key track, 0..1, default 0
+ *   c[4] in mod: Cutoff mod (oct) (control, default 0)
+ *   c[5] in pitch: Key track pitch (control, default 60)
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   float z1;
   float z2;
@@ -83,6 +176,16 @@ typedef struct {
 } fm1box_k_filter_ladder_t;
 FM1BOX_AUDIO_CODE void fm1box_k_filter_ladder(fm1box_k_filter_ladder_t *s, float *c, float *const *a, int32_t n);
 
+/* env.adsr — ADSR envelope [envelope]
+ *   Linear attack, exponential decay and release (decay/release times are to -60 dB). A trigger restarts the attack from the current level.
+ *   c[0] param attack: Attack, 0.001..10 s, default 0.005
+ *   c[1] param decay: Decay, 0.001..10 s, default 0.2
+ *   c[2] param sustain: Sustain, 0..1, default 0.7
+ *   c[3] param release: Release, 0.001..10 s, default 0.3
+ *   c[4] in gate: Gate (control, default 0)
+ *   c[5] in trig: Retrigger (event, default 0)
+ *   c[6] out out: Out (control)
+ */
 typedef struct {
   float level;
   float gprev;
@@ -90,6 +193,14 @@ typedef struct {
 } fm1box_k_env_adsr_t;
 FM1BOX_AUDIO_CODE void fm1box_k_env_adsr(fm1box_k_env_adsr_t *s, float *c, float *const *a, int32_t n);
 
+/* env.ar — AR envelope [envelope]
+ *   Trigger-driven attack/release envelope scaled by the trigger value; holds at the peak while the optional gate is high.
+ *   c[0] param attack: Attack, 0.001..10 s, default 0.002
+ *   c[1] param release: Release, 0.001..10 s, default 0.3
+ *   c[2] in trig: Trigger (event, default 0)
+ *   c[3] in gate: Hold gate (control, default 0)
+ *   c[4] out out: Out (control)
+ */
 typedef struct {
   float level;
   float peak;
@@ -97,6 +208,20 @@ typedef struct {
 } fm1box_k_env_ar_t;
 FM1BOX_AUDIO_CODE void fm1box_k_env_ar(fm1box_k_env_ar_t *s, float *c, float *const *a, int32_t n);
 
+/* env.multi — Multi-stage envelope [envelope]
+ *   Four linear segments: gate on runs to L1, L2 and holds at L3; gate off runs to L4.
+ *   c[0] param t1: Time 1, 0.001..10 s, default 0.01
+ *   c[1] param l1: Level 1, 0..1, default 1
+ *   c[2] param t2: Time 2, 0.001..10 s, default 0.1
+ *   c[3] param l2: Level 2, 0..1, default 0.6
+ *   c[4] param t3: Time 3, 0.001..10 s, default 0.3
+ *   c[5] param l3: Level 3 (sustain), 0..1, default 0.4
+ *   c[6] param t4: Time 4 (release), 0.001..10 s, default 0.4
+ *   c[7] param l4: Level 4, 0..1, default 0
+ *   c[8] in gate: Gate (control, default 0)
+ *   c[9] in trig: Retrigger (event, default 0)
+ *   c[10] out out: Out (control)
+ */
 typedef struct {
   float level;
   float from;
@@ -105,6 +230,16 @@ typedef struct {
 } fm1box_k_env_multi_t;
 FM1BOX_AUDIO_CODE void fm1box_k_env_multi(fm1box_k_env_multi_t *s, float *c, float *const *a, int32_t n);
 
+/* lfo.basic — LFO [lfo]
+ *   Control-rate low-frequency oscillator: sine, triangle, saw, square or sample-and-hold; optional phase reset.
+ *   c[0] param rate: Rate, 0.01..50 Hz, default 2
+ *   c[1] param shape: Shape, 0..4, default 0 {0=sine, 1=triangle, 2=saw, 3=square, 4=s&h}
+ *   c[2] param depth: Depth, 0..1, default 1
+ *   c[3] param unipolar: Unipolar, 0..1, default 0
+ *   c[4] in trig: Reset (event, default 0)
+ *   c[5] in fm: Rate mod (oct) (control, default 0)
+ *   c[6] out out: Out (control)
+ */
 typedef struct {
   float phase;
   float held;
@@ -112,41 +247,104 @@ typedef struct {
 } fm1box_k_lfo_basic_t;
 FM1BOX_AUDIO_CODE void fm1box_k_lfo_basic(fm1box_k_lfo_basic_t *s, float *c, float *const *a, int32_t n);
 
+/* mod.scale — Scale / offset [modulation]
+ *   out = in * scale + offset (control rate).
+ *   c[0] param scale: Scale, -100..100, default 1
+ *   c[1] param offset: Offset, -100..100, default 0
+ *   c[2] in in: In (control, default 0)
+ *   c[3] out out: Out (control)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_mod_scale_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mod_scale(fm1box_k_mod_scale_t *s, float *c, float *const *a, int32_t n);
 
+/* mod.mix — Control mixer [modulation]
+ *   out = a * amountA + b * amountB + offset.
+ *   c[0] param amountA: Amount A, -4..4, default 1
+ *   c[1] param amountB: Amount B, -4..4, default 1
+ *   c[2] param offset: Offset, -100..100, default 0
+ *   c[3] in a: A (control, default 0)
+ *   c[4] in b: B (control, default 0)
+ *   c[5] out out: Out (control)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_mod_mix_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mod_mix(fm1box_k_mod_mix_t *s, float *c, float *const *a, int32_t n);
 
+/* mod.mul — Control multiply [modulation]
+ *   out = a * b (for example velocity times envelope).
+ *   c[0] in a: A (control, default 0)
+ *   c[1] in b: B (control, default 1)
+ *   c[2] out out: Out (control)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_mod_mul_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mod_mul(fm1box_k_mod_mul_t *s, float *c, float *const *a, int32_t n);
 
+/* mod.slew — Slew limiter [modulation]
+ *   Exponential lag with separate rise and fall time constants.
+ *   c[0] param rise: Rise, 0..10 s, default 0.05
+ *   c[1] param fall: Fall, 0..10 s, default 0.05
+ *   c[2] in in: In (control, default 0)
+ *   c[3] out out: Out (control)
+ */
 typedef struct {
   float cur;
 } fm1box_k_mod_slew_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mod_slew(fm1box_k_mod_slew_t *s, float *c, float *const *a, int32_t n);
 
+/* mod.sh — Sample & hold [modulation]
+ *   Latches the control input on each trigger.
+ *   c[0] in in: In (control, default 0)
+ *   c[1] in trig: Trigger (event, default 0)
+ *   c[2] out out: Out (control)
+ */
 typedef struct {
   float held;
 } fm1box_k_mod_sh_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mod_sh(fm1box_k_mod_sh_t *s, float *c, float *const *a, int32_t n);
 
+/* mod.c2a — Control to audio [modulation]
+ *   Converts a control signal to audio rate with a linear ramp across each block.
+ *   c[0] in in: In (control, default 0)
+ *   a[0] out out: Out (audio, n frames)
+ */
 typedef struct {
   float prev;
 } fm1box_k_mod_c2a_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mod_c2a(fm1box_k_mod_c2a_t *s, float *c, float *const *a, int32_t n);
 
+/* mod.follow — Envelope follower [modulation]
+ *   Audio to control: peak follower with attack and release time constants.
+ *   c[0] param attack: Attack, 0.1..500 ms, default 5
+ *   c[1] param release: Release, 1..5000 ms, default 120
+ *   c[2] out out: Out (control)
+ *   a[0] in in: In (audio, n frames)
+ */
 typedef struct {
   float env;
 } fm1box_k_mod_follow_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mod_follow(fm1box_k_mod_follow_t *s, float *c, float *const *a, int32_t n);
 
+/* sample.player — Sample player [sampling]
+ *   Plays a mono sample asset from a sample slot with linear interpolation, pitch tracking and a sustain loop (loops while the gate is high).
+ *   c[0] param slot: Sample slot, 0..127, default 0 (static)
+ *   c[1] param root: Root note, 0..127, default 60
+ *   c[2] param tune: Tune, -100..100 ct, default 0
+ *   c[3] param start: Start, 0..1, default 0
+ *   c[4] param looping: Loop, 0..1, default 0
+ *   c[5] param loopStart: Loop start, 0..1, default 0
+ *   c[6] param loopEnd: Loop end, 0..1, default 1
+ *   c[7] param gain: Gain, 0..2, default 1
+ *   c[8] in pitch: Pitch (note) (control, default 60)
+ *   c[9] in trig: Trigger (event, default 0)
+ *   c[10] in gate: Gate (control, default 0)
+ *   a[0] out out: Out (audio, n frames)
+ *   sample sample: fm1box_samples[c[slot of "slot"]]
+ */
 typedef struct {
   float pos;
   float amp;
@@ -154,6 +352,16 @@ typedef struct {
 } fm1box_k_sample_player_t;
 FM1BOX_AUDIO_CODE void fm1box_k_sample_player(fm1box_k_sample_player_t *s, float *c, float *const *a, int32_t n);
 
+/* drum.kick — Kick drum [drums]
+ *   Synthesised bass drum: sine with a pitch sweep, a noise click and soft saturation.
+ *   c[0] param tune: Tune, 30..120 Hz, default 50
+ *   c[1] param decay: Decay, 0.05..2 s, default 0.35
+ *   c[2] param punch: Punch, 0..1, default 0.6
+ *   c[3] param click: Click, 0..1, default 0.3
+ *   c[4] param level: Level, 0..1.5, default 0.9
+ *   c[5] in trig: Trigger (event, default 0)
+ *   a[0] out out: Out (audio, n frames)
+ */
 typedef struct {
   float phase;
   float env;
@@ -164,6 +372,16 @@ typedef struct {
 } fm1box_k_drum_kick_t;
 FM1BOX_AUDIO_CODE void fm1box_k_drum_kick(fm1box_k_drum_kick_t *s, float *c, float *const *a, int32_t n);
 
+/* drum.snare — Snare drum [drums]
+ *   Two detuned sine modes for the shell plus high-passed noise for the snares.
+ *   c[0] param tune: Tune, 100..400 Hz, default 185
+ *   c[1] param tone: Tone, 0..1, default 0.5
+ *   c[2] param decay: Decay, 0.03..1 s, default 0.2
+ *   c[3] param snappy: Snappy, 0..1, default 0.6
+ *   c[4] param level: Level, 0..1.5, default 0.8
+ *   c[5] in trig: Trigger (event, default 0)
+ *   a[0] out out: Out (audio, n frames)
+ */
 typedef struct {
   float ph1;
   float ph2;
@@ -175,6 +393,15 @@ typedef struct {
 } fm1box_k_drum_snare_t;
 FM1BOX_AUDIO_CODE void fm1box_k_drum_snare(fm1box_k_drum_snare_t *s, float *c, float *const *a, int32_t n);
 
+/* drum.hat — Hi-hat [drums]
+ *   Six inharmonic square partials plus noise through a two-pole high-pass; short decay = closed, long = open.
+ *   c[0] param tune: Tune, 0.5..2, default 1
+ *   c[1] param decay: Decay, 0.01..1.5 s, default 0.06
+ *   c[2] param tone: Tone, 0..1, default 0.6
+ *   c[3] param level: Level, 0..1.5, default 0.6
+ *   c[4] in trig: Trigger (event, default 0)
+ *   a[0] out out: Out (audio, n frames)
+ */
 typedef struct {
   float p0;
   float p1;
@@ -190,6 +417,18 @@ typedef struct {
 } fm1box_k_drum_hat_t;
 FM1BOX_AUDIO_CODE void fm1box_k_drum_hat(fm1box_k_drum_hat_t *s, float *c, float *const *a, int32_t n);
 
+/* gran.cloud — Granular cloud [granular]
+ *   Simple live granulator: records the input into a ring buffer and plays up to four Hann-windowed grains with pitch shift and position spray.
+ *   c[0] param size: Grain size, 5..200 ms, default 60
+ *   c[1] param density: Density, 1..100 Hz, default 25
+ *   c[2] param pitch: Pitch, -24..24 st, default 0
+ *   c[3] param spray: Spray, 0..1, default 0.2
+ *   c[4] param mix: Mix, 0..1, default 1
+ *   c[5] param maxMs: Buffer length, 50..1000 ms, default 300 (static)
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ *   buffer ring: sized from param "maxMs" (ms)
+ */
 typedef struct {
   float timer;
   float g0pos;
@@ -211,6 +450,17 @@ typedef struct {
 } fm1box_k_gran_cloud_t;
 FM1BOX_AUDIO_CODE void fm1box_k_gran_cloud(fm1box_k_gran_cloud_t *s, float *c, float *const *a, int32_t n);
 
+/* phys.pluck — Plucked string [physical]
+ *   Karplus-Strong string: a noise burst circulating in a tuned delay line with a damping low-pass (fractional delay, filter delay compensated).
+ *   c[0] param tune: Tune, -100..100 ct, default 0
+ *   c[1] param decay: Decay, 0.1..10 s, default 2
+ *   c[2] param bright: Brightness, 0..1, default 0.6
+ *   c[3] param level: Level, 0..1.5, default 0.8
+ *   c[4] in pitch: Pitch (note) (control, default 69)
+ *   c[5] in trig: Pluck (event, default 0)
+ *   a[0] out out: Out (audio, n frames)
+ *   buffer line: 2048 frames
+ */
 typedef struct {
   float lp;
   float amp;
@@ -221,36 +471,94 @@ typedef struct {
 } fm1box_k_phys_pluck_t;
 FM1BOX_AUDIO_CODE void fm1box_k_phys_pluck(fm1box_k_phys_pluck_t *s, float *c, float *const *a, int32_t n);
 
+/* mix.vca — VCA [mixer]
+ *   out = in * gain * cv, with the gain ramped across each block (click-free envelopes).
+ *   c[0] param gain: Gain, 0..2, default 1
+ *   c[1] in cv: CV (control, default 1)
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   float g;
 } fm1box_k_mix_vca_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mix_vca(fm1box_k_mix_vca_t *s, float *c, float *const *a, int32_t n);
 
+/* mix.mixer4 — 4-channel mixer [mixer]
+ *   Sums four audio inputs with individual levels and a master level.
+ *   c[0] param level1: Level 1, 0..2, default 1
+ *   c[1] param level2: Level 2, 0..2, default 1
+ *   c[2] param level3: Level 3, 0..2, default 1
+ *   c[3] param level4: Level 4, 0..2, default 1
+ *   c[4] param master: Master, 0..2, default 1
+ *   a[0] in in1: In 1 (audio, n frames)
+ *   a[1] in in2: In 2 (audio, n frames)
+ *   a[2] in in3: In 3 (audio, n frames)
+ *   a[3] in in4: In 4 (audio, n frames)
+ *   a[4] out out: Out (audio, n frames)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_mix_mixer4_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mix_mixer4(fm1box_k_mix_mixer4_t *s, float *c, float *const *a, int32_t n);
 
+/* mix.pan — Pan [mixer]
+ *   Equal-power mono to stereo panner.
+ *   c[0] param pan: Pan, -1..1, default 0
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out l: Left (audio, n frames)
+ *   a[2] out r: Right (audio, n frames)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_mix_pan_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mix_pan(fm1box_k_mix_pan_t *s, float *c, float *const *a, int32_t n);
 
+/* mix.xfade — Crossfade [mixer]
+ *   Linear crossfade between two audio inputs.
+ *   c[0] param mix: Mix, 0..1, default 0.5
+ *   a[0] in a: A (audio, n frames)
+ *   a[1] in b: B (audio, n frames)
+ *   a[2] out out: Out (audio, n frames)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_mix_xfade_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mix_xfade(fm1box_k_mix_xfade_t *s, float *c, float *const *a, int32_t n);
 
+/* mix.mul — Ring modulator [mixer]
+ *   Audio-rate multiply (ring / amplitude modulation).
+ *   c[0] param gain: Gain, 0..2, default 1
+ *   a[0] in a: A (audio, n frames)
+ *   a[1] in b: B (audio, n frames)
+ *   a[2] out out: Out (audio, n frames)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_mix_mul_t;
 FM1BOX_AUDIO_CODE void fm1box_k_mix_mul(fm1box_k_mix_mul_t *s, float *c, float *const *a, int32_t n);
 
+/* bus.voiceMix — Voice mix bus [mixer, global]
+ *   Sums all voices into one global signal. Everything downstream runs once (effects, master) instead of per voice.
+ *   c[0] param gain: Gain, 0..2, default 1
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_bus_voiceMix_t;
 FM1BOX_AUDIO_CODE void fm1box_k_bus_voiceMix(fm1box_k_bus_voiceMix_t *s, float *c, float *const *a, int32_t n);
 
+/* fx.delay — Delay [effect, global]
+ *   Feedback delay with a damping low-pass in the loop. Buffer length is the static "max time".
+ *   c[0] param time: Time, 1..2000 ms, default 250
+ *   c[1] param feedback: Feedback, 0..0.97, default 0.4
+ *   c[2] param damp: Damping, 0..1, default 0.3
+ *   c[3] param mix: Mix, 0..1, default 0.35
+ *   c[4] param maxMs: Max time, 10..2000 ms, default 400 (static)
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ *   buffer line: sized from param "maxMs" (ms)
+ */
 typedef struct {
   float lp;
   int32_t w;
@@ -258,6 +566,16 @@ typedef struct {
 } fm1box_k_fx_delay_t;
 FM1BOX_AUDIO_CODE void fm1box_k_fx_delay(fm1box_k_fx_delay_t *s, float *c, float *const *a, int32_t n);
 
+/* fx.chorus — Chorus [effect, global]
+ *   Stereo chorus: two modulated delay taps in quadrature.
+ *   c[0] param rate: Rate, 0.05..8 Hz, default 0.8
+ *   c[1] param depth: Depth, 0..1, default 0.5
+ *   c[2] param mix: Mix, 0..1, default 0.5
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out l: Left (audio, n frames)
+ *   a[2] out r: Right (audio, n frames)
+ *   buffer line: 2048 frames
+ */
 typedef struct {
   float phase;
   int32_t w;
@@ -265,6 +583,23 @@ typedef struct {
 } fm1box_k_fx_chorus_t;
 FM1BOX_AUDIO_CODE void fm1box_k_fx_chorus(fm1box_k_fx_chorus_t *s, float *c, float *const *a, int32_t n);
 
+/* fx.reverb — Reverb [effect, global]
+ *   Small Schroeder reverb: four damped comb filters into two all-pass diffusers per channel. Buffer lengths are fixed in frames (tuned for 44.1 kHz).
+ *   c[0] param size: Size, 0..1, default 0.6
+ *   c[1] param damp: Damping, 0..1, default 0.4
+ *   c[2] param mix: Mix, 0..1, default 0.3
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out l: Left (audio, n frames)
+ *   a[2] out r: Right (audio, n frames)
+ *   buffer comb0: 1116 frames
+ *   buffer comb1: 1188 frames
+ *   buffer comb2: 1277 frames
+ *   buffer comb3: 1356 frames
+ *   buffer ap0: 556 frames
+ *   buffer ap1: 441 frames
+ *   buffer ap2: 579 frames
+ *   buffer ap3: 464 frames
+ */
 typedef struct {
   float cf0;
   float cf1;
@@ -289,17 +624,46 @@ typedef struct {
 } fm1box_k_fx_reverb_t;
 FM1BOX_AUDIO_CODE void fm1box_k_fx_reverb(fm1box_k_fx_reverb_t *s, float *c, float *const *a, int32_t n);
 
+/* fx.dist — Distortion [effect]
+ *   Drive into a soft clipper, hard clipper or wave folder.
+ *   c[0] param drive: Drive, 0..40 dB, default 12
+ *   c[1] param mode: Mode, 0..2, default 0 {0=soft, 1=hard, 2=fold}
+ *   c[2] param level: Level, 0..1.5, default 0.7
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_fx_dist_t;
 FM1BOX_AUDIO_CODE void fm1box_k_fx_dist(fm1box_k_fx_dist_t *s, float *c, float *const *a, int32_t n);
 
+/* fx.bitcrush — Bit crusher [effect]
+ *   Word-length reduction and sample-rate reduction (zero-order hold).
+ *   c[0] param bits: Bits, 1..16, default 8
+ *   c[1] param downsample: Downsample, 1..64, default 4
+ *   c[2] param mix: Mix, 0..1, default 1
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   float count;
   float held;
 } fm1box_k_fx_bitcrush_t;
 FM1BOX_AUDIO_CODE void fm1box_k_fx_bitcrush(fm1box_k_fx_bitcrush_t *s, float *c, float *const *a, int32_t n);
 
+/* midi.note — MIDI note [utility, voice]
+ *   Per-voice note source: pitch (note number incl. bend and glide), frequency, gate, velocity and a trigger on every note-on. Its mode and steal parameters define the voice allocation of the graph.
+ *   c[0] param transpose: Transpose, -48..48 st, default 0
+ *   c[1] param bendRange: Bend range, 0..24 st, default 2
+ *   c[2] param glide: Glide, 0..5 s, default 0
+ *   c[3] param mode: Voice mode, 0..2, default 0 {0=poly, 1=mono, 2=legato} (static)
+ *   c[4] param steal: Voice stealing, 0..2, default 0 {0=oldest, 1=quietest, 2=none} (static)
+ *   c[5] out pitch: Pitch (note) (control)
+ *   c[6] out freq: Frequency (Hz) (control)
+ *   c[7] out gate: Gate (control)
+ *   c[8] out vel: Velocity (control)
+ *   c[9] out trig: Trigger (event)
+ */
 typedef struct {
   float note;
   float gateS;
@@ -310,6 +674,13 @@ typedef struct {
 } fm1box_k_midi_note_t;
 FM1BOX_AUDIO_CODE void fm1box_k_midi_note(fm1box_k_midi_note_t *s, float *c, float *const *a, int32_t n);
 
+/* midi.trig — MIDI note trigger [utility, global]
+ *   Fires when one specific MIDI note is played (drum pads): trigger with velocity, plus a gate.
+ *   c[0] param note: Note, 0..127, default 36 (static)
+ *   c[1] out trig: Trigger (event)
+ *   c[2] out gate: Gate (control)
+ *   c[3] out vel: Velocity (control)
+ */
 typedef struct {
   float trigS;
   float gateS;
@@ -317,36 +688,82 @@ typedef struct {
 } fm1box_k_midi_trig_t;
 FM1BOX_AUDIO_CODE void fm1box_k_midi_trig(fm1box_k_midi_trig_t *s, float *c, float *const *a, int32_t n);
 
+/* midi.cc — MIDI CC [utility, global]
+ *   Value of one MIDI controller scaled to 0..1 (the initial value is used until the controller moves).
+ *   c[0] param cc: Controller, 0..127, default 1 (static)
+ *   c[1] param initial: Initial value, 0..1, default 0
+ *   c[2] out out: Out (control)
+ */
 typedef struct {
   float value;
 } fm1box_k_midi_cc_t;
 FM1BOX_AUDIO_CODE void fm1box_k_midi_cc(fm1box_k_midi_cc_t *s, float *c, float *const *a, int32_t n);
 
+/* util.const — Constant [utility]
+ *   A constant control value.
+ *   c[0] param value: Value, -1000..1000, default 1
+ *   c[1] out out: Out (control)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_util_const_t;
 FM1BOX_AUDIO_CODE void fm1box_k_util_const(fm1box_k_util_const_t *s, float *c, float *const *a, int32_t n);
 
+/* util.clock — Clock [utility, global]
+ *   Tempo clock: emits a tick event "division" times per beat (block resolution).
+ *   c[0] param bpm: Tempo, 20..300 bpm, default 120
+ *   c[1] param division: Ticks per beat, 1..24, default 4
+ *   c[2] in run: Run (control, default 1)
+ *   c[3] in reset: Reset (event, default 0)
+ *   c[4] out tick: Tick (event)
+ *   c[5] out phase: Phase (control)
+ */
 typedef struct {
   float ph;
 } fm1box_k_util_clock_t;
 FM1BOX_AUDIO_CODE void fm1box_k_util_clock(fm1box_k_util_clock_t *s, float *c, float *const *a, int32_t n);
 
+/* util.tap — Scope tap [utility]
+ *   Pass-through whose signal is exposed to scope / meter widgets under the node name.
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_util_tap_t;
 FM1BOX_AUDIO_CODE void fm1box_k_util_tap(fm1box_k_util_tap_t *s, float *c, float *const *a, int32_t n);
 
+/* fb.delay — Feedback delay (audio) [utility, one-block delay]
+ *   Explicit one-block delay. The only legal way to close an audio feedback loop in a graph.
+ *   c[0] param gain: Gain, -1..1, default 1
+ *   a[0] in in: In (audio, n frames)
+ *   a[1] out out: Out (audio, n frames)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_fb_delay_t;
 FM1BOX_AUDIO_CODE void fm1box_k_fb_delay(fm1box_k_fb_delay_t *s, float *c, float *const *a, int32_t n);
 
+/* fb.hold — Feedback delay (control) [utility, one-block delay]
+ *   Explicit one-block delay for control signals; closes a control feedback loop.
+ *   c[0] param gain: Gain, -1..1, default 1
+ *   c[1] in in: In (control, default 0)
+ *   c[2] out out: Out (control)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_fb_hold_t;
 FM1BOX_AUDIO_CODE void fm1box_k_fb_hold(fm1box_k_fb_hold_t *s, float *c, float *const *a, int32_t n);
 
+/* out.stereo — Stereo output [output, global]
+ *   The master output of the graph. "in" feeds both channels; "l" and "r" feed one each. Exactly one per graph.
+ *   c[0] param gain: Gain, 0..2, default 1
+ *   a[0] in in: Mono in (audio, n frames)
+ *   a[1] in l: Left in (audio, n frames)
+ *   a[2] in r: Right in (audio, n frames)
+ *   a[3] out outL: Master L (audio, n frames)
+ *   a[4] out outR: Master R (audio, n frames)
+ */
 typedef struct {
   int32_t unused_;
 } fm1box_k_out_stereo_t;

@@ -14,49 +14,70 @@ import {
 } from './strategy';
 import { ProviderError, type ChatMessage, type ChatMetrics, type ModelOptions, type Provider, type Role, type RoleSlot } from './types';
 
+/**
+ * Task lifecycle: `running` (loop active), `waiting_approval` (a tool call awaits the operator's decision),
+ * `paused` (resumable; also the state of a new, not yet started task), `blocked` (needs operator action, see
+ * `blocker`), `done`, `failed` (terminal; includes cancelled).
+ */
 export type TaskStatus = 'running' | 'paused' | 'waiting_approval' | 'blocked' | 'done' | 'failed';
 
+/** One step of a task's plan. */
 export interface PlanStep {
+  /** "s1", "s2", … in plan order. */
   id: string;
   title: string;
   status: 'pending' | 'running' | 'done' | 'failed';
+  /** Attempts made so far (bounded by maxStepRetries + 1). */
   attempts: number;
+  /** The model's short result text for a finished step. */
   result?: string;
 }
 
+/** Audit record of one tool call made by a task. */
 export interface ToolCallEntry {
   id: string;
+  /** Plan step the call belongs to. */
   stepId: string;
   tool: string;
   /** Input as sent (large inputs are replaced by a preview; the full value is in the evidence file). */
   input: unknown;
   ok: boolean;
+  /** Tool error code when `ok` is false. */
   errorCode?: string;
+  /** Clipped result or error text, as shown in the UI. */
   preview: string;
+  /** Id of the evidence file holding the full result. */
   evidenceRef?: string;
+  /** ISO timestamp. */
   at: string;
   durationMs: number;
 }
 
+/** Pointer to a full tool result stored on disk (tasks/<id>/evidence/<ev>.json), so the record stays small. */
 export interface EvidenceRef {
   id: string;
   kind: 'tool_result';
   tool: string;
   callId: string;
+  /** Size of the stored JSON in bytes. */
   bytes: number;
   at: string;
 }
 
+/** Recorded after each completed step: where the task stood, for resume and per-turn change tracking. */
 export interface Checkpoint {
   id: string;
   stepId: string;
   at: string;
   /** Project revision when the step completed; null when no project is open / not provided. */
   projectRevision: number | null;
+  /** Conversation length at the checkpoint. */
   messageCount: number;
 }
 
+/** Why a task stopped with status `blocked` (e.g. a denied tool, an unset role, a step that kept failing). */
 export interface Blocker {
+  /** Stable machine-readable code (tool error code or harness code). */
   code: string;
   /** Precisely what stopped the task. */
   reason: string;
@@ -64,22 +85,31 @@ export interface Blocker {
   requiredAction: string;
 }
 
+/** Cumulative counters of a task. Tokens are as reported by the server; times in ms. */
 export interface TaskMetrics {
   modelCalls: number;
   toolCalls: number;
+  /** Malformed model replies that were sent back for repair. */
   repairs: number;
+  /** Context compactions performed (see compactHistory). */
   compactions: number;
   promptTokens: number;
   completionTokens: number;
+  /** Total wall time spent in model calls. */
   modelMs: number;
   lastFirstTokenMs: number | null;
   lastTokensPerSecond: number | null;
 }
 
+/**
+ * The persisted state of one assistant task (tasks/<id>/task.json), saved after every completed action so a
+ * paused or crashed task continues where it stopped.
+ */
 export interface TaskRecord {
   version: 1;
   id: string;
   goal: string;
+  /** Role whose model runs the task (default `coding`). */
   role: Role;
   /** Tool-call strategy in use and the model it was negotiated for. */
   mode: ToolMode | null;
@@ -88,6 +118,7 @@ export interface TaskRecord {
   createdAt: string;
   updatedAt: string;
   plan: PlanStep[];
+  /** Who made the plan: the operator, the planning model, the one-step shortcut, or the fallback after a bad plan. */
   planSource: 'operator' | 'model' | 'single' | 'fallback' | null;
   /** Compacted conversation (no system prompt; that is rebuilt from trusted state every turn). */
   messages: ChatMessage[];
@@ -101,9 +132,12 @@ export interface TaskRecord {
   /** Operator messages not yet delivered to the model. */
   inbox: string[];
   blocker: Blocker | null;
+  /** Final answer shown to the operator when the task is done. */
   final: string | null;
+  /** Why the task failed (`cancelled` when the operator cancelled it). */
   error: { code: string; message: string } | null;
   metrics: TaskMetrics;
+  /** Monotonic counter for call / evidence / checkpoint ids. */
   seq: number;
   /** The one-time grounding challenge (a result claimed before any tool ran) has been used. */
   challenged?: boolean;
@@ -118,14 +152,22 @@ export interface TaskRecord {
   attachments?: TaskAttachment[];
 }
 
+/** Metadata of a reference image attached to a task (bytes are stored by the service; tools take the id). */
 export interface TaskAttachment {
+  /** Content-derived id. */
   id: string;
   name: string;
+  /** image/png or image/jpeg. */
   mime: string;
+  /** Pixel size when the header could be read. */
   width: number | null;
   height: number | null;
 }
 
+/**
+ * Live task events streamed to the UI: model tokens, tool calls and results, plan changes, status / phase
+ * changes, per-call and per-task metrics, and blockers.
+ */
 export type AgentEvent =
   | { type: 'token'; taskId: string; text: string; channel: 'content' | 'thinking' | 'raw' }
   | { type: 'tool_call'; taskId: string; callId: string; stepId: string; tool: string; input: unknown }
@@ -136,9 +178,12 @@ export type AgentEvent =
   | { type: 'metrics'; taskId: string; scope: 'task'; totals: TaskMetrics }
   | { type: 'blocked'; taskId: string; code: string; reason: string; requiredAction: string };
 
+/** Persistence used by a session (the service's file store, or an in-memory store in tests). */
 export interface TaskStore {
   save(task: TaskRecord): Promise<void>;
+  /** null when no such task exists. */
   load(id: string): Promise<TaskRecord | null>;
+  /** Store a full tool result; returns the bytes written. */
   saveEvidence(taskId: string, evidenceId: string, data: unknown): Promise<number>;
 }
 
@@ -149,21 +194,27 @@ export interface ToolInvoker {
   invoke<T = unknown>(name: string, input: unknown, options: { source: 'agent'; signal?: AbortSignal; taskId?: string }): Promise<ToolResult<T>>;
 }
 
+/** A reserved model for one phase of work (the session-side view of a router Lease). Release it exactly once. */
 export interface ModelLease {
   provider: Provider;
   slot: RoleSlot;
+  /** Seconds the server should keep the model loaded after each request. */
   keepAliveSec?: number;
   release: () => void;
 }
 
+/** Collaborators of an AgentSession, injected by the service (or by tests). */
 export interface SessionDeps {
+  /** Tool registry; every call is made with source "agent", so policy and approvals apply. */
   tools: ToolInvoker;
   store: TaskStore;
   /** Reserve the model for a role (ModelRouter.acquire). */
   acquireModel: (role: Role, signal: AbortSignal) => Promise<ModelLease>;
   /** Decide the tool-call strategy for a model (from probed / verified capabilities). */
   toolModeFor: (provider: Provider, slot: RoleSlot) => Promise<ToolMode> | ToolMode;
+  /** Live event sink (UI). */
   emit: (event: AgentEvent) => void;
+  /** Current project revision for checkpoints and turn records. */
   getProjectRevision?: () => number | null;
   /** Predict the policy decision for a call so the task can show `waiting_approval` while the operator decides. */
   predictApproval?: (tool: string, input: unknown) => 'allow' | 'ask' | 'deny';
@@ -175,23 +226,33 @@ export interface SessionDeps {
   reportQuirk?: (slot: RoleSlot, quirk: 'think_ignored') => void;
   /** Base64 of an attachment, for tasks whose own model is the vision model. */
   loadImage?: (attachmentId: string) => Promise<string | null>;
+  /** Clock (tests). */
   now?: () => Date;
+  /** Delay used between model retries (tests replace it). */
   sleep?: (ms: number) => Promise<void>;
 }
 
+/** Harness limits and behaviour switches; see DEFAULT_SESSION_OPTIONS for the defaults. */
 export interface SessionOptions {
+  /** Model turns allowed within one step attempt. */
   maxTurnsPerStep: number;
   /** Extra attempts for a failed step before escalating to `blocked`. */
   maxStepRetries: number;
+  /** Repair prompts for a malformed model reply before the turn fails. */
   maxRepairs: number;
+  /** Upper bound on plan length. */
   maxPlanSteps: number;
   /** Retries for a transient provider failure (offline / HTTP 5xx) before escalating. */
   maxModelRetries: number;
   /** Most recent tool results kept at full (already truncated) length after compaction. */
   keepToolResults: number;
+  /** Tool output is truncated to this many characters before it enters the conversation. */
   toolResultChars: number;
+  /** Generation cap per model call (num_predict), in tokens. */
   maxOutputTokens: number;
+  /** Tool families never offered to the model (default: the agent's own tools). */
   excludeFamilies: string[];
+  /** Most tool families whose full schemas are loaded at once. */
   maxLoadedFamilies: number;
   /** When the registry exposes at most this many tools, all are loaded and the catalog stage is skipped. */
   inlineAllThreshold: number;
@@ -217,6 +278,7 @@ export interface SessionOptions {
   terminalFamilies: string[];
 }
 
+/** Defaults tuned for 4–7B local models (short steps, few retries, tight context). */
 export const DEFAULT_SESSION_OPTIONS: SessionOptions = {
   maxTurnsPerStep: 8,
   maxStepRetries: 2,
@@ -246,6 +308,7 @@ const SYSTEM_RULES = [
   '- When the step is complete, reply with a short result: what was done and the key values.',
 ].join('\n');
 
+/** Rough token count (3.5 characters per token, rounded up) for context budgeting; no tokenizer is loaded. */
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 3.5);
 }
@@ -338,6 +401,7 @@ export function isOnePartRequest(text: string): boolean {
   return text.length <= 140 && !/[,;\n]/.test(text) && !/\b(and|then|also|after|plus|next)\b/i.test(text);
 }
 
+/** The line appended to an operator message listing attached images (id, name, size) so the model can pass the id to image tools. */
 export function describeAttachments(list: TaskAttachment[]): string {
   return `ATTACHED IMAGES (pass the id as attachmentId to an image tool): ${list.map((a) => `${a.id} "${a.name}"${a.width && a.height ? ` ${a.width}x${a.height}` : ''}`).join(', ')}`;
 }
@@ -346,6 +410,7 @@ function newMetrics(): TaskMetrics {
   return { modelCalls: 0, toolCalls: 0, repairs: 0, compactions: 0, promptTokens: 0, completionTokens: 0, modelMs: 0, lastFirstTokenMs: null, lastTokensPerSecond: null };
 }
 
+/** New task id `task_<base36 ms>_<6 random base36>`; matches the service's safe-id pattern for directory names. */
 export function newTaskId(now = new Date()): string {
   return `task_${now.getTime().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -356,6 +421,12 @@ class Stop extends Error {
   }
 }
 
+/**
+ * One task's harness loop: plan → act (model picks tools; arguments validated and repaired) → verify, with
+ * deterministic routing, compaction, loop detection and escalation to `blocked`. Tool calls go through the
+ * registry as source "agent", so a denied or unapproved call blocks the task instead of being worked around.
+ * The record is saved after every completed action. Create with `create()` or `load()`, then `start()`.
+ */
 export class AgentSession {
   readonly task: TaskRecord;
   private readonly opts: SessionOptions;
@@ -376,6 +447,7 @@ export class AgentSession {
     this.opts = { ...DEFAULT_SESSION_OPTIONS, ...options };
   }
 
+  /** New task in status `paused` (not started); an operator plan is used as-is, otherwise one is made on start. */
   static create(deps: SessionDeps, init: { goal: string; plan?: string[]; role?: Role; id?: string; attachments?: TaskAttachment[] }, options: Partial<SessionOptions> = {}): AgentSession {
     const now = (deps.now?.() ?? new Date()).toISOString();
     const task: TaskRecord = {
@@ -398,6 +470,7 @@ export class AgentSession {
     return new AgentSession(deps, task, options);
   }
 
+  /** True while the loop is active in this process. */
   get running(): boolean {
     return this.loop !== null;
   }

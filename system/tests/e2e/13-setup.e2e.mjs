@@ -852,12 +852,11 @@ export const tests = {
       const kept = await page.locator('[data-testid="uninstall-plan"] ul[data-section="preserves"]').innerText();
       assert.ok(kept.includes(workspace) && /Your projects/.test(kept), 'the plan shown says projects are kept');
       await a.shot('13-settings-05-diagnostics-uninstall');
-      // Escape closes a modal only while the focus is inside it (shell behaviour); record what happened, then close it
+      // the last click was on a button that disabled itself while it worked: the keyboard focus stayed in the dialog
       metrics.focusBeforeEscape = await page.evaluate(() => { const e = document.activeElement; return e ? `${e.tagName.toLowerCase()}${e.getAttribute('data-testid') ? `[${e.getAttribute('data-testid')}]` : ''}` : null; });
+      assert.ok(await page.evaluate((sel) => document.querySelector(sel)?.contains(document.activeElement), SETTINGS), `the focus is inside the dialog (${metrics.focusBeforeEscape})`);
       await page.keyboard.press('Escape');
-      metrics.escapeClosesSettings = await page.waitForSelector(SETTINGS, { state: 'detached', timeout: 2000 }).then(() => true, () => false);
-      if (!metrics.escapeClosesSettings) await click(page, page.locator(SETTINGS).getByRole('button', { name: 'Close' }));
-      await page.waitForSelector(SETTINGS, { state: 'detached' });
+      await page.waitForSelector(SETTINGS, { state: 'detached', timeout: 5000 });
       await assertClean(a, errors);
     } finally { await a.app.close().catch(() => undefined); await plain.close(); }
 

@@ -100,7 +100,8 @@ describe('registerTwinTools', () => {
   it('registers the twin.* family with schemas and permissions', () => {
     const tools = w.registry.list({ family: 'twin' });
     expect(tools.map((t) => t.name)).toEqual([
-      'twin.audition', 'twin.bench', 'twin.close', 'twin.compat', 'twin.compatBatch', 'twin.core.read', 'twin.file.read', 'twin.file.write',
+      'twin.audition', 'twin.bench', 'twin.capture.compare', 'twin.capture.devices', 'twin.capture.start', 'twin.capture.status', 'twin.capture.stop',
+      'twin.close', 'twin.compat', 'twin.compatBatch', 'twin.core.read', 'twin.file.read', 'twin.file.write',
       'twin.hardware.capture', 'twin.hardware.devices', 'twin.input', 'twin.live.input', 'twin.live.screenshot', 'twin.live.start', 'twin.live.status', 'twin.live.stop',
       'twin.midi.devices', 'twin.open', 'twin.package.read', 'twin.renderAudio', 'twin.screenshot', 'twin.snapshot.list', 'twin.snapshot.restore', 'twin.snapshot.save',
       'twin.sources', 'twin.status',
@@ -348,6 +349,52 @@ describe('live and hardware tools', () => {
       expect((await callError('twin.open', { tier: 'hardware' }, hw)).message).toMatch(/twin\.hardware\.capture/);
     } finally { await hw.service.dispose(); }
   }, 60_000);
+
+  it('twin.capture.* forward to the window; stop saves WAV + MID + JSON under reports/captures with sha256', async () => {
+    expect(await callError('twin.capture.devices')).toMatchObject({ code: 'no_device_bridge' });
+    w.renderer.set('twin.hw.list', () => ({ available: true, devices: [], pairing: { best: null } }));
+    w.renderer.set('twin.hw.start', (p) => ({ captureId: 'cap-1', echo: p }));
+    w.renderer.set('twin.hw.status', () => ({ state: 'recording' }));
+    expect(await call('twin.capture.devices')).toMatchObject({ available: true });
+    expect(await call('twin.capture.start', { script: [{ atMs: 10, midi: [0x90, 60, 100] }], name: 'x' })).toMatchObject({ captureId: 'cap-1', echo: { name: 'x', maxMs: 60_000 } });
+    expect(await call('twin.capture.status')).toEqual({ state: 'recording' });
+    w.renderer.clear();
+  });
+
+  it.skipIf(!!skipReason('dinghy-0.6.1'))(`twin.capture.compare renders the capture's MIDI in the emulator and reports the comparison${why('dinghy-0.6.1')}`, async () => {
+    // a "device" capture made of an emulator render behind a simulated cable (+15 ms, -6 dB, 16-bit): the
+    // tool cannot tell, which is why the shipped UI has no simulated device
+    const { applyCable } = await import('./hardware/sim-io.ts');
+    const { encodeWav } = await import('./audio.ts');
+    const script = [0, 1, 2].flatMap((k) => [{ atMs: 400 + k * 800, midi: [0x90, 60 + 4 * k, 100] }, { atMs: 700 + k * 800, midi: [0x80, 60 + 4 * k, 0] }]);
+    const ref = await call<{ path: string }>('twin.renderAudio', { firmwareId: 'test:dinghy-0.6.1', script: script.map((e) => ({ ...e, atMs: e.atMs + 15 })), durationMs: 3000, format: 'float32' });
+    const r = decodeWav(new Uint8Array(readFileSync(ref.path)));
+    const cabled = applyCable(r.channels[0]!, r.channels[1]!, { ppm: 0, bits: 16, latencyMs: 0, jitterMs: 0, gainDb: -6, hostRate: 44100 }, 0, r.channels[0]!.length);
+    const wav = encodeWav([cabled.l, cabled.r], 44100, 'pcm16');
+    w.renderer.set('twin.hw.stop', () => ({
+      name: 'unit capture', tier: 'hardware', simulated: false, validatedOnHardware: false, seconds: 3, sampleRate: 44100,
+      wavBase64: Buffer.from(wav).toString('base64'), smfBase64: Buffer.from(Uint8Array.of(0x4d, 0x54, 0x68, 0x64)).toString('base64'),
+      sentEvents: script.map((e) => ({ atMs: e.atMs, bytes: e.midi })), notes: [], warnings: [],
+      activity: { latencyMs: { median: 15 }, rmsOnMedianDb: -20, rmsOffMedianDb: null, onOffContrastDb: 100, floorDb: null },
+      manifest: { files: { wav: { sha256: sha256(wav) } }, pairing: { confidence: 'named', evidence: [] } },
+    }));
+    const saved = await call<{ files: { wav: { path: string; sha256: string }; mid: { path: string }; manifest: { path: string } }; notes: string[] }>('twin.capture.stop');
+    w.renderer.clear();
+    expect(saved.files.wav.path).toBe(join(projectDir, 'reports', 'captures', 'unit-capture.wav'));
+    expect(saved.files.wav.sha256).toBe(sha256(wav));
+    expect(saved.notes.join(' ')).not.toMatch(/differs/);
+    expect(JSON.parse(readFileSync(saved.files.manifest.path, 'utf8')).schema).toBe('fm1box.twin.capture/1');
+    const cmp = await call<{ hil: string; pass: boolean; reasons: string[]; validatedOnHardware: boolean; measured: { lagMs: number; gainDb: number; correlation: number }; reportPath: string }>('twin.capture.compare', { capture: 'unit capture', firmwareId: 'test:dinghy-0.6.1' });
+    expect(cmp.hil).toBe('device-unvalidated');
+    expect(cmp.validatedOnHardware).toBe(false);
+    expect(cmp.measured.lagMs).toBeGreaterThan(13);
+    expect(cmp.measured.lagMs).toBeLessThan(40);
+    expect(cmp.measured.gainDb).toBeGreaterThan(-7.5);
+    expect(cmp.measured.gainDb).toBeLessThan(-4.5);
+    expect(cmp.measured.correlation).toBeGreaterThan(0.8);
+    expect(cmp.reasons.join(' ')).toMatch(/below "probed"/);       // a name-only pairing never passes
+    expect(JSON.parse(readFileSync(cmp.reportPath, 'utf8')).schema).toBe('fm1box.twin.hil/1');
+  }, 180_000);
 });
 
 describe.skipIf(present.length === 0)('compatibility evidence', () => {

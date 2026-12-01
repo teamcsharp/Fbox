@@ -18,6 +18,7 @@ import {
   AlignStartVertical, AlignVerticalSpaceAround, AudioWaveform, Box, BringToFront, ChartNoAxesColumn, Circle, Component as ComponentIcon, Copy, Eye, EyeOff,
   FileUp, Gauge, Grid2x2, Grid3x3, Group as GroupIcon, Image as ImageIcon, Link, List as ListIcon, ListOrdered, Lock, LockOpen, Magnet, Maximize, Minus,
   PenTool, Piano, Play, Plus, Rows3, SendToBack, SlidersVertical, Spline, Square, Star, Table, Trash2, Type, Ungroup, Unlink, X, ZoomIn, ZoomOut,
+  ArrowBigUp, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleDot, Gamepad2, RotateCcw, RotateCw, Undo2,
 } from 'lucide-react';
 import { cmd, getHardwareProfile, getIn, newId, type Binding, type Command, type Project, type Screen, type Widget, type WidgetType } from '@fm1box/project-model';
 import {
@@ -30,7 +31,8 @@ import {
   estimateScreenCost, findWidget, fitZoom, flattenWidgets, FONT_IDS, getWidgetDef, handlePoints, HANDLES, hitTest, IDLE, keyAction, listWidgetDefs, parseClipboard,
   pointerDown, pointerMove, pointerUp, quantizeHex, rasterFromWire, rasterize, rectOf, scaleChildren, screenGeometry, screenToView, selectionBounds,
   serializeClipboard, toRGBA, unionRects, validateScreen, viewToScreen, ZOOM_LEVELS, zoomAt,
-  type AlignMode, type FieldDesc, type Finding, type Guide, type Handle, type InteractionContext, type InteractionState, type PointerInput, type RasterImage,
+  navPosition, navStart, navStep, navValueOf, previewRender, sourceRange,
+  type AlignMode, type NavInput, type NavState, type FieldDesc, type Finding, type Guide, type Handle, type InteractionContext, type InteractionState, type PointerInput, type RasterImage,
   type Rect, type ScreenCost, type ScreenGeometry, type Step, type View, type WireImage, type ZOrderOp,
 } from './index';
 
@@ -134,6 +136,25 @@ export function parseDropPayload(text: string): { type: WidgetType } | { compone
   return null;
 }
 
+/**
+ * Keyboard stand-ins for the virtual hardware while the navigation preview is on (KeyboardEvent.code):
+ * arrows = direction buttons, Enter = push, Escape / Backspace = back, Comma / Period = encoder turn
+ * left / right (Shift held = coarse step). Null for every other key.
+ */
+export function navKeyInput(code: string): NavInput | null {
+  switch (code) {
+    case 'ArrowUp': return { type: 'button', dir: 'up' };
+    case 'ArrowDown': return { type: 'button', dir: 'down' };
+    case 'ArrowLeft': return { type: 'button', dir: 'left' };
+    case 'ArrowRight': return { type: 'button', dir: 'right' };
+    case 'Enter': case 'NumpadEnter': return { type: 'push' };
+    case 'Escape': case 'Backspace': return { type: 'back' };
+    case 'Comma': return { type: 'encoder', dir: -1 };
+    case 'Period': return { type: 'encoder', dir: 1 };
+    default: return null;
+  }
+}
+
 /** Top-left position that centres a w x h box on `point`, snapped to the grid and kept on screen. */
 export function dropPosition(size: { w: number; h: number }, point: { x: number; y: number }, grid: number, screen: { width: number; height: number }): { x: number; y: number } {
   const g = grid > 1 ? grid : 1;
@@ -206,6 +227,49 @@ function setGestureActive(on: boolean): void {
 const subscribeGesture = (cb: () => void): (() => void) => { gestureListeners.add(cb); return () => gestureListeners.delete(cb); };
 /** True while a canvas drag is moving or resizing widgets (panels may defer their updates until it ends). */
 export function isCanvasGestureActive(): boolean { return gestureActive; }
+
+// ---------------------------------------------------------------------------------------------
+// Hardware navigation preview (virtual encoder / buttons / Shift; preview-only values, never saved)
+// ---------------------------------------------------------------------------------------------
+
+/** State of the navigation preview: on/off, the Shift latch and the pure navigation state of one screen. */
+export interface NavPreviewState extends NavState { on: boolean; shift: boolean; screenId: string | null }
+const NAV_OFF: NavPreviewState = { on: false, shift: false, screenId: null, focusId: null, editing: false, values: {} };
+let navPreview: NavPreviewState = NAV_OFF;
+const navListeners = new Set<() => void>();
+/** Current navigation preview state (read by the canvas controller and the control strip). */
+export function getNavPreview(): NavPreviewState { return navPreview; }
+function setNavPreview(next: NavPreviewState): void {
+  navPreview = next;
+  for (const l of navListeners) l();
+}
+const subscribeNav = (cb: () => void): (() => void) => { navListeners.add(cb); return () => navListeners.delete(cb); };
+function useNavPreview(): NavPreviewState { return useSyncExternalStore(subscribeNav, getNavPreview, getNavPreview); }
+
+/**
+ * Switch the hardware navigation preview on or off for the current screen. Turning it on focuses the first
+ * widget of the focus order; turning it off drops the previewed values (the project is never changed).
+ */
+export function toggleNavPreview(on = !navPreview.on): void {
+  if (!on) { setNavPreview(NAV_OFF); return; }
+  const p = getProject();
+  const sid = currentScreenId(p);
+  const screen = sid ? p!.screens[sid] : undefined;
+  setNavPreview({ ...NAV_OFF, on: true, screenId: sid, ...(screen ? navStart(screen.widgets) : {}) });
+}
+/** Latch or release the virtual Shift modifier of the navigation preview. */
+export function setNavShift(shift: boolean): void { if (navPreview.on) setNavPreview({ ...navPreview, shift }); }
+/** Feed one virtual hardware input to the navigation preview (`shift` adds to the latched Shift modifier). */
+export function navPreviewInput(input: NavInput, shift = false): void {
+  if (!navPreview.on) return;
+  const p = getProject();
+  const sid = currentScreenId(p);
+  const screen = sid ? p!.screens[sid] : undefined;
+  if (!p || !sid || !screen) return;
+  const base: NavPreviewState = navPreview.screenId === sid ? navPreview : { ...navPreview, screenId: sid, ...navStart(screen.widgets) };
+  const next = navStep(base, screen.widgets, input, { shift: shift || base.shift, project: p });
+  setNavPreview({ ...base, ...next });
+}
 
 /** Selection hook whose server snapshot is the live state (zustand's default SSR snapshot is the initial state). */
 function useSel<T>(selector: (s: SelectionState) => T): T {
@@ -469,6 +533,11 @@ const ALIGN_LABEL: Record<AlignMode, string> = { left: 'left', hcenter: 'centre 
 // Imperative canvas controller
 // ---------------------------------------------------------------------------------------------
 
+/** Overlay colour of the navigation-preview focus ring while navigating. */
+export const NAV_FOCUS_COLOR = '#00e5ff';
+/** Overlay colour of the navigation-preview focus ring while the encoder edits the focused value. */
+export const NAV_EDIT_COLOR = '#3dff6e';
+
 interface ControllerOptions { snap: boolean; grid: number; showBands: boolean; pixelGrid: boolean; simulate: boolean; showFocus: boolean; assets: Record<string, RasterImage>; visible: boolean }
 
 class EditorController {
@@ -530,6 +599,18 @@ class EditorController {
       this.cleanup.push(() => ro.disconnect());
     }
     this.cleanup.push(useSelection.subscribe(() => { this.publishSelection(); this.drawOverlay(); }));
+    // navigation preview: repaint when the previewed values change, redraw the focus highlight otherwise
+    let navValues = getNavPreview().values;
+    let navOn = getNavPreview().on;
+    this.cleanup.push(subscribeNav(() => {
+      const n = getNavPreview();
+      const repaint = n.values !== navValues || n.on !== navOn;
+      navValues = n.values; navOn = n.on;
+      if (repaint) this.paint(true);
+      this.publishNav();
+      this.drawOverlay();
+    }));
+    this.publishNav();
     this.publishSelection();
     this.resize();
     this.paint(true);
@@ -540,6 +621,22 @@ class EditorController {
   private publishSelection(): void {
     const ids = useSelection.getState().widgetIds.join(' ');
     if (this.host.getAttribute('data-selection') !== ids) this.host.setAttribute('data-selection', ids);
+  }
+
+  /** Mirror the navigation preview (focused widget and mode) onto the viewport element; attribute writes only. */
+  private publishNav(): void {
+    const n = this.navHere();
+    const set = (name: string, value: string | null): void => {
+      if (value === null) { if (this.host.hasAttribute(name)) this.host.removeAttribute(name); }
+      else if (this.host.getAttribute(name) !== value) this.host.setAttribute(name, value);
+    };
+    set('data-nav-mode', n ? (n.editing ? 'edit' : 'navigate') : null);
+    set('data-nav-focus', n ? n.focusId ?? '' : null);
+  }
+  /** The navigation preview state when it is on for this screen, else null. */
+  private navHere(): NavPreviewState | null {
+    const n = getNavPreview();
+    return n.on && (n.screenId === null || n.screenId === this.screenId) ? n : null;
   }
 
   /** True while a drag gesture is editing widgets (the controller paints those frames itself). */
@@ -652,8 +749,11 @@ class EditorController {
     if (!dirty) return;
     // Simulated time of this frame (whole milliseconds, so screen.render(simulateAtMs) can reproduce it exactly).
     const timeMs = this.opts.simulate ? Math.round(performance.now()) : 0;
+    // navigation preview: previewed values are rendered, never written to the project
+    const nav = this.opts.simulate ? null : this.navHere();
+    const src = nav && Object.keys(nav.values).length ? previewRender(p, this.screenId, nav.values) : null;
     try {
-      const dl = compileScreen(p, this.screenId, { assets: this.opts.assets, simulate: this.opts.simulate, timeMs });
+      const dl = compileScreen(src ? src.project : p, this.screenId, { assets: this.opts.assets, simulate: this.opts.simulate, timeMs, ...(src ? { values: src.values } : {}) });
       if (dl.width !== W || dl.height !== g.height) return; // hardware profile changed; the panel remounts
       rasterize(dl, { data: this.frame, width: W, height: g.height }, { clip: dirty });
     } catch (err) {
@@ -716,6 +816,18 @@ class EditorController {
           c.fillStyle = '#000000';
           c.fillText(label, Math.round(v.x) + 3, Math.round(v.y) - 11);
         }
+      }
+      const nav = this.navHere();
+      const nf = nav?.focusId ? flat.find((f) => f.widget.id === nav.focusId) : undefined;
+      if (nav && nf) {
+        // focus ring of the navigation preview: cyan while navigating, green while the encoder edits the value
+        const v = screenToView(this.view, nf.abs.x, nf.abs.y);
+        c.lineWidth = 2;
+        c.setLineDash(nav.editing ? [6, 3] : []);
+        c.strokeStyle = nav.editing ? NAV_EDIT_COLOR : NAV_FOCUS_COLOR;
+        c.strokeRect(Math.round(v.x) - 3, Math.round(v.y) - 3, Math.max(1, nf.abs.w) * zoom + 6, Math.max(1, nf.abs.h) * zoom + 6);
+        c.setLineDash([]);
+        c.lineWidth = 1;
       }
       const ids = useSelection.getState().widgetIds;
       if (ids.length) {
@@ -876,6 +988,10 @@ class EditorController {
   private onKeyDown = (e: KeyboardEvent): void => {
     if (e.defaultPrevented || isEditableTarget(e.target)) return;
     if (e.key === ' ') { this.space = true; if (this.state.mode === 'idle') this.host.style.cursor = 'grab'; e.preventDefault(); return; }
+    if (this.navHere() && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const input = navKeyInput(e.code);
+      if (input) { e.preventDefault(); e.stopPropagation(); navPreviewInput(input, e.shiftKey); return; }
+    }
     const a = keyAction({ key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
     if (!a || a.type === 'undo' || a.type === 'redo') return; // undo / redo belong to the shell
     e.preventDefault();
@@ -1027,6 +1143,7 @@ function EditorToolbar({ ctl }: { ctl: RefObject<EditorController | null> }) {
       <IconButton label="Band overlay: the device renders the screen in bands" active={ui.showBands} onClick={() => setCanvasUi({ showBands: !ui.showBands })}><Rows3 size={14} /></IconButton>
       <IconButton label="Show hardware focus order" active={ui.showFocus} onClick={() => setCanvasUi({ showFocus: !ui.showFocus })}><ListOrdered size={14} /></IconButton>
       <Button icon={<Play size={14} />} active={ui.simulate} title="Animate every bound property over its range" onClick={() => setCanvasUi({ simulate: !ui.simulate })}>Simulate values</Button>
+      <NavToggle />
       <span className="fmc-sep" />
       <AlignButtons count={count} />
       <span className="fmc-sep" />
@@ -1039,7 +1156,52 @@ function EditorToolbar({ ctl }: { ctl: RefObject<EditorController | null> }) {
   );
 }
 
-function geometryOf(p: Project): { geometry: ScreenGeometry | null; error: string | null } {
+function NavToggle() {
+  const on = useNavPreview().on;
+  return (
+    <IconButton label="Preview hardware navigation: virtual encoder, buttons and Shift move focus (preview only, nothing is saved)" active={on} onClick={() => toggleNavPreview()}>
+      <Gamepad2 size={14} />
+    </IconButton>
+  );
+}
+
+/** Control strip of the navigation preview: virtual encoder, direction buttons, push / back and the Shift modifier. */
+function NavPreviewBar({ ctl }: { ctl: RefObject<EditorController | null> }) {
+  const nav = useNavPreview();
+  if (!nav.on) return null;
+  const p = getProject();
+  const screen = p && nav.screenId ? p.screens[nav.screenId] : undefined;
+  const focused = screen && nav.focusId ? findWidget(screen.widgets, nav.focusId)?.widget : undefined;
+  const vo = focused ? navValueOf(focused) : null;
+  const pos = focused && vo && p ? navPosition(nav, focused, p) : null;
+  const shown = vo && pos !== null ? vo.range[0] + pos * (vo.range[1] - vo.range[0]) : null;
+  const send = (input: NavInput): void => { navPreviewInput(input); ctl.current?.focus(); };
+  const hw = (label: string, title: string, input: NavInput, icon: ReactNode): ReactNode => (
+    <IconButton label={label} title={title} onClick={() => send(input)}>{icon}</IconButton>
+  );
+  return (
+    <div className="fm-toolbar fmc-navbar" role="toolbar" aria-label="Virtual hardware controls" data-testid="nav-preview">
+      {hw('Encoder turn left', 'Encoder one detent anticlockwise: previous widget in the focus order, or lower the value while editing (key: comma)', { type: 'encoder', dir: -1 }, <RotateCcw size={14} />)}
+      {hw('Encoder turn right', 'Encoder one detent clockwise: next widget in the focus order, or raise the value while editing (key: period)', { type: 'encoder', dir: 1 }, <RotateCw size={14} />)}
+      {hw('Push', 'Encoder push: start / stop editing the focused value widget (key: Enter)', { type: 'push' }, <CircleDot size={14} />)}
+      <span className="fmc-sep" />
+      {hw('Up button', 'Direction button: nearest focusable widget above (key: arrow up)', { type: 'button', dir: 'up' }, <ChevronUp size={14} />)}
+      {hw('Down button', 'Direction button: nearest focusable widget below (key: arrow down)', { type: 'button', dir: 'down' }, <ChevronDown size={14} />)}
+      {hw('Left button', 'Direction button: nearest focusable widget to the left (key: arrow left)', { type: 'button', dir: 'left' }, <ChevronLeft size={14} />)}
+      {hw('Right button', 'Direction button: nearest focusable widget to the right (key: arrow right)', { type: 'button', dir: 'right' }, <ChevronRight size={14} />)}
+      {hw('Back button', 'Back: stop editing, or drop the focus (key: Escape)', { type: 'back' }, <Undo2 size={14} />)}
+      <span className="fmc-sep" />
+      <IconButton label="Shift modifier" title="Shift modifier (latched): an encoder detent changes the edited value in coarse steps. Holding the Shift key does the same." active={nav.shift} onClick={() => { setNavShift(!nav.shift); ctl.current?.focus(); }}>
+        <ArrowBigUp size={14} />
+      </IconButton>
+      <span className="fmc-muted fmc-navstatus" data-testid="nav-status" title="Preview only: values changed here are not saved to the project">
+        {focused ? `${nav.editing ? 'Editing' : 'Focus'}: ${focused.name} (${focused.type})${shown !== null ? ` = ${Number(shown.toFixed(3))}` : ''}` : 'No focusable widget (give widgets a focus index, or use Auto focus)'} · preview only
+      </span>
+    </div>
+  );
+}
+
+function geometryOf(p: Project):{ geometry: ScreenGeometry | null; error: string | null } {
   try { return { geometry: screenGeometry(p), error: null }; } catch (err) { return { geometry: null, error: err instanceof Error ? err.message : String(err) }; }
 }
 
@@ -1060,6 +1222,7 @@ export function ScreenEditor() {
     <div className="fmc-editor" data-testid="screen-editor">
       <ScreenTabs screenId={screenId} />
       <EditorToolbar ctl={ctl} />
+      <NavPreviewBar ctl={ctl} />
       {geo.error || !geo.geometry ? (
         <EmptyState title="Display geometry is unknown">{geo.error ?? 'The hardware profile does not establish the display size.'}</EmptyState>
       ) : screenId ? (
@@ -1346,6 +1509,17 @@ function defaultRef(source: Binding['source'], project: Project): string {
   }
 }
 
+/**
+ * Map a binding starts with when "Map range" is switched on: the source's natural range (MIDI CC 0..127,
+ * pitch bend -8192..8191, a parameter's min..max, battery 0..100; 0..1 for sources without one) onto the
+ * widget's min..max, so switching the map on does not change what the widget shows.
+ */
+export function defaultMap(binding: Binding, widget: Widget, project: Project): NonNullable<Binding['map']> {
+  const [inMin, inMax] = sourceRange(binding, project);
+  const lo = Number(widget.props?.min ?? 0), hi = Number(widget.props?.max ?? 1);
+  return { inMin, inMax, outMin: Number.isFinite(lo) ? lo : 0, outMax: Number.isFinite(hi) ? hi : 1 };
+}
+
 function BindingEditor({ project, screenId, widget, prop, kind }: { project: Project; screenId: string; widget: Widget; prop: string; kind: 'value' | 'array' }) {
   const binding = widget.bindings?.[prop];
   const set = (b: Binding | undefined): void => run('Bind', () => commit(cmd.setWidgetBinding(project, screenId, widget.id, prop, b)));
@@ -1389,7 +1563,8 @@ function BindingEditor({ project, screenId, widget, prop, kind }: { project: Pro
         <>
           <Checkbox
             checked={!!map} label="Map range"
-            onChange={(on) => set(on ? { ...binding, map: { inMin: 0, inMax: 1, outMin: Number(widget.props?.min ?? 0) || 0, outMax: Number(widget.props?.max ?? 1) || 1 } } : { source: binding.source, ref: binding.ref, ...(binding.format ? { format: binding.format } : {}) })}
+            title="Map a source range onto a value range (starts from the source's natural range, e.g. 0..127 for a MIDI CC)"
+            onChange={(on) => set(on ? { ...binding, map: defaultMap(binding, widget, project) } : { source: binding.source, ref: binding.ref, ...(binding.format ? { format: binding.format } : {}) })}
           />
           {map ? <div className="fmc-map">{mapField('inMin', 'Source min')}{mapField('inMax', 'Source max')}{mapField('outMin', 'Value min')}{mapField('outMax', 'Value max')}</div> : null}
           <Field label="Format" title={'printf-style: "%d", "%.1f Hz", "%+d st"'}>
@@ -1673,6 +1848,8 @@ export const canvasCss = `
 .fmc-toolbar { flex: 0 0 auto; flex-wrap: wrap; gap: 2px; align-items: center; }
 .fmc-toolbar .fmc-zoom { width: 64px; }
 .fmc-toolbar .fmc-grid { width: 64px; }
+.fmc-navbar { flex: 0 0 auto; flex-wrap: wrap; gap: 2px; align-items: center; border-top: 1px solid var(--fm-border); }
+.fmc-navstatus { margin-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .fmc-sep { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--fm-border); }
 .fmc-viewport { position: relative; flex: 1 1 auto; min-height: 120px; overflow: hidden; outline: none; touch-action: none; user-select: none;
   background-color: var(--fm-bg);

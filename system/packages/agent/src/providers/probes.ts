@@ -4,6 +4,10 @@
  */
 import type { CapabilityCheck, ChatMessage, ChatResult, ToolSpec } from '../types';
 
+/**
+ * Tool-calling probe: one fake tool (`fm1_slot_status`) and a prompt that asks for slot 7. A pass requires a
+ * real call to that tool with `slot` = `expectedSlot`.
+ */
 export const TOOL_PROBE: { tool: ToolSpec; messages: ChatMessage[]; expectedSlot: number } = {
   tool: {
     name: 'fm1_slot_status',
@@ -25,6 +29,7 @@ export const TOOL_PROBE: { tool: ToolSpec; messages: ChatMessage[]; expectedSlot
 export const RED_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAS0lEQVR42u3PQQkAAAgAsetfWiP4FgYrsKZeS0BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEDgsqnc8OJg6Ln3AAAAAElFTkSuQmCC';
 
+/** Vision probe: a solid red PNG and a one-word question; a pass requires the word "red" in the answer. */
 export const VISION_PROBE: { messages: ChatMessage[]; expected: RegExp } = {
   messages: [
     { role: 'user', content: 'The image is one solid colour. Which colour is it? Answer with a single word.', images: [RED_PNG_BASE64] },
@@ -32,6 +37,10 @@ export const VISION_PROBE: { messages: ChatMessage[]; expected: RegExp } = {
   expected: /\bred\b/i,
 };
 
+/**
+ * Grade a reply to TOOL_PROBE. `ok` only when the first tool call names the probe tool, has well-formed
+ * arguments and asks for the expected slot; otherwise `detail` says which of those failed.
+ */
 export function judgeToolProbe(model: string, r: ChatResult): CapabilityCheck {
   const call = r.message.toolCalls?.[0];
   if (!call) {
@@ -49,6 +58,7 @@ export function judgeToolProbe(model: string, r: ChatResult): CapabilityCheck {
   return { capability: 'tools', model, ok: true, metrics: r.metrics, detail: `Emitted ${call.name}(${JSON.stringify(call.arguments)}).` };
 }
 
+/** Grade a reply to VISION_PROBE: `ok` when the answer (with any `<think>` block removed) says "red". */
 export function judgeVisionProbe(model: string, r: ChatResult): CapabilityCheck {
   const text = r.message.content.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
   if (VISION_PROBE.expected.test(text)) {

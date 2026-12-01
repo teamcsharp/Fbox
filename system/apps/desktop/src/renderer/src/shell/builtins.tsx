@@ -10,6 +10,7 @@ import { NavigatorPanel } from '../panels/Navigator';
 import { ShortcutsDialog } from './Dialogs';
 import { NewProjectDialog, OpenProjectDialog } from './Welcome';
 
+/** Register the shell's panels (Project navigator, Inspector, History, Log — shown in every workspace) and its dialogs (new / open project, keyboard shortcuts). Call once at startup. */
 export function registerShellUi(): void {
   registerPanels([
     // left: project navigation first; feature libraries (components, instruments) follow with order > 0

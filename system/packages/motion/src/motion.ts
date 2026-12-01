@@ -424,6 +424,26 @@ export interface SpriteSheet {
   transparentKey?: number;
 }
 
+/** The parts of a converted image asset (canvas `RasterImage`) that a sprite sheet is built from. */
+export interface SpriteRaster {
+  w: number;
+  h: number;
+  format: 'rgb565' | 'mono1';
+  data: Uint16Array | Uint8Array;
+  /** RGB565 colour key of transparent pixels, or -1. */
+  key: number;
+}
+
+/**
+ * Sprite sheet from a converted image asset whose frames are stacked vertically (the layout
+ * screen.importImage stores). Null when the image is not RGB565 or does not have the size `frame` implies.
+ */
+export function spriteSheetFromRaster(img: SpriteRaster, frame: { width: number; height: number; frames: number }): SpriteSheet | null {
+  if (img.format !== 'rgb565' || !(img.data instanceof Uint16Array)) return null;
+  if (img.w !== frame.width || img.h !== frame.height * frame.frames || img.data.length !== img.w * img.h) return null;
+  return { width: frame.width, height: frame.height, frames: frame.frames, pixels: img.data, ...(img.key >= 0 ? { transparentKey: img.key } : {}) };
+}
+
 export interface TransitionFrameInput {
   from: FrameInput;
   to: FrameInput;

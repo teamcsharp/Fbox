@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { compileKernel, KernelError, type CheckedKernel, type KernelSource } from './lang';
 import { builtinKernels, getBuiltinKernel, getLibrary } from './library';
 
-export { builtinKernels, getBuiltinKernel, getLibrary };
+// Re-exported for convenience; documented at their origin (library.ts).
+export { builtinKernels, getBuiltinKernel, getLibrary } from './library';
 
 const Port = z.object({
   id: z.string(), kind: z.enum(['audio', 'control', 'event']), name: z.string().optional(), required: z.boolean().optional(),
@@ -30,6 +31,7 @@ export const CustomKernelSchema = z.object({
   scope: z.enum(['auto', 'global']).default('auto'),
   code: z.string().max(20000),
 });
+/** A custom kernel as stored / submitted (before zod defaults are applied); its category is always `custom`. */
 export type CustomKernelInput = z.input<typeof CustomKernelSchema>;
 
 /** Validate and compile a custom kernel. Throws KernelError (message names the problem and position). */
@@ -57,12 +59,15 @@ export class KernelSet {
       }
     }
   }
+  /** Kernel by id; a built-in wins over a custom kernel with the same id. */
   get(id: string): CheckedKernel | undefined {
     return getBuiltinKernel(id) ?? this.custom.get(id);
   }
+  /** True for a valid custom kernel of this set (these run through the interpreter on the host). */
   isCustom(id: string): boolean {
     return this.custom.has(id);
   }
+  /** Built-ins in definition order, then the valid custom kernels. */
   all(): CheckedKernel[] {
     return [...builtinKernels(), ...this.custom.values()];
   }

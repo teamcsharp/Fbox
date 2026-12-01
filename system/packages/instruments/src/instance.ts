@@ -6,7 +6,10 @@ import type { CheckedKernel } from './lang';
 import type { KernelFn, SampleRes } from './runtime';
 import { EMPTY_SAMPLE, SAMPLE_SLOTS } from './runtime';
 
-/** Frames of each declared buffer for the given (static) parameter values. */
+/**
+ * Frames of each declared buffer for the given (static) parameter values. An `msParam` buffer gets
+ * ceil(ms · sampleRate / 1000) + 4 frames (the parameter clamped to its range, plus 4 spare frames).
+ */
 export function bufferFrames(k: CheckedKernel, params: Record<string, number>, sampleRate: number): number[] {
   return (k.def.buffers ?? []).map((b) => {
     if (b.frames) return b.frames;
@@ -21,7 +24,12 @@ export function instanceSeed(nodeIndex: number, voice: number): number {
   return (Math.imul(nodeIndex + 1, 0x9e3779b1) ^ Math.imul(voice + 1, 0x85ebca6b) ^ 0x1234567) | 0;
 }
 
+/**
+ * Slot counts of one instance (excluding buffer storage): f32 state fields, i32 slots (i32 state plus an
+ * (offset, length) pair per buffer), control-vector slots and audio-port entries.
+ */
 export interface InstanceSizes { floats: number; ints: number; control: number; audio: number }
+/** Region sizes one instance of `k` needs; see `InstanceSizes`. */
 export function instanceSizes(k: CheckedKernel): InstanceSizes {
   return {
     floats: k.layout.floats.length,
@@ -31,7 +39,11 @@ export function instanceSizes(k: CheckedKernel): InstanceSizes {
   };
 }
 
-/** Reset the state of one instance. `bufOffsets[i]` is the absolute offset in F of buffer i. */
+/**
+ * Reset the state of one instance in place: state fields to their `init` values (`seed` fields to `seed`),
+ * buffer (offset, length) pairs written after the i32 state, and buffer contents zeroed.
+ * `bufOffsets[i]` is the absolute offset in F of buffer i, `bufLens[i]` its length in frames.
+ */
 export function resetInstance(
   k: CheckedKernel, F: Float32Array, I: Int32Array, fo: number, io: number, bufOffsets: ArrayLike<number>, bufLens: ArrayLike<number>, seed: number,
 ): void {
@@ -50,11 +62,15 @@ export function resetInstance(
   }
 }
 
+/** Options of `KernelHarness`. */
 export interface HarnessOptions {
+  /** Hz; default 44100. */
   sampleRate?: number;
-  /** Maximum frames per run() call. */
+  /** Maximum frames per run() call (block size of render()); default 32. */
   quantum?: number;
+  /** Initial parameter values by id (defaults for the rest); static ones also size the buffers. */
   params?: Record<string, number>;
+  /** Value of `init: 'seed'` state fields; default `instanceSeed(0, 0)`. */
   seed?: number;
 }
 
@@ -95,6 +111,7 @@ export class KernelHarness {
     this.reset();
   }
 
+  /** Restore the initial state and clear all audio buffers (control values are kept). */
   reset(): void {
     resetInstance(this.kernel, this.F, this.I, 0, 0, this.bufOff, this.bufLen, this.seed);
     this.A.fill(0);
@@ -130,6 +147,7 @@ export class KernelHarness {
     }
     return this;
   }
+  /** Run the kernel once over `frames` (≤ quantum) frames of the port buffers. */
   run(frames: number = this.quantum): void {
     this.fn(this.F, this.I, 0, 0, this.C, 0, this.A, this.P, 0, frames, Math.fround(this.sampleRate), this.R);
   }

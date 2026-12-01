@@ -353,10 +353,49 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
     // ---- app ---------------------------------------------------------------------------------
     defineTool({
       name: 'app.uninstallPlan', family: 'app', version: '1.0.0', readOnly: true, timeoutMs: 120_000,
-      description: 'What uninstalling FM1box removes, what it preserves and what is optional. User projects are always preserved.',
+      description: 'What "Remove FM1box data" (app.removeData) deletes, what it never touches (user projects), what is deleted only when ticked, and whether the program uninstaller itself deletes app data (as far as this build knows). Reading the plan deletes nothing.',
       permissions: [],
       input: z.object({}),
       handler: () => guard(() => service.uninstallPlan()),
+    }),
+    defineTool({
+      name: 'app.removeData', family: 'app', version: '1.0.0', timeoutMs: 300_000,
+      description: 'Delete FM1box data before uninstalling: stored credentials, managed tools, logs, diagnostics exports, settings and setup state, the default cache; `include` adds the optional items (models, cache). The workspace with the user\'s projects is never deleted. Operator only, needs consent: true; FM1box must be restarted afterwards.',
+      permissions: ['fs.write', 'secrets', 'destructive'],
+      input: z.object({ consent: z.boolean().default(false), include: z.array(z.enum(['models', 'cache'])).max(2).default([]) }),
+      summarize: (i) => `Delete FM1box data (credentials, managed tools, logs, settings${i.include.length ? `, ${i.include.join(', ')}` : ''}); projects are kept`,
+      handler: (i, ctx) => guard(async () => {
+        operatorOnly(ctx, 'Deleting FM1box data');
+        return service.removeAppData({ consent: i.consent, include: i.include });
+      }),
+    }),
+
+    // ---- models --------------------------------------------------------------------------------
+    defineTool({
+      name: 'models.test', family: 'models', version: '1.0.0', timeoutMs: 600_000,
+      description: 'Test a model on a configured endpoint with a real chat request and a real tool-call request (the smoke-test checks "Local inference" and "Model tool call"). Reports pass / fail / blocked with the reply, latency and a remediation; a model the server does not have fails with its HTTP error.',
+      permissions: ['network'],
+      input: z.object({ providerId: z.string().min(1).max(80), model: z.string().min(1).max(200) }),
+      summarize: (i) => `Test model ${i.model} on ${i.providerId}`,
+      handler: (i, ctx) => guard(() => service.testModel({ providerId: i.providerId, model: i.model, signal: ctx.signal })),
+    }),
+    defineTool({
+      name: 'models.importGguf', family: 'models', version: '1.0.0', timeoutMs: 1_800_000,
+      description: 'Import a local GGUF model file into the Ollama FM1box uses (Modelfile "FROM <file>", then `ollama create <name>`). Nothing is downloaded. The file is checked for the GGUF signature first.',
+      permissions: ['fs.read', 'exec'],
+      input: z.object({ path: z.string().min(1).max(1000), name: z.string().min(1).max(120) }),
+      summarize: (i) => `Import ${i.path} into Ollama as ${i.name}`,
+      handler: (i, ctx) => guard(async () => {
+        operatorOnly(ctx, 'Importing a model file');
+        return service.importGguf({ path: i.path, name: i.name });
+      }),
+    }),
+    defineTool({
+      name: 'system.components', family: 'system', version: '1.0.0', readOnly: true,
+      description: 'Check the components this build ships (emulator, local documentation, SDK reference inputs, recovery helper): found or missing, with size. Says so when the build did not list them.',
+      permissions: ['fs.read'],
+      input: z.object({}),
+      handler: () => guard(() => service.components()),
     }),
   ];
   return tools;

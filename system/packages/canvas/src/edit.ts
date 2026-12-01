@@ -112,13 +112,18 @@ export const canvasCmd = {
   autoFocusOrder: (project: Project, screenId: string, mode: 'rows' | 'columns' = 'rows'): Command =>
     canvasCmd.setFocusOrder(project, screenId, assignFocusOrder(screenOf(project, screenId).widgets, { mode })),
 
-  /** Paste widgets with fresh ids (offset so the copy is visible). */
-  paste: (project: Project, screenId: string, widgets: readonly Widget[], idGen: IdGen, opts: { dx?: number; dy?: number; label?: string } = {}): { command: Command; ids: string[] } => {
+  /**
+   * Paste widgets with fresh ids (offset so the copy is visible). Names are made unique and focus indices continue
+   * after the screen's highest; `ignore` lists top-level widgets to treat as already gone (a cut), and `index` is
+   * the layer index to insert at (default: on top).
+   */
+  paste: (project: Project, screenId: string, widgets: readonly Widget[], idGen: IdGen, opts: { dx?: number; dy?: number; label?: string; ignore?: readonly string[]; index?: number } = {}): { command: Command; ids: string[] } => {
     const screen = screenOf(project, screenId);
-    const flat = flattenWidgets(screen.widgets);
+    const ignored = new Set(opts.ignore ?? []);
+    const flat = flattenWidgets(screen.widgets.filter((w) => !ignored.has(w.id)));
     const maxFocus = flat.reduce((m, f) => Math.max(m, f.widget.focusIndex ?? -1), -1);
     const cloned = cloneWidgets(widgets, idGen, { dx: opts.dx ?? 0, dy: opts.dy ?? 0, existingNames: flat.map((f) => f.widget.name), nextFocusIndex: maxFocus + 1 });
-    const command = canvasCmd.insertWidgets(project, screenId, cloned.widgets);
+    const command = canvasCmd.insertWidgets(project, screenId, cloned.widgets, opts.index);
     return { command: { ...command, label: opts.label ?? (cloned.widgets.length === 1 ? 'Paste widget' : `Paste ${cloned.widgets.length} widgets`) }, ids: cloned.widgets.map((w) => w.id) };
   },
   duplicate: (project: Project, screenId: string, ids: readonly string[], idGen: IdGen, offset = 8): { command: Command; ids: string[] } =>

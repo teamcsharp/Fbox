@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 
+/** Version of the on-disk project document. `Project` accepts only this exact value; bump it (with a migration) on any breaking schema change. */
 export const PROJECT_SCHEMA_VERSION = 1;
 
 // ---------------------------------------------------------------------------------------------
@@ -17,6 +18,7 @@ export const PROJECT_SCHEMA_VERSION = 1;
 export const Confidence = z.enum(['verified-source', 'measured', 'observed', 'decompiled', 'inferred', 'unknown']);
 export type Confidence = z.infer<typeof Confidence>;
 
+/** Where a project item, kernel or fact came from (upstream repo, hub package, user, agent…), with optional pinned revision, file path, SHA-256, licence and a confidence label (default `unknown`). */
 export const Provenance = z.object({
   /** e.g. "upstream:m-vave/fm1_open", "hub:<slug>", "user", "fm1box-builtin", "agent" */
   origin: z.string(),
@@ -37,6 +39,7 @@ export type Provenance = z.infer<typeof Provenance>;
 const Fact = <T extends z.ZodType>(value: T) =>
   z.object({ value: value.nullable(), confidence: Confidence, evidence: z.string().optional() });
 
+/** One physical control or connector on the device faceplate (button, encoder, key, pad, LED, jack…), referenced by id from triggers and control mappings. */
 export const HardwareControl = z.object({
   id: z.string(),
   type: z.enum(['button', 'encoder', 'key', 'pad', 'pot', 'fader', 'led', 'jack', 'switch', 'other']),
@@ -49,6 +52,11 @@ export const HardwareControl = z.object({
 });
 export type HardwareControl = z.infer<typeof HardwareControl>;
 
+/**
+ * Evidence-backed description of a target device: MCU, display, audio format, memory map, controls, USB ids,
+ * MIDI transports and firmware package format. Every measurable field is a Fact `{ value | null, confidence, evidence }`;
+ * a `null` value means unknown and must not be replaced by a guess. Sizes are in bytes, rates in Hz, clock in MHz.
+ */
 export const HardwareProfile = z.object({
   id: z.string(),
   name: z.string(),
@@ -106,6 +114,7 @@ export type HardwareProfile = z.infer<typeof HardwareProfile>;
 // Parameters, instruments and DSP graphs
 // ---------------------------------------------------------------------------------------------
 
+/** A user-facing parameter: numeric range, default, step, unit, response `curve` (how a 0..1 control maps onto min..max), enum `options` and an optional MIDI CC (0-127). */
 export const ParamDef = z.object({
   id: z.string(),
   name: z.string(),
@@ -122,9 +131,11 @@ export const ParamDef = z.object({
 });
 export type ParamDef = z.infer<typeof ParamDef>;
 
+/** Signal class of a DSP port: `audio` (per-sample), `control` (modulation) or `event` (notes / triggers). An edge carries the kind of the ports it joins. */
 export const PortKind = z.enum(['audio', 'control', 'event']);
 export type PortKind = z.infer<typeof PortKind>;
 
+/** An instance of a DSP component in a graph: its component `type`, parameter values keyed by param id (unset params use the manifest default) and its editor position. */
 export const DspNode = z.object({
   id: z.string(),
   /** Component manifest type id, e.g. "osc.sine", "fm.operator", "filter.svf", "out.stereo". */
@@ -135,6 +146,7 @@ export const DspNode = z.object({
 });
 export type DspNode = z.infer<typeof DspNode>;
 
+/** A connection from an output port to an input port; `amount` scales control modulation into a parameter port (default 1). */
 export const DspEdge = z.object({
   id: z.string(),
   from: z.object({ node: z.string(), port: z.string() }),
@@ -145,6 +157,7 @@ export const DspEdge = z.object({
 });
 export type DspEdge = z.infer<typeof DspEdge>;
 
+/** A signal-processing graph (nodes + edges) with a voice count (`polyphony`, 1-32) and graph-level parameters that fan out to node params via `targets`. */
 export const DspGraph = z.object({
   id: z.string(),
   name: z.string(),
@@ -158,9 +171,11 @@ export const DspGraph = z.object({
 });
 export type DspGraph = z.infer<typeof DspGraph>;
 
+/** A named snapshot of graph-parameter values (keyed by graph param id). */
 export const Preset = z.object({ id: z.string(), name: z.string(), values: z.record(z.string(), z.number()) });
 export type Preset = z.infer<typeof Preset>;
 
+/** A playable instrument: either an FM1box DSP graph (`kind: 'graph'`, `graphId`) or code from an imported firmware (`kind: 'source'`, `sourceRef`), plus its presets and the screens that belong to it. */
 export const Instrument = z.object({
   id: z.string(),
   name: z.string(),
@@ -179,6 +194,7 @@ export type Instrument = z.infer<typeof Instrument>;
 // Screens, widgets, bindings
 // ---------------------------------------------------------------------------------------------
 
+/** Data binding of a widget property to a live source (parameter, audio tap, MIDI, device state, storage, flow variable or constant), with an optional linear range `map` and display `format`. */
 export const Binding = z.object({
   source: z.enum(['param', 'audio', 'midi', 'device', 'storage', 'state', 'const']),
   /** param: "<graphId>.<paramId>"; audio: "<graphId>.<tap>"; midi: "cc:74" / "note"; device: "battery" ...; state: variable name. */
@@ -189,12 +205,14 @@ export const Binding = z.object({
 });
 export type Binding = z.infer<typeof Binding>;
 
+/** Every widget kind the screen editor, renderer and firmware emitter understand; `group` holds `children`. */
 export const WidgetType = z.enum([
   'text', 'rect', 'line', 'ellipse', 'image', 'icon', 'knob', 'fader', 'meter', 'waveform', 'scope',
   'envelope', 'tracker', 'pianoroll', 'sequencer', 'list', 'group', 'custom',
 ]);
 export type WidgetType = z.infer<typeof WidgetType>;
 
+/** A screen element. Coordinates and sizes are display pixels; `props` are type-specific and `bindings` drive props from live data at runtime. Validated by the lazy `Widget` schema (recursive for groups). */
 export interface Widget {
   id: string;
   type: WidgetType;
@@ -235,6 +253,7 @@ export const Widget: z.ZodType<Widget> = z.lazy(() =>
   }),
 ) as z.ZodType<Widget>;
 
+/** A display page (screen, menu, dialog, mode or overlay) with its background colour and its widgets in back-to-front order. */
 export const Screen = z.object({
   id: z.string(),
   name: z.string(),
@@ -247,6 +266,7 @@ export const Screen = z.object({
 });
 export type Screen = z.infer<typeof Screen>;
 
+/** A reusable widget tree (`root`); instances on screens carry its id in `Widget.componentId`. */
 export const Component = z.object({
   id: z.string(),
   name: z.string(),
@@ -259,6 +279,7 @@ export type Component = z.infer<typeof Component>;
 // Screen flow, triggers, motion
 // ---------------------------------------------------------------------------------------------
 
+/** What fires a flow transition: a hardware button / encoder event, MIDI message, timer (`event` = milliseconds as a string), state change or boot. */
 export const Trigger = z.object({
   type: z.enum(['button', 'encoder', 'midi', 'timer', 'state', 'boot']),
   /** button/encoder: hardware control id. midi: "note:60" / "cc:1" / "program". state: variable. */
@@ -269,6 +290,7 @@ export const Trigger = z.object({
 });
 export type Trigger = z.infer<typeof Trigger>;
 
+/** A screen-flow transition from screen `from` to screen `to` on `trigger`, optionally guarded by a `condition` over flow variables and animated by motion `motionId`. */
 export const FlowEdge = z.object({
   id: z.string(),
   from: z.string(),
@@ -280,10 +302,13 @@ export const FlowEdge = z.object({
 });
 export type FlowEdge = z.infer<typeof FlowEdge>;
 
+/** Interpolation curve between keyframes / over a transition (`step` holds the value, then jumps). */
 export const Easing = z.enum(['linear', 'easeIn', 'easeOut', 'easeInOut', 'step', 'bounce']);
 export type Easing = z.infer<typeof Easing>;
 
+/** A value at time `t` (milliseconds from the start of the motion), reached with `easing` from the previous keyframe. */
 export const Keyframe = z.object({ t: z.number(), value: z.number(), easing: Easing.default('linear') });
+/** Animation of one property of a target (the outgoing / incoming screen or a widget) as a list of keyframes. */
 export const MotionTrack = z.object({
   /** "from" | "to" (the outgoing / incoming screen) or a widget id. */
   target: z.string(),
@@ -292,6 +317,7 @@ export const MotionTrack = z.object({
 });
 export type MotionTrack = z.infer<typeof MotionTrack>;
 
+/** A screen-transition animation: a preset (`kind` + `direction`, `durationMs`, `easing`) or explicit `tracks`; `sprite` motions play frames of `spriteAssetId`. */
 export const Motion = z.object({
   id: z.string(),
   name: z.string(),
@@ -305,6 +331,7 @@ export const Motion = z.object({
 });
 export type Motion = z.infer<typeof Motion>;
 
+/** The screen state machine: start screen, transitions, numeric flow variables (with initial values) and node positions for the flow editor. */
 export const Flow = z.object({
   initial: z.string().optional(),
   edges: z.array(FlowEdge).default(() => []),
@@ -318,6 +345,7 @@ export type Flow = z.infer<typeof Flow>;
 // Assets, control map, firmware references, tests
 // ---------------------------------------------------------------------------------------------
 
+/** A binary resource stored inside the project directory (image, icon, font, sample, sprite sheet, MIDI, data); `bytes` is the file size, `width`/`height` in pixels, `frames` for sprites. */
 export const Asset = z.object({
   id: z.string(),
   name: z.string(),
@@ -333,6 +361,7 @@ export const Asset = z.object({
 });
 export type Asset = z.infer<typeof Asset>;
 
+/** Maps a hardware control event (with optional modifier) to an action (set / step a parameter, play a note, navigate, transport, preset, set a flow variable, custom) in one screen or globally (`scope: '*'`). */
 export const ControlMapping = z.object({
   id: z.string(),
   controlId: z.string(),
@@ -359,6 +388,7 @@ export const FirmwareRef = z.object({
 });
 export type FirmwareRef = z.infer<typeof FirmwareRef>;
 
+/** A declarative project test (UI, MIDI, DSP, audio, storage, timing, resource or build) whose free-form `spec` is interpreted by the runner for that kind. */
 export const ProjectTest = z.object({
   id: z.string(),
   name: z.string(),
@@ -371,6 +401,11 @@ export type ProjectTest = z.infer<typeof ProjectTest>;
 // Project root
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * The root project document: metadata, base/donor firmware references, instruments, DSP graphs, screens
+ * (+ display order), components, flow, motions, assets, control map, tests, provenance, licences and free-form
+ * settings. Entity maps are keyed by entity id. All edits go through `ProjectStore.apply`.
+ */
 export const Project = z.object({
   schemaVersion: z.literal(PROJECT_SCHEMA_VERSION),
   id: z.string(),
@@ -397,6 +432,7 @@ export const Project = z.object({
 });
 export type Project = z.infer<typeof Project>;
 
+/** A valid, empty project (schema-version stamped, created / modified = `now`). Pass `id` / `now` for deterministic tests. */
 export function createEmptyProject(name: string, id: string = newId('prj'), now: Date = new Date()): Project {
   const iso = now.toISOString();
   return Project.parse({ schemaVersion: PROJECT_SCHEMA_VERSION, id, name, createdAt: iso, modifiedAt: iso });

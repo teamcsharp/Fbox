@@ -5,7 +5,7 @@
  * network access and no Node API in this file. Styling is plain CSS (`runtimeCss`, classes prefixed
  * `fm-rt-`) on top of the shell's `--fm-*` variables.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { invokeTool, registerDialog, useBridgeEvent, useDialog, useTool } from '@fm1box/editor/ui';
 import type { ModelChoice, ProvisionPlan, ProvisionStep } from './catalog';
 import type { DependencySummary } from './deps';
@@ -116,8 +116,24 @@ export const toneOf = (state: string | null | undefined): Tone => (state ? TONES
 function Badge({ state, children }: { state: string | null | undefined; children?: ReactNode }) {
   return <span className="fm-rt-badge" data-tone={toneOf(state)}>{children ?? state ?? 'unknown'}</span>;
 }
-function Btn({ kind, children, ...rest }: { kind?: 'primary' | 'danger' | 'link'; children: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" className="fm-rt-btn" data-kind={kind} {...rest}>{children}</button>;
+/**
+ * Button of the runtime dialogs. Most buttons disable themselves while their action runs; a focused
+ * button that becomes disabled would drop the keyboard focus to <body>, outside the dialog, where Escape
+ * and Tab no longer reach it. The focus is handed to the surrounding dialog instead.
+ */
+function Btn({ kind, children, disabled, onFocus, onBlur, ...rest }: { kind?: 'primary' | 'danger' | 'link'; children: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const focused = useRef(false);
+  useLayoutEffect(() => {
+    if (!disabled || !(focused.current || document.activeElement === ref.current)) return;
+    focused.current = false;
+    const holder = ref.current?.closest<HTMLElement>('[role="dialog"]');
+    if (holder && (document.activeElement === ref.current || document.activeElement === document.body || !document.activeElement)) holder.focus({ preventScroll: true });
+  }, [disabled]);
+  return (
+    <button ref={ref} type="button" className="fm-rt-btn" data-kind={kind} disabled={disabled}
+      onFocus={(e) => { focused.current = true; onFocus?.(e); }} onBlur={(e) => { if (!e.currentTarget.disabled) focused.current = false; onBlur?.(e); }} {...rest}>{children}</button>
+  );
 }
 function Bar({ value, max }: { value: number | null; max: number | null }) {
   const known = value !== null && max !== null && max > 0;

@@ -32,6 +32,13 @@ function archiveFail(err: unknown): never {
   throw err;
 }
 
+/**
+ * Register `project.export`, `project.import`, `project.duplicate`, `element.export` and `element.import`.
+ * Exports go to `<workspace>/exports` by default and must stay inside the workspace (`path_not_allowed`);
+ * a project export is capped at 512 MiB (`too_large`) and can be cancelled (`cancelled`). Imports create a
+ * new uniquely named project directory (or one undo step for elements); archive problems surface as the
+ * ArchiveError code (e.g. `unsafe_path`, in which case nothing was written). Unreadable input: `not_found`.
+ */
 export function registerArchiveTools(registry: ToolRegistry, service: ProjectService, deps: { getWorkspaceDir: () => string; appVersion: string }): void {
   const exportsDir = () => join(deps.getWorkspaceDir(), 'exports');
   /** Output must stay inside the workspace (default: <workspace>/exports). */

@@ -303,6 +303,11 @@ function Fallback({ focus }: { focus: SelectionState['focus'] }) {
   }
 }
 
+/**
+ * Panel `shell.inspector`: the inspector registered for the current selection focus, or the built-in
+ * fallback editors (project, screen, instrument, graph, motion, asset). Every edit is one undoable command.
+ * The header's "Project" button returns to the project properties.
+ */
 export function InspectorPanel() {
   const focus = useSelection((s) => s.focus);
   const Registered = getInspector(focus);

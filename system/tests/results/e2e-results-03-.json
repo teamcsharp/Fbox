@@ -1,0 +1,33 @@
+{
+  "ranAt": "2026-12-01T16:33:36.364Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "03-archives.e2e.mjs",
+      "name": "project exports on one machine and imports intact on another",
+      "status": "PASS",
+      "durationMs": 21980,
+      "metrics": {
+        "archiveBytes": 1580
+      },
+      "error": null
+    },
+    {
+      "file": "03-archives.e2e.mjs",
+      "name": "element archives round-trip into another project as one undo step",
+      "status": "PASS",
+      "durationMs": 14563,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "03-archives.e2e.mjs",
+      "name": "unsafe and corrupted archives are rejected and nothing is written",
+      "status": "PASS",
+      "durationMs": 16793,
+      "metrics": {},
+      "error": null
+    }
+  ]
+}

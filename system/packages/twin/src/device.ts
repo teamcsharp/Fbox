@@ -21,6 +21,7 @@ import type { ScriptEvent } from './scheduler.ts';
 import { EV_MIDI, controlEvent, type ControlAction, type ProjectSimDeps, type SessionCapabilities, type SessionStatus, type TwinSession } from './session.ts';
 import { TIER_INFO, TwinUnavailableError, type FidelityTier } from './tiers.ts';
 
+/** One endpoint a HardwareIo can open (audio input, MIDI in, MIDI out). */
 export interface HardwareIoDevice {
   id: string;
   kind: 'audio-input' | 'midi-in' | 'midi-out';
@@ -28,7 +29,9 @@ export interface HardwareIoDevice {
   /** True when the implementation recognises the endpoint as an FM-1 (by USB ids / name); null = unknown. */
   isFm1: boolean | null;
 }
+/** Endpoints to open (ids from listInputs); omitted ids are chosen by the implementation. */
 export interface HardwareOpenOptions { audioInputId?: string; midiInId?: string; midiOutId?: string }
+/** What was opened: device audio format and which MIDI directions exist. */
 export interface HardwareStreamInfo {
   /** Sample rate of the captured device audio. */
   sampleRate: number;
@@ -63,6 +66,7 @@ export interface HardwareIo {
   close(): Promise<void>;
 }
 
+/** Reason text used everywhere the hardware tier is missing. */
 export const HARDWARE_UNAVAILABLE = 'unavailable: no device bridge';
 
 let installed: HardwareIo | null = null;
@@ -72,12 +76,15 @@ export function setHardwareIo(io: HardwareIo | null): void {
   installed = io;
   for (const l of ioListeners) l();
 }
+/** The installed device I/O, or null. */
 export function getHardwareIo(): HardwareIo | null { return installed; }
+/** Be told when setHardwareIo() installs or removes an implementation. Returns an unsubscribe. */
 export function onHardwareIoChange(listener: () => void): () => void {
   ioListeners.add(listener);
   return () => ioListeners.delete(listener);
 }
 
+/** Length of the device-audio scope ring (frames). */
 export const HARDWARE_SCOPE_FRAMES = 4096;
 
 /** A physical FM-1 behind a HardwareIo. Device audio arrives asynchronously and is pulled by render(). */
@@ -268,6 +275,7 @@ export async function openHardwareSession(io: HardwareIo | null = getHardwareIo(
   return new HardwareSession(io, stream, opts);
 }
 
+/** Result of captureFromDevice: WAV + SMF, counters, analysis and the session status. */
 export interface DeviceCaptureResult {
   wav: Uint8Array;
   smf: Uint8Array;
@@ -314,8 +322,10 @@ export function captureFromDevice(session: HardwareSession, script: readonly Scr
   });
 }
 
+/** Whether a fidelity tier can be used here, and why not. */
 export interface TierAvailability { tier: FidelityTier; label: string; available: boolean; reason: string | null }
 
+/** Availability of the three tiers in a given environment (core present, project-sim backends, HardwareIo). */
 export function tierAvailability(ctx: { wasm: boolean; projectSim?: ProjectSimDeps | null; hasProject?: boolean; hardwareIo?: HardwareIo | null }): TierAvailability[] {
   const sim = ctx.projectSim;
   const simOk = !!sim && (!!sim.createProcessor || !!sim.renderScreen);

@@ -400,34 +400,34 @@
     {
      "name": "HardwareIoDevice",
      "kind": "interface",
-     "line": 24,
-     "documented": false,
-     "summary": "",
+     "line": 25,
+     "documented": true,
+     "summary": "One endpoint a HardwareIo can open (audio input, MIDI in, MIDI out).",
      "signature": "interface HardwareIoDevice",
      "tags": []
     },
     {
      "name": "HardwareOpenOptions",
      "kind": "interface",
-     "line": 31,
-     "documented": false,
-     "summary": "",
+     "line": 33,
+     "documented": true,
+     "summary": "Endpoints to open (ids from listInputs); omitted ids are chosen by the implementation.",
      "signature": "interface HardwareOpenOptions",
      "tags": []
     },
     {
      "name": "HardwareStreamInfo",
      "kind": "interface",
-     "line": 32,
-     "documented": false,
-     "summary": "",
+     "line": 35,
+     "documented": true,
+     "summary": "What was opened: device audio format and which MIDI directions exist.",
      "signature": "interface HardwareStreamInfo",
      "tags": []
     },
     {
      "name": "HardwareIo",
      "kind": "interface",
-     "line": 46,
+     "line": 49,
      "documented": true,
      "summary": "Device I/O the hardware tier needs. One implementation per environment (renderer: Web Audio capture + Web MIDI; main process: native capture). All methods may be called from the UI thread.",
      "signature": "interface HardwareIo",
@@ -436,16 +436,16 @@
     {
      "name": "HARDWARE_UNAVAILABLE",
      "kind": "const",
-     "line": 66,
-     "documented": false,
-     "summary": "",
+     "line": 70,
+     "documented": true,
+     "summary": "Reason text used everywhere the hardware tier is missing.",
      "signature": "const HARDWARE_UNAVAILABLE",
      "tags": []
     },
     {
      "name": "setHardwareIo",
      "kind": "function",
-     "line": 71,
+     "line": 75,
      "documented": true,
      "summary": "Install (or remove, with null) the device I/O implementation used by the hardware tier.",
      "signature": "function setHardwareIo(io: HardwareIo | null): void",
@@ -454,34 +454,34 @@
     {
      "name": "getHardwareIo",
      "kind": "function",
-     "line": 75,
-     "documented": false,
-     "summary": "",
+     "line": 80,
+     "documented": true,
+     "summary": "The installed device I/O, or null.",
      "signature": "function getHardwareIo(): HardwareIo | null",
      "tags": []
     },
     {
      "name": "onHardwareIoChange",
      "kind": "function",
-     "line": 76,
-     "documented": false,
-     "summary": "",
+     "line": 82,
+     "documented": true,
+     "summary": "Be told when setHardwareIo() installs or removes an implementation. Returns an unsubscribe.",
      "signature": "function onHardwareIoChange(listener: () => void): () => void",
      "tags": []
     },
     {
      "name": "HARDWARE_SCOPE_FRAMES",
      "kind": "const",
-     "line": 81,
-     "documented": false,
-     "summary": "",
+     "line": 88,
+     "documented": true,
+     "summary": "Length of the device-audio scope ring (frames).",
      "signature": "const HARDWARE_SCOPE_FRAMES",
      "tags": []
     },
     {
      "name": "HardwareSession",
      "kind": "class",
-     "line": 84,
+     "line": 91,
      "documented": true,
      "summary": "A physical FM-1 behind a HardwareIo. Device audio arrives asynchronously and is pulled by render().",
      "signature": "class HardwareSession implements TwinSession",
@@ -490,7 +490,7 @@
     {
      "name": "openHardwareSession",
      "kind": "function",
-     "line": 260,
+     "line": 267,
      "documented": true,
      "summary": "Open the hardware tier. Fails loudly, with the reason, when no HardwareIo is installed or the device cannot be opened.",
      "signature": "async function openHardwareSession(io: HardwareIo | null = getHardwareIo(), options: HardwareOpenOptions = {}, opts: { now?: () => number } = {}): Promise<HardwareSession>",
@@ -499,16 +499,16 @@
     {
      "name": "DeviceCaptureResult",
      "kind": "interface",
-     "line": 271,
-     "documented": false,
-     "summary": "",
+     "line": 279,
+     "documented": true,
+     "summary": "Result of captureFromDevice: WAV + SMF, counters, analysis and the session status.",
      "signature": "interface DeviceCaptureResult",
      "tags": []
     },
     {
      "name": "captureFromDevice",
      "kind": "function",
-     "line": 289,
+     "line": 297,
      "documented": true,
      "summary": "Send a script to the device in real time (the same ScriptEvent[] an emulator session takes) while recording its audio and MIDI for `durationMs`. Timing uses `timers.setTimeout` (wall clock): it is as precise as the host's timers, unlike the sample-accurate emulator path.",
      "signature": "function captureFromDevice(session: HardwareSession, script: readonly ScriptEvent[], durationMs: number, timers: { setTimeout: (fn: () => void, ms: number) => unknown; clearTimeout?: (h: unknown) => void } = globalThis as never): Promise<De",
@@ -517,18 +517,18 @@
     {
      "name": "TierAvailability",
      "kind": "interface",
-     "line": 317,
-     "documented": false,
-     "summary": "",
+     "line": 326,
+     "documented": true,
+     "summary": "Whether a fidelity tier can be used here, and why not.",
      "signature": "interface TierAvailability",
      "tags": []
     },
     {
      "name": "tierAvailability",
      "kind": "function",
-     "line": 319,
-     "documented": false,
-     "summary": "",
+     "line": 329,
+     "documented": true,
+     "summary": "Availability of the three tiers in a given environment (core present, project-sim backends, HardwareIo).",
      "signature": "function tierAvailability(ctx: { wasm: boolean; projectSim?: ProjectSimDeps | null; hasProject?: boolean; hardwareIo?: HardwareIo | null }): TierAvailability[]",
      "tags": []
     }
@@ -1053,79 +1053,79 @@
     {
      "name": "FakeTrack",
      "kind": "class",
-     "line": 17,
-     "documented": false,
-     "summary": "",
+     "line": 18,
+     "documented": true,
+     "summary": "Fake MediaStreamTrack (settings, stop, end() simulates an unplug).",
      "signature": "class FakeTrack implements MediaTrackLike",
      "tags": []
     },
     {
      "name": "FakeMediaDevices",
      "kind": "class",
-     "line": 28,
-     "documented": false,
-     "summary": "",
+     "line": 30,
+     "documented": true,
+     "summary": "Fake navigator.mediaDevices: device list, recorded constraints, injectable getUserMedia error, devicechange.",
      "signature": "class FakeMediaDevices implements MediaDevicesLike",
      "tags": []
     },
     {
      "name": "FakeWorkletNode",
      "kind": "class",
-     "line": 56,
-     "documented": false,
-     "summary": "",
+     "line": 59,
+     "documented": true,
+     "summary": "Fake capture AudioWorkletNode exposing the ring it was given.",
      "signature": "class FakeWorkletNode extends Node implements AudioWorkletNodeLike",
      "tags": []
     },
     {
      "name": "FakeAudioContext",
      "kind": "class",
-     "line": 61,
-     "documented": false,
-     "summary": "",
+     "line": 65,
+     "documented": true,
+     "summary": "Fake AudioContext (modules, gains, close count).",
      "signature": "class FakeAudioContext implements AudioContextLike",
      "tags": []
     },
     {
      "name": "FakeMidiPort",
      "kind": "class",
-     "line": 77,
-     "documented": false,
-     "summary": "",
+     "line": 82,
+     "documented": true,
+     "summary": "Fake Web MIDI port.",
      "signature": "class FakeMidiPort",
      "tags": []
     },
     {
      "name": "FakeMidiInput",
      "kind": "class",
-     "line": 84,
-     "documented": false,
-     "summary": "",
+     "line": 90,
+     "documented": true,
+     "summary": "Fake MIDIInput; emit() delivers a message.",
      "signature": "class FakeMidiInput extends FakeMidiPort implements MidiInputLike",
      "tags": []
     },
     {
      "name": "FakeMidiOutput",
      "kind": "class",
-     "line": 88,
-     "documented": false,
-     "summary": "",
+     "line": 95,
+     "documented": true,
+     "summary": "Fake MIDIOutput recording every send (and a hook the fake device listens on).",
      "signature": "class FakeMidiOutput extends FakeMidiPort implements MidiOutputLike",
      "tags": []
     },
     {
      "name": "FakeMidiAccess",
      "kind": "class",
-     "line": 98,
-     "documented": false,
-     "summary": "",
+     "line": 106,
+     "documented": true,
+     "summary": "Fake MIDIAccess over one input / output (+ extras).",
      "signature": "class FakeMidiAccess implements MidiAccessLike",
      "tags": []
     },
     {
      "name": "fakeWindow",
      "kind": "function",
-     "line": 109,
+     "line": 117,
      "documented": true,
      "summary": "A complete fake window + device: note-ons sent to the output sound (0.3 * sine) `latencyMs` later.",
      "signature": "function fakeWindow(clock: FakeClock, opts: { latencyMs?: number; sysexEnabled?: boolean; rate?: number } = {})",
@@ -1683,7 +1683,7 @@
     {
      "name": "CaptureOutcome",
      "kind": "interface",
-     "line": 55,
+     "line": 57,
      "documented": true,
      "summary": "What a finished capture returns (files as base64 when short enough, else written through twin.file.write).",
      "signature": "interface CaptureOutcome",
@@ -1692,7 +1692,7 @@
     {
      "name": "CaptureUiState",
      "kind": "interface",
-     "line": 71,
+     "line": 73,
      "documented": true,
      "summary": "Live state for the UI.",
      "signature": "interface CaptureUiState",
@@ -1701,7 +1701,7 @@
     {
      "name": "useCapture",
      "kind": "const",
-     "line": 82,
+     "line": 84,
      "documented": true,
      "summary": "Zustand store of the capture controller (Device tab).",
      "signature": "const useCapture",
@@ -1710,7 +1710,7 @@
     {
      "name": "CaptureController",
      "kind": "class",
-     "line": 102,
+     "line": 104,
      "documented": true,
      "summary": "Owns the one active capture of this window.",
      "signature": "class CaptureController",
@@ -1719,7 +1719,7 @@
     {
      "name": "getCaptureController",
      "kind": "function",
-     "line": 276,
+     "line": 278,
      "documented": true,
      "summary": "The capture controller of this window (null until registerHardwareCapture ran).",
      "signature": "function getCaptureController(): CaptureController | null",
@@ -1728,7 +1728,7 @@
     {
      "name": "decodeCaptureWav",
      "kind": "function",
-     "line": 279,
+     "line": 281,
      "documented": true,
      "summary": "Decode a capture WAV (helper for the UI's compare view).",
      "signature": "function decodeCaptureWav(bytes: Uint8Array):",
@@ -1737,7 +1737,7 @@
     {
      "name": "registerHardwareCapture",
      "kind": "function",
-     "line": 288,
+     "line": 290,
      "documented": true,
      "summary": "Install the renderer HardwareIo and register the capture services. Idempotent: a second call returns the first installation.",
      "signature": "function registerHardwareCapture(deps: HardwareCaptureDeps = {}):",
@@ -1746,7 +1746,7 @@
     {
      "name": "HardwareIdentity",
      "kind": "type",
-     "line": 346,
+     "line": 351,
      "documented": true,
      "summary": "Identity hook type re-export for callers wiring the bridge's identify result.",
      "signature": "type HardwareIdentity",
@@ -2105,14 +2105,14 @@
     {
      "name": "PACKAGE",
      "kind": "const",
-     "line": 19,
+     "line": 24,
      "documented": false,
      "summary": "",
      "signature": "const PACKAGE",
      "tags": [
       {
        "tag": "fm1box",
-       "text": "/twin — the FM1box Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).  controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm) tiers      fidelity tiers (project-sim | binary-emu | hardware), unmodelled peripherals, snapshot limits session    TwinSession + BinaryEmuSession / ProjectSimSession device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline audio      WAV codec, analysis (peak, RMS, clipping, spectrum peak), meters midi       message description, routing, Standard MIDI File read/write, recorder, clock follower png        PNG encoder, RGB565 conversion, snapshot container shared     the worklet <-> UI shared state block and its lock-free rings processor  the AudioWorklet processor logic (TwinProcessorCore) headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker)  Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`."
+       "text": "/twin — the FM1box Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).  controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm) tiers      fidelity tiers (project-sim | binary-emu | hardware), unmodelled peripherals, snapshot limits session    TwinSession + BinaryEmuSession / ProjectSimSession device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline audio      WAV codec, analysis (peak, RMS, clipping, spectrum peak), meters midi       message description, routing, Standard MIDI File read/write, recorder, clock follower png        PNG encoder, RGB565 conversion, snapshot container shared     the worklet <-> UI shared state block and its lock-free rings processor  the AudioWorklet processor logic (TwinProcessorCore) headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker) hardware   capture of a real FM-1 (pure core): ring, state machine, MIDI allowlist, health, drift, timeline, alignment, hardware-in-the-loop comparison, pairing, manifest (docs/device-io-design.md §6)  Renderer-only parts (Web Audio / Web MIDI / Vite asset imports) are reached through `@fm1box/twin/ui`: engine.ts, assets.ts, hardware/web-io.ts, hardware/services.ts, hardware/assets.ts.  Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`."
       }
      ]
     }
@@ -2318,16 +2318,16 @@
     {
      "name": "TwinToolOptions",
      "kind": "interface",
-     "line": 31,
-     "documented": false,
-     "summary": "",
+     "line": 32,
+     "documented": true,
+     "summary": "Options of registerTwinTools (core path, worker entry, worker factory, concurrency cap, main-process HardwareIo).",
      "signature": "interface TwinToolOptions",
      "tags": []
     },
     {
      "name": "TwinWorkerClient",
      "kind": "class",
-     "line": 62,
+     "line": 63,
      "documented": true,
      "summary": "One Twin worker: request/response over postMessage, failing every pending call if the worker dies.",
      "signature": "class TwinWorkerClient",
@@ -2336,7 +2336,7 @@
     {
      "name": "FirmwareSource",
      "kind": "interface",
-     "line": 124,
+     "line": 125,
      "documented": false,
      "summary": "",
      "signature": "interface FirmwareSource",
@@ -2345,16 +2345,16 @@
     {
      "name": "TwinService",
      "kind": "class",
-     "line": 143,
-     "documented": false,
-     "summary": "",
+     "line": 145,
+     "documented": true,
+     "summary": "Main-process side of the Twin tools: worker lifecycle, firmware resolution, evidence files, captures.",
      "signature": "class TwinService",
      "tags": []
     },
     {
      "name": "twinTools",
      "kind": "function",
-     "line": 537,
+     "line": 539,
      "documented": false,
      "summary": "",
      "signature": "function twinTools(service: TwinService): ToolDef[]",
@@ -2363,7 +2363,7 @@
     {
      "name": "registerTwinTools",
      "kind": "function",
-     "line": 1027,
+     "line": 1034,
      "documented": true,
      "summary": "Register the twin.* tools. Returns the service (call `dispose()` on shutdown to stop the worker).",
      "signature": "function registerTwinTools(registry: ToolRegistry, host: HostServices, options: TwinToolOptions = {}): TwinService",
@@ -2481,61 +2481,61 @@
     {
      "name": "PROCESSOR_NAME",
      "kind": "const",
-     "line": 24,
-     "documented": false,
-     "summary": "",
+     "line": 25,
+     "documented": true,
+     "summary": "Name the Twin AudioWorklet processor is registered under.",
      "signature": "const PROCESSOR_NAME",
      "tags": []
     },
     {
      "name": "BootRequest",
      "kind": "interface",
-     "line": 26,
-     "documented": false,
-     "summary": "",
+     "line": 28,
+     "documented": true,
+     "summary": "Worklet message that boots a session (binary-emu package or project-sim plan).",
      "signature": "interface BootRequest",
      "tags": []
     },
     {
      "name": "ConfigRequest",
      "kind": "interface",
-     "line": 47,
-     "documented": false,
-     "summary": "",
+     "line": 50,
+     "documented": true,
+     "summary": "Worklet message with live settings (gain, mute, transport, sequencer, load guard).",
      "signature": "interface ConfigRequest",
      "tags": []
     },
     {
      "name": "WorkletRequest",
      "kind": "type",
-     "line": 55,
-     "documented": false,
-     "summary": "",
+     "line": 59,
+     "documented": true,
+     "summary": "Messages the UI thread posts to the worklet.",
      "signature": "type WorkletRequest",
      "tags": []
     },
     {
      "name": "WorkletReply",
      "kind": "type",
-     "line": 71,
-     "documented": false,
-     "summary": "",
+     "line": 76,
+     "documented": true,
+     "summary": "Messages the worklet posts back.",
      "signature": "type WorkletReply",
      "tags": []
     },
     {
      "name": "ProcessorHost",
      "kind": "interface",
-     "line": 80,
-     "documented": false,
-     "summary": "",
+     "line": 86,
+     "documented": true,
+     "summary": "What TwinProcessorCore needs from its global scope (post, clock, sample rate, frame counter, DSP VM).",
      "signature": "interface ProcessorHost",
      "tags": []
     },
     {
      "name": "LOAD_SAMPLE_EVERY",
      "kind": "const",
-     "line": 96,
+     "line": 102,
      "documented": true,
      "summary": "The audio-thread load is timed on 1 quantum in this many (a power of two); overloads count sampled quanta.",
      "signature": "const LOAD_SAMPLE_EVERY",
@@ -2544,9 +2544,9 @@
     {
      "name": "TwinProcessorCore",
      "kind": "class",
-     "line": 98,
-     "documented": false,
-     "summary": "",
+     "line": 105,
+     "documented": true,
+     "summary": "The audio-thread logic of the Twin worklet: sessions, scheduler, metering, shared state. Allocation-free in process().",
      "signature": "class TwinProcessorCore",
      "tags": []
     }

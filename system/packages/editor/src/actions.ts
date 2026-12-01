@@ -13,9 +13,11 @@
  * `allowInInputs` is set.
  */
 
+/** A palette command, optionally bound to keys (then it is also a shortcut). `run` errors are logged, never thrown to the caller. */
 export interface CommandDef {
   /** Stable id, "<package>.<verb>". Registering the same id again replaces the previous definition. */
   id: string;
+  /** Label in the palette, menus and the shortcut cheat sheet. */
   title: string;
   /** Palette / cheat-sheet grouping. "File", "Edit", "View" and "Help" also appear in the shell menu bar. */
   group?: string;
@@ -34,6 +36,7 @@ export interface CommandDef {
   separator?: boolean;
 }
 
+/** A {@link CommandDef} whose `keys` are required (key syntax in the module overview). */
 export type ShortcutDef = CommandDef & { keys: string | string[] };
 
 interface Entry { def: CommandDef; combos: string[]; seq: number }
@@ -119,6 +122,7 @@ export function registerShortcut(def: ShortcutDef): () => void {
   return registerCommand(def);
 }
 
+/** The current definition registered under `id`, or undefined. */
 export function getCommand(id: string): CommandDef | undefined {
   return entries.get(id)?.def;
 }
@@ -133,6 +137,7 @@ export function listShortcuts(): ShortcutDef[] {
   return listCommands().filter((d): d is ShortcutDef => d.keys !== undefined && (Array.isArray(d.keys) ? d.keys.length > 0 : true));
 }
 
+/** Evaluate the command's `when` predicate (true when absent). A throwing predicate counts as disabled. */
 export function isCommandEnabled(def: CommandDef): boolean {
   try { return def.when ? !!def.when() : true; } catch { return false; }
 }
@@ -196,10 +201,12 @@ export function installShortcutListener(target: Window | HTMLElement = window): 
   return () => target.removeEventListener('keydown', handler);
 }
 
+/** Listen for command (un)registrations; returns the unsubscribe function. Pair with {@link getCommandsVersion} in `useSyncExternalStore`. */
 export function subscribeCommands(cb: () => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }
+/** Counter that increments on every registry change (a cheap snapshot for `useSyncExternalStore`). */
 export function getCommandsVersion(): number {
   return version;
 }

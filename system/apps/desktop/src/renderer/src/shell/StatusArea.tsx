@@ -243,6 +243,11 @@ function DeviceIndicator({ available }: { available: boolean }) {
   return <Chip icon={<Usb size={13} />} text={connected ? name ?? 'Device connected' : 'No device'} tone={connected ? 'ok' : 'muted'} testId="status-device" title={connected ? `Connected: ${name ?? 'unidentified device'}` : 'No FM-1 is connected'} />;
 }
 
+/**
+ * The title-bar status chips: feature status items, then models, device, services and strict offline —
+ * each only when its tool is registered. The offline chip opens a menu that switches strict-offline mode
+ * through `policy.set` (an operator-only tool). The tool list is re-read whenever the window regains focus.
+ */
 export const StatusArea = memo(function StatusArea() {
   const tools = useToolNames();
   const items = listStatusItems();

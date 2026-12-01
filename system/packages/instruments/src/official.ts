@@ -119,6 +119,11 @@ const DX7_GLOBAL: ComponentParam[] = [
   dx('Pitch mod sensitivity', 7, 143), dx('Transpose', 48, 144),
 ];
 
+/**
+ * Engines of the official M-VAVE FM-1 firmware (tier `official`, kind `engine`): on the device each lives in
+ * the proprietary `libfm1_engine.a`; FM1box cannot render them. Parameters are raw integer pot positions
+ * 0..max as published by the SDK, each fact cited with its evidence and confidence.
+ */
 export const OFFICIAL_ENGINES: ComponentManifest[] = [
   official('official.dx7', 'DX7 FM', 'fm',
     'Six-operator DX7-style FM engine of the official firmware (MSFA/Dexed port). Patches are 156-byte expanded DX7 voices; 128 programs, 16 of them factory.',
@@ -264,6 +269,10 @@ function felucca(
 const pct = (n: string, d: number): ComponentParam => ranged(n, 0, 127, d);
 const en = (n: string, options: string[], d = 0): ComponentParam => ranged(n, 0, options.length - 1, d, { options });
 
+/**
+ * Engines of the community Felucca firmware (hugelton/Felucca-Engines, MIT; tier `community`): not on the
+ * official firmware. Each lists its eight edit parameters (raw integers) and transcribed presets, with citations.
+ */
 export const COMMUNITY_ENGINES: ComponentManifest[] = [
   felucca('analog', 'ANALOG', 'subtractive', 'Two band-limited oscillators (saw, square, triangle, sine, PWM, sync, sub), noise, drive and a state-variable filter.', 'src/eng_analog.c', '221-228',
     [en('WAVE', ['SAW', 'SQR', 'TRI', 'SIN', 'PWM', 'SYNC', 'SUB']), ranged('DTN', 0, 127, 10, { unit: 'ct' }), pct('MIX', 64), pct('NOIS', 0), pct('CUT', 90), pct('RES', 30), pct('DRV', 0), pct('KTR', 64)],

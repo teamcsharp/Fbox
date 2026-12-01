@@ -369,7 +369,7 @@ describe('hub tools through a real ToolRegistry', () => {
     writeFileSync(join(dir, 'holiday-photo.jpg'), MANUAL);
     const m = await w.ok('hub.importLocal', { path: join(dir, 'holiday-photo.jpg') });
     expect(m).toMatchObject({ id: 'hub:manual', type: 'fwsc', matched: true, verifiedBy: 'hub-catalog', identity: 'FM-1_MANUAL', importStatus: 'downloaded' });
-    expect(m.message).toMatch(/Matches the published SHA-256/);
+    expect(m.message).toMatch(/^Matches the SHA-256 published by The Firmware Hub catalogue for /);
     // (2) dropped bytes (base64) of an unknown package: a local item, hash recorded, not "verified"
     const unknown = pkg('FM-1_MINE', 40);
     const u = await w.ok('hub.importLocal', { bytesBase64: Buffer.from(unknown).toString('base64'), fileName: 'C:\\fakepath\\mine.fwsc' });
@@ -692,8 +692,18 @@ describe('bundled discovery snapshots (first run, no network)', () => {
     try {
       const service = createHubService(host, { seedDirs: [DISCOVERY_DIR] });
       const r = await service.importLocal({ path: v16.path! });
-      expect(r).toMatchObject({ id: 'mvave:fm-1-stock-firmware', matched: true, verifiedBy: 'known-hash', identity: 'FM-1_016', version: 'V16' });
-      expect(service.get('mvave:fm-1-stock-firmware').versions[0].package).toMatchObject({ identity: 'FM-1_016', verifiedBy: 'known-hash' });
+      // M-VAVE publishes no SHA-256 for V16: FM1box hashed the file it downloaded, so the match is FM1box's record, never "published".
+      expect(r).toMatchObject({ id: 'mvave:fm-1-stock-firmware', matched: true, verifiedBy: 'recorded-hash', identity: 'FM-1_016', version: 'V16', hashOrigin: { kind: 'recorded' } });
+      expect(String(r.message)).toMatch(/^Matches the SHA-256 FM1box recorded for FM-1 stock firmware V16 \(hashed by FM1box discovery from the file M-VAVE serves at its OSS download URL/);
+      expect(String(r.message)).not.toMatch(/published SHA-256|published by/);
+      expect(service.get('mvave:fm-1-stock-firmware').versions[0].package).toMatchObject({ identity: 'FM-1_016', verifiedBy: 'recorded-hash' });
+      // V15's hash is the one M-VAVE pins in its own sdk/manifest.json: a maker-published hash.
+      const v15 = join(v16.path!, '../../../..', 'upstream/m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc');
+      if (existsSync(v15)) {
+        const r15 = await service.importLocal({ path: v15 });
+        expect(r15).toMatchObject({ id: 'mvave:fm-1-stock-firmware', verifiedBy: 'known-hash', version: 'V15', hashOrigin: { kind: 'maker-published' } });
+        expect(String(r15.message)).toMatch(/^Matches the SHA-256 the maker publishes for FM-1 stock firmware V15 \(pinned by M-VAVE in sdk\/manifest\.json/);
+      }
       expect(service.inspectPackage({ id: 'mvave:fm-1-stock-firmware', version: 'V16' })).toMatchObject({ identity: 'FM-1_016', allCrcOk: true });
     } finally {
       host.cleanup();

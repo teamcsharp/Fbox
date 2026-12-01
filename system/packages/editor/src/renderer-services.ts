@@ -6,6 +6,11 @@
  */
 import type { Fm1boxBridge } from './index';
 
+/**
+ * Handles one `renderer:call`. Its (awaited) return value is sent back as the tool data; a thrown error's
+ * `code` / `message` / `hint` become the tool error (code defaults to `renderer_service_error`). The
+ * payload comes from a main-process tool (possibly agent-initiated): validate it.
+ */
 export type RendererServiceHandler = (payload: unknown) => unknown | Promise<unknown>;
 
 const services = new Map<string, RendererServiceHandler>();
@@ -15,6 +20,7 @@ let attached = false;
 export function registerRendererService(name: string, handler: RendererServiceHandler): void {
   services.set(name, handler);
 }
+/** Names of the registered renderer services, sorted. A call to an unregistered name fails with `renderer_service_unavailable`. */
 export function listRendererServices(): string[] {
   return [...services.keys()].sort();
 }

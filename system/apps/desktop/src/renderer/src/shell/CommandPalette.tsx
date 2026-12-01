@@ -97,6 +97,7 @@ function Palette({ onClose }: { onClose: () => void }) {
             aria-selected={i === active}
             data-palette-id={item.id}
             className={cx('fm-palette-item', i === active && 'is-active')}
+            title={`${item.group}: ${item.title}${item.keys ? ` (${item.keys})` : ''}`}
             onMouseMove={() => { if (i !== active) setActive(i); }}
             onClick={() => run(item)}
           >
@@ -110,6 +111,11 @@ function Palette({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * The command palette, shown while `useShell().paletteOpen` is set (Mod+K / Mod+Shift+P toggles it). Lists
+ * enabled commands, "Show panel" for every registered panel (when the dock is mounted) and every feature
+ * dialog, fuzzy-filtered; Up/Down move, Enter runs, Esc or Mod+K closes. The chosen action runs after the palette has closed.
+ */
 export function CommandPalette() {
   const open = useShell((s) => s.paletteOpen);
   const setOpen = useShell((s) => s.setPaletteOpen);

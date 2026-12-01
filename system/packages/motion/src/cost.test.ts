@@ -126,9 +126,9 @@ describe('motion cost estimates', () => {
 
   it('sizes sprite flash from the asset and flags sprites that do not fit', () => {
     const p = makeProject((q) => {
-      q.assets.small = { id: 'small', name: 'spark', kind: 'sprite', path: 'assets/spark.bin', bytes: 0, width: 32, height: 32, frames: 8 };
-      q.assets.big = { id: 'big', name: 'boom', kind: 'sprite', path: 'assets/boom.bin', bytes: 0, width: 120, height: 120, frames: 4 };
-      q.assets.huge = { id: 'huge', name: 'movie', kind: 'sprite', path: 'assets/movie.bin', bytes: 0, width: 240, height: 240, frames: 12 };
+      q.assets.small = { id: 'small', name: 'spark', kind: 'sprite', path: 'assets/spark.bin', bytes: 0, width: 32, height: 256, frames: 8 }; // sheets: frames stacked vertically
+      q.assets.big = { id: 'big', name: 'boom', kind: 'sprite', path: 'assets/boom.bin', bytes: 0, width: 120, height: 480, frames: 4 };
+      q.assets.huge = { id: 'huge', name: 'movie', kind: 'sprite', path: 'assets/movie.bin', bytes: 0, width: 240, height: 2880, frames: 12 };
       q.assets.nosize = { id: 'nosize', name: 'x', kind: 'sprite', path: 'assets/x.bin', bytes: 0 };
       q.motions.s_small = motion('s_small', { kind: 'sprite', spriteAssetId: 'small' });
       q.motions.s_big = motion('s_big', { kind: 'sprite', spriteAssetId: 'big' });
@@ -137,6 +137,8 @@ describe('motion cost estimates', () => {
     });
     expect(spriteEnvOf(p, p.motions.s_small!)).toEqual({ frames: 8, width: 32, height: 32 });
     expect(spriteEnvOf(p, p.motions.s_nosize!)).toBeUndefined();
+    // a sheet whose height does not divide by its frame count is not a valid sprite
+    expect(spriteEnvOf({ assets: { odd: { ...p.assets.small!, id: 'odd', height: 250 } } }, motion('o', { kind: 'sprite', spriteAssetId: 'odd' }))).toBeUndefined();
     const small = estimateProjectMotionCost(p, 's_small', fm1);
     expect(small).toMatchObject({ classification: 'ok', spriteFlashBytes: 8 * 32 * 32 * 2, extraRamBytes: 0 });
     expect(small.flashBytes).toBe(small.spriteFlashBytes + small.tableBytes);

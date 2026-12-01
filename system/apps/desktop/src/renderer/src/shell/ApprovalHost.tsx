@@ -12,6 +12,7 @@ import { Badge, Button, Modal, getBridge, toast, useBridgeEvent, type BadgeTone 
 import { appendLog, safeJson } from './logStore';
 import { useShell, type PendingApproval } from './state';
 
+/** Word the operator must type before a request carrying the `flash` permission can be approved. */
 export const FLASH_CONFIRM_WORD = 'FLASH';
 /** The main process stops waiting after 10 minutes and treats the request as denied. */
 const EXPIRES_MS = 10 * 60_000;
@@ -80,8 +81,14 @@ function ApprovalModal({ approval, queued }: { approval: PendingApproval; queued
         <>
           <span className="fm-muted fm-approval-hint">Denying is always safe. Esc denies.</span>
           <span className="fm-spacer" />
-          <Button data-testid="approval-deny" data-autofocus="" disabled={busy} onClick={() => void respond(false)}>Deny</Button>
-          <Button data-testid="approval-approve" variant={isFlash ? 'danger' : 'primary'} disabled={busy || !confirmed} onClick={() => void respond(true)}>
+          <Button data-testid="approval-deny" data-autofocus="" title="Refuse this tool call; nothing is run (Esc)" disabled={busy} onClick={() => void respond(false)}>Deny</Button>
+          <Button
+            data-testid="approval-approve"
+            variant={isFlash ? 'danger' : 'primary'}
+            title={isFlash ? (confirmed ? 'Allow this tool to write firmware to the connected device' : `Type ${FLASH_CONFIRM_WORD} below to enable flashing`) : 'Allow this one tool call to run'}
+            disabled={busy || !confirmed}
+            onClick={() => void respond(true)}
+          >
             {isFlash ? 'Flash device' : 'Approve'}
           </Button>
         </>
@@ -133,6 +140,12 @@ function ApprovalModal({ approval, queued }: { approval: PendingApproval; queued
   );
 }
 
+/**
+ * Queues `approval:request` events and shows them one at a time as a modal (tool, caller, permissions,
+ * summary, raw input). Deny / Esc / closing all deny; the backdrop does not close it. A request still open
+ * after 10 minutes is dropped with a warning, matching the main process, which has denied it by then.
+ * Every decision is written to the Log panel. Mounted once at the app root.
+ */
 export function ApprovalHost() {
   const approvals = useShell((s) => s.approvals);
   const push = useShell((s) => s.pushApproval);

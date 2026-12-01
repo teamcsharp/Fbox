@@ -6,8 +6,11 @@
 import { cmd, type Command, type DspGraph, type Op, type ParamDef, type Preset, type Project } from '@fm1box/project-model';
 import { getBuiltinKernel } from './library';
 
+/** An exposed graph parameter (a ParamDef plus the node parameters it drives). */
 export type GraphParam = DspGraph['params'][number];
+/** Project settings key holding the custom kernels: `{ [kernelId]: CustomKernelInput }`. */
 export const CUSTOM_KERNELS_KEY = 'instruments.customKernels';
+/** Project settings key holding the explicit sample-slot order: asset ids, index = slot number. */
 export const SAMPLE_SLOTS_KEY = 'instruments.sampleSlots';
 
 function graphOf(project: Project, graphId: string): DspGraph {
@@ -39,6 +42,13 @@ function clampTo(def: { min: number; max: number; type?: string } | undefined, v
   return x;
 }
 
+/**
+ * Undoable command builders for DSP graphs, presets, instruments and custom kernels. Each returns a
+ * `Command` (label + ops) for `ProjectStore.apply`; nothing is applied here. Builders that look up a node,
+ * edge, parameter, preset or instrument throw an Error naming it when it does not exist. Values written to
+ * node parameters are clamped to the parameter's range (and rounded for int / enum / bool parameters).
+ * Pass a `coalesceKey` for continuous drags so they collapse into one undo step.
+ */
 export const dspCmd = {
   setPolyphony: (graphId: string, polyphony: number): Command => ({
     label: `Set polyphony to ${polyphony}`, coalesceKey: `polyphony:${graphId}`, ops: [{ op: 'set', path: ['graphs', graphId, 'polyphony'], value: polyphony }],

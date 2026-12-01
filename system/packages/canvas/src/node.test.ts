@@ -77,7 +77,7 @@ describe('registration', () => {
     const names = f.registry.list().map((t) => t.name);
     expect(names).toEqual([
       'component.instantiate', 'component.list', 'component.save',
-      'screen.add', 'screen.addWidget', 'screen.align', 'screen.assetData', 'screen.bindWidget', 'screen.describe', 'screen.duplicate', 'screen.fromLayoutSpec', 'screen.get',
+      'screen.add', 'screen.addWidget', 'screen.align', 'screen.assetData', 'screen.bindWidget', 'screen.describe', 'screen.duplicate', 'screen.duplicateWidgets', 'screen.fromLayoutSpec', 'screen.get',
       'screen.group', 'screen.importImage', 'screen.list', 'screen.remove', 'screen.removeWidgets', 'screen.rename', 'screen.render', 'screen.reorder', 'screen.setFocusOrder',
       'screen.updateWidget', 'screen.validate',
     ]);
@@ -128,6 +128,46 @@ describe('screen and widget editing through tools', () => {
     expect((await err(f, 'screen.rename', { screenId: 'nope', name: 'x' })).code).toBe('not_found');
     expect((await err(f, 'screen.add', { name: 'x', background: 'blue' })).code).toBe('invalid_input');
     expect((await err(f, 'screen.add', { name: '' })).code).toBe('invalid_input');
+  });
+
+  it('screen.duplicateWidgets copies widgets with bindings and children (fresh ids, offset, unique names) in one undo step', async () => {
+    const a = (await ok(f, 'screen.addWidget', { screenId, type: 'knob', x: 10, y: 12, name: 'Cut', focusIndex: 0 })).widgetId;
+    await ok(f, 'screen.bindWidget', { screenId, widgetId: a, prop: 'value', binding: { source: 'midi', ref: 'cc:74', map: { inMin: 0, inMax: 127, outMin: 0, outMax: 1 } } });
+    const b = (await ok(f, 'screen.addWidget', { screenId, type: 'rect', x: 60, y: 12, w: 20, h: 10, props: { fill: '#FF0000' } })).widgetId;
+    const c = (await ok(f, 'screen.addWidget', { screenId, type: 'rect', x: 90, y: 12, w: 20, h: 10 })).widgetId;
+    const g = (await ok(f, 'screen.group', { screenId, widgetIds: [b, c], name: 'Pair' })).groupId;
+    expect(f.store.project.screens[screenId]!.widgets.map((w) => w.id)).toEqual([a, g]);
+    const depth = f.store.history().length;
+    const r = await ok(f, 'screen.duplicateWidgets', { screenId, widgetIds: [g, a] });
+    expect(f.store.history().length).toBe(depth + 1);
+    const ws = f.store.project.screens[screenId]!.widgets;
+    expect(ws).toHaveLength(4);
+    const [ca, cg] = [ws[2]!, ws[3]!]; // layer order of the originals (knob below the group)
+    expect(r.widgetIds).toEqual([ca.id, cg.id]);
+    expect([ca.x, ca.y, cg.x, cg.y]).toEqual([18, 20, 68, 20]);
+    expect(ca.bindings.value).toEqual({ source: 'midi', ref: 'cc:74', map: { inMin: 0, inMax: 127, outMin: 0, outMax: 1 } });
+    expect(ca.name).not.toBe('Cut');
+    expect(ca.focusIndex).toBe(1);
+    expect(cg.children!.map((k) => [k.type, k.x, k.y, k.props.fill ?? null])).toEqual([['rect', 0, 0, '#FF0000'], ['rect', 30, 0, '#424142']]);
+    expect(cg.children!.every((k) => k.id !== b && k.id !== c)).toBe(true);
+    // onto another screen, no offset
+    const other = (await ok(f, 'screen.add', { name: 'Other' })).screenId;
+    const r2 = await ok(f, 'screen.duplicateWidgets', { screenId, widgetIds: [a], targetScreenId: other, dx: 0, dy: 0 });
+    expect(f.store.project.screens[other]!.widgets.map((w) => [w.id, w.x, w.y, w.name])).toEqual([[r2.widgetIds[0], 10, 12, 'Cut']]);
+    expect((await err(f, 'screen.duplicateWidgets', { screenId, widgetIds: [f.store.project.screens[screenId]!.widgets[3]!.children![0]!.id] })).code).toBe('not_found');
+    expect((await err(f, 'screen.duplicateWidgets', { screenId, widgetIds: [a], targetScreenId: 'nope' })).code).toBe('not_found');
+    // cut: true = Cut + Paste: the original goes, the copy takes its name (the name is free once the original is cut)
+    const copyName = ca.name;
+    const moved = await ok(f, 'screen.duplicateWidgets', { screenId, widgetIds: [ca.id], cut: true });
+    const after = f.store.project.screens[screenId]!.widgets;
+    expect(after.map((w) => w.id)).toEqual([a, g, cg.id, moved.widgetIds[0]]);
+    expect([after[3]!.name, after[3]!.x, after[3]!.y, after[3]!.focusIndex]).toEqual([copyName, 26, 28, 1]);
+    f.store.undo();
+    expect(f.store.project.screens[screenId]!.widgets.map((w) => w.id)).toEqual([a, g, ca.id, cg.id]);
+    f.store.undo(); // copy onto Other
+    f.store.undo(); // screen.add Other
+    f.store.undo(); // the duplicate on the same screen
+    expect(f.store.project.screens[screenId]!.widgets.map((w) => w.id)).toEqual([a, g]);
   });
 
   it('attributes edits to the calling source', async () => {

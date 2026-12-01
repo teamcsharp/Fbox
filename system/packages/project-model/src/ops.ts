@@ -6,9 +6,15 @@
  * cheap) and returns the inverse ops used by undo.
  */
 
+/** One step of a {@link Path}: an object key (string) or an array index (number). */
 export type PathSeg = string | number;
+/** Location inside the project document, from the root (e.g. `['screens', 2, 'widgets', 0, 'x']`). The empty path is the root. */
 export type Path = readonly PathSeg[];
 
+/**
+ * One structural edit. Every op has an exact inverse (returned by {@link applyOp}); indices are validated
+ * against the current array length and an out-of-range index throws {@link OpError}.
+ */
 export type Op =
   /** Set (or with `value: undefined`, delete) an object key or array element. */
   | { op: 'set'; path: Path; value: unknown }
@@ -19,6 +25,7 @@ export type Op =
   /** Move an element within the array at `path`. */
   | { op: 'move'; path: Path; from: number; to: number };
 
+/** Thrown when an op cannot be applied (missing path, wrong container type, index out of range, root set); carries the offending `op`. */
 export class OpError extends Error {
   constructor(message: string, readonly op: Op) {
     super(message);
@@ -26,6 +33,7 @@ export class OpError extends Error {
   }
 }
 
+/** Read the value at `path`; returns `undefined` (never throws) when any segment along the way is missing. */
 function getIn(root: unknown, path: Path): unknown {
   let cur: any = root;
   for (const seg of path) {
@@ -52,7 +60,11 @@ function updateIn(root: any, path: Path, depth: number, fn: (target: any) => any
   return { ...root, [seg]: next };
 }
 
-/** Apply one op; returns the new document and the op that undoes it. */
+/**
+ * Apply one op; returns the new document and the op that undoes it. Pure: the input is never mutated and
+ * untouched subtrees keep their identity. Throws {@link OpError} on an invalid op. `set` with `value: undefined`
+ * deletes an object key (a no-op if absent) but is rejected for array elements (use `remove`).
+ */
 export function applyOp<T>(doc: T, op: Op): { doc: T; inverse: Op } {
   switch (op.op) {
     case 'set': {
@@ -113,7 +125,10 @@ export function applyOp<T>(doc: T, op: Op): { doc: T; inverse: Op } {
   }
 }
 
-/** Apply ops in order. On failure nothing is applied (the input document is immutable). */
+/**
+ * Apply ops in order. On failure nothing is applied (the input document is immutable) and the
+ * {@link OpError} propagates. `inverse` is already reversed: applying it in order undoes the whole list.
+ */
 export function applyOps<T>(doc: T, ops: readonly Op[]): { doc: T; inverse: Op[] } {
   let cur = doc;
   const inverse: Op[] = [];

@@ -28,6 +28,7 @@ const SIZE = { left: 264, right: 320, bottom: 230, rightUpper: 0.45 };
 function panelDef(id: string): PanelDef | undefined {
   return listPanels().find((p) => p.id === id);
 }
+/** Registered panels that belong in workspace `ws` (`workspaces: '*'` or listing `ws`), in registration order. */
 export function panelsForWorkspace(ws: WorkspaceId): PanelDef[] {
   return listPanels().filter((p) => p.workspaces === '*' || p.workspaces.includes(ws));
 }
@@ -288,6 +289,12 @@ class DockController {
   }
 }
 
+/**
+ * The single dock controller. `loadWorkspace` restores the saved arrangement of a workspace (localStorage
+ * `fm1box.layout.v1.<workspace>`, saved 250 ms after each layout change) or builds the default one;
+ * `resetLayout`, `openPanel(id)`, `closePanel(id)`, `isOpen(id)`, `openPanelIds()` and `subscribe` serve
+ * commands and menus. All methods are no-ops while the dock is not attached (no project open).
+ */
 export const dock = new DockController();
 
 /** Ids of the panels currently open in the dock (re-renders when panels are added or removed). */
@@ -310,7 +317,7 @@ class PanelBoundary extends Component<{ title: string; children: ReactNode }, { 
       <EmptyState
         icon={<TriangleAlert size={22} />}
         title={`${this.props.title} failed to render`}
-        actions={<button type="button" className="fm-btn" onClick={() => this.setState({ error: null })}>Retry</button>}
+        actions={<button type="button" className="fm-btn" title={`Render the ${this.props.title} panel again`} onClick={() => this.setState({ error: null })}>Retry</button>}
       >
         <span className="fm-selectable">{this.state.error.message}</span>
       </EmptyState>

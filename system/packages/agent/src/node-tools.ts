@@ -40,11 +40,20 @@ function compactTask(t: TaskRecord, detail: boolean): Record<string, unknown> {
   };
 }
 
+/** Options of registerAgentTools. */
 export interface AgentToolOptions {
   /** Override which registered tools the recipes use (see DEFAULT_RECIPE_BINDINGS). */
   recipeBindings?: Partial<RecipeBindings>;
 }
 
+/**
+ * Register the assistant's tools on `registry`: agent.* (status, providers, models — pull, GGUF import, unload,
+ * benchmark, verify — roles, image attach / image-to-layout, task start / message / pause / resume / cancel /
+ * get / list), docs.search / docs.index, and the recipe.* tools. Calls that reach a model server declare
+ * `lan` / `network` (and `secrets` with a stored key) per destination host, so policy and approvals apply
+ * before the handler runs. ProviderError / RouterError are rethrown as ToolFailure with the same code and hint
+ * (`offline` marked retryable), so callers see stable tool error codes.
+ */
 export function registerAgentTools(registry: ToolRegistry, service: AgentService, options: AgentToolOptions = {}): void {
   const run = async <T>(fn: () => Promise<T>): Promise<T> => {
     try {

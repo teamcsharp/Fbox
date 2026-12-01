@@ -19,7 +19,7 @@ import {
 import { summarizeSystem, type KnownUsbDevice, type SystemInfo, type SystemSummary } from '../system';
 import {
   WIZARD_STEP_INFO, buildDiagnosticsBundle, buildUninstallPlan, restoreWizardState, runSmokeTest, wizardReducer, wizardView,
-  type DiagnosticsBundle, type LogLine, type SmokeCheckId, type SmokeChecks, type SmokeReport, type UninstallPlan, type WizardEvent, type WizardState,
+  type DiagnosticsBundle, type LogLine, type RemovableId, type SmokeCheckId, type SmokeChecks, type SmokeReport, type UninstallPlan, type WizardEvent, type WizardState,
   type SetupView, type WizardStepId,
 } from '../wizard';
 import { defaultOllamaModelsDir, detectSystem } from './detect';
@@ -72,6 +72,39 @@ export interface RuntimeHost {
   log(level: 'debug' | 'info' | 'warn' | 'error', scope: string, message: string, data?: unknown): void;
   /** Register work to finish before the app quits (the service stops its managed processes there). */
   onBeforeQuit?(handler: () => Promise<void>): void;
+  /**
+   * What the program installer is configured to do, so the removal plan can say it truthfully.
+   * `removesAppData`: does the uninstaller delete the app data folder? Omitted = not known.
+   */
+  installer?: { removesAppData: boolean | null };
+}
+
+/** A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies. */
+export interface BundledComponent {
+  id: string;
+  name: string;
+  /** What it is needed for, in the operator's words. */
+  purpose: string;
+  /** Absolute path of the file or folder in the installed app. */
+  path: string;
+}
+
+/** Result of checking the bundled components (`injected: false` when the desktop did not list them). */
+export interface ComponentsReport {
+  injected: boolean;
+  checkedAt: string;
+  components: (BundledComponent & { state: 'found' | 'missing'; bytes: number | null })[];
+}
+
+/** What "Remove FM1box data" did, item by item. */
+export interface RemoveDataResult {
+  removed: { id: string; path: string | null; what: string }[];
+  /** Listed but kept (for example a file another program still holds open). */
+  failed: { id: string; path: string | null; what: string; error: string }[];
+  /** Credential names that were deleted from the credential store. */
+  credentialsDeleted: string[];
+  /** FM1box must be restarted: its in-memory state still describes the deleted data. */
+  restartRequired: true;
 }
 
 /** Capabilities owned by other packages, injected by the desktop app. All optional: a missing one is reported, never faked. */
@@ -98,6 +131,12 @@ export interface RuntimeDeps {
   scanDefaultLocations?: boolean;
   lan?: Pick<LanContext, 'interfaces' | 'tcpProbe' | 'mdnsBrowse'>;
   resolveHost?: (host: string) => Promise<string[]>;
+  /**
+   * Bundled components setup verifies (R3.7): the emulator WASM, the local documentation, the SDK
+   * reference inputs and the recovery helper. Supplied by the desktop (it knows its resources folder);
+   * when absent, setup says they were not checked.
+   */
+  bundledComponents?: BundledComponent[];
 }
 
 export class RuntimeError extends Error {
@@ -160,7 +199,24 @@ export interface RuntimeService {
   setupRepair(step: WizardStepId, signal?: AbortSignal): Promise<SetupView>;
 
   exportDiagnostics(opts?: { path?: string | null; pick?: boolean }): Promise<{ path: string; bytes: number; bundle: DiagnosticsBundle }>;
+  /** What "Remove FM1box data" deletes and keeps; reading it deletes nothing. */
   uninstallPlan(): Promise<UninstallPlan>;
+  /**
+   * Delete the items of the removal plan (credentials, managed tools, logs, diagnostics, settings and
+   * setup state, the default cache; `include` adds ticked optional items). The workspace is never touched.
+   * Needs `consent: true`. Afterwards the service refuses further changes until FM1box is restarted.
+   */
+  removeAppData(opts: { consent: boolean; include?: RemovableId[] }): Promise<RemoveDataResult>;
+
+  /**
+   * Run the inference and tool-call checks against a given endpoint and model (not necessarily the
+   * assistant's): a real chat request and a real tool-call request through the audited gateway.
+   */
+  testModel(opts: { providerId: string; model: string; signal?: AbortSignal }): Promise<SmokeReport>;
+  /** Import a local GGUF file into the Ollama FM1box uses (`ollama create <name>` with `FROM <file>`). */
+  importGguf(opts: { path: string; name: string }): Promise<{ ok: boolean; name: string; path: string; bytes: number | null; problems: string[]; output: string }>;
+  /** Check the bundled components the desktop listed (see RuntimeDeps.bundledComponents). */
+  components(): Promise<ComponentsReport>;
 }
 
 export interface AddEndpointInput {
@@ -233,6 +289,11 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
   let persistChain: Promise<unknown> = Promise.resolve();
   /** The automatic step that is running right now (pausing setup aborts it). */
   let activeRun: AbortController | null = null;
+  /** Set by removeAppData: the files behind the in-memory state are gone; nothing may be written again. */
+  let dataRemoved = false;
+  const refuseAfterRemoval = () => {
+    if (dataRemoved) throw new RuntimeError('data_removed', 'FM1box data was removed in this session', 'Quit FM1box and start it again; setup then begins from the first step.');
+  };
 
   const effectiveDirs = () => {
     const s = store.get();
@@ -289,6 +350,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
   }
 
   async function updateSettings(patch: unknown, source: string): Promise<Settings> {
+    refuseAfterRemoval();
     const restricted = touchesOperatorOnlySettings(patch);
     if (restricted.length && source !== 'user' && source !== 'system') {
       throw new RuntimeError('denied', `only the local operator may change ${restricted.join(', ')}`, 'Ask the operator to change this in Settings.');
@@ -308,6 +370,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
   }
 
   async function setSecret(name: string, value: string | null): Promise<{ name: string; stored: boolean }> {
+    refuseAfterRemoval();
     if (!SECRET_NAME_PATTERN.test(name)) throw new RuntimeError('invalid_input', 'secret names may only contain letters, digits and _ . : -');
     if (!host.secrets.isAvailable()) {
       throw new RuntimeError('secrets_unavailable', 'this system has no secure credential storage available', 'On Linux install and unlock a keyring (gnome-keyring or KWallet). FM1box will not store credentials in plain files.');
@@ -321,6 +384,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
   }
 
   async function upsertProvider(provider: ProviderEndpoint): Promise<void> {
+    refuseAfterRemoval();
     const list = store.get().providers;
     const next = list.some((p) => p.id === provider.id) ? list.map((p) => (p.id === provider.id ? provider : p)) : [...list, provider];
     await store.update({ providers: next });
@@ -553,6 +617,104 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     return { removed: true };
   }
 
+  // ---- models on an endpoint ------------------------------------------------------------------
+
+  /** Models an endpoint offers right now; `known: false` when it could not be asked (then nothing is refused). */
+  async function modelsOffered(provider: ProviderEndpoint): Promise<{ known: boolean; models: string[] }> {
+    if (provider.id === LOCAL_PROVIDER_ID) {
+      const d = await dependencies().catch(() => null);
+      const ollama = d?.reports.find((r) => r.id === 'ollama');
+      if (!ollama || ollama.state === 'missing') return { known: false, models: [] };
+      const models = await installedModels().catch(() => null);
+      return models && models.length ? { known: true, models } : { known: false, models: [] };
+    }
+    const fn = deps.probeEndpoint ?? createBasicEndpointProbe();
+    try {
+      const apiKey = provider.secretRef && host.secrets.isAvailable() ? await host.secrets.get(provider.secretRef).catch(() => null) : null;
+      const p = await fn({ baseUrl: provider.baseUrl, apiKey, timeoutMs: 5000, fetch: gateway.fetch });
+      return p.state === 'reachable' ? { known: true, models: p.models.map((m) => m.id) } : { known: false, models: [] };
+    } catch {
+      return { known: false, models: [] };
+    }
+  }
+
+  async function testModel(opts: { providerId: string; model: string; signal?: AbortSignal }): Promise<SmokeReport> {
+    const s = store.get();
+    if (!s.providers.some((p) => p.id === opts.providerId)) throw new RuntimeError('invalid_input', `no endpoint "${opts.providerId}" is configured`, 'Add or approve the endpoint first (Settings → Network).');
+    if (!opts.model.trim()) throw new RuntimeError('invalid_input', 'a model name is required');
+    const checks = createInferenceSmokeChecks({
+      getSettings: () => store.get(), fetch: gateway.fetch, localProviderId: LOCAL_PROVIDER_ID,
+      getSecret: async (name) => (host.secrets.isAvailable() ? host.secrets.get(name) : null),
+      ensureLocalOllama: (model) => ensureOllama(model),
+      target: () => ({ providerId: opts.providerId, model: opts.model.trim() }),
+    });
+    const report = await runSmokeTest(checks, { only: ['localInference', 'toolCall'], signal: opts.signal });
+    log(report.verdict === 'pass' ? 'info' : 'warn', 'models', `test of ${opts.model} on ${opts.providerId}: ${report.verdict}`, report.counts);
+    return report;
+  }
+
+  async function importGguf(opts: { path: string; name: string }) {
+    refuseAfterRemoval();
+    const file = path.resolve(opts.path);
+    const name = opts.name.trim();
+    const problems: string[] = [];
+    if (!/^[a-z0-9][a-z0-9._-]{0,79}(:[a-z0-9._-]{1,40})?$/i.test(name)) problems.push('the model name may contain letters, digits, . _ - and one ":tag" (for example my-model:q4)');
+    let bytes: number | null = null;
+    try {
+      const st = await fsp.stat(file);
+      if (!st.isFile()) problems.push('not a file');
+      else {
+        bytes = st.size;
+        const fh = await fsp.open(file, 'r');
+        try {
+          const head = Buffer.alloc(4);
+          await fh.read(head, 0, 4, 0);
+          if (head.toString('latin1') !== 'GGUF') problems.push('not a GGUF file (it does not start with the GGUF signature)');
+        } finally {
+          await fh.close();
+        }
+      }
+    } catch {
+      problems.push('the file does not exist or cannot be read');
+    }
+    if (problems.length) return { ok: false, name, path: file, bytes, problems, output: '' };
+    const url = await ensureOllama();
+    const d = await dependencies({ refresh: true });
+    const bin = d.reports.find((r) => r.id === 'ollama')?.path ?? null;
+    if (!bin) throw new RuntimeError('ollama_missing', 'no Ollama program was found to import the file with', 'Install Ollama in Setup → Local AI first.');
+    const dir = await fsp.mkdtemp(path.join(host.paths.temp, 'fm1box-gguf-'));
+    try {
+      const modelfile = path.join(dir, 'Modelfile');
+      const from = file.replace(/\\/g, '/');
+      await fsp.writeFile(modelfile, `FROM ${/\s/.test(from) ? `"${from}"` : from}\n`, 'utf8');
+      const hp = hostPortOfUrl(url);
+      const r = await runner(bin, ['create', name, '-f', modelfile], { timeoutMs: 30 * 60_000, env: { ...env, OLLAMA_HOST: hp ? `${hp.host}:${hp.port}` : url } });
+      const output = `${r.stdout}\n${r.stderr}`.trim().slice(-2000);
+      lastDeps = null;
+      if (r.code !== 0 || r.error) return { ok: false, name, path: file, bytes, problems: [`ollama create failed (${r.error ?? `exit ${r.code}`})`], output };
+      log('info', 'models', `imported ${file} as ${name}`);
+      return { ok: true, name, path: file, bytes, problems: [], output };
+    } finally {
+      await fsp.rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    }
+  }
+
+  async function components(): Promise<ComponentsReport> {
+    const list = deps.bundledComponents;
+    const checkedAt = new Date().toISOString();
+    if (!list) return { injected: false, checkedAt, components: [] };
+    const out: ComponentsReport['components'] = [];
+    for (const c of list) {
+      try {
+        const st = await fsp.stat(c.path);
+        out.push({ ...c, state: 'found', bytes: st.isFile() ? st.size : null });
+      } catch {
+        out.push({ ...c, state: 'missing', bytes: null });
+      }
+    }
+    return { injected: true, checkedAt, components: out };
+  }
+
   // ---- setup wizard ---------------------------------------------------------------------------
 
   const setupView = (): SetupView => ({
@@ -561,6 +723,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
   });
 
   function persistWizard(): Promise<unknown> {
+    if (dataRemoved) return persistChain;
     const snapshot = JSON.stringify(wizard, null, 2);
     persistChain = persistChain.then(() => writeFileAtomic(paths.wizardFile, snapshot)).catch((err) => log('error', 'setup', `could not persist setup state: ${errMessage(err)}`));
     const v = wizardView(wizard);
@@ -577,7 +740,19 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     if (step === 'inference') {
       const role = s.modelRoles.coding;
       if (!role) throw new RuntimeError('inference_not_configured', 'no model is selected for the assistant', 'Provision or select a model (Local AI), or pick a model on an approved private network endpoint.');
-      if (!s.providers.some((p) => p.id === role.providerId)) throw new RuntimeError('inference_not_configured', `the selected model refers to an unknown provider "${role.providerId}"`, 'Select the model again.');
+      const provider = s.providers.find((p) => p.id === role.providerId);
+      if (!provider) throw new RuntimeError('inference_not_configured', `the selected model refers to an unknown provider "${role.providerId}"`, 'Select the model again.');
+      // N4: a model the endpoint does not offer is refused here, not discovered later by a failing request.
+      const offered = await modelsOffered(provider);
+      if (offered.known && !offered.models.some((m) => sameModel(m, role.model, provider.kind))) {
+        throw new RuntimeError('model_not_available', `${provider.label || provider.id} does not offer the model "${role.model}" (it lists ${offered.models.length ? offered.models.slice(0, 10).join(', ') : 'no models'})`, 'Choose one of the listed models, or download the model on that server first.');
+      }
+    }
+    if (step === 'smoke-test') {
+      // The step stands for checks that ran: a complete without a fresh, acceptable report is refused.
+      const st = wizard.steps['smoke-test'];
+      if (!smokeReport || !st.startedAt || smokeReport.finishedAt < st.startedAt) throw new RuntimeError('step_not_run', 'the smoke test has not run for this attempt', 'Run the checks (setup.advance {action:"run"}).');
+      if (!smokeReport.acceptable) throw new RuntimeError('smoke_not_passed', 'the smoke test did not pass', 'Repair the failed checks, or choose "Continue with limitations" (setup.advance {action:"accept-degraded"}).');
     }
     if (step === 'configure') {
       const workspace = s.directories.workspace ?? paths.defaultWorkspace;
@@ -592,6 +767,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
   }
 
   async function setupEvent(event: WizardEvent): Promise<SetupView> {
+    refuseAfterRemoval();
     if (event.type === 'complete') await checkStepPreconditions(event.step);
     wizard = wizardReducer(wizard, event);
     if (event.type === 'set-profile') await updateSettings({ profile: event.profile }, 'user');
@@ -628,24 +804,45 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     if (step !== 'detect' && step !== 'discover' && step !== 'smoke-test') {
       throw new RuntimeError('interactive_step', `"${step}" is completed by the operator, not run automatically`, 'Finish the step in the UI, then send setup.advance {action:"complete"}.');
     }
+    refuseAfterRemoval();
     wizard = wizardReducer(wizard, { type: 'start', step });
     await persistWizard();
     const run = new AbortController();
     const onAbort = () => run.abort();
     signal?.addEventListener('abort', onAbort, { once: true });
+    // A newer run of the step (after pause and resume) owns the step from here on; this one only finishes quietly.
+    activeRun?.abort();
     activeRun = run;
+    /**
+     * Detection and discovery cannot be interrupted half-way, so their result can arrive after setup was
+     * paused, or after a resumed run of the same step started. Such a result belongs to no current run:
+     * it is dropped without touching the wizard, and the step's own run decides its outcome.
+     */
+    const stale = (): boolean => run.signal.aborted || activeRun !== run;
+    const dropStale = (): never => {
+      log('info', 'setup', `result of an earlier "${step}" run discarded (setup was paused or the step was started again)`);
+      // Stopped from outside without a pause (e.g. the caller went away): do not leave the step "active" forever.
+      if (activeRun === run && wizard.current === step && wizard.steps[step].status === 'active') {
+        wizard = wizardReducer(wizard, { type: 'fail', step, error: 'The step was stopped before it finished.', remediation: 'Run the step again.' });
+        void persistWizard();
+      }
+      throw new RuntimeError('cancelled', `the "${step}" run was stopped; its result was discarded`, 'Resume setup: the step runs again.');
+    };
     try {
       if (step === 'detect') {
         const info = await detect({ refresh: true });
+        if (stale()) dropStale();
         const sum = summarizeSystem(info);
         wizard = wizardReducer(wizard, { type: 'complete', step, summary: describeSystem(sum), data: sum });
       } else if (step === 'discover') {
         const d = await dependencies({ refresh: true });
+        if (stale()) dropStale();
         const sum = summarizeDependencies(d.reports);
         const found = sum.filter((x) => x.state === 'found').length;
         wizard = wizardReducer(wizard, { type: 'complete', step, summary: `${found} of ${sum.length} tools found; ${sum.filter((x) => x.state !== 'found' && x.need === 'required').map((x) => `${x.name} ${x.state}`).join(', ') || 'nothing required is missing'}.`, data: sum });
       } else {
         const report = await runSmoke({ signal: run.signal });
+        if (stale()) dropStale();
         const brief = report.results.map((r) => ({ id: r.id, title: r.title, status: r.status, detail: r.detail, remediation: r.remediation }));
         if (report.acceptable) {
           wizard = wizardReducer(wizard, { type: 'complete', step, summary: `${report.counts.pass} passed, ${report.counts.blocked} blocked, ${report.counts.skipped} skipped.`, data: brief });
@@ -655,6 +852,8 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
         }
       }
     } catch (err) {
+      if (err instanceof RuntimeError && err.code === 'cancelled') throw err;
+      if (stale()) dropStale();
       if (wizard.current === step && wizard.steps[step].status === 'active') {
         wizard = wizardReducer(wizard, { type: 'fail', step, error: errMessage(err), remediation: (err as { hint?: string }).hint ?? 'Export diagnostics (Settings → Diagnostics) and try the step again.' });
       } else throw err;
@@ -705,9 +904,67 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
       .map((r) => ({ name: `${r.name}${r.version ? ` ${r.version}` : ''}`, path: r.path }));
     const s = store.get();
     return buildUninstallPlan({
-      userDataDir: userData, managedToolsDir: paths.toolsDir, logsDir: host.paths.logs, settings: s, defaultWorkspaceDir: paths.defaultWorkspace,
+      userDataDir: userData, managedToolsDir: paths.toolsDir, logsDir: host.paths.logs, diagnosticsDir: paths.diagnosticsDir,
+      defaultCacheDir: path.join(userData, 'cache'), stateFiles: [paths.settingsFile, paths.wizardFile, paths.smokeFile, paths.provisionFile],
+      settings: s, defaultWorkspaceDir: paths.defaultWorkspace,
       managedModelsDir: s.directories.models, externalInstalls: external, secretNames: await secretNames(),
+      installerRemovesAppData: host.installer?.removesAppData ?? null,
     });
+  }
+
+  async function removeAppData(opts: { consent: boolean; include?: RemovableId[] }): Promise<RemoveDataResult> {
+    if (opts.consent !== true) throw new RuntimeError('consent_required', 'deleting FM1box data needs your explicit agreement', 'Tick the box that confirms what is deleted, then press "Delete now".');
+    refuseAfterRemoval();
+    const plan = await uninstallPlan();
+    const include = new Set(opts.include ?? []);
+    const items = [...plan.removes, ...plan.optional.filter((i) => i.id && include.has(i.id))];
+    // Stop everything that writes into these folders first: downloads, managed services, pending audit lines.
+    activeRun?.abort();
+    engine.cancel();
+    await engine.wait().catch(() => undefined);
+    await supervisor.shutdown().catch(() => undefined);
+    await persistChain.catch(() => undefined);
+    await gateway.flush().catch(() => undefined);
+    dataRemoved = true;
+    const result: RemoveDataResult = { removed: [], failed: [], credentialsDeleted: [], restartRequired: true };
+    for (const item of items) {
+      const id = item.id ?? 'unknown';
+      if (id === 'credentials') {
+        const errors: string[] = [];
+        for (const name of await secretNames()) {
+          try {
+            await host.secrets.delete(name);
+            result.credentialsDeleted.push(name);
+          } catch (err) {
+            errors.push(`${name}: ${errMessage(err)}`);
+          }
+        }
+        if (errors.length) result.failed.push({ id, path: null, what: item.what, error: errors.join('; ') });
+        else result.removed.push({ id, path: null, what: item.what });
+        continue;
+      }
+      if (!item.path) continue;
+      const targets = item.files ? item.files.map((f) => path.join(item.path!, f)) : [item.path];
+      const errors: string[] = [];
+      for (const t of targets) {
+        try {
+          await fsp.rm(t, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+        } catch (err) {
+          errors.push(`${t}: ${errMessage(err)}`);
+        }
+      }
+      if (errors.length) result.failed.push({ id, path: item.path, what: item.what, error: errors.join('; ') });
+      else result.removed.push({ id, path: item.path, what: item.what });
+    }
+    lastDeps = null;
+    lastJob = null;
+    smokeReport = null;
+    try {
+      host.log('warn', 'runtime', `FM1box data removed by the operator: ${result.removed.map((r) => r.id).join(', ')}${result.failed.length ? `; not removed: ${result.failed.map((f) => f.id).join(', ')}` : ''}`);
+    } catch {
+      /* logging must never break the removal */
+    }
+    return result;
   }
 
   // ---- lifecycle ------------------------------------------------------------------------------
@@ -781,6 +1038,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
       return { zig: versions.at(-1) ?? 'unknown' };
     },
     async provisionStart(opts) {
+      refuseAfterRemoval();
       const plan = await provisionPlan({ selectedModel: opts.selectedModel });
       return engine.start({ plan, stepIds: opts.stepIds, consent: opts.consent });
     },
@@ -813,8 +1071,19 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     runSmokeTest: runSmoke,
     setupRepair,
 
-    exportDiagnostics, uninstallPlan,
+    exportDiagnostics, uninstallPlan, removeAppData,
+    testModel, importGguf, components,
   };
+}
+
+/** Same model on an endpoint? Ollama treats "name" and "name:latest" as one model. */
+function sameModel(offered: string, wanted: string, kind: ProviderKind): boolean {
+  const a = offered.trim().toLowerCase();
+  const b = wanted.trim().toLowerCase();
+  if (a === b) return true;
+  if (kind !== 'ollama') return false;
+  const tag = (x: string) => (x.includes(':') ? x : `${x}:latest`);
+  return tag(a) === tag(b);
 }
 
 function describeSystem(s: SystemSummary): string {

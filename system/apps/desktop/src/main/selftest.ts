@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ToolRegistry, ToolResult } from '@fm1box/tools';
 
+/** One entry of the self-test report: outcome, duration in ms, optional detail data and the error message of a failure. */
 export interface SelfTestCheck {
   id: string;
   title: string;
@@ -89,11 +90,12 @@ export async function runSelfTest(registry: ToolRegistry, getWindow: () => Brows
   });
   await run('dsp', 'Render audio from a built-in instrument', async () => {
     if (!has('instrument.catalog') || !has('dsp.render')) return { status: 'skipped', detail: 'instrument tools not registered' };
-    const cat = need(await call<{ items?: { id: string; kind?: string }[] }>('instrument.catalog', { limit: 50 }), 'instrument.catalog');
-    const builtin = (cat.items ?? []).find((i) => i.kind !== 'source') ?? cat.items?.[0];
-    if (!builtin) return { status: 'skipped', detail: 'no instrument in the catalog' };
-    const added = need(await call<{ instrumentId?: string; graphId?: string }>('instrument.add', { id: builtin.id }), 'instrument.add');
-    return { detail: need(await call('dsp.render', { graphId: added.graphId, script: [{ atMs: 0, note: 60, velocity: 100, durationMs: 400 }], durationMs: 600 }), 'dsp.render') };
+    const cat = need(await call<{ entries?: { id: string; kind?: string; tier?: string }[] }>('instrument.catalog', { limit: 50 }), 'instrument.catalog');
+    const builtin = (cat.entries ?? []).find((i) => i.kind === 'instrument' && i.tier === 'fm1box-builtin');
+    if (!builtin) throw new Error('no built-in instrument in the catalog');
+    const added = need(await call<{ instrumentId: string; graphId: string | null }>('instrument.add', { catalogId: builtin.id }), 'instrument.add');
+    const audio = need(await call<Record<string, unknown>>('dsp.render', { instrumentId: added.instrumentId, script: { duration: 0.6, notes: [{ t: 0, note: 60, dur: 0.4, vel: 100 }] } }), 'dsp.render');
+    return { detail: { instrument: builtin.id, audio } };
   });
   await run('hub', 'Firmware catalogs offline', async () => {
     if (!has('hub.search')) return { status: 'skipped', detail: 'hub not registered' };

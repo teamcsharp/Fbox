@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 
+/** Capability a tool declares it needs. The policy decides per caller source whether each is allowed, needs operator approval or is denied (`flash` always asks; `secrets` is never available to the agent). */
 export type Permission =
   | 'project.read'   // read the open project / workspace files
   | 'project.write'  // change the project document or files inside the workspace
@@ -22,8 +23,10 @@ export type Permission =
   | 'destructive'    // delete / overwrite user data
   | 'secrets';       // read or write stored credentials
 
+/** Who is calling: the operator via the UI (`user`), the assistant (`agent`), an MCP extension, or the app itself (`system`). Policy and change attribution depend on it. */
 export type ToolSource = 'user' | 'agent' | 'extension' | 'system';
 
+/** Machine-readable failure of a tool call; `code` is stable (registry codes: `unknown_tool`, `invalid_input`, `denied`, `not_approved`, `timeout`, `cancelled`, `tool_error`; handlers add their own via `fail`). */
 export interface ToolError {
   /** Stable machine-readable code, e.g. "invalid_input", "denied", "timeout", "not_found". */
   code: string;
@@ -34,8 +37,10 @@ export interface ToolError {
   details?: unknown;
 }
 
+/** Outcome of every tool call: `{ ok: true, data }` or `{ ok: false, error }`. `ToolRegistry.invoke` never throws. */
 export type ToolResult<T = unknown> = { ok: true; data: T } | { ok: false; error: ToolError };
 
+/** Exception carrying a {@link ToolError}; thrown by `fail()` inside handlers and turned into `{ ok: false, error }` by the registry. */
 export class ToolFailure extends Error {
   constructor(readonly error: ToolError) {
     super(error.message);
@@ -47,6 +52,7 @@ export function fail(code: string, message: string, extra: Omit<ToolError, 'code
   throw new ToolFailure({ code, message, ...extra });
 }
 
+/** What the operator is asked to approve: tool, caller, the effective permissions (static + input-dependent), a one-line summary and the validated input. */
 export interface ApprovalRequest {
   tool: string;
   source: ToolSource;
@@ -55,6 +61,7 @@ export interface ApprovalRequest {
   input: unknown;
 }
 
+/** Per-call context handed to a handler: caller source, an abort signal (fires on caller cancellation or timeout â€” handlers must honour it), call id, task id, and log / progress (fraction 0..1) sinks. */
 export interface ToolContext {
   source: ToolSource;
   signal: AbortSignal;
@@ -65,6 +72,7 @@ export interface ToolContext {
   progress: (fraction: number, message?: string) => void;
 }
 
+/** A tool definition: name, family, version, description (â‰¥ 20 chars for the reference), zod input schema, permissions, timeout (ms, default 60 000) and handler. */
 export interface ToolDef<I = any, O = any> {
   /** Dotted name: "<family>.<verb>", e.g. "screen.addWidget". */
   name: string;
@@ -86,6 +94,7 @@ export interface ToolDef<I = any, O = any> {
   handler: (input: I, ctx: ToolContext) => Promise<O> | O;
 }
 
+/** Serializable description of a registered tool (input schema as JSON Schema) for tool lists, model tool calling and MCP. */
 export interface ToolManifest {
   name: string;
   family: string;
@@ -98,15 +107,18 @@ export interface ToolManifest {
   origin: string;
 }
 
+/** Policy verdict: run (`allow`), refuse (`deny` â†’ error `denied`), or ask the operator (`ask` â†’ `not_approved` unless approved). */
 export interface PolicyDecision {
   action: 'allow' | 'deny' | 'ask';
   reason?: string;
 }
 
+/** Decides whether a call may run; must depend only on the tool's declared permissions, the caller and operator settings â€” never on model output. */
 export interface Policy {
   evaluate(tool: ToolDef, input: unknown, source: ToolSource): PolicyDecision;
 }
 
+/** Audit record emitted through `RegistryOptions.onCall` for every invocation, including rejected ones (duration in ms, ISO start time). */
 export interface ToolCallRecord {
   callId: string;
   tool: string;
@@ -122,6 +134,7 @@ export interface ToolCallRecord {
   result?: unknown;
 }
 
+/** Per-call options of `ToolRegistry.invoke`: caller source, an outer abort signal, task correlation and progress / log callbacks. */
 export interface InvokeOptions {
   source: ToolSource;
   signal?: AbortSignal;
@@ -130,6 +143,7 @@ export interface InvokeOptions {
   onLog?: (message: string, data?: unknown) => void;
 }
 
+/** Registry configuration: policy (none = allow everything), the operator-approval prompt, the audit hook and the default timeout (ms). */
 export interface RegistryOptions {
   policy?: Policy;
   /** Ask the local operator. Must resolve false when no operator is present. */
@@ -141,14 +155,21 @@ export interface RegistryOptions {
 const DEFAULT_TIMEOUT = 60_000;
 let callSeq = 0;
 
+/**
+ * Holds every tool and runs calls through validation â†’ input-dependent permissions â†’ policy â†’ operator approval â†’
+ * handler with timeout and cancellation â†’ audit record. Names must be `family.verb` and unique; extension tools
+ * are registered under their own `origin` so they can be removed together.
+ */
 export class ToolRegistry {
   private tools = new Map<string, { def: ToolDef; origin: string }>();
   constructor(private opts: RegistryOptions = {}) {}
 
+/** Merge new options (e.g. the approval prompt once the window exists). */
   configure(opts: Partial<RegistryOptions>): void {
     this.opts = { ...this.opts, ...opts };
   }
 
+/** Add a tool. Throws if the name is not `family.verb` or is already registered. */
   register<I, O>(def: ToolDef<I, O>, origin = 'builtin'): void {
     if (!/^[a-z][a-zA-Z0-9]*(\.[a-zA-Z][a-zA-Z0-9]*)+$/.test(def.name)) {
       throw new Error(`Invalid tool name "${def.name}" (expected family.verb)`);
@@ -156,9 +177,11 @@ export class ToolRegistry {
     if (this.tools.has(def.name)) throw new Error(`Tool "${def.name}" is already registered`);
     this.tools.set(def.name, { def: def as ToolDef, origin });
   }
+/** Register several tools under the same origin (throws on the first invalid / duplicate name). */
   registerAll(defs: ToolDef[], origin = 'builtin'): void {
     for (const d of defs) this.register(d, origin);
   }
+/** Remove every tool registered with `origin` (e.g. when an MCP extension disconnects). */
   unregisterOrigin(origin: string): void {
     for (const [name, t] of this.tools) if (t.origin === origin) this.tools.delete(name);
   }
@@ -169,6 +192,7 @@ export class ToolRegistry {
     return this.tools.get(name)?.def;
   }
 
+/** Manifests of the registered tools (optionally one family or a set of names), sorted by name. */
   list(filter?: { family?: string; names?: string[] }): ToolManifest[] {
     const out: ToolManifest[] = [];
     for (const { def, origin } of this.tools.values()) {

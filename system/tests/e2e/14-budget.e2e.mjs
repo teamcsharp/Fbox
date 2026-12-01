@@ -1,10 +1,14 @@
 // Budget package in the running app (mandate §14; R14.1–R14.5, N3, R17.1): the bottom resource bar in every
 // workspace, the budget.breakdown panel / drawer and the budget.* tools. Interaction claims use real pointer and
 // keyboard input; tool calls build the designs and record measurements the way the build / emulator pipelines do.
-// Build and runtime figures recorded here are TEST INPUT standing in for a linker map / emulator run (the SDK and
-// twin services are not wired into this app build); what is verified is how the budget engine and UI treat them.
+// One test runs the REAL pipeline: build.run (pi32v2 toolchain from FM1BOX_TOOLCHAINS_DIR or system/.cache/toolchains)
+// -> linker map -> budget.recordBuild -> bar, checked against build.map; it reports BLOCKED when no toolchain is found.
+// The other build figures are FIXTURE input for edge cases a real build cannot produce on demand (over budget, stale,
+// missing provenance). Runtime figures are always fixture input: nothing in the app produces runtime measurements yet
+// (no emulator / device run calls budget.recordRuntime), so the test 'runtime measurements from a real run' stays
+// BLOCKED with that reason until a producer exists.
 import assert from 'node:assert/strict';
-import { mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
@@ -55,7 +59,13 @@ const readBar = (page) => page.locator(`${BAR} .fm-budget-seg`).evaluateAll((els
     box: { x: r.x, y: r.y, w: r.width, h: r.height },
   }];
 })));
-const verdict = (page) => page.locator(`${BAR} .fm-budget-verdict`).evaluate((e) => ({ text: e.textContent, state: e.dataset.budgetVerdict, deployable: e.dataset.budgetDeployable, title: e.title, color: getComputedStyle(e).color }));
+const verdict = (page) => page.locator(`${BAR} .fm-budget-verdict`).evaluate((e) => ({ text: e.textContent, state: e.dataset.budgetVerdict, deployable: e.dataset.budgetDeployable, unknown: e.dataset.budgetUnknown, title: e.title, color: getComputedStyle(e).color }));
+/** Wait until the verdict button shows the given state (data-budget-verdict). */
+const waitVerdict = (page, state, what) => page.waitForFunction((st) => document.querySelector('[data-testid="resource-bar"] .fm-budget-verdict')?.getAttribute('data-budget-verdict') === st, state, { timeout: 5000 })
+  .catch(async () => { throw new Error(`verdict never became "${state}" (${what}; is ${JSON.stringify(await verdict(page).catch(() => null))})`); });
+/** The three lines no runtime test has measured, as the verdict names them. */
+const UNKNOWN_WITHOUT_RUNTIME = ['dynamicRam', 'stack', 'dspCpu'];
+const MEASURED_WITH_UNKNOWN_TEXT = 'Measured within budget · heap, stack, CPU unknown';
 /** Resolve a CSS colour token to the computed rgb() string the browser uses. */
 const tokenColor = (page, token) => page.evaluate((t) => {
   const s = document.createElement('span');
@@ -456,10 +466,18 @@ export const tests = {
       assert.equal(bar.staticRam.value.trim(), `${formatBytes(88_000)} / ${formatBytes((await ok(a, 'budget.report')).lines.find((l) => l.category === 'staticRam').limit)}`);
       let v = await verdict(page);
       assert.deepEqual([v.state, v.deployable], ['ok', 'true']);
-      assert.equal(v.text, 'Within budget (measured)');
+      // heap, stack and CPU are not measured by a build: the verdict says so instead of claiming a full pass
+      assert.equal(v.text, MEASURED_WITH_UNKNOWN_TEXT);
+      assert.equal(v.unknown, UNKNOWN_WITHOUT_RUNTIME.join(' '));
+      assert.match(v.title, /Not measured: heap high-water mark, stack high-water mark, CPU load\./, `verdict tooltip: ${v.title}`);
+      assert.doesNotMatch(v.title, /No issues/);
       let gate = await ok(a, 'budget.verdict');
       assert.equal(gate.deployable, true);
       assert.equal(gate.reason, null);
+      assert.deepEqual(gate.unknown, UNKNOWN_WITHOUT_RUNTIME, 'budget.verdict lists the unknown lines');
+      assert.ok(gate.warnings.some((w) => /^Not measured: heap high-water mark, stack high-water mark, CPU load\./.test(w)), gate.warnings.join(' | '));
+      // this fixture build does not state its package's app slot: the profile limit is used, and the verdict says which
+      assert.ok(gate.warnings.some((w) => /^The measured build does not state its package's app slot: app flash is judged against the hardware profile's usable area, 453921 bytes/.test(w)), gate.warnings.join(' | '));
       // measured rows (linker map) and design estimates are separate sections of the breakdown
       await page.click(seg('appFlash'));
       await page.waitForSelector('[data-testid="budget-breakdown"] [data-budget-group-section="category"]');
@@ -508,6 +526,15 @@ export const tests = {
       assert.equal(late.buildStale, true, 'a build of an earlier revision is stale');
       assert.equal(late.deployable, false);
       await waitSeg(page, 'appFlash', { src: 'rebuild needed' }, 'late build shown as stale');
+      // a build that names neither its design fingerprint nor its revision is never taken for the open design
+      const anonInput = buildInput(undefined);
+      assert.ok(!('projectRevision' in anonInput) && anonInput.designFingerprint === undefined);
+      await ok(a, 'budget.recordBuild', anonInput);
+      const anon = await ok(a, 'budget.verdict');
+      assert.deepEqual([anon.deployable, anon.buildStale, anon.state], [false, true, 'rebuild'], `build without provenance: ${JSON.stringify(anon)}`);
+      assert.match(anon.reason, /does not say which design it was built from/);
+      assert.equal((await ok(a, 'budget.measurements')).build.designFingerprint, undefined, 'recorded unmatched');
+      await waitSeg(page, 'appFlash', { src: 'rebuild needed' }, 'build without provenance shown as stale');
       // clearing the measurements returns the bar to estimates
       await ok(a, 'budget.clearMeasurements');
       await waitSeg(page, 'appFlash', { source: 'estimate' }, 'estimate after clear');
@@ -566,6 +593,7 @@ export const tests = {
       await ok(a, 'project.undo'); // remove the sampler: the design estimate fits again
       const fp = (await ok(a, 'budget.designFingerprint')).fingerprint;
       await ok(a, 'budget.recordBuild', buildInput(fp, { appImageBytes: 453_921 + 1, staticRamBytes: ram + 64 }));
+      const beforeMeasuredSuggest = await ok(a, 'budget.designFingerprint');
       await waitSeg(page, 'appFlash', { source: 'measured', status: 'over' }, 'measured over');
       bar = await readBar(page);
       assert.equal(bar.appFlash.valueColor, danger);
@@ -579,7 +607,7 @@ export const tests = {
       assert.deepEqual([v.state, v.text], ['over', 'Over budget']);
       const sug2 = await ok(a, 'budget.suggest');
       assert.ok(sug2.suggestions.some((x) => /Largest measured symbol: render_voice/.test(x.title)), 'the largest measured symbol is suggested');
-      assert.equal((await ok(a, 'budget.designFingerprint')).revision, (await ok(a, 'budget.designFingerprint')).revision);
+      assert.deepEqual(await ok(a, 'budget.designFingerprint'), beforeMeasuredSuggest, 'budget.suggest on a measured overrun changed nothing (same revision and design)');
       await a.shot('budget-over-measured');
       // sampler removal left the sample asset in the project, unplayed: it is not counted, and the note says so
       const storage = await ok(a, 'budget.breakdown', { category: 'storage' });
@@ -601,9 +629,14 @@ export const tests = {
       let bar = await readBar(page);
       assert.equal(bar.dspCpu.source, 'unknown', 'before a run the CPU load is unknown');
       assert.match(bar.dspCpu.value, /^unknown · \d+ ops\/frame$/, 'only the operation count is known');
-      const r = await ok(a, 'budget.recordRuntime', { source: 'emulator', cpuIdleFraction: 0.62, stackHighWaterBytes: 2400, heapHighWaterBytes: 0, audioUnderruns: 0, note: 'e2e fixture: emulator run of the test sequence' });
+      // a run that does not name the design it ran is recorded unmatched ("re-run needed"), never current
+      const anon = await ok(a, 'budget.recordRuntime', { source: 'emulator', cpuIdleFraction: 0.62, note: 'e2e fixture: no design fingerprint' });
+      assert.equal(anon.runtimeStale, true, 'a runtime measurement without provenance is stale');
+      await waitSeg(page, 'dspCpu', { src: 're-run needed' }, 'runtime without provenance shown as stale');
+      const runFp = (await ok(a, 'budget.designFingerprint')).fingerprint;
+      const r = await ok(a, 'budget.recordRuntime', { source: 'emulator', designFingerprint: runFp, cpuIdleFraction: 0.62, stackHighWaterBytes: 2400, heapHighWaterBytes: 0, audioUnderruns: 0, note: 'e2e fixture: emulator run of the test sequence' });
       assert.equal(r.measuredRuntimeAt != null, true);
-      await waitSeg(page, 'dspCpu', { source: 'measured' }, 'CPU measured');
+      await waitSeg(page, 'dspCpu', { source: 'measured', stale: 'false' }, 'CPU measured on the current design');
       bar = await readBar(page);
       assert.equal(bar.dspCpu.src, 'measured · emulator', 'the caveat is part of the label');
       assert.equal(bar.dspCpu.value.trim(), '38% · 62% headroom');
@@ -635,7 +668,7 @@ export const tests = {
     } finally { await a.cleanup(); }
   },
 
-  async 'DSP graph contributions match compileGraph; shared kernels, fonts and images are counted once; samples (R14.4)'({ launchApp }) {
+  async 'DSP rows are consistent with dsp.estimate (same compileGraph); shared kernels, fonts and images are counted once; samples (R14.4)'({ launchApp }) {
     const a = await launchApp();
     const { page } = a;
     const errors = watch(page);
@@ -651,8 +684,9 @@ export const tests = {
         const au = (await ok(a, 'budget.breakdown', { category: 'audioBuffers' })).items.find((i) => i.id === `graph-buffers:${inst.graphId}`);
         const cpu = (await ok(a, 'budget.breakdown', { category: 'dspCpu' })).items.find((i) => i.id === `graph-cpu:${inst.graphId}`);
         assert.ok(st && au && cpu, `${inst.name}: rows in static RAM, audio buffers and CPU`);
-        assert.equal(st.value + au.value, est.ram.bytes, `${inst.name}: voice state + audio buffers = compileGraph RAM (${est.ram.bytes} B)`);
-        assert.equal(round1(cpu.value), round1(est.cpu.opsPerSample), `${inst.name}: CPU row = compileGraph ops/frame`);
+        // consistency, not independent verification: budget.breakdown and dsp.estimate both come from compileGraph
+        assert.equal(st.value + au.value, est.ram.bytes, `${inst.name}: voice state + audio buffers are consistent with dsp.estimate RAM (${est.ram.bytes} B)`);
+        assert.equal(round1(cpu.value), round1(est.cpu.opsPerSample), `${inst.name}: CPU row is consistent with dsp.estimate ops/frame`);
         assert.equal(st.entity.id, inst.instrumentId, 'the row selects the instrument');
         metrics[inst.name] = { ramBytes: est.ram.bytes, opsPerFrame: est.cpu.opsPerSample, staticRam: st.value, audio: au.value };
       }
@@ -666,7 +700,7 @@ export const tests = {
         for (const t of sharedTypes) assert.ok(!own.includes(t), `${inst.name}: shared kernel ${t} is not also counted in its own code`);
       }
       const sumTop = (items) => items.reduce((s, i) => s + (i.value ?? 0), 0);
-      assert.equal(round1(sumTop(flash.items)), flash.used, 'app flash = sum of its rows (nothing counted twice)');
+      assert.equal(round1(sumTop(flash.items)), flash.used, 'app flash rows add up to the figure (double counting is checked by the per-row uniqueness checks above)');
       // polyphony scales voice state; the bar follows
       const st8 = (await ok(a, 'budget.breakdown', { category: 'staticRam' })).items.find((i) => i.id === `graph-state:${keys.graphId}`).value;
       await ok(a, 'dsp.setPolyphony', { graphId: keys.graphId, polyphony: 16 });
@@ -695,7 +729,7 @@ export const tests = {
       assert.equal(img.romBytes, 64 * 32 * 2, 'RGB565 pixel data');
       assert.match(imgRows[0].detail, /2 places/);
       assert.equal(imgRows[0].entity.id, img.assetId);
-      assert.equal(round1(sumTop(flash.items)), flash.used, 'app flash = sum of its rows with shared data');
+      assert.equal(round1(sumTop(flash.items)), flash.used, 'app flash rows add up to the figure with shared data (uniqueness: the one-row checks above)');
       // the screen rows do not contain the pooled image or font bytes
       const screenA = flash.items.find((i) => i.id === 'screen:sa');
       assert.ok(screenA.value < img.romBytes, `screen row (${screenA.value} B) excludes the ${img.romBytes} B image`);
@@ -739,6 +773,197 @@ export const tests = {
       metrics.samples = { playedBytes: played, sampler: sampler.name, unknownRow: 'unknown' };
       await assertClean(a, errors);
       return { metrics };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'measured timing overrun blocks deployment: 100% busy and audio underruns on the current design (R14.1, R14.5, N3)'({ launchApp }) {
+    const a = await launchApp();
+    const { page } = a;
+    const errors = watch(page);
+    try {
+      await openProject(a, 'Budget Timing');
+      await ok(a, 'instrument.add', { catalogId: 'fm1box.fmKeys' });
+      const danger = await tokenColor(page, '--fm-danger');
+      const fp = (await ok(a, 'budget.designFingerprint')).fingerprint;
+      await ok(a, 'budget.recordBuild', buildInput(fp));
+      await waitVerdict(page, 'ok', 'current fixture build within limits');
+
+      // a device run of THIS design with no CPU headroom and 500 underruns (fixture figures: no producer exists yet)
+      const r = await ok(a, 'budget.recordRuntime', { source: 'device', designFingerprint: fp, cpuIdleFraction: 0, audioUnderruns: 500, note: 'e2e fixture: device run with no headroom' });
+      assert.equal(r.deployable, false, `100% busy + 500 underruns is not deployable (${JSON.stringify(r.blockers)})`);
+      await waitSeg(page, 'dspCpu', { source: 'measured', status: 'over' }, 'CPU over budget');
+      const bar = await readBar(page);
+      assert.equal(bar.dspCpu.value.trim(), '100% · 0% headroom');
+      assert.equal(bar.dspCpu.src, 'measured', 'a device measurement carries no caveat');
+      assert.equal(bar.dspCpu.valueColor, danger, 'the CPU figure is red');
+      assert.equal(bar.dspCpu.fillColor, danger, 'the CPU fill is red');
+      await waitVerdict(page, 'over', 'timing overrun');
+      const v = await verdict(page);
+      assert.deepEqual([v.text, v.deployable], ['Over budget', 'false']);
+      assert.match(v.title, /Blocks: CPU is over budget: 100% busy measured on the device/);
+      const gate = await ok(a, 'budget.verdict');
+      assert.deepEqual([gate.deployable, gate.state], [false, 'over']);
+      assert.equal(gate.reason, 'CPU is over budget: 100% busy measured on the device, no headroom left for the audio deadline.');
+      assert.ok(gate.blockers.includes('500 audio underruns recorded on the device running this design: the audio deadline was missed.'), gate.blockers.join(' | '));
+      // pointer: the verdict opens the CPU breakdown, which lists both blockers
+      await page.click(`${BAR} .fm-budget-verdict`);
+      await page.waitForSelector('[data-testid="budget-breakdown"][data-budget-category="dspCpu"]');
+      const shown = await page.locator('[data-testid="budget-breakdown"][data-budget-category="dspCpu"] [data-testid="budget-blocker"]').allTextContents();
+      assert.ok(shown.some((t) => /CPU is over budget: 100% busy/.test(t)) && shown.some((t) => /500 audio underruns/.test(t)), `blockers in the breakdown: ${shown.join(' | ')}`);
+      await a.shot('budget-timing-overrun');
+
+      // emulator: headroom left but one underrun: still blocked, and the reason says emulator underruns block
+      await ok(a, 'budget.recordRuntime', { source: 'emulator', designFingerprint: fp, cpuIdleFraction: 0.5, audioUnderruns: 1, note: 'e2e fixture: emulator run with one underrun' });
+      await waitSeg(page, 'dspCpu', { src: 'measured · emulator', status: 'ok' }, 'CPU within limit on the emulator');
+      const emu = await ok(a, 'budget.verdict');
+      assert.deepEqual([emu.deployable, emu.state], [false, 'over']);
+      assert.match(emu.reason, /^1 audio underrun recorded on the emulator running this design: the audio deadline was missed\. Emulator underruns block deployment too/);
+      await waitVerdict(page, 'over', 'emulator underrun');
+      // a clean device run of the same design replaces it and everything is measured: deployable, plain text
+      await ok(a, 'budget.recordRuntime', { source: 'device', designFingerprint: fp, cpuIdleFraction: 0.4, audioUnderruns: 0, stackHighWaterBytes: 3000, heapHighWaterBytes: 0, note: 'e2e fixture: clean device run' });
+      await waitVerdict(page, 'ok', 'clean device run');
+      const clean = await ok(a, 'budget.verdict');
+      assert.equal(clean.deployable, true, clean.blockers.join(' | '));
+      assert.deepEqual(clean.unknown, [], 'nothing left unknown');
+      assert.equal((await verdict(page)).text, 'Within budget (measured)');
+      // the same underruns on an OLDER design only warn (the run must be repeated)
+      await ok(a, 'budget.recordRuntime', { source: 'device', designFingerprint: 'fp1-00000000000000000000000000000000', cpuIdleFraction: 0.4, audioUnderruns: 7 });
+      await waitSeg(page, 'dspCpu', { src: 're-run needed' }, 'runtime of another design');
+      const old = await ok(a, 'budget.verdict');
+      assert.equal(old.deployable, true, 'underruns of another design do not block');
+      assert.ok(old.warnings.some((w) => /^7 audio underruns recorded in the last runtime test, on an older design or package\.$/.test(w)), old.warnings.join(' | '));
+      await assertClean(a, errors);
+      return { metrics: { overrunReason: gate.reason, blockers: gate.blockers, emulatorReason: emu.reason, cleanVerdict: 'Within budget (measured)' } };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'real build: build.run → linker map → budget.recordBuild → bar, checked against build.map (R14.2, R14.4)'({ launchApp, systemDir }) {
+    const tcDir = process.env.FM1BOX_TOOLCHAINS_DIR || join(systemDir, '.cache', 'toolchains');
+    if (!existsSync(tcDir)) return { status: 'BLOCKED', reason: `no toolchain directory at ${tcDir} (set FM1BOX_TOOLCHAINS_DIR or run toolchain.provision): the real build path cannot run` };
+    const a = await launchApp({ env: { FM1BOX_TOOLCHAINS_DIR: tcDir } });
+    const { page } = a;
+    const errors = watch(page);
+    try {
+      await openProject(a, 'Budget Real Build');
+      const tc = await ok(a, 'toolchain.status');
+      // a build needs one found toolchain per role (optional alternatives such as the open LLVM may be missing)
+      const roles = ['target-compiler', 'host-compiler', 'pack-resources'];
+      const lacking = roles.filter((role) => !tc.toolchains.some((t) => t.role === role && t.state === 'found'));
+      if (lacking.length) {
+        await assertClean(a, errors);
+        return { status: 'BLOCKED', reason: `toolchain.status: no found toolchain for ${lacking.join(', ')} (${tc.toolchains.map((t) => `${t.id} ${t.state}`).join(', ')}; FM1BOX_TOOLCHAINS_DIR=${tcDir})` };
+      }
+      const usedToolchains = tc.toolchains.filter((t) => t.state === 'found').map((t) => t.id);
+      await ok(a, 'screen.add', { name: 'Home' });
+      const screenId = (await ok(a, 'screen.list')).screens[0].id;
+      await ok(a, 'screen.addWidget', { screenId, type: 'text', x: 4, y: 4, w: 160, h: 12, props: { text: 'Real build', font: '6x8' } });
+      const design = await ok(a, 'budget.designFingerprint');
+      const t0 = Date.now();
+      const run = await ok(a, 'build.run', {});
+      const buildMs = Date.now() - t0;
+      assert.equal(run.ok, true, `build.run failed: ${JSON.stringify(run.firstErrors ?? run.failedStep).slice(0, 600)}`);
+      assert.equal(run.budget?.recorded, true, `build.run recorded the measurement (${JSON.stringify(run.budget)})`);
+
+      // the recorded measurement is the real one: tied to the design at build start, the package's app image and hash
+      const m = (await ok(a, 'budget.measurements')).build;
+      assert.equal(m.designFingerprint, design.fingerprint, 'measured build is tied to the design it was built from');
+      assert.equal(m.appImageBytes, run.package.appBytes, 'app image bytes = the package app image');
+      assert.equal(m.packageSha256, run.package.sha256);
+      // independent read of the linker map (build.map parses it again): totals, categories and symbols agree
+      const cats = await ok(a, 'build.map', { by: 'category' });
+      assert.equal(m.staticRamBytes, cats.totals.ram, 'static RAM = linker map RAM total');
+      const flashCats = Object.fromEntries(cats.categories.filter((c) => c.category !== 'fill' && c.flash > 0).map((c) => [c.label, c.flash]));
+      assert.deepEqual(m.flashByCategory, flashCats, 'flash by category = build.map categories');
+      const flashSyms = m.topSymbols.filter((s) => s.region === 'flash').slice(0, 5);
+      assert.ok(flashSyms.length >= 1, 'the map attributes flash to symbols');
+      for (const s of flashSyms) {
+        const hit = (await ok(a, 'build.map', { by: 'symbol', region: 'flash', filter: s.name, limit: 200 })).symbols.find((x) => x.name === s.name);
+        assert.ok(hit, `symbol ${s.name} is in the linker map`);
+        assert.equal(hit.bytes, s.bytes, `${s.name}: size from the map`);
+      }
+      const ramSym = m.topSymbols.find((s) => s.region === 'ram');
+
+      // the bar shows the recorded measurement
+      await waitSeg(page, 'appFlash', { source: 'measured', stale: 'false' }, 'app flash measured by the real build');
+      await waitSeg(page, 'staticRam', { source: 'measured', stale: 'false' }, 'static RAM measured by the real build');
+      const report = await ok(a, 'budget.report');
+      const flashLine = lineOf(report, 'appFlash');
+      assert.equal(flashLine.used, run.package.appBytes);
+      let bar = await readBar(page);
+      assert.equal(bar.appFlash.value.trim(), `${formatBytes(run.package.appBytes)} / ${formatBytes(flashLine.limit)}`, 'bar = recorded app image / limit');
+      assert.equal(bar.staticRam.value.trim(), `${formatBytes(m.staticRamBytes)} / ${formatBytes(lineOf(report, 'staticRam').limit)}`, 'bar = recorded static RAM');
+      // breakdown (pointer): measured sections from the real map, the largest flash symbol with its real size
+      await page.click(seg('appFlash'));
+      await page.waitForSelector('[data-testid="budget-breakdown"][data-budget-category="appFlash"] [data-budget-group-section="symbol"]');
+      for (const g of ['category', 'object', 'symbol', 'design']) assert.ok(await page.locator(`[data-testid="budget-breakdown"][data-budget-category="appFlash"] [data-budget-group-section="${g}"]`).count() >= 1, `section ${g}`);
+      const symRow = page.locator(`[data-testid="budget-breakdown"][data-budget-category="appFlash"] [data-budget-item="flash-sym:${flashSyms[0].name}"]`).first();
+      assert.equal(await symRow.getAttribute('data-budget-bytes'), String(flashSyms[0].bytes), `row ${flashSyms[0].name}`);
+      await a.shot('budget-real-build');
+
+      // verdict: deployable, and it names what a build cannot measure
+      await waitVerdict(page, 'ok', 'real build within limits');
+      const gate = await ok(a, 'budget.verdict');
+      assert.equal(gate.deployable, true, gate.blockers.join(' | '));
+      assert.deepEqual(gate.unknown, UNKNOWN_WITHOUT_RUNTIME);
+      assert.equal((await verdict(page)).text, MEASURED_WITH_UNKNOWN_TEXT);
+
+      // which layout is app flash judged against? (finding: the package slot and the profile limit differ)
+      const slot = run.package.appSlotBytes;
+      let blocked = null;
+      if (m.appSlotBytes == null) {
+        // budget side: the verdict says the slot is not stated and which limit is used
+        assert.equal(flashLine.limit, 453_921, 'without a stated slot the profile limit is used');
+        assert.ok(gate.warnings.some((w) => /^The measured build does not state its package's app slot/.test(w)), gate.warnings.join(' | '));
+        blocked = `CR-SDK-1 (packages/sdk, not budget-owned): build.run packs into a ${slot}-byte app slot (its layout id is not reported either), but recordBudget/buildMeasurement do not pass appSlotBytes and layout to budget.recordBuild, so app flash is judged against the profile's 453921 B. The budget accepts and uses both fields (unit-tested); everything else in this test passed.`;
+      } else {
+        assert.equal(m.appSlotBytes, slot, 'recorded slot = the package slot');
+        assert.equal(flashLine.limit, slot, 'app flash is judged against the package slot');
+        assert.equal(flashLine.limitConfidence, 'measured');
+      }
+
+      // an edit after the build: rebuild needed, deployment blocked
+      await ok(a, 'screen.addWidget', { screenId, type: 'rect', x: 0, y: 40, w: 50, h: 20, props: { fill: '#204060' } });
+      await waitSeg(page, 'appFlash', { src: 'rebuild needed' }, 'real build stale after an edit');
+      assert.equal((await ok(a, 'budget.verdict')).state, 'rebuild');
+      bar = await readBar(page);
+      await assertClean(a, errors);
+      const metrics = {
+        toolchains: usedToolchains, buildMs, appImageBytes: run.package.appBytes, appSlotBytes: slot, budgetFlashLimit: flashLine.limit, staticRamBytes: m.staticRamBytes, stackBytes: m.stackBytes ?? null,
+        flashByCategory: m.flashByCategory, largestFlashSymbol: flashSyms[0], largestRamSymbol: ramSym ?? null, barAfterBuild: `${formatBytes(run.package.appBytes)} / ${formatBytes(flashLine.limit)}`, barAfterEdit: bar.appFlash.src,
+      };
+      return blocked ? { status: 'BLOCKED', reason: blocked, metrics } : { metrics };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'runtime measurements from a real emulator / device run reach the bar (R14.2, R14.4 runtime high-water marks)'({ launchApp, systemDir }) {
+    // Who calls budget.recordRuntime outside the budget package? (source scan; tests excluded)
+    const producers = [];
+    let scanned = 0;
+    const walk = (dir) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('out')) walk(p); continue; }
+        if (!/\.(ts|tsx|mjs|js)$/.test(e.name) || /\.test\./.test(e.name)) continue;
+        scanned++;
+        if (readFileSync(p, 'utf8').includes('budget.recordRuntime')) producers.push(p.slice(systemDir.length + 1));
+      }
+    };
+    for (const pkg of readdirSync(join(systemDir, 'packages'))) if (pkg !== 'budget' && existsSync(join(systemDir, 'packages', pkg, 'src'))) walk(join(systemDir, 'packages', pkg, 'src'));
+    walk(join(systemDir, 'apps', 'desktop', 'src'));
+    const a = await launchApp();
+    try {
+      await a.page.waitForFunction(() => !!window.fm1box.listTools);
+      const tools = await a.page.evaluate(() => window.fm1box.listTools());
+      const families = [...new Set(tools.map((t) => t.family))].sort();
+      assert.ok(tools.some((t) => t.name === 'budget.recordRuntime'), 'the consumer exists');
+      if (producers.length === 0) {
+        return {
+          status: 'BLOCKED',
+          reason: `no runtime producer: no code outside packages/budget calls budget.recordRuntime (${scanned} source files scanned); twin family ${families.includes('twin') ? 'registered' : 'not registered'}. CR-TWIN-1 / CR-BRIDGE-1: after an emulator or device test run, call budget.recordRuntime with the designFingerprint taken at run start, packageSha256, cpuIdleFraction, audioUnderruns and stack/heap high-water marks.`,
+          metrics: { scanned, families },
+        };
+      }
+      throw new Error(`a runtime producer exists (${producers.join(', ')}): replace this marker with a real emulator / device run that checks the bar and the verdict`);
     } finally { await a.cleanup(); }
   },
 };

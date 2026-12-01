@@ -1,0 +1,37 @@
+{
+  "ranAt": "2026-12-01T16:34:22.408Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "04-security-negative.e2e.mjs",
+      "name": "frames other than the app top frame have no bridge; IPC from a sub-frame is rejected; data: navigation is blocked",
+      "status": "PASS",
+      "durationMs": 15580,
+      "metrics": {
+        "childFramesChecked": 3,
+        "mainGuardExercised": true
+      },
+      "error": null
+    },
+    {
+      "file": "04-security-negative.e2e.mjs",
+      "name": "renderer.reply cannot be spoofed: an unknown call id is not delivered",
+      "status": "PASS",
+      "durationMs": 13308,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "04-security-negative.e2e.mjs",
+      "name": "strict offline (toggled in the UI) denies network-permission tools",
+      "status": "PASS",
+      "durationMs": 13453,
+      "metrics": {
+        "pullModel": "denied",
+        "addProvider": "denied"
+      },
+      "error": null
+    }
+  ]
+}

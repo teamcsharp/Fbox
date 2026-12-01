@@ -1,0 +1,21 @@
+{
+  "ranAt": "2026-12-01T16:17:55.805Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "21-twin.e2e.mjs",
+      "name": "emulator UI with real pointer input",
+      "status": "PASS",
+      "durationMs": 28245,
+      "metrics": {
+        "bootToLitLcdMs": 1214,
+        "notePeak": 0.1483,
+        "noteRms": 0.0795,
+        "recordedWavBytes": 414252,
+        "cspViolations": 0
+      },
+      "error": null
+    }
+  ]
+}

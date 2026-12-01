@@ -1,0 +1,3 @@
+aarch64
+Ubuntu 24.04.5 LTS
+20

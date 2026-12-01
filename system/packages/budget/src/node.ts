@@ -21,6 +21,8 @@ const BuildMeasurementSchema = z.object({
   target: z.string().max(80),
   packageSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   appImageBytes: z.number().int().nonnegative(),
+  appSlotBytes: z.number().int().positive().optional().describe('App slot of the measured package flash layout (bytes): the app-flash limit of this build.'),
+  layout: z.string().max(40).optional().describe('Flash layout id of the measured package, e.g. community-fm1 or official.'),
   staticRamBytes: z.number().int().nonnegative(),
   stackBytes: z.number().int().nonnegative().optional(),
   heapBytes: z.number().int().nonnegative().optional(),
@@ -46,16 +48,27 @@ const StoredSchema = z.object({
   runtime: RuntimeMeasurementSchema.extend({ at: z.string() }).optional(),
 });
 
+/** The budget service of the main process: reads and records the measurements of the open project and computes its report. */
 export interface BudgetService {
+  /** The recorded measurements (an unreadable file reads as "nothing measured"). */
   measurements(): Promise<Measurements>;
+  /** Budget report of the open project with its recorded measurements. */
   report(): Promise<BudgetReport>;
+  /**
+   * Record a build measurement. It counts for the open design only when it names the design it was built from
+   * (designFingerprint, or projectRevision equal to the open revision); without either it is recorded unmatched
+   * and blocks deployment until a rebuild.
+   */
   recordBuild(m: z.infer<typeof BuildMeasurementSchema>): Promise<void>;
+  /** Record a runtime measurement; it counts for the open design only when its designFingerprint matches. */
   recordRuntime(m: z.infer<typeof RuntimeMeasurementSchema>): Promise<void>;
+  /** Forget every recorded measurement. */
   clear(): Promise<void>;
   /** Fingerprint and revision of the open design: a build pipeline reads it when the build STARTS. */
   design(): { fingerprint: string; revision: number };
 }
 
+/** Create the budget service; measurements are stored in `.fm1box/measurements.json` beside the open project. */
 export function createBudgetService(host: HostServices): BudgetService {
   const file = () => host.resolveInProject(MEASUREMENTS_FILE);
   const read = async (): Promise<Measurements> => {
@@ -97,17 +110,20 @@ export function createBudgetService(host: HostServices): BudgetService {
     async recordBuild(m) {
       const d = design();
       const cur = await read();
-      // The caller may name the design it built (fingerprint, or the revision of this session). When that is
-      // not the design that is open now, the build is recorded WITHOUT the current fingerprint: it is stale.
-      const sameRevision = m.projectRevision === undefined || m.projectRevision === null || m.projectRevision === d.revision;
-      const fingerprint = m.designFingerprint ?? (sameRevision ? d.fingerprint : undefined);
+      // The caller must name the design it built: its fingerprint, or the revision of this session it started from.
+      // A build of another revision, or one that names neither, is recorded WITHOUT the current fingerprint: it
+      // cannot be matched to the open design and blocks deployment until a rebuild (never "current" by default).
+      const fingerprint = m.designFingerprint ?? (m.projectRevision != null && m.projectRevision === d.revision ? d.fingerprint : undefined);
+      if (m.designFingerprint == null && m.projectRevision == null) host.log('warn', 'budget', 'budget.recordBuild without designFingerprint or projectRevision: recorded as unmatched (it blocks deployment until a build that names its design).');
       const { designFingerprint: _given, ...rest } = m;
-      await write({ ...cur, build: { ...rest, at: m.at ?? new Date().toISOString(), projectRevision: m.projectRevision === undefined ? d.revision : m.projectRevision, ...(fingerprint ? { designFingerprint: fingerprint } : {}) } });
+      await write({ ...cur, build: { ...rest, at: m.at ?? new Date().toISOString(), projectRevision: m.projectRevision ?? null, ...(fingerprint ? { designFingerprint: fingerprint } : {}) } });
     },
     async recordRuntime(m) {
       const d = design();
       const cur = await read();
-      await write({ ...cur, runtime: { ...m, at: m.at ?? new Date().toISOString(), designFingerprint: m.designFingerprint ?? d.fingerprint } });
+      // Only a run that names the design it ran (fingerprint taken when the run started) counts for that design.
+      if (m.designFingerprint == null) host.log('warn', 'budget', 'budget.recordRuntime without designFingerprint: recorded as unmatched (shown as "re-run needed").');
+      await write({ ...cur, runtime: { ...m, at: m.at ?? new Date().toISOString() } });
     },
     async clear() { await write({}); },
   };
@@ -115,6 +131,7 @@ export function createBudgetService(host: HostServices): BudgetService {
 
 const CATEGORIES = ['appFlash', 'staticRam', 'dynamicRam', 'stack', 'audioBuffers', 'graphics', 'storage', 'dspCpu'] as const;
 
+/** Register the budget.* tools (report, breakdown, verdict, suggest, designFingerprint, recordBuild, recordRuntime, measurements, clearMeasurements). */
 export function registerBudgetTools(registry: ToolRegistry, service: BudgetService): void {
   registry.registerAll([
     defineTool({
@@ -147,7 +164,7 @@ export function registerBudgetTools(registry: ToolRegistry, service: BudgetServi
     }),
     defineTool({
       name: 'budget.verdict', family: 'budget', version: '1.1.0', readOnly: true, permissions: ['project.read'],
-      description: 'Whether the open project may be deployed: false (with the reason) when anything is over budget or no measured build of the current design exists. Used as a flashing safety gate.',
+      description: 'Whether the open project may be deployed: false (with the reason) when anything is over budget (including a measured CPU with no headroom or audio underruns on the current design) or no measured build of the current design exists. Lists the lines that are unknown (they do not block). Used as a flashing safety gate.',
       input: z.object({}),
       handler: async () => { const r = await service.report(); return { ...r.verdict, measuredBuildAt: r.measuredBuildAt, measuredRuntimeAt: r.measuredRuntimeAt, buildStale: r.buildStale, runtimeStale: r.runtimeStale }; },
     }),
@@ -165,13 +182,13 @@ export function registerBudgetTools(registry: ToolRegistry, service: BudgetServi
     }),
     defineTool({
       name: 'budget.recordBuild', family: 'budget', version: '1.1.0', permissions: ['project.write'],
-      description: 'Record measured sizes from a finished build (linker map + package). Called by the build pipeline. The measurement is tied to the design it was built from (designFingerprint, default: the open design).',
+      description: 'Record measured sizes from a finished build (linker map + package, with the app slot and layout of the package). Called by the build pipeline. The measurement is tied to the design it was built from: pass designFingerprint (from budget.designFingerprint when the build started) or projectRevision; a build that names neither is recorded unmatched and blocks deployment.',
       input: BuildMeasurementSchema,
       handler: async (input) => { await service.recordBuild(input); return summarizeBudget(await service.report()); },
     }),
     defineTool({
       name: 'budget.recordRuntime', family: 'budget', version: '1.1.0', permissions: ['project.write'],
-      description: 'Record runtime measurements (CPU idle fraction, underruns, stack/heap high-water marks) from an emulator or device test. Emulator values are shown as measured with an emulation caveat.',
+      description: 'Record runtime measurements (CPU idle fraction, underruns, stack/heap high-water marks) from an emulator or device test. Pass designFingerprint (taken when the run started) and the package sha256; without the fingerprint the run is recorded unmatched. Emulator values are shown as measured with an emulation caveat; 100% busy or any underrun on the current design blocks deployment.',
       input: RuntimeMeasurementSchema,
       handler: async (input) => { await service.recordRuntime(input); return summarizeBudget(await service.report()); },
     }),

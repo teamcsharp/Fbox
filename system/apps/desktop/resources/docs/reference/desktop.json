@@ -7,9 +7,9 @@
     {
      "name": "registerArchiveTools",
      "kind": "function",
-     "line": 35,
-     "documented": false,
-     "summary": "",
+     "line": 42,
+     "documented": true,
+     "summary": "Register `project.export`, `project.import`, `project.duplicate`, `element.export` and `element.import`. Exports go to `<workspace>/exports` by default and must stay inside the workspace (`path_not_allowed`); a project export is capped at 512 MiB (`too_large`) and can be cancelled (`cancelled`). Imports create a new uniquely named project directory (or one undo step for elements); archive problems surface as the ArchiveError code (e.g. `unsafe_path`, in which case nothing was written). Unreadable input: `not_found`.",
      "signature": "function registerArchiveTools(registry: ToolRegistry, service: ProjectService, deps: { getWorkspaceDir: () => string; appVersion: string }): void",
      "tags": []
     }
@@ -21,27 +21,27 @@
     {
      "name": "PlatformId",
      "kind": "type",
-     "line": 22,
-     "documented": false,
-     "summary": "",
+     "line": 23,
+     "documented": true,
+     "summary": "Build targets a customer copy can carry; a platform is included only when its payload file exists on this machine.",
      "signature": "type PlatformId",
      "tags": []
     },
     {
      "name": "CustomerCopyDeps",
      "kind": "interface",
-     "line": 28,
-     "documented": false,
-     "summary": "",
+     "line": 30,
+     "documented": true,
+     "summary": "Host hooks for the customer-copy tools: workspace (default output and allowed project roots), bundled resources (docs), and the window that parents the save dialog.",
      "signature": "interface CustomerCopyDeps",
      "tags": []
     },
     {
      "name": "registerCustomerCopyTools",
      "kind": "function",
-     "line": 194,
-     "documented": false,
-     "summary": "",
+     "line": 207,
+     "documented": true,
+     "summary": "Register `app.customerCopy.plan` (read-only preview), `app.customerCopy.export` (streams the zip to `<target>.part`, renames on success, deletes it on failure or cancel), `app.customerCopy.reveal` and `app.customerCopy.verify`. Safety: every text file is scanned for this user's name, computer name, home path and private IP ranges and the export aborts with `private_data_found` on a hit; only the operator (`source: 'user'`) may use the native save dialog (`pick`) or reveal a file (`denied` otherwise); without the dialog the output must stay in the workspace (`path_not_allowed`); only workspace projects may be included. Other errors: `nothing_to_export`, `cancelled`, `not_found`, `invalid_project`.",
      "signature": "function registerCustomerCopyTools(registry: ToolRegistry, deps: CustomerCopyDeps): void",
      "tags": []
     }
@@ -76,54 +76,64 @@
     {
      "name": "DestinationClass",
      "kind": "type",
-     "line": 15,
-     "documented": false,
-     "summary": "",
+     "line": 20,
+     "documented": true,
+     "summary": "Where a network request goes, for the offline / LAN policy: `loopback` (this machine; always allowed), `lan` (RFC 1918, link-local, IPv6 ULA/link-local; needs LAN enabled and not offline), `public` (anything else; blocked in strict-offline mode).",
      "signature": "type DestinationClass",
      "tags": []
     },
     {
      "name": "classifyAddress",
      "kind": "function",
-     "line": 17,
-     "documented": false,
-     "summary": "",
+     "line": 26,
+     "documented": true,
+     "summary": "Classify a literal IPv4/IPv6 address. IPv4-mapped IPv6 (`::ffff:a.b.c.d`) is classified by its IPv4 part; the unspecified addresses `0.0.0.0` / `::` count as loopback. Anything unrecognised is `public` (fail closed).",
      "signature": "function classifyAddress(ip: string): DestinationClass",
      "tags": []
     },
     {
      "name": "classifyUrl",
      "kind": "function",
-     "line": 30,
-     "documented": false,
-     "summary": "",
+     "line": 44,
+     "documented": true,
+     "summary": "Classify an http(s) URL by its host. Hostnames are resolved via DNS and take the class of their least private address (any public address makes the host public); a failed lookup is treated as `public`.",
      "signature": "async function classifyUrl(url: string): Promise<{ cls: DestinationClass; host: string }>",
-     "tags": []
+     "tags": [
+      {
+       "tag": "throws",
+       "text": "Error with `code: 'destination_not_allowed'` for any scheme other than http/https; `new URL` errors on malformed input."
+      }
+     ]
     },
     {
      "name": "NetGateway",
      "kind": "interface",
-     "line": 47,
-     "documented": false,
-     "summary": "",
+     "line": 65,
+     "documented": true,
+     "summary": "The single exit for main-process network traffic. Implementations enforce the network policy (offline, LAN) before each request and each redirect hop; `purpose` is recorded in the audit log.",
      "signature": "interface NetGateway",
      "tags": []
     },
     {
      "name": "createBuiltinGateway",
      "kind": "function",
-     "line": 51,
-     "documented": false,
-     "summary": "",
+     "line": 78,
+     "documented": true,
+     "summary": "Conservative fallback gateway used until @fm1box/runtime installs its own. Blocks public and LAN destinations in strict-offline mode and LAN destinations when LAN services are disabled; loopback is always allowed. Redirects are followed manually (max 6 hops) and every hop is re-checked. Every check is passed to `audit` (time, host, class, purpose, allowed, reason) whether allowed or not. Blocked requests reject with an Error carrying `code: 'offline' | 'lan_disabled'`; too many redirects or a non-http(s) URL reject with `code: 'destination_not_allowed'`.",
      "signature": "function createBuiltinGateway(getPolicy: () => PolicySettings, audit: (line: object) => void): NetGateway",
-     "tags": []
+     "tags": [
+      {
+       "tag": "param",
+       "text": "getPolicy read on every request, so policy changes apply immediately."
+      }
+     ]
     },
     {
      "name": "createHostServices",
      "kind": "function",
-     "line": 83,
-     "documented": false,
-     "summary": "",
+     "line": 117,
+     "documented": true,
+     "summary": "Build the HostServices object every package's `register<Pkg>Tools()` receives: project access through the ProjectService (`apply` normalises the change source to user/agent/import/system), `userDataDir`, `cacheDir(name)` (creates `<userData>/cache/<name>`; names must match `[a-z0-9][a-z0-9._-]{0,40}`, else `invalid_input`), the bundled `resourcesDir`, policy-enforced `fetch` through the current gateway, `isOffline`, renderer calls, event emission and logging.",
      "signature": "function createHostServices(deps: { projects: ProjectService; policySettings: PolicySettings; emit: (channel: string, payload: unknown) => void; log: HostServices['log']; gateway: () => NetGateway; callRenderer: HostServices['callRenderer']",
      "tags": []
     }
@@ -135,45 +145,45 @@
     {
      "name": "PROJECT_FILE",
      "kind": "const",
-     "line": 13,
-     "documented": false,
-     "summary": "",
+     "line": 14,
+     "documented": true,
+     "summary": "File name of the project document inside a project directory (JSON of the `Project` schema).",
      "signature": "const PROJECT_FILE",
      "tags": []
     },
     {
      "name": "CommandSchema",
      "kind": "const",
-     "line": 21,
-     "documented": false,
-     "summary": "",
+     "line": 23,
+     "documented": true,
+     "summary": "Zod schema for a project edit command arriving over a tool call: a label (≤ 200 chars), up to 5000 set/insert/remove/move ops, optional coalesce key.",
      "signature": "const CommandSchema",
      "tags": []
     },
     {
      "name": "ProjectServiceDeps",
      "kind": "interface",
-     "line": 23,
-     "documented": false,
-     "summary": "",
+     "line": 26,
+     "documented": true,
+     "summary": "What the ProjectService needs from the host: the workspace directory, the bridge event emitter (`project:opened` / `project:changed`) and the log.",
      "signature": "interface ProjectServiceDeps",
      "tags": []
     },
     {
      "name": "ProjectService",
      "kind": "class",
-     "line": 29,
-     "documented": false,
-     "summary": "",
+     "line": 39,
+     "documented": true,
+     "summary": "Holds the one open project. Every change goes through `apply` (validated by the store; failures become `invalid_change` and leave the project untouched), is broadcast as `project:changed`, autosaved 400 ms after the last change (atomic temp-file + rename) and appended to `.fm1box/history.jsonl`. `requireStore` / `requireDir` throw `no_project` when nothing is open; `resolveInProject` throws `path_outside_project` for paths escaping the project; `open` throws `not_found` / `invalid_project`.",
      "signature": "class ProjectService",
      "tags": []
     },
     {
      "name": "registerProjectTools",
      "kind": "function",
-     "line": 187,
-     "documented": false,
-     "summary": "",
+     "line": 203,
+     "documented": true,
+     "summary": "Register the core project tools: `project.get`, `project.summary`, `project.apply` (returns `resync: true` when `baseRevision` no longer matches, so the caller re-reads), `project.undo` / `project.redo`, `project.historyState`, `project.create`, `project.open`, `project.save`, `project.close` and `project.list`. Changes made by the assistant are recorded with source `agent`, everything else as `user`.",
      "signature": "function registerProjectTools(registry: ToolRegistry, service: ProjectService): void",
      "tags": []
     }
@@ -185,18 +195,18 @@
     {
      "name": "SecretStore",
      "kind": "interface",
-     "line": 10,
-     "documented": false,
-     "summary": "",
+     "line": 14,
+     "documented": true,
+     "summary": "Encrypted key/value store for API keys and tokens. `set` and `get` throw `secret_storage_unavailable` when OS encryption is missing (or only Linux's plaintext `basic_text` backend exists); `list` returns names only.",
      "signature": "interface SecretStore",
      "tags": []
     },
     {
      "name": "createSecretStore",
      "kind": "function",
-     "line": 20,
-     "documented": false,
-     "summary": "",
+     "line": 30,
+     "documented": true,
+     "summary": "Open the secret store kept in `file` (JSON of name → base64 safeStorage ciphertext, written atomically via a temp file + rename with mode 0600; loaded lazily and cached). Secret names must match `[A-Za-z0-9._:-]{1,120}` (else `invalid_input`). A value that no longer decrypts (e.g. after an OS account change) reads as `undefined`.",
      "signature": "function createSecretStore(file: string): SecretStore",
      "tags": []
     }
@@ -208,43 +218,43 @@
     {
      "name": "APP_SCHEME",
      "kind": "const",
-     "line": 10,
-     "documented": false,
-     "summary": "",
+     "line": 11,
+     "documented": true,
+     "summary": "Privileged custom URL scheme the bundled renderer is served from (standard, secure, fetch- and stream-capable).",
      "signature": "const APP_SCHEME",
      "tags": []
     },
     {
      "name": "APP_ORIGIN",
      "kind": "const",
-     "line": 11,
-     "documented": false,
-     "summary": "",
+     "line": 13,
+     "documented": true,
+     "summary": "The only origin the renderer may load or navigate to in a packaged build (`fm1box://app`).",
      "signature": "const APP_ORIGIN",
      "tags": []
     },
     {
      "name": "DEV_URL",
      "kind": "const",
-     "line": 12,
-     "documented": false,
-     "summary": "",
+     "line": 18,
+     "documented": true,
+     "summary": "Vite dev-server URL from `ELECTRON_RENDERER_URL`, or null. Honoured only while `app.isPackaged` is false: a packaged build never trusts it, even if the variable is set.",
      "signature": "const DEV_URL",
      "tags": []
     },
     {
      "name": "CSP",
      "kind": "const",
-     "line": 14,
-     "documented": false,
-     "summary": "",
+     "line": 25,
+     "documented": true,
+     "summary": "Content-Security-Policy sent with every `fm1box://app` response: same-origin scripts only (plus `wasm-unsafe-eval` for the DSP/emulator WebAssembly), no remote connections (`connect-src 'self'`), no plugins, forms, framing or `<base>` rewriting. Inline styles are allowed for React style props.",
      "signature": "const CSP",
      "tags": []
     },
     {
      "name": "registerAppScheme",
      "kind": "function",
-     "line": 38,
+     "line": 49,
      "documented": true,
      "summary": "Must run before app `ready`.",
      "signature": "function registerAppScheme(): void",
@@ -253,16 +263,16 @@
     {
      "name": "isAppUrl",
      "kind": "function",
-     "line": 44,
-     "documented": false,
-     "summary": "",
+     "line": 60,
+     "documented": true,
+     "summary": "True when `url` belongs to the app itself: `fm1box://app` or a path under it, or (unpackaged dev builds only) the dev server's origin. Used to gate navigation, redirects and permission requests; null, empty and unparsable URLs are rejected.",
      "signature": "function isAppUrl(url: string | undefined | null): boolean",
      "tags": []
     },
     {
      "name": "installAppProtocol",
      "kind": "function",
-     "line": 54,
+     "line": 70,
      "documented": true,
      "summary": "Serve the bundled renderer from fm1box://app/ with security headers.",
      "signature": "function installAppProtocol(rendererDir: string): void",
@@ -271,7 +281,7 @@
     {
      "name": "hardenSession",
      "kind": "function",
-     "line": 86,
+     "line": 102,
      "documented": true,
      "summary": "Lock down the default session: permissions and renderer-initiated network access.",
      "signature": "function hardenSession(): void",
@@ -280,7 +290,7 @@
     {
      "name": "hardenWebContents",
      "kind": "function",
-     "line": 105,
+     "line": 121,
      "documented": true,
      "summary": "Deny navigation away from the app, new windows, and webviews.",
      "signature": "function hardenWebContents(wc: WebContents): void",
@@ -289,28 +299,28 @@
     {
      "name": "hardenApp",
      "kind": "function",
-     "line": 112,
-     "documented": false,
-     "summary": "",
+     "line": 129,
+     "documented": true,
+     "summary": "Apply {@link hardenWebContents} to every WebContents the app ever creates (windows, devtools, workers' hosts). Call once at startup.",
      "signature": "function hardenApp(): void",
      "tags": []
     },
     {
      "name": "SECURE_WEB_PREFERENCES",
      "kind": "const",
-     "line": 116,
-     "documented": false,
-     "summary": "",
+     "line": 138,
+     "documented": true,
+     "summary": "`webPreferences` for every BrowserWindow: context isolation and the Chromium sandbox on, no Node.js in the renderer, workers or subframes, web security on, no insecure content, no `<webview>`. The renderer reaches privileged code only through the preload bridge.",
      "signature": "const SECURE_WEB_PREFERENCES",
      "tags": []
     },
     {
      "name": "BrowserWindow",
-     "kind": "const",
-     "line": 128,
-     "documented": false,
-     "summary": "",
-     "signature": "",
+     "kind": "type",
+     "line": 151,
+     "documented": true,
+     "summary": "Electron's BrowserWindow type, re-exported so main-process modules can type windows without importing electron directly.",
+     "signature": "type BrowserWindow",
      "tags": []
     }
    ]
@@ -321,16 +331,16 @@
     {
      "name": "SelfTestCheck",
      "kind": "interface",
-     "line": 14,
-     "documented": false,
-     "summary": "",
+     "line": 15,
+     "documented": true,
+     "summary": "One entry of the self-test report: outcome, duration in ms, optional detail data and the error message of a failure.",
      "signature": "interface SelfTestCheck",
      "tags": []
     },
     {
      "name": "selfTestTarget",
      "kind": "function",
-     "line": 24,
+     "line": 25,
      "documented": true,
      "summary": "Path requested on the command line or in the environment, or null when no self-test was asked for.",
      "signature": "function selfTestTarget(argv: string[] = process.argv, env: NodeJS.ProcessEnv = process.env): string | null",
@@ -339,7 +349,7 @@
     {
      "name": "runSelfTest",
      "kind": "function",
-     "line": 31,
+     "line": 32,
      "documented": true,
      "summary": "Run the checks and exit the app.",
      "signature": "async function runSelfTest(registry: ToolRegistry, getWindow: () => BrowserWindow | null, out: string): Promise<never>",
@@ -353,20 +363,25 @@
     {
      "name": "ServiceContext",
      "kind": "interface",
-     "line": 30,
-     "documented": false,
-     "summary": "",
+     "line": 36,
+     "documented": true,
+     "summary": "Main-process wiring handed to {@link registerServices}: the tool registry, project service, bridge emitter, scoped log, the live (mutable) policy settings object, user-data directory, the main window, and hooks through which the runtime package takes over policy, the workspace directory and quit-time cleanup.",
      "signature": "interface ServiceContext",
      "tags": []
     },
     {
      "name": "registerServices",
      "kind": "function",
-     "line": 53,
-     "documented": false,
-     "summary": "",
+     "line": 69,
+     "documented": true,
+     "summary": "Register the app-level tools (`app.info`, `tools.list`, `renderer.reply`, `hardware.profile`, `policy.get`, `policy.set`) and wire every package's tools. A package that fails to load is logged and skipped, never fatal. Network: until the runtime package is up, requests go through the built-in offline/LAN gateway (audited to `<userData>/logs/net-audit.jsonl`); afterwards through the runtime's audited gateway. `policy.set` needs the `secrets` permission, so the assistant can never change offline/LAN mode. Renderer-service calls time out after 30 s by default (`timeout`) and fail with `renderer_unavailable` without a window. Test-only `e2e.fakeFlash` is registered only when `FM1BOX_E2E=1` in unpackaged builds.",
      "signature": "async function registerServices(ctx: ServiceContext): Promise<HostServices>",
-     "tags": []
+     "tags": [
+      {
+       "tag": "returns",
+       "text": "the HostServices passed to the packages."
+      }
+     ]
     }
    ]
   },
@@ -376,45 +391,45 @@
     {
      "name": "TestSpec",
      "kind": "const",
-     "line": 35,
-     "documented": false,
-     "summary": "",
+     "line": 40,
+     "documented": true,
+     "summary": "Schema of a project test script: 1–50 steps, each a tool call with an input (`\"$name\"` strings are replaced by values saved from earlier steps), assertions on the result (or an expected error code for negative tests) and values to save; plus the purpose and a suspected-cause hint used in failure reports.",
      "signature": "const TestSpec",
      "tags": []
     },
     {
      "name": "StepOutcome",
      "kind": "interface",
-     "line": 80,
-     "documented": false,
-     "summary": "",
+     "line": 87,
+     "documented": true,
+     "summary": "Result of one test step: the tool, whether every assertion held, its duration (ms) and each failed assertion.",
      "signature": "interface StepOutcome",
      "tags": []
     },
     {
      "name": "FailureDetail",
      "kind": "interface",
-     "line": 81,
-     "documented": false,
-     "summary": "",
+     "line": 89,
+     "documented": true,
+     "summary": "One failed expectation: what was expected, the actual value (JSON, truncated), and where (tool → result path).",
      "signature": "interface FailureDetail",
      "tags": []
     },
     {
      "name": "TestOutcome",
      "kind": "interface",
-     "line": 82,
-     "documented": false,
-     "summary": "",
+     "line": 94,
+     "documented": true,
+     "summary": "Outcome of one project test. FAIL = a step's call or assertion failed (or the step used a tool not allowed in tests); BLOCKED = a step needs a tool that is not installed. Steps stop at the first failing one.",
      "signature": "interface TestOutcome",
      "tags": []
     },
     {
      "name": "registerTestingTools",
      "kind": "function",
-     "line": 154,
-     "documented": false,
-     "summary": "",
+     "line": 174,
+     "documented": true,
+     "summary": "Register `tests.list`, `tests.add`, `tests.remove`, `tests.run`, `tests.lastReport` and `evidence.collect`. Test steps run with the assistant's permissions (`source: 'agent'`), so anything that needs approval still asks the operator; flashing, restore, project open/close/create/import, nested test runs, `policy.set` and `renderer.reply` are refused inside tests. `tests.run` writes `reports/test-report.json`; `evidence.collect` writes `reports/evidence-<timestamp>.json` (environment, project identity, git commit, tests, budget, build, device status where those tools exist). Errors: `not_found` (no such test / no matching tests / no report).",
      "signature": "function registerTestingTools(registry: ToolRegistry, host: HostServices, env: { appVersion: string }): void",
      "tags": []
     }
@@ -426,9 +441,9 @@
     {
      "name": "App",
      "kind": "function",
-     "line": 80,
-     "documented": false,
-     "summary": "",
+     "line": 86,
+     "documented": true,
+     "summary": "Root component: title bar, then the boot screen (until the project mirror connects), the dock (project open) or the welcome screen, the resource bar, and the global hosts (dialogs, palette, approvals, context menu, toasts, save-state tracking, global shortcuts). Opens the setup wizard on first run and records first-render timings in `window.__fm1boxPerf` for the e2e report.",
      "signature": "function App()",
      "tags": []
     }
@@ -440,9 +455,9 @@
     {
      "name": "HistoryPanel",
      "kind": "function",
-     "line": 19,
-     "documented": false,
-     "summary": "",
+     "line": 24,
+     "documented": true,
+     "summary": "Panel `shell.history`: the last 200 undo steps (label, source badge for assistant/system changes, time), refreshed 120 ms after changes while visible. Clicking a row undoes every later step one by one; the toolbar has undo / redo.",
      "signature": "function HistoryPanel()",
      "tags": []
     }
@@ -454,9 +469,9 @@
     {
      "name": "InspectorPanel",
      "kind": "function",
-     "line": 306,
-     "documented": false,
-     "summary": "",
+     "line": 311,
+     "documented": true,
+     "summary": "Panel `shell.inspector`: the inspector registered for the current selection focus, or the built-in fallback editors (project, screen, instrument, graph, motion, asset). Every edit is one undoable command. The header's \"Project\" button returns to the project properties.",
      "signature": "function InspectorPanel()",
      "tags": []
     }
@@ -468,9 +483,9 @@
     {
      "name": "LogPanel",
      "kind": "function",
-     "line": 36,
-     "documented": false,
-     "summary": "",
+     "line": 41,
+     "documented": true,
+     "summary": "Panel `shell.log`: the application log with level toggles (debug hidden by default) and per-level counts, a scope filter, a text filter, follow-tail (turns off when you scroll up), copy and clear. At most the newest 600 matching lines are rendered; copy includes every matching line.",
      "signature": "function LogPanel()",
      "tags": []
     }
@@ -482,18 +497,18 @@
     {
      "name": "navigatorApi",
      "kind": "const",
-     "line": 91,
-     "documented": false,
-     "summary": "",
+     "line": 95,
+     "documented": true,
+     "summary": "Imperative access to the mounted navigator for the shell's Edit commands (F2 rename, Mod+D duplicate, Delete, Alt+Up/Down move screen). Every method is a no-op (or null/false) while no navigator is mounted.",
      "signature": "const navigatorApi",
      "tags": []
     },
     {
      "name": "NavigatorPanel",
      "kind": "function",
-     "line": 105,
-     "documented": false,
-     "summary": "",
+     "line": 115,
+     "documented": true,
+     "summary": "Panel `shell.navigator` (\"Project\"): a tree of the project's screens, instruments, DSP graphs, motions, assets and firmware references. Selecting a node selects the entity for the editors and inspector; activating it switches to its workspace; the context menu and shortcuts rename, duplicate, delete and reorder screens (drag or Alt+Up/Down). Each group has an \"Add\" button for kinds that can be created here.",
      "signature": "function NavigatorPanel()",
      "tags": []
     }
@@ -505,34 +520,34 @@
     {
      "name": "FeatureEntry",
      "kind": "type",
-     "line": 35,
-     "documented": false,
-     "summary": "",
+     "line": 36,
+     "documented": true,
+     "summary": "One pluggable feature package: its name (also the `data-fm-pkg` of its stylesheet), its `register<Pkg>Ui` function and optional CSS text.",
      "signature": "type FeatureEntry",
      "tags": []
     },
     {
      "name": "FEATURE_UI",
      "kind": "const",
-     "line": 40,
-     "documented": false,
-     "summary": "",
+     "line": 42,
+     "documented": true,
+     "summary": "The feature packages the shell loads, in registration order (twin and composer are currently not plugged in).",
      "signature": "const FEATURE_UI: readonly FeatureEntry[]",
      "tags": []
     },
     {
      "name": "FeatureRegistration",
      "kind": "interface",
-     "line": 58,
-     "documented": false,
-     "summary": "",
+     "line": 61,
+     "documented": true,
+     "summary": "Result of registering one feature package; `error` is the message when it threw and was skipped.",
      "signature": "interface FeatureRegistration",
      "tags": []
     },
     {
      "name": "injectPackageCss",
      "kind": "function",
-     "line": 61,
+     "line": 64,
      "documented": true,
      "summary": "Inject a package stylesheet once. Re-registration (hot reload) replaces the text instead of adding a second element.",
      "signature": "function injectPackageCss(name: string, css: string): void",
@@ -541,7 +556,7 @@
     {
      "name": "registerFeatures",
      "kind": "function",
-     "line": 75,
+     "line": 78,
      "documented": true,
      "summary": "Register every feature UI. One broken package can never blank the app: it is logged and skipped.",
      "signature": "function registerFeatures(entries: readonly FeatureEntry[] = FEATURE_UI): FeatureRegistration[]",
@@ -564,7 +579,7 @@
     {
      "name": "AppMenu",
      "kind": "const",
-     "line": 88,
+     "line": 90,
      "documented": true,
      "summary": "The top-left FM1box icon button (with the wordmark) and its overlays.",
      "signature": "const AppMenu",
@@ -578,18 +593,18 @@
     {
      "name": "FLASH_CONFIRM_WORD",
      "kind": "const",
-     "line": 15,
-     "documented": false,
-     "summary": "",
+     "line": 16,
+     "documented": true,
+     "summary": "Word the operator must type before a request carrying the `flash` permission can be approved.",
      "signature": "const FLASH_CONFIRM_WORD",
      "tags": []
     },
     {
      "name": "ApprovalHost",
      "kind": "function",
-     "line": 136,
-     "documented": false,
-     "summary": "",
+     "line": 149,
+     "documented": true,
+     "summary": "Queues `approval:request` events and shows them one at a time as a modal (tool, caller, permissions, summary, raw input). Deny / Esc / closing all deny; the backdrop does not close it. A request still open after 10 minutes is dropped with a warning, matching the main process, which has denied it by then. Every decision is written to the Log panel. Mounted once at the app root.",
      "signature": "function ApprovalHost()",
      "tags": []
     }
@@ -601,9 +616,9 @@
     {
      "name": "CommandPalette",
      "kind": "function",
-     "line": 113,
-     "documented": false,
-     "summary": "",
+     "line": 119,
+     "documented": true,
+     "summary": "The command palette, shown while `useShell().paletteOpen` is set (Mod+K / Mod+Shift+P toggles it). Lists enabled commands, \"Show panel\" for every registered panel (when the dock is mounted) and every feature dialog, fuzzy-filtered; Up/Down move, Enter runs, Esc or Mod+K closes. The chosen action runs after the palette has closed.",
      "signature": "function CommandPalette()",
      "tags": []
     }
@@ -615,18 +630,18 @@
     {
      "name": "CustomerCopyDialog",
      "kind": "function",
-     "line": 24,
-     "documented": false,
-     "summary": "",
+     "line": 30,
+     "documented": true,
+     "summary": "Dialog `shell.customerCopy`: previews the customer copy (`app.customerCopy.plan`: platforms included or unavailable with the reason, docs, manifest, deliberate exclusions, warnings), lets the operator add workspace projects as examples, and exports with live progress and Cancel — either into the workspace exports folder or to a location chosen in the native save dialog. Shows the path, size and SHA-256 afterwards.",
      "signature": "function CustomerCopyDialog()",
      "tags": []
     },
     {
      "name": "registerCustomerCopy",
      "kind": "function",
-     "line": 111,
-     "documented": false,
-     "summary": "",
+     "line": 120,
+     "documented": true,
+     "summary": "Register the `shell.customerCopy` dialog and the File menu command \"Export customer copy…\" that opens it.",
      "signature": "function registerCustomerCopy(): void",
      "tags": []
     }
@@ -638,16 +653,16 @@
     {
      "name": "DialogHost",
      "kind": "function",
-     "line": 19,
-     "documented": false,
-     "summary": "",
+     "line": 24,
+     "documented": true,
+     "summary": "Renders the dialog currently opened through `useDialog` in a modal (Esc / close button closes it); a dialog that throws shows an error message instead of blanking the app. Opening an unregistered id shows an error toast and closes. Mounted once at the app root.",
      "signature": "function DialogHost()",
      "tags": []
     },
     {
      "name": "ShortcutsDialog",
      "kind": "function",
-     "line": 39,
+     "line": 44,
      "documented": true,
      "summary": "Dialog \"shell.shortcuts\": every registered shortcut, grouped.",
      "signature": "function ShortcutsDialog()",
@@ -656,7 +671,7 @@
     {
      "name": "isSetupIncomplete",
      "kind": "function",
-     "line": 75,
+     "line": 80,
      "documented": true,
      "summary": "Reads the answer of `setup.state` without assuming more than the documented wizard shapes.",
      "signature": "function isSetupIncomplete(data: unknown): boolean | null",
@@ -665,7 +680,7 @@
     {
      "name": "openSetupIfNeeded",
      "kind": "function",
-     "line": 90,
+     "line": 95,
      "documented": true,
      "summary": "First run: if the setup wizard dialog is registered and `setup.state` reports setup incomplete, open it.",
      "signature": "async function openSetupIfNeeded(): Promise<void>",
@@ -679,9 +694,9 @@
     {
      "name": "ResourceBar",
      "kind": "const",
-     "line": 58,
-     "documented": false,
-     "summary": "",
+     "line": 59,
+     "documented": true,
+     "summary": "The always-visible footer: the budget package's resource bar when registered, otherwise a \"not measured\" note plus the target profile's display, flash, RAM and sample-rate limits with their confidence badges.",
      "signature": "const ResourceBar",
      "tags": []
     }
@@ -716,9 +731,9 @@
     {
      "name": "StatusArea",
      "kind": "const",
-     "line": 246,
-     "documented": false,
-     "summary": "",
+     "line": 251,
+     "documented": true,
+     "summary": "The title-bar status chips: feature status items, then models, device, services and strict offline — each only when its tool is registered. The offline chip opens a menu that switches strict-offline mode through `policy.set` (an operator-only tool). The tool list is re-read whenever the window regains focus.",
      "signature": "const StatusArea",
      "tags": []
     }
@@ -730,9 +745,9 @@
     {
      "name": "TitleBar",
      "kind": "const",
-     "line": 150,
-     "documented": false,
-     "summary": "",
+     "line": 151,
+     "documented": true,
+     "summary": "The window's title bar: app menu, File/Edit/View/Help menus, new/open/save and undo/redo, project name with save state, workspace tabs (Mod+1..7), status area, command palette, shortcuts and settings buttons.",
      "signature": "const TitleBar",
      "tags": []
     }
@@ -785,9 +800,9 @@
     {
      "name": "registerShellUi",
      "kind": "function",
-     "line": 13,
-     "documented": false,
-     "summary": "",
+     "line": 14,
+     "documented": true,
+     "summary": "Register the shell's panels (Project navigator, Inspector, History, Log — shown in every workspace) and its dialogs (new / open project, keyboard shortcuts). Call once at startup.",
      "signature": "function registerShellUi(): void",
      "tags": []
     }
@@ -799,9 +814,9 @@
     {
      "name": "registerShellCommands",
      "kind": "function",
-     "line": 16,
-     "documented": false,
-     "summary": "",
+     "line": 22,
+     "documented": true,
+     "summary": "Register the shell commands with their shortcuts (Mod = Ctrl, or Cmd on macOS): File (new Mod+N, open Mod+O, save Mod+S, close, settings Mod+,, customer copy), Edit (undo Mod+Z, redo Mod+Shift+Z / Mod+Y, rename F2, duplicate Mod+D, delete Delete, move screen Alt+Up/Down), View (palette Mod+K / Mod+Shift+P, workspaces Mod+1..7, reset layout) and Help (shortcuts Mod+/ or ?, setup wizard). Call once at startup.",
      "signature": "function registerShellCommands(): void",
      "tags": []
     }
@@ -822,25 +837,25 @@
     {
      "name": "panelsForWorkspace",
      "kind": "function",
-     "line": 31,
-     "documented": false,
-     "summary": "",
+     "line": 32,
+     "documented": true,
+     "summary": "Registered panels that belong in workspace `ws` (`workspaces: '*'` or listing `ws`), in registration order.",
      "signature": "function panelsForWorkspace(ws: WorkspaceId): PanelDef[]",
      "tags": []
     },
     {
      "name": "dock",
      "kind": "const",
-     "line": 291,
-     "documented": false,
-     "summary": "",
+     "line": 298,
+     "documented": true,
+     "summary": "The single dock controller. `loadWorkspace` restores the saved arrangement of a workspace (localStorage `fm1box.layout.v1.<workspace>`, saved 250 ms after each layout change) or builds the default one; `resetLayout`, `openPanel(id)`, `closePanel(id)`, `isOpen(id)`, `openPanelIds()` and `subscribe` serve commands and menus. All methods are no-ops while the dock is not attached (no project open).",
      "signature": "const dock",
      "tags": []
     },
     {
      "name": "useOpenPanelIds",
      "kind": "function",
-     "line": 294,
+     "line": 301,
      "documented": true,
      "summary": "Ids of the panels currently open in the dock (re-renders when panels are added or removed).",
      "signature": "function useOpenPanelIds(): string[]",
@@ -849,7 +864,7 @@
     {
      "name": "Dock",
      "kind": "function",
-     "line": 354,
+     "line": 361,
      "documented": true,
      "summary": "The dock area. Mounted only while a project is open.",
      "signature": "function Dock()",
@@ -863,72 +878,72 @@
     {
      "name": "LogLevel",
      "kind": "type",
-     "line": 6,
+     "line": 8,
      "documented": true,
-     "summary": "In-memory application log for the Log panel: main-process `log` lines, `tool:log` lines and uncaught renderer errors. Bounded ring; subscribers are notified at most ~30 times per second so a chatty service cannot cause a render storm.",
+     "summary": "Severity of a log line; the Log panel filters on it.",
      "signature": "type LogLevel",
      "tags": []
     },
     {
      "name": "LogEntry",
      "kind": "interface",
-     "line": 7,
-     "documented": false,
-     "summary": "",
+     "line": 10,
+     "documented": true,
+     "summary": "One log line: `seq` is a monotonically increasing id (stable React key), `at` an ISO timestamp, `scope` the emitting service/package, `data` optional structured detail.",
      "signature": "interface LogEntry",
      "tags": []
     },
     {
      "name": "appendLog",
      "kind": "function",
-     "line": 20,
-     "documented": false,
-     "summary": "",
+     "line": 24,
+     "documented": true,
+     "summary": "Append a line (assigning its `seq`). Keeps the newest 3000 lines; subscribers are notified once per ~33 ms batch.",
      "signature": "function appendLog(entry: Omit<LogEntry, 'seq'>): void",
      "tags": []
     },
     {
      "name": "clearLog",
      "kind": "function",
-     "line": 30,
-     "documented": false,
-     "summary": "",
+     "line": 35,
+     "documented": true,
+     "summary": "Drop every line and notify subscribers immediately (the `seq` counter keeps counting).",
      "signature": "function clearLog(): void",
      "tags": []
     },
     {
      "name": "getLog",
      "kind": "function",
-     "line": 34,
-     "documented": false,
-     "summary": "",
+     "line": 40,
+     "documented": true,
+     "summary": "Current lines, oldest first. The array is replaced (never mutated) on change, so it is a valid `useSyncExternalStore` snapshot.",
      "signature": "function getLog(): LogEntry[]",
      "tags": []
     },
     {
      "name": "subscribeLog",
      "kind": "function",
-     "line": 37,
-     "documented": false,
-     "summary": "",
+     "line": 44,
+     "documented": true,
+     "summary": "Subscribe to log changes (batched). Returns the unsubscribe function.",
      "signature": "function subscribeLog(cb: () => void): () => void",
      "tags": []
     },
     {
      "name": "formatLogLine",
      "kind": "function",
-     "line": 42,
-     "documented": false,
-     "summary": "",
+     "line": 50,
+     "documented": true,
+     "summary": "Plain-text form used for copying: `<ISO time> <LEVEL> [scope] message {data as JSON}`.",
      "signature": "function formatLogLine(e: LogEntry): string",
      "tags": []
     },
     {
      "name": "safeJson",
      "kind": "function",
-     "line": 46,
-     "documented": false,
-     "summary": "",
+     "line": 55,
+     "documented": true,
+     "summary": "`JSON.stringify` that never throws: circular or otherwise unserialisable values (and `undefined`) fall back to `String(value)`.",
      "signature": "function safeJson(value: unknown, indent?: number): string",
      "tags": []
     }
@@ -940,115 +955,115 @@
     {
      "name": "createProject",
      "kind": "function",
-     "line": 20,
-     "documented": false,
-     "summary": "",
+     "line": 21,
+     "documented": true,
+     "summary": "Create and open a new project in the workspace (`project.create`) and add it to the recent list. Failures are shown as a toast; resolves false then.",
      "signature": "async function createProject(name: string): Promise<boolean>",
      "tags": []
     },
     {
      "name": "openProject",
      "kind": "function",
-     "line": 27,
-     "documented": false,
-     "summary": "",
+     "line": 29,
+     "documented": true,
+     "summary": "Open the project at `path` (`project.open`) and record it as recent. On `not_found` the stale recent entry is removed; other failures show a toast.",
      "signature": "async function openProject(path: string): Promise<boolean>",
      "tags": []
     },
     {
      "name": "saveProject",
      "kind": "function",
-     "line": 38,
-     "documented": false,
-     "summary": "",
+     "line": 44,
+     "documented": true,
+     "summary": "Flush pending changes to disk now (`project.save`) and update the shell's dirty / save-error state. `silent` suppresses the success and failure toasts (autosave paths). Resolves false when no project is open or saving failed.",
      "signature": "async function saveProject(opts: { silent?: boolean } = {}): Promise<boolean>",
      "tags": []
     },
     {
      "name": "closeProject",
      "kind": "function",
-     "line": 51,
-     "documented": false,
-     "summary": "",
+     "line": 58,
+     "documented": true,
+     "summary": "Save and close the open project (`project.close`); a no-op without a project. Failures show a toast.",
      "signature": "async function closeProject(): Promise<void>",
      "tags": []
     },
     {
      "name": "showNewProjectDialog",
      "kind": "function",
-     "line": 57,
-     "documented": false,
-     "summary": "",
+     "line": 65,
+     "documented": true,
+     "summary": "Open the \"New project\" dialog (`shell.newProject`).",
      "signature": "function showNewProjectDialog(): void",
      "tags": []
     },
     {
      "name": "showOpenProjectDialog",
      "kind": "function",
-     "line": 58,
-     "documented": false,
-     "summary": "",
+     "line": 67,
+     "documented": true,
+     "summary": "Open the \"Open project\" dialog (`shell.openProject`: recent and workspace projects).",
      "signature": "function showOpenProjectDialog(): void",
      "tags": []
     },
     {
      "name": "undoEdit",
      "kind": "function",
-     "line": 60,
-     "documented": false,
-     "summary": "",
+     "line": 70,
+     "documented": true,
+     "summary": "Undo the last project change (manual or assistant); ignored when no project is open.",
      "signature": "function undoEdit(): void",
      "tags": []
     },
     {
      "name": "redoEdit",
      "kind": "function",
-     "line": 61,
-     "documented": false,
-     "summary": "",
+     "line": 72,
+     "documented": true,
+     "summary": "Redo the last undone project change; ignored when no project is open.",
      "signature": "function redoEdit(): void",
      "tags": []
     },
     {
      "name": "EntityKind",
      "kind": "type",
-     "line": 67,
-     "documented": false,
-     "summary": "",
+     "line": 79,
+     "documented": true,
+     "summary": "Project entity kinds listed in the navigator.",
      "signature": "type EntityKind",
      "tags": []
     },
     {
      "name": "EntityRef",
      "kind": "interface",
-     "line": 68,
-     "documented": false,
-     "summary": "",
+     "line": 81,
+     "documented": true,
+     "summary": "Reference to one project entity by kind and id.",
      "signature": "interface EntityRef",
      "tags": []
     },
     {
      "name": "parseNodeId",
      "kind": "function",
-     "line": 70,
-     "documented": false,
-     "summary": "",
+     "line": 84,
+     "documented": true,
+     "summary": "Parse a navigator node id of the form `<kind>:<id>` (inverse of {@link nodeIdOf}); null for group nodes, unknown kinds or empty input.",
      "signature": "function parseNodeId(nodeId: string | null | undefined): EntityRef | null",
      "tags": []
     },
     {
      "name": "nodeIdOf",
      "kind": "const",
-     "line": 78,
-     "documented": false,
-     "summary": "",
+     "line": 93,
+     "documented": true,
+     "summary": "Navigator tree node id for an entity: `<kind>:<id>`.",
      "signature": "const nodeIdOf",
      "tags": []
     },
     {
      "name": "selectEntity",
      "kind": "function",
-     "line": 93,
+     "line": 108,
      "documented": true,
      "summary": "Select an entity in the shared selection store (what the inspector and the editors follow).",
      "signature": "function selectEntity(ref: EntityRef | null): void",
@@ -1057,7 +1072,7 @@
     {
      "name": "addEntity",
      "kind": "function",
-     "line": 108,
+     "line": 123,
      "documented": true,
      "summary": "Create a new entity with defaults. Returns its ref, or null when that kind cannot be created here.",
      "signature": "function addEntity(kind: EntityKind): EntityRef | null",
@@ -1066,61 +1081,61 @@
     {
      "name": "entityName",
      "kind": "function",
-     "line": 139,
-     "documented": false,
-     "summary": "",
+     "line": 155,
+     "documented": true,
+     "summary": "Display name of an entity, or null when it does not exist in `p` (also used as the existence check).",
      "signature": "function entityName(p: Project, ref: EntityRef): string | null",
      "tags": []
     },
     {
      "name": "canRename",
      "kind": "const",
-     "line": 150,
-     "documented": false,
-     "summary": "",
+     "line": 167,
+     "documented": true,
+     "summary": "Whether the navigator offers Rename for this kind (everything except firmware references, whose names come from the Firmware Hub).",
      "signature": "const canRename",
      "tags": []
     },
     {
      "name": "canDuplicate",
      "kind": "const",
-     "line": 151,
-     "documented": false,
-     "summary": "",
+     "line": 169,
+     "documented": true,
+     "summary": "Whether the navigator offers Duplicate for this kind (screens, instruments, graphs and motions).",
      "signature": "const canDuplicate",
      "tags": []
     },
     {
      "name": "renameEntity",
      "kind": "function",
-     "line": 153,
-     "documented": false,
-     "summary": "",
+     "line": 172,
+     "documented": true,
+     "summary": "Rename an entity as one undo step. The name is trimmed; empty or unchanged names and firmware references are ignored.",
      "signature": "function renameEntity(ref: EntityRef, name: string): void",
      "tags": []
     },
     {
      "name": "duplicateEntity",
      "kind": "function",
-     "line": 167,
-     "documented": false,
-     "summary": "",
+     "line": 191,
+     "documented": true,
+     "summary": "Copy an entity as one undo step with fresh ids and a unique \"<name> copy\" name; screens are inserted right after their source and get new widget ids, instruments get a copy of their DSP graph (and no screen links). Returns the copy's ref, or null for kinds that cannot be duplicated or a missing source.",
      "signature": "function duplicateEntity(ref: EntityRef): EntityRef | null",
      "tags": []
     },
     {
      "name": "deleteEntity",
      "kind": "function",
-     "line": 211,
-     "documented": false,
-     "summary": "",
+     "line": 240,
+     "documented": true,
+     "summary": "Delete an entity as one undo step and clear it from the selection. Deleting a graph still used by instruments, or a motion used by flow transitions, proceeds but warns with a toast (undo restores it). Returns false when there is no project or the entity does not exist.",
      "signature": "function deleteEntity(ref: EntityRef): boolean",
      "tags": []
     },
     {
      "name": "moveScreen",
      "kind": "function",
-     "line": 250,
+     "line": 279,
      "documented": true,
      "summary": "Move a screen one step up (-1) or down (+1), or to an absolute index.",
      "signature": "function moveScreen(screenId: string, target: { delta: number } | { index: number }): void",
@@ -1134,16 +1149,16 @@
     {
      "name": "WorkspaceInfo",
      "kind": "interface",
-     "line": 9,
-     "documented": false,
-     "summary": "",
+     "line": 10,
+     "documented": true,
+     "summary": "A workspace tab in the title bar: id, label and the description shown as its tooltip.",
      "signature": "interface WorkspaceInfo",
      "tags": []
     },
     {
      "name": "WORKSPACES",
      "kind": "const",
-     "line": 12,
+     "line": 13,
      "documented": true,
      "summary": "Order defines Ctrl+1..7.",
      "signature": "const WORKSPACES: readonly WorkspaceInfo[]",
@@ -1152,63 +1167,63 @@
     {
      "name": "readStored",
      "kind": "function",
-     "line": 25,
-     "documented": false,
-     "summary": "",
+     "line": 27,
+     "documented": true,
+     "summary": "Read a JSON value from localStorage; returns `fallback` when missing, unparsable or storage is unavailable. The value is not validated.",
      "signature": "function readStored<T>(key: string, fallback: T): T",
      "tags": []
     },
     {
      "name": "writeStored",
      "kind": "function",
-     "line": 31,
-     "documented": false,
-     "summary": "",
+     "line": 34,
+     "documented": true,
+     "summary": "Write a JSON value to localStorage; failures (quota, disabled storage) are ignored — the UI state then just does not persist.",
      "signature": "function writeStored(key: string, value: unknown): void",
      "tags": []
     },
     {
      "name": "removeStored",
      "kind": "function",
-     "line": 34,
-     "documented": false,
-     "summary": "",
+     "line": 38,
+     "documented": true,
+     "summary": "Remove a localStorage key; never throws.",
      "signature": "function removeStored(key: string): void",
      "tags": []
     },
     {
      "name": "RecentProject",
      "kind": "interface",
-     "line": 43,
-     "documented": false,
-     "summary": "",
+     "line": 48,
+     "documented": true,
+     "summary": "An entry of the recent-projects list (newest first, at most 8, persisted in localStorage); `openedAt` is ISO time.",
      "signature": "interface RecentProject",
      "tags": []
     },
     {
      "name": "PendingApproval",
      "kind": "interface",
-     "line": 45,
-     "documented": false,
-     "summary": "",
+     "line": 51,
+     "documented": true,
+     "summary": "A tool call waiting for the operator's approval (shown by the ApprovalHost); `receivedAt` is `Date.now()` ms.",
      "signature": "interface PendingApproval",
      "tags": []
     },
     {
      "name": "ShellState",
      "kind": "interface",
-     "line": 47,
-     "documented": false,
-     "summary": "",
+     "line": 54,
+     "documented": true,
+     "summary": "Shape of the shell store: boot status, active workspace, palette, save state, recent projects and the approval queue.",
      "signature": "interface ShellState",
      "tags": []
     },
     {
      "name": "useShell",
      "kind": "const",
-     "line": 68,
-     "documented": false,
-     "summary": "",
+     "line": 79,
+     "documented": true,
+     "summary": "The shell's zustand store. Select narrowly (`useShell((s) => s.dirty)`). The active workspace and recent projects persist in localStorage; approvals are de-duplicated by id; `setDirty` is a no-op when nothing changed.",
      "signature": "const useShell",
      "tags": []
     }

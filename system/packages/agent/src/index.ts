@@ -3,6 +3,7 @@
  * Providers, role routing, tool-call strategies, the plan → act → verify session loop and retrieval.
  * No node:, DOM or Electron imports here; the main-process service lives in ./node.
  */
+/** Package name, used by the app to identify this module in diagnostics and the generated reference. */
 export const PACKAGE = '@fm1box/agent';
 
 export * from './types';

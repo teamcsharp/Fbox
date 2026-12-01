@@ -46,7 +46,7 @@ export function makeProject(mutate?: (p: Project) => void): Project {
 export function richProject(): Project {
   return makeProject((p) => {
     p.flow.variables.push({ name: 'ui.page', initial: -3 });
-    p.assets.spark = { id: 'spark', name: 'spark', kind: 'sprite', path: 'assets/spark.bin', bytes: 0, width: 32, height: 24, frames: 4 };
+    p.assets.spark = { id: 'spark', name: 'spark', kind: 'sprite', path: 'assets/spark.bin', bytes: 0, width: 32, height: 96, frames: 4 }; // sheet: 4 frames of 32x24 stacked vertically
     p.motions.m_sprite = motion('m_sprite', { kind: 'sprite', spriteAssetId: 'spark', durationMs: 240 });
     p.motions.m_custom = motion('m_custom', {
       kind: 'custom', durationMs: 150,

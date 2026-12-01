@@ -8,6 +8,7 @@ import {
   type ProviderInfo, type ToolCall,
 } from './types';
 
+/** One scripted model reply: text and/or tool calls, or an error to throw. */
 export interface ScriptReply {
   content?: string;
   toolCalls?: ToolCall[];
@@ -18,10 +19,16 @@ export interface ScriptReply {
   hold?: Promise<void>;
 }
 
+/** A fixed reply, or a function that builds the reply from the request and the 0-based call index. */
 export type ScriptEntry = ScriptReply | ((req: ChatRequest, callIndex: number) => ScriptReply);
 
 const METRICS: ChatMetrics = { firstTokenMs: 5, totalMs: 20, loadMs: 0, promptTokens: 100, completionTokens: 20, tokensPerSecond: 50 };
 
+/**
+ * Offline Provider that answers chat calls from a queue of ScriptEntry (one consumed per call; throws when
+ * the queue is empty) and records every request, load and unload for assertions. Metrics are fixed
+ * (5 ms first token, 20 ms total); load reports 1234 ms; vision always fails, tool calling always passes.
+ */
 export class ScriptedProvider implements Provider {
   readonly kind = 'ollama' as const;
   readonly baseUrl = 'http://127.0.0.1:1';

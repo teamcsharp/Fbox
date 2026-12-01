@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T16:06:04.925Z",
+  "ranAt": "2026-12-01T16:52:27.891Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,12 +7,12 @@
       "file": "30-docs.e2e.mjs",
       "name": "docs: app menu, splash, welcome, live changelog (ledger + feature index), docs in every style, project docs, HTML/PDF export",
       "status": "PASS",
-      "durationMs": 25216,
+      "durationMs": 25121,
       "metrics": {
-        "liveUpdateMs": 1777,
+        "liveUpdateMs": 1716,
         "instrumentAdded": true,
         "pdfBytes": 121108,
-        "toolsDescribed": "248/248"
+        "toolsDescribed": "275/275"
       },
       "error": null
     }

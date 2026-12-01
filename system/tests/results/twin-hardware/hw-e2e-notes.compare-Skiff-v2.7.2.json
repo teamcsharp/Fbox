@@ -1,0 +1,331 @@
+{
+  "schema": "fm1box.twin.hil/1",
+  "ranAt": "2026-12-01T16:54:14.047Z",
+  "capture": {
+    "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.json",
+    "wav": {
+      "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.wav",
+      "sha256": "b6ca97ef40916a5ecaa242581de8bbbc4463b7f7ead9a67b3243e6eee61678fb",
+      "bytes": 2027052
+    }
+  },
+  "reference": {
+    "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.reference-Skiff-v2.7.2.wav",
+    "sha256": "eb9ac4352c45f82bcbf651c5e284648f4a57630da48ec13ca15888d6601912bc",
+    "firmware": {
+      "kind": "library",
+      "label": "Skiff v2.7.2",
+      "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-data-eSFN8F\\cache\\firmware\\blobs\\0702ba6708667e84fd7d28ce474c5315d18beb272490728f0d78f971241c6c6e",
+      "firmwareId": "editor:skiff",
+      "version": "v2.7.2",
+      "sha256": "0702ba6708667e84fd7d28ce474c5315d18beb272490728f0d78f971241c6c6e",
+      "bytes": 610429
+    },
+    "tier": "binary-emu",
+    "bootMs": 2500,
+    "emulator": {
+      "file": "fm1_web.wasm",
+      "bytes": 3517729,
+      "sha256": "b1679a6cca4789de73ab5b8ce0ef567ce18b1b442830eb3543dcc480251ce8aa",
+      "upstream": "https://github.com/joakimeriksson/fm1-emu",
+      "commit": "364138f70a030d95d2003dbf16f5d191ffaffe01",
+      "version": "0.5.1",
+      "license": "MIT",
+      "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+      "target": "wasm32-unknown-unknown",
+      "builtAt": "2026-12-01T13:54:42.484Z"
+    }
+  },
+  "script": {
+    "events": 8,
+    "durationMs": 11491
+  },
+  "hil": "device-unvalidated",
+  "pass": false,
+  "reasons": [
+    "residual -3.0 dB > -6 dB"
+  ],
+  "align": {
+    "lagFrames": 921,
+    "gainDb": 2.86,
+    "driftPpm": -151.8,
+    "drift": {
+      "kind": "device-vs-reference",
+      "ppm": -151.8,
+      "effectiveRate": 44093.31,
+      "windowSeconds": 8,
+      "confidence": "low",
+      "discontinuities": [],
+      "meaning": "Content time scale of the device against the reference: the resampling (ppm, positive = device fast) that maximises the aligned correlation over the first 8.0 s (correlation 0.7721 at 1:1, 0.8908 at the best ratio). It reflects the device crystal as seen after any host resampling. Onset-lag slope (MIDI-timing, not the device clock): -644.8 ppm.",
+      "residualFrames": 27.67
+    },
+    "correlation": 0.706,
+    "windowLags": [
+      {
+        "atSeconds": 0.7684,
+        "lagFrames": 986
+      },
+      {
+        "atSeconds": 3.2679,
+        "lagFrames": 1106
+      },
+      {
+        "atSeconds": 5.7727,
+        "lagFrames": 1103
+      },
+      {
+        "atSeconds": 8.2659,
+        "lagFrames": 1224
+      }
+    ],
+    "discontinuities": [],
+    "comparison": {
+      "frames": 506752,
+      "lagFrames": 0,
+      "gainDb": 2.860500238413892,
+      "correlation": 0.7059570470209947,
+      "residualDb": -2.9962034159213005,
+      "maxAbsDiff": 0.5625418709878897,
+      "identical": false
+    },
+    "spectrum": {
+      "bands": [
+        {
+          "hz": 31.3,
+          "aDb": -62.8,
+          "bDb": -67.23,
+          "diffDb": 4.44
+        },
+        {
+          "hz": 39.4,
+          "aDb": -62.5,
+          "bDb": -67.28,
+          "diffDb": 4.78
+        },
+        {
+          "hz": 49.6,
+          "aDb": -62.09,
+          "bDb": -66.87,
+          "diffDb": 4.78
+        },
+        {
+          "hz": 62.5,
+          "aDb": -61.63,
+          "bDb": -66.28,
+          "diffDb": 4.65
+        },
+        {
+          "hz": 78.7,
+          "aDb": -59.58,
+          "bDb": -63.94,
+          "diffDb": 4.36
+        },
+        {
+          "hz": 99.2,
+          "aDb": -58.45,
+          "bDb": -62.58,
+          "diffDb": 4.13
+        },
+        {
+          "hz": 125,
+          "aDb": -55.83,
+          "bDb": -59.66,
+          "diffDb": 3.82
+        },
+        {
+          "hz": 157.5,
+          "aDb": -53.56,
+          "bDb": -56.83,
+          "diffDb": 3.28
+        },
+        {
+          "hz": 198.4,
+          "aDb": -48.31,
+          "bDb": -51.24,
+          "diffDb": 2.93
+        },
+        {
+          "hz": 250,
+          "aDb": -34.42,
+          "bDb": -36.81,
+          "diffDb": 2.39
+        },
+        {
+          "hz": 315,
+          "aDb": -33.32,
+          "bDb": -36.49,
+          "diffDb": 3.17
+        },
+        {
+          "hz": 396.9,
+          "aDb": -31.58,
+          "bDb": -35.02,
+          "diffDb": 3.45
+        },
+        {
+          "hz": 500,
+          "aDb": -30.82,
+          "bDb": -33.81,
+          "diffDb": 2.99
+        },
+        {
+          "hz": 630,
+          "aDb": -41.14,
+          "bDb": -44.23,
+          "diffDb": 3.09
+        },
+        {
+          "hz": 793.7,
+          "aDb": -41.41,
+          "bDb": -44.65,
+          "diffDb": 3.24
+        },
+        {
+          "hz": 1000,
+          "aDb": -42.09,
+          "bDb": -45.57,
+          "diffDb": 3.49
+        },
+        {
+          "hz": 1259.9,
+          "aDb": -45.49,
+          "bDb": -48.87,
+          "diffDb": 3.37
+        },
+        {
+          "hz": 1587.4,
+          "aDb": -45.73,
+          "bDb": -49.61,
+          "diffDb": 3.88
+        },
+        {
+          "hz": 2000,
+          "aDb": -48.47,
+          "bDb": -52.32,
+          "diffDb": 3.86
+        },
+        {
+          "hz": 2519.8,
+          "aDb": -49.67,
+          "bDb": -53.92,
+          "diffDb": 4.25
+        },
+        {
+          "hz": 3174.8,
+          "aDb": -53.48,
+          "bDb": -56.94,
+          "diffDb": 3.46
+        },
+        {
+          "hz": 4000,
+          "aDb": -56.13,
+          "bDb": -59.16,
+          "diffDb": 3.03
+        },
+        {
+          "hz": 5039.7,
+          "aDb": -59.43,
+          "bDb": -62.65,
+          "diffDb": 3.22
+        },
+        {
+          "hz": 6349.6,
+          "aDb": -62.42,
+          "bDb": -66.13,
+          "diffDb": 3.72
+        },
+        {
+          "hz": 8000,
+          "aDb": -66.26,
+          "bDb": -68.77,
+          "diffDb": 2.52
+        },
+        {
+          "hz": 10079.4,
+          "aDb": -71.42,
+          "bDb": -74.08,
+          "diffDb": 2.66
+        },
+        {
+          "hz": 12699.2,
+          "aDb": -77.29,
+          "bDb": -79.21,
+          "diffDb": 1.92
+        },
+        {
+          "hz": 16000,
+          "aDb": -82.29,
+          "bDb": -83.78,
+          "diffDb": 1.49
+        },
+        {
+          "hz": 20158.7,
+          "aDb": -84.51,
+          "bDb": -86.8,
+          "diffDb": 2.29
+        }
+      ],
+      "meanAbsDiffDb": 3.4,
+      "maxAbsDiffDb": 4.78,
+      "comparedBands": 29
+    },
+    "onsets": {
+      "device": 4,
+      "reference": 4,
+      "matched": 4,
+      "meanAbsErrorMs": 3.43,
+      "maxAbsErrorMs": 5.65
+    },
+    "resampleRatio": 1.0001517764339838
+  },
+  "health": {
+    "analysis": {
+      "frames": 506752,
+      "seconds": 11.490975056689342,
+      "peak": 0.4121829867362976,
+      "peakDb": -7.6981987624914,
+      "rms": 0.028843927626448208,
+      "rmsDb": -30.79891205633794,
+      "clippedSamples": 0,
+      "longestClipRun": 0,
+      "clipping": false,
+      "dcOffset": 0.000012116001444906912,
+      "spectrumPeakHz": 328.98444107660265,
+      "spectrumPeakBin": 61,
+      "fftSize": 8192,
+      "silent": false
+    },
+    "dcOffset": [
+      0.000012402786025983883,
+      0.000011829216863829938
+    ],
+    "peak": [
+      0.4121829867362976,
+      0.4121829867362976
+    ],
+    "rms": [
+      0.029175752720541587,
+      0.028508240475664488
+    ],
+    "clipRuns": 0,
+    "digitalSilence": false,
+    "dropouts": [],
+    "channelsIdentical": false,
+    "sixteenBitGrid": false,
+    "notes": [
+      "Samples are not on a 16-bit grid: the OS or browser resampled, mixed or processed the stream (or the device sends more than 16 bits)."
+    ]
+  },
+  "tolerances": {
+    "minCorrelation": 0.6,
+    "maxResidualDb": -6,
+    "maxSpectralDeltaDb": 6,
+    "maxDiscontinuities": 0,
+    "maxOnsetErrorMs": 10,
+    "maxLevelDb": 12,
+    "provisional": true
+  },
+  "pairingConfidence": "probed",
+  "validatedOnHardware": false,
+  "scope": "This capture against this reference render only, with provisional uncalibrated tolerances. Not a statement about the firmware in general or other units."
+}

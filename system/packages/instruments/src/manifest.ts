@@ -9,6 +9,7 @@ import { kernelCost } from './compiler';
 import type { CheckedKernel } from './lang';
 import { builtinKernels } from './library';
 
+/** Schema of a component port as shown in the catalogue (hidden kernel ports are omitted). */
 export const ComponentPort = z.object({
   id: z.string(),
   name: z.string(),
@@ -21,6 +22,7 @@ export const ComponentPort = z.object({
 });
 export type ComponentPort = z.infer<typeof ComponentPort>;
 
+/** Schema of a component parameter: a project-model ParamDef plus static / modulatable flags. */
 export const ComponentParam = ParamDef.extend({
   /** Compile-time parameter: not modulatable; changing it needs a recompile. */
   static: z.boolean().default(false),
@@ -44,6 +46,7 @@ export const ResourceCost = z.object({
 });
 export type ResourceCost = z.infer<typeof ResourceCost>;
 
+/** Schema of a per-target support claim. `unverified` means code exists but has not been built / run there. */
 export const TargetSupport = z.object({
   /** `host-ts`: generated TypeScript; `host-interp`: IR interpreter; `target-c`: generated C99; `fm1-device`: runs on the instrument. */
   target: z.enum(['host-ts', 'host-interp', 'target-c', 'fm1-device', 'web-simulator']),
@@ -52,6 +55,7 @@ export const TargetSupport = z.object({
 });
 export type TargetSupport = z.infer<typeof TargetSupport>;
 
+/** Schema of a suggested hardware-control mapping for a parameter (knob slot and optional MIDI CC 0..127). */
 export const ControlHint = z.object({
   param: z.string(),
   /** Suggested encoder/knob position (0-based) on an instrument page; a hint only. */
@@ -61,6 +65,7 @@ export const ControlHint = z.object({
 });
 export type ControlHint = z.infer<typeof ControlHint>;
 
+/** Schema of one sourced claim about an engine: the claim, where it is established (`cite`), and how firmly. */
 export const EvidenceItem = z.object({ claim: z.string(), cite: z.string(), confidence: Confidence });
 export type EvidenceItem = z.infer<typeof EvidenceItem>;
 
@@ -85,6 +90,10 @@ export const EngineInfo = z.object({
 });
 export type EngineInfo = z.infer<typeof EngineInfo>;
 
+/**
+ * Schema of a catalogue entry: a node type, an FM1box instrument template or an inventoried firmware engine,
+ * with its ports, parameters, presets, estimated cost, per-target support and provenance.
+ */
 export const ComponentManifest = z.object({
   id: z.string(),
   name: z.string(),
@@ -109,6 +118,7 @@ export const ComponentManifest = z.object({
 });
 export type ComponentManifest = z.infer<typeof ComponentManifest>;
 
+/** Provenance stamped on every FM1box built-in kernel / instrument (origin `fm1box-builtin`, no upstream code). */
 export const BUILTIN_PROVENANCE: Provenance = {
   origin: 'fm1box-builtin',
   license: 'FM1box',
@@ -163,6 +173,7 @@ export function builtinNodeManifests(): ComponentManifest[] {
   nodeManifests ??= builtinKernels().map((k) => manifestFromKernel(k));
   return nodeManifests;
 }
+/** Manifest of a built-in node type by kernel id (e.g. `osc.sine`); undefined for custom kernels. */
 export function getNodeManifest(id: string): ComponentManifest | undefined {
   return builtinNodeManifests().find((m) => m.id === id);
 }

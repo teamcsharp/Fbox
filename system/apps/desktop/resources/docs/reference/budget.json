@@ -88,7 +88,7 @@
     {
      "name": "RuntimeMeasurement",
      "kind": "interface",
-     "line": 111,
+     "line": 118,
      "documented": true,
      "summary": "Measured while running (emulator or device) — recorded by the Twin / bridge packages.",
      "signature": "interface RuntimeMeasurement",
@@ -97,7 +97,7 @@
     {
      "name": "Measurements",
      "kind": "interface",
-     "line": 126,
+     "line": 133,
      "documented": true,
      "summary": "The measurements recorded for a project (.fm1box/measurements.json).",
      "signature": "interface Measurements",
@@ -106,7 +106,7 @@
     {
      "name": "VerdictState",
      "kind": "type",
-     "line": 132,
+     "line": 139,
      "documented": true,
      "summary": "Overall budget state; see BudgetVerdict.state.",
      "signature": "type VerdictState",
@@ -115,7 +115,7 @@
     {
      "name": "BudgetVerdict",
      "kind": "interface",
-     "line": 135,
+     "line": 152,
      "documented": true,
      "summary": "Whether the design may be deployed, and why not. Used as the deploy safety gate.",
      "signature": "interface BudgetVerdict",
@@ -124,7 +124,7 @@
     {
      "name": "BudgetSuggestion",
      "kind": "interface",
-     "line": 147,
+     "line": 166,
      "documented": true,
      "summary": "An optimization hint. Suggestions are only offered, never applied.",
      "signature": "interface BudgetSuggestion",
@@ -133,7 +133,7 @@
     {
      "name": "BudgetReport",
      "kind": "interface",
-     "line": 157,
+     "line": 176,
      "documented": true,
      "summary": "Everything computeBudget() derives for one project and hardware profile.",
      "signature": "interface BudgetReport",
@@ -142,7 +142,7 @@
     {
      "name": "WARN_FRACTION",
      "kind": "const",
-     "line": 176,
+     "line": 195,
      "documented": true,
      "summary": "Share of a limit from which a line is shown as near its limit (warn).",
      "signature": "const WARN_FRACTION",
@@ -151,7 +151,7 @@
     {
      "name": "designFingerprint",
      "kind": "function",
-     "line": 226,
+     "line": 256,
      "documented": true,
      "summary": "Content hash of everything in the project except its modification time. Two projects with the same fingerprint describe the same firmware design, whatever session or revision counter produced them. (Not cryptographic: it guards against stale measurements, not against forgery.)",
      "signature": "function designFingerprint(project: Project): string",
@@ -160,7 +160,7 @@
     {
      "name": "ComputeOptions",
      "kind": "interface",
-     "line": 298,
+     "line": 328,
      "documented": true,
      "summary": "Inputs of computeBudget() besides the project and profile.",
      "signature": "interface ComputeOptions",
@@ -169,7 +169,7 @@
     {
      "name": "computeBudget",
      "kind": "function",
-     "line": 311,
+     "line": 341,
      "documented": true,
      "summary": "Compute the hardware budget of a project against a hardware profile: estimates from the design, combined with the recorded build / runtime measurements when they were taken on this design (matched by designFingerprint). Pure and cached per entity, so it can run on every edit. Unknown values stay null; nothing is guessed.",
      "signature": "function computeBudget(project: Project, profile: HardwareProfile, opts: ComputeOptions = {}): BudgetReport",
@@ -178,7 +178,7 @@
     {
      "name": "formatBytes",
      "kind": "function",
-     "line": 764,
+     "line": 842,
      "documented": true,
      "summary": "Human-readable byte count: \"512 B\", \"27.3 KiB\" (one decimal below 100 KiB, so typical edits stay visible), \"443 KiB\", \"1.00 MiB\"; null reads \"unknown\", never zero.",
      "signature": "function formatBytes(n: number | null): string",
@@ -187,7 +187,7 @@
     {
      "name": "formatItemValue",
      "kind": "function",
-     "line": 772,
+     "line": 850,
      "documented": true,
      "summary": "An item value in the unit of its line; unknown reads \"unknown\".",
      "signature": "function formatItemValue(line: Pick<BudgetLine, 'itemUnit'>, item: Pick<BudgetItem, 'value' | 'group' | 'kind'>): string",
@@ -196,16 +196,25 @@
     {
      "name": "formatLineValue",
      "kind": "function",
-     "line": 779,
+     "line": 857,
      "documented": true,
      "summary": "The headline figure of a line, e.g. \"1.3 KiB / 443 KiB\", \"42%\", \"unknown\".",
      "signature": "function formatLineValue(l: Pick<BudgetLine, 'used' | 'limit' | 'unit'>): string",
      "tags": []
     },
     {
+     "name": "verdictText",
+     "kind": "function",
+     "line": 867,
+     "documented": true,
+     "summary": "The verdict as the bar shows it. \"Within budget\" names what is unknown, e.g. \"Measured within budget · CPU, stack, heap unknown\", so it never claims more than was measured.",
+     "signature": "function verdictText(v: Pick<BudgetVerdict, 'state' | 'unknown'>): string",
+     "tags": []
+    },
+    {
      "name": "findBudgetItem",
      "kind": "function",
-     "line": 786,
+     "line": 878,
      "documented": true,
      "summary": "Find an item anywhere in a line's breakdown tree.",
      "signature": "function findBudgetItem(items: BudgetItem[], id: string): BudgetItem | undefined",
@@ -214,7 +223,7 @@
     {
      "name": "summarizeBudget",
      "kind": "function",
-     "line": 796,
+     "line": 888,
      "documented": true,
      "summary": "Compact, model-friendly summary of a report.",
      "signature": "function summarizeBudget(report: BudgetReport)",
@@ -228,27 +237,27 @@
     {
      "name": "BudgetService",
      "kind": "interface",
-     "line": 49,
-     "documented": false,
-     "summary": "",
+     "line": 52,
+     "documented": true,
+     "summary": "The budget service of the main process: reads and records the measurements of the open project and computes its report.",
      "signature": "interface BudgetService",
      "tags": []
     },
     {
      "name": "createBudgetService",
      "kind": "function",
-     "line": 59,
-     "documented": false,
-     "summary": "",
+     "line": 72,
+     "documented": true,
+     "summary": "Create the budget service; measurements are stored in `.fm1box/measurements.json` beside the open project.",
      "signature": "function createBudgetService(host: HostServices): BudgetService",
      "tags": []
     },
     {
      "name": "registerBudgetTools",
      "kind": "function",
-     "line": 118,
-     "documented": false,
-     "summary": "",
+     "line": 135,
+     "documented": true,
+     "summary": "Register the budget.* tools (report, breakdown, verdict, suggest, designFingerprint, recordBuild, recordRuntime, measurements, clearMeasurements).",
      "signature": "function registerBudgetTools(registry: ToolRegistry, service: BudgetService): void",
      "tags": []
     }
@@ -269,7 +278,7 @@
     {
      "name": "useBudgetReport",
      "kind": "function",
-     "line": 109,
+     "line": 110,
      "documented": true,
      "summary": "Live report for the open project (null when none is open). Computed once, by the resource bar.",
      "signature": "function useBudgetReport(): BudgetReport | null",
@@ -278,7 +287,7 @@
     {
      "name": "showBudgetCategory",
      "kind": "function",
-     "line": 114,
+     "line": 115,
      "documented": true,
      "summary": "Show a category's breakdown: in the dock panel when it is visible, otherwise in the drawer.",
      "signature": "function showBudgetCategory(category: BudgetCategory, opts: { toggle?: boolean } = {}): void",
@@ -287,7 +296,7 @@
     {
      "name": "sourceLabel",
      "kind": "function",
-     "line": 181,
+     "line": 182,
      "documented": true,
      "summary": "\"estimate\" / \"measured\" / \"unknown\", or what must be redone when a measurement is of an older design.",
      "signature": "function sourceLabel(l: Pick<BudgetLine, 'source' | 'stale' | 'category' | 'caveat'>): string",

@@ -41,6 +41,7 @@ export { DSP_NODE_MIME, INSTRUMENT_MIME } from './ui-model';
 // Styles (the shell injects this string; xyflow's stylesheet is imported above and bundled as a file)
 // ---------------------------------------------------------------------------------------------
 
+/** Stylesheet of the instrument library, DSP graph editor and inspectors (`.fm-dsp*`, `.fm-inst*`); the shell injects it once. */
 export const instrumentsCss = `
 .fm-dsp { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--fm-bg); color: var(--fm-text); }
 .fm-dsp-graph { position: relative; flex: 1 1 auto; min-height: 120px; outline: none; }
@@ -149,17 +150,19 @@ function FindingList({ findings, onPick }: { findings: Finding[]; onPick?: (f: F
 function ParamControl({ def, value, onChange, disabled }: { def: ParamView['def'] | (ParamView['def'] & { cc?: number }); value: number; onChange: (value: number, key: string) => void; disabled?: boolean }) {
   const gesture = useGestureKey(`param:${def.id}`);
   if (def.options) {
-    return <Select value={String(Math.round(value))} disabled={disabled} options={def.options.map((label, i) => ({ value: String(i), label }))} onChange={(v) => { gesture.begin(); onChange(Number(v), gesture.key()); }} />;
+    return <Select value={String(Math.round(value))} disabled={disabled} aria-label={def.name} title={`${def.name}: choose an option`} options={def.options.map((label, i) => ({ value: String(i), label }))} onChange={(v) => { gesture.begin(); onChange(Number(v), gesture.key()); }} />;
   }
-  if (def.type === 'bool') return <Checkbox checked={value >= 0.5} disabled={disabled} onChange={(on) => { gesture.begin(); onChange(on ? 1 : 0, gesture.key()); }} />;
+  if (def.type === 'bool') return <Checkbox checked={value >= 0.5} disabled={disabled} aria-label={def.name} title={`${def.name}: on / off`} onChange={(on) => { gesture.begin(); onChange(on ? 1 : 0, gesture.key()); }} />;
   return (
     <div className="fm-inst-param-row">
       <Slider
         min={0} max={1} step={0.001} value={paramToNorm(def, value)} disabled={disabled} aria-label={def.name}
+        title={`${def.name}: ${def.min}..${def.max}${def.unit ? ' ' + def.unit : ''} (drag; one drag is one undo step)`}
         onPointerDown={gesture.begin} onChange={(t) => onChange(normToParam(def, t), gesture.key())}
       />
       <NumberInput
         value={value} min={def.min} max={def.max} step={paramStep(def)} unit={def.unit} disabled={disabled} aria-label={`${def.name} value`}
+        title={`${def.name}: drag sideways to scrub (Shift fine, Ctrl coarse), click to type, Up/Down to step`}
         onScrubStart={gesture.begin} onChange={(v, info) => { if (!info.scrubbing) gesture.begin(); onChange(v, gesture.key()); }}
       />
     </div>
@@ -218,6 +221,7 @@ const DspNodeView = memo(function DspNodeView({ data, selected }: NodeProps<DspF
           <span className="fm-dsp-param-name">{p.def.id}</span>
           <input
             type="range" className="fm-slider nodrag nowheel" min={0} max={1} step={0.001} value={paramToNorm(p.def, p.value)} aria-label={`${view.id} ${p.def.name}`}
+            title={`${p.def.name}: drag to set the base value`}
             onPointerDown={gesture.begin} onChange={(e) => setParam(p.def.id, normToParam(p.def, Number(e.target.value)))}
           />
           <span className="fm-dsp-param-value">{formatParamValue(p.def, p.value)}</span>
@@ -235,6 +239,7 @@ const DspNodeView = memo(function DspNodeView({ data, selected }: NodeProps<DspF
 
 const NODE_TYPES = { dsp: DspNodeView };
 
+/** Props of `DspGraphEditor`. */
 export interface DspGraphEditorProps {
   /** Graph to show; defaults to the selected graph, then the selected instrument's graph, then the first graph. */
   graphId?: string;
@@ -264,7 +269,7 @@ export function DspGraphEditor({ graphId, fixedSize }: DspGraphEditorProps) {
     return (
       <EmptyState
         icon={<Waypoints size={20} />} title="No DSP graph yet"
-        actions={<Button variant="primary" icon={<Plus size={13} />} onClick={() => createBlankInstrument()}>New instrument</Button>}
+        actions={<Button variant="primary" icon={<Plus size={13} />} onClick={() => createBlankInstrument()} title="Create an empty graph instrument (just an output node) and open its graph">New instrument</Button>}
       >Add an instrument from the library, or start an empty one. Its DSP graph opens here.</EmptyState>
     );
   }
@@ -389,12 +394,12 @@ function GraphEditorInner({ project, graph, fixedSize }: { project: Project; gra
   return (
     <div className="fm-dsp" data-panel="instruments.graphEditor" data-graph={graph.id}>
       <div className="fm-toolbar">
-        <Select value={graph.id} aria-label="Graph" options={graphs.map((g) => ({ value: g.id, label: g.name }))} onChange={(id) => useSelection.getState().selectGraph(id)} />
+        <Select value={graph.id} aria-label="Graph" title="Graph shown in the editor" options={graphs.map((g) => ({ value: g.id, label: g.name }))} onChange={(id) => useSelection.getState().selectGraph(id)} />
         <Field label="Voices" title="Polyphony. Voice mode (poly / mono / legato) and stealing are parameters of the midi.note node.">
-          <NumberInput value={graph.polyphony} min={1} max={32} step={1} aria-label="Polyphony" onChange={(v) => applyCommand(dspCmd.setPolyphony(graph.id, Math.round(v)))} />
+          <NumberInput value={graph.polyphony} min={1} max={32} step={1} aria-label="Polyphony" title="Polyphony: voices played at once (1..32)" onChange={(v) => applyCommand(dspCmd.setPolyphony(graph.id, Math.round(v)))} />
         </Field>
         <span className="fm-toolbar-sep" />
-        <Button active={showProblems} onClick={() => setShowProblems((v) => !v)} title="Show validation findings" data-testid="dsp-validation">
+        <Button active={showProblems} onClick={() => setShowProblems((v) => !v)} title="Show / hide the validation findings (click one to select its node)" data-testid="dsp-validation">
           {view.errors > 0 ? <Badge tone="danger">{`${view.errors} error${view.errors === 1 ? '' : 's'}`}</Badge> : view.warnings > 0 ? <Badge tone="warn">{`${view.warnings} warning${view.warnings === 1 ? '' : 's'}`}</Badge> : <Badge tone="ok">graph valid</Badge>}
         </Button>
         {res ? (
@@ -407,13 +412,13 @@ function GraphEditorInner({ project, graph, fixedSize }: { project: Project; gra
         {edgeView ? (
           <Field label="Amount" title="Scale of this connection. Into a parameter: modulation depth in the parameter's units.">
             <NumberInput
-              value={edgeView.amount} min={-1000} max={1000} step={0.01} aria-label="Edge amount" onScrubStart={amountGesture.begin}
+              value={edgeView.amount} min={-1000} max={1000} step={0.01} aria-label="Edge amount" title="Connection amount (-1000..1000): drag to scrub, click to type" onScrubStart={amountGesture.begin}
               onChange={(v, info) => { if (!info.scrubbing) amountGesture.begin(); const p = getProject(); if (p) applyCommand(dspCmd.setEdgeAmount(p, graph.id, edgeView.id, v, amountGesture.key())); }}
             />
           </Field>
         ) : null}
-        <IconButton label="Delete selection" disabled={!selectedEdge && selectedNodes.length === 0} onClick={removeSelection}><Trash2 size={14} /></IconButton>
-        <IconButton label="Auto-arrange" onClick={arrange}><LayoutGrid size={14} /></IconButton>
+        <IconButton label="Delete selection" title="Delete the selected nodes or connection (Delete / Backspace)" disabled={!selectedEdge && selectedNodes.length === 0} onClick={removeSelection}><Trash2 size={14} /></IconButton>
+        <IconButton label="Auto-arrange" title="Auto-arrange: lay the nodes out left to right by signal flow (one undo step)" onClick={arrange}><LayoutGrid size={14} /></IconButton>
         {canAudition ? <Button icon={<Play size={13} />} disabled={view.errors > 0 && !view.compiled.plan} onClick={() => audition({ graphId: graph.id })} title="Play a note through the Twin (host simulation)">Audition</Button> : null}
         <span className="fm-dsp-legend">
           {(['audio', 'control', 'event'] as const).map((k) => <span key={k} className="fm-dsp-legend"><span className="fm-dsp-dot" style={{ background: PORT_COLORS[k] }} />{k}</span>)}
@@ -497,7 +502,7 @@ function LibraryItem({ entry, onAdd, addLabel }: { entry: ComponentManifest; onA
       onDoubleClick={onAdd}
     >
       <span className="fm-inst-item-name">{entry.name}</span>
-      <IconButton label={addLabel} onClick={onAdd}><Plus size={13} /></IconButton>
+      <IconButton label={addLabel} title={`${addLabel}: ${entry.name} (or double-click / drag the entry)`} onClick={onAdd}><Plus size={13} /></IconButton>
       <span className="fm-inst-item-meta">
         <Badge tone={tier.tone} title={tier.title}>{tier.label}</Badge>
         {entry.engine ? <Badge tone="muted" title="How this engine exists on the FM-1 itself">{entry.engine.device === 'proprietary-on-device' ? 'proprietary on device' : entry.engine.device === 'not-on-official-firmware' ? 'community firmware' : 'open source'}</Badge> : null}
@@ -544,12 +549,12 @@ export function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: L
   return (
     <div className="fm-panel fm-inst-lib" data-panel="instruments.library">
       <div className="fm-toolbar">
-        <TextInput value={query} onChange={setQuery} placeholder="Search instruments and nodes" aria-label="Search library" />
-        <Select<LibraryFilter> value={filter} aria-label="Kind" onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'instrument', label: 'Instruments' }, { value: 'engine', label: 'Engines' }, { value: 'node', label: 'Nodes' }]} />
+        <TextInput value={query} onChange={setQuery} placeholder="Search instruments and nodes" aria-label="Search library" title="Search by name, id, category, tier, tag or description (all words must match)" />
+        <Select<LibraryFilter> value={filter} aria-label="Kind" title="Show all entries, or only instruments, firmware engines or DSP node types" onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'instrument', label: 'Instruments' }, { value: 'engine', label: 'Engines' }, { value: 'node', label: 'Nodes' }]} />
       </div>
       <div className="fm-inst-lib-body">
         {project ? (
-          <Section title={`In this project (${instruments.length})`} actions={<IconButton label="New empty instrument" onClick={createBlankInstrument}><Plus size={13} /></IconButton>}>
+          <Section title={`In this project (${instruments.length})`} actions={<IconButton label="New empty instrument" title="New empty instrument: a graph with just an output node" onClick={createBlankInstrument}><Plus size={13} /></IconButton>}>
             {instruments.length === 0 ? <div className="fm-muted">No instruments yet. Double-click or drag an entry below.</div> : instruments.map((inst) => (
               <div
                 key={inst.id} className={cx('fm-inst-item', selectedInstrument === inst.id && 'is-selected')} data-instrument={inst.id}
@@ -628,15 +633,15 @@ function PresetList({ project, instrument, graph }: { project: Project; instrume
     <Section title={`Presets (${instrument.presets.length})`}>
       {instrument.presets.map((preset) => (
         <div key={preset.id} className="fm-inst-preset" data-preset={preset.id}>
-          <TextInput value={preset.name} aria-label="Preset name" onCommit={(v) => v.trim() && applyCommand(dspCmd.renamePreset(project, instrument.id, preset.id, v.trim()))} />
+          <TextInput value={preset.name} aria-label="Preset name" title="Preset name (Enter to rename, Escape to cancel)" onCommit={(v) => v.trim() && applyCommand(dspCmd.renamePreset(project, instrument.id, preset.id, v.trim()))} />
           {graph ? <Button onClick={() => applyCommand(dspCmd.applyValues(project, graph.id, preset.values, `Load preset "${preset.name}"`))} title="Apply these values to the graph">Load</Button> : null}
-          {graph ? <IconButton label="Overwrite with the current values" onClick={() => applyCommand(dspCmd.savePreset(project, instrument.id, { ...preset, values: currentValues(graph) }))}><Save size={13} /></IconButton> : null}
-          <IconButton label="Delete preset" onClick={() => applyCommand(dspCmd.removePreset(project, instrument.id, preset.id))}><Trash2 size={13} /></IconButton>
+          {graph ? <IconButton label="Overwrite with the current values" title="Overwrite this preset with the graph's current parameter values" onClick={() => applyCommand(dspCmd.savePreset(project, instrument.id, { ...preset, values: currentValues(graph) }))}><Save size={13} /></IconButton> : null}
+          <IconButton label="Delete preset" title="Delete this preset (undoable)" onClick={() => applyCommand(dspCmd.removePreset(project, instrument.id, preset.id))}><Trash2 size={13} /></IconButton>
         </div>
       ))}
       {graph ? (
         <div className="fm-inst-preset">
-          <TextInput value={name} onChange={setName} placeholder="New preset name" aria-label="New preset name" onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
+          <TextInput value={name} onChange={setName} placeholder="New preset name" aria-label="New preset name" title="Name of the new preset (Enter saves)" onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
           <Button icon={<Save size={13} />} disabled={graph.params.length === 0} onClick={save} title={graph.params.length === 0 ? 'Expose parameters first (node inspector)' : 'Save the current parameter values'}>Save</Button>
         </div>
       ) : <div className="fm-muted">Presets of a firmware engine are stored as published values; they are not played by FM1box.</div>}
@@ -659,14 +664,14 @@ function GraphParamList({ project, graph, manage }: { project: Project; graph: D
           <div className="fm-inst-preset">
             <Field label="CC" title="MIDI controller that drives this parameter (empty = none)">
               <NumberInput
-                value={p.cc ?? -1} min={-1} max={127} step={1} aria-label={`${p.name} MIDI CC`}
+                value={p.cc ?? -1} min={-1} max={127} step={1} aria-label={`${p.name} MIDI CC`} title="MIDI CC number 0..127 that drives this parameter; -1 = none"
                 onChange={(v, info) => { if (!info.scrubbing) applyCommand(dspCmd.updateGraphParam(project, graph.id, p.id, { cc: v < 0 ? undefined : Math.round(v) })); }}
               />
             </Field>
             {p.cc === undefined ? <span className="fm-muted">no CC</span> : ccUse.get(p.cc)! > 1 ? <Badge tone="warn" title="Another parameter uses the same controller; both will move">shared CC</Badge> : null}
             {p.targets.length === 0 ? <Badge tone="warn">no targets</Badge> : null}
-            {manage ? <TextInput value={p.name} aria-label="Parameter name" onCommit={(v) => v.trim() && applyCommand(dspCmd.updateGraphParam(project, graph.id, p.id, { name: v.trim() }))} /> : null}
-            {manage ? <IconButton label="Remove exposed parameter" onClick={() => applyCommand(dspCmd.removeGraphParam(project, graph.id, p.id))}><Trash2 size={13} /></IconButton> : null}
+            {manage ? <TextInput value={p.name} aria-label="Parameter name" title="Display name of this exposed parameter (Enter to rename)" onCommit={(v) => v.trim() && applyCommand(dspCmd.updateGraphParam(project, graph.id, p.id, { name: v.trim() }))} /> : null}
+            {manage ? <IconButton label="Remove exposed parameter" title="Stop exposing this parameter (the node parameters keep their values)" onClick={() => applyCommand(dspCmd.removeGraphParam(project, graph.id, p.id))}><Trash2 size={13} /></IconButton> : null}
           </div>
         </div>
       ))}
@@ -674,6 +679,10 @@ function GraphParamList({ project, graph, manage }: { project: Project; graph: D
   );
 }
 
+/**
+ * Inspector for an instrument (the given id, else the selected one): name, tier / licence / provenance,
+ * exposed parameters, presets, and for firmware engines their catalogue facts and evidence. Edits are undoable commands.
+ */
 export function InstrumentInspector({ instrumentId }: { instrumentId?: string }) {
   const project = useProject();
   const selected = useSelection((s) => s.instrumentId);
@@ -688,7 +697,7 @@ export function InstrumentInspector({ instrumentId }: { instrumentId?: string })
   return (
     <div className="fm-inspector" data-inspector="instrument" data-instrument={instrument.id}>
       <Section title="Instrument" collapsible={false}>
-        <Field label="Name"><TextInput value={instrument.name} aria-label="Instrument name" onCommit={(v) => v.trim() && applyCommand(dspCmd.renameInstrument(instrument.id, v.trim()))} /></Field>
+        <Field label="Name"><TextInput value={instrument.name} aria-label="Instrument name" title="Instrument name (Enter to rename, Escape to cancel)" onCommit={(v) => v.trim() && applyCommand(dspCmd.renameInstrument(instrument.id, v.trim()))} /></Field>
         <div className="fm-inst-item-meta">
           <Badge tone={tier.tone} title={tier.title}>{tier.label}</Badge>
           <Badge tone="muted">{instrument.kind === 'graph' ? 'DSP graph' : 'firmware engine'}</Badge>
@@ -696,9 +705,9 @@ export function InstrumentInspector({ instrumentId }: { instrumentId?: string })
           <ConfidenceBadge level={instrument.provenance?.confidence ?? 'unknown'} evidence={instrument.provenance ? `${instrument.provenance.origin}${instrument.provenance.note ? ` — ${instrument.provenance.note}` : ''}` : 'No provenance recorded'} />
         </div>
         <div className="fm-row">
-          {graph ? <Button icon={<Waypoints size={13} />} onClick={() => useSelection.getState().selectGraph(graph.id)}>Edit graph</Button> : null}
+          {graph ? <Button icon={<Waypoints size={13} />} onClick={() => useSelection.getState().selectGraph(graph.id)} title="Open this instrument's DSP graph in the graph editor">Edit graph</Button> : null}
           {graph && canAudition ? <Button icon={<Play size={13} />} onClick={() => audition({ instrumentId: instrument.id })} title="Play a note through the Twin (host simulation)">Audition</Button> : null}
-          <Button variant="danger" icon={<Trash2 size={13} />} onClick={() => { applyCommand(dspCmd.removeInstrument(project, instrument.id)); useSelection.getState().selectInstrument(null); }}>Delete</Button>
+          <Button variant="danger" icon={<Trash2 size={13} />} onClick={() => { applyCommand(dspCmd.removeInstrument(project, instrument.id)); useSelection.getState().selectInstrument(null); }} title="Delete this instrument (and its graph when no other instrument uses it); undoable">Delete</Button>
         </div>
       </Section>
       {graph ? (
@@ -712,6 +721,10 @@ export function InstrumentInspector({ instrumentId }: { instrumentId?: string })
   );
 }
 
+/**
+ * Inspector for a DSP node (the given id, else the first selected node of the active graph): name,
+ * findings, parameters (with Expose), connections and estimated cost.
+ */
 export function NodeInspector({ graphId, nodeId }: { graphId?: string; nodeId?: string }) {
   const project = useProject();
   const active = useActiveGraphId(project, graphId);
@@ -728,7 +741,7 @@ export function NodeInspector({ graphId, nodeId }: { graphId?: string; nodeId?: 
   return (
     <div className="fm-inspector" data-inspector="node" data-node={node.id}>
       <Section title="Node" collapsible={false}>
-        <Field label="Name"><TextInput value={graph.nodes.find((n) => n.id === node.id)?.name ?? ''} placeholder={node.id} aria-label="Node name" onCommit={(v) => applyCommand(dspCmd.renameNode(project, graph.id, node.id, v.trim()))} /></Field>
+        <Field label="Name"><TextInput value={graph.nodes.find((n) => n.id === node.id)?.name ?? ''} placeholder={node.id} aria-label="Node name" title="Display name of this node (empty = its id; Enter to rename)" onCommit={(v) => applyCommand(dspCmd.renameNode(project, graph.id, node.id, v.trim()))} /></Field>
         <div className="fm-inst-item-meta">
           <code>{node.type}</code>
           {manifest ? <Badge tone={TIER_BADGE[manifest.tier].tone} title={TIER_BADGE[manifest.tier].title}>{TIER_BADGE[manifest.tier].label}</Badge> : <Badge tone="danger">unknown type</Badge>}
@@ -758,7 +771,7 @@ export function NodeInspector({ graphId, nodeId }: { graphId?: string; nodeId?: 
           <div key={e.id} className="fm-inst-preset">
             <span className="fm-dsp-dot" style={{ background: PORT_COLORS[e.kind] }} />
             <span>{`${e.from.node}.${e.from.port} → ${e.to.node}.${e.to.port}`}{e.amount !== 1 ? ` ×${e.amount}` : ''}</span>
-            <IconButton label="Disconnect" onClick={() => applyCommand(cmd.disconnect(project, graph.id, e.id))}><Trash2 size={13} /></IconButton>
+            <IconButton label="Disconnect" title="Remove this connection (undoable)" onClick={() => applyCommand(cmd.disconnect(project, graph.id, e.id))}><Trash2 size={13} /></IconButton>
           </div>
         ))}
       </Section>
@@ -770,11 +783,16 @@ export function NodeInspector({ graphId, nodeId }: { graphId?: string; nodeId?: 
           <ConfidenceBadge level="inferred" evidence={manifest.cost.basis} />
         </Section>
       ) : null}
-      <Button variant="danger" icon={<Trash2 size={13} />} onClick={() => { const c = deleteSelectionCommand(project, graph, [node.id], []); if (c) applyCommand(c); useSelection.getState().selectNodes([]); }}>Delete node</Button>
+      <Button variant="danger" icon={<Trash2 size={13} />} onClick={() => { const c = deleteSelectionCommand(project, graph, [node.id], []); if (c) applyCommand(c); useSelection.getState().selectNodes([]); }} title="Delete this node and its connections (undoable)">Delete node</Button>
     </div>
   );
 }
 
+/**
+ * Inspector for a DSP graph (the given id, else the active graph): name, polyphony and voice plan, actions
+ * (audition / offline render / generate C, shown only when those tools are registered), validation
+ * findings, estimated target resources against the hardware profile, and exposed parameters.
+ */
 export function GraphInspector({ graphId }: { graphId?: string }) {
   const project = useProject();
   const active = useActiveGraphId(project, graphId);
@@ -796,8 +814,8 @@ export function GraphInspector({ graphId }: { graphId?: string }) {
   return (
     <div className="fm-inspector" data-inspector="graph" data-graph={graph.id}>
       <Section title="Graph" collapsible={false}>
-        <Field label="Name"><TextInput value={graph.name} aria-label="Graph name" onCommit={(v) => v.trim() && applyCommand(dspCmd.renameGraph(graph.id, v.trim()))} /></Field>
-        <Field label="Polyphony"><NumberInput value={graph.polyphony} min={1} max={32} step={1} aria-label="Polyphony" onChange={(v) => applyCommand(dspCmd.setPolyphony(graph.id, Math.round(v)))} /></Field>
+        <Field label="Name"><TextInput value={graph.name} aria-label="Graph name" title="Graph name (Enter to rename, Escape to cancel)" onCommit={(v) => v.trim() && applyCommand(dspCmd.renameGraph(graph.id, v.trim()))} /></Field>
+        <Field label="Polyphony"><NumberInput value={graph.polyphony} min={1} max={32} step={1} aria-label="Polyphony" title="Polyphony: voices played at once (1..32; mono / legato modes use one)" onChange={(v) => applyCommand(dspCmd.setPolyphony(graph.id, Math.round(v)))} /></Field>
         {plan ? (
           <div className="fm-inst-item-meta">
             <Badge tone="muted">{plan.voices === 0 ? 'no voices (no midi.note)' : `${plan.voices} voice${plan.voices === 1 ? '' : 's'} · ${plan.mode}`}</Badge>
@@ -806,7 +824,7 @@ export function GraphInspector({ graphId }: { graphId?: string }) {
           </div>
         ) : null}
         <div className="fm-row">
-          {canAudition ? <Button icon={<Play size={13} />} onClick={() => audition({ graphId: graph.id })}>Audition</Button> : null}
+          {canAudition ? <Button icon={<Play size={13} />} onClick={() => audition({ graphId: graph.id })} title="Play a note through the Twin (host simulation)">Audition</Button> : null}
           {canRender ? <Button icon={<AudioLines size={13} />} onClick={() => run('dsp.render', { graphId: graph.id }, (d) => `Rendered ${d.path} (peak ${d.analysis.peakDb} dB)`)} title="Offline render to reports/audio/">Render</Button> : null}
           {canEmit ? <Button icon={<FileCode2 size={13} />} onClick={() => run('dsp.emitC', { graphId: graph.id }, (d) => `Generated C in ${d.dir} — unverified on the device`)} title="Generate target C (unverified until built with the vendor toolchain)">Generate C</Button> : null}
         </div>

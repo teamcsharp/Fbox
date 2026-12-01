@@ -47,18 +47,23 @@ export function allComponents(): ComponentManifest[] {
   cache ??= [...INSTRUMENT_TEMPLATES.map(templateManifest), ...OFFICIAL_ENGINES, ...COMMUNITY_ENGINES, ...builtinNodeManifests()];
   return cache;
 }
+/** Full manifest of one catalogue entry by id (an instrument such as `fm1box.fmBell`, an engine, or a node type such as `osc.sine`), or undefined. */
 export function getComponent(id: string): ComponentManifest | undefined {
   return allComponents().find((c) => c.id === id);
 }
 
+/** Filters for `searchCatalog()`; all given filters must match. */
 export interface CatalogQuery {
+  /** Space-separated words, all of which must occur (case-insensitive). */
   query?: string;
   kind?: ComponentManifest['kind'];
   tier?: ComponentManifest['tier'];
   category?: string;
+  /** Maximum entries returned (default 40); `total` still counts every hit. */
   limit?: number;
 }
 
+/** Compact search result row (the full manifest is available through `getComponent`). */
 export interface CatalogEntry {
   id: string;
   name: string;
@@ -66,11 +71,13 @@ export interface CatalogEntry {
   tier: ComponentManifest['tier'];
   category: string;
   license: string;
+  /** First sentence of the description, cut to 140 characters. */
   summary: string;
   /** Engines only: how it exists on the device. */
   device?: string;
 }
 
+/** Reduce a manifest to its search-result row. */
 export function toEntry(c: ComponentManifest): CatalogEntry {
   const first = c.description.split(/(?<=[.:])\s/)[0] ?? '';
   return {
@@ -102,14 +109,18 @@ export function searchCatalog(q: CatalogQuery = {}, source: ComponentManifest[] 
   return { total: hits.length, entries: hits.slice(0, q.limit ?? 40).map(toEntry) };
 }
 
+/** Project objects created by `instantiateInstrument()`; the caller adds them to the project (nothing is written here). */
 export interface Instantiated {
   instrument: Instrument;
+  /** Built-in instruments only: the instrument's DSP graph. */
   graph?: DspGraph;
   /** Firmware reference to add when the project does not have it yet (source engines). */
   firmware?: FirmwareRef;
 }
 
+/** Project firmware-reference id of the official M-VAVE FM1 Open SDK / firmware (source of `official` engines). */
 export const OFFICIAL_FIRMWARE_ID = 'upstream-m-vave-fm1_open';
+/** Project firmware-reference id of the community Felucca firmware (source of `community` engines). */
 export const FELUCCA_FIRMWARE_ID = 'upstream-hugelton-felucca';
 
 /**
@@ -117,6 +128,8 @@ export const FELUCCA_FIRMWARE_ID = 'upstream-hugelton-felucca';
  *  - built-in instrument  -> Instrument (kind `graph`) + its DspGraph
  *  - official / community engine -> Instrument (kind `source`) pointing at the upstream firmware; no graph
  * Node types cannot be instantiated as instruments (add them to a graph instead).
+ * The name is made unique among the project's instruments by appending " 2", " 3", …
+ * Pure: returns new objects and never mutates `project`. Throws for an unknown id or a node type.
  */
 export function instantiateInstrument(catalogId: string, project: Project | null, opts: { name?: string; instrumentId?: string; graphId?: string } = {}): Instantiated {
   const entry = getComponent(catalogId);

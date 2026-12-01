@@ -22,6 +22,10 @@ export const IMAGE_LAYOUT_TYPES = WidgetType.options.filter((t) => t !== 'image'
 const coord = z.number().min(0).max(IMAGE_LAYOUT_REFERENCE.width);
 const size = z.number().min(1).max(IMAGE_LAYOUT_REFERENCE.width);
 
+/**
+ * One widget read from an image: type, box (x, y, w, h) in the 240×240 reference space, and optional
+ * label / text / #rrggbb colour / value range / suggested binding.
+ */
 export const ImageLayoutWidget = z.object({
   type: z.enum(IMAGE_LAYOUT_TYPES as [string, ...string[]]),
   x: coord,
@@ -40,6 +44,7 @@ export const ImageLayoutWidget = z.object({
   /** Suggested parameter name to bind the control to ("filter.cutoff"). A suggestion only. */
   binding: z.string().max(64).optional(),
 });
+/** Parsed form of the ImageLayoutWidget schema. */
 export type ImageLayoutWidget = z.infer<typeof ImageLayoutWidget>;
 
 /** The shape this package emits for an image. Shared so other packages can validate or produce it. */
@@ -49,6 +54,7 @@ export const ImageLayout = z.object({
   background: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   widgets: z.array(ImageLayoutWidget).min(1).max(60),
 });
+/** Parsed form of the ImageLayout schema. */
 export type ImageLayout = z.infer<typeof ImageLayout>;
 
 /** JSON schema sent as the output constraint (kept small: every keyword costs grammar-compile time). */
@@ -189,6 +195,10 @@ export function suggestedBindings(layout: ImageLayout): Array<{ widget: string; 
   return layout.widgets.filter((w) => w.binding).map((w, i) => ({ widget: w.label ?? w.text ?? `${w.type} ${i + 1}`, type: w.type, binding: w.binding! }));
 }
 
+/**
+ * The vision model could not produce a valid layout within the repair budget (code `layout_unrepairable`).
+ * Carries the repairs used and the last reply (clipped to 2000 chars) for diagnosis.
+ */
 export class LayoutExtractionError extends Error {
   readonly code = 'layout_unrepairable';
   constructor(message: string, readonly repairs: number, readonly lastReply: string) {
@@ -205,19 +215,24 @@ const VISION_SYSTEM = [
   'Reply with JSON only: {"background":"#rrggbb","widgets":[{"type":…,"x":…,"y":…,"w":…,"h":…,"label":…}]}',
 ].join('\n');
 
+/** Inputs of extractLayoutFromImage. */
 export interface ExtractLayoutParams {
   provider: Provider;
+  /** A vision-capable model on that provider. */
   model: string;
   /** Base64 PNG or JPEG (no data: prefix). */
   imageBase64: string;
   /** What the operator said about the image ("the main synth page"). */
   hint?: string;
+  /** Merged over temperature 0 and num_predict 2048. */
   options?: ModelOptions;
+  /** Thinking on/off (default off). */
   think?: boolean;
   keepAliveSec?: number;
   /** Repairs allowed after the first attempt (default 2). */
   maxRepairs?: number;
   signal?: AbortSignal;
+  /** Metrics of every model call. */
   onMetrics?: (m: ChatMetrics) => void;
 }
 

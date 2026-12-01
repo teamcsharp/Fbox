@@ -16,6 +16,11 @@ class DialogBoundary extends Component<{ children: ReactNode }, { error: Error |
   }
 }
 
+/**
+ * Renders the dialog currently opened through `useDialog` in a modal (Esc / close button closes it); a
+ * dialog that throws shows an error message instead of blanking the app. Opening an unregistered id shows
+ * an error toast and closes. Mounted once at the app root.
+ */
 export function DialogHost() {
   const open = useDialog((s) => s.open);
   const close = useDialog((s) => s.close);

@@ -1,0 +1,21 @@
+{
+  "ranAt": "2026-12-01T16:37:44.422Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "20-twin-hardware.e2e.mjs",
+      "name": "capture a real FM-1 and compare it with the emulator",
+      "status": "PASS",
+      "durationMs": 59677,
+      "metrics": {
+        "latencyMedianMs": 37.595,
+        "rmsOnDb": -21.31,
+        "rmsOffDb": -71.87,
+        "floorDb": null,
+        "comparisonPass": false
+      },
+      "error": null
+    }
+  ]
+}

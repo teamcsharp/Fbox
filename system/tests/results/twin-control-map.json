@@ -1,0 +1,909 @@
+{
+  "schema": "fm1box.twin.control-map/1",
+  "ranAt": "2026-12-01T16:47:41.103Z",
+  "tier": "binary-emu",
+  "claims": "Each row is what happened in the fm1-emu model when that control id was operated on that firmware from (near) its home screen. \"No reaction\" means none was observable in that state, not a mapping error.",
+  "firmwares": {
+    "stock-v15": {
+      "label": "M-VAVE stock V15",
+      "controls": 49,
+      "reacted": 48,
+      "rows": [
+        {
+          "control": "button.OCT_DOWN",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.OCT_UP",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.FX",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.SCL",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.ENV",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.LFO",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.EDIT",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.GLO",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.HOME",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.SAVE",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.ARP",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.SEQ",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.PLAY",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.REC",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "key.00",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.01436,
+          "sounded": true
+        },
+        {
+          "control": "key.01",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01144,
+          "sounded": true
+        },
+        {
+          "control": "key.02",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01411,
+          "sounded": true
+        },
+        {
+          "control": "key.03",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01574,
+          "sounded": true
+        },
+        {
+          "control": "key.04",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01376,
+          "sounded": true
+        },
+        {
+          "control": "key.05",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.01551,
+          "sounded": true
+        },
+        {
+          "control": "key.06",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.01386,
+          "sounded": true
+        },
+        {
+          "control": "key.07",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01551,
+          "sounded": true
+        },
+        {
+          "control": "key.08",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.0167,
+          "sounded": true
+        },
+        {
+          "control": "key.09",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01527,
+          "sounded": true
+        },
+        {
+          "control": "key.10",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01275,
+          "sounded": true
+        },
+        {
+          "control": "key.11",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01504,
+          "sounded": true
+        },
+        {
+          "control": "key.12",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.01281,
+          "sounded": true
+        },
+        {
+          "control": "key.13",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.01509,
+          "sounded": true
+        },
+        {
+          "control": "key.14",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01235,
+          "sounded": true
+        },
+        {
+          "control": "key.15",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01486,
+          "sounded": true
+        },
+        {
+          "control": "key.16",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01657,
+          "sounded": true
+        },
+        {
+          "control": "key.17",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01482,
+          "sounded": true
+        },
+        {
+          "control": "key.18",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01643,
+          "sounded": true
+        },
+        {
+          "control": "key.19",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01463,
+          "sounded": true
+        },
+        {
+          "control": "key.20",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.01637,
+          "sounded": true
+        },
+        {
+          "control": "key.21",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.01458,
+          "sounded": true
+        },
+        {
+          "control": "key.22",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.01638,
+          "sounded": true
+        },
+        {
+          "control": "key.23",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01451,
+          "sounded": true
+        },
+        {
+          "control": "key.24",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01642,
+          "sounded": true
+        },
+        {
+          "control": "key.25",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01455,
+          "sounded": true
+        },
+        {
+          "control": "key.26",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.01631,
+          "sounded": true
+        },
+        {
+          "control": "encoder.0",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "encoder.1",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "encoder.2",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "encoder.3",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "encoder.4",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "encoder.5",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "encoder.6",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "pot.MASTER",
+          "kind": "pot",
+          "action": "set 1 -> 0 while key.07 sounds",
+          "lcdChanged": false,
+          "ledChanged": false,
+          "audioRms": 0.00034,
+          "sounded": false
+        }
+      ]
+    },
+    "sloop-2.8.5": {
+      "label": "SLOOP 2.8.5",
+      "controls": 49,
+      "reacted": 49,
+      "rows": [
+        {
+          "control": "button.OCT_DOWN",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.OCT_UP",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.FX",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.SCL",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.ENV",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.LFO",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.EDIT",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.GLO",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.HOME",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.SAVE",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.ARP",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.SEQ",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.PLAY",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "button.REC",
+          "kind": "button",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0,
+          "sounded": false
+        },
+        {
+          "control": "key.00",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.1018,
+          "sounded": true
+        },
+        {
+          "control": "key.01",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": false,
+          "ledChanged": true,
+          "audioRms": 0.10118,
+          "sounded": true
+        },
+        {
+          "control": "key.02",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10146,
+          "sounded": true
+        },
+        {
+          "control": "key.03",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10133,
+          "sounded": true
+        },
+        {
+          "control": "key.04",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.0672,
+          "sounded": true
+        },
+        {
+          "control": "key.05",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10162,
+          "sounded": true
+        },
+        {
+          "control": "key.06",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10281,
+          "sounded": true
+        },
+        {
+          "control": "key.07",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10135,
+          "sounded": true
+        },
+        {
+          "control": "key.08",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.0673,
+          "sounded": true
+        },
+        {
+          "control": "key.09",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.1015,
+          "sounded": true
+        },
+        {
+          "control": "key.10",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.06725,
+          "sounded": true
+        },
+        {
+          "control": "key.11",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.07549,
+          "sounded": true
+        },
+        {
+          "control": "key.12",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.06692,
+          "sounded": true
+        },
+        {
+          "control": "key.13",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.07491,
+          "sounded": true
+        },
+        {
+          "control": "key.14",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.06719,
+          "sounded": true
+        },
+        {
+          "control": "key.15",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.07497,
+          "sounded": true
+        },
+        {
+          "control": "key.16",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10295,
+          "sounded": true
+        },
+        {
+          "control": "key.17",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.07521,
+          "sounded": true
+        },
+        {
+          "control": "key.18",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10125,
+          "sounded": true
+        },
+        {
+          "control": "key.19",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.07497,
+          "sounded": true
+        },
+        {
+          "control": "key.20",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10185,
+          "sounded": true
+        },
+        {
+          "control": "key.21",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.07504,
+          "sounded": true
+        },
+        {
+          "control": "key.22",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10133,
+          "sounded": true
+        },
+        {
+          "control": "key.23",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.07529,
+          "sounded": true
+        },
+        {
+          "control": "key.24",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10165,
+          "sounded": true
+        },
+        {
+          "control": "key.25",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.0942,
+          "sounded": true
+        },
+        {
+          "control": "key.26",
+          "kind": "key",
+          "action": "press 300 ms",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10128,
+          "sounded": true
+        },
+        {
+          "control": "encoder.0",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.08157,
+          "sounded": true
+        },
+        {
+          "control": "encoder.1",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.08989,
+          "sounded": true
+        },
+        {
+          "control": "encoder.2",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.08147,
+          "sounded": true
+        },
+        {
+          "control": "encoder.3",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.10002,
+          "sounded": true
+        },
+        {
+          "control": "encoder.4",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": false,
+          "audioRms": 0.08107,
+          "sounded": true
+        },
+        {
+          "control": "encoder.5",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.08724,
+          "sounded": true
+        },
+        {
+          "control": "encoder.6",
+          "kind": "encoder",
+          "action": "turn +2",
+          "lcdChanged": true,
+          "ledChanged": true,
+          "audioRms": 0.08161,
+          "sounded": true
+        },
+        {
+          "control": "pot.MASTER",
+          "kind": "pot",
+          "action": "set 1 -> 0 while key.07 sounds",
+          "lcdChanged": false,
+          "ledChanged": false,
+          "audioRms": 0.00085,
+          "sounded": true
+        }
+      ]
+    }
+  },
+  "reactedOnAtLeastOneFirmware": {
+    "count": 49,
+    "of": 49,
+    "silent": []
+  }
+}

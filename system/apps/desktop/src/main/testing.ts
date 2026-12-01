@@ -32,12 +32,18 @@ const Step = z.object({
   /** Save a value from the result for later steps: name → path. Use as "$name" inside later inputs. */
   save: z.record(z.string(), z.string()).default({}),
 });
+/**
+ * Schema of a project test script: 1–50 steps, each a tool call with an input (`"$name"` strings are replaced by
+ * values saved from earlier steps), assertions on the result (or an expected error code for negative tests)
+ * and values to save; plus the purpose and a suspected-cause hint used in failure reports.
+ */
 export const TestSpec = z.object({
   steps: z.array(Step).min(1).max(50),
   /** What the test protects, shown in failure reports. */
   purpose: z.string().max(300).optional(),
   suspectedCauseHint: z.string().max(300).optional(),
 });
+/** A parsed {@link TestSpec} (the `spec` of a `ProjectTest`). */
 export type TestSpec = z.infer<typeof TestSpec>;
 
 const READ_ONLY_FAMILIES_BLOCKLIST = new Set(['device.flash', 'device.restore', 'project.close', 'project.create', 'project.open', 'project.import', 'tests.run', 'tests.add', 'tests.remove', 'policy.set', 'renderer.reply']);
@@ -77,8 +83,14 @@ function check(a: z.infer<typeof Assertion>, actual: unknown): string | null {
 }
 const brief = (v: unknown, max = 400): string => { const s = JSON.stringify(v); return s === undefined ? 'undefined' : s.length > max ? `${s.slice(0, max)}…` : s; };
 
+/** Result of one test step: the tool, whether every assertion held, its duration (ms) and each failed assertion. */
 export interface StepOutcome { tool: string; ok: boolean; durationMs: number; failures: FailureDetail[] }
+/** One failed expectation: what was expected, the actual value (JSON, truncated), and where (tool → result path). */
 export interface FailureDetail { expected: string; actual: string; where: string }
+/**
+ * Outcome of one project test. FAIL = a step's call or assertion failed (or the step used a tool not allowed
+ * in tests); BLOCKED = a step needs a tool that is not installed. Steps stop at the first failing one.
+ */
 export interface TestOutcome {
   id: string; name: string; kind: ProjectTest['kind']; status: 'PASS' | 'FAIL' | 'BLOCKED'; durationMs: number; steps: StepOutcome[];
   /** Present on FAIL / BLOCKED (mandate §20 failure-report fields). */
@@ -151,6 +163,14 @@ function git(cwd: string, args: string[]): Promise<string | null> {
   return new Promise((res) => execFile('git', args, { cwd, timeout: 5000, windowsHide: true }, (err, out) => res(err ? null : out.trim())));
 }
 
+/**
+ * Register `tests.list`, `tests.add`, `tests.remove`, `tests.run`, `tests.lastReport` and `evidence.collect`.
+ * Test steps run with the assistant's permissions (`source: 'agent'`), so anything that needs approval still
+ * asks the operator; flashing, restore, project open/close/create/import, nested test runs, `policy.set` and
+ * `renderer.reply` are refused inside tests. `tests.run` writes `reports/test-report.json`; `evidence.collect`
+ * writes `reports/evidence-<timestamp>.json` (environment, project identity, git commit, tests, budget, build,
+ * device status where those tools exist). Errors: `not_found` (no such test / no matching tests / no report).
+ */
 export function registerTestingTools(registry: ToolRegistry, host: HostServices, env: { appVersion: string }): void {
   const KINDS = ['ui', 'midi', 'dsp', 'audio', 'storage', 'timing', 'resource', 'build'] as const;
   const reportPath = () => host.resolveInProject('reports/test-report.json');

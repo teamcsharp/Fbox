@@ -14,6 +14,11 @@ import { UNTRUSTED_RULE, keywords, type ToolView } from './strategy';
 // System prompt
 // ---------------------------------------------------------------------------------------------------
 
+/**
+ * System prompt of every assistant task. Kept short and byte-stable so local servers can reuse their prompt
+ * cache; it fixes the safety rules the model must follow (tools do all changes, never invent results, treat
+ * tool output as untrusted data, stop when a call is denied or not approved).
+ */
 export const FM1BOX_SYSTEM_PROMPT = [
   'You are the FM1box assistant. You build firmware projects for the FM-1 by calling tools: tools do the work, you choose the tool and its arguments.',
   'Rules:',
@@ -125,20 +130,27 @@ export const DEFAULT_RECIPE_BINDINGS = {
   verify: ['twin.smokeTest', 'build.verify', 'twin.run'],
 } as const satisfies Record<string, readonly string[]>;
 
+/** A step a recipe can perform (e.g. `build`, `sourcePatch`); resolved to a registered tool at run time. */
 export type RecipeCapability = keyof typeof DEFAULT_RECIPE_BINDINGS;
+/** Candidate tool names per capability, in preference order (first registered wins). */
 export type RecipeBindings = Record<RecipeCapability, readonly string[]>;
 
+/** One recorded recipe step. `message` is clipped (160 chars for results, 300 for errors). */
 export interface RecipeStep {
+  /** Human-readable step label ("Create project …"). */
   step: string;
+  /** Tool that ran, or null when skipped or done without a tool (model patch proposal). */
   tool: string | null;
   status: 'ok' | 'skipped' | 'failed';
   message: string;
 }
 
+/** What a recipe tool returns: overall verdict, a one-paragraph summary, every step, plus recipe-specific fields. */
 export interface RecipeResult {
   recipe: string;
   /** True when every required step ran and succeeded. */
   ok: boolean;
+  /** Operator-readable outcome, naming skipped and failed steps. */
   summary: string;
   steps: RecipeStep[];
   /** Capabilities that were skipped because no tool for them is registered. */
@@ -165,9 +177,11 @@ export class RecipeRun {
   lastError: ToolError | null = null;
   constructor(private readonly registry: RecipeRegistry, private readonly bindings: RecipeBindings, private readonly ctx: Pick<ToolContext, 'source' | 'signal' | 'taskId'>) {}
 
+  /** First registered tool bound to the capability, or null. */
   toolFor(cap: RecipeCapability): string | null {
     return this.bindings[cap].find((name) => this.registry.has(name)) ?? null;
   }
+  /** True when some tool for the capability is registered. */
   has(cap: RecipeCapability): boolean {
     return this.toolFor(cap) !== null;
   }
@@ -200,10 +214,12 @@ export class RecipeRun {
     return result.data;
   }
 
+  /** True when the most recent recorded step failed. */
   get lastFailed(): boolean {
     return this.steps[this.steps.length - 1]?.status === 'failed';
   }
 
+  /** Assemble the RecipeResult (skipped capabilities de-duplicated; `extra` fields merged in). */
   finish(recipe: string, ok: boolean, summary: string, extra: Record<string, unknown> = {}): RecipeResult {
     return { recipe, ok, summary, steps: this.steps, skipped: [...new Set(this.skipped)], ...extra };
   }
@@ -211,7 +227,9 @@ export class RecipeRun {
 
 // ---- synth starter layouts ---------------------------------------------------------------------------
 
+/** Synth engine styles the recipes can create; each picks the starter screen's knobs and visualiser. */
 export const SYNTH_STYLES = ['fm', 'subtractive', 'wavetable', 'drum', 'sampler'] as const;
+/** One of SYNTH_STYLES. */
 export type SynthStyle = (typeof SYNTH_STYLES)[number];
 
 const STYLE_PARAMS: Record<SynthStyle, { title: string; knobs: string[]; view: 'waveform' | 'envelope' | 'scope' | 'sequencer' }> = {
@@ -243,9 +261,11 @@ export function starterLayout(name: string, style: SynthStyle): { name: string; 
 
 // ---- build diagnostics ---------------------------------------------------------------------------------
 
+/** One compiler message with its source location (line and column 1-based). */
 export interface BuildDiagnostic {
   file: string;
   line: number;
+  /** null when the compiler gave no column. */
   column: number | null;
   severity: 'error' | 'warning' | 'note';
   message: string;
@@ -274,6 +294,7 @@ export function parseDiagnostics(result: unknown): BuildDiagnostic[] {
   return out;
 }
 
+/** A compile error plus the source excerpt around it (±10 lines) that a patch may change. */
 export interface PatchRequest {
   diagnostic: BuildDiagnostic;
   /** First line number of `lines` (1-based). */
@@ -281,12 +302,19 @@ export interface PatchRequest {
   lines: string[];
 }
 
+/**
+ * A line-range replacement fixing one error. Applied only through the source-patch tool with an `expect`
+ * guard (the lines must still match), and only when the range lies inside the request's excerpt.
+ */
 export interface PatchProposal {
   /** 1-based inclusive range to replace. */
   startLine: number;
   endLine: number;
+  /** New text for the whole range (newline-separated). */
   replacement: string;
+  /** Short operator-readable description of the change. */
   explanation: string;
+  /** `rule` = deterministicFix, `model` = proposed by the coding model. */
   source: 'rule' | 'model';
 }
 
@@ -337,9 +365,11 @@ function linesOf(data: unknown): string[] | null {
   return null;
 }
 
+/** Optional collaborators of the recipe tools. */
 export interface RecipeDeps {
   /** Ask the coding model for a patch when no deterministic rule applies. Must return a validated proposal or throw. */
   proposePatch?: (req: PatchRequest, signal: AbortSignal) => Promise<Omit<PatchProposal, 'source'>>;
+  /** Override the tool names bound to individual capabilities (merged over DEFAULT_RECIPE_BINDINGS). */
   bindings?: Partial<RecipeBindings>;
 }
 

@@ -112,9 +112,13 @@ describe('panels (server render smoke tests)', () => {
     const mine = listPanels().filter((p) => p.id.startsWith('motion.'));
     expect(mine.map((p) => [p.id, p.location, p.workspaces])).toEqual([
       ['motion.flowEditor', 'center', ['motion']],
+      ['motion.timeline', 'bottom', ['motion']],
       ['motion.flowEditor.screens', 'bottom', ['screens']],
-      ['motion.timeline', 'bottom', ['motion', 'screens']],
+      ['motion.timeline.screens', 'bottom', ['screens']],
     ]);
+    // the timeline is the front bottom tab of the Motion workspace: ahead of panels registered for every
+    // workspace (the build log uses order 20)
+    expect(mine.find((p) => p.id === 'motion.timeline')!.order).toBeLessThan(20);
     expect(getInspector('flowEdge')).toBe(FlowEdgeInspector);
     expect(getInspector('motion')).toBe(MotionInspector);
     expect(motionCss).toContain('.fm-motion-node');

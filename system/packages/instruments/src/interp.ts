@@ -10,6 +10,11 @@
 import type { CheckedKernel, Expr, Library, Stmt } from './lang';
 import type { KernelFn, SampleRes } from './runtime';
 
+/**
+ * Thrown by an interpreted kernel at run time when it does something that would be undefined behaviour in
+ * the generated C: a buffer / table / sample index outside 0..len-1, or `int(x)` with x outside the int32
+ * range. The message names the kernel (or library function) and the offending access.
+ */
 export class KernelRuntimeError extends Error {
   constructor(message: string) {
     super(message);

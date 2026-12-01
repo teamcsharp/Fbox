@@ -1,0 +1,377 @@
+{
+  "schema": "fm1box.twin.hardware-e2e/1",
+  "ranAt": "2026-12-01T16:53:11.795Z",
+  "operatorDecision": "docs/backlog.md \"Operator decisions (2026-12-01)\": play + capture approved; identity query only; no update-mode/flash/erase",
+  "simulated": false,
+  "validatedOnHardware": false,
+  "devices": [
+    {
+      "kind": "audio-input",
+      "label": "Line (3- Felucca) (1209:0001)",
+      "isFm1": true
+    },
+    {
+      "kind": "audio-input",
+      "label": "Line (EP-136) (2367:9420)",
+      "isFm1": null
+    },
+    {
+      "kind": "audio-input",
+      "label": "Microphone (2- Arctis Nova Pro Wireless) (1038:12e0)",
+      "isFm1": null
+    },
+    {
+      "kind": "audio-input",
+      "label": "Analogue 1/2 (2- Audient iD14)",
+      "isFm1": null
+    },
+    {
+      "kind": "midi-in",
+      "label": "EP-136",
+      "isFm1": null
+    },
+    {
+      "kind": "midi-in",
+      "label": "Felucca",
+      "isFm1": true
+    },
+    {
+      "kind": "midi-out",
+      "label": "EP-136",
+      "isFm1": null
+    },
+    {
+      "kind": "midi-out",
+      "label": "Felucca",
+      "isFm1": true
+    }
+  ],
+  "pairingBefore": {
+    "candidates": [
+      {
+        "audioDeviceId": "b737ff128a87e743aefefdb7938eaeabd352d786bb362173cedd4b1bd21bc0b7",
+        "label": "Line (3- Felucca) (1209:0001)",
+        "score": 90,
+        "confidence": "named",
+        "isFm1": true,
+        "evidence": [
+          "label carries USB id 1209:0001 (felucca-bsp firmwares (Felucca, SLOOP, …); a shared pid.codes test id)",
+          "label contains \"felucca\"",
+          "label shares \"felucca\" with a MIDI port name"
+        ]
+      },
+      {
+        "audioDeviceId": "aa15ac77ab210cbee1ea07a9836eb7e8ba32736f527ce502c1614b6ad4f610c5",
+        "label": "Line (EP-136) (2367:9420)",
+        "score": 20,
+        "confidence": "named",
+        "isFm1": null,
+        "evidence": [
+          "label shares \"ep-136\" with a MIDI port name"
+        ]
+      },
+      {
+        "audioDeviceId": "cab1c86766f00654df5bbe763789c09cf45521d262a990c4774b92014f83e2f8",
+        "label": "Analogue 1/2 (2- Audient iD14)",
+        "score": 0,
+        "confidence": "unknown",
+        "isFm1": null,
+        "evidence": [
+          "no evidence links this input to the device"
+        ]
+      },
+      {
+        "audioDeviceId": "1b82a90e7f343b9f9a4d4f776a63f450dbf1c024a1e238d5cf553eb6a5ab16ff",
+        "label": "Microphone (2- Arctis Nova Pro Wireless) (1038:12e0)",
+        "score": 0,
+        "confidence": "unknown",
+        "isFm1": null,
+        "evidence": [
+          "no evidence links this input to the device"
+        ]
+      }
+    ],
+    "best": {
+      "audioDeviceId": "b737ff128a87e743aefefdb7938eaeabd352d786bb362173cedd4b1bd21bc0b7",
+      "label": "Line (3- Felucca) (1209:0001)",
+      "score": 90,
+      "confidence": "named",
+      "isFm1": true,
+      "evidence": [
+        "label carries USB id 1209:0001 (felucca-bsp firmwares (Felucca, SLOOP, …); a shared pid.codes test id)",
+        "label contains \"felucca\"",
+        "label shares \"felucca\" with a MIDI port name"
+      ]
+    },
+    "expectation": "unknown",
+    "note": "Pairing is heuristic: Web MIDI ports and audio inputs share no identifier. Firmware family unknown: no expectation about a USB audio input. Best match: \"Line (3- Felucca) (1209:0001)\" (named)."
+  },
+  "identity": {
+    "queries": {
+      "plain": "f0 00 32 45 00 00 00 40 7f f7",
+      "full": "f0 00 32 45 08 00 00 40 00 7e 01 f7"
+    },
+    "replies": 1,
+    "texts": [
+      "FM-1_727"
+    ],
+    "identityText": "FM-1_727",
+    "family": "unknown",
+    "name": "Optimist / PERF-1 range (wiki identity table)",
+    "error": null
+  },
+  "pairingAfterProbe": {
+    "confidence": "probed",
+    "evidence": [
+      "label carries USB id 1209:0001 (felucca-bsp firmwares (Felucca, SLOOP, …); a shared pid.codes test id)",
+      "label contains \"felucca\"",
+      "label shares \"felucca\" with a MIDI port name",
+      "probe: a note sent to the device was heard on this input after 34 ms"
+    ],
+    "label": "Line (3- Felucca) (1209:0001)"
+  },
+  "captureStart": {
+    "device": {
+      "sampleRate": 44100,
+      "channels": 2,
+      "label": "Line (3- Felucca) (1209:0001)",
+      "audio": true,
+      "midiIn": true,
+      "midiOut": true
+    },
+    "warnings": []
+  },
+  "script": {
+    "notes": [
+      60,
+      64,
+      67,
+      72
+    ],
+    "onMs": 300,
+    "periodMs": 2500,
+    "channel": 1,
+    "velocity": 100,
+    "releaseGuardMs": 1200
+  },
+  "capture": {
+    "tier": "hardware",
+    "simulated": false,
+    "validatedOnHardware": false,
+    "name": "hw-e2e-notes",
+    "files": {
+      "wav": {
+        "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.wav",
+        "sha256": "b6ca97ef40916a5ecaa242581de8bbbc4463b7f7ead9a67b3243e6eee61678fb",
+        "bytes": 2027052
+      },
+      "mid": {
+        "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.mid",
+        "sha256": "bd7ab9160a46d3359ccc1df1b42b32cd60cd732b372d7cad136a11a4759be411",
+        "bytes": 73
+      },
+      "manifest": {
+        "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.json"
+      }
+    },
+    "seconds": 11.491,
+    "sampleRate": 44100,
+    "analysis": {
+      "peak": 0.41217,
+      "peakDb": -7.698463791511086,
+      "rms": 0.02884,
+      "rmsDb": -30.799177168953065,
+      "clipping": false,
+      "dcOffset": 0.00001,
+      "spectrumPeakHz": 328.9844410778878,
+      "silent": false
+    },
+    "latencyMs": {
+      "min": 31.11,
+      "median": 32.61,
+      "max": 34.2,
+      "detected": 4,
+      "of": 4
+    },
+    "rmsOnMedianDb": -21.46,
+    "rmsOffMedianDb": -71.97,
+    "onOffContrastDb": 50.51,
+    "floorDb": null,
+    "health": {
+      "digitalSilence": false,
+      "clipRuns": 0,
+      "dropouts": 0,
+      "sixteenBitGrid": true,
+      "channelsIdentical": false
+    },
+    "drift": [
+      {
+        "kind": "context-vs-wall",
+        "ppm": -111.3,
+        "effectiveRate": 44095.09,
+        "windowSeconds": 11.458,
+        "confidence": "low",
+        "discontinuities": [],
+        "meaning": "Host audio clock (frames the AudioContext delivered) against performance.now(). This is NOT the device clock: with a USB audio input the OS resamples or slaves to its own clock."
+      },
+      {
+        "kind": "midi-vs-audio",
+        "ppm": -143.5,
+        "effectiveRate": 44093.67,
+        "windowSeconds": 7.5,
+        "confidence": "low",
+        "discontinuities": [
+          {
+            "atSeconds": 5.764,
+            "jumpFrames": 89
+          }
+        ],
+        "meaning": "Audio onsets against MIDI send times: positive = audio arrives progressively earlier than predicted from the MIDI clock.",
+        "residualFrames": 1.11
+      }
+    ],
+    "midi": {
+      "sent": 8,
+      "refused": 0,
+      "received": 555
+    },
+    "device": {
+      "audio": "Line (3- Felucca) (1209:0001)",
+      "midiIn": "Felucca",
+      "midiOut": "Felucca",
+      "contextSampleRate": 44100,
+      "trackSampleRate": 44100,
+      "trackChannelCount": 2,
+      "baseLatencyMs": 10
+    },
+    "pairing": {
+      "confidence": "probed",
+      "evidence": [
+        "label carries USB id 1209:0001 (felucca-bsp firmwares (Felucca, SLOOP, …); a shared pid.codes test id)",
+        "label contains \"felucca\"",
+        "label shares \"felucca\" with a MIDI port name",
+        "probe: a note sent to the device was heard on this input after 34 ms"
+      ]
+    },
+    "warnings": [],
+    "notes": [
+      "Samples sit on a 16-bit grid: an indicator, not proof, that the 16-bit stream reached the app unprocessed.",
+      "MIDI times were mapped to capture frames through a timeline fit over 574 anchors (residual 4.403 ms RMS, 8.368 ms max)."
+    ],
+    "perNote": [
+      {
+        "note": 60,
+        "latencyMs": 31.11,
+        "rmsOnDb": -22.26
+      },
+      {
+        "note": 64,
+        "latencyMs": 31.41,
+        "rmsOnDb": -22.22
+      },
+      {
+        "note": 67,
+        "latencyMs": 33.81,
+        "rmsOnDb": -20.75
+      },
+      {
+        "note": 72,
+        "latencyMs": 34.2,
+        "rmsOnDb": -20.28
+      }
+    ],
+    "gaps": [
+      -42.62,
+      -77.4,
+      -71.98
+    ],
+    "timeline": {
+      "framesPerMs": 44.09509093833384,
+      "offsetFrames": -1138633.7410862243,
+      "residualMsRms": 4.403,
+      "residualMsMax": 8.368,
+      "points": 574
+    },
+    "manifestSha256": "c90444e64b74ceab7caefe54a1152a85a76e77665487d427be96e6c7a76540d9"
+  },
+  "statusDuringCapture": {
+    "state": "recording",
+    "counters": {
+      "sent": 10,
+      "refused": 0,
+      "received": 638,
+      "sysexDropped": 0,
+      "overrunFrames": 0,
+      "stalls": 0
+    }
+  },
+  "firmwareMatch": {
+    "identityText": "FM-1_727",
+    "packages": [
+      {
+        "path": "C:\\_tools\\Fbox\\vendor\\firmware-sources\\fm1-editor\\skiff-v2.7.2\\skiff-2.7.2.fwsc",
+        "sha256": "0702ba6708667e84fd7d28ce474c5315d18beb272490728f0d78f971241c6c6e"
+      }
+    ],
+    "rule": "package identity markers == device 0x11 identity reply"
+  },
+  "comparison": {
+    "firmware": {
+      "kind": "library",
+      "label": "Skiff v2.7.2",
+      "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-data-eSFN8F\\cache\\firmware\\blobs\\0702ba6708667e84fd7d28ce474c5315d18beb272490728f0d78f971241c6c6e",
+      "firmwareId": "editor:skiff",
+      "version": "v2.7.2",
+      "sha256": "0702ba6708667e84fd7d28ce474c5315d18beb272490728f0d78f971241c6c6e",
+      "bytes": 610429
+    },
+    "packageSha256": "0702ba6708667e84fd7d28ce474c5315d18beb272490728f0d78f971241c6c6e",
+    "identityMatch": "unique: exactly one local package carries this identity",
+    "hil": "device-unvalidated",
+    "pass": false,
+    "reasons": [
+      "residual -3.0 dB > -6 dB"
+    ],
+    "validatedOnHardware": false,
+    "scope": "This capture against this reference render only, with provisional uncalibrated tolerances. Not a statement about the firmware in general or other units.",
+    "reportPath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.compare-Skiff-v2.7.2.json",
+    "referencePath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-J42jos\\Twin-hardware-e2e\\reports\\captures\\hw-e2e-notes.reference-Skiff-v2.7.2.wav",
+    "pairingConfidence": "probed",
+    "tolerances": {
+      "minCorrelation": 0.6,
+      "maxResidualDb": -6,
+      "maxSpectralDeltaDb": 6,
+      "maxDiscontinuities": 0,
+      "maxOnsetErrorMs": 10,
+      "maxLevelDb": 12,
+      "provisional": true
+    },
+    "measured": {
+      "lagMs": 20.88,
+      "gainDb": 2.86,
+      "correlation": 0.706,
+      "globalXcorr": 0.706,
+      "residualDb": -3,
+      "spectralMeanAbsDiffDb": 3.4,
+      "spectralMaxAbsDiffDb": 4.78,
+      "driftPpm": -151.8,
+      "discontinuities": 0,
+      "onsets": {
+        "device": 4,
+        "reference": 4,
+        "matched": 4,
+        "meanAbsErrorMs": 3.43,
+        "maxAbsErrorMs": 5.65
+      },
+      "resampleRatio": 1.0001517764339838
+    }
+  },
+  "findings": {
+    "notesHeard": "4/4",
+    "rmsRisesOnNotes": true,
+    "nearSilenceBetween": true,
+    "latencyMedianMs": 32.61,
+    "note": "Latency is MIDI send -> audio onset through the whole USB path (host MIDI out, firmware, USB audio in, OS/browser buffering), mapped through the capture timeline fit."
+  },
+  "status": "PASS"
+}

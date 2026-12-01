@@ -9,6 +9,7 @@ import { kernelTables } from './tables';
 let library: Library | null = null;
 let builtins: Map<string, CheckedKernel> | null = null;
 
+/** The checked FKL library (pure functions + lookup tables), compiled on first use and cached. Throws KernelError if the built-in library source is invalid. */
 export function getLibrary(): Library {
   library ??= compileLibrary(LIBRARY_SOURCE, kernelTables());
   return library;
@@ -26,6 +27,7 @@ function load(): Map<string, CheckedKernel> {
 export function builtinKernels(): CheckedKernel[] {
   return [...load().values()];
 }
+/** The checked built-in kernel with this id, or undefined (custom kernels are resolved by `KernelSet`). */
 export function getBuiltinKernel(id: string): CheckedKernel | undefined {
   return load().get(id);
 }

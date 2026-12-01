@@ -18,6 +18,7 @@ import type { CheckedKernel } from './lang';
 import { builtinKernels, getLibrary } from './library';
 import { KernelSet } from './registry';
 
+/** Options of `emitGraphC`: the compile options plus what to put in the C library. */
 export interface EmitCOptions extends CompileOptions {
   /** `used` (default): only the kernels of this graph; `full`: the whole built-in library. */
   library?: 'used' | 'full';
@@ -25,7 +26,9 @@ export interface EmitCOptions extends CompileOptions {
   sampleData?: Record<number, { data: ArrayLike<number>; rate: number }>;
 }
 
+/** Generated target C for one graph, with the compile findings and size statistics. */
 export interface EmitCResult {
+  /** False when the compile reported an error (files may still be present for resource-limit errors). */
   ok: boolean;
   findings: Finding[];
   /** File name -> content. Empty when the graph does not compile. */
@@ -35,6 +38,7 @@ export interface EmitCResult {
     params: number; lines: number; bytes: number;
     /** Estimates from the IR (see ResourceReport.basis). */
     resources: ResourceReport | null;
+    /** Verification status in words (currently always UNVERIFIED on hardware). */
     verification: string;
   } | null;
 }
@@ -42,6 +46,12 @@ export interface EmitCResult {
 const ident = (s: string): string => s.replace(/[^A-Za-z0-9]/g, '_');
 const f = cFloat;
 
+/**
+ * Compile a graph and emit its four C files (fm1box_dsp.h/.c, fm1box_graph.h/.c): static memory for all
+ * voices, routing, voice allocation, MIDI / parameter handlers and the 128-frame Q23 render entry. Pure
+ * string generation; nothing is written to disk. When the graph does not compile `files` is empty and
+ * `stats` null. The output is UNVERIFIED on hardware (see `stats.verification`).
+ */
 export function emitGraphC(graph: DspGraph, opts: EmitCOptions = {}): EmitCResult {
   const compiled = compileGraph(graph, { ...opts, sampleRate: opts.sampleRate ?? opts.profile?.audio.sampleRate.value ?? 44100 });
   const plan = compiled.plan;
@@ -524,4 +534,5 @@ export function emitProjectGraphC(
   return { ...r, files: Object.entries(r.files).map(([name, content]) => ({ path: `${dir}/${name}`, content })) };
 }
 
-export type { Plan };
+// Re-exported for consumers of the emitter; documented at its origin (compiler.ts).
+export type { Plan } from './compiler';

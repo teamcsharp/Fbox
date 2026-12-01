@@ -88,6 +88,10 @@ interface NavigatorHandle {
   move: (delta: number) => void;
 }
 let handle: NavigatorHandle | null = null;
+/**
+ * Imperative access to the mounted navigator for the shell's Edit commands (F2 rename, Mod+D duplicate,
+ * Delete, Alt+Up/Down move screen). Every method is a no-op (or null/false) while no navigator is mounted.
+ */
 export const navigatorApi = {
   /** True when the navigator tree has keyboard focus and an entity is selected in it. */
   active: (): boolean => !!handle && handle.hasFocus() && handle.current() !== null,
@@ -102,6 +106,12 @@ export const navigatorApi = {
 // Panel
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Panel `shell.navigator` ("Project"): a tree of the project's screens, instruments, DSP graphs, motions,
+ * assets and firmware references. Selecting a node selects the entity for the editors and inspector;
+ * activating it switches to its workspace; the context menu and shortcuts rename, duplicate, delete and
+ * reorder screens (drag or Alt+Up/Down). Each group has an "Add" button for kinds that can be created here.
+ */
 export function NavigatorPanel() {
   const selector = useMemo(makeNavSelector, []);
   const key = useProjectSelector(selector, '');

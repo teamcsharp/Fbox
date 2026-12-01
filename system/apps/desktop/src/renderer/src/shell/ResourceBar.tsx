@@ -55,6 +55,7 @@ function ProfileLimits() {
   );
 }
 
+/** The always-visible footer: the budget package's resource bar when registered, otherwise a "not measured" note plus the target profile's display, flash, RAM and sample-rate limits with their confidence badges. */
 export const ResourceBar = memo(function ResourceBar() {
   const Registered = getResourceBar();
   return (

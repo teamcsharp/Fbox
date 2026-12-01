@@ -5,21 +5,32 @@
 import { percentile } from './http';
 import { ProviderError, ROLES, type ChatMetrics, type ModelOptions, type Provider, type Role, type RoleSlot } from './types';
 
+/**
+ * Router lifecycle notifications (forwarded to the UI / log): a model was marked loaded for a role, was
+ * unloaded (and why), or an unload attempt failed (e.g. provider without an unload API) — non-fatal.
+ */
 export type RouterEvent =
   | { type: 'load'; providerId: string; model: string; role: Role }
   | { type: 'unload'; providerId: string; model: string; reason: 'sequential' | 'idle' | 'manual' | 'benchmark' }
   | { type: 'unload_failed'; providerId: string; model: string; message: string };
 
+/** Construction options of ModelRouter. Settings are functions so changes apply without rebuilding the router. */
 export interface RouterOptions {
+  /** Look up a configured provider by id. */
   getProvider: (id: string) => Provider | undefined;
   /** True on constrained systems: only one chat model is kept loaded at a time. */
   sequential?: () => boolean;
   /** Unload a model this long after its last use. 0 disables the timer. */
   idleUnloadMs?: () => number;
   onEvent?: (e: RouterEvent) => void;
+  /** Clock in ms (tests); default Date.now. */
   now?: () => number;
 }
 
+/**
+ * Role resolution failure: `role_unset` (no model assigned to the role) or `provider_missing` (the slot's
+ * provider is not configured). `hint` names the tool call that fixes it.
+ */
 export class RouterError extends Error {
   constructor(readonly code: 'role_unset' | 'provider_missing', message: string, readonly hint: string) {
     super(message);
@@ -27,6 +38,10 @@ export class RouterError extends Error {
   }
 }
 
+/**
+ * A reservation of a role's model returned by `ModelRouter.acquire`. While held, sequential mode will not
+ * unload the model. Call `release()` exactly once when done (extra calls are ignored); it arms the idle timer.
+ */
 export interface Lease {
   provider: Provider;
   slot: RoleSlot;
@@ -37,17 +52,22 @@ export interface Lease {
   release: () => void;
 }
 
+/** Outcome of `ModelRouter.benchmark`. Times in ms; percentiles rounded to 0.1. */
 export interface BenchmarkResult {
   providerId: string;
   model: string;
+  /** Number of timed generations (1..50). */
   runs: number;
   /** Wall time to load the model from unloaded; null when the provider has no load API. */
   coldLoadMs: number | null;
+  /** Why the cold load was not measured (no load API, or the model was in use). */
   coldLoadNote: string | null;
   firstTokenMs: { p50: number | null; p95: number | null };
   tokensPerSecond: { p50: number | null; p95: number | null };
   totalMs: { p50: number | null; p95: number | null };
+  /** Raw metrics of every run. */
   samples: ChatMetrics[];
+  /** ISO timestamp of completion. */
   at: string;
 }
 
@@ -63,6 +83,11 @@ interface ActiveModel {
 
 const keyOf = (providerId: string, model: string) => `${providerId}\u0000${model}`;
 
+/**
+ * Maps roles to models and governs model residency: leases (`acquire`), sequential loading on constrained
+ * systems (one chat model resident at a time; embedding models are exempt), idle unload after
+ * `idleUnloadMs`, manual unload and benchmarking. Load/unload decisions are serialised on one promise chain.
+ */
 export class ModelRouter {
   private slots: Partial<Record<Role, RoleSlot>> = {};
   private active = new Map<string, ActiveModel>();
@@ -74,6 +99,7 @@ export class ModelRouter {
     this.now = opts.now ?? (() => Date.now());
   }
 
+  /** Assign (a copy of) `slot` to a role, or clear it with null. Throws on an unknown role. */
   setRole(role: Role, slot: RoleSlot | null): void {
     if (!ROLES.includes(role)) throw new Error(`Unknown role "${role}"`);
     if (slot) this.slots[role] = { ...slot, options: { ...slot.options } };
@@ -82,9 +108,11 @@ export class ModelRouter {
   getRole(role: Role): RoleSlot | undefined {
     return this.slots[role];
   }
+  /** Deep copy of all role assignments (for persisting settings). */
   roles(): Partial<Record<Role, RoleSlot>> {
     return JSON.parse(JSON.stringify(this.slots));
   }
+  /** Replace all role assignments (settings restore); unknown roles in the input are ignored. */
   loadRoles(slots: Partial<Record<Role, RoleSlot>>): void {
     this.slots = {};
     for (const role of ROLES) if (slots[role]) this.setRole(role, slots[role]!);
