@@ -7,18 +7,53 @@ is hidden, the film is transparent and -- unless anti-aliasing is requested -- e
 unfiltered sample, so edges are hard and the result survives RGB565 conversion unchanged in shape.
 Sprite sequences render N consecutive frames into one horizontal strip. All scene settings touched
 here are restored afterwards.
+
+Blender embeds text chunks in the PNGs it writes (the .blend path, date, render time, camera and scene
+names). Assets travel into FM1box projects and archives, so every frame is rendered to a temporary file
+and the final PNG is re-encoded from its pixels only: no local paths leave the machine and the same
+scene always yields the same bytes (and therefore the same sha256).
 """
 import os
 import re
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from . import ir as IR
 from . import pngio
 from . import quantize as Q
 
 ENGINES = ("BLENDER_WORKBENCH", "CYCLES", "EEVEE")
+
+
+def local_matrix(obj):
+    """Parent-space matrix from the object's own channels (no dependency graph needed)."""
+    return obj.matrix_parent_inverse @ obj.matrix_basis
+
+
+def is_evaluated(obj):
+    """True when Blender's dependency graph evaluates this object (nothing up the chain is disabled in the viewport)."""
+    cur = obj
+    while cur is not None:
+        if cur.hide_viewport:
+            return False
+        cur = cur.parent
+    return True
+
+
+def world_matrix(obj, evaluated=False):
+    """World matrix. Composed from loc/rot/scale by default; `evaluated` reads Blender's evaluated matrix
+    (honours constraints and rigs, but is only valid for objects the dependency graph evaluates)."""
+    if obj is None:
+        return Matrix.Identity(4)
+    if evaluated:
+        return obj.matrix_world.copy()
+    matrix = local_matrix(obj)
+    parent = obj.parent
+    while parent is not None:
+        matrix = local_matrix(parent) @ matrix
+        parent = parent.parent
+    return matrix
 
 
 class _Saved:
@@ -128,11 +163,12 @@ def render_object(scene, obj, center_world, width, height, out_path, engine="BLE
         nearest_forced = _force_nearest(keep, saved) if nearest else 0
         start = scene.frame_current if frame_start is None else int(frame_start)
         buffers = []
+        stem = out_path[:-4] if out_path.lower().endswith(".png") else out_path
         for i in range(frames):
-            target = out_path if frames == 1 else "%s.f%03d.png" % (out_path[:-4], i)
+            target = "%s.f%03d.png" % (stem, i)
+            temp_files.append(target)
             if frames > 1:
                 scene.frame_set(start + i)
-                temp_files.append(target)
             saved.set(r, "filepath", target)
             try:
                 bpy.ops.render.render(write_still=True)
@@ -142,14 +178,12 @@ def render_object(scene, obj, center_world, width, height, out_path, engine="BLE
                 # No GPU context (some headless machines): Cycles on the CPU always works.
                 used_engine = _configure_engine(scene, saved, "CYCLES", antialias) + " (fallback: %s)" % str(err).strip()[:80]
                 bpy.ops.render.render(write_still=True)
-            if frames > 1:
-                w, h, rgba = pngio.read_png(target)
-                if (w, h) != (width, height):
-                    raise RuntimeError("frame %d rendered at %dx%d, expected %dx%d" % (i, w, h, width, height))
-                buffers.append(rgba)
-        if frames > 1:
-            sw, sh, strip = pngio.stitch_horizontal(buffers, width, height)
-            pngio.write_png(out_path, sw, sh, strip)
+            w, h, rgba = pngio.read_png(target)
+            if (w, h) != (width, height):
+                raise RuntimeError("frame %d rendered at %dx%d, expected %dx%d" % (i, w, h, width, height))
+            buffers.append(rgba)
+        sw, sh, strip = pngio.stitch_horizontal(buffers, width, height)
+        pngio.write_png(out_path, sw, sh, strip)  # pixels only: no metadata, deterministic bytes
         with open(out_path, "rb") as handle:
             data = handle.read()
         got = pngio.png_size(data)
@@ -204,10 +238,7 @@ def asset_for(ctx, obj, widget_id, rect, root):
         target_format = "rgb565"
     rel = "assets/blender/%s.png" % _safe_name(asset_id)
     out_path = os.path.join(ctx.exchange_dir, *rel.split("/"))
-    parent_world = obj.parent.matrix_world if obj.parent is not None else None
-    center = Vector((rect["x"] + rect["w"] / 2.0, -(rect["y"] + rect["h"] / 2.0), 0.0))
-    if parent_world is not None:
-        center = parent_world @ center
+    center = world_matrix(obj.parent) @ Vector((rect["x"] + rect["w"] / 2.0, -(rect["y"] + rect["h"] / 2.0), 0.0))
     try:
         info = render_object(ctx.scene, obj, center, rect["w"], rect["h"], out_path, ctx.options.get("engine", "BLENDER_WORKBENCH"),
                              ctx.options.get("antialias", False), ctx.options.get("nearest", True), frames, ctx.scene.frame_start if frames > 1 else None)

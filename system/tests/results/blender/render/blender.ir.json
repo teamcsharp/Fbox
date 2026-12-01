@@ -1,0 +1,221 @@
+{
+  "format": "fm1box-scene-ir",
+  "irVersion": 1,
+  "generator": {
+    "tool": "fm1box-blender-addon",
+    "version": "0.1.0",
+    "blenderVersion": "4.0.2"
+  },
+  "project": {
+    "id": "",
+    "name": ""
+  },
+  "display": {
+    "colorFormat": "rgb565",
+    "height": 240,
+    "width": 240
+  },
+  "limits": {
+    "bandHeight": 16
+  },
+  "screens": [
+    {
+      "id": "scr_render",
+      "name": "Render test",
+      "kind": "screen",
+      "background": "#000000",
+      "widgets": [
+        {
+          "id": "w_ble933e9a0b8",
+          "type": "meter",
+          "name": "Level",
+          "rect": {
+            "x": 10,
+            "y": 200,
+            "w": 120,
+            "h": 12
+          },
+          "z": 0,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "value": 0.25
+          },
+          "bindings": {
+            "value": {
+              "source": "audio",
+              "ref": "g1.level"
+            }
+          },
+          "focusIndex": 0,
+          "blender": {
+            "object": "Level",
+            "type": "MESH"
+          }
+        },
+        {
+          "id": "w_bl53572a3bfc",
+          "type": "image",
+          "name": "Spinner",
+          "rect": {
+            "x": 163,
+            "y": 163,
+            "w": 34,
+            "h": 34
+          },
+          "z": 1,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "assetId": "ast_w_bl53572a3bfc"
+          },
+          "bindings": {},
+          "blender": {
+            "object": "Spinner",
+            "material": "Spinner blue",
+            "renderAsAsset": true,
+            "type": "MESH"
+          }
+        },
+        {
+          "id": "w_bl3dd43ff5ae",
+          "type": "image",
+          "name": "Orb",
+          "rect": {
+            "x": 76,
+            "y": 36,
+            "w": 48,
+            "h": 48
+          },
+          "z": 2,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "assetId": "ast_w_bl3dd43ff5ae"
+          },
+          "bindings": {},
+          "blender": {
+            "object": "Orb",
+            "material": "Orb red",
+            "renderAsAsset": true,
+            "type": "MESH"
+          }
+        }
+      ],
+      "focusOrder": [
+        "w_ble933e9a0b8"
+      ],
+      "blender": {
+        "object": "FM1 Screen Render test",
+        "location": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "components": [],
+  "assets": [
+    {
+      "id": "ast_w_bl53572a3bfc",
+      "name": "Spinner",
+      "kind": "sprite",
+      "path": "assets/blender/ast_w_bl53572a3bfc.png",
+      "bytes": 1265,
+      "sha256": "0ba8e1c0b846e6e0b483c8f850066bade5ee0b8a47481004ffd66b22ebb2d37b",
+      "width": 34,
+      "height": 34,
+      "targetFormat": "rgb565",
+      "role": "rendered",
+      "renderedFrom": {
+        "object": "Spinner",
+        "engine": "BLENDER_WORKBENCH",
+        "antialiasing": false,
+        "frameStart": 1,
+        "frameCount": 4
+      },
+      "provenance": {
+        "origin": "blender:render",
+        "confidence": "unknown",
+        "sha256": "0ba8e1c0b846e6e0b483c8f850066bade5ee0b8a47481004ffd66b22ebb2d37b",
+        "note": "Rendered from object \"Spinner\" with Blender 4.0.2"
+      },
+      "frames": 4
+    },
+    {
+      "id": "ast_w_bl3dd43ff5ae",
+      "name": "Orb",
+      "kind": "image",
+      "path": "assets/blender/ast_w_bl3dd43ff5ae.png",
+      "bytes": 3006,
+      "sha256": "d54dfd8481152699c4bb964eef2bc4cf63e24f069874756e07b5461f3e4cc9ce",
+      "width": 48,
+      "height": 48,
+      "targetFormat": "rgb565",
+      "role": "rendered",
+      "renderedFrom": {
+        "object": "Orb",
+        "engine": "BLENDER_WORKBENCH",
+        "antialiasing": false
+      },
+      "provenance": {
+        "origin": "blender:render",
+        "confidence": "unknown",
+        "sha256": "d54dfd8481152699c4bb964eef2bc4cf63e24f069874756e07b5461f3e4cc9ce",
+        "note": "Rendered from object \"Orb\" with Blender 4.0.2"
+      }
+    }
+  ],
+  "motions": [],
+  "diagnostics": [],
+  "blender": {
+    "addonVersion": "0.1.0",
+    "scene": {
+      "name": "Scene",
+      "fps": 60,
+      "frameStart": 1,
+      "frameEnd": 250
+    },
+    "camera": {
+      "name": "FM1box Camera",
+      "type": "ORTHO",
+      "orthoScale": 240,
+      "location": [
+        120,
+        -120,
+        1000
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "materials": {
+      "Orb red": {
+        "baseColor": [
+          0.8,
+          0.05,
+          0.05,
+          1
+        ],
+        "useNodes": false
+      },
+      "Spinner blue": {
+        "baseColor": [
+          0.05,
+          0.2,
+          0.9,
+          1
+        ],
+        "useNodes": false
+      }
+    },
+    "unmanagedObjects": []
+  },
+  "provenance": {
+    "source": "blender",
+    "exportedAt": "2026-12-01T15:00:02.000Z"
+  }
+}

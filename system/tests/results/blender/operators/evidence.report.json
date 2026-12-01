@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "mode": "operators",
+  "blenderVersion": "4.0.2",
+  "registered": true,
+  "operators": [
+    "add_binding",
+    "clear_type",
+    "export_ir",
+    "import_ir",
+    "nearest_filter",
+    "new_screen",
+    "remove_binding",
+    "set_type",
+    "setup_scene",
+    "snap_pixels",
+    "toggle_render_asset",
+    "validate"
+  ],
+  "setup": [
+    "FINISHED"
+  ],
+  "camera": {
+    "type": "ORTHO",
+    "orthoScale": 240.0,
+    "location": [
+      120.0,
+      -120.0,
+      1000.0
+    ],
+    "resolution": [
+      240,
+      240
+    ]
+  },
+  "guides": [
+    "FM1 Guide Bands",
+    "FM1 Guide Display",
+    "FM1 Guide Safe Area"
+  ],
+  "import": [
+    "FINISHED"
+  ],
+  "objectsAfterImport": 5,
+  "setType": [
+    "FINISHED"
+  ],
+  "addBinding": [
+    "FINISHED"
+  ],
+  "snap": [
+    "FINISHED"
+  ],
+  "export": [
+    "FINISHED"
+  ],
+  "validate": [
+    "FINISHED"
+  ],
+  "warnings": 0,
+  "artistId": "w_blb54fb40990",
+  "liveIdle": "Live link on",
+  "liveImportMs": 21.7,
+  "liveImport": "Imported 5 widgets at 09:00:31",
+  "liveImportedRest": null,
+  "dirty": true,
+  "exportedBeforeDebounce": false,
+  "liveExportMs": 55.8,
+  "liveExport": "Exported at 09:00:32",
+  "selfTriggered": false,
+  "rewroteUnchanged": false,
+  "tickAfterOff": null,
+  "unregistered": true,
+  "totalMs": 1307.0
+}

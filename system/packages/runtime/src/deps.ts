@@ -323,8 +323,24 @@ export const GENERIC_RULES: Record<'blender' | 'java' | 'zig' | 'git' | 'python'
   docker: { id: 'docker', name: 'Docker', need: 'optional', minVersion: null, purpose: 'optional containerised build workers', missingRemediation: 'Install Docker Desktop / Docker Engine only if you want containerised build workers.' },
 };
 
-export interface DependencySummary { id: DependencyId; name: string; state: DependencyState; need: DependencyNeed; version: string | null; remediation: string }
+export interface DependencySummary {
+  id: DependencyId; name: string; state: DependencyState; need: DependencyNeed; version: string | null;
+  /** One sentence saying what was observed (where it runs, how many installs, why it is outdated). */
+  detail: string;
+  remediation: string;
+  /** Ollama only: names of the models the running instance lists (null when it could not be asked). */
+  models?: string[] | null;
+}
+
+const SUMMARY_MODEL_LIMIT = 24;
 
 export function summarizeDependencies(reports: DependencyReport[]): DependencySummary[] {
-  return reports.map((r) => ({ id: r.id, name: r.name, state: r.state, need: r.need, version: r.version, remediation: r.remediation }));
+  return reports.map((r) => {
+    const out: DependencySummary = { id: r.id, name: r.name, state: r.state, need: r.need, version: r.version, detail: r.detail, remediation: r.remediation };
+    if (r.id === 'ollama' && r.extra && 'models' in r.extra) {
+      const models = r.extra.models as OllamaModelInfo[] | null;
+      out.models = Array.isArray(models) ? models.slice(0, SUMMARY_MODEL_LIMIT).map((m) => m.name) : null;
+    }
+    return out;
+  });
 }

@@ -504,6 +504,9 @@ export async function runModelTurn(p: TurnParams): Promise<TurnOutcome> {
       // Small models sometimes write the call as JSON text instead of using the tool-call channel: salvage it.
       const env = stripped.text.startsWith('{') || stripped.text.startsWith('```') ? parseEnvelope(stripped.text) : null;
       if (env?.kind === 'tool' && resolveToolName(env.tool, p.resolver.names())) rawCalls = [{ name: env.tool, arguments: env.arguments }];
+      // A reply that hit the token limit is unfinished text (often reasoning that never reached the answer),
+      // not a result: seen live with qwen3 thinking inline on Ollama 0.22.1.
+      else if (truncated) invalid = 'the reply was cut off by the length limit before it finished — call the tool directly or answer in one short sentence';
       else if (stripped.text) finalText = stripped.text;
       else invalid = truncated ? 'the reply was cut off before any answer (too long)' : 'the reply was empty';
     } else {

@@ -382,3 +382,22 @@ describe('emitGraphC: compiled C against the host VM', () => {
     for (const r of report) expect(r.maxDiffLsb, `${r.name}: host and C differ`).toBe(0);
   }, 600000);
 });
+
+describe('emitProjectGraphC', () => {
+  it('emits { path, content } files for a project graph, with the short entry points a firmware template calls', async () => {
+    const { createEmptyProject, ProjectStore, cmd: projectCmd } = await import('@fm1box/project-model');
+    const { emitProjectGraphC } = await import('./emit-c');
+    const store = new ProjectStore(createEmptyProject('C', 'c', new Date(0)));
+    store.apply(projectCmd.addGraph(getInstrumentTemplate('fm1box.pluck')!.build('g1')));
+    const r = emitProjectGraphC(store.project, 'g1');
+    expect(r.ok).toBe(true);
+    expect(r.files.map((f) => f.path)).toEqual(['build/gen/fm1box_dsp.h', 'build/gen/fm1box_dsp.c', 'build/gen/fm1box_graph.h', 'build/gen/fm1box_graph.c']);
+    const header = r.files[2]!.content, source = r.files[3]!.content;
+    expect(header).toContain('void fm1box_dsp_render(int32_t *out, uint32_t frames);');
+    expect(header).toContain('void fm1box_dsp_note(uint8_t note, uint8_t velocity);');
+    expect(source).toContain('void fm1box_dsp_render(int32_t *out, uint32_t frames) { (void)fm1box_engine_render(out, (unsigned)frames); }');
+    expect(r.stats!.resources!.limits.ramBytes).toBe(523596); // the project's hardware profile was used
+    expect(emitProjectGraphC(store.project, 'nope')).toMatchObject({ ok: false, files: [], stats: null });
+    expect(emitProjectGraphC(store.project, 'g1', { dir: 'out/' }).files[0]!.path).toBe('out/fm1box_dsp.h');
+  });
+});

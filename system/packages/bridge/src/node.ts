@@ -438,7 +438,7 @@ export class BridgeService {
       packageIdentity: pkg.identity,
       expectedDeviceIdentity: input.expectDeviceIdentity,
       entry: engineEntry(g.device.identity, pkg),
-      expectedLoaderIdentity: expectedLoaderIdentity({ loaderKind: pkg.loaderKind, identity: pkg.identity, buildId: g.buildId }),
+      expectedLoaderIdentity: expectedLoaderIdentity({ loaderKind: pkg.loaderKind, identity: pkg.identity, buildId: g.buildId, loaderIdentityHint: pkg.loaderIdentityHint }),
       family: 7,
       buildId: g.buildId,
       confirmBuild: pkg.family === 'fm1-open' && !!g.buildId,

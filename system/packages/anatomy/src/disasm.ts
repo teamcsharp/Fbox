@@ -195,7 +195,16 @@ export class Disassembler {
       if (!l) continue;
       const [off, len, filled, kind, text, micro] = l.split('\t');
       const offset = Number.parseInt(off!, 16), length = Number(len);
-      lines.push({ offset, address: (this.base + offset) >>> 0, length, filled: filled === '1', kind: Number(kind), text: text ?? '', micro: micro ?? '', bytes: hexBytes(this.code, offset, length || 2) });
+      let shown = text ?? '', isFilled = filled === '1';
+      const uop = micro ?? '';
+      if (!isFilled) {
+        // register lists of pushes / pops: the class has no solved slot, the emulator's micro-op names the registers
+        const push = /^U rets((?: r\d+)*)$/.exec(uop), pop = /^O pc((?: r\d+)*)$/.exec(uop);
+        const regs = (s: string): string => s.trim().split(' ').filter(Boolean).sort((a, b) => Number(b.slice(1)) - Number(a.slice(1))).map((r) => `, ${r}`).join('');
+        if (push && /^\[--sp\] = \{rets/.test(shown)) { shown = `[--sp] = {rets${regs(push[1]!)}}`; isFilled = true; }
+        else if (pop && /^\{pc/.test(shown)) { shown = `{pc${regs(pop[1]!)}} = [sp++]`; isFilled = true; }
+      }
+      lines.push({ offset, address: (this.base + offset) >>> 0, length, filled: isFilled, kind: Number(kind), text: shown, micro: uop, bytes: hexBytes(this.code, offset, length || 2) });
     }
     return lines;
   }

@@ -631,16 +631,28 @@ export class BlenderService {
     const install = await this.requireBlender(input.path, signal);
     this.requireAddonSource();
     const admin = join(this.addonDir, 'fm1box_admin.py');
+    // An explicitly redirected Blender profile (tests, portable setups). Blender silently IGNORES
+    // BLENDER_USER_CONFIG / BLENDER_USER_SCRIPTS when the directory does not exist and falls back to the
+    // user's real profile, so the directories are created first and the redirection is verified before
+    // anything that saves preferences is allowed to run.
+    const isolatedConfig = this.opts.env?.BLENDER_USER_CONFIG ? resolve(this.opts.env.BLENDER_USER_CONFIG) : null;
+    if (isolatedConfig) mkdirSync(isolatedConfig, { recursive: true });
+    if (this.opts.env?.BLENDER_USER_SCRIPTS) mkdirSync(join(this.opts.env.BLENDER_USER_SCRIPTS, 'addons'), { recursive: true });
     const ask = async (command: string, factory: boolean) => {
-      const argv = ['--background', ...(factory ? ['--factory-startup'] : []), '--python-exit-code', '1', '--python', admin, '--', command];
+      const guardArgs = isolatedConfig && !factory ? ['--require-config-dir', isolatedConfig] : [];
+      const argv = ['--background', ...(factory ? ['--factory-startup'] : []), '--python-exit-code', '1', '--python', admin, '--', command, ...guardArgs];
       const r = await this.run(install.path, argv, { timeoutMs: 90_000, env: this.env, signal });
       const line = /^FM1BOX_JSON:(.*)$/m.exec(r.stdout)?.[1];
       let json: any = null;
       try { json = line ? JSON.parse(line) : null; } catch { json = null; }
       if (r.error === 'ENOENT') fail('blender_not_found', `Blender could not be started (${install.path}).`, { hint: NOT_FOUND_HINT });
       if (!json) fail('blender_failed', `Blender did not answer the add-on ${command} request (exit code ${r.code}${r.timedOut ? ', timed out' : ''}).`, { details: { argv, stderr: r.stderr.slice(-600) } });
-      return json as { ok: boolean; error?: string; addonsDir: string | null; configDir: string; installed: boolean; installedPath: string | null; installedVersion: string | null; enabled: boolean };
+      // Ground truth from Blender's own console output: which preferences files it touched.
+      const prefsRead = /^Read prefs: "([^"]+)"/m.exec(r.stdout)?.[1] ?? null;
+      const prefsWritten = /^Writing userprefs: "([^"]+)"/m.exec(r.stdout)?.[1] ?? null;
+      return { ...(json as { ok: boolean; error?: string; addonsDir: string | null; configDir: string; installed: boolean; installedPath: string | null; installedVersion: string | null; enabled: boolean }), prefsRead, prefsWritten };
     };
+    const outsideIsolated = (p: string | null): boolean => !!isolatedConfig && !!p && !isInside(isolatedConfig, resolve(p));
     const paths = await ask('paths', true);
     if (!paths.addonsDir || !/^([a-zA-Z]:[\\/]|\/)/.test(paths.addonsDir)) fail('blender_failed', 'Blender did not report a usable user add-on directory.');
     const target = join(resolve(paths.addonsDir), 'fm1box_blender');
@@ -664,15 +676,29 @@ export class BlenderService {
     }
     let enabled: boolean | 'not requested' = 'not requested';
     let status = paths;
+    let preferencesFile: string | null = null;
     if (input.enable !== false) {
+      if (isolatedConfig) {
+        // Pre-flight (writes nothing): start Blender the way `enable` will and see which preferences it reads.
+        const probe = await ask('status', false);
+        if (outsideIsolated(probe.prefsRead)) {
+          fail('profile_isolation_failed', `Blender ignored the redirected profile and read ${probe.prefsRead}; the add-on was copied but NOT enabled, and no preferences were changed.`, { details: { expectedConfigDir: slash(isolatedConfig), written: written.map((w) => w.path) } });
+        }
+      }
       status = await ask('enable', false);
-      if (!status.ok) fail('addon_enable_failed', `The add-on was copied but Blender could not enable it: ${status.error ?? 'unknown error'}`, { hint: 'Enable "FM1box" by hand in Blender: Edit → Preferences → Add-ons.', details: { written: written.map((w) => w.path) } });
+      preferencesFile = status.prefsWritten ? slash(status.prefsWritten) : null;
+      if (outsideIsolated(status.prefsWritten)) {
+        fail('profile_isolation_failed', `Blender saved its preferences to ${status.prefsWritten}, outside the redirected profile ${slash(isolatedConfig!)}.`, { details: { preferencesFile, written: written.map((w) => w.path) } });
+      }
+      if (!status.ok) fail('addon_enable_failed', `The add-on was copied but Blender could not enable it: ${status.error ?? 'unknown error'}`, { hint: 'Enable "FM1box" by hand in Blender: Edit → Preferences → Add-ons.', details: { written: written.map((w) => w.path), preferencesFile } });
       enabled = status.enabled;
       this.enabledIn.set(install.path, status.enabled);
     }
     return {
       blender: { path: install.path, version: install.version }, addonsDir: slash(resolve(paths.addonsDir)), installedTo: slash(target), addonVersion: this.addonVersion(),
-      written, removed, enabled, preferencesSaved: enabled === true, configDir: status.configDir || null,
+      written, removed, enabled, preferencesSaved: enabled === true,
+      /** The preferences file Blender reported writing (enabling an add-on saves the whole userpref.blend). */
+      preferencesFile, configDir: status.configDir || null,
       note: 'Open the 3D viewport sidebar (N) → FM1box tab. The add-on only reads and writes files in the exchange folder you give it.',
     };
   }

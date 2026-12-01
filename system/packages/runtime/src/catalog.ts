@@ -439,6 +439,15 @@ export function planProvisioning(input: PlanInput): ProvisionPlan {
     const mem = inferenceMemory(system);
     const picked = choice(model.tag, mem, 'Selected by the operator.');
     addModel(picked, 'model-default', true, 'model');
+  } else if (input.selectedModel && modelInstalled(input.selectedModel, input.installedModels)) {
+    // A model the operator already has but the bundled catalog does not describe: it can be reused as it
+    // is. Nothing is known about its size or memory need, so nothing is stated.
+    steps.push({
+      id: 'model-default', dependency: 'model', kind: 'reuse', model: input.selectedModel,
+      title: `Reuse ${input.selectedModel} (already downloaded)`,
+      reason: 'Selected by the operator. Not in the bundled catalog: its memory need, tool-calling support and Ollama version requirement are unknown and were not tested.',
+      selectedByDefault: true, needsConsent: false, needsNetwork: false, downloadBytes: 0, memoryEstimateBytes: null, blocked: null,
+    });
   } else addModel(recommendation.default, 'model-default', true, 'default model');
   addModel(recommendation.embedding, 'model-embedding', true, 'embedding model');
   addModel(recommendation.optional7b, 'model-7b', false, 'optional 7–8B model');

@@ -56,7 +56,7 @@ export async function run(cmd: string, rest: string[], manager: ToolchainManager
       for (const d of rec.failure?.diagnostics ?? []) console.log(`   ${d.file ?? ''}:${d.line ?? ''}: ${d.message}`);
       if (rec.failure?.log) console.log(rec.failure.log.slice(0, 3000));
     } else {
-      console.log(`[${name}] package ${rel(resolve(rec.sourceCopy, rec.package!.path))} ${rec.package!.bytes} B sha256 ${rec.package!.sha256}`);
+      console.log(`[${name}] package ${rel(resolve(rec.planRoot, rec.package!.path))} ${rec.package!.bytes} B sha256 ${rec.package!.sha256}`);
     }
     doc.builds[name] = portable(rec);
   }

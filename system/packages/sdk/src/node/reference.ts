@@ -33,6 +33,8 @@ export interface ReferenceRecord {
   plan: { id: string; title: string };
   meta: BuildPlan['meta'];
   sourceCopy: string;
+  /** Working directory of every command (paths in `commands`, `images` and `package` are relative to it). */
+  planRoot: string;
   toolchain: BuildManifest['toolchain'];
   commands: Array<{ seq: number; kind: string; label: string; tool: string; args: string[]; cwd: string; exitCode: number | null; ms: number }>;
   images: BuildManifest['images'];
@@ -132,7 +134,7 @@ export async function buildReference(name: ReferenceName, ctx: ReferenceContext,
   log(`[${name}] build 1 (clean, no cache) in ${copy}`);
   const m1 = await engine.run(plan, { noCache: true, onStep: (s, phase) => { if (phase === 'end') log(`  ${s.ok ? 'ok  ' : 'FAIL'} ${s.kind.padEnd(8)} ${s.label} (${s.durationMs} ms)`); } });
   const rec: ReferenceRecord = {
-    name, ok: m1.ok, plan: { id: plan.id, title: plan.title }, meta: plan.meta, sourceCopy: copy, toolchain: m1.toolchain,
+    name, ok: m1.ok, plan: { id: plan.id, title: plan.title }, meta: plan.meta, sourceCopy: copy, planRoot: plan.root, toolchain: m1.toolchain,
     commands: m1.steps.filter((s) => s.command).map((s) => ({ seq: s.seq, kind: s.kind, label: s.label, tool: s.command!.tool, args: s.command!.args, cwd: s.command!.cwd, exitCode: s.exitCode ?? null, ms: s.durationMs })),
     images: m1.images, package: m1.package, warnings: m1.diagnostics.filter((d) => d.severity === 'warning').length,
     failure: null, reproducibility: null, incremental: null, upstreamRelease: null, emulator: null,

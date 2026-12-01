@@ -573,7 +573,12 @@ export class SimulatedFm1 {
     if (this.variant === 'other-product') throw new SimRefusal('this is not an FM-1: its updater does not accept the package');
     const head = yield* this.readHead();
     if (!head.ota) throw new SimRefusal('the package has no update loader');
-    if (head.flash) {
+    // The first block of the package's loader, to see whose it is (ota.c:398-404). The loader is read again from
+    // its start when it is staged, so with nothing in between the host sees the same request twice in a row —
+    // as real firmware does (evidence/emu-stage1.json).
+    const first = yield { address: head.ota.off, length: Math.min(512, head.ota.len) };
+    const own = classifyLoader(first).kind === 'felucca-family';
+    if (head.flash && (!own || this.variant === 'stock')) {
       // What M-VAVE's firmware checks before it stages anything: a flash header with a correct CRC (wiki :79-82).
       const fh = (yield { address: head.flash.off, length: 64 }).slice();
       lfsrCipher(fh, 0, 32, 0xffff);

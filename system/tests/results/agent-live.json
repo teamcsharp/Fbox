@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-01T14:42:35.818Z",
+  "generatedAt": "2026-12-01T14:51:09.211Z",
   "note": "Measured by packages/agent/src/live.test.ts against real servers. totalMs is wall time for the whole task (all model calls + tool execution); firstTokenMs is the first model call; tokensPerSecond is the mean of the server-reported generation speed per call.",
   "endpoints": {
     "local": {
       "url": "http://127.0.0.1:11434",
       "state": "reachable",
       "version": "0.22.1",
-      "latencyMs": 44,
+      "latencyMs": 76,
       "models": 4,
       "down": null
     },
@@ -29,13 +29,13 @@
       "strategy": "structured",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 2997,
-      "totalMs": 9695,
-      "tokensPerSecond": 78.4,
+      "firstTokenMs": 590,
+      "totalMs": 5685,
+      "tokensPerSecond": 82.6,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
-      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Preset slot 3 is named 'Aurora Shimmer'"
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Preset slot 3 is named 'Aurora Shimmer'."
     },
     {
       "test": "local tool-call round trip (structured fallback, no native tools)",
@@ -45,9 +45,9 @@
       "strategy": "structured",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 15258,
-      "totalMs": 22329,
-      "tokensPerSecond": 13,
+      "firstTokenMs": 6361,
+      "totalMs": 11813,
+      "tokensPerSecond": 11.3,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
@@ -134,9 +134,9 @@
       "strategy": null,
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 47,
-      "totalMs": 3648,
-      "tokensPerSecond": 21.1,
+      "firstTokenMs": 197,
+      "totalMs": 3681,
+      "tokensPerSecond": 21.7,
       "modelCalls": 1,
       "toolCalls": null,
       "repairs": null,
@@ -175,22 +175,22 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 228,
-        "p95": 12283,
-        "min": 142,
-        "max": 15275
+        "p50": 196,
+        "p95": 409,
+        "min": 179,
+        "max": 453
       },
       "totalMs": {
-        "p50": 10422,
-        "p95": 22688,
-        "min": 9309,
-        "max": 25679
+        "p50": 5827,
+        "p95": 17449,
+        "min": 5657,
+        "max": 20301
       },
-      "modelCallsPerRun": 2,
-      "completionTokensP50": 717,
-      "tokensPerSecond": 77.1,
+      "modelCallsPerRun": 1.4,
+      "completionTokensP50": 398,
+      "tokensPerSecond": 76.1,
       "withinTarget": false,
-      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=25679,10422,10724,9912,9309"
+      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=20301,5657,6043,5827,5802"
     },
     {
       "test": "local simple command (structured)",
@@ -201,25 +201,25 @@
       "thinkRequested": false,
       "reasoningObserved": false,
       "runs": 5,
-      "passes": 0,
+      "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 387,
-        "p95": 492,
-        "min": 361,
-        "max": 494
+        "p50": 478,
+        "p95": 545,
+        "min": 409,
+        "max": 549
       },
       "totalMs": {
-        "p50": 2651,
-        "p95": 2794,
-        "min": 2640,
-        "max": 2798
+        "p50": 1108,
+        "p95": 1146,
+        "min": 1043,
+        "max": 1150
       },
-      "modelCallsPerRun": 3,
-      "completionTokensP50": 84,
-      "tokensPerSecond": 79.9,
+      "modelCallsPerRun": 1,
+      "completionTokensP50": 38,
+      "tokensPerSecond": 75.7,
       "withinTarget": true,
-      "detail": "run 1: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\" | run 2: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\" | run 3: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\" | run 4: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\" | run 5: status=blocked recipe=not called tools=[project.create,project.create,project.create] blocker=tool_loop final=\"\""
+      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=1150,1066,1128,1043,1108"
     },
     {
       "test": "LAN simple command (native, thinking disabled)",
@@ -230,25 +230,25 @@
       "thinkRequested": false,
       "reasoningObserved": false,
       "runs": 5,
-      "passes": 0,
+      "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 2096,
-        "p95": 2119,
-        "min": 2003,
-        "max": 2125
+        "p50": 1990,
+        "p95": 2069,
+        "min": 1899,
+        "max": 2084
       },
       "totalMs": {
-        "p50": 6422,
-        "p95": 6691,
-        "min": 6389,
-        "max": 6717
+        "p50": 2012,
+        "p95": 2102,
+        "min": 1991,
+        "max": 2103
       },
-      "modelCallsPerRun": 3,
-      "completionTokensP50": 130,
-      "tokensPerSecond": 21.4,
-      "withinTarget": false,
-      "detail": "loaded context 2048; run 1: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\" | run 2: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\" | run 3: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\" | run 4: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\" | run 5: status=done recipe=ok tools=[project.create,instrument.create,screen.fromLayoutSpec,flow.setInitial,project.summary,project.summary] blocker=none final=\"The FM synth project \\\"Aurora\\\" has been successfully created. The project contain\""
+      "modelCallsPerRun": 1,
+      "completionTokensP50": 43,
+      "tokensPerSecond": 22.1,
+      "withinTarget": true,
+      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=2103,2012,1993,2098,1991"
     },
     {
       "test": "LAN simple command (native, thinking enabled)",
@@ -262,22 +262,22 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 91,
-        "p95": 96,
-        "min": 78,
-        "max": 96
+        "p50": 90,
+        "p95": 93,
+        "min": 85,
+        "max": 93
       },
       "totalMs": {
-        "p50": 14794,
-        "p95": 14815,
-        "min": 14719,
-        "max": 14819
+        "p50": 6888,
+        "p95": 7062,
+        "min": 6592,
+        "max": 7099
       },
-      "modelCallsPerRun": 2,
-      "completionTokensP50": 309,
-      "tokensPerSecond": 21.3,
+      "modelCallsPerRun": 1,
+      "completionTokensP50": 147,
+      "tokensPerSecond": 21.8,
       "withinTarget": false,
-      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=14797,14794,14819,14782,14719"
+      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=7099,6592,6916,6695,6888"
     }
   ]
 }

@@ -482,7 +482,7 @@ export class HubService {
       const by = verifiedBy(match);
       const saved = this.attach(match.rec, match.version, this.packageRef(sha256, bytes.length, fileName, by, sniffed, identity));
       return result(saved, {
-        matched: true, version: match.version.version, verifiedBy: by, identity, alsoListedAs: matches.filter((m) => m !== match).map((m) => m.rec.id),
+        matched: true, integrity: 'ok', version: match.version.version, verifiedBy: by, identity, alsoListedAs: matches.filter((m) => m !== match).map((m) => m.rec.id),
         message: `Matches the published SHA-256 of ${match.rec.name} ${match.version.version}: verified and filed there.`, warnings,
       });
     }
@@ -494,24 +494,34 @@ export class HubService {
       if (version.expected.sha256 && version.expected.sha256 !== sha256) {
         throw new HubError('hash_mismatch', `This file's SHA-256 (${short}…) is not the one published for ${rec.name} ${version.version} (${version.expected.sha256.slice(0, 12)}…). It was not imported.`, { hint: 'Download it again from the maker\'s page, or import it as a separate local item without attachTo.', retryable: false });
       }
+      // A package that fails its own checks is never filed under a catalogue entry (it would show there as "in library").
+      if (warnings.length) throw new HubError('invalid_package', `"${fileName ?? 'file'}" fails its integrity checks and was not attached to ${rec.name}: ${warnings.join(' ')}`, { hint: 'Import it without attachTo to keep it as an unverified local item for inspection.', retryable: false });
       this.lib.putBlob(bytes);
       const saved = this.attach(rec, version, this.packageRef(sha256, bytes.length, fileName, 'local-file', sniffed, identity));
-      return result(saved, { matched: false, version: version.version, verifiedBy: 'local-file', identity, message: 'Attached as a user-provided file; no published hash exists to check it against.', warnings });
+      return result(saved, { matched: false, version: version.version, verifiedBy: 'local-file', identity, integrity: 'ok', message: 'Attached as a user-provided file; no published hash exists to check it against.', warnings });
     }
     // 3. A stand-alone local item.
     this.lib.putBlob(bytes);
     const versionName = identity ?? fileName ?? short;
     const version: FirmwareVersion = { ...emptyVersion(versionName), identity, package: this.packageRef(sha256, bytes.length, fileName, 'local-file', sniffed, identity), note: sniffed.detail };
-    const official = !!identity && /^FM-1_0\d\d$/.test(identity);
+    // The identity string is whatever the file says. Only a hash FM1box has on record makes a file "official"
+    // (that case was filed above), so a stand-alone import never carries the official mark.
+    const claimsOfficial = !!identity && /^FM-1_0\d\d$/.test(identity);
+    const damaged = warnings.length > 0;
     const tags = sniffed.type === 'fwsc' ? ['package'] : sniffed.type === 'flash-image' ? (bytes.length === 0x100000 ? ['hardware-backup', 'flash-image'] : ['flash-image']) : sniffed.type === 'elf' ? ['elf'] : ['raw-binary'];
+    if (damaged) tags.push('integrity-failed');
     const rec = this.localRecord(short, input.name ?? fileName ?? identity ?? `Import ${short}`, {
-      kind: official ? 'official' : 'community', tags, versions: [version], provenance: prov,
-      description: `${sniffed.detail}${identity ? `, identity ${identity}` : ''}.${official ? ' The identity is in the official stock range, but the hash is not one FM1box has on record.' : ''}`,
+      kind: 'community', tags, versions: [version], provenance: prov,
+      description: `${sniffed.detail}${identity ? `, identity ${identity}` : ''}.${claimsOfficial ? ' The identity is in the official stock range, but the hash is not one FM1box has on record, so it is not treated as an official build.' : ''}`,
       capabilityNote: sniffed.type === 'fwsc' || sniffed.type === 'flash-image' ? 'Imported binary: it can be inspected and (once the Twin supports it) run; no source is attached.' : `Imported ${sniffed.detail}: stored and hashed; FM1box does not know its layout.`,
+      notice: damaged ? `Integrity error: ${warnings.join(' ')} Kept for inspection only; a device updater would refuse this file.` : null,
       lastVerifiedAt: null,
     });
     const saved = this.save(rec);
-    return result(saved, { matched: false, version: versionName, verifiedBy: 'local-file', identity, message: 'Imported as a local item. Its hash is recorded; there is nothing published to verify it against.', warnings });
+    return result(saved, {
+      matched: false, version: versionName, verifiedBy: 'local-file', identity, integrity: pkg ? (damaged ? 'failed' : 'ok') : null,
+      message: damaged ? 'Kept as an unverified local item for inspection only.' : 'Imported as a local item. Its hash is recorded; there is nothing published to verify it against.', warnings,
+    });
   }
 
   private writeTree(destRel: string, files: Array<{ path: string; data: () => Uint8Array }>): { files: number; bytes: number; skippedPrivate: number } {
@@ -1127,7 +1137,7 @@ const Id = z.string().min(1).max(200).describe('Firmware id from hub.search, e.g
 const SourceEnum = z.enum(['firmware-hub', 'fm1-editor', 'm-vave', 'github-repo', 'local']);
 const oneOrMany = <T extends z.ZodType>(t: T) => z.union([t, z.array(t)]);
 
-const versionRow = (v: FirmwareVersion) => ({ version: v.version, date: v.date, tag: v.tag, beta: v.beta, hubChecked: v.hubChecked, pinned: v.pinned, downloadable: v.route.kind !== 'none', downloaded: !!v.package, sourcePinned: v.sourceRev, sourceImported: !!v.sourcePath, sha256: v.package?.sha256 ?? v.expected.sha256, size: v.package?.size ?? v.expected.size, note: v.route.kind === 'none' ? v.route.reason : v.note, openUrl: v.route.kind === 'none' ? v.route.openUrl : v.releaseUrl, changelog: v.changelog ? v.changelog.slice(0, 600) : null });
+const versionRow = (v: FirmwareVersion) => ({ version: v.version, date: v.date, tag: v.tag, beta: v.beta, hubChecked: v.hubChecked, pinned: v.pinned, downloadable: v.route.kind !== 'none', downloaded: !!v.package, sourcePinned: v.sourceRev, sourceImported: !!v.sourcePath, sha256: v.package?.sha256 ?? v.expected.sha256, size: v.package?.size ?? v.expected.size, identity: v.package?.identity ?? v.identity, verifiedBy: v.package?.verifiedBy ?? null, note: v.route.kind === 'none' ? v.route.reason : v.note, openUrl: v.route.kind === 'none' ? v.route.openUrl : v.releaseUrl, changelog: v.changelog ? v.changelog.slice(0, 600) : null });
 
 export function hubTools(service: HubService): ToolDef[] {
   const s = service;

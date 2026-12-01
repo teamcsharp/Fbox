@@ -561,17 +561,28 @@ describe('GraphProcessor', () => {
     // 2) the heap does not grow: measure many short windows and take the median, so that windows in which
     //    the garbage collector or the JIT happened to run do not matter. One boxed number per control block
     //    would show up as >= 12 kB per window.
-    const WINDOW = 200, deltas: number[] = [];
+    const WINDOW = 200;
     const idle = (): number => { const a = process.memoryUsage().heapUsed; return process.memoryUsage().heapUsed - a; };
     const overhead = Math.max(idle(), idle(), idle());
-    for (let w = 0; w < 41; w++) {
-      const before = process.memoryUsage().heapUsed;
-      work(8000 + w * WINDOW, WINDOW);
-      deltas.push(process.memoryUsage().heapUsed - before);
-    }
-    deltas.sort((a, b) => a - b);
-    const median = deltas[20]! - overhead;
-    expect(median).toBeLessThan(2048);
+    const medianGrowth = (step: (from: number, blocks: number) => void): number => {
+      const deltas: number[] = [];
+      for (let w = 0; w < 41; w++) {
+        const before = process.memoryUsage().heapUsed;
+        step(8000 + w * WINDOW, WINDOW);
+        deltas.push(process.memoryUsage().heapUsed - before);
+      }
+      deltas.sort((a, b) => a - b);
+      return deltas[20]! - overhead;
+    };
+    expect(medianGrowth(work)).toBeLessThan(2048);
+
+    // 3) the guard is sensitive: a version that boxes ONE number per block is caught by the same measurement
+    const sink: { last: unknown } = { last: null };
+    const leaky = (from: number, blocks: number): void => {
+      for (let b = from; b < from + blocks; b++) { p.process(l, r, 128); sink.last = [l[0]! + 0.5]; }
+    };
+    for (let i = 0; i < 20; i++) leaky(0, 100);
+    expect(medianGrowth(leaky)).toBeGreaterThan(2048);
   });
 
   it('warm-up leaves no trace: the output afterwards equals that of a fresh processor', () => {

@@ -2,7 +2,8 @@
 //   hub/  first-run seed of the firmware catalogs, from the discovery snapshots. Local dev-machine paths
 //         are stripped; nothing here is firmware, only catalog metadata (the thefirmwarehub.com catalog is
 //         CC BY 4.0; attribution is shown in the Hub browser).
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, userInfo } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,7 +30,25 @@ const strip = (v) => {
 for (const name of ['firmware-hub-catalog.json', 'firmware-sources-catalog.json']) {
   const data = strip(JSON.parse(readFileSync(resolve(discovery, name), 'utf8')));
   const text = JSON.stringify(data);
-  if (/[a-zA-Z]:\\\\_tools|Ehm Ecks/i.test(text)) throw new Error(`${name}: a local path survived stripping`);
+  const markers = [userInfo().username, homedir(), homedir().split('\\').join('/')].filter((m) => m && m.length >= 3);
+  if (/[a-zA-Z]:\\\\_tools/i.test(text) || markers.some((m) => text.toLowerCase().includes(m.toLowerCase()))) throw new Error(`${name}: a local path or user name survived stripping`);
   writeFileSync(resolve(out, name), text);
   console.log(`resources/hub/${name} (${(text.length / 1024).toFixed(0)} KiB)`);
 }
+
+// docs/  customer-facing documentation and licence notices (never the internal backlog, discovery notes,
+//        risk register or traceability matrix). Used in-app and by File > Export customer copy.
+const docsOut = resolve(systemDir, 'apps/desktop/resources/docs');
+rmSync(docsOut, { recursive: true, force: true });
+mkdirSync(resolve(docsOut, 'third-party'), { recursive: true });
+const CUSTOMER_DOCS = ['setup.md', 'recovery.md', 'licenses.md', 'hardware-profiles.md', 'firmware-compatibility.md', 'user-guide.md', 'release.md'];
+for (const name of CUSTOMER_DOCS) {
+  const src = resolve(systemDir, '../docs', name);
+  if (!existsSync(src)) { console.log(`resources/docs/${name} — not written yet, skipped`); continue; }
+  const text = readFileSync(src, 'utf8');
+  if (/[a-zA-Z]:\\_tools|\\Users\\/i.test(text)) throw new Error(`${name}: contains a local path and cannot ship`);
+  writeFileSync(resolve(docsOut, name), text);
+  console.log(`resources/docs/${name}`);
+}
+copyFileSync(resolve(systemDir, 'native/fm1-emu/LICENSE'), resolve(docsOut, 'third-party/fm1-emu-LICENSE.txt'));
+copyFileSync(resolve(systemDir, 'native/fm1-emu/UPSTREAM.md'), resolve(docsOut, 'third-party/fm1-emu-UPSTREAM.md'));

@@ -234,8 +234,11 @@ export interface BinaryStats {
   /** Bytes covered by reached code plus linear decoding of the gaps. */
   decodedBytes: number;
   undecodableBytes: number;
+  /** Share of the application image without padding (runs of 0xFF / 0x00) that control flow reaches. */
   reachedPct: number;
+  /** Upper bound: reached code plus whatever else decodes in a linear walk (data can decode by accident). */
   decodedPct: number;
+  paddingBytes: number;
   instructions: number;
   /** Instructions whose operands were filled from solved slots (text listing quality). */
   functions: number;

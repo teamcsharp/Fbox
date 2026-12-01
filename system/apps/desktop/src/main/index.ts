@@ -9,6 +9,7 @@ import { DEFAULT_POLICY_SETTINGS, DefaultPolicy, ToolRegistry, type ApprovalRequ
 import type { BridgeEvents } from '@fm1box/editor';
 import { ProjectService, registerProjectTools } from './projects';
 import { registerArchiveTools } from './archives';
+import { registerCustomerCopyTools } from './customer-copy';
 import { registerServices } from './services';
 import { APP_ORIGIN, DEV_URL, SECURE_WEB_PREFERENCES, hardenApp, hardenSession, installAppProtocol, isAppUrl, registerAppScheme } from './security';
 
@@ -166,6 +167,10 @@ if (!gotLock) {
     hardenSession();
     registerProjectTools(registry, projects);
     registerArchiveTools(registry, projects, { getWorkspaceDir, appVersion: app.getVersion() });
+    registerCustomerCopyTools(registry, {
+      getWorkspaceDir, getWindow: () => mainWindow,
+      resourcesDir: app.isPackaged ? join(process.resourcesPath, 'fm1box') : join(__dirname, '../../resources'),
+    });
     await registerServices({
       registry, projects, emit, log, policySettings, userData: app.getPath('userData'), getWindow: () => mainWindow,
       setPolicyOverlay: (fn) => { policyOverlay = fn; },

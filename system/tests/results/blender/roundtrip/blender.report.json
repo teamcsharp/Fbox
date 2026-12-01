@@ -1,0 +1,36 @@
+{
+  "ok": true,
+  "command": "roundtrip",
+  "blenderVersion": "4.0.2",
+  "pythonVersion": "3.10.13",
+  "addonVersion": "0.1.0",
+  "irVersion": 1,
+  "timings": {
+    "importMs": 30.3,
+    "exportMs": 13.8,
+    "totalMs": 57.2
+  },
+  "files": {
+    "irIn": "C:/Users/EHMECK~1/AppData/Local/Temp/fm1box-blender-zabdTT/project/blender/roundtrip/2026-12-01T14-59-32-581Z/fm1box.ir.json",
+    "blend": "C:/Users/EHMECK~1/AppData/Local/Temp/fm1box-blender-zabdTT/project/blender/roundtrip/2026-12-01T14-59-32-581Z/scene.blend",
+    "irOut": "C:/Users/EHMECK~1/AppData/Local/Temp/fm1box-blender-zabdTT/project/blender/roundtrip/2026-12-01T14-59-32-581Z/blender.ir.json"
+  },
+  "import": {
+    "created": 22,
+    "updated": 0,
+    "orphans": [],
+    "screens": 2,
+    "widgets": 22
+  },
+  "export": {
+    "screens": 2,
+    "widgets": 22,
+    "motions": 2,
+    "tracks": 12,
+    "assets": 1,
+    "components": 1,
+    "diagnostics": 0
+  },
+  "rendered": [],
+  "diagnostics": []
+}

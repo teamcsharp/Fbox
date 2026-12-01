@@ -84,6 +84,12 @@ export interface PlanNode {
   modulated: boolean[];
   /** Control slots (relative to cOff) that hold a constant: unconnected inputs. */
   constants: { slot: number; value: number }[];
+  /** Reset values of the f32 / i32 state fields, in storage order; `seed[k]` = 1 where an i32 field takes the instance seed. */
+  init: { f: number[]; i: number[]; seed: number[] };
+  /** What the VM needs to know about each parameter (the plan is self-contained: no kernel definitions needed to run it). */
+  paramMeta: { id: string; min: number; max: number; integer: boolean; fixed: boolean }[];
+  /** Index of each host-fed f32 state field (note, gate, velocity, CC value …) by name. */
+  host: Record<string, number>;
 }
 
 export interface PlanGraphParam {
@@ -464,11 +470,19 @@ export function compileGraph(graph: DspGraph, opts: CompileOptions = {}): Compil
     const fOff = R.f;
     R.f += sizes.floats;
     const bufs = bufferFrames(n.k, paramMap, sampleRate).map((frames) => { const off = R.f; R.f += frames; return { off, frames }; });
+    const state = n.k.def.state ?? [];
     const node: PlanNode = {
       id: n.id, type: n.k.def.id, name: graph.nodes[n.index]!.name, scope: n.scope, custom: kset.isCustom(n.k.def.id),
       fOff, iOff: R.i, cOff: R.c, pOff: R.p, bufs,
       ports: n.k.layout.audio.map((a) => (a.role === 'out' ? { off: R.a++, voice: n.scope === 'voice' } : { off: 0, voice: false })),
       paramBase: paramCount, params: n.params.slice(), modulated: n.k.def.params.map(() => false), constants: [],
+      init: {
+        f: state.filter((s) => s.type === 'f32').map((s) => (typeof s.init === 'number' ? s.init : 0)),
+        i: state.filter((s) => s.type === 'i32').map((s) => (typeof s.init === 'number' ? s.init : 0)),
+        seed: state.filter((s) => s.type === 'i32').map((s) => (s.init === 'seed' ? 1 : 0)),
+      },
+      paramMeta: n.k.def.params.map((p) => ({ id: p.id, min: p.min, max: p.max, integer: p.type === 'int' || p.type === 'enum' || p.type === 'bool', fixed: !!p.static })),
+      host: Object.fromEntries(state.filter((s) => s.host && s.type === 'f32').map((s) => [s.id, n.k.layout.floats.indexOf(s.id)])),
     };
     R.i += sizes.ints; R.c += sizes.control; R.p += sizes.audio;
     paramCount += n.params.length;

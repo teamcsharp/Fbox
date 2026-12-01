@@ -95,7 +95,7 @@ const check = (id: string, title: string, status: CheckStatus, detail: string, b
 /** Firmware-family transition rules. Sources: fm1-dev wiki Update-Protocol-and-Installers.md ("Known problems"), WebUpdate.js:290-317. */
 function targetRule(device: DeviceIdentity, pkg: PackageFacts, buildId: string | null | undefined): { status: CheckStatus; detail: string } {
   if (device.loaderState === 'update-loader') {
-    const want = expectedLoaderIdentity({ loaderKind: pkg.loaderKind, identity: pkg.identity, buildId });
+    const want = expectedLoaderIdentity({ loaderKind: pkg.loaderKind, identity: pkg.identity, buildId, loaderIdentityHint: pkg.loaderIdentityHint });
     if (want && device.identityText === want) return { status: 'pass', detail: `The device is in this package's update loader (${want}): the flash resumes at the write stage.` };
     if (!want && device.product === pkg.product) return { status: 'unknown', detail: `The device is in an update loader (${device.identityText}) but it cannot be determined whether it is the loader of this package. Use the package whose installation was interrupted.` };
     return { status: 'fail', detail: `The device is in the update loader "${device.identityText}", which is not this package's loader (${want ?? 'unknown'}). Flash the package whose installation was interrupted.` };

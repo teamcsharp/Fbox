@@ -1,0 +1,39 @@
+{
+  "ranAt": "2026-12-01T14:59:58.232Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "create screens; drag a widget type from the library and drop it at a chosen pixel",
+      "status": "PASS",
+      "durationMs": 10669,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "select, drag-move as one undo step, resize with handles, snapping guides",
+      "status": "PASS",
+      "durationMs": 12252,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "marquee and shift-click multi-select, arrow-key nudge, copy / paste / duplicate / cut / delete",
+      "status": "FAIL",
+      "durationMs": 12456,
+      "metrics": {},
+      "error": "AssertionError [ERR_ASSERTION]: selection shift-click adds C\n+ actual - expected\n\n  [\n-   'w_mx4tp0t439f4o4',\n-   'w_mx4tp0tr493oyv',\n    'w_mx4tp0ug55fcob'\n  ]\n\n    at waitSelection (file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:86:20)\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:452:5\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:237:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "align, distribute, group / ungroup, z-order",
+      "status": "FAIL",
+      "durationMs": 24641,
+      "metrics": {},
+      "error": "AssertionError [ERR_ASSERTION]: selection \n+ actual - expected\n\n  [\n-   'w_mx4tpfxt39pfw2',\n    'w_mx4tpfyi49ivvi'\n  ]\n\n    at waitSelection (file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:86:20)\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:612:5\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:237:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+    }
+  ]
+}

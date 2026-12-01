@@ -8,6 +8,7 @@ import { navigatorApi } from '../panels/Navigator';
 import { dock } from './dock';
 import { closeProject, redoEdit, saveProject, showNewProjectDialog, showOpenProjectDialog, undoEdit } from './projectActions';
 import { WORKSPACES, useShell } from './state';
+import { registerCustomerCopy } from './CustomerCopy';
 
 const hasProject = () => !!getProject();
 const navEntity = () => navigatorApi.active();
@@ -22,6 +23,8 @@ export function registerShellCommands(): void {
     id: 'shell.settings', title: 'Settings…', group: 'File', keys: 'Mod+,', separator: true,
     when: () => !!getDialog('runtime.settings'), run: () => useDialog.getState().show('runtime.settings'),
   });
+
+  registerCustomerCopy();
 
   // -- Edit ---------------------------------------------------------------------------------------
   registerCommand({ id: 'shell.undo', title: 'Undo', group: 'Edit', keys: 'Mod+Z', when: hasProject, run: undoEdit });

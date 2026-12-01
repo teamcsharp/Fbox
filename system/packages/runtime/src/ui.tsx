@@ -85,6 +85,16 @@ export const runtimeCss = `
 .fm-rt-log{max-height:180px;overflow:auto;background:var(--fm-bg);border:1px solid var(--fm-border);border-radius:5px;padding:6px 8px;white-space:pre-wrap}
 .fm-rt-check{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}
 .fm-rt-check input{margin-top:2px}
+.fm-rt-badge[data-tone="muted"]{border-style:dashed}
+.fm-rt-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0}
+.fm-rt-chip{font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1;padding:3px 6px;border-radius:4px;border:1px solid var(--fm-border);background:var(--fm-bg);color:var(--fm-text);white-space:nowrap}
+.fm-rt-details{border:1px solid var(--fm-border);border-radius:6px;margin:0 0 8px;background:var(--fm-panel)}
+.fm-rt-details>summary{cursor:pointer;padding:6px 10px;user-select:none}
+.fm-rt-details>summary:focus-visible{outline:1px solid var(--fm-accent)}
+.fm-rt-details>div{padding:0 10px 6px}
+.fm-rt-details .fm-rt-table{margin:0}
+.fm-rt-details .fm-rt-table tr:last-child td{border-bottom:none}
+.fm-rt-main h2{margin-top:0}
 `;
 
 // ---------------------------------------------------------------------------------------------
@@ -97,8 +107,9 @@ interface UiError { code?: string; message: string; hint?: string }
 const TONES: Record<string, Tone> = {
   found: 'ok', reachable: 'ok', pass: 'ok', done: 'ok', running: 'ok', fits: 'ok', allow: 'ok', external: 'ok',
   outdated: 'warn', unauthorized: 'warn', blocked: 'warn', tight: 'warn', backoff: 'warn', unhealthy: 'warn', skipped: 'muted', cancelled: 'warn', starting: 'accent', active: 'accent', stopping: 'accent',
-  incompatible: 'danger', fail: 'danger', failed: 'danger', offline: 'danger', deny: 'danger', 'too-large': 'danger',
-  missing: 'muted', pending: 'muted', stopped: 'muted', cpu: 'accent',
+  incompatible: 'danger', fail: 'danger', failed: 'danger', deny: 'danger', 'too-large': 'danger',
+  // "offline" (nothing answers) is deliberately not the tone of "incompatible" (something answers, but it is no inference server).
+  missing: 'muted', pending: 'muted', stopped: 'muted', offline: 'muted', cpu: 'accent',
 };
 export const toneOf = (state: string | null | undefined): Tone => (state ? TONES[state] ?? 'muted' : 'muted');
 
@@ -194,16 +205,60 @@ function SystemTable({ summary }: { summary: SystemSummary }) {
   );
 }
 
+/** Names behind the counts of the summary: what was enumerated and by which command. Nothing is listed that was not detected. */
+function SystemDevices({ info }: { info: SystemInfo }) {
+  const count = (f: { value: unknown[] | null }) => (f.value === null ? 'unknown' : String(f.value.length));
+  return (
+    <div data-testid="system-devices">
+      <details className="fm-rt-details" data-list="acceleration">
+        <summary>Acceleration backends <span className="fm-rt-muted">({info.acceleration.filter((a) => a.available === true).map((a) => a.id).join(', ') || 'none verified'})</span></summary>
+        <div><table className="fm-rt-table"><tbody>
+          {info.acceleration.map((a) => <tr key={a.id}><td style={{ width: 90 }}>{a.id}</td><td style={{ width: 110 }}><Badge state={a.available === true ? 'found' : a.available === false ? 'missing' : null}>{a.available === true ? 'available' : a.available === false ? 'not available' : 'unknown'}</Badge></td><td className="fm-rt-muted">{a.evidence}</td></tr>)}
+        </tbody></table></div>
+      </details>
+      <details className="fm-rt-details" data-list="audio">
+        <summary>Audio endpoints <span className="fm-rt-muted">({count(info.audio)})</span></summary>
+        <div>{info.audio.value === null ? <p className="fm-rt-muted">{info.audio.source}</p> : info.audio.value.length === 0 ? <p className="fm-rt-muted">None present.</p> : (
+          <table className="fm-rt-table"><tbody>{info.audio.value.map((e, i) => <tr key={`${e.id ?? ''}${e.name}${i}`}><td>{e.name}</td><td className="fm-rt-muted" style={{ width: 90 }}>{e.direction}</td></tr>)}</tbody></table>
+        )}{info.audio.value !== null ? <p className="fm-rt-muted">Source: {info.audio.source}</p> : null}</div>
+      </details>
+      <details className="fm-rt-details" data-list="midi">
+        <summary>MIDI endpoints <span className="fm-rt-muted">({count(info.midi)})</span></summary>
+        <div>{info.midi.value === null ? <p className="fm-rt-muted">{info.midi.source}</p> : info.midi.value.length === 0 ? <p className="fm-rt-muted">None present.</p> : (
+          <table className="fm-rt-table"><tbody>{info.midi.value.map((e, i) => <tr key={`${e.id ?? ''}${e.name}${e.direction}${i}`}><td>{e.name}</td><td className="fm-rt-muted" style={{ width: 90 }}>{e.direction}</td></tr>)}</tbody></table>
+        )}{info.midi.value !== null ? <p className="fm-rt-muted">Source: {info.midi.source}. Ports are only listed; none is opened.</p> : null}</div>
+      </details>
+      <details className="fm-rt-details" data-list="usb">
+        <summary>USB devices <span className="fm-rt-muted">({count(info.usb)})</span></summary>
+        <div>{info.usb.value === null ? <p className="fm-rt-muted">{info.usb.source}</p> : info.usb.value.length === 0 ? <p className="fm-rt-muted">None present.</p> : (
+          <table className="fm-rt-table"><tbody>{info.usb.value.map((d, i) => (
+            <tr key={`${d.vid}${d.pid}${d.serial ?? ''}${i}`}>
+              <td>{d.name ?? <span className="fm-rt-muted">name unknown</span>}{d.match ? <> <Badge state="found">{d.match}</Badge></> : null}</td>
+              <td className="fm-rt-mono" style={{ width: 100 }}>{d.vid}:{d.pid}</td>
+              <td className="fm-rt-muted">{d.manufacturer ?? ''}</td>
+            </tr>
+          ))}</tbody></table>
+        )}{info.usb.value !== null ? <p className="fm-rt-muted">Source: {info.usb.source}</p> : null}</div>
+      </details>
+      {info.warnings.length ? <div className="fm-rt-alert">Detection reported {info.warnings.length} problem(s):<ul>{info.warnings.map((w) => <li key={w}>{w}</li>)}</ul></div> : null}
+    </div>
+  );
+}
+
 function DependencyTable({ items }: { items: DependencySummary[] }) {
   return (
-    <table className="fm-rt-table">
-      <thead><tr><th>Tool</th><th>State</th><th>Version</th><th>What to do</th></tr></thead>
+    <table className="fm-rt-table" data-testid="dependency-table">
+      <thead><tr><th>Tool</th><th>State</th><th>Version</th><th>Found</th><th>What to do</th></tr></thead>
       <tbody>
         {items.map((d) => (
-          <tr key={d.id}>
+          <tr key={d.id} data-dep={d.id} data-state={d.state}>
             <td>{d.name}<div className="fm-rt-muted">{d.need}</div></td>
             <td><Badge state={d.state} /></td>
             <td>{d.version ?? (d.state === 'missing' ? '—' : 'unknown')}</td>
+            <td>
+              {d.detail ? <span className="fm-rt-muted">{d.detail}</span> : null}
+              {d.models === null ? <div className="fm-rt-muted">Its models could not be listed.</div> : d.models?.length ? <div className="fm-rt-chips" aria-label={`Models in ${d.name}`}>{d.models.map((m) => <span key={m} className="fm-rt-chip">{m}</span>)}</div> : null}
+            </td>
             <td className="fm-rt-muted">{d.remediation || 'Nothing — it will be reused.'}</td>
           </tr>
         ))}
@@ -259,13 +314,13 @@ function ProvisionPanel({ plan, job, only, selectedModel, onDone, reload }: { pl
 
   return (
     <div>
-      <table className="fm-rt-table">
+      <table className="fm-rt-table" data-testid="provision-table">
         <thead><tr><th /><th>Step</th><th>Download</th><th>Memory (est.)</th></tr></thead>
         <tbody>
           {steps.map((s) => {
             const fixed = s.kind === 'reuse' || s.kind === 'user-import' || !!s.blocked;
             return (
-              <tr key={s.id}>
+              <tr key={s.id} data-plan-step={s.id} data-kind={s.kind}>
                 <td>{fixed ? <Badge state={s.kind === 'reuse' ? 'found' : s.blocked ? 'blocked' : 'pending'}>{s.kind === 'reuse' ? 'ready' : s.blocked ? 'blocked' : 'yours'}</Badge> : <input type="checkbox" aria-label={s.title} checked={isPicked(s)} disabled={running} onChange={(e) => setPicked((p) => ({ ...p, [s.id]: e.target.checked }))} />}</td>
                 <td>{s.title}<div className="fm-rt-muted">{s.blocked ?? s.reason}</div></td>
                 <td className="fm-rt-num">{s.kind === 'reuse' ? '—' : s.downloadBytes === null ? 'size not yet known' : fmtBytes(s.downloadBytes)}</td>
@@ -278,10 +333,10 @@ function ProvisionPanel({ plan, job, only, selectedModel, onDone, reload }: { pl
       {chosen.length > 0 && !running ? (
         <div className="fm-rt-card">
           <label className="fm-rt-check">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <input type="checkbox" data-testid="provision-consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>I agree to download {fmtBytes(total)}{unknown ? ' plus items whose size is shown when the download starts' : ''} from the official sources (github.com/ollama, registry.ollama.ai, ziglang.org). Files are checksum-verified; interrupted downloads resume.</span>
           </label>
-          <Btn kind="primary" disabled={!consent || act.busy} onClick={() => void act.run(() => call('provision.start', { stepIds: chosen.map((s) => s.id), consent: true, ...(selectedModel ? { selectedModel } : {}) }))}>Download and install</Btn>
+          <Btn kind="primary" data-testid="provision-start" disabled={!consent || act.busy} onClick={() => void act.run(() => call('provision.start', { stepIds: chosen.map((s) => s.id), consent: true, ...(selectedModel ? { selectedModel } : {}) }))}>Download and install</Btn>
         </div>
       ) : null}
       <ErrorBox error={act.error} />
@@ -293,7 +348,24 @@ function ProvisionPanel({ plan, job, only, selectedModel, onDone, reload }: { pl
 
 interface LanRow { baseUrl: string; sources: string[]; providerId: string | null; state: string; serverType: string; serverVersion: string | null; authRequired: boolean | null; models: string[]; modelCount: number; toolCalling: boolean | null; vision: boolean | null; latencyMs: number | null; detail: string }
 interface LanResult { durationMs: number; candidates: LanRow[]; refused: { subject: string; reason: string }[]; subnet: { ran: boolean; reason: string; hostsProbed: number; subnets: string[] }; mdns: { ran: boolean; reason: string } }
+interface AddResult { provider: Settings['providers'][number]; class: string; probe: { state: string; serverType: string; serverVersion?: string | null; models: string[]; modelCount?: number; toolCalling: boolean | null; vision: boolean | null; latencyMs: number | null; detail: string } | null }
+/** What the last test of an endpoint in this dialog session found. */
+interface ProbeView { state: string; serverType: string; serverVersion: string | null; models: string[]; modelCount: number; toolCalling: boolean | null; vision: boolean | null; latencyMs: number | null; detail: string }
 const tri = (v: boolean | null): string => (v === null ? 'unknown' : v ? 'yes' : 'no');
+const urlKey = (u: string): string => u.replace(/\/+$/, '').toLowerCase();
+/** What each state means, in the operator's words (shown under the badge when no probe detail is at hand). */
+const STATE_HELP: Record<string, string> = {
+  reachable: 'An inference server answers here.',
+  unauthorized: 'A server answers but wants an API key.',
+  incompatible: 'Something answers, but it is not an inference server FM1box can use.',
+  offline: 'Nothing answers at this address.',
+};
+
+function ModelNames({ models, total }: { models: string[]; total: number }) {
+  if (total === 0) return <span className="fm-rt-muted">none</span>;
+  const shown = models.slice(0, 6);
+  return <div className="fm-rt-chips">{shown.map((m) => <span key={m} className="fm-rt-chip">{m}</span>)}{total > shown.length ? <span className="fm-rt-muted">+{total - shown.length} more</span> : null}</div>;
+}
 
 /** Saved endpoints, manual entry and consented discovery. */
 function EndpointManager({ settings, onChanged, lanProgress }: { settings: Settings; onChanged: () => void; lanProgress: { phase: string; done: number; total: number } | null }) {
@@ -301,66 +373,88 @@ function EndpointManager({ settings, onChanged, lanProgress }: { settings: Setti
   const [apiKey, setApiKey] = useState('');
   const [consent, setConsent] = useState(false);
   const [result, setResult] = useState<LanResult | null>(null);
+  const [probes, setProbes] = useState<Record<string, ProbeView>>({});
   const act = useAction();
   const lanReady = settings.lanEnabled && !settings.offline;
   const add = (target: string, source: 'manual' | 'discovered', key?: string) => act.run(async () => {
-    await call('lan.addEndpoint', { url: target, source, ...(key ? { apiKey: key } : {}) });
+    const r = await call<AddResult>('lan.addEndpoint', { url: target, source, ...(key ? { apiKey: key } : {}) });
+    const p = r.probe;
+    if (p) setProbes((m) => ({ ...m, [urlKey(r.provider.baseUrl)]: { state: p.state, serverType: p.serverType, serverVersion: p.serverVersion ?? null, models: p.models, modelCount: p.modelCount ?? p.models.length, toolCalling: p.toolCalling, vision: p.vision, latencyMs: p.latencyMs, detail: p.detail } }));
     setUrl('');
     setApiKey('');
     onChanged();
   });
-  const discover = (active: boolean) => act.run(async () => setResult(await call<LanResult>('lan.discover', active ? { consent: true, subnetProbe: true, mdns: true } : {})));
+  const discover = (active: boolean) => act.run(async () => {
+    const r = await call<LanResult>('lan.discover', active ? { consent: true, subnetProbe: true, mdns: true } : {});
+    setResult(r);
+    setProbes((m) => ({ ...m, ...Object.fromEntries(r.candidates.map((c): [string, ProbeView] => [urlKey(c.baseUrl), { state: c.state, serverType: c.serverType, serverVersion: c.serverVersion, models: c.models, modelCount: c.modelCount, toolCalling: c.toolCalling, vision: c.vision, latencyMs: c.latencyMs, detail: c.detail }])) }));
+  });
+  const found = result?.candidates.filter((c) => !c.providerId && !settings.providers.some((p) => urlKey(p.baseUrl) === urlKey(c.baseUrl))) ?? [];
 
   return (
-    <div>
+    <div data-testid="endpoint-manager">
       {settings.offline ? <div className="fm-rt-alert">Strict offline mode is on: only services on this computer can be reached.</div>
         : !settings.lanEnabled ? <div className="fm-rt-alert">Private network services are off. Only services on this computer (127.0.0.1) can be added. Turn on “Private network services” or choose the private network profile to use servers on your LAN.</div> : null}
       <h3>Saved endpoints</h3>
       {settings.providers.length === 0 ? <p className="fm-rt-muted">None yet.</p> : (
-        <table className="fm-rt-table">
-          <thead><tr><th>Endpoint</th><th>Type</th><th>Last check</th><th /></tr></thead>
+        <table className="fm-rt-table" data-testid="endpoint-table">
+          <thead><tr><th>Endpoint</th><th>State</th><th>Models</th><th>Tool calling</th><th>Vision</th><th>Latency</th><th /></tr></thead>
           <tbody>
-            {settings.providers.map((p) => (
-              <tr key={p.id}>
-                <td>{p.label || p.id}<div className="fm-rt-mono fm-rt-muted">{p.baseUrl}</div></td>
-                <td>{p.kind}<div className="fm-rt-muted">{p.source}{p.secretRef ? ' · key stored' : ''}</div></td>
-                <td>{p.lastProbe ? <><Badge state={p.lastProbe.state} /> <span className="fm-rt-muted">{p.lastProbe.modelCount} model(s){p.lastProbe.latencyMs !== null ? ` · ${p.lastProbe.latencyMs} ms` : ''}</span></> : <span className="fm-rt-muted">not checked</span>}</td>
-                <td><Btn disabled={act.busy} onClick={() => void act.run(async () => { await call('lan.removeEndpoint', { id: p.id }); onChanged(); })}>Remove</Btn></td>
-              </tr>
-            ))}
+            {settings.providers.map((p) => {
+              const live = probes[urlKey(p.baseUrl)];
+              const state = live?.state ?? p.lastProbe?.state ?? null;
+              const latency = live ? live.latencyMs : p.lastProbe?.latencyMs ?? null;
+              return (
+                <tr key={p.id} data-endpoint={p.baseUrl} data-provider={p.id} data-state={state ?? 'not-checked'}>
+                  <td>{p.label || p.id}<div className="fm-rt-mono fm-rt-muted">{p.baseUrl}</div><div className="fm-rt-muted">{live?.serverType && live.serverType !== 'unknown' ? live.serverType : p.kind}{live?.serverVersion ? ` ${live.serverVersion}` : ''} · {p.source}{p.secretRef ? ' · key stored' : ''}</div></td>
+                  <td>{state ? <><Badge state={state} /><div className="fm-rt-muted">{live?.detail ?? STATE_HELP[state] ?? ''}</div></> : <span className="fm-rt-muted">not checked</span>}</td>
+                  <td data-col="models">{live ? <ModelNames models={live.models} total={live.modelCount} /> : p.lastProbe ? <span className="fm-rt-muted">{p.lastProbe.modelCount} model(s) at the last check</span> : <span className="fm-rt-muted">—</span>}</td>
+                  <td data-col="tools">{live ? tri(live.toolCalling) : <span className="fm-rt-muted">—</span>}</td>
+                  <td data-col="vision">{live ? tri(live.vision) : <span className="fm-rt-muted">—</span>}</td>
+                  <td data-col="latency" className="fm-rt-num">{latency === null ? '—' : `${latency} ms`}</td>
+                  <td>
+                    <div className="fm-rt-row" style={{ margin: 0 }}>
+                      <Btn disabled={act.busy} title="Contact this endpoint again" onClick={() => void add(p.baseUrl, p.source === 'discovered' ? 'discovered' : 'manual')}>Test</Btn>
+                      <Btn disabled={act.busy} onClick={() => void act.run(async () => { await call('lan.removeEndpoint', { id: p.id }); onChanged(); })}>Remove</Btn>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}
       <h3>Add by address</h3>
       <div className="fm-rt-row">
-        <input className="fm-rt-input fm-rt-grow" placeholder="host, host:port or http(s)://… (e.g. 192.168.1.20:11434)" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <input className="fm-rt-input" style={{ width: 190 }} type="password" autoComplete="off" placeholder="API key (optional)" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+        <input className="fm-rt-input fm-rt-grow" aria-label="Endpoint address" placeholder="host, host:port or http(s)://… (e.g. 192.168.1.20:11434)" value={url} onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && url.trim() && !act.busy) void add(url.trim(), 'manual', apiKey || undefined); }} />
+        <input className="fm-rt-input" style={{ width: 190 }} type="password" autoComplete="off" aria-label="API key" placeholder="API key (optional)" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
         <Btn kind="primary" disabled={!url.trim() || act.busy} onClick={() => void add(url.trim(), 'manual', apiKey || undefined)}>Test and add</Btn>
       </div>
-      <p className="fm-rt-muted">An API key is stored in the operating system's credential storage, never in settings or project files.</p>
+      <p className="fm-rt-muted">Only the address you type is contacted. An API key is stored in the operating system's credential storage, never in settings or project files.</p>
+      <ErrorBox error={act.error} />
       <h3>Find servers on my network</h3>
-      <div className="fm-rt-row"><Btn disabled={act.busy} onClick={() => void discover(false)}>Check saved endpoints</Btn></div>
+      <div className="fm-rt-row"><Btn disabled={act.busy || settings.providers.length === 0} onClick={() => void discover(false)}>Check saved endpoints</Btn></div>
       <label className="fm-rt-check">
         <input type="checkbox" checked={consent} disabled={!lanReady} onChange={(e) => setConsent(e.target.checked)} />
         <span>Allow FM1box to look for inference servers on the private network this computer is directly attached to: an mDNS query and a connection attempt to ports {LAN_PROBE_LIMITS.ports.join(', ')} on at most {LAN_PROBE_LIMITS.maxHosts} addresses. Public addresses are never contacted.</span>
       </label>
       <div className="fm-rt-row"><Btn disabled={!consent || !lanReady || act.busy} onClick={() => void discover(true)}>Search my network</Btn>{act.busy && lanProgress ? <span className="fm-rt-muted">{lanProgress.phase}: {lanProgress.done} / {lanProgress.total}</span> : null}</div>
-      <ErrorBox error={act.error} />
       {result ? (
         <div>
           <p className="fm-rt-muted">{result.subnet.ran ? `${result.subnet.reason} (${result.subnet.subnets.join(', ')}). ` : ''}{result.mdns.ran ? `mDNS: ${result.mdns.reason}. ` : ''}Took {(result.durationMs / 1000).toFixed(1)} s.</p>
-          {result.candidates.length === 0 ? <p>No servers found.</p> : (
-            <table className="fm-rt-table">
-              <thead><tr><th>Server</th><th>State</th><th>Models</th><th>Tools</th><th>Vision</th><th>Latency</th><th /></tr></thead>
+          {found.length === 0 ? <p className="fm-rt-muted">{result.subnet.ran || result.mdns.ran ? 'No further servers found.' : 'Saved endpoints were checked; their state is shown above.'}</p> : (
+            <table className="fm-rt-table" data-testid="endpoint-found">
+              <thead><tr><th>Server</th><th>State</th><th>Models</th><th>Tool calling</th><th>Vision</th><th>Latency</th><th /></tr></thead>
               <tbody>
-                {result.candidates.map((c) => (
-                  <tr key={c.baseUrl}>
+                {found.map((c) => (
+                  <tr key={c.baseUrl} data-endpoint={c.baseUrl} data-state={c.state}>
                     <td><span className="fm-rt-mono">{c.baseUrl}</span><div className="fm-rt-muted">{c.serverType}{c.serverVersion ? ` ${c.serverVersion}` : ''} · {c.sources.join(', ')}</div></td>
                     <td><Badge state={c.state} /><div className="fm-rt-muted">{c.detail}</div></td>
-                    <td>{c.modelCount ? `${c.models.slice(0, 3).join(', ')}${c.modelCount > 3 ? ` +${c.modelCount - 3}` : ''}` : '—'}</td>
+                    <td><ModelNames models={c.models} total={c.modelCount} /></td>
                     <td>{tri(c.toolCalling)}</td><td>{tri(c.vision)}</td>
                     <td className="fm-rt-num">{c.latencyMs === null ? '—' : `${c.latencyMs} ms`}</td>
-                    <td>{c.providerId ? <span className="fm-rt-muted">saved</span> : c.state === 'reachable' || c.state === 'unauthorized' ? <Btn disabled={act.busy} onClick={() => void add(c.baseUrl, 'discovered')}>Approve</Btn> : null}</td>
+                    <td>{c.state === 'reachable' || c.state === 'unauthorized' ? <Btn disabled={act.busy} onClick={() => void add(c.baseUrl, 'discovered')}>Approve</Btn> : null}</td>
                   </tr>
                 ))}
               </tbody>
@@ -449,11 +543,11 @@ function ConfigureForm({ view, system, onSaved, deviceProfiles, saveLabel }: { v
 
 function SmokeResults({ report }: { report: SmokeReport }) {
   return (
-    <table className="fm-rt-table">
+    <table className="fm-rt-table" data-testid="smoke-results" data-verdict={report.verdict}>
       <thead><tr><th>Check</th><th>Result</th><th>Details</th></tr></thead>
       <tbody>
         {report.results.map((r) => (
-          <tr key={r.id}>
+          <tr key={r.id} data-check={r.id} data-status={r.status}>
             <td>{r.title}</td><td><Badge state={r.status} /></td>
             <td>{r.detail}{r.remediation ? <div className="fm-rt-muted">{r.remediation}</div> : null}</td>
           </tr>
@@ -503,7 +597,7 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
   const model = selected ?? rec?.default?.tag ?? null;
   const installed = ollama.data?.reports[0]?.extra?.models?.map((m) => m.name) ?? [];
   const modelStep = plan.data?.steps.find((s) => s.id === 'model-default');
-  const ready = !!model && modelStep?.kind === 'reuse' && plan.data?.steps.find((s) => s.id === 'ollama')?.kind === 'reuse';
+  const ready = !!model && modelStep?.kind === 'reuse' && modelStep.model === model && plan.data?.steps.find((s) => s.id === 'ollama')?.kind === 'reuse';
   const options = [...new Set([rec?.default?.tag, rec?.optional7b?.tag, rec?.stepUp?.tag, rec?.cpuFallback?.tag, ...installed].filter((t): t is string => !!t))];
   const lanProviders = settings.data?.settings.providers.filter((p) => p.source !== 'managed' && p.source !== 'local') ?? [];
   const [lanProvider, setLanProvider] = useState('');
@@ -527,7 +621,7 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
   if (plan.loading && !plan.data) return <p className="fm-rt-muted">Working out what this computer can run…</p>;
   if (plan.error || !plan.data || !rec) return <ErrorBox error={plan.error ?? { message: 'No plan available.' }} onRetry={plan.reload} />;
   return (
-    <div>
+    <div data-testid="inference-step" data-ready={ready} data-model={model ?? ''}>
       <p>FM1box runs a small language model on this computer through Ollama. {rec.mode === 'cpu' ? 'No usable GPU acceleration was verified, so the model will run on the processor (slower).' : `Detected ${rec.gpuName ?? 'a GPU'} with ${fmtBytes(rec.gpuMemoryBytes)} of ${rec.mode === 'unified' ? 'unified' : 'video'} memory.`}</p>
       <table className="fm-rt-table">
         <thead><tr><th /><th>Model</th><th>Size</th><th>Download</th><th>Memory (est.)</th><th>Fit</th></tr></thead>
@@ -543,7 +637,7 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
       <p className="fm-rt-muted">{rec.basis}</p>
       <div className="fm-rt-field">
         <label>Assistant model</label>
-        <select value={model ?? ''} onChange={(e) => setSelected(e.target.value || null)}>
+        <select aria-label="Assistant model" data-testid="inference-model" value={model ?? ''} onChange={(e) => setSelected(e.target.value || null)}>
           {options.map((t) => <option key={t} value={t}>{t}{installed.includes(t) ? ' (already downloaded)' : ''}</option>)}
         </select>
       </div>
@@ -551,8 +645,8 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
       <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'ollama' || s.dependency === 'model'} selectedModel={selected} reload={plan.reload} />
       <ErrorBox error={act.error} />
       <div className="fm-rt-row">
-        <Btn kind="primary" disabled={!ready || act.busy || busy || job?.state === 'running'} onClick={() => void useLocal()}>Use {model ?? 'this model'} and continue</Btn>
-        {!ready ? <span className="fm-rt-muted">Download the selected items first.</span> : null}
+        <Btn kind="primary" data-testid="inference-continue" disabled={!ready || plan.loading || act.busy || busy || job?.state === 'running'} onClick={() => void useLocal()}>Use {model ?? 'this model'} and continue</Btn>
+        {!ready ? <span className="fm-rt-muted" data-testid="inference-blocked">Nothing is downloaded without your agreement. Agree and download the items above first, or choose a model that is already downloaded.</span> : null}
       </div>
       {lanProviders.length ? (
         <details>
@@ -633,74 +727,122 @@ function ConfigureStep({ advance, deviceProfiles }: { advance: Advance; devicePr
   return <ConfigureForm view={view.data} system={system.data ?? null} deviceProfiles={deviceProfiles} saveLabel="Save and continue" onSaved={() => void advance({ action: 'complete' })} />;
 }
 
+/** Steps the wizard runs by itself; their result stays on screen until the operator continues. */
+const AUTO_STEPS: readonly WizardStepId[] = ['detect', 'discover'];
+/** Answers can arrive out of order (pushed progress vs. the reply of a long call): never go back to an older state. */
+const newerView = (prev: SetupView | null, next: SetupView): SetupView => (prev && prev.state.updatedAt > next.state.updatedAt ? prev : next);
+
+function DetectResult({ summary }: { summary: SystemSummary }) {
+  const detail = useTool<SystemInfo>('system.detect', { detail: true }, []);
+  return (
+    <div data-testid="detect-result">
+      <SystemTable summary={summary} />
+      {detail.data ? <SystemDevices info={detail.data} /> : detail.error ? <ErrorBox error={detail.error} onRetry={detail.reload} /> : <p className="fm-rt-muted">Loading the device lists…</p>}
+    </div>
+  );
+}
+
 export function SetupWizard({ props }: { props?: SetupWizardProps }) {
-  const [view, setView] = useState<SetupView | null>(null);
+  const [view, setViewRaw] = useState<SetupView | null>(null);
+  const setView = useCallback((next: SetupView) => setViewRaw((prev) => newerView(prev, next)), []);
   const [exported, setExported] = useState<string | null>(null);
+  /** A finished automatic step whose result is being looked at (the wizard itself may already be further). */
+  const [review, setReview] = useState<WizardStepId | null>(null);
   const act = useAction();
+  const auto = useAction();
   const events = useProgressEvents();
   const dialog = useDialog();
   const autoRan = useRef(new Set<string>());
 
-  const refresh = useCallback(() => act.run(async () => setView(await call<SetupView>('setup.state'))), [act.run]);
+  const refresh = useCallback(() => act.run(async () => setView(await call<SetupView>('setup.state'))), [act.run, setView]);
   useEffect(() => { void refresh(); }, [refresh]);
   // Progress pushed by the main process: re-read the state without touching the busy flag.
   useEffect(() => {
     if (events.wizardTick === 0) return;
     void invokeTool<SetupView>('setup.state').then((r) => { if (r.ok) setView(r.data); });
-  }, [events.wizardTick]);
+  }, [events.wizardTick, setView]);
   const advance: Advance = useCallback((input) => act.run(async () => {
     const next = await call<SetupView>('setup.advance', input);
     setView(next);
     return next;
-  }), [act.run]);
+  }), [act.run, setView]);
   const repair = (step: WizardStepId) => act.run(async () => setView(await call<SetupView>('setup.repair', { step })));
 
   // Detection and discovery start by themselves; everything else waits for the operator.
   const current = view?.state.current;
   const step = current ? view!.state.steps[current] : null;
   useEffect(() => {
-    if (!view || !current || !step || view.state.cancelled || act.busy) return;
+    if (!view || !current || !step || view.state.cancelled || act.busy || auto.busy) return;
+    if (!AUTO_STEPS.includes(current) || step.status !== 'pending') return;
     const key = `${current}:${step.attempts}`;
-    if ((current === 'detect' || current === 'discover') && step.status === 'pending' && !autoRan.current.has(key)) {
-      autoRan.current.add(key);
-      void advance({ action: 'run' });
-    }
-  }, [view, current, step, act.busy, advance]);
+    if (autoRan.current.has(key)) return;
+    autoRan.current.add(key);
+    void auto.run(async () => {
+      try {
+        const next = await call<SetupView>('setup.advance', { action: 'run' });
+        setView(next);
+        if (next.state.steps[current].status === 'done') setReview((r) => r ?? current);
+      } catch (e) {
+        // Pausing setup while a step runs ends that run; the step runs again on resume.
+        if ((e as UiError).code !== 'cancelled') throw e;
+      }
+    });
+  }, [view, current, step, act.busy, auto.busy, auto.run, setView]);
 
   if (!view || !current || !step) {
-    return <div className="fm-rt fm-rt-wizard"><div className="fm-rt-main">{act.error ? <ErrorBox error={act.error} onRetry={() => void refresh()} /> : <p className="fm-rt-muted">Loading setup…</p>}</div></div>;
+    return <div className="fm-rt fm-rt-wizard" data-testid="setup-wizard" data-step="loading"><div className="fm-rt-main">{act.error ? <ErrorBox error={act.error} onRetry={() => void refresh()} /> : <p className="fm-rt-muted">Loading setup…</p>}</div></div>;
   }
-  const info = view.steps.find((s) => s.id === current)!;
   const cancelled = view.state.cancelled;
-  const working = act.busy || step.status === 'active';
+  const viewing: WizardStepId = cancelled ? current : review ?? current;
+  const vstep = view.state.steps[viewing];
+  const info = view.steps.find((s) => s.id === viewing)!;
+  const reviewing = !cancelled && review !== null && review !== current;
+  const working = act.busy || (!reviewing && (step.status === 'active' || (AUTO_STEPS.includes(current) && auto.busy)));
+  const done = (id: WizardStepId) => view.state.steps[id].status === 'done' && view.state.steps[id].data !== undefined;
   const finish = () => { props?.onDone?.(); dialog.close(); };
+  const leaveReview = () => setReview((r) => (r === 'detect' && done('discover') ? 'discover' : null));
+  const chosenProfile: Profile = view.state.profile ?? 'standalone';
+  const continueStep = async () => {
+    // Standalone is the default: continuing without touching the cards chooses it.
+    if (current === 'profile' && !view.state.profile && !(await advance({ action: 'set-profile', profile: 'standalone' }))) return;
+    await advance({ action: 'complete' });
+  };
+  const goBack = () => {
+    if (viewing === 'discover' && reviewing) setReview('detect');
+    else if (!reviewing && current === 'profile' && done('discover')) setReview('discover');
+    else void advance({ action: 'back' });
+  };
+  const canGoBack = !cancelled && !working && (reviewing ? viewing !== 'detect' : view.view.canGoBack);
 
   let panel: ReactNode;
   if (cancelled) {
-    panel = <div className="fm-rt-alert">Setup is paused. Nothing is running. Your progress is saved; resume when you are ready.<div style={{ marginTop: 8 }}><Btn kind="primary" onClick={() => void advance({ action: 'resume' })}>Resume setup</Btn></div></div>;
-  } else if (current === 'detect') {
-    const summary = view.state.steps.detect.data as SystemSummary | undefined;
-    panel = working ? <><p>Looking at this computer{events.phase ? ` (${events.phase})` : ''}…</p><Bar value={null} max={null} /></> : summary ? <SystemTable summary={summary} /> : <Btn kind="primary" onClick={() => void advance({ action: 'run' })}>Detect this computer</Btn>;
-  } else if (current === 'discover') {
-    const items = view.state.steps.discover.data as DependencySummary[] | undefined;
-    panel = working ? <><p>Looking for tools that are already installed…</p><Bar value={null} max={null} /></> : items ? <DependencyTable items={items} /> : <Btn kind="primary" onClick={() => void advance({ action: 'run' })}>Find existing tools</Btn>;
+    panel = <div className="fm-rt-alert" data-testid="setup-paused">Setup is paused. Nothing is running. Your progress is saved; resume when you are ready.<div style={{ marginTop: 8 }}><Btn kind="primary" onClick={() => void advance({ action: 'resume' })}>Resume setup</Btn></div></div>;
+  } else if (viewing === 'detect') {
+    const summary = vstep.data as SystemSummary | undefined;
+    panel = working ? <><p>Looking at this computer{events.phase ? ` (${events.phase})` : ''}…</p><Bar value={null} max={null} /></>
+      : summary && vstep.status === 'done' ? <><DetectResult key={vstep.finishedAt ?? ''} summary={summary} /><div className="fm-rt-row"><Btn onClick={() => void repair('detect')}>Detect again</Btn><span className="fm-rt-muted">Detected {vstep.finishedAt ? new Date(vstep.finishedAt).toLocaleTimeString() : ''}. Values that could not be read are shown as unknown.</span></div></>
+        : vstep.status === 'failed' ? null : <Btn kind="primary" onClick={() => void advance({ action: 'run' })}>Detect this computer</Btn>;
+  } else if (viewing === 'discover') {
+    const items = vstep.data as DependencySummary[] | undefined;
+    panel = working ? <><p>Looking for tools that are already installed{events.phase ? ` (${events.phase})` : ''}…</p><Bar value={null} max={null} /></>
+      : items && vstep.status === 'done' ? <><DependencyTable items={items} /><div className="fm-rt-row"><Btn onClick={() => void repair('discover')}>Scan again</Btn><span className="fm-rt-muted">Existing installs are reused and never modified. Missing tools are offered in the following steps.</span></div></>
+        : vstep.status === 'failed' ? null : <Btn kind="primary" onClick={() => void advance({ action: 'run' })}>Find existing tools</Btn>;
   } else if (current === 'profile') {
     const summary = view.state.steps.detect.data as SystemSummary | undefined;
     const found = view.state.steps.discover.data as DependencySummary[] | undefined;
     panel = (
       <div>
-        {summary ? <details open><summary><strong>This computer</strong></summary><SystemTable summary={summary} /></details> : null}
-        {found ? <details><summary><strong>Tools found</strong> <span className="fm-rt-muted">({found.filter((d) => d.state === 'found').length} of {found.length})</span></summary><DependencyTable items={found} /></details> : null}
-        <h3>Profile</h3>
         <p>How should FM1box work on this computer? You can change this later in Settings.</p>
-        <div className="fm-rt-cards">
+        <div className="fm-rt-cards" role="radiogroup" aria-label="Profile">
           {PROFILES.map((p) => (
-            <button key={p.id} type="button" className="fm-rt-card" data-selected={view.state.profile === p.id} aria-pressed={view.state.profile === p.id} onClick={() => void advance({ action: 'set-profile', profile: p.id })}>
-              <h2>{p.title}</h2><span className="fm-rt-muted">{p.text}</span>
+            <button key={p.id} type="button" role="radio" className="fm-rt-card" data-profile={p.id} data-selected={chosenProfile === p.id} aria-checked={chosenProfile === p.id} disabled={act.busy} onClick={() => void advance({ action: 'set-profile', profile: p.id })}>
+              <h2>{p.title}{p.id === 'standalone' ? <> <Badge state="found">default</Badge></> : null}</h2><span className="fm-rt-muted">{p.text}</span>
             </button>
           ))}
         </div>
         <p className="fm-rt-muted">There is no account, no telemetry and no cloud fallback in any profile.</p>
+        {summary ? <details className="fm-rt-details"><summary><strong>This computer</strong></summary><div><SystemTable summary={summary} /></div></details> : null}
+        {found ? <details className="fm-rt-details"><summary><strong>Tools found</strong> <span className="fm-rt-muted">({found.filter((d) => d.state === 'found').length} of {found.length})</span></summary><div><DependencyTable items={found} /></div></details> : null}
       </div>
     );
   } else if (current === 'lan-discovery') {
@@ -713,14 +855,14 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
     panel = <ConfigureStep advance={advance} deviceProfiles={props?.deviceProfiles} />;
   } else if (current === 'smoke-test') {
     panel = (
-      <div>
-        <p>A quick end-to-end check of this installation. Nothing is written to a device.</p>
+      <div data-testid="smoke-step">
+        <p>A quick end-to-end check of this installation. Nothing is written to a device. A check that cannot run is reported as blocked, never as passed.</p>
         {working ? <><Bar value={events.smoke?.done ?? null} max={events.smoke?.total ?? null} /><p className="fm-rt-muted">{events.smoke?.running ? `Running: ${events.smoke.running}` : 'Starting…'}</p></> : null}
-        {view.smokeReport && !working ? <SmokeResults report={view.smokeReport} /> : null}
+        {view.smokeReport && !working && step.status !== 'pending' ? <SmokeResults report={view.smokeReport} /> : null}
         {!working ? (
           <div className="fm-rt-row">
-            <Btn kind="primary" onClick={() => void (step.status === 'failed' ? repair('smoke-test') : advance({ action: 'run' }))}>{step.status === 'failed' ? 'Run the checks again' : 'Run the checks'}</Btn>
-            {step.status === 'failed' ? <Btn onClick={() => void advance({ action: 'accept-degraded' })}>Continue with limitations</Btn> : null}
+            {step.status !== 'failed' ? <Btn kind="primary" data-testid="smoke-run" onClick={() => void advance({ action: 'run' })}>Run the checks</Btn> : null}
+            {step.status === 'failed' ? <Btn data-testid="smoke-accept" onClick={() => void advance({ action: 'accept-degraded' })}>Continue with limitations</Btn> : null}
           </div>
         ) : null}
       </div>
@@ -728,61 +870,78 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
   } else {
     const smoke = view.smokeReport;
     panel = (
-      <div className="fm-rt-ready" data-degraded={view.view.degraded}>
+      <div className="fm-rt-ready" data-testid="setup-ready" data-degraded={view.view.degraded}>
         <div className="fm-rt-mark" aria-hidden="true">{view.view.degraded ? '!' : '✓'}</div>
         <h1>{view.view.degraded ? 'FM1box is ready, with limitations' : 'FM1box is ready'}</h1>
         <p className="fm-rt-muted">{view.view.degraded ? 'Some checks did not pass. The affected features are listed below; you can repair them any time in Settings.' : 'Setup is complete. Everything below runs on this computer.'}</p>
         {smoke ? <div style={{ textAlign: 'left', maxWidth: 760, margin: '16px auto' }}><SmokeResults report={smoke} /></div> : null}
-        <Btn kind="primary" onClick={finish}>Start using FM1box</Btn>
+        <Btn kind="primary" data-testid="setup-finish" onClick={finish}>Start using FM1box</Btn>
       </div>
     );
   }
 
-  const hasContinue = current === 'profile' || current === 'lan-discovery' || current === 'firmware-tooling';
-  const canContinue = !cancelled && !working && (current === 'profile' ? !!view.state.profile : hasContinue);
+  const hasContinue = reviewing || viewing === 'detect' || viewing === 'discover' || current === 'profile' || current === 'lan-discovery' || current === 'firmware-tooling';
+  const canContinue = !cancelled && !working && (reviewing || (current !== 'detect' && current !== 'discover'));
+  const percent = Math.round(view.view.fraction * 100);
+  const position = WIZARD_STEPS.indexOf(viewing) + 1;
   return (
-    <div className="fm-rt fm-rt-wizard">
+    <div className="fm-rt fm-rt-wizard" data-testid="setup-wizard" data-step={viewing} data-current={current} data-status={vstep.status} data-working={working} data-paused={cancelled}>
       <div className="fm-rt-header">
         <div className="fm-rt-grow">
           <h1>Set up FM1box</h1>
-          <div className="fm-rt-row" style={{ margin: '6px 0 0' }}><div className="fm-rt-grow"><Bar value={Math.round(view.view.fraction * 100)} max={100} /></div><span className="fm-rt-muted">{Math.round(view.view.fraction * 100)}%</span></div>
+          <div className="fm-rt-row" style={{ margin: '6px 0 0' }}>
+            <div className="fm-rt-grow" data-testid="setup-progress" data-percent={percent}><Bar value={percent} max={100} /></div>
+            <span className="fm-rt-muted" data-testid="setup-progress-text">Step {position} of {WIZARD_STEPS.length} · {percent}%</span>
+          </div>
         </div>
-        <Btn disabled={act.busy} onClick={() => void act.run(async () => setExported((await call<{ path: string }>('settings.exportDiagnostics', {})).path))}>Export diagnostics</Btn>
-        {current !== 'ready' ? (cancelled ? <Btn kind="primary" onClick={() => void advance({ action: 'resume' })}>Resume</Btn> : <Btn onClick={() => void advance({ action: 'cancel' })}>Pause setup</Btn>) : null}
+        <Btn disabled={act.busy} data-testid="setup-export" onClick={() => void act.run(async () => setExported((await call<{ path: string }>('settings.exportDiagnostics', {})).path))}>Export diagnostics</Btn>
+        {current !== 'ready' ? (cancelled ? <Btn kind="primary" onClick={() => void advance({ action: 'resume' })}>Resume</Btn> : <Btn data-testid="setup-pause" onClick={() => void advance({ action: 'cancel' })}>Pause setup</Btn>) : null}
       </div>
       <div className="fm-rt-body">
-        <ol className="fm-rt-nav">
+        <ol className="fm-rt-nav" data-testid="setup-steps">
           {WIZARD_STEPS.map((id) => {
             const st = view.state.steps[id];
             const title = view.steps.find((s) => s.id === id)?.title ?? id;
             const tone = id === current && !cancelled ? (st.status === 'failed' ? 'danger' : 'accent') : toneOf(st.status);
-            const repairable = id !== 'ready' && id !== current && (st.status === 'done' || st.status === 'failed' || st.status === 'skipped') && !working && !cancelled;
+            const idle = !working && !cancelled;
+            const viewable = idle && AUTO_STEPS.includes(id) && done(id) && id !== viewing;
+            const returnable = idle && reviewing && id === current;
+            const repairable = idle && !AUTO_STEPS.includes(id) && id !== 'ready' && id !== current && (st.status === 'done' || st.status === 'failed' || st.status === 'skipped');
             return (
-              <li key={id} data-current={id === current} data-status={st.status} title={st.summary ?? st.error?.message ?? undefined}>
+              <li key={id} data-step={id} data-current={id === viewing} data-status={st.status} title={st.summary ?? st.error?.message ?? undefined}>
                 <span className="fm-rt-dot" data-tone={tone} />
-                {repairable ? <button type="button" title="Run this step again" onClick={() => void repair(id)}>{title}</button> : <span style={{ flex: 1 }}>{title}</span>}
+                {viewable ? <button type="button" title="Show what was found" onClick={() => setReview(id)}>{title}</button>
+                  : returnable ? <button type="button" title="Back to the current step" onClick={() => setReview(null)}>{title}</button>
+                    : repairable ? <button type="button" title="Do this step again" onClick={() => { setReview(null); void repair(id); }}>{title}</button>
+                      : <span style={{ flex: 1 }}>{title}</span>}
                 {st.interrupted ? <Badge state="warn">interrupted</Badge> : st.status === 'failed' ? <Badge state="failed" /> : st.status === 'skipped' ? <Badge state="skipped" /> : null}
               </li>
             );
           })}
         </ol>
-        <div className="fm-rt-main">
+        <div className="fm-rt-main" data-testid="setup-main">
           <h2>{info.title}</h2>
           <p className="fm-rt-muted">{info.description}</p>
-          {step.interrupted && !cancelled ? <div className="fm-rt-alert">This step was interrupted last time and will run again.</div> : null}
-          {step.status === 'failed' && step.error && current !== 'smoke-test' ? <ErrorBox error={{ message: step.error.message, hint: step.error.remediation ?? undefined }} onRetry={() => void repair(current)} /> : null}
-          {step.status === 'failed' && step.error && current === 'smoke-test' ? <div className="fm-rt-alert" data-tone="danger"><strong>{step.error.message}</strong>{step.error.remediation ? <div className="fm-rt-muted">{step.error.remediation}</div> : null}</div> : null}
-          <ErrorBox error={act.error} />
-          {exported ? <div className="fm-rt-alert" data-tone="ok">Diagnostics written to <span className="fm-rt-mono">{exported}</span> (no secrets included).</div> : null}
+          {vstep.interrupted && !cancelled ? <div className="fm-rt-alert" data-testid="step-interrupted">This step was interrupted last time and runs again.</div> : null}
+          {vstep.status === 'failed' && vstep.error && !cancelled && !working ? (
+            <div className="fm-rt-alert" data-tone="danger" role="alert" data-testid="step-failure">
+              <strong>{vstep.error.message}</strong>
+              {vstep.error.remediation ? <div>{vstep.error.remediation}</div> : null}
+              <div className="fm-rt-muted">Attempt {vstep.attempts}{vstep.finishedAt ? `, ${new Date(vstep.finishedAt).toLocaleTimeString()}` : ''}. “Export diagnostics” writes everything FM1box knows about this failure to a file.</div>
+              <div style={{ marginTop: 6 }}><Btn kind="primary" data-testid="step-repair" onClick={() => void repair(viewing)}>{viewing === 'smoke-test' ? 'Repair: run the checks again' : 'Repair: run this step again'}</Btn></div>
+            </div>
+          ) : null}
+          <ErrorBox error={act.error ?? auto.error} />
+          {exported ? <div className="fm-rt-alert" data-tone="ok" data-testid="setup-exported">Diagnostics written to <span className="fm-rt-mono">{exported}</span> (no secrets included).</div> : null}
           {panel}
         </div>
       </div>
       {current !== 'ready' ? (
         <div className="fm-rt-footer">
-          <Btn disabled={!view.view.canGoBack || working} onClick={() => void advance({ action: 'back' })}>Back</Btn>
+          <Btn disabled={!canGoBack} data-testid="setup-back" onClick={goBack}>Back</Btn>
           <span className="fm-rt-grow" />
-          {view.view.canSkip ? <Btn disabled={working} onClick={() => void advance({ action: 'skip' })}>Skip</Btn> : null}
-          {hasContinue ? <Btn kind="primary" disabled={!canContinue} onClick={() => void advance({ action: 'complete' })}>Continue</Btn> : null}
+          {view.view.canSkip && !reviewing ? <Btn disabled={working} data-testid="setup-skip" onClick={() => void advance({ action: 'skip' })}>Skip</Btn> : null}
+          {hasContinue ? <Btn kind="primary" disabled={!canContinue} data-testid="setup-continue" onClick={() => (reviewing ? leaveReview() : void continueStep())}>Continue</Btn> : null}
         </div>
       ) : null}
     </div>
@@ -1086,4 +1245,4 @@ export function registerRuntimeUi(): void {
 }
 
 /** Presentational pieces exposed for tests only. */
-export const __testing = { SystemTable, DependencyTable, JobView, SmokeResults, EndpointManager, ConfigureForm, ProvisionPanel, AuditTab };
+export const __testing = { SystemTable, SystemDevices, DependencyTable, JobView, SmokeResults, EndpointManager, ConfigureForm, ProvisionPanel, AuditTab };

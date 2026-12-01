@@ -17,6 +17,8 @@ This file is the PM's checkpoint: update it whenever a task changes state. Statu
 | OP-6 | 2026-12-01 | A popup ("Firmware Workbench" dialog) for dealing with and interfacing with each type of firmware. |
 | OP-7 | 2026-12-01 | Must run on Linux and macOS as well; an `sh` launcher in the root for Linux (`fbox.sh`). |
 | OP-8 | 2026-12-01 | Interface with attached FM-1 devices: capture audio and music from them, and extract, examine and upload firmware to them. |
+| OP-9 | 2026-12-01 | File menu: decant a customer-usable copy of fbox as a zip customers can deploy on their systems to use with their FM-1s. |
+| OP-10 | 2026-12-01 | Use any element from any extracted firmware to expand or make custom firmware: analyze and study widgets, copy them into custom projects, and build firmware from amalgamated functions, features, options and behaviours of favourite firmwares. |
 
 ## Operator decisions (2026-12-01)
 
@@ -125,6 +127,8 @@ LAN: `lilspark` 10.89.1.246 (Ollama on :11434 with tool-capable ~3–4B models),
 | T-037 | Integration pass: wire every package into main `services.ts` + renderer `registry.ts`; full e2e | PM | DOING (agent, runtime, hub, canvas, motion, budget wired; e2e 23/23) | system/tests/results/e2e-results.json |
 | T-038 | Distribution: Windows NSIS + portable, Linux ARM64/x64 (Docker), macOS (BLOCKED without a Mac), SBOM, licences, checksums | — | TODO | |
 | T-039 | Docs: risk-register, licenses, hardware-profiles, firmware-compatibility, setup, recovery, release | PM | DOING | |
+| T-043 | OP-9 customer copy export (File menu, main tools, bundled customer docs) | PM | DOING | apps/desktop/src/main/customer-copy.ts |
+| T-044 | OP-10 Composer: element catalogue for every firmware (source + binary/emulator-observed), widget study + copy, favourites, amalgamation into buildable projects with provenance/licence checks | workflow | TODO | starts when anatomy + sdk + twin land |
 | T-042 | Real-app verification workflow (canvas, motion, hub, runtime, budget): e2e with real input, defect fixing, adversarial review | workflow | DOING | tests/e2e/10-14 |
 | T-040 | Acceptance journey + negative tests + performance report | — | TODO | |
 | T-041 | OP-8 device I/O: firmware extraction (read-back; mask-ROM helper `system/native/fm1box-usb`), hardware audio + MIDI capture (`packages/twin/src/hardware`), capture-vs-emulator comparison | workflow | DOING | design in docs/device-io-design.md |

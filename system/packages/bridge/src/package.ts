@@ -118,6 +118,8 @@ export interface PackageFacts {
   loaderBytes: number;
   loaderSha256: string;
   loaderKind: LoaderKind;
+  /** An "ota-…" identity string found verbatim inside the loader binary (Felucca-family loaders carry one), else null. */
+  loaderIdentityHint: string | null;
   /** SHA-256 of flash.bin[0, bootHeadEnd) as stored. */
   bootHeadSha256: string;
   /** Flash layout recognised by the codec: header, boot directory and app area CRCs valid. */
@@ -155,6 +157,19 @@ export function classifyLoader(ota: Uint8Array): { kind: LoaderKind; sha256: str
   // The mark sits in the first LZ4 literals of the loader stream [ota.c:402-404].
   if (containsAscii(ota.subarray(0, Math.min(ota.length, 0x400)), FELUCCA_LOADER_MARK)) return { kind: 'felucca-family', sha256 };
   return { kind: 'unknown', sha256 };
+}
+
+/** The identity an update loader will answer with, when it is readable in the binary: exactly one distinct "ota-…" string. */
+export function loaderIdentityFromBinary(ota: Uint8Array): string | null {
+  const found = new Set<string>();
+  for (let i = 0; i + 6 <= ota.length; i++) {
+    if (ota[i] !== 0x6f || ota[i + 1] !== 0x74 || ota[i + 2] !== 0x61 || ota[i + 3] !== 0x2d) continue; // "ota-"
+    let end = i + 4;
+    while (end < ota.length && end - i < 27 && ota[end]! >= 0x20 && ota[end]! <= 0x7e) end++;
+    const text = String.fromCharCode(...ota.subarray(i, end));
+    if (/^ota-[A-Za-z0-9 .-]{2,16}_[0-9A-Za-z]{1,8}$/.test(text)) found.add(text);
+  }
+  return found.size === 1 ? [...found][0]! : null;
 }
 
 /** Parse (strict: every CRC must hold) and describe a package. Never throws. */
@@ -206,6 +221,7 @@ export function analyzePackage(bytes: Uint8Array, bootHeadEnd = 0x4000): Package
     loaderBytes: pkg.ota.length,
     loaderSha256: loader.sha256,
     loaderKind: loader.kind,
+    loaderIdentityHint: loaderIdentityFromBinary(pkg.ota),
     bootHeadSha256: sha256Hex(pkg.flashRaw.subarray(0, Math.min(bootHeadEnd, flashBytes))),
     layoutRecognized: layout.recognized && !!layout.header?.crcOk && !!layout.appArea?.crcOk,
     appAreaEnd: layout.appArea ? layout.appArea.end : null,

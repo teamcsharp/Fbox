@@ -259,8 +259,10 @@ export function deviceKey(id: Pick<DeviceIdentity, 'product' | 'firmwareFamily' 
  * the M-VAVE vendor loader always says ota-FM-1_015; FM1 Open's own loader says ota-FM1C_<build id prefix>.
  * Returns null when it cannot be predicted (any `ota-…` answer must then be judged by the caller).
  */
-export function expectedLoaderIdentity(pkg: { loaderKind: 'vendor' | 'felucca-family' | 'unknown'; identity: string; buildId?: string | null }): string | null {
+export function expectedLoaderIdentity(pkg: { loaderKind: 'vendor' | 'felucca-family' | 'unknown'; identity: string; buildId?: string | null; loaderIdentityHint?: string | null }): string | null {
   if (pkg.loaderKind === 'vendor') return 'ota-FM-1_015';
+  // Felucca-family loaders carry their identity as a plain string (ota-FM-1_900 in Felucca 1.8.4, SLOOP 2.8.5 and Dinghy 0.6.1).
+  if (pkg.loaderIdentityHint) return pkg.loaderIdentityHint;
   if (pkg.loaderKind === 'felucca-family') return 'ota-FM-1_900';
   if (OPEN_IDENTITY.test(pkg.identity) && pkg.buildId && /^[0-9a-f]{64}$/.test(pkg.buildId)) return `ota-FM1C_${pkg.buildId.slice(0, 16)}`;
   return null;

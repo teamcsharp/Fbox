@@ -1,0 +1,63 @@
+{
+  "ok": true,
+  "mode": "render",
+  "blenderVersion": "4.0.2",
+  "renderMs": 1467.1,
+  "rendered": [
+    {
+      "assetId": "ast_w_bl53572a3bfc",
+      "widgetId": "w_bl53572a3bfc",
+      "object": "Spinner",
+      "path": "assets/blender/ast_w_bl53572a3bfc.png",
+      "file": "C:/_tools/Fbox/system/tests/results/blender/render/assets/blender/ast_w_bl53572a3bfc.png",
+      "width": 34,
+      "height": 34,
+      "frames": 4,
+      "bytes": 1265,
+      "sha256": "0ba8e1c0b846e6e0b483c8f850066bade5ee0b8a47481004ffd66b22ebb2d37b",
+      "engine": "BLENDER_WORKBENCH",
+      "antialiasing": false,
+      "targetFormat": "rgb565",
+      "targetBytes": 9248,
+      "quantize": {
+        "uniqueBefore": 5,
+        "uniqueAfter": 1,
+        "maxError": 3,
+        "meanError": 2.2557,
+        "transparent": 2356,
+        "opaque": 2268,
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl53572a3bfc.rgb565.png",
+        "targetFormat": "rgb565"
+      }
+    },
+    {
+      "assetId": "ast_w_bl3dd43ff5ae",
+      "widgetId": "w_bl3dd43ff5ae",
+      "object": "Orb",
+      "path": "assets/blender/ast_w_bl3dd43ff5ae.png",
+      "file": "C:/_tools/Fbox/system/tests/results/blender/render/assets/blender/ast_w_bl3dd43ff5ae.png",
+      "width": 48,
+      "height": 48,
+      "frames": 1,
+      "bytes": 3006,
+      "sha256": "d54dfd8481152699c4bb964eef2bc4cf63e24f069874756e07b5461f3e4cc9ce",
+      "engine": "BLENDER_WORKBENCH",
+      "antialiasing": false,
+      "targetFormat": "rgb565",
+      "targetBytes": 4608,
+      "quantize": {
+        "uniqueBefore": 489,
+        "uniqueAfter": 104,
+        "maxError": 7,
+        "meanError": 3.7399,
+        "transparent": 524,
+        "opaque": 1780,
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl3dd43ff5ae.rgb565.png",
+        "targetFormat": "rgb565"
+      }
+    }
+  ],
+  "diagnostics": [],
+  "blend": "C:/_tools/Fbox/system/tests/results/blender/render/scene.blend",
+  "totalMs": 1480.9
+}

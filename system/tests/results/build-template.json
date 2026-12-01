@@ -1,0 +1,698 @@
+{
+  "generatedAt": "2026-12-01T14:57:55.053Z",
+  "note": "Produced by `pnpm exec jiti packages/sdk/src/cli.ts template`: the FM1box project pipeline (buildProject) on the template project.",
+  "platform": {
+    "dir": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
+    "origin": "development cache",
+    "digest": "c04bb2ae3e6ee6ea20240bbb3b10fbe888c2d1dc70a581126558f90fbae462a4",
+    "files": 55
+  },
+  "toolchain": {
+    "id": "jieli-pi32v2-2.5.3",
+    "name": "JieLi Windows toolchain 2.5.3 (PI32v2 clang 4.0.1, r3)",
+    "version": "2.5.3",
+    "identity": "402c2923cb4575a10e27ed556c4bbba0eb52492fd6d508b773040b42f54b1605",
+    "root": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32",
+    "filesVerified": 22
+  },
+  "meta": {
+    "platform": "community-felucca-bsp",
+    "licence": "MPL-2.0 (platform files) + the project's own licence (application) + Apache-2.0 (three JieLi SDK files in the package)",
+    "licenceNote": "felucca-bsp and the FM1box adapter are MPL-2.0 (file-level copyleft: publish changes to those files). Application and generated code are separate files and may carry any licence. No GPL source and no closed library is linked.",
+    "source": [
+      {
+        "repo": "hugelton/felucca-bsp",
+        "commit": "1469240242ff4bd7a5d8b0fe4ea910cb3c894daa",
+        "path": "<repo>/system/.cache/build/felucca-bsp@1469240242ff"
+      }
+    ],
+    "evidence": [
+      "compile and link flags: felucca-bsp examples/hwtest/build.sh:14-22 and fm1-base tools/build.py:445,1551 (--gc-sections -e _start)",
+      "loader: fm1-base tools/build.py:928-945; package: felucca-bsp tools/fm1pkg.py",
+      "platform proven by the reference build \"hwtest\" in system/tests/results/build-reference.json"
+    ],
+    "deviations": []
+  },
+  "firstBuild": {
+    "ok": true,
+    "ms": 2968,
+    "executed": {
+      "compiled": 8,
+      "compileCached": 0,
+      "linked": 2,
+      "linkCached": 0
+    },
+    "recompiled": [
+      "crt0_ldr.S",
+      "loader.c",
+      "crt0.S",
+      "fm1_vec.S",
+      "fm1_isr.S",
+      "fm1box_hal_fm1.c",
+      "fm1box_tables.c",
+      "app.c"
+    ],
+    "package": {
+      "sha256": "dd8ab9f5cb40aa5d9a171115ff1c061e6cf378c6747932af8c98408200624a6f",
+      "bytes": 616816,
+      "appBytes": 19880,
+      "appSlot": 581564
+    },
+    "errors": [],
+    "commands": [
+      {
+        "kind": "compile",
+        "label": "compile <repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/crt0_ldr.S",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+        "args": [
+          "-target",
+          "pi32v2",
+          "-MD",
+          "-MF",
+          "build/loader/crt0_ldr.o.d",
+          "-c",
+          "<repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/crt0_ldr.S",
+          "-o",
+          "build/loader/crt0_ldr.o"
+        ]
+      },
+      {
+        "kind": "compile",
+        "label": "compile <repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/loader.c",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+        "args": [
+          "-target",
+          "pi32v2",
+          "-Os",
+          "-ffunction-sections",
+          "-fno-builtin",
+          "-Wall",
+          "-Wno-unused-function",
+          "-I<repo>/system/.cache/build/felucca-bsp@1469240242ff/chip",
+          "-I<repo>/system/.cache/build/felucca-bsp@1469240242ff/boards/fm1",
+          "-DLDR_SLOT_SWITCH=1",
+          "-MD",
+          "-MF",
+          "build/loader/loader.o.d",
+          "-c",
+          "<repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/loader.c",
+          "-o",
+          "build/loader/loader.o"
+        ]
+      },
+      {
+        "kind": "link",
+        "label": "link build/loader/loader.elf",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\pi32v2-ld.exe",
+        "args": [
+          "--gc-sections",
+          "-e",
+          "_start",
+          "-T",
+          "<repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/loader.ld",
+          "build/loader/crt0_ldr.o",
+          "build/loader/loader.o",
+          "-o",
+          "build/loader/loader.elf",
+          "-Map=build/loader/loader.map"
+        ]
+      },
+      {
+        "kind": "compile",
+        "label": "compile <repo>/system/.cache/build/felucca-bsp@1469240242ff/chip/crt0.S",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+        "args": [
+          "-target",
+          "pi32v2",
+          "-MD",
+          "-MF",
+          "build/obj/platform_crt0.o.d",
+          "-c",
+          "<repo>/system/.cache/build/felucca-bsp@1469240242ff/chip/crt0.S",
+          "-o",
+          "build/obj/platform_crt0.o"
+        ]
+      },
+      {
+        "kind": "compile",
+        "label": "compile <repo>/system/.cache/build/felucca-bsp@1469240242ff/chip/fm1_vec.S",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+        "args": [
+          "-target",
+          "pi32v2",
+          "-MD",
+          "-MF",
+          "build/obj/platform_fm1_vec.o.d",
+          "-c",
+          "<repo>/system/.cache/build/felucca-bsp@1469240242ff/chip/fm1_vec.S",
+          "-o",
+          "build/obj/platform_fm1_vec.o"
+        ]
+      },
+      {
+        "kind": "compile",
+        "label": "compile <repo>/system/.cache/build/felucca-bsp@1469240242ff/chip/fm1_isr.S",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+        "args": [
+          "-target",
+          "pi32v2",
+          "-MD",
+          "-MF",
+          "build/obj/platform_fm1_isr.o.d",
+          "-c",
+          "<repo>/system/.cache/build/felucca-bsp@1469240242ff/chip/fm1_isr.S",
+          "-o",
+          "build/obj/platform_fm1_isr.o"
+        ]
+      },
+      {
+        "kind": "compile",
+        "label": "compile <repo>/system/packages/sdk/native/fm1box_hal_fm1.c",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+        "args": [
+          "-target",
+          "pi32v2",
+          "-Os",
+          "-ffunction-sections",
+          "-fno-builtin",
+          "-Wall",
+          "-Wno-unused-function",
+          "-I<repo>/system/.cache/build/felucca-bsp@1469240242ff/chip",
+          "-I<repo>/system/.cache/build/felucca-bsp@1469240242ff/boards/fm1",
+          "-I<repo>/system/packages/sdk/native",
+          "-Ibuild/gen",
+          "-Isrc",
+          "-MD",
+          "-MF",
+          "build/obj/platform_fm1box_hal_fm1.o.d",
+          "-c",
+          "<repo>/system/packages/sdk/native/fm1box_hal_fm1.c",
+          "-o",
+          "build/obj/platform_fm1box_hal_fm1.o"
+        ]
+      },
+      {
+        "kind": "compile",
+        "label": "compile build/gen/fm1box_tables.c",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+        "args": [
+          "-target",
+          "pi32v2",
+          "-Os",
+          "-ffunction-sections",
+          "-fno-builtin",
+          "-Wall",
+          "-Wno-unused-function",
+          "-I<repo>/system/packages/sdk/native",
+          "-Ibuild/gen",
+          "-Isrc",
+          "-MD",
+          "-MF",
+          "build/obj/gen_fm1box_tables.o.d",
+          "-c",
+          "build/gen/fm1box_tables.c",
+          "-o",
+          "build/obj/gen_fm1box_tables.o"
+        ]
+      },
+      {
+        "kind": "compile",
+        "label": "compile src/app.c",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\clang.exe",
+        "args": [
+          "-target",
+          "pi32v2",
+          "-Os",
+          "-ffunction-sections",
+          "-fno-builtin",
+          "-Wall",
+          "-Wno-unused-function",
+          "-I<repo>/system/packages/sdk/native",
+          "-Ibuild/gen",
+          "-Isrc",
+          "-MD",
+          "-MF",
+          "build/obj/app.c.o.d",
+          "-c",
+          "src/app.c",
+          "-o",
+          "build/obj/app.c.o"
+        ]
+      },
+      {
+        "kind": "link",
+        "label": "link build/firmware.elf",
+        "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\pi32v2-ld.exe",
+        "args": [
+          "--gc-sections",
+          "-e",
+          "_start",
+          "-T",
+          "<repo>/system/packages/sdk/native/fm1box_fm1.ld",
+          "build/obj/platform_crt0.o",
+          "build/obj/platform_fm1_vec.o",
+          "build/obj/platform_fm1_isr.o",
+          "build/obj/platform_fm1box_hal_fm1.o",
+          "build/obj/gen_fm1box_tables.o",
+          "build/obj/app.c.o",
+          "-o",
+          "build/firmware.elf",
+          "-Map=build/firmware.map"
+        ]
+      }
+    ],
+    "images": [
+      {
+        "name": "loader",
+        "objects": [
+          {
+            "path": "build/loader/crt0_ldr.o",
+            "bytes": 528,
+            "sha256": "68de197ae58a36837fc043e1408457a8ed5c36022f218edfbac9027956a4a549",
+            "src": "<repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/crt0_ldr.S",
+            "role": "loader entry",
+            "cached": false,
+            "deps": 1
+          },
+          {
+            "path": "build/loader/loader.o",
+            "bytes": 29348,
+            "sha256": "a4eb12ad0dcdcd2fba00882612ceafbe1616dbe05b7fe7db5564f280d084ff0e",
+            "src": "<repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/loader.c",
+            "role": "update loader (unity build: usb.c, ota.c, libc.c)",
+            "cached": false,
+            "deps": 21
+          }
+        ],
+        "elf": {
+          "path": "build/loader/loader.elf",
+          "bytes": 20352,
+          "sha256": "06db7c74fa914d1606c2d5efc71ff26a3b0fac4d180cc34a0a50d4febae7ecdc",
+          "entry": 29403136,
+          "machine": 241,
+          "sections": [
+            {
+              "name": ".text",
+              "addr": 29403136,
+              "size": 15976,
+              "kind": "code",
+              "nobits": false
+            },
+            {
+              "name": ".bss",
+              "addr": 29419120,
+              "size": 30976,
+              "kind": "bss",
+              "nobits": true
+            }
+          ],
+          "loadBytes": 15976,
+          "bssBytes": 30976
+        },
+        "map": {
+          "path": "build/loader/loader.map",
+          "bytes": 5687,
+          "sha256": "6cb52443733d7a385b87f42640548029f2dfc4d8fa9ce14c12f450cc62292b04"
+        },
+        "image": {
+          "path": "build/loader/loader.bin",
+          "bytes": 15976,
+          "sha256": "9d5a51a34db159aa321d645a0227d2fd7b6e7fdef5c1e27d2ba716f0495920b0",
+          "parts": [
+            {
+              "section": ".text",
+              "offset": 0,
+              "size": 15976,
+              "loadAddress": 29403136
+            }
+          ],
+          "maxBytes": 81920
+        },
+        "ota": {
+          "path": "build/loader/ota.bin",
+          "bytes": 13660,
+          "sha256": "3c12afc376d5fcd271b12a9ef5cf6d082b390f915c7a204dbc8e3c7bb2b10ad8"
+        }
+      },
+      {
+        "name": "app",
+        "objects": [
+          {
+            "path": "build/obj/platform_crt0.o",
+            "bytes": 548,
+            "sha256": "a038b72c3bb98101faba65f7c6df989838f2fd104ff4f8af645b61274b4a2a8c",
+            "src": "<repo>/system/.cache/build/felucca-bsp@1469240242ff/chip/crt0.S",
+            "role": "platform: app entry",
+            "cached": false,
+            "deps": 1
+          },
+          {
+            "path": "build/obj/platform_fm1_vec.o",
+            "bytes": 2908,
+            "sha256": "d39da4753261ef4010af9c594cbb1aeca70db8005606815daf80b85e9d769d99",
+            "src": "<repo>/system/.cache/build/felucca-bsp@1469240242ff/chip/fm1_vec.S",
+            "role": "platform: vector table",
+            "cached": false,
+            "deps": 1
+          },
+          {
+            "path": "build/obj/platform_fm1_isr.o",
+            "bytes": 776,
+            "sha256": "b63ec3cd96d87c7111df1bf8936f46a28430d915e422486c22ce6a5cfa5502e3",
+            "src": "<repo>/system/.cache/build/felucca-bsp@1469240242ff/chip/fm1_isr.S",
+            "role": "platform: interrupt stubs",
+            "cached": false,
+            "deps": 1
+          },
+          {
+            "path": "build/obj/platform_fm1box_hal_fm1.o",
+            "bytes": 29688,
+            "sha256": "2805e550e410ab8b630872212ea15bf4bb4b8b1d1f8120e6d7b76651a0213906",
+            "src": "<repo>/system/packages/sdk/native/fm1box_hal_fm1.c",
+            "role": "platform: FM1box adapter + felucca-bsp drivers",
+            "cached": false,
+            "deps": 30
+          },
+          {
+            "path": "build/obj/gen_fm1box_tables.o",
+            "bytes": 1780,
+            "sha256": "cb420695a0df0bb35dc522ed923abd58c0e0097f8110a32e9cade5a6e50443ef",
+            "src": "build/gen/fm1box_tables.c",
+            "role": "generated: tables",
+            "cached": false,
+            "deps": 3
+          },
+          {
+            "path": "build/obj/app.c.o",
+            "bytes": 3996,
+            "sha256": "54f4899a82ede836a86f5d7cd05857a92b67041374dc1afd34792e8e26cb4546",
+            "src": "src/app.c",
+            "role": "application",
+            "cached": false,
+            "deps": 5
+          }
+        ],
+        "elf": {
+          "path": "build/firmware.elf",
+          "bytes": 27928,
+          "sha256": "cf9aa3eddc4f2f4007e1d3d94d41b9d78cc981e832023933daaebcfff9c348e2",
+          "entry": 33554720,
+          "machine": 241,
+          "sections": [
+            {
+              "name": ".text",
+              "addr": 33554720,
+              "size": 16728,
+              "kind": "code",
+              "nobits": false
+            },
+            {
+              "name": ".ram_text",
+              "addr": 29360128,
+              "size": 3144,
+              "kind": "code",
+              "nobits": false
+            },
+            {
+              "name": ".data",
+              "addr": 29392896,
+              "size": 8,
+              "kind": "data",
+              "nobits": false
+            },
+            {
+              "name": ".bss",
+              "addr": 29392912,
+              "size": 8200,
+              "kind": "bss",
+              "nobits": true
+            },
+            {
+              "name": ".noinit",
+              "addr": 29868032,
+              "size": 396,
+              "kind": "bss",
+              "nobits": true
+            }
+          ],
+          "loadBytes": 19880,
+          "bssBytes": 8596
+        },
+        "map": {
+          "path": "build/firmware.map",
+          "bytes": 10996,
+          "sha256": "2ff4dc718dd19356b05557eadd61fba14e21c5d229e6b8c133c0688f30d686b6"
+        },
+        "image": {
+          "path": "build/firmware.bin",
+          "bytes": 19880,
+          "sha256": "90e2f04081195fd9042dbfdb0686e49128938c6bfdb208542ba097e7f7230ade",
+          "parts": [
+            {
+              "section": ".text",
+              "offset": 0,
+              "size": 16728,
+              "loadAddress": 33554720
+            },
+            {
+              "section": ".ram_text",
+              "offset": 16728,
+              "size": 3144,
+              "loadAddress": 33571448
+            },
+            {
+              "section": ".data",
+              "offset": 19872,
+              "size": 8,
+              "loadAddress": 33574592
+            }
+          ],
+          "maxBytes": 581564
+        },
+        "ota": null
+      }
+    ]
+  },
+  "incremental": {
+    "noChange": {
+      "ok": true,
+      "ms": 132,
+      "executed": {
+        "compiled": 0,
+        "compileCached": 8,
+        "linked": 0,
+        "linkCached": 2
+      },
+      "recompiled": [],
+      "package": {
+        "sha256": "dd8ab9f5cb40aa5d9a171115ff1c061e6cf378c6747932af8c98408200624a6f",
+        "bytes": 616816,
+        "appBytes": 19880,
+        "appSlot": 581564
+      },
+      "errors": []
+    },
+    "addedSource": {
+      "ok": true,
+      "ms": 290,
+      "executed": {
+        "compiled": 1,
+        "compileCached": 8,
+        "linked": 1,
+        "linkCached": 1
+      },
+      "recompiled": [
+        "extra.c"
+      ],
+      "package": {
+        "sha256": "dd8ab9f5cb40aa5d9a171115ff1c061e6cf378c6747932af8c98408200624a6f",
+        "bytes": 616816,
+        "appBytes": 19880,
+        "appSlot": 581564
+      },
+      "errors": []
+    },
+    "headerChanged": {
+      "ok": true,
+      "ms": 244,
+      "executed": {
+        "compiled": 1,
+        "compileCached": 8,
+        "linked": 1,
+        "linkCached": 1
+      },
+      "recompiled": [
+        "extra.c"
+      ],
+      "package": {
+        "sha256": "dd8ab9f5cb40aa5d9a171115ff1c061e6cf378c6747932af8c98408200624a6f",
+        "bytes": 616816,
+        "appBytes": 19880,
+        "appSlot": 581564
+      },
+      "errors": []
+    },
+    "headerChangedBack": {
+      "ok": true,
+      "ms": 91,
+      "executed": {
+        "compiled": 0,
+        "compileCached": 9,
+        "linked": 0,
+        "linkCached": 2
+      },
+      "recompiled": [],
+      "package": {
+        "sha256": "dd8ab9f5cb40aa5d9a171115ff1c061e6cf378c6747932af8c98408200624a6f",
+        "bytes": 616816,
+        "appBytes": 19880,
+        "appSlot": 581564
+      },
+      "errors": []
+    }
+  },
+  "agentCorrection": {
+    "deliberateCompileFailure": {
+      "ok": false,
+      "ms": 132,
+      "executed": {
+        "compiled": 0,
+        "compileCached": 8,
+        "linked": 0,
+        "linkCached": 1
+      },
+      "recompiled": [
+        "app.c"
+      ],
+      "package": null,
+      "errors": [
+        {
+          "file": "src/app.c",
+          "line": 76,
+          "col": 23,
+          "message": "use of undeclared identifier 'fm1box_phase_table'; did you mean 'fm1box_phase_inc'?",
+          "code": "undeclared-identifier",
+          "hint": "\"fm1box_phase_table\" is not declared in this file. Declare it, fix the spelling, or include the header that declares it."
+        },
+        {
+          "file": "src/app.c",
+          "line": 76,
+          "col": 47,
+          "message": "expected ';' after expression",
+          "code": "expected-semicolon",
+          "hint": "A statement is missing its terminating \";\". Add it at the reported position (usually the end of the previous line)."
+        }
+      ]
+    },
+    "afterCorrection": {
+      "ok": true,
+      "ms": 86,
+      "executed": {
+        "compiled": 0,
+        "compileCached": 9,
+        "linked": 0,
+        "linkCached": 2
+      },
+      "recompiled": [],
+      "package": {
+        "sha256": "dd8ab9f5cb40aa5d9a171115ff1c061e6cf378c6747932af8c98408200624a6f",
+        "bytes": 616816,
+        "appBytes": 19880,
+        "appSlot": 581564
+      },
+      "errors": []
+    },
+    "deliberateLinkFailure": {
+      "ok": false,
+      "ms": 272,
+      "executed": {
+        "compiled": 2,
+        "compileCached": 7,
+        "linked": 0,
+        "linkCached": 1
+      },
+      "recompiled": [
+        "app.c",
+        "extra.c"
+      ],
+      "package": null,
+      "errors": [
+        {
+          "file": "src/extra.c",
+          "line": null,
+          "col": null,
+          "message": "undefined reference to `fm1box_missing' (in function fm1box_extra, .text.fm1box_extra+0x0)",
+          "code": "undefined-symbol",
+          "hint": "\"fm1box_missing\" is declared and used but never defined. Add the source file that defines it to the project, fix the spelling, or remove the call."
+        },
+        {
+          "file": "src/extra.c",
+          "line": null,
+          "col": null,
+          "message": "relocation truncated to fit: R_PI32V2_LONG_JUMP_23M2 against undefined symbol `fm1box_missing' (in function fm1box_extra, .text.fm1box_extra+0x0)",
+          "code": "undefined-symbol-reloc",
+          "hint": "Follows from the undefined symbol \"fm1box_missing\": fix that error and this one disappears."
+        }
+      ]
+    },
+    "afterRevert": {
+      "ok": true,
+      "ms": 109,
+      "executed": {
+        "compiled": 0,
+        "compileCached": 8,
+        "linked": 0,
+        "linkCached": 2
+      },
+      "recompiled": [],
+      "package": {
+        "sha256": "dd8ab9f5cb40aa5d9a171115ff1c061e6cf378c6747932af8c98408200624a6f",
+        "bytes": 616816,
+        "appBytes": 19880,
+        "appSlot": 581564
+      },
+      "errors": []
+    }
+  },
+  "reproducible": true,
+  "emulator": {
+    "booted": true,
+    "halted": false,
+    "audioFramesDuringBoot": 132352,
+    "audioRunning": true,
+    "lcd": {
+      "litPixels": 18694,
+      "distinctColours": 5,
+      "sha256": "9df8b0a432ffc902bb69ad1caf47fb9b28864c9ade127a98713e9e305d1385ce"
+    },
+    "quiet": {
+      "rms": 0,
+      "peak": 0,
+      "hz": null
+    },
+    "midiNote": {
+      "note": 60,
+      "expectedHz": 261.63,
+      "held": {
+        "rms": 0.139242,
+        "peak": 0.197261,
+        "hz": 261.63
+      },
+      "afterRelease": {
+        "rms": 0,
+        "peak": 0,
+        "hz": null
+      }
+    },
+    "key": {
+      "id": 21,
+      "held": {
+        "rms": 0.139138,
+        "peak": 0.196991,
+        "hz": 261.62
+      }
+    },
+    "wallMs": 6351,
+    "screenshot": "<repo>\\system\\tests\\results\\screenshots\\build-template.bmp"
+  }
+}

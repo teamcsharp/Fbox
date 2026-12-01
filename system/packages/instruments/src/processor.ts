@@ -15,8 +15,8 @@ import type { Plan, PlanGraphParam, PlanNode, PlanRef } from './compiler';
 import { GENERATED_KERNELS } from './generated/kernels';
 import { instanceSeed } from './instance';
 import { interpretKernel } from './interp';
-import { compileKernel, type CheckedKernel, type KParam } from './lang';
-import { getBuiltinKernel, getLibrary } from './library';
+import { compileKernel } from './lang';
+import { getLibrary } from './library';
 import { EMPTY_SAMPLE, quantizeSample, SAMPLE_SLOTS, type KernelFn, type SampleRes } from './runtime';
 
 const OP_CTL = 1, OP_MIX = 2, OP_RUN = 3;
@@ -61,7 +61,6 @@ export class GraphProcessor {
   private R: SampleRes[] = new Array(SAMPLE_SLOTS).fill(EMPTY_SAMPLE);
   private base!: Float32Array;
   private consts!: Float32Array;
-  private kernels: CheckedKernel[];
   private fns: KernelFn[];
   private nodeVoice!: Uint8Array;
   private nodeF!: Int32Array; private nodeI!: Int32Array; private nodeC!: Int32Array; private nodeP!: Int32Array;
@@ -102,32 +101,23 @@ export class GraphProcessor {
     this.srF = Math.fround(plan.sampleRate);
     this.quantum = plan.quantum;
     this.voices = plan.voices;
-    const lib = getLibrary();
-    const custom = new Map<string, CheckedKernel>();
-    this.kernels = plan.nodes.map((n) => {
-      if (!n.custom) {
-        const k = getBuiltinKernel(n.type);
-        if (!k) throw new Error(`Plan uses unknown kernel "${n.type}"`);
-        return k;
-      }
-      let k = custom.get(n.type);
-      if (!k) {
-        const def = plan.customKernels[n.type];
-        if (!def) throw new Error(`Plan is missing the definition of custom kernel "${n.type}"`);
-        k = compileKernel(def, lib);
-        custom.set(n.type, k);
-      }
-      return k;
-    });
+    // Built-in nodes need nothing but their generated function: the plan carries state layout, parameter
+    // ranges and host-field indices. Only custom kernels are parsed here (and then interpreted).
     const interp = new Map<string, KernelFn>();
-    this.fns = plan.nodes.map((n, i) => {
+    this.fns = plan.nodes.map((n) => {
       if (!n.custom) {
         const fn = GENERATED_KERNELS[n.type];
         if (!fn) throw new Error(`No generated kernel for "${n.type}"; regenerate src/generated/kernels.ts`);
         return fn;
       }
       let fn = interp.get(n.type);
-      if (!fn) { fn = interpretKernel(this.kernels[i]!, lib); interp.set(n.type, fn); }
+      if (!fn) {
+        const def = plan.customKernels[n.type];
+        if (!def) throw new Error(`Plan is missing the definition of custom kernel "${n.type}"`);
+        const lib = getLibrary();
+        fn = interpretKernel(compileKernel(def, lib), lib);
+        interp.set(n.type, fn);
+      }
       return fn;
     });
     this.interpreted = interp.size > 0;
@@ -153,25 +143,22 @@ export class GraphProcessor {
     this.noteNodes = []; this.trigNodes = []; this.ccNodes = [];
     this.paramIndex.clear();
     plan.nodes.forEach((n, i) => {
-      const k = this.kernels[i]!;
       this.nodeVoice[i] = n.scope === 'voice' ? 1 : 0;
       this.nodeF[i] = n.fOff; this.nodeI[i] = n.iOff; this.nodeC[i] = n.cOff; this.nodeP[i] = n.pOff;
-      const state = k.def.state ?? [];
-      const fl = state.filter((s) => s.type === 'f32'), il = state.filter((s) => s.type === 'i32');
-      this.initF.push(Float32Array.from(fl, (s) => (typeof s.init === 'number' ? s.init : 0)));
-      this.initI.push(Int32Array.from(il, (s) => (typeof s.init === 'number' ? s.init : 0)));
-      this.seedMask.push(Uint8Array.from(il, (s) => (s.init === 'seed' ? 1 : 0)));
+      this.initF.push(Float32Array.from(n.init.f));
+      this.initI.push(Int32Array.from(n.init.i));
+      this.seedMask.push(Uint8Array.from(n.init.seed));
       n.params.forEach((value, p) => {
         this.base[n.paramBase + p] = value;
-        this.paramIndex.set(`${n.id}.${k.def.params[p]!.id}`, { node: i, param: p });
+        this.paramIndex.set(`${n.id}.${n.paramMeta[p]!.id}`, { node: i, param: p });
       });
       // port tables
       for (let inst = 0; inst < (n.scope === 'voice' ? V : 1); inst++) {
         const po = n.pOff + (n.scope === 'voice' ? this.gP + inst * this.vP : 0);
         n.ports.forEach((ref, port) => { this.P[po + port] = ref.off * Q + (ref.voice ? this.gA + inst * this.vA : 0); });
       }
-      const field = (id: string) => k.layout.floats.indexOf(id);
-      const pv = (id: string) => n.params[k.def.params.findIndex((p) => p.id === id)]!;
+      const field = (id: string): number => n.host[id] ?? -1;
+      const pv = (id: string): number => n.params[n.paramMeta.findIndex((p) => p.id === id)]!;
       if (n.type === 'midi.note') this.noteNodes.push({ fo: n.fOff, note: field('note'), gate: field('gateS'), vel: field('velS'), trig: field('trigS'), bend: field('bend') });
       else if (n.type === 'midi.trig') this.trigNodes.push({ fo: n.fOff, note: pv('note'), trig: field('trigS'), gate: field('gateS'), vel: field('velS') });
       else if (n.type === 'midi.cc') this.ccNodes.push({ fo: n.fOff, cc: pv('cc'), value: field('value') });
@@ -577,10 +564,10 @@ export class GraphProcessor {
   }
 
   private setNodeParam(i: number, p: number, value: number): boolean {
-    const n: PlanNode = this.plan.nodes[i]!, def: KParam = this.kernels[i]!.def.params[p]!;
-    if (def.static) return false;
+    const n: PlanNode = this.plan.nodes[i]!, def = n.paramMeta[p]!;
+    if (def.fixed) return false;
     let x = value < def.min ? def.min : value > def.max ? def.max : value;
-    if (def.type === 'int' || def.type === 'enum' || def.type === 'bool') x = Math.round(x);
+    if (def.integer) x = Math.round(x);
     this.base[n.paramBase + p] = x;
     if (!n.modulated[p]) {
       if (n.scope === 'voice') for (let v = 0; v < this.voices; v++) this.C[n.cOff + p + this.gC + v * this.vC] = x;

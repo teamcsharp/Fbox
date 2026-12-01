@@ -170,7 +170,7 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
       handler: (i, ctx) => guard(async () => {
         operatorOnly(ctx, 'Approving a network endpoint');
         const r = await service.addEndpoint(i);
-        return { provider: r.provider, class: r.class, probe: r.probe ? { state: r.probe.state, serverType: r.probe.serverType, models: r.probe.models.map((m) => m.id).slice(0, 20), toolCalling: r.probe.toolCalling, vision: r.probe.vision, latencyMs: r.probe.latencyMs, detail: r.probe.detail } : null };
+        return { provider: r.provider, class: r.class, probe: r.probe ? { state: r.probe.state, serverType: r.probe.serverType, serverVersion: r.probe.serverVersion, authRequired: r.probe.authRequired, models: r.probe.models.map((m) => m.id).slice(0, 20), modelCount: r.probe.models.length, toolCalling: r.probe.toolCalling, vision: r.probe.vision, latencyMs: r.probe.latencyMs, detail: r.probe.detail } : null };
       }),
     }),
     defineTool({

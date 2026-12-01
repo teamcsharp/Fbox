@@ -36,6 +36,8 @@ export interface EmuCheckResult {
   booted: boolean;
   halted: boolean;
   audioFramesDuringBoot: number;
+  /** False when the firmware never clocked the audio interface (no frames were produced). */
+  audioRunning: boolean;
   lcd: { litPixels: number; distinctColours: number; sha256: string };
   quiet: AudioMeasure;
   midiNote: { note: number; expectedHz: number; held: AudioMeasure; afterRelease: AudioMeasure };
@@ -73,15 +75,22 @@ async function boot(o: EmuCheckOptions): Promise<Emu> {
   return x;
 }
 
-function render(x: Emu, seconds: number): { frames: number; samples: Float32Array } {
+/**
+ * Render `seconds` of audio. A firmware that never starts the audio interface produces no frames; each call
+ * then burns its whole instruction budget, so the budget drops and the phase ends at `deadline` (wall clock).
+ */
+function render(x: Emu, seconds: number, deadline: number): { frames: number; samples: Float32Array; starved: boolean } {
   const n = Math.ceil((seconds * 44100) / 128) * 128;
   const samples = new Float32Array(n);
-  let frames = 0;
+  let frames = 0, empty = 0;
   for (let i = 0; i < n; i += 128) {
-    frames += x.fm1_render(128, 50_000_000);
+    const got = x.fm1_render(128, empty >= 4 ? 2_000_000 : 50_000_000);
+    frames += got;
+    if (got === 0) empty++; else empty = 0;
     samples.set(new Float32Array(x.memory.buffer, x.fm1_out_l(), 128), i);
+    if (empty >= 4 && performance.now() > deadline) return { frames, samples, starved: true };
   }
-  return { frames, samples };
+  return { frames, samples, starved: frames === 0 };
 }
 
 export function measureAudio(samples: Float32Array, sampleRate = 44100): AudioMeasure {
@@ -121,26 +130,27 @@ export function lcdToBmp(lcd: Uint16Array, w = 240, h = 240): Buffer {
 export async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult> {
   const t0 = performance.now();
   const x = await boot(o);
-  const bootRun = render(x, o.bootSeconds ?? 3);
+  const budget = (ms: number): number => performance.now() + ms;
+  const bootRun = render(x, o.bootSeconds ?? 3, budget(20_000));
   const lcd = new Uint16Array(x.memory.buffer, x.fm1_lcd(), 240 * 240).slice();
   let lit = 0;
   const colours = new Set<number>();
   for (let i = 0; i < lcd.length; i++) { if (lcd[i]) lit++; colours.add(lcd[i]); }
-  const quiet = measureAudio(render(x, 0.5).samples);
+  const quiet = measureAudio(render(x, 0.5, budget(3000)).samples);
   const note = o.midiNote ?? 60;
   for (const b of [0x90, note, 100]) x.fm1_midi(b);
-  render(x, 0.1); // attack
-  const held = measureAudio(render(x, 0.5).samples);
+  render(x, 0.1, budget(1000)); // attack
+  const held = measureAudio(render(x, 0.5, budget(3000)).samples);
   for (const b of [0x80, note, 0]) x.fm1_midi(b);
-  render(x, 0.5); // release tail
-  const afterRelease = measureAudio(render(x, 0.3).samples);
+  render(x, 0.5, budget(2000)); // release tail
+  const afterRelease = measureAudio(render(x, 0.3, budget(2000)).samples);
   let key: EmuCheckResult['key'] = null;
   if (o.keyId !== undefined) {
     x.fm1_key(o.keyId, 1);
-    render(x, 0.15);
-    key = { id: o.keyId, held: measureAudio(render(x, 0.5).samples) };
+    render(x, 0.15, budget(1000));
+    key = { id: o.keyId, held: measureAudio(render(x, 0.5, budget(3000)).samples) };
     x.fm1_key(o.keyId, 0);
-    render(x, 0.2);
+    render(x, 0.2, budget(1000));
   }
   let screenshot: string | null = null;
   if (o.screenshotPath) {
@@ -149,7 +159,7 @@ export async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult> {
     screenshot = o.screenshotPath;
   }
   return {
-    booted: true, halted: x.fm1_halted() !== 0, audioFramesDuringBoot: bootRun.frames,
+    booted: true, halted: x.fm1_halted() !== 0, audioFramesDuringBoot: bootRun.frames, audioRunning: !bootRun.starved,
     lcd: { litPixels: lit, distinctColours: colours.size, sha256: sha256Hex(new Uint8Array(lcd.buffer)) },
     quiet, midiNote: { note, expectedHz: +(440 * 2 ** ((note - 69) / 12)).toFixed(2), held, afterRelease }, key,
     wallMs: Math.round(performance.now() - t0), screenshot,

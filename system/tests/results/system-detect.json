@@ -23,7 +23,7 @@
         {
           "role": "workspace",
           "path": "C:\\Users\\Ehm Ecks\\Documents\\FM1box",
-          "freeGiB": 200.9
+          "freeGiB": 200
         },
         {
           "role": "models",
@@ -33,7 +33,7 @@
         {
           "role": "appData",
           "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp",
-          "freeGiB": 200.9
+          "freeGiB": 200
         }
       ],
       "audioEndpoints": 8,
@@ -48,7 +48,14 @@
         "state": "outdated",
         "need": "required",
         "version": "0.22.1",
-        "remediation": "FM1box can install a managed copy of Ollama 0.40.19 side by side (your existing install and its models are not touched). Alternatively update your own Ollama, or pick a model that runs on 0.22.1."
+        "detail": "Existing Ollama 0.22.1 (running at http://127.0.0.1:11434, 4 model(s)) is too old for qwen3.5:4b-q4_K_M, which needs Ollama >= 0.30.0.",
+        "remediation": "FM1box can install a managed copy of Ollama 0.40.19 side by side (your existing install and its models are not touched). Alternatively update your own Ollama, or pick a model that runs on 0.22.1.",
+        "models": [
+          "qwen3:4b",
+          "llama3:8b",
+          "deepseek-r1:8b",
+          "deepseek-r1:14b"
+        ]
       },
       {
         "id": "blender",
@@ -56,6 +63,7 @@
         "state": "found",
         "need": "optional",
         "version": "5.4.0",
+        "detail": "Blender 5.4.0 (3 installs found; using the newest).",
         "remediation": ""
       },
       {
@@ -64,6 +72,7 @@
         "state": "missing",
         "need": "restricted",
         "version": null,
+        "detail": "Ghidra was not found. It is only needed for binary disassembly/decompilation in Firmware Anatomy.",
         "remediation": "Download Ghidra from https://github.com/NationalSecurityAgency/ghidra/releases, unpack it anywhere and point FM1box at the folder (Settings → Dependencies → Import), or set GHIDRA_INSTALL_DIR."
       },
       {
@@ -72,6 +81,7 @@
         "state": "missing",
         "need": "optional",
         "version": null,
+        "detail": "Java (JDK) was not found (needed only to run Ghidra).",
         "remediation": "Install a JDK 21 (for example Eclipse Temurin) if you want to use Ghidra."
       },
       {
@@ -80,6 +90,7 @@
         "state": "missing",
         "need": "required",
         "version": null,
+        "detail": "zig toolchain was not found (host and WASM builds).",
         "remediation": "FM1box can download the official zig toolchain from ziglang.org (checksum-verified) into its tools directory: Setup → Firmware tooling."
       },
       {
@@ -88,6 +99,7 @@
         "state": "found",
         "need": "optional",
         "version": "2.38.1",
+        "detail": "Git 2.38.1 (2 installs found; using the newest).",
         "remediation": ""
       },
       {
@@ -96,6 +108,7 @@
         "state": "found",
         "need": "optional",
         "version": "3.12.5",
+        "detail": "Python 3.12.5 (3 installs found; using the newest).",
         "remediation": ""
       },
       {
@@ -104,6 +117,7 @@
         "state": "found",
         "need": "optional",
         "version": "16.11.35706.149",
+        "detail": "MSVC (Visual Studio Build Tools 2019) 16.11.35706.149; MSVC (Visual Studio Build Tools 2022) 17.12.35707.178; MSVC (Visual Studio Community 2022) 17.10.35122.118",
         "remediation": ""
       },
       {
@@ -112,6 +126,7 @@
         "state": "found",
         "need": "optional",
         "version": "27.4.0",
+        "detail": "Docker 27.4.0. The Docker daemon is not running.",
         "remediation": ""
       },
       {
@@ -120,13 +135,14 @@
         "state": "missing",
         "need": "restricted",
         "version": null,
+        "detail": "No JieLi toolchain folder is configured.",
         "remediation": "Install JieLi Windows toolchain 2.5.3 yourself (see the official FM-1 SDK README) and import its `pi32` folder (normally C:\\JL\\pi32) in Settings → Dependencies. FM1box does not redistribute it: its licence terms are unknown."
       }
     ]
   },
   "system": {
-    "detectedAt": "2026-12-01T14:27:52.288Z",
-    "durationMs": 7248,
+    "detectedAt": "2026-12-01T15:00:05.066Z",
+    "durationMs": 12079,
     "os": {
       "platform": {
         "value": "win32",
@@ -238,7 +254,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 215688634368,
+          "value": 214778716160,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -258,7 +274,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 302763966464,
+          "value": 302763782144,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -278,7 +294,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 215688634368,
+          "value": 214778716160,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -315,14 +331,14 @@
           "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{1E7CB079-D211-4E18-9E46-CF4835ED38C5}"
         },
         {
+          "name": "Line (3- Felucca)",
+          "direction": "input",
+          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{68E08788-0AFE-431B-90BA-150C9A2F0EDA}"
+        },
+        {
           "name": "Analogue 1/2 (2- Audient iD14)",
           "direction": "input",
           "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{E1B93643-73EC-4A69-B5BB-A994234F6A8E}"
-        },
-        {
-          "name": "Microphone (2- FM-1 Audio)",
-          "direction": "input",
-          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{4FA2A857-FA4A-4209-AA35-BA9E1CC8CF11}"
         },
         {
           "name": "Headphones (2- Arctis Nova Pro Wireless)",
@@ -339,7 +355,7 @@
           "direction": "input"
         },
         {
-          "name": "FM-1 Midi",
+          "name": "Felucca",
           "direction": "input"
         },
         {
@@ -351,7 +367,7 @@
           "direction": "output"
         },
         {
-          "name": "FM-1 Midi",
+          "name": "Felucca",
           "direction": "output"
         }
       ],
@@ -514,13 +530,6 @@
           "serial": null
         },
         {
-          "vid": "4C4A",
-          "pid": "C755",
-          "name": "FM-1",
-          "manufacturer": null,
-          "serial": "0000000000000000"
-        },
-        {
           "vid": "056A",
           "pid": "03AE",
           "name": "Cintiq 16",
@@ -545,6 +554,13 @@
           "vid": "1038",
           "pid": "12E0",
           "name": "Arctis Nova Pro Wireless",
+          "manufacturer": null,
+          "serial": null
+        },
+        {
+          "vid": "1209",
+          "pid": "0001",
+          "name": "Felucca",
           "manufacturer": null,
           "serial": null
         },
@@ -624,8 +640,8 @@
     "warnings": []
   },
   "dependencies": {
-    "discoveredAt": "2026-12-01T14:27:59.165Z",
-    "durationMs": 6875,
+    "discoveredAt": "2026-12-01T15:00:12.594Z",
+    "durationMs": 7525,
     "reports": [
       {
         "id": "ollama",

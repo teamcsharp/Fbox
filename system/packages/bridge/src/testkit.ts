@@ -37,7 +37,7 @@ export function engineOptionsFor(fwsc: Uint8Array, device: DeviceIdentity, extra
     packageIdentity: a.identity,
     expectedDeviceIdentity: device.identityText ?? '',
     entry,
-    expectedLoaderIdentity: expectedLoaderIdentity({ loaderKind: a.loaderKind, identity: a.identity, buildId: extra.buildId }),
+    expectedLoaderIdentity: expectedLoaderIdentity({ loaderKind: a.loaderKind, identity: a.identity, buildId: extra.buildId, loaderIdentityHint: a.loaderIdentityHint }),
     family: 7,
     buildId: extra.buildId ?? null,
     confirmBuild: a.family === 'fm1-open' && !!extra.buildId,

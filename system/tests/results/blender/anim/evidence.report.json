@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "mode": "anim",
+  "blenderVersion": "4.0.2",
+  "diagnostics": [
+    {
+      "code": "easing_approximated",
+      "severity": "info",
+      "target": "w_mover",
+      "message": "\"Mover\" h @ 0 ms: Bezier handles are approximated as easeInOut."
+    },
+    {
+      "code": "easing_approximated",
+      "severity": "info",
+      "target": "w_mover",
+      "message": "\"Mover\" h @ 400 ms: Bezier handles are approximated as easeInOut."
+    },
+    {
+      "code": "unsupported_channel",
+      "severity": "warning",
+      "target": "w_mover",
+      "message": "\"Mover\": animation channel rotation_euler[2] is not exported: rotation cannot be animated on the device (render it into a sprite sheet instead)."
+    },
+    {
+      "code": "off_screen",
+      "severity": "warning",
+      "message": "\"Mover\" on \"Anim test\" is completely outside the 240x240 display.",
+      "target": "w_mover"
+    }
+  ],
+  "frame": 13,
+  "fps": 60,
+  "totalMs": 17.0
+}

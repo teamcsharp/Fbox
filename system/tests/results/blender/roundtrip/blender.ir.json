@@ -1,0 +1,1034 @@
+{
+  "format": "fm1box-scene-ir",
+  "irVersion": 1,
+  "generator": {
+    "tool": "fm1box-blender-addon",
+    "version": "0.1.0",
+    "blenderVersion": "4.0.2"
+  },
+  "project": {
+    "id": "prj_blender_rt",
+    "name": "Blender round trip"
+  },
+  "display": {
+    "colorFormat": "rgb565",
+    "height": 240,
+    "width": 240
+  },
+  "limits": {
+    "bandHeight": 16
+  },
+  "screens": [
+    {
+      "id": "scr_main",
+      "name": "Main",
+      "kind": "screen",
+      "background": "#000000",
+      "widgets": [
+        {
+          "id": "w_panel",
+          "type": "rect",
+          "name": "Header panel",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 240,
+            "h": 32
+          },
+          "z": 0,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "fill": "#101820",
+            "radius": 4,
+            "stroke": "#FFA200",
+            "strokeWidth": 1
+          },
+          "bindings": {},
+          "blender": {
+            "object": "Header panel",
+            "material": "FM1 #101820"
+          }
+        },
+        {
+          "id": "w_title",
+          "type": "text",
+          "name": "Title",
+          "rect": {
+            "x": 8,
+            "y": 8,
+            "w": 120,
+            "h": 16
+          },
+          "z": 1,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "align": "left",
+            "color": "#FFFFFF",
+            "scale": 2,
+            "text": "FM1box"
+          },
+          "bindings": {
+            "text": {
+              "source": "state",
+              "ref": "patchName",
+              "format": "%s"
+            }
+          },
+          "blender": {
+            "object": "Title",
+            "material": "FM1 #ffffff"
+          }
+        },
+        {
+          "id": "w_cutoff",
+          "type": "knob",
+          "name": "Cutoff",
+          "rect": {
+            "x": 16,
+            "y": 48,
+            "w": 48,
+            "h": 48
+          },
+          "z": 2,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "color": "#FFA200",
+            "label": "CUT",
+            "max": 1,
+            "min": 0,
+            "value": 0.5
+          },
+          "bindings": {
+            "value": {
+              "source": "param",
+              "ref": "g_main.cutoff",
+              "map": {
+                "inMin": 20,
+                "inMax": 20000,
+                "outMin": 0,
+                "outMax": 1
+              }
+            }
+          },
+          "focusIndex": 0,
+          "blender": {
+            "object": "Cutoff",
+            "material": "FM1 #ffa200"
+          }
+        },
+        {
+          "id": "w_volume",
+          "type": "fader",
+          "name": "Volume",
+          "rect": {
+            "x": 80,
+            "y": 48,
+            "w": 16,
+            "h": 96
+          },
+          "z": 3,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "value": 0.8
+          },
+          "bindings": {
+            "value": {
+              "source": "midi",
+              "ref": "cc:7",
+              "map": {
+                "inMin": 0,
+                "inMax": 127,
+                "outMin": 0,
+                "outMax": 1
+              }
+            }
+          },
+          "focusIndex": 1,
+          "blender": {
+            "object": "Volume"
+          }
+        },
+        {
+          "id": "w_level",
+          "type": "meter",
+          "name": "Level",
+          "rect": {
+            "x": 104,
+            "y": 48,
+            "w": 8,
+            "h": 96
+          },
+          "z": 4,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "color": "#00FF00",
+            "value": 0.25
+          },
+          "bindings": {
+            "value": {
+              "source": "audio",
+              "ref": "g_main.out"
+            }
+          },
+          "blender": {
+            "object": "Level",
+            "material": "FM1 #00ff00"
+          }
+        },
+        {
+          "id": "w_env_group",
+          "type": "group",
+          "name": "Envelope group",
+          "rect": {
+            "x": 124,
+            "y": 44,
+            "w": 108,
+            "h": 60
+          },
+          "z": 5,
+          "visible": true,
+          "locked": false,
+          "props": {},
+          "bindings": {},
+          "children": [
+            {
+              "id": "w_env",
+              "type": "envelope",
+              "name": "Amp env",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "w": 108,
+                "h": 44
+              },
+              "z": 0,
+              "visible": true,
+              "locked": false,
+              "props": {
+                "a": 0.1,
+                "d": 0.3,
+                "r": 0.4,
+                "s": 0.6
+              },
+              "bindings": {
+                "a": {
+                  "source": "param",
+                  "ref": "g_main.attack"
+                }
+              },
+              "focusIndex": 2,
+              "blender": {
+                "object": "Amp env"
+              }
+            },
+            {
+              "id": "w_line",
+              "type": "line",
+              "name": "Divider",
+              "rect": {
+                "x": 0,
+                "y": 48,
+                "w": 108,
+                "h": 1
+              },
+              "z": 1,
+              "visible": true,
+              "locked": false,
+              "props": {
+                "color": "#424142"
+              },
+              "bindings": {},
+              "blender": {
+                "object": "Divider",
+                "material": "FM1 #424142"
+              }
+            },
+            {
+              "id": "w_dot",
+              "type": "ellipse",
+              "name": "Dot",
+              "rect": {
+                "x": 50,
+                "y": 50,
+                "w": 8,
+                "h": 8
+              },
+              "z": 2,
+              "visible": true,
+              "locked": false,
+              "props": {
+                "fill": "#FF0000"
+              },
+              "bindings": {},
+              "blender": {
+                "object": "Dot",
+                "material": "FM1 #ff0000"
+              }
+            }
+          ],
+          "blender": {
+            "object": "Envelope group"
+          }
+        },
+        {
+          "id": "w_logo",
+          "type": "image",
+          "name": "Logo",
+          "rect": {
+            "x": 200,
+            "y": 4,
+            "w": 8,
+            "h": 8
+          },
+          "z": 6,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "assetId": "ast_logo",
+            "scale": 1
+          },
+          "bindings": {},
+          "blender": {
+            "object": "Logo",
+            "material": "FM1 img ast_logo"
+          }
+        },
+        {
+          "id": "w_icon",
+          "type": "icon",
+          "name": "Play icon",
+          "rect": {
+            "x": 216,
+            "y": 4,
+            "w": 16,
+            "h": 16
+          },
+          "z": 7,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "color": "#FFFFFF",
+            "icon": "play",
+            "scale": 2
+          },
+          "bindings": {},
+          "blender": {
+            "object": "Play icon",
+            "material": "FM1 #ffffff"
+          }
+        },
+        {
+          "id": "w_wave",
+          "type": "waveform",
+          "name": "Wave",
+          "rect": {
+            "x": 16,
+            "y": 152,
+            "w": 96,
+            "h": 40
+          },
+          "z": 8,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "color": "#00C8FF",
+            "shape": "saw"
+          },
+          "bindings": {
+            "data": {
+              "source": "audio",
+              "ref": "g_main.osc1"
+            }
+          },
+          "blender": {
+            "object": "Wave",
+            "material": "FM1 #00c8ff"
+          }
+        },
+        {
+          "id": "w_scope",
+          "type": "scope",
+          "name": "Scope",
+          "rect": {
+            "x": 124,
+            "y": 112,
+            "w": 108,
+            "h": 40
+          },
+          "z": 9,
+          "visible": false,
+          "locked": false,
+          "props": {
+            "color": "#00FF00"
+          },
+          "bindings": {},
+          "blender": {
+            "object": "Scope",
+            "material": "FM1 #00ff00"
+          }
+        },
+        {
+          "id": "w_custom",
+          "type": "custom",
+          "name": "Custom art",
+          "rect": {
+            "x": 124,
+            "y": 160,
+            "w": 60,
+            "h": 32
+          },
+          "z": 10,
+          "visible": true,
+          "locked": true,
+          "props": {
+            "note": "nested \"quotes\" & unicode ✓",
+            "ops": [
+              {
+                "color": "#FFFFFF",
+                "h": 10,
+                "op": "rect",
+                "w": 10,
+                "x": 0,
+                "y": 0
+              }
+            ]
+          },
+          "bindings": {},
+          "blender": {
+            "object": "Custom art"
+          }
+        },
+        {
+          "id": "w_badge",
+          "type": "group",
+          "name": "Badge instance",
+          "rect": {
+            "x": 190,
+            "y": 160,
+            "w": 40,
+            "h": 16
+          },
+          "z": 11,
+          "visible": true,
+          "locked": false,
+          "props": {},
+          "bindings": {},
+          "componentId": "cmp_badge",
+          "children": [
+            {
+              "id": "w_badge_bg",
+              "type": "rect",
+              "name": "w_badge_bg",
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "w": 40,
+                "h": 16
+              },
+              "z": 0,
+              "visible": true,
+              "locked": false,
+              "props": {
+                "fill": "#FFA200"
+              },
+              "bindings": {},
+              "blender": {
+                "object": "w_badge_bg",
+                "material": "FM1 #ffa200"
+              }
+            },
+            {
+              "id": "w_badge_txt",
+              "type": "text",
+              "name": "w_badge_txt",
+              "rect": {
+                "x": 4,
+                "y": 4,
+                "w": 32,
+                "h": 8
+              },
+              "z": 1,
+              "visible": true,
+              "locked": false,
+              "props": {
+                "text": "NEW"
+              },
+              "bindings": {},
+              "blender": {
+                "object": "w_badge_txt"
+              }
+            }
+          ],
+          "blender": {
+            "object": "Badge instance"
+          }
+        }
+      ],
+      "focusOrder": [
+        "w_cutoff",
+        "w_volume",
+        "w_env"
+      ],
+      "blender": {
+        "object": "FM1 Screen Main",
+        "location": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "scr_menu",
+      "name": "Menu",
+      "kind": "menu",
+      "background": "#001122",
+      "notes": "Preset browser",
+      "widgets": [
+        {
+          "id": "m_list",
+          "type": "list",
+          "name": "Presets",
+          "rect": {
+            "x": 8,
+            "y": 8,
+            "w": 224,
+            "h": 160
+          },
+          "z": 0,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "items": [
+              "Init",
+              "Bass",
+              "Lead"
+            ],
+            "rowHeight": 16,
+            "selected": 1
+          },
+          "bindings": {
+            "selected": {
+              "source": "state",
+              "ref": "presetIndex"
+            }
+          },
+          "focusIndex": 0,
+          "blender": {
+            "object": "Presets"
+          }
+        },
+        {
+          "id": "m_seq",
+          "type": "sequencer",
+          "name": "Steps",
+          "rect": {
+            "x": 8,
+            "y": 176,
+            "w": 160,
+            "h": 24
+          },
+          "z": 1,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "steps": 16
+          },
+          "bindings": {},
+          "focusIndex": 2,
+          "blender": {
+            "object": "Steps"
+          }
+        },
+        {
+          "id": "m_tracker",
+          "type": "tracker",
+          "name": "Tracker",
+          "rect": {
+            "x": 8,
+            "y": 204,
+            "w": 100,
+            "h": 28
+          },
+          "z": 2,
+          "visible": true,
+          "locked": false,
+          "props": {},
+          "bindings": {},
+          "blender": {
+            "object": "Tracker"
+          }
+        },
+        {
+          "id": "m_roll",
+          "type": "pianoroll",
+          "name": "Roll",
+          "rect": {
+            "x": 112,
+            "y": 204,
+            "w": 120,
+            "h": 28
+          },
+          "z": 3,
+          "visible": true,
+          "locked": false,
+          "props": {},
+          "bindings": {},
+          "focusIndex": 1,
+          "blender": {
+            "object": "Roll"
+          }
+        },
+        {
+          "id": "m_batt",
+          "type": "text",
+          "name": "Battery",
+          "rect": {
+            "x": 176,
+            "y": 176,
+            "w": 56,
+            "h": 16
+          },
+          "z": 4,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "text": "100%"
+          },
+          "bindings": {
+            "text": {
+              "source": "device",
+              "ref": "battery",
+              "format": "%d%%"
+            }
+          },
+          "blender": {
+            "object": "Battery"
+          }
+        }
+      ],
+      "focusOrder": [
+        "m_list",
+        "m_roll",
+        "m_seq"
+      ],
+      "blender": {
+        "object": "FM1 Screen Menu",
+        "location": [
+          280,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "cmp_badge",
+      "name": "Badge",
+      "root": {
+        "bindings": {},
+        "children": [
+          {
+            "bindings": {},
+            "id": "cmp_bg",
+            "locked": false,
+            "name": "cmp_bg",
+            "props": {
+              "fill": "#FFA200"
+            },
+            "rect": {
+              "h": 16,
+              "w": 40,
+              "x": 0,
+              "y": 0
+            },
+            "type": "rect",
+            "visible": true,
+            "z": 0
+          },
+          {
+            "bindings": {},
+            "id": "cmp_txt",
+            "locked": false,
+            "name": "cmp_txt",
+            "props": {
+              "text": "NEW"
+            },
+            "rect": {
+              "h": 8,
+              "w": 32,
+              "x": 4,
+              "y": 4
+            },
+            "type": "text",
+            "visible": true,
+            "z": 1
+          }
+        ],
+        "id": "cmp_root",
+        "locked": false,
+        "name": "cmp_root",
+        "props": {},
+        "rect": {
+          "h": 16,
+          "w": 40,
+          "x": 0,
+          "y": 0
+        },
+        "type": "group",
+        "visible": true,
+        "z": 0
+      }
+    }
+  ],
+  "assets": [
+    {
+      "bytes": 85,
+      "height": 8,
+      "id": "ast_logo",
+      "kind": "image",
+      "name": "Logo",
+      "path": "assets/logo.png",
+      "role": "source",
+      "sha256": "7755171c6658f70b486855ae064a0f8c4d894948504d9b688da89754a16d6d18",
+      "targetFormat": "rgb565",
+      "width": 8
+    }
+  ],
+  "motions": [
+    {
+      "direction": "left",
+      "durationMs": 400,
+      "easing": "easeOut",
+      "id": "mot_intro",
+      "kind": "custom",
+      "name": "Intro",
+      "timeUnit": "ms",
+      "tracks": [
+        {
+          "target": "w_title",
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 240,
+              "easing": "easeOut"
+            },
+            {
+              "t": 200,
+              "value": 8,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "w_title",
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "easeIn"
+            },
+            {
+              "t": 133,
+              "value": 255,
+              "easing": "step"
+            },
+            {
+              "t": 400,
+              "value": 128,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "w_cutoff",
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": -48,
+              "easing": "bounce"
+            },
+            {
+              "t": 350,
+              "value": 48,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "w_panel",
+          "property": "w",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "easeInOut"
+            },
+            {
+              "t": 250,
+              "value": 240,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "w_panel",
+          "property": "h",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 4,
+              "easing": "linear"
+            },
+            {
+              "t": 250,
+              "value": 32,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "w_dot",
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "t": 400,
+              "value": 100,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "w_env_group",
+          "property": "w",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 54,
+              "easing": "easeOut"
+            },
+            {
+              "t": 400,
+              "value": 108,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "to",
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 240,
+              "easing": "easeInOut"
+            },
+            {
+              "t": 400,
+              "value": 0,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "to",
+          "property": "clipW",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "t": 400,
+              "value": 240,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "from",
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 255,
+              "easing": "linear"
+            },
+            {
+              "t": 400,
+              "value": 0,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "sprite",
+          "property": "frame",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "step"
+            },
+            {
+              "t": 100,
+              "value": 1,
+              "easing": "step"
+            },
+            {
+              "t": 200,
+              "value": 2,
+              "easing": "step"
+            }
+          ]
+        },
+        {
+          "target": "w_logo",
+          "property": "scrollX",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "t": 17,
+              "value": 3,
+              "easing": "linear"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "direction": "left",
+      "durationMs": 150,
+      "easing": "linear",
+      "id": "mot_fade",
+      "kind": "fade",
+      "name": "Fade",
+      "timeUnit": "ms",
+      "tracks": []
+    }
+  ],
+  "diagnostics": [],
+  "blender": {
+    "addonVersion": "0.1.0",
+    "scene": {
+      "name": "Scene",
+      "fps": 60,
+      "frameStart": 1,
+      "frameEnd": 25
+    },
+    "camera": {
+      "name": "FM1box Camera",
+      "type": "ORTHO",
+      "orthoScale": 240,
+      "location": [
+        120,
+        -120,
+        1000
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "materials": {
+      "FM1 #00c8ff": {
+        "baseColor": [
+          0,
+          0.57758,
+          1,
+          1
+        ],
+        "useNodes": false
+      },
+      "FM1 #00ff00": {
+        "baseColor": [
+          0,
+          1,
+          0,
+          1
+        ],
+        "useNodes": false
+      },
+      "FM1 #101820": {
+        "baseColor": [
+          0.00518,
+          0.00913,
+          0.01444,
+          1
+        ],
+        "useNodes": false
+      },
+      "FM1 #424142": {
+        "baseColor": [
+          0.05448,
+          0.05286,
+          0.05448,
+          1
+        ],
+        "useNodes": false
+      },
+      "FM1 #ff0000": {
+        "baseColor": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "useNodes": false
+      },
+      "FM1 #ffa200": {
+        "baseColor": [
+          1,
+          0.36131,
+          0,
+          1
+        ],
+        "useNodes": false
+      },
+      "FM1 #ffffff": {
+        "baseColor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "useNodes": false
+      },
+      "FM1 img ast_logo": {
+        "baseColor": [
+          0.8,
+          0.8,
+          0.8,
+          1
+        ],
+        "useNodes": true
+      }
+    },
+    "unmanagedObjects": []
+  },
+  "provenance": {
+    "source": "blender",
+    "exportedAt": "2026-12-01T14:59:39.000Z",
+    "blendFile": "C:/Users/EHMECK~1/AppData/Local/Temp/fm1box-blender-zabdTT/project/blender/roundtrip/2026-12-01T14-59-32-581Z/scene.blend"
+  }
+}

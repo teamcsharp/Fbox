@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "mode": "reimport",
+  "blenderVersion": "4.0.2",
+  "first": {
+    "created": 22,
+    "updated": 0
+  },
+  "second": {
+    "created": 0,
+    "updated": 22
+  },
+  "objects": [
+    37,
+    37
+  ],
+  "actions": 9,
+  "sameSignature": true,
+  "totalMs": 124.6
+}

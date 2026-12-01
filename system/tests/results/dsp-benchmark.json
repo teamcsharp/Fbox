@@ -1,6 +1,6 @@
 {
   "benchmark": "GraphProcessor, 8-voice 4-operator FM patch (fm1box.fmKeys), 10 s in 128-frame blocks",
-  "measuredAt": "2026-12-01T14:33:48.118Z",
+  "measuredAt": "2026-12-01T15:00:17.782Z",
   "host": {
     "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
     "threads": 20,
@@ -20,25 +20,25 @@
   "blocks": 3445,
   "blockFrames": 128,
   "blockBudgetMs": 2.9025,
-  "wallMs": 852.76,
-  "processMs": 841.74,
-  "realTimeFactor": 11.9,
-  "realTimeFactorAtMedianBlock": 17.3,
-  "realTimeFactorColdIncludingJit": 10.7,
+  "wallMs": 796.2,
+  "processMs": 793.05,
+  "realTimeFactor": 12.6,
+  "realTimeFactorAtMedianBlock": 17,
+  "realTimeFactorColdIncludingJit": 12.1,
   "blockMs": {
-    "p50": 0.1677,
-    "p95": 0.456,
-    "p99": 1.587,
-    "max": 27.2261,
-    "mean": 0.2443
+    "p50": 0.1708,
+    "p95": 0.3877,
+    "p99": 1.654,
+    "max": 9.0053,
+    "mean": 0.2302
   },
-  "cpuLoadAtP95Percent": 15.71,
-  "blocksOverBudget": 15,
+  "cpuLoadAtP95Percent": 13.36,
+  "blocksOverBudget": 14,
   "note": "Blocks over budget are garbage-collector / JIT pauses of the Node test process (the timing loop itself allocates); the audio path allocates nothing in steady state (see graph.test.ts).",
   "interpreter": {
     "kernel": "fm.op",
-    "generatedNsPerFrame": 39.38,
-    "interpretedNsPerFrame": 1084.34,
-    "slowdown": 27.5
+    "generatedNsPerFrame": 51.39,
+    "interpretedNsPerFrame": 1347.45,
+    "slowdown": 26.2
   }
 }

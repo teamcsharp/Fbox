@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T14:44:01.448Z",
+  "generatedAt": "2026-12-01T14:49:53.976Z",
   "host": {
     "platform": "win32",
     "arch": "x64",
@@ -565,7 +565,7 @@
     },
     "hwtest": {
       "name": "hwtest",
-      "ok": false,
+      "ok": true,
       "plan": {
         "id": "felucca-bsp-hwtest@1469240242ff",
         "title": "felucca-bsp hardware test (safe image)"
@@ -589,7 +589,8 @@
         "deviations": [
           "Windows toolchain 2.5.3 instead of JieLi's Linux toolchain.",
           "-MD -MF <obj>.d added to every compile; -Map=<file> added to both links.",
-          "felucca-bsp has no script that builds its loader; the loader is built with fm1-base's recipe (the only published one)."
+          "felucca-bsp has no script that builds its loader; the loader is built with fm1-base's recipe (the only published one).",
+          "The app is linked with --gc-sections -e _start (the fm1-base link line); the example script omits it and does not link at this commit."
         ]
       },
       "sourceCopy": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
@@ -620,7 +621,7 @@
           ],
           "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
           "exitCode": 0,
-          "ms": 164
+          "ms": 244
         },
         {
           "seq": 2,
@@ -648,7 +649,7 @@
           ],
           "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
           "exitCode": 0,
-          "ms": 1255
+          "ms": 1557
         },
         {
           "seq": 3,
@@ -669,7 +670,7 @@
           ],
           "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
           "exitCode": 0,
-          "ms": 84
+          "ms": 81
         },
         {
           "seq": 5,
@@ -689,7 +690,7 @@
           ],
           "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
           "exitCode": 0,
-          "ms": 162
+          "ms": 189
         },
         {
           "seq": 6,
@@ -709,7 +710,7 @@
           ],
           "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
           "exitCode": 0,
-          "ms": 162
+          "ms": 204
         },
         {
           "seq": 7,
@@ -729,7 +730,7 @@
           ],
           "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
           "exitCode": 0,
-          "ms": 150
+          "ms": 201
         },
         {
           "seq": 8,
@@ -757,7 +758,7 @@
           ],
           "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
           "exitCode": 0,
-          "ms": 1643
+          "ms": 1872
         },
         {
           "seq": 9,
@@ -765,6 +766,9 @@
           "label": "link build-fm1box/hwtest.elf",
           "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\pi32v2-ld.exe",
           "args": [
+            "--gc-sections",
+            "-e",
+            "_start",
             "-T",
             "examples/hwtest/app.ld",
             "build-fm1box/crt0.o",
@@ -776,8 +780,8 @@
             "-Map=build-fm1box/hwtest.map"
           ],
           "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
-          "exitCode": 1,
-          "ms": 114
+          "exitCode": 0,
+          "ms": 100
         }
       ],
       "images": [
@@ -893,34 +897,215 @@
               "deps": 26
             }
           ],
-          "elf": null,
-          "map": null,
-          "image": null,
+          "elf": {
+            "path": "build-fm1box/hwtest.elf",
+            "bytes": 25884,
+            "sha256": "84b9063ff05cea8f5c46ccdecef0d17c9296efff96265a8a2766dfe1ea06335a",
+            "entry": 33554720,
+            "machine": 241,
+            "sections": [
+              {
+                "name": ".text",
+                "addr": 33554720,
+                "size": 15600,
+                "kind": "code",
+                "nobits": false
+              },
+              {
+                "name": ".ram_text",
+                "addr": 29360128,
+                "size": 3144,
+                "kind": "code",
+                "nobits": false
+              },
+              {
+                "name": ".data",
+                "addr": 29392896,
+                "size": 20,
+                "kind": "data",
+                "nobits": false
+              },
+              {
+                "name": ".bss",
+                "addr": 29392928,
+                "size": 7304,
+                "kind": "bss",
+                "nobits": true
+              },
+              {
+                "name": ".noinit",
+                "addr": 29868032,
+                "size": 396,
+                "kind": "bss",
+                "nobits": true
+              }
+            ],
+            "loadBytes": 18764,
+            "bssBytes": 7700
+          },
+          "map": {
+            "path": "build-fm1box/hwtest.map",
+            "bytes": 7881,
+            "sha256": "cacbdc7325d64a2c56af0bba64e5a96e3fc1486cda15a15760da4c5f66f1e824"
+          },
+          "image": {
+            "path": "build-fm1box/hwtest.bin",
+            "bytes": 18764,
+            "sha256": "def6e2c60c7d68b4b17ef8e7ca681b7b3d2ad287b370673465924ecbc85442f7",
+            "parts": [
+              {
+                "section": ".text",
+                "offset": 0,
+                "size": 15600,
+                "loadAddress": 33554720
+              },
+              {
+                "section": ".ram_text",
+                "offset": 15600,
+                "size": 3144,
+                "loadAddress": 33570320
+              },
+              {
+                "section": ".data",
+                "offset": 18744,
+                "size": 20,
+                "loadAddress": 33573464
+              }
+            ],
+            "maxBytes": 581564
+          },
           "ota": null
         }
       ],
-      "package": null,
-      "warnings": 0,
-      "failure": {
-        "step": "link: link build-fm1box/hwtest.elf",
-        "diagnostics": [
+      "package": {
+        "path": "build-fm1box/hwtest.fwsc",
+        "bytes": 616816,
+        "sha256": "93965a4f6700363119086a8b49ad95e7743d33e9f36d6e925872c3eb18c042a7",
+        "identity": "FM-1_1200",
+        "layout": "community-fm1",
+        "flashBytes": 602112,
+        "appBytes": 18764,
+        "appSlot": 581564,
+        "regions": [
           {
-            "severity": "error",
-            "file": null,
-            "line": null,
-            "col": null,
-            "code": "link-failed",
-            "hint": null,
-            "tool": "ld",
-            "message": "The linker exited with code 1: build-fm1box/isr.o: In function `isr_spi1': | (.text.isr_spi1+0x4): relocation truncated to fit: R_PI32V2_LONG_JUMP_23M2 against undefined symbol `fm1_spi1_irq'"
+            "name": "boot head (flash header, directory, uboot.boot, isd_config.ini)",
+            "start": 0,
+            "end": 16384,
+            "kind": "boot-head",
+            "inImage": true
+          },
+          {
+            "name": "app area (directory, app.bin, cfg_tool.bin, cfg)",
+            "start": 16384,
+            "end": 602112,
+            "kind": "app",
+            "inImage": true
+          },
+          {
+            "name": "VM",
+            "start": 602112,
+            "end": 954368,
+            "kind": "storage",
+            "inImage": false
+          },
+          {
+            "name": "BTIF",
+            "start": 954368,
+            "end": 958464,
+            "kind": "reserved",
+            "inImage": false
+          },
+          {
+            "name": "USR",
+            "start": 958464,
+            "end": 1032192,
+            "kind": "storage",
+            "inImage": false
+          },
+          {
+            "name": "key_mac",
+            "start": 1044480,
+            "end": 1048576,
+            "kind": "reserved",
+            "inImage": false
           }
         ],
-        "log": "build-fm1box/isr.o: In function `isr_spi1':\r\n(.text.isr_spi1+0x4): relocation truncated to fit: R_PI32V2_LONG_JUMP_23M2 against undefined symbol `fm1_spi1_irq'\r\n"
+        "verified": true
       },
-      "reproducibility": null,
-      "incremental": null,
+      "warnings": 0,
+      "failure": null,
+      "reproducibility": {
+        "secondCleanBuildIdentical": true,
+        "package": [
+          "93965a4f6700363119086a8b49ad95e7743d33e9f36d6e925872c3eb18c042a7",
+          "93965a4f6700363119086a8b49ad95e7743d33e9f36d6e925872c3eb18c042a7"
+        ],
+        "differing": []
+      },
+      "incremental": {
+        "noChange": {
+          "compiled": 0,
+          "compileCached": 6,
+          "linked": 0,
+          "linkCached": 2
+        }
+      },
       "upstreamRelease": null,
-      "emulator": null
+      "emulator": {
+        "booted": true,
+        "halted": false,
+        "audioFramesDuringBoot": 0,
+        "lcd": {
+          "litPixels": 37252,
+          "distinctColours": 8,
+          "sha256": "4760abc9a387719f729a33e5cc496f677271b8e360d70c5b0089f5f06a368327"
+        },
+        "quiet": {
+          "rms": 0,
+          "peak": 0,
+          "hz": null
+        },
+        "midiNote": {
+          "note": 60,
+          "expectedHz": 261.63,
+          "held": {
+            "rms": 0,
+            "peak": 0,
+            "hz": null
+          },
+          "afterRelease": {
+            "rms": 0,
+            "peak": 0,
+            "hz": null
+          }
+        },
+        "key": null,
+        "wallMs": 298416,
+        "screenshot": "<repo>\\system\\tests\\results\\screenshots\\build-hwtest.bmp",
+        "verdict": "runs; LCD 37252 lit pixels, 8 colours; no audio on MIDI note (rms 0, quiet 0)"
+      },
+      "upstreamExactAttempt": {
+        "ok": false,
+        "step": "link: link build-fm1box/hwtest.elf",
+        "command": {
+          "tool": "<repo>\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32\\bin\\pi32v2-ld.exe",
+          "args": [
+            "-T",
+            "examples/hwtest/app.ld",
+            "build-fm1box/crt0.o",
+            "build-fm1box/vec.o",
+            "build-fm1box/isr.o",
+            "build-fm1box/hwtest.o",
+            "-o",
+            "build-fm1box/hwtest.elf",
+            "-Map=build-fm1box/hwtest.map"
+          ],
+          "cwd": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff"
+        },
+        "stderr": "build-fm1box/isr.o: In function `isr_spi1':\r\n(.text.isr_spi1+0x4): relocation truncated to fit: R_PI32V2_LONG_JUMP_23M2 against undefined symbol `fm1_spi1_irq'\r\n",
+        "suspectedCause": "chip/fm1_isr.S:21-22 defines isr_spi1, which calls the weak symbol fm1_spi1_irq (\"linked only where used\"). examples/hwtest/build.sh:22 links without --gc-sections, so the section stays and the call to an undefined weak symbol (address 0) is out of range for R_PI32V2_LONG_JUMP_23M2. The example script predates that ISR.",
+        "fix": "Link with --gc-sections -e _start (what fm1-base does for every app), or define fm1_spi1_irq in the app."
+      }
     }
   }
 }

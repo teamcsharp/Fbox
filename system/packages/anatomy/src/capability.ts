@@ -70,8 +70,8 @@ export function computeCapabilities(i: CapabilityInput): CapabilityFinding[] {
   } else {
     out.push({
       id: 'binary-inspection', status: 'available', confidence: 'measured',
-      evidence: [`package parsed, CRC ${b.crcOk ? 'ok' : b.crcOk === false ? 'MISMATCH' : 'not checked'}`, `${b.functions} functions, control flow reaches ${b.reachedPct} % of the ${b.appBytes}-byte application image (${b.decodedPct} % decodes linearly)`, `${b.strings} strings, ${b.assets} carved asset candidates`],
-      missing: ['decompiled C (Ghidra is not installed; its pi32v2 module is early-stage)', `${100 - b.reachedPct > 0 ? (100 - b.reachedPct).toFixed(1) : 0} % of the image is not reached by control flow (data, or code only reached through pointers)`, 'symbol names (no map file for this build)'],
+      evidence: [`package parsed, CRC ${b.crcOk ? 'ok' : b.crcOk === false ? 'MISMATCH' : 'not checked'}`, `${b.functions} functions; control flow reaches ${b.reachedPct} % of the ${b.appBytes - b.paddingBytes} non-padding bytes of the application image (at most ${b.decodedPct} % decodes in a linear walk)`, `${b.strings} strings, ${b.assets} carved asset candidates`],
+      missing: ['decompiled C (Ghidra is not installed; its pi32v2 module is early-stage)', `${(100 - b.reachedPct).toFixed(1)} % of the non-padding image is not reached by control flow (data, or code only reached through pointers)`, 'symbol names (no map file for this build)'],
     });
   }
 

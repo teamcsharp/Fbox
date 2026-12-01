@@ -85,7 +85,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     doNot: [],
     next: [{ when: 'sound or controls are wrong', state: 'app-unexpected-firmware' }],
     sources: ['WebUpdate.js:435-443'],
-    doc: 'state-app-running',
+    doc: 'A. The firmware runs',
   },
   'app-unexpected-firmware': {
     state: 'app-unexpected-firmware',
@@ -101,7 +101,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     doNot: ['Do not force a package onto a firmware whose family is unknown.'],
     next: [{ when: 'stock firmware answers', state: 'app-running' }, { when: 'the update loader answers after an attempt', state: 'update-loader' }, { when: 'nothing answers any more', state: 'port-silent' }],
     sources: ['fm1-dev wiki Update-Protocol-and-Installers.md:262-290', 'fm1-dev wiki Recovery.md:527-530'],
-    doc: 'state-wrong-firmware',
+    doc: 'B. A firmware answers, but not the expected one',
   },
   'update-loader': {
     state: 'update-loader',
@@ -121,7 +121,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     ],
     next: [{ when: 'the device answers with the new firmware identity', state: 'app-running' }, { when: 'the loader stops answering', state: 'port-silent' }, { when: 'a USB disk "WL82 UBOOT1.00" appears', state: 'mask-rom' }],
     sources: ['WebUpdate.js:290-292,417', 'felucca-bsp/loader/ldr_core.c:33-35', 'fm1-dev wiki Update-Protocol-and-Installers.md:117-142,276-283'],
-    doc: 'state-update-loader',
+    doc: 'C. The app does not boot, but the update loader answers',
   },
   'port-silent': {
     state: 'port-silent',
@@ -138,7 +138,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     doNot: ['Do not send SysEx to a port you cannot identify.'],
     next: [{ when: 'a firmware identity answers', state: 'app-running' }, { when: 'an ota-… identity answers', state: 'update-loader' }, { when: 'a USB disk "WL82 UBOOT1.00" appears', state: 'mask-rom' }, { when: 'the port disappears', state: 'nothing-on-usb' }],
     sources: ['fm1-dev wiki Recovery.md:376-385', 'WebUpdate.js:284-286'],
-    doc: 'state-port-silent',
+    doc: 'D. A MIDI port is there, but nothing answers',
   },
   'mask-rom': {
     state: 'mask-rom',
@@ -159,7 +159,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     doNot: ['Do not let the OS format or "repair" the disk.', 'Do not write another unit\'s flash dump: areas above 0x93000 hold per-unit data.', 'Do not write 0x0000–0x3FFF except with a tool made for it.'],
     next: [{ when: 'stock firmware answers after the restore', state: 'app-running' }, { when: 'the disk never appears again', state: 'nothing-on-usb' }],
     sources: ['Quixotic7__MvaveFM1Unbricker/README.md:50-60,78-101', 'fm1_unbrick.py:63-83,96-98,625-637', 'fm1-dev wiki Recovery.md:383,400-418,444-463'],
-    doc: 'state-mask-rom',
+    doc: 'E. Mask-ROM download mode (USB 4C4A:8057)',
   },
   'nothing-on-usb': {
     state: 'nothing-on-usb',
@@ -176,7 +176,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     doNot: ['Do not connect VBUS from a dongle to the FM-1.', 'Do not open the unit or attach a flash programmer on the strength of this guide.'],
     next: [{ when: 'a USB disk "WL82 UBOOT1.00" appears', state: 'mask-rom' }, { when: 'a MIDI port appears', state: 'port-silent' }],
     sources: ['fm1-dev wiki Recovery.md:384-385,480-492', 'fm1-dev wiki Update-Protocol-and-Installers.md:146-148'],
-    doc: 'state-nothing-on-usb',
+    doc: 'F. Nothing answers and nothing appears on USB',
   },
   'wrong-product': {
     state: 'wrong-product',
@@ -188,7 +188,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     doNot: ['Do not flash an FM-1 package onto another product.'],
     next: [{ when: 'an FM-1 answers', state: 'app-running' }],
     sources: ['fm1-dev wiki Recovery.md:532-556'],
-    doc: 'state-wrong-product',
+    doc: 'G. Another product answers',
   },
   'unknown-flash-part': {
     state: 'unknown-flash-part',
@@ -200,7 +200,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     doNot: ['Do not assume the flash size or layout of an undocumented part.'],
     next: [{ when: 'the part is confirmed as supported', state: 'app-running' }],
     sources: ['fm1_unbrick.py:96-98', 'fm1-dev wiki Recovery.md:465-478'],
-    doc: 'state-different-flash-part',
+    doc: 'H. A different flash part',
   },
 };
 

@@ -1,0 +1,450 @@
+{
+  "format": "fm1box-scene-ir",
+  "irVersion": 1,
+  "generator": {
+    "tool": "fm1box-blender-addon",
+    "version": "0.1.0",
+    "blenderVersion": "4.0.2"
+  },
+  "project": {
+    "id": "prj_blender_rt",
+    "name": "Blender round trip"
+  },
+  "display": {
+    "colorFormat": "rgb565",
+    "height": 240,
+    "width": 240
+  },
+  "limits": {
+    "assetByteBudget": 65536,
+    "bandHeight": 16
+  },
+  "screens": [
+    {
+      "id": "scr_menu",
+      "name": "Menu",
+      "kind": "menu",
+      "background": "#001122",
+      "notes": "Preset browser",
+      "widgets": [
+        {
+          "id": "m_list",
+          "type": "list",
+          "name": "Presets",
+          "rect": {
+            "x": 3,
+            "y": 8,
+            "w": 224,
+            "h": 160
+          },
+          "z": 0,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "items": [
+              "Init",
+              "Bass",
+              "Lead"
+            ],
+            "rowHeight": 16,
+            "selected": 1
+          },
+          "bindings": {
+            "selected": {
+              "source": "state",
+              "ref": "presetIndex"
+            }
+          },
+          "focusIndex": 0,
+          "blender": {
+            "object": "Presets"
+          }
+        },
+        {
+          "id": "m_seq",
+          "type": "sequencer",
+          "name": "Steps",
+          "rect": {
+            "x": 8,
+            "y": 176,
+            "w": 160,
+            "h": 24
+          },
+          "z": 1,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "steps": 16
+          },
+          "bindings": {},
+          "focusIndex": 2,
+          "blender": {
+            "object": "Steps"
+          }
+        },
+        {
+          "id": "m_tracker",
+          "type": "tracker",
+          "name": "Tracker",
+          "rect": {
+            "x": 8,
+            "y": 204,
+            "w": 100,
+            "h": 28
+          },
+          "z": 2,
+          "visible": true,
+          "locked": false,
+          "props": {},
+          "bindings": {},
+          "blender": {
+            "object": "Tracker"
+          }
+        },
+        {
+          "id": "m_roll",
+          "type": "pianoroll",
+          "name": "Roll",
+          "rect": {
+            "x": 112,
+            "y": 204,
+            "w": 120,
+            "h": 28
+          },
+          "z": 3,
+          "visible": true,
+          "locked": false,
+          "props": {},
+          "bindings": {},
+          "focusIndex": 1,
+          "blender": {
+            "object": "Roll"
+          }
+        },
+        {
+          "id": "m_batt",
+          "type": "text",
+          "name": "Battery",
+          "rect": {
+            "x": 176,
+            "y": 176,
+            "w": 56,
+            "h": 16
+          },
+          "z": 4,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "text": "100%"
+          },
+          "bindings": {
+            "text": {
+              "source": "device",
+              "ref": "battery",
+              "format": "%d%%"
+            }
+          },
+          "blender": {
+            "object": "Battery"
+          }
+        },
+        {
+          "id": "w_blb54fb40990",
+          "type": "meter",
+          "name": "Artist bar",
+          "rect": {
+            "x": 40,
+            "y": 101,
+            "w": 64,
+            "h": 6
+          },
+          "z": 5,
+          "visible": true,
+          "locked": false,
+          "props": {},
+          "bindings": {
+            "value": {
+              "source": "midi",
+              "ref": "cc:1"
+            }
+          },
+          "blender": {
+            "object": "Artist bar",
+            "type": "MESH"
+          }
+        }
+      ],
+      "focusOrder": [
+        "m_list",
+        "m_roll",
+        "m_seq"
+      ],
+      "blender": {
+        "object": "FM1 Screen Menu",
+        "location": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "components": [],
+  "assets": [],
+  "motions": [
+    {
+      "direction": "left",
+      "durationMs": 400,
+      "easing": "easeOut",
+      "id": "mot_intro",
+      "kind": "custom",
+      "name": "Intro",
+      "timeUnit": "ms",
+      "tracks": [
+        {
+          "keyframes": [
+            {
+              "easing": "easeOut",
+              "t": 0,
+              "value": 240
+            },
+            {
+              "easing": "linear",
+              "t": 200,
+              "value": 8
+            }
+          ],
+          "property": "x",
+          "target": "w_title"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeIn",
+              "t": 0,
+              "value": 0
+            },
+            {
+              "easing": "step",
+              "t": 133,
+              "value": 255
+            },
+            {
+              "easing": "linear",
+              "t": 400,
+              "value": 128
+            }
+          ],
+          "property": "opacity",
+          "target": "w_title"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "bounce",
+              "t": 0,
+              "value": -48
+            },
+            {
+              "easing": "linear",
+              "t": 350,
+              "value": 48
+            }
+          ],
+          "property": "y",
+          "target": "w_cutoff"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeInOut",
+              "t": 0,
+              "value": 0
+            },
+            {
+              "easing": "linear",
+              "t": 250,
+              "value": 240
+            }
+          ],
+          "property": "w",
+          "target": "w_panel"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "linear",
+              "t": 0,
+              "value": 4
+            },
+            {
+              "easing": "linear",
+              "t": 250,
+              "value": 32
+            }
+          ],
+          "property": "h",
+          "target": "w_panel"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "linear",
+              "t": 0,
+              "value": 0
+            },
+            {
+              "easing": "linear",
+              "t": 400,
+              "value": 100
+            }
+          ],
+          "property": "x",
+          "target": "w_dot"
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "easeOut",
+              "t": 0,
+              "value": 54
+            },
+            {
+              "easing": "linear",
+              "t": 400,
+              "value": 108
+            }
+          ],
+          "property": "w",
+          "target": "w_env_group"
+        },
+        {
+          "target": "to",
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 240,
+              "easing": "easeInOut"
+            },
+            {
+              "t": 400,
+              "value": 0,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "to",
+          "property": "clipW",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "linear"
+            },
+            {
+              "t": 400,
+              "value": 240,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "from",
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 255,
+              "easing": "linear"
+            },
+            {
+              "t": 400,
+              "value": 0,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "sprite",
+          "property": "frame",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "step"
+            },
+            {
+              "t": 100,
+              "value": 1,
+              "easing": "step"
+            },
+            {
+              "t": 200,
+              "value": 2,
+              "easing": "step"
+            }
+          ]
+        },
+        {
+          "keyframes": [
+            {
+              "easing": "linear",
+              "t": 0,
+              "value": 0
+            },
+            {
+              "easing": "linear",
+              "t": 17,
+              "value": 3
+            }
+          ],
+          "property": "scrollX",
+          "target": "w_logo"
+        }
+      ]
+    },
+    {
+      "direction": "left",
+      "durationMs": 150,
+      "easing": "linear",
+      "id": "mot_fade",
+      "kind": "fade",
+      "name": "Fade",
+      "timeUnit": "ms",
+      "tracks": []
+    }
+  ],
+  "diagnostics": [],
+  "blender": {
+    "addonVersion": "0.1.0",
+    "scene": {
+      "name": "Scene",
+      "fps": 60,
+      "frameStart": 1,
+      "frameEnd": 25
+    },
+    "camera": {
+      "name": "FM1box Camera",
+      "type": "ORTHO",
+      "orthoScale": 240,
+      "location": [
+        120,
+        -120,
+        1000
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "materials": {},
+    "unmanagedObjects": []
+  },
+  "provenance": {
+    "source": "blender",
+    "exportedAt": "2026-12-01T15:00:32.000Z"
+  }
+}

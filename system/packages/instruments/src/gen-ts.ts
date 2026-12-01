@@ -125,16 +125,18 @@ export function tsKernel(k: CheckedKernel, lib: Library): string {
 export function generateTsModule(lib: Library, kernels: CheckedKernel[]): string {
   const tables = new Set<string>();
   for (const k of kernels) k.uses.tables.forEach((x) => tables.add(x));
-  let out = `/* eslint-disable */
-// GENERATED FILE — do not edit. Source: src/kernels.ts (FKL). Regenerate with:
-//   pnpm exec jiti packages/instruments/scripts/gen-kernels.ts      (from system/)
-// Float32 semantics: every f32 operation is rounded with Math.fround. Library functions and min/max are
-// inlined: the kernels are leaf functions, so no floating-point value is passed or returned through a call.
-import type { KernelFn, SampleRes } from '../runtime';
-import { TABLES } from '../tables';
-
-const f = Math.fround;
-`;
+  let out = [
+    '/* eslint-disable */',
+    '// GENERATED FILE — do not edit. Source: src/kernels.ts (FKL). Regenerate with:',
+    '//   pnpm exec jiti packages/instruments/scripts/gen-kernels.ts      (from system/)',
+    '// Float32 semantics: every f32 operation is rounded with Math.fround. Library functions and min/max are',
+    '// inlined: the kernels are leaf functions, so no floating-point value is passed or returned through a call.',
+    "import type { KernelFn, SampleRes } from '../runtime';",
+    "import { TABLES } from '../tables';",
+    '',
+    'const f = Math.fround;',
+    '',
+  ].join('\n');
   for (const t of [...tables].sort()) out += `const T_${t} = TABLES.${t}!;\n`;
   out += '\n';
   for (const k of kernels) out += tsKernel(k, lib) + '\n';

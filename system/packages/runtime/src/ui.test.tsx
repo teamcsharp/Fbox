@@ -14,7 +14,7 @@ import { fact, unknownFact, type SystemInfo, type SystemSummary } from './system
 import { SetupWizard, SettingsDialog, __testing, registerRuntimeUi, runtimeCss, toneOf } from './ui';
 import { runSmokeTest } from './wizard';
 
-const { SystemTable, DependencyTable, JobView, SmokeResults, EndpointManager, ConfigureForm, ProvisionPanel } = __testing;
+const { SystemTable, SystemDevices, DependencyTable, JobView, SmokeResults, EndpointManager, ConfigureForm, ProvisionPanel } = __testing;
 const calls: string[] = [];
 
 beforeEach(() => {
@@ -64,7 +64,9 @@ describe('registration and stylesheet', () => {
   });
 
   it('maps states to tones so reachable / incompatible / offline / unauthorized look different', () => {
-    expect([toneOf('reachable'), toneOf('unauthorized'), toneOf('incompatible'), toneOf('offline')]).toEqual(['ok', 'warn', 'danger', 'danger']);
+    const endpointTones = [toneOf('reachable'), toneOf('unauthorized'), toneOf('incompatible'), toneOf('offline')];
+    expect(endpointTones).toEqual(['ok', 'warn', 'danger', 'muted']);
+    expect(new Set(endpointTones).size).toBe(4); // no two endpoint states share a tone
     expect([toneOf('pass'), toneOf('fail'), toneOf('skipped'), toneOf('blocked')]).toEqual(['ok', 'danger', 'muted', 'warn']);
     expect([toneOf('found'), toneOf('missing'), toneOf('outdated'), toneOf('incompatible')]).toEqual(['ok', 'muted', 'warn', 'danger']);
     expect(toneOf(undefined)).toBe('muted');
@@ -98,12 +100,28 @@ describe('panels', () => {
     expect(none).toMatch(/Memory<\/td><td>unknown/);
   });
 
+  it('SystemDevices lists the endpoints that were enumerated, with their source, and says unknown when they were not', () => {
+    const html = renderToStaticMarkup(<SystemDevices info={{ ...system, usb: fact([{ vid: '1234', pid: 'ABCD', name: 'Some USB device', manufacturer: 'Acme', serial: null, match: 'FM-1' }], 'Get-PnpDevice') }} />);
+    expect(html).toContain('Speakers (Realtek)');
+    expect(html).toContain('FM-1 MIDI 1');
+    expect(html).toContain('1234:ABCD');
+    expect(html).toContain('Source: Get-PnpDevice');
+    expect(html).toContain('none is opened');
+    const unknown = renderToStaticMarkup(<SystemDevices info={{ ...system, midi: unknownFact('winmm could not be loaded'), warnings: ['midi: winmm could not be loaded'] }} />);
+    expect(unknown).toContain('MIDI endpoints <span class="fm-rt-muted">(unknown)</span>');
+    expect(unknown).toContain('unknown: winmm could not be loaded');
+    expect(unknown).toContain('Detection reported 1 problem(s)');
+  });
+
   it('DependencyTable shows the state and the remediation of each tool', () => {
     const html = renderToStaticMarkup(<DependencyTable items={[
-      { id: 'ollama', name: 'Ollama', state: 'outdated', need: 'required', version: '0.22.1', remediation: 'FM1box can install a managed copy side by side.' },
-      { id: 'git', name: 'Git', state: 'found', need: 'optional', version: '2.38.1', remediation: '' },
-      { id: 'ghidra', name: 'Ghidra', state: 'missing', need: 'restricted', version: null, remediation: 'Download Ghidra…' },
+      { id: 'ollama', name: 'Ollama', state: 'outdated', need: 'required', version: '0.22.1', detail: 'Existing Ollama 0.22.1 (running at http://127.0.0.1:11434, 2 model(s)) is too old for qwen3.5:4b-q4_K_M.', remediation: 'FM1box can install a managed copy side by side.', models: ['qwen3:4b', 'llama3:8b'] },
+      { id: 'git', name: 'Git', state: 'found', need: 'optional', version: '2.38.1', detail: 'Git 2.38.1.', remediation: '' },
+      { id: 'ghidra', name: 'Ghidra', state: 'missing', need: 'restricted', version: null, detail: 'Ghidra was not found.', remediation: 'Download Ghidra…' },
     ]} />);
+    expect(html).toContain('is too old for qwen3.5:4b-q4_K_M');
+    expect(html).toContain('<span class="fm-rt-chip">qwen3:4b</span><span class="fm-rt-chip">llama3:8b</span>');
+    expect(html).toMatch(/data-dep="ghidra" data-state="missing"/);
     expect(html).toContain('data-tone="warn">outdated');
     expect(html).toContain('managed copy side by side');
     expect(html).toContain('data-tone="ok">found');

@@ -138,7 +138,7 @@ export function buildSyntheticFlash(o: SyntheticFirmwareOptions): Uint8Array {
 
 /** A stand-in update loader: filler bytes, with the Felucca loader mark when asked for. */
 export function buildSyntheticLoader(kind: SyntheticLoader, seed = 3): Uint8Array {
-  const size = kind === 'felucca-family' ? 6144 : 4001; // 4001: the last block is a partial one, like the stock loader's 481-byte tail
+  const size = kind === 'felucca-family' ? 6001 : 4001; // not a multiple of 512: the last block is a partial one, like the stock loader's 481-byte tail
   const ota = new Uint8Array(size);
   const rand = prng(seed * 40503 + (kind === 'vendor-like' ? 1 : 2));
   for (let i = 0; i < size; i++) ota[i] = rand();

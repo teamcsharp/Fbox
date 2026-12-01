@@ -72,6 +72,8 @@ describe('full simulated flash', () => {
     expect(sent.filter((b) => describeMessage(b).kind === 'enter-update').length).toBe(2);
     // the last block of the loader is a partial one (like the stock loader's 481-byte tail) and was served with its exact length
     expect(r.log.some((l) => /\+(?!512)\d+$/.test(l.text) && l.dir === 'tx')).toBe(true);
+    // the firmware reads the loader's first block twice by design (as real firmware does); that is not a rejection
+    expect(r.stage1.repeats).toBe(1);
   });
 
   it('a loader that rewrites the boot head does so (why full-restore is a separate mode)', () => {
@@ -91,6 +93,15 @@ describe('full simulated flash', () => {
     expect(r.stage1.requests).toBe(0);
     expect(sent.filter((b) => describeMessage(b).kind === 'enter-update').length).toBe(1);
     expect(sim.state().identity).toBe('FM-1_SIM016');
+  });
+
+  it('felucca-bsp firmware that shortens its identity for the plain query is asked for the whole one', () => {
+    const { sim, clock, id } = rig({ identity: 'FM-1_6010000' });
+    expect(id.identityText).toBe('FM-1_6010000'); // pre-flight reads the whole identity
+    const r = runSimulatedUpdate(engineOptionsFor(set.update.fwsc, id).options, sim, clock);
+    expect(r.identityBefore).toBe('FM-1_6010000');
+    expect(r.log.filter((l) => l.dir === 'rx' && /identity/.test(l.text)).slice(0, 2).map((l) => l.text)).toEqual(['identity "FM-1_601"', 'identity "FM-1_6010000"']);
+    expect(r.stage1.finished).toBe(true); // identification did not stop it
   });
 
   it('FM1 Open: capability, arm with the build id, then build confirmation', () => {

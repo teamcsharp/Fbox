@@ -6,7 +6,7 @@
  * `flash` permission, so the shell's approval modal appears for each one. The rehearsal mode drives a simulated
  * device through `device.simulate.*` and is visually unmistakable (striped banner, "SIMULATION" on every result).
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { FlaskConical, LifeBuoy, RefreshCw, ShieldCheck, TriangleAlert, Usb } from 'lucide-react';
 import { Badge, Button, Checkbox, Field, ProgressBar, Section, Select, Tabs, TextInput, callTool, cx, registerPanel, registerRendererService, toast, useBridgeEvent } from '@fm1box/editor/ui';
@@ -107,6 +107,11 @@ export const useBridgeUi = create<BridgeUiState>((set) => ({
   set: (patch) => set(patch),
   setForm: (patch) => set((s) => ({ form: { ...s.form, ...patch } })),
 }));
+
+/** Store hook whose server snapshot is the live state (zustand's default server snapshot is the initial state). */
+function useUi(): BridgeUiState {
+  return useSyncExternalStore(useBridgeUi.subscribe, useBridgeUi.getState, useBridgeUi.getState);
+}
 
 const simArg = (): { sim?: string } => { const s = useBridgeUi.getState().sim; return s ? { sim: s.sim } : {}; };
 
@@ -298,7 +303,7 @@ export function RecoveryStepView({ step }: { step: RecoveryStep }) {
 }
 
 function RecoveryTab() {
-  const { device, recoveryState, set } = useBridgeUi();
+  const { device, recoveryState, set } = useUi();
   const state: ObservedState = recoveryState ?? device?.state ?? 'nothing-on-usb';
   return (
     <div className="fm-col">
@@ -307,7 +312,7 @@ function RecoveryTab() {
         <Select<ObservedState> value={state} onChange={(v) => set({ recoveryState: v })} options={(Object.keys(RECOVERY_TREE) as ObservedState[]).map((k) => ({ value: k, label: RECOVERY_TREE[k].title }))} />
       </Field>
       <RecoveryStepView step={RECOVERY_TREE[state]} />
-      <Section title="Can FM1box do mask-ROM recovery itself?" defaultOpen={false}>
+      <Section title="Can FM1box do mask-ROM recovery itself?">
         <p>{ROM_RECOVERY_FEASIBILITY.reason}</p>
         <p>{ROM_RECOVERY_FEASIBILITY.mainReason}</p>
         <p>{ROM_RECOVERY_FEASIBILITY.supportedDesign}</p>
@@ -322,7 +327,7 @@ function RecoveryTab() {
 }
 
 function FlashTab() {
-  const { device, gates, progress, outcome, boot, form, setForm, sim, busy } = useBridgeUi();
+  const { device, gates, progress, outcome, boot, form, setForm, sim, busy } = useUi();
   const canFlash = !!gates?.allowed && !!device?.identity && !busy;
   return (
     <div className="fm-col">
@@ -374,7 +379,7 @@ function FlashTab() {
 }
 
 function BackupsTab() {
-  const { backups, form, setForm, busy, sim } = useBridgeUi();
+  const { backups, form, setForm, busy, sim } = useUi();
   return (
     <div className="fm-col">
       <div className="fm-bridge-warn" data-testid="bridge-backup-truth">
@@ -408,7 +413,7 @@ function BackupsTab() {
 }
 
 function DeviceTab() {
-  const { device, sim, busy } = useBridgeUi();
+  const { device, sim, busy } = useUi();
   return (
     <div className="fm-col">
       <div className="fm-toolbar">
@@ -439,7 +444,7 @@ function DeviceTab() {
 }
 
 export function DevicePanel() {
-  const { tab, sim, busy, error, set } = useBridgeUi();
+  const { tab, sim, busy, error, set } = useUi();
   useBridgeEvent('device:event', (payload) => {
     const e = payload as DeviceEvent;
     if (e.type === 'flash-progress') useBridgeUi.getState().set({ progress: e.progress });

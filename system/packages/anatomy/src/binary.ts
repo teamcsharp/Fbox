@@ -195,6 +195,11 @@ export interface CodeAnalysis {
     reachedBytes: number;
     /** Reached bytes plus bytes of the gaps that decode in a linear walk (an upper bound: data can decode by accident). */
     linearBytes: number;
+    /** Bytes in runs of at least 32 x 0xFF or 0x00 outside reached code (erased flash / padding). */
+    paddingBytes: number;
+    /** reachedBytes as a share of the image without padding. */
+    reachedPctOfContent: number;
+    linearPctOfContent: number;
     undecodableBytes: number;
     instructions: number;
     reachedPct: number;
@@ -320,7 +325,8 @@ export function analyzeCode(code: Uint8Array, sweep: SweepTable, opts: AnalyzeCo
           case InsnKind.Jump: {
             const t = toOff(targetOf(off));
             if (t >= 0 && !(t & 1)) {
-              const g = fnAt.get(t);
+              // a jump to another function's start, or to a rets-push (a prologue), is a tail call
+              const g = fnAt.get(t) ?? (t !== start && owner[t >> 1] === -1 && sweep.kind(t) === InsnKind.PushRets ? addFunction(t, 'call') : undefined);
               if (g !== undefined && g !== f) { if (!calls.includes(g)) calls.push(g); } else stack.push(t);
             } else { const a = targetOf(off); extTargets.set(a, (extTargets.get(a) ?? 0) + 1); }
             stop = cond === 0;
@@ -423,6 +429,18 @@ export function analyzeCode(code: Uint8Array, sweep: SweepTable, opts: AnalyzeCo
     undecRanges.push({ addr: (base + o) >>> 0, bytes: e - o });
     o = e;
   }
+  let padding = 0;
+  for (let i = 0; i < len;) {
+    const v = code[i]!;
+    if ((v !== 0xff && v !== 0) || covered[i]) { i++; continue; }
+    let j = i + 1;
+    while (j < len && code[j] === v && !covered[j]) j++;
+    if (j - i >= 32) padding += j - i;
+    i = j;
+  }
+  // padding that decodes (0x0000 is a nop) must not count as decoded content
+  const content = Math.max(1, len - padding);
+  const linearContent = Math.min(content, reached + Math.max(0, linear - padding));
   undecRanges.sort((a, b) => b.bytes - a.bytes);
   undecRanges.length = Math.min(undecRanges.length, 60);
 
@@ -532,7 +550,7 @@ export function analyzeCode(code: Uint8Array, sweep: SweepTable, opts: AnalyzeCo
 
   return {
     base, length: len, entry: entryOff >= 0 ? (base + entryOff) >>> 0 : null, ramCopy, functions, strings, stringTables,
-    coverage: { reachedBytes: reached, linearBytes: reached + linear, undecodableBytes: undec, instructions, reachedPct: pct(reached, len), linearPct: pct(reached + linear, len) },
+    coverage: { reachedBytes: reached, linearBytes: reached + linear, undecodableBytes: undec, instructions, reachedPct: pct(reached, len), linearPct: pct(reached + linear, len), paddingBytes: padding, reachedPctOfContent: pct(reached, content), linearPctOfContent: pct(linearContent, content) },
     unsupportedOnPath: unsupported, undecodableRanges: undecRanges, undecodableRangeCount: undecRangeCount, decoderTraps: sweep.traps.map((t) => (base + t) >>> 0),
     tableBranches, indirectCalls, indirectJumps, fpuInstructions: fpuTotal,
     externalTargets: [...extTargets.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([addr, count]) => ({ addr: addr >>> 0, count, region: memoryMapEntry(addr)?.name ?? null })),
@@ -562,9 +580,9 @@ export const fnLabel = (f: BinFunction): string => f.name ?? `fn_${f.addr.toStri
 export function parseLinkerMap(text: string): Map<number, string> {
   const out = new Map<number, string>();
   for (const line of text.split(/\r?\n/)) {
-    let m = /^\s*(?:0x)?([0-9a-fA-F]{6,16})\s+(?:0x)?[0-9a-fA-F]+\s+(?:\d+\s+)?([A-Za-z_.$][\w.$]*)\s*$/.exec(line); // lld: VMA [LMA] Size Align Symbol
+    let m = /^\s*([0-9a-fA-F]{6,16})\s+[0-9a-fA-F]{6,16}\s+[0-9a-fA-F]+\s+\d+\s+([A-Za-z_$][\w.$]*)\s*$/.exec(line); // lld: VMA LMA Size Align Symbol
     if (!m) m = /^\s*0x([0-9a-fA-F]{8,16})\s+([A-Za-z_$][\w.$]*)\s*$/.exec(line); // GNU ld: 0xaddr symbol
-    if (!m) m = /^\s*([0-9a-fA-F]{8})\s+[0-9a-fA-F]{8}\s+[0-9a-fA-F]+\s+\d+\s+([A-Za-z_$][\w.$]*)\s*$/.exec(line);
+    if (!m) m = /^\s*([0-9a-fA-F]{6,16})\s+[0-9a-fA-F]+\s+\d+\s+([A-Za-z_$][\w.$]*)\s*$/.exec(line); // lld without LMA column
     if (!m) continue;
     const name = m[2]!;
     if (name.startsWith('.') || /\.(o|a|c)$/.test(name)) continue;

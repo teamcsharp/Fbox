@@ -204,7 +204,9 @@ function parseParamRows(initText: string, env: (n: string) => number | null, for
     if (!m) continue;
     const nums: number[] = [];
     let options: string | null = null;
-    cells.slice(1).forEach((c, i) => {
+    // `{"WAVE", F_ENUM, 0, 4, 0, …}`: an identifier right after the label is the value kind, not a number of the range
+    const rest = form === 'min-max-def' && /^[A-Za-z_]\w*$/.test(cells[1]!.replace(/^\.\w+\s*=\s*/, '')) ? cells.slice(2) : cells.slice(1);
+    rest.forEach((c, i) => {
       const cc = c.replace(/^\.\w+\s*=\s*/, '');
       const v = evalConstExpr(cc, env);
       if (v !== null) nums.push(v);
@@ -733,9 +735,9 @@ export function extractBinaryEntities(b: BinarySemanticInput): Entity[] {
   const largest = [...fns].sort((x, y) => y.size - x.size).slice(0, 10);
   sink.add({
     kind: 'resource', name: 'Code coverage and function sizes', world, confidence: 'measured', extractor: 'binary.coverage',
-    summary: `${fns.length} functions found (${code.origins.call} from direct calls, ${code.origins.pointer} from pointers to a prologue, ${code.origins.prologue} from prologue patterns in unreached gaps). Control flow reaches ${code.coverage.reachedBytes} of ${code.length} bytes (${code.coverage.reachedPct} %); a linear walk of the rest decodes up to ${code.coverage.linearPct} %, which includes data that happens to decode. Largest functions: ${largest.slice(0, 6).map((f) => `${fnLabel(f)} ${f.size} B`).join(', ')}.`,
+    summary: `${fns.length} functions found (${code.origins.call} from direct calls, ${code.origins.pointer} from pointers to a prologue, ${code.origins.prologue} from prologue patterns in unreached gaps). Control flow reaches ${code.coverage.reachedBytes} of ${code.length - code.coverage.paddingBytes} non-padding bytes (${code.coverage.reachedPctOfContent} %); with a linear walk of the rest at most ${code.coverage.linearPctOfContent} % decodes, which includes data that happens to decode. ${code.coverage.paddingBytes} bytes are padding. Largest functions: ${largest.slice(0, 6).map((f) => `${fnLabel(f)} ${f.size} B`).join(', ')}.`,
     evidence: largest.slice(0, 8).map((f) => binEv(f.addr, f.end, `${f.size} bytes`)), symbols: largest.map(fnLabel),
-    attrs: { functions: fns.length, reachedPct: code.coverage.reachedPct, linearPct: code.coverage.linearPct, instructions: code.coverage.instructions },
+    attrs: { functions: fns.length, reachedPct: code.coverage.reachedPctOfContent, linearPct: code.coverage.linearPctOfContent, instructions: code.coverage.instructions },
   }, 'coverage');
   if (code.fpuInstructions) sink.add({
     kind: 'dsp', name: 'Floating-point code', world, confidence: 'decompiled', extractor: 'binary.fpu-classes',

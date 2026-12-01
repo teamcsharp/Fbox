@@ -1,0 +1,15 @@
+{
+  "ranAt": "2026-12-01T14:52:09.816Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "explore",
+      "status": "PASS",
+      "durationMs": 15896,
+      "metrics": {},
+      "error": null
+    }
+  ]
+}

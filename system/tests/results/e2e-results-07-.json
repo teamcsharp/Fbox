@@ -1,0 +1,36 @@
+{
+  "ranAt": "2026-12-01T15:00:25.182Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "07-customer-copy.e2e.mjs",
+      "name": "customer copy: plan is honest about platforms; the zip holds app + docs + manifest and nothing private",
+      "status": "PASS",
+      "durationMs": 13929,
+      "metrics": {
+        "zipBytes": 102530110,
+        "files": 8,
+        "exportMs": 1460,
+        "platforms": [
+          "win-x64"
+        ],
+        "notIncluded": [
+          "linux-x64",
+          "linux-arm64",
+          "mac-arm64",
+          "mac-x64"
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "07-customer-copy.e2e.mjs",
+      "name": "customer copy: File menu opens the dialog, shows inclusions and exclusions, exports with progress",
+      "status": "PASS",
+      "durationMs": 13079,
+      "metrics": {},
+      "error": null
+    }
+  ]
+}

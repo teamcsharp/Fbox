@@ -1,0 +1,273 @@
+{
+  "format": "fm1box-scene-ir",
+  "irVersion": 1,
+  "generator": {
+    "tool": "fm1box-blender-addon",
+    "version": "0.1.0",
+    "blenderVersion": "4.0.2"
+  },
+  "project": {
+    "id": "",
+    "name": ""
+  },
+  "display": {
+    "colorFormat": "rgb565",
+    "height": 240,
+    "width": 240
+  },
+  "limits": {
+    "bandHeight": 16
+  },
+  "screens": [
+    {
+      "id": "scr_anim",
+      "name": "Anim test",
+      "kind": "screen",
+      "background": "#000000",
+      "widgets": [
+        {
+          "id": "w_mover",
+          "type": "rect",
+          "name": "Mover",
+          "rect": {
+            "x": 240,
+            "y": 30,
+            "w": 60,
+            "h": 20
+          },
+          "z": 0,
+          "visible": true,
+          "locked": false,
+          "props": {
+            "fill": "#FFA200"
+          },
+          "bindings": {},
+          "blender": {
+            "object": "Mover",
+            "rotation": [
+              0,
+              0,
+              0.5
+            ]
+          }
+        },
+        {
+          "id": "w_blink",
+          "type": "ellipse",
+          "name": "Blink",
+          "rect": {
+            "x": 200,
+            "y": 10,
+            "w": 16,
+            "h": 16
+          },
+          "z": 1,
+          "visible": true,
+          "locked": false,
+          "props": {},
+          "bindings": {},
+          "blender": {
+            "object": "Blink"
+          }
+        }
+      ],
+      "focusOrder": [],
+      "blender": {
+        "object": "FM1 Screen Anim test",
+        "location": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "components": [],
+  "assets": [],
+  "motions": [
+    {
+      "id": "mot_bl4333a79963",
+      "name": "BlinkAction",
+      "kind": "custom",
+      "direction": "left",
+      "durationMs": 300,
+      "easing": "linear",
+      "tracks": [
+        {
+          "target": "w_blink",
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "step"
+            },
+            {
+              "t": 100,
+              "value": 255,
+              "easing": "step"
+            },
+            {
+              "t": 300,
+              "value": 0,
+              "easing": "step"
+            }
+          ]
+        }
+      ],
+      "timeUnit": "ms"
+    },
+    {
+      "id": "mot_bl9ac456b176",
+      "name": "MoverAction",
+      "kind": "custom",
+      "direction": "left",
+      "durationMs": 400,
+      "easing": "linear",
+      "tracks": [
+        {
+          "target": "w_mover",
+          "property": "x",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 240,
+              "easing": "easeOut"
+            },
+            {
+              "t": 200,
+              "value": 20,
+              "easing": "linear"
+            },
+            {
+              "t": 400,
+              "value": 40,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "w_mover",
+          "property": "y",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 30,
+              "easing": "bounce"
+            },
+            {
+              "t": 400,
+              "value": 90,
+              "easing": "linear"
+            }
+          ]
+        },
+        {
+          "target": "w_mover",
+          "property": "w",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 60,
+              "easing": "step"
+            },
+            {
+              "t": 100,
+              "value": 100,
+              "easing": "step"
+            }
+          ]
+        },
+        {
+          "target": "w_mover",
+          "property": "h",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 20,
+              "easing": "easeInOut"
+            },
+            {
+              "t": 400,
+              "value": 30,
+              "easing": "easeInOut"
+            }
+          ]
+        },
+        {
+          "target": "w_mover",
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "easeIn"
+            },
+            {
+              "t": 200,
+              "value": 255,
+              "easing": "linear"
+            }
+          ]
+        }
+      ],
+      "timeUnit": "ms"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "easing_approximated",
+      "severity": "info",
+      "target": "w_mover",
+      "message": "\"Mover\" h @ 0 ms: Bezier handles are approximated as easeInOut."
+    },
+    {
+      "code": "easing_approximated",
+      "severity": "info",
+      "target": "w_mover",
+      "message": "\"Mover\" h @ 400 ms: Bezier handles are approximated as easeInOut."
+    },
+    {
+      "code": "unsupported_channel",
+      "severity": "warning",
+      "target": "w_mover",
+      "message": "\"Mover\": animation channel rotation_euler[2] is not exported: rotation cannot be animated on the device (render it into a sprite sheet instead)."
+    },
+    {
+      "code": "off_screen",
+      "severity": "warning",
+      "message": "\"Mover\" on \"Anim test\" is completely outside the 240x240 display.",
+      "target": "w_mover"
+    }
+  ],
+  "blender": {
+    "addonVersion": "0.1.0",
+    "scene": {
+      "name": "Scene",
+      "fps": 60,
+      "frameStart": 1,
+      "frameEnd": 250
+    },
+    "camera": {
+      "name": "FM1box Camera",
+      "type": "ORTHO",
+      "orthoScale": 240,
+      "location": [
+        120,
+        -120,
+        1000
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "materials": {},
+    "unmanagedObjects": []
+  },
+  "provenance": {
+    "source": "blender",
+    "exportedAt": "2026-12-01T15:00:24.000Z"
+  }
+}

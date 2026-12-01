@@ -322,7 +322,7 @@ export class AnatomyEngine {
         const cov = codeAn?.coverage;
         binStats = {
           packageBytes: pkgBytes.length, identity: pkg?.identity || null, parsed: !!layout || opened.kind === 'app-raw', crcOk, flashBytes: flash?.length ?? code.length, appBytes: code.length, appBase: base, entry: codeAn?.entry ?? entry,
-          disassembler: dis ? 'wasm' : 'unavailable', reachedBytes: cov?.reachedBytes ?? 0, decodedBytes: cov?.linearBytes ?? 0, undecodableBytes: cov?.undecodableBytes ?? 0, reachedPct: cov?.reachedPct ?? 0, decodedPct: cov?.linearPct ?? 0,
+          disassembler: dis ? 'wasm' : 'unavailable', reachedBytes: cov?.reachedBytes ?? 0, decodedBytes: cov?.linearBytes ?? 0, undecodableBytes: cov?.undecodableBytes ?? 0, reachedPct: cov?.reachedPctOfContent ?? 0, decodedPct: cov?.linearPctOfContent ?? 0, paddingBytes: cov?.paddingBytes ?? 0,
           instructions: cov?.instructions ?? 0, functions: codeAn?.functions.length ?? 0, functionsFromCalls: codeAn ? codeAn.origins.call + codeAn.origins.entry : 0, functionsFromPrologue: codeAn ? codeAn.origins.prologue + codeAn.origins.pointer : 0,
           namedFunctions: codeAn?.functions.filter((f) => f.name && f.origin !== 'entry').length ?? 0, strings: codeAn?.strings.length ?? 0, assets: assets.length, undecodableRanges: codeAn?.undecodableRangeCount ?? 0,
           fpuInstructions: codeAn?.fpuInstructions ?? 0, indirectCalls: codeAn?.indirectCalls ?? 0, sweepMs,
@@ -434,6 +434,9 @@ export class AnatomyEngine {
     const offset = f.offset ?? 0, limit = Math.min(f.limit ?? 50, 500);
     return { total: es.length, offset, items: es.slice(offset, offset + limit).map((e) => ({ id: e.id, kind: e.kind, name: e.name, confidence: e.confidence, extractor: e.extractor, where: e.evidence[0] ? whereOf(e.evidence[0]) : null, observed: !!e.observed })) };
   }
+
+  /** Every entity in full (for import planning and bulk consumers). */
+  allEntities(key: string): Entity[] { return this.load(key).entities; }
 
   entity(key: string, id: string): Entity {
     const e = this.load(key).entities.find((x) => x.id === id);

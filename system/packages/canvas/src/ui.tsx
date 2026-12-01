@@ -272,6 +272,8 @@ function useScreenAssets(): Record<string, RasterImage> {
 // ---------------------------------------------------------------------------------------------
 
 let clipboardText: string | null = null;
+/** Pastes since the last copy: each paste lands one step further so repeated pastes do not stack exactly. */
+let pasteCount = 0;
 
 interface ActionCtx { p: Project; sid: string; screen: Screen; ids: string[]; topIds: string[] }
 function actionCtx(): ActionCtx | null {
@@ -303,6 +305,7 @@ export const canvasActions = {
     const c = actionCtx();
     if (!c || c.topIds.length === 0) return false;
     clipboardText = serializeClipboard(c.screen.widgets.filter((w) => c.topIds.includes(w.id)));
+    pasteCount = 0;
     try { void navigator.clipboard?.writeText(clipboardText).catch(() => undefined); } catch { /* clipboard access is best effort */ }
     return true;
   },
@@ -312,7 +315,7 @@ export const canvasActions = {
       const widgets = text ? parseClipboard(text) : null;
       const c = actionCtx();
       if (!widgets || widgets.length === 0 || !c) return false;
-      run('Paste', () => { const r = canvasCmd.paste(c.p, c.sid, widgets, newId, { dx: 8, dy: 8 }); commit(r.command); select(r.ids); });
+      run('Paste', () => { const step = 8 * ++pasteCount; const r = canvasCmd.paste(c.p, c.sid, widgets, newId, { dx: step, dy: step }); commit(r.command); select(r.ids); });
       return true;
     };
     if (apply(clipboardText)) return;
@@ -503,10 +506,17 @@ class EditorController {
       ro.observe(host);
       this.cleanup.push(() => ro.disconnect());
     }
-    this.cleanup.push(useSelection.subscribe(() => this.drawOverlay()));
+    this.cleanup.push(useSelection.subscribe(() => { this.publishSelection(); this.drawOverlay(); }));
+    this.publishSelection();
     this.resize();
     this.paint(true);
     this.updateSimulation();
+  }
+
+  /** Mirror the widget selection onto the viewport element (assistive tooling and automation read it; no React render). */
+  private publishSelection(): void {
+    const ids = useSelection.getState().widgetIds.join(' ');
+    if (this.host.getAttribute('data-selection') !== ids) this.host.setAttribute('data-selection', ids);
   }
 
   /** True while a drag gesture is editing widgets (the controller paints those frames itself). */

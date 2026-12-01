@@ -181,7 +181,9 @@ class FM1BOX_OT_setup_scene(bpy.types.Operator):
             display = {"width": 240, "height": 240, "colorFormat": "rgb565"}
         S.setup_scene(scene, display["width"], display["height"], display.get("colorFormat", "rgb565"), scene.fm1box.band_height, scene.fm1box.safe_margin)
         if not S.screen_roots(scene):
-            S.new_screen(scene, None, "Screen 1", 0)
+            # A placeholder so the guides are visible and new objects have a home. It is adopted by the first
+            # screen "Import from FM1box" brings, and never exported while it is empty.
+            S.new_screen(scene, None, "Screen 1", 0, auto=True)
         for area in context.screen.areas if context.screen else []:
             if area.type == "VIEW_3D":
                 for space in area.spaces:

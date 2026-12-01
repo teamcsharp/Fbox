@@ -1,0 +1,45 @@
+{
+  "ranAt": "2026-12-01T14:59:31.807Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "11-motion.e2e.mjs",
+      "name": "flow editor: one node per screen with a live thumbnail of the real rasterizer output",
+      "status": "PASS",
+      "durationMs": 10654,
+      "metrics": {
+        "nodes": 3,
+        "thumbnailCssPx": 165.625
+      },
+      "error": null
+    },
+    {
+      "file": "11-motion.e2e.mjs",
+      "name": "flow editor: dragging a node persists its layout and is one undo step per drag",
+      "status": "PASS",
+      "durationMs": 17813,
+      "metrics": {
+        "zoom": 1.38021,
+        "dragFrameMsP50": 5.01,
+        "dragFrameMsP95": 5.18,
+        "dragFrameMsMax": 30.1,
+        "dragFrames": 212
+      },
+      "error": null
+    },
+    {
+      "file": "11-motion.e2e.mjs",
+      "name": "flow editor: dragging from a handle to another node creates a transition (one undo step), Delete removes it",
+      "status": "PASS",
+      "durationMs": 10996,
+      "metrics": {
+        "defaultTriggers": [
+          "button.OCT_DOWN",
+          "button.OCT_UP"
+        ]
+      },
+      "error": null
+    }
+  ]
+}

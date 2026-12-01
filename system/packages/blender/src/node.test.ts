@@ -22,18 +22,20 @@ interface Rig {
   spawned: Array<{ command: string; args: string[] }>;
   exchange: string;
   userScripts: string;
+  userConfig: string;
   call<T = any>(tool: string, input?: unknown, source?: 'user' | 'agent'): Promise<ToolResult<T>>;
   data<T = any>(tool: string, input?: unknown): Promise<T>;
 }
 const rigs: Rig[] = [];
 
 /** A registry + service over a temp project. `blender: null` = no install; otherwise a fake executable answering as that version. */
-function rig(opts: { blender?: string | null; project?: ReturnType<typeof sampleProject> | null; policy?: boolean } = {}): Rig {
+function rig(opts: { blender?: string | null; project?: ReturnType<typeof sampleProject> | null; policy?: boolean; isolate?: boolean; console?: (command: string, r: { userConfig: string }) => string } = {}): Rig {
   const host = createFakeHost(opts.project === undefined ? {} : { project: opts.project });
   const version = opts.blender === undefined ? '4.0.2' : opts.blender;
   const exe = join(host.root, `Blender ${version ?? 'none'}`, 'blender.exe');
   if (version) { mkdirSync(join(exe, '..'), { recursive: true }); writeFileSync(exe, 'not a real executable'); }
   const userScripts = join(host.root, 'blender-user', 'scripts');
+  const userConfig = join(host.root, 'blender-user', 'config');
   const calls: Rig['calls'] = [], spawned: Rig['spawned'] = [];
   const run: Runner = async (command, args) => {
     calls.push({ command, args });
@@ -42,7 +44,7 @@ function rig(opts: { blender?: string | null; project?: ReturnType<typeof sample
     const rest = args.slice(args.indexOf('--') + 1);
     if (script.endsWith('fm1box_admin.py')) {
       const installed = existsSync(join(userScripts, 'addons', 'fm1box_blender', '__init__.py'));
-      return ok(`noise\nFM1BOX_JSON:${JSON.stringify({ ok: true, command: rest[0], blenderVersion: version, addonsDir: join(userScripts, 'addons'), configDir: join(host.root, 'blender-user', 'config'), installed, installedVersion: installed ? '0.1.0' : null, enabled: rest[0] === 'enable' })}\n`);
+      return ok(`${opts.console?.(rest[0]!, { userConfig }) || 'noise'}\nFM1BOX_JSON:${JSON.stringify({ ok: true, command: rest[0], blenderVersion: version, addonsDir: join(userScripts, 'addons'), configDir: join(host.root, 'blender-user', 'config'), installed, installedVersion: installed ? '0.1.0' : null, enabled: rest[0] === 'enable' })}\n`);
     }
     if (script.endsWith('headless.py') && rest[0] === 'roundtrip') {
       // Stand-in for Blender: hand the scene back unchanged, as the real add-on is shown to do in blender-live.test.ts.
@@ -57,14 +59,14 @@ function rig(opts: { blender?: string | null; project?: ReturnType<typeof sample
     return { code: 1, stdout: '', stderr: 'unexpected invocation', timedOut: false, error: null, durationMs: 1 };
   };
   const service = createBlenderService(host, {
-    run, candidates: () => (version ? [{ path: exe, source: 'test fixture' }] : []), addonDir: ADDON_DIR, env: { BLENDER_USER_SCRIPTS: userScripts, FM1BOX_BLENDER: '' },
+    run, candidates: () => (version ? [{ path: exe, source: 'test fixture' }] : []), addonDir: ADDON_DIR, env: { BLENDER_USER_SCRIPTS: userScripts, FM1BOX_BLENDER: '', ...(opts.isolate ? { BLENDER_USER_CONFIG: userConfig } : {}) },
     spawnDetached: async (command, args) => { spawned.push({ command, args }); return { pid: 4242 }; },
     watchDebounceMs: 30, watchPollMs: 40, now: () => new Date('2026-12-01T10:00:00.000Z'),
   });
   const registry = new ToolRegistry(opts.policy ? { policy: new DefaultPolicy(() => DEFAULT_POLICY_SETTINGS) } : {});
   registerBlenderTools(registry, service);
   const r: Rig = {
-    host, registry, service, calls, spawned, userScripts, exchange: join(host.projectDir, 'blender', 'exchange'),
+    host, registry, service, calls, spawned, userScripts, userConfig, exchange: join(host.projectDir, 'blender', 'exchange'),
     call: (tool, input = {}, source = 'user') => registry.invoke(tool, input, { source }),
     data: async (tool, input = {}) => {
       const res = await registry.invoke<any>(tool, input, { source: 'user' });
@@ -386,13 +388,43 @@ describe('tools that start Blender', () => {
       expect(sha256(new Uint8Array(readFileSync(f.path)))).toBe(f.sha256);
     }
     expect(res.removed.map((p: string) => p.split('/').pop()).sort()).toEqual(['__pycache__', 'old_module.py']);
-    expect(res).toMatchObject({ enabled: true, preferencesSaved: true, addonVersion: '0.1.0', blender: { version: '4.0.2' } });
+    expect(res).toMatchObject({ enabled: true, preferencesSaved: true, addonVersion: '0.1.0', blender: { version: '4.0.2' }, preferencesFile: null });
     expect(readFileSync(join(target, '__init__.py'), 'utf8')).toMatch(/SPDX-License-Identifier: GPL-3\.0-or-later/);
     const admin = r.calls.filter((c) => c.args.some((a) => a.endsWith('fm1box_admin.py')));
-    expect(admin.map((c) => c.args.at(-1))).toEqual(['paths', 'enable']);
+    expect(admin.map((c) => c.args.at(-1))).toEqual(['paths', 'enable']); // no redirected profile: no pre-flight needed
     expect(admin[1]!.args).not.toContain('--factory-startup'); // enabling must edit the real preferences
     const d = await r.data('blender.detect');
     expect(d.selected.addon).toMatchObject({ installed: true, upToDate: true, version: '0.1.0', enabled: true });
+  });
+
+  it('reports the preferences file Blender saved, and refuses to enable when a redirected profile is ignored', async () => {
+    const REAL = 'C:\\Users\\me\\AppData\\Roaming\\Blender Foundation\\Blender\\4.0\\config\\userpref.blend';
+    // normal install: enabling saves the user's userpref.blend, and the tool says so
+    const normal = rig({ console: (c) => (c === 'enable' ? `Read prefs: "${REAL}"\nWriting userprefs: "${REAL}" ok` : '') });
+    const res = await normal.data('blender.installAddon');
+    expect(res.preferencesFile).toBe(REAL.replace(/\\/g, '/'));
+    expect(normal.registry.get('blender.installAddon')!.summarize!({ enable: true })).toMatch(/saves Blender preferences/);
+
+    // redirected profile that Blender ignores (it does so when the directory is missing): nothing may be enabled or saved
+    const leaky = rig({ console: () => `Read prefs: "${REAL}"`, isolate: true });
+    const refused = await leaky.call('blender.installAddon');
+    expect(refused.ok ? '' : refused.error.code).toBe('profile_isolation_failed');
+    if (!refused.ok) expect(refused.error.message).toMatch(/NOT enabled, and no preferences were changed/);
+    expect(leaky.calls.filter((c) => c.args.some((a) => a.endsWith('fm1box_admin.py'))).map((c) => c.args[c.args.indexOf('--') + 1])).toEqual(['paths', 'status']); // `enable` never ran
+    expect(existsSync(leaky.userConfig)).toBe(true); // the service creates the redirected directory so that Blender honours it
+
+    // redirected profile that is honoured: the guard flag is passed into Blender and the saved file is inside it
+    const good = rig({ console: (c, r) => (c === 'enable' ? `Writing userprefs: "${join(r.userConfig, 'userpref.blend')}" ok` : ''), isolate: true });
+    const fine = await good.data('blender.installAddon');
+    expect(fine.preferencesFile).toBe(join(good.userConfig, 'userpref.blend').replace(/\\/g, '/'));
+    const enable = good.calls.find((c) => c.args.includes('enable'))!;
+    expect(enable.args.slice(-2)).toEqual(['--require-config-dir', good.userConfig]);
+    expect(good.calls.find((c) => c.args.includes('paths'))!.args).not.toContain('--require-config-dir');
+
+    // and if Blender still reports saving elsewhere, the tool fails loudly instead of claiming success
+    const wrong = rig({ console: (c) => (c === 'enable' ? 'Writing userprefs: "C:\\elsewhere\\userpref.blend" ok' : ''), isolate: true });
+    const bad = await wrong.call('blender.installAddon');
+    expect(bad.ok ? '' : bad.error.code).toBe('profile_isolation_failed');
   });
 
   it('opens the GUI only as an operator action: the agent needs approval', async () => {

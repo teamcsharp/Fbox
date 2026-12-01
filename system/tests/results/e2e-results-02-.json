@@ -1,0 +1,80 @@
+{
+  "ranAt": "2026-12-01T14:53:54.085Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "welcome → create project → navigator shows it",
+      "status": "PASS",
+      "durationMs": 7583,
+      "metrics": {
+        "shellFirstCommitMs": 115.2,
+        "shellFirstRenderMs": 115.5,
+        "firstRenderSinceNavigationMs": 580.3,
+        "registrationMs": 5.1,
+        "mirrorReadyMs": 9.1
+      },
+      "error": null
+    },
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo",
+      "status": "PASS",
+      "durationMs": 12700,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "workspace switching changes panels, layouts persist per workspace and across relaunch",
+      "status": "PASS",
+      "durationMs": 16114,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "command palette opens, filters and runs commands; shortcuts stay out of text fields",
+      "status": "PASS",
+      "durationMs": 7605,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step",
+      "status": "PASS",
+      "durationMs": 9941,
+      "metrics": {
+        "scrubFrames": 214,
+        "scrubMaxFrameMs": 15,
+        "scrubMeanFrameMs": 5.8,
+        "typingMaxFrameMs": 5.1
+      },
+      "error": null
+    },
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "approval (real tool call): flash needs the typed word; Deny → not_approved; Approve runs the tool; every call asks again",
+      "status": "PASS",
+      "durationMs": 7113,
+      "metrics": {
+        "prompts": 4,
+        "denied": 2,
+        "approved": 2
+      },
+      "error": null
+    },
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "approval modal variants (agent / extension sources, non-flash, queue) answer through the respond IPC",
+      "status": "PASS",
+      "durationMs": 8488,
+      "metrics": {
+        "approvalPath": "main-emitted approval:request events; decisions observed at the respond IPC handler"
+      },
+      "error": null
+    }
+  ]
+}

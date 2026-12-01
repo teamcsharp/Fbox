@@ -9,7 +9,8 @@
  * UNVERIFIED: this C has not been built with the vendor toolchain or run on an FM-1. Whether an APP may
  * replace `fm1_engine_render` on the device at all is unknown (sdk/synth.json:5 "sealed_audio_api": true).
  */
-import type { DspGraph } from '@fm1box/project-model';
+import { getHardwareProfile, type DspGraph, type Project } from '@fm1box/project-model';
+import { customKernelsOf } from './commands';
 import { compileGraph, type CompileOptions, type Finding, type Plan, type PlanNode, type PlanOp, type PlanRef, type ResourceReport } from './compiler';
 import { cFloat, cFnName, cStructName, emitDspLibrary } from './gen-c';
 import { instanceSeed } from './instance';
@@ -108,6 +109,9 @@ void fm1box_set_param(int index, float value);
 void fm1box_set_graph_param(int index, float value);
 float fm1box_get_param(int index);
 int fm1box_active_voices(void);
+/* Short forms for a firmware project template: render one block; note with velocity 0 = note off. */
+void fm1box_dsp_render(int32_t *out, uint32_t frames);
+void fm1box_dsp_note(uint8_t note, uint8_t velocity);
 #endif
 `;
 
@@ -474,6 +478,12 @@ int fm1box_active_voices(void) {
   for (v = 0; v < FM1BOX_VOICES; v++) count += fm1box_v_active[v];
   return count;
 }
+
+FM1BOX_AUDIO_CODE void fm1box_dsp_render(int32_t *out, uint32_t frames) { (void)fm1box_engine_render(out, (unsigned)frames); }
+void fm1box_dsp_note(uint8_t note, uint8_t velocity) {
+  if (velocity) fm1box_note_on(note, velocity);
+  else fm1box_note_off(note);
+}
 `;
   const files: Record<string, string> = {
     'fm1box_dsp.h': dsp.header,
@@ -493,6 +503,25 @@ int fm1box_active_voices(void) {
       verification: 'UNVERIFIED: generated from the same IR as the host kernels, but not compiled with the vendor toolchain (JieLi pi32v2 clang 4.0.1) nor run on an FM-1. Host/target sample equivalence is unproven until a compiler or emulator run compares them.',
     },
   };
+}
+
+/**
+ * Emit the C for one graph of a project, as `{ path, content }` files under `dir` (default build/gen) —
+ * the shape the SDK package's project generator consumes. Hardware profile and custom kernels are taken
+ * from the project.
+ */
+export function emitProjectGraphC(
+  project: Project, graphId: string, opts: EmitCOptions & { dir?: string } = {},
+): Omit<EmitCResult, 'files'> & { files: { path: string; content: string }[] } {
+  const graph = project.graphs[graphId];
+  if (!graph) {
+    return { ok: false, findings: [{ severity: 'error', code: 'not_found', message: `The project has no DSP graph "${graphId}"`, hint: `Graphs: ${Object.keys(project.graphs).join(', ') || 'none'}.` }], files: [], stats: null };
+  }
+  let profile = opts.profile;
+  if (!profile) { try { profile = getHardwareProfile(project.hardwareProfileId); } catch { profile = undefined; } }
+  const r = emitGraphC(graph, { ...opts, profile, customKernels: opts.customKernels ?? customKernelsOf(project) });
+  const dir = (opts.dir ?? 'build/gen').replace(/\/+$/, '');
+  return { ...r, files: Object.entries(r.files).map(([name, content]) => ({ path: `${dir}/${name}`, content })) };
 }
 
 export type { Plan };

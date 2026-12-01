@@ -81,6 +81,10 @@ export const motionCss = `
 .fm-motion-sim-grid { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 6px; }
 .fm-motion-sim-grid .fm-btn { min-width: 44px; padding: 2px 5px; font-size: 10px; }
 .fm-motion-sim-key { min-width: 18px !important; padding: 2px 0 !important; }
+.fm-motion-sim-midi .fm-row { gap: 3px; margin-bottom: 3px; }
+.fm-motion-sim-midi .fm-number { width: 52px; flex: 0 0 auto; }
+.fm-motion-sim-midi .fm-btn { padding: 2px 6px; font-size: 10px; }
+.fm-motion-sim-midi-label { flex: 0 0 30px; color: var(--fm-muted); }
 .fm-motion-sim-log { margin: 0; padding: 0; list-style: none; color: var(--fm-muted); font-family: var(--fm-mono, monospace); font-size: 10px; }
 .fm-motion-sim-log li.is-nav { color: var(--fm-ok); }
 .fm-motion-timeline { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--fm-bg); color: var(--fm-text); }
@@ -286,7 +290,12 @@ const FlowEdgeView = memo(function FlowEdgeView(props: EdgeProps<FlowViewEdge>) 
 const NODE_TYPES = { screen: ScreenNodeView };
 const EDGE_TYPES = { flow: FlowEdgeView };
 
-interface SimView { state: FlowRuntimeState; log: FlowStep[] }
+interface SimView {
+  state: FlowRuntimeState;
+  log: FlowStep[];
+  /** Transition taken most recently (stays highlighted after a cut, which has no running motion). */
+  lastEdgeId: string | null;
+}
 
 /** Screen-flow graph: one node per screen, transitions as edges, with a hardware-driven simulate mode. */
 export function FlowEditor() {
@@ -331,10 +340,14 @@ function FlowEditorInner({ project }: { project: Project }) {
   );
   useEffect(() => {
     setLatched([]);
-    setSim(runtime ? { state: runtime.getState(), log: [] } : null);
+    setSim(runtime ? { state: runtime.getState(), log: [], lastEdgeId: null } : null);
   }, [runtime]);
   const record = useCallback((rt: FlowRuntime, steps: FlowStep[]) => {
-    setSim((prev) => ({ state: rt.getState(), log: [...(prev?.log ?? []), ...steps].slice(-8) }));
+    setSim((prev) => {
+      let lastEdgeId = prev?.lastEdgeId ?? null;
+      for (const s of steps) if (s.fired.length > 0) lastEdgeId = s.fired[s.fired.length - 1]!.edgeId;
+      return { state: rt.getState(), log: [...(prev?.log ?? []), ...steps].slice(-8), lastEdgeId };
+    });
   }, []);
   const send = useCallback((event: FlowEvent) => {
     if (runtime) record(runtime, [runtime.dispatch(event)]);
@@ -367,13 +380,16 @@ function FlowEditorInner({ project }: { project: Project }) {
   useEffect(() => { setNodes(derivedNodes); }, [derivedNodes]);
   const onNodesChange = useCallback<OnNodesChange<ScreenFlowNode>>((changes) => setNodes((ns) => changes.applyTo(ns)), []);
 
+  const lastEdgeId = sim?.lastEdgeId ?? null;
   const edges = useMemo<FlowViewEdge[]>(() => graph.edges.map((m) => {
-    const active = simOn && transition?.edgeId === m.id;
+    // running: the motion of this transition is playing; active: it is the transition taken most recently
+    const running = simOn && transition?.edgeId === m.id;
+    const active = running || (simOn && lastEdgeId === m.id);
     return {
-      id: m.id, source: m.source, target: m.target, type: 'flow', selected: selectedEdge === m.id, animated: active,
+      id: m.id, source: m.source, target: m.target, type: 'flow', selected: !simOn && selectedEdge === m.id, animated: running,
       className: active ? 'is-active' : undefined, markerEnd: { type: MarkerType.ArrowClosed }, data: { model: m, active },
     };
-  }), [graph.edges, selectedEdge, simOn, transition]);
+  }), [graph.edges, selectedEdge, simOn, transition, lastEdgeId]);
 
   const onNodeDragStop = useCallback<OnNodeDrag<ScreenFlowNode>>((_event, _node, moved) => {
     // one command for the whole drag (several nodes when a selection is dragged)
@@ -389,9 +405,14 @@ function FlowEditorInner({ project }: { project: Project }) {
   const onConnect = useCallback((c: Connection) => {
     if (!c.source || !c.target || !project.screens[c.source] || !project.screens[c.target]) return;
     const edge: FlowEdge = { id: newId('edge'), from: c.source, to: c.target, trigger: defaultTriggerFor(project, profile, c.source) };
-    applyCommand(cmd.addFlowEdge(project, edge));
+    // A new transition changes the automatic layout (columns follow the distance from the start screen).
+    // Pin every node that is still auto-placed where it is drawn now, in the same undo step, so that
+    // drawing a connection never makes the other screens jump.
+    const pin: Op[] = graph.nodes.filter((n) => n.autoPlaced).flatMap((n) => cmd.setFlowLayout(n.id, { x: n.x, y: n.y }).ops);
+    const add = cmd.addFlowEdge(project, edge);
+    applyCommand({ label: add.label, ops: [...add.ops, ...pin] });
     useSelection.getState().selectFlowEdge(edge.id);
-  }, [project, profile]);
+  }, [project, profile, graph.nodes]);
 
   const arrange = (): void => applyCommand(buildArrangeCommand(project));
   const removeSelectedEdge = (): void => {
@@ -449,7 +470,7 @@ function FlowEditorInner({ project }: { project: Project }) {
           </ReactFlow>
         </div>
         {simOn && runtime && sim ? (
-          <SimulatorPanel profile={profile} sim={sim} runtime={runtime} project={project} send={send} latched={latched} setLatched={setLatched} onReset={() => { runtime.reset(); setLatched([]); setSim({ state: runtime.getState(), log: [] }); }} />
+          <SimulatorPanel profile={profile} sim={sim} runtime={runtime} project={project} send={send} latched={latched} setLatched={setLatched} onReset={() => { runtime.reset(); setLatched([]); setSim({ state: runtime.getState(), log: [], lastEdgeId: null }); }} />
         ) : null}
       </div>
     </div>
@@ -531,6 +552,8 @@ function SimulatorPanel(props: {
           <button key={c.id} type="button" className={cx('fm-btn', 'fm-motion-sim-key', held.includes(c.id) && 'is-active')} data-control={c.id} title={`${c.id} (${c.label})`} {...hold(c.id)}>{c.label.replace(/\d+$/, '')}</button>
         ))}
       </div>
+      <div className="fm-section-title">MIDI in <span className="fm-motion-muted">(simulated, nothing is sent)</span></div>
+      <SimMidi send={send} />
       {project.flow.variables.length > 0 ? <div className="fm-section-title">State</div> : null}
       {project.flow.variables.map((v) => (
         <Field key={v.name} label={v.name}>
@@ -546,6 +569,35 @@ function SimulatorPanel(props: {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Virtual MIDI input of the simulator: events go to the flow state machine only, never to a MIDI port. */
+function SimMidi({ send }: { send: (e: FlowEvent) => void }) {
+  const [note, setNote] = useState(60);
+  const [cc, setCc] = useState(1);
+  const [ccValue, setCcValue] = useState(64);
+  const [program, setProgram] = useState(0);
+  return (
+    <div className="fm-motion-sim-midi" data-sim-midi="">
+      <div className="fm-row">
+        <span className="fm-motion-sim-midi-label">Note</span>
+        <NumberInput value={note} min={0} max={127} step={1} aria-label="Simulated MIDI note" onChange={(v) => setNote(Math.round(v))} />
+        <Button data-midi="note-on" onClick={() => send({ type: 'midi', kind: 'note', note, on: true })}>On</Button>
+        <Button data-midi="note-off" onClick={() => send({ type: 'midi', kind: 'note', note, on: false })}>Off</Button>
+      </div>
+      <div className="fm-row">
+        <span className="fm-motion-sim-midi-label">CC</span>
+        <NumberInput value={cc} min={0} max={127} step={1} aria-label="Simulated MIDI controller" onChange={(v) => setCc(Math.round(v))} />
+        <NumberInput value={ccValue} min={0} max={127} step={1} aria-label="Simulated MIDI controller value" onChange={(v) => setCcValue(Math.round(v))} />
+        <Button data-midi="cc" onClick={() => send({ type: 'midi', kind: 'cc', controller: cc, value: ccValue })}>Send</Button>
+      </div>
+      <div className="fm-row">
+        <span className="fm-motion-sim-midi-label">Prog</span>
+        <NumberInput value={program} min={0} max={127} step={1} aria-label="Simulated MIDI program" onChange={(v) => setProgram(Math.round(v))} />
+        <Button data-midi="program" onClick={() => send({ type: 'midi', kind: 'program', program })}>Send</Button>
+      </div>
     </div>
   );
 }
@@ -1240,7 +1292,8 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
  */
 export function registerMotionUi(): void {
   registerPanels([
-    { id: 'motion.flowEditor', title: 'Flow', component: FlowEditor, location: 'center', workspaces: ['motion'], order: 10 },
+    // order below the screen editor's 10: in the Motion workspace the flow graph is the front centre tab
+    { id: 'motion.flowEditor', title: 'Flow', component: FlowEditor, location: 'center', workspaces: ['motion'], order: 5 },
     { id: 'motion.flowEditor.screens', title: 'Flow', component: FlowEditor, location: 'bottom', workspaces: ['screens'], order: 40 },
     { id: 'motion.timeline', title: 'Timeline', component: TimelinePanel, location: 'bottom', workspaces: ['motion', 'screens'], order: 50 },
   ]);

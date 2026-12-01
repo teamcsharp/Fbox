@@ -20,6 +20,10 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | OP-5 | Use and emulate each firmware in-app; view, read, examine, export and compare documentation across projects | system/packages/hub; system/packages/twin | | | IN PROGRESS |
 | OP-6 | A popup (Firmware Workbench) for dealing with every type of firmware | system/packages/hub/src/ui.tsx | | | IN PROGRESS |
 | OP-7 | Runs on Linux and macOS as well; an `sh` launcher script in the root for Linux | fbox.sh | | | IN PROGRESS |
+| OP-9 | File menu command exports a customer-deployable zip of FM1box (app, launcher, docs, licences; no private data) | system/apps/desktop/src/main/customer-copy.ts; system/apps/desktop/src/renderer/src/shell/CustomerCopy.tsx | | | IN PROGRESS |
+| OP-10.1 | Any element (widget, function, feature, option, behaviour) of any acquired or extracted firmware can be catalogued, analysed and studied | system/packages/anatomy; system/packages/composer | | | NOT STARTED |
+| OP-10.2 | Widgets and other elements can be copied from firmware into custom projects as editable components | system/packages/composer | | | NOT STARTED |
+| OP-10.3 | Custom firmware can be built from amalgamated elements of several favourite firmwares | system/packages/composer; system/packages/sdk | | | NOT STARTED |
 | OP-8.1 | Interface with attached FM-1 devices and capture audio from them (USB audio input) | system/packages/twin | | | IN PROGRESS |
 | OP-8.2 | Capture music (MIDI performance, clock, transport) from attached FM-1 devices | system/packages/twin | | | IN PROGRESS |
 | OP-8.3 | Extract firmware from attached FM-1 devices (read-back to a verified local image) | system/packages/bridge | | | IN PROGRESS |

@@ -310,6 +310,8 @@ export interface FirmwareSummary {
   beta: boolean;
   hasScreenshot: boolean;
   description: string;
+  /** Source tags; for local imports they say what the item is (package, raw-binary, archive, source, git-checkout, flash-image, elf, hardware-backup, integrity-failed). */
+  tags: string[];
 }
 
 export function summarize(rec: FirmwareRecord, descriptionChars = 160): FirmwareSummary {
@@ -321,5 +323,6 @@ export function summarize(rec: FirmwareRecord, descriptionChars = 160): Firmware
     downloaded: rec.versions.some((x) => !!x.package || !!x.sourcePath),
     flashChip: rec.compatibility.flashChip, beta: !!v?.beta, hasScreenshot: rec.screenshots.length > 0,
     description: rec.description.length > descriptionChars ? rec.description.slice(0, descriptionChars - 1) + '…' : rec.description,
+    tags: rec.tags.slice(0, 8),
   };
 }

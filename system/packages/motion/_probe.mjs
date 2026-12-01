@@ -1,0 +1,24 @@
+import { _electron as electron } from 'playwright';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const desktopDir = 'c:/_tools/Fbox/system/apps/desktop';
+const userData = mkdtempSync(join(tmpdir(), 'fm1box-probe-'));
+const app = await electron.launch({ args: [join(desktopDir, 'out-motion', 'main/index.js')], cwd: desktopDir,
+  env: { ...process.env, FM1BOX_USER_DATA: userData, FM1BOX_WORKSPACE: join(userData, 'ws'), FM1BOX_ALLOW_MULTI: '1', FM1BOX_E2E: '1', FM1BOX_SKIP_SETUP: '1' } });
+const page = await app.firstWindow();
+page.on('console', (m) => console.log('[console]', m.type(), m.text().slice(0, 500)));
+page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+await page.waitForFunction(() => !!window.fm1box);
+const tool = (n, i) => page.evaluate(([n, i]) => window.fm1box.invokeTool(n, i), [n, i]);
+await page.waitForSelector('.fm-app[data-ready="true"]');
+await tool('project.create', { name: 'P' });
+for (const s of ['A', 'B', 'C']) await tool('screen.add', { name: s, background: '#102040' });
+await page.waitForSelector('[data-testid="navigator"]');
+await page.click('.fm-workspace-tabs [data-tab="motion"]');
+await page.waitForTimeout(1500);
+console.log('dock', await page.getAttribute('[data-testid="dock"]', 'data-workspace'), await page.getAttribute('[data-testid="dock"]', 'data-panels'));
+console.log('diag', JSON.stringify(await page.evaluate(() => window.__fm1boxDiag)).slice(0, 2000));
+console.log(await page.evaluate(() => { const el = document.querySelector('[data-panel="motion.flowEditor"]'); return el ? el.outerHTML.slice(0, 3000) : 'NO PANEL'; }));
+await page.screenshot({ path: 'c:/_tools/Fbox/system/tests/results/screenshots/motion-probe.png' });
+await app.close();

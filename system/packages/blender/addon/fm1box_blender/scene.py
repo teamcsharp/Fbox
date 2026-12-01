@@ -35,6 +35,7 @@ PASSTHROUGH = "fm1box_passthrough"
 WARNINGS = "fm1box_warnings"
 P_MANAGED = "fm1box_managed"
 P_TEXT_SYNC = "fm1box_text_synced"
+P_AUTO = "fm1box_auto"  # a screen "Set up FM-1 scene" created so the guides have a home; adopted by the first import
 COLL_ROOT = "FM1box"
 COLL_GUIDES = "FM1box Guides"
 COLL_LAYERS = "FM1box Motion Layers"
@@ -285,7 +286,11 @@ def screen_roots(scene):
     return sorted(roots, key=lambda o: (int(o.get(IR.P_ORDER, 0)), o.location.x, o.name))
 
 
-def new_screen(scene, screen_id=None, name="Screen", index=None):
+def has_widgets(root):
+    return any(is_widget(o) for o in root.children_recursive)
+
+
+def new_screen(scene, screen_id=None, name="Screen", index=None, auto=False):
     display = display_of(scene)
     roots = screen_roots(scene)
     index = len(roots) if index is None else index
@@ -300,6 +305,8 @@ def new_screen(scene, screen_id=None, name="Screen", index=None):
     root[IR.P_OBJNAME] = root.name
     root[IR.P_ORDER] = index
     root[IR.P_SCREEN] = IR.dumps_compact({"kind": "screen", "background": "#000000"})
+    if auto:
+        root[P_AUTO] = 1
     root.location = (index * (display["width"] + SCREEN_GAP), 0.0, 0.0)
     limits = get_passthrough(scene).get("limits") or {}
     ensure_screen_guides(scene, root, display["width"], display["height"], limits.get("bandHeight", 16), int(scene.get("fm1box_safe_margin", 8)))
@@ -456,9 +463,8 @@ def _apply_metadata(obj, w):
         del obj[key]
     for key, text in wanted.items():
         obj[key] = text
-    visible = w.get("visible", True)
-    obj.hide_render = not visible
-    obj.hide_viewport = not visible
+    # visible=False means "not drawn on the device": the object stays visible and editable in the viewport.
+    obj.hide_render = not w.get("visible", True)
     obj.hide_select = bool(w.get("locked", False))
 
 
@@ -527,7 +533,6 @@ def _sync_widget(ctx, w, parent, coll, index, depth):
             obj[IR.P_H] = float(rect["h"])
     else:
         # An artist's own object: move / scale it by the change FM1box made, never rebuild it.
-        bpy.context.view_layer.update()
         current = measure_rect(obj, {}, [])
         obj.location.x += float(rect["x"]) - current["x"]
         obj.location.y -= float(rect["y"]) - current["y"]
@@ -619,7 +624,15 @@ def import_ir(scene, doc, exchange_dir=None, prune=False):
         name = screen.get("name", screen["id"])
         block = screen.get("blender") or {}
         if root is None:
-            root = new_screen(scene, screen["id"], name, len(ctx.screens))
+            # Reuse the empty placeholder screen "Set up FM-1 scene" made instead of leaving it beside the real ones.
+            root = next((r for r in screen_roots(scene) if r.get(P_AUTO) and not has_widgets(r)), None)
+            if root is not None:
+                del root[P_AUTO]
+                root[IR.P_ID] = screen["id"]
+                root.name = ("FM1 Screen %s" % name)[:63]
+                root[IR.P_OBJNAME] = root.name
+            else:
+                root = new_screen(scene, screen["id"], name, len(ctx.screens))
             ctx.screens[screen["id"]] = root
             location = block.get("location")
             if isinstance(location, list) and len(location) == 3:
@@ -677,10 +690,17 @@ def _corners(obj):
     return [Vector(c) for c in obj.bound_box]
 
 
-def measure_rect(obj, animated, derived_tracks, include_children=False, space=None):
-    """Pixel rect of an object in its parent's space (or in `space`, a 4x4 world->local matrix)."""
+def measure_rect(obj, animated, derived_tracks, include_children=False, evaluated=False):
+    """Pixel rect of an object in its parent's space.
+
+    Matrices are composed from the objects' own transform channels (see render.world_matrix) rather than
+    read from the dependency graph: objects disabled in the viewport are not evaluated by Blender and
+    would otherwise measure as a unit box at the origin. `evaluated=True` (render-marked 3D objects that
+    are visible) uses Blender's evaluated matrices so constraints and rigs are honoured.
+    """
+    to_parent = R.world_matrix(obj.parent, evaluated).inverted() if obj.parent is not None else Matrix.Identity(4)
     if obj.type == "EMPTY" and not include_children:
-        origin = obj.matrix_local.translation if space is None else (space @ obj.matrix_world).translation
+        origin = (to_parent @ R.world_matrix(obj, evaluated)).translation
         rect = {"x": IR.clean_number(origin.x), "y": IR.clean_number(-origin.y),
                 "w": IR.clean_number(obj.get(IR.P_W, 0.0)), "h": IR.clean_number(obj.get(IR.P_H, 0.0))}
     else:
@@ -689,13 +709,14 @@ def measure_rect(obj, animated, derived_tracks, include_children=False, space=No
         for item in items:
             if item.get(IR.P_KIND) in ("guide", "decoration") or (item is not obj and item.type not in ("MESH", "CURVE", "FONT", "SURFACE", "META")):
                 continue
-            matrix = (space @ item.matrix_world) if space is not None else (item.matrix_local if item is obj else obj.matrix_local @ obj.matrix_world.inverted() @ item.matrix_world)
+            matrix = to_parent @ R.world_matrix(item, evaluated)
             for corner in _corners(item):
-                p = matrix @ corner
-                xs.append(p.x)
-                ys.append(p.y)
+                point = matrix @ corner
+                xs.append(point.x)
+                ys.append(point.y)
         if not xs:
-            xs, ys = [obj.location.x], [obj.location.y]
+            origin = (to_parent @ R.world_matrix(obj, evaluated)).translation
+            xs, ys = [origin.x], [origin.y]
         rect = IR.rect_from_bounds(min(xs), max(xs), min(ys), max(ys))
     rest = None
     if obj.get(IR.P_REST):
@@ -798,15 +819,14 @@ def _export_widget(ctx, obj, wid, root, siblings_index):
     if marked:
         if wtype not in ("image", "icon"):
             wtype = "image"
-        space = obj.parent.matrix_world.inverted() if obj.parent is not None else Matrix.Identity(4)
-        rect = measure_rect(obj, animated, tracks, include_children=True, space=space)
+        evaluated = R.is_evaluated(obj)
+        rect = measure_rect(obj, animated, tracks, include_children=True, evaluated=evaluated)
         if sprite_frames > 1:
             # A sprite strip needs one cell size for all frames: the union of the object's extent.
             before = ctx.scene.frame_current
             for frame in range(ctx.scene.frame_start, ctx.scene.frame_start + sprite_frames):
                 ctx.scene.frame_set(frame)
-                space = obj.parent.matrix_world.inverted() if obj.parent is not None else Matrix.Identity(4)
-                r = measure_rect(obj, animated, tracks, include_children=True, space=space)
+                r = measure_rect(obj, animated, tracks, include_children=True, evaluated=evaluated)
                 x0, y0 = min(rect["x"], r["x"]), min(rect["y"], r["y"])
                 x1, y1 = max(rect["x"] + rect["w"], r["x"] + r["w"]), max(rect["y"] + rect["h"], r["y"] + r["h"])
                 rect = {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0}
@@ -841,7 +861,7 @@ def _export_widget(ctx, obj, wid, root, siblings_index):
 
 def _export_children(ctx, parent, root):
     kids = [c for c in parent.children if is_widget(c)]
-    kids.sort(key=lambda o: (round(o.matrix_local.translation.z, 5), o.name))
+    kids.sort(key=lambda o: (round(R.local_matrix(o).translation.z, 5), o.name))
     out = []
     for index, child in enumerate(kids):
         out.append(_export_widget(ctx, child, ctx.ids[child.name], root, index))
@@ -882,10 +902,10 @@ def export_ir(scene, exchange_dir=None, render=False, engine="BLENDER_WORKBENCH"
     if loose and not roots:
         roots = [new_screen(scene, None, "Screen 1", 0)]
     for obj in loose:  # marked objects outside any screen join the first one, keeping their place
-        world = obj.matrix_world.copy()
+        world = R.world_matrix(obj)
         obj.parent = roots[0]
         obj.matrix_parent_inverse = Matrix.Identity(4)
-        obj.matrix_world = world
+        obj.matrix_basis = R.world_matrix(roots[0]).inverted() @ world
     if loose:
         bpy.context.view_layer.update()
     ctx.ids = _assign_ids(scene)
@@ -895,6 +915,10 @@ def export_ir(scene, exchange_dir=None, render=False, engine="BLENDER_WORKBENCH"
                     (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), bpy.app.version_string)
     doc["limits"] = passthrough.get("limits") or {}
     for root in roots:
+        if root.get(P_AUTO):
+            if not has_widgets(root):
+                continue  # an untouched placeholder is not a screen of the project
+            del root[P_AUTO]
         try:
             meta = json.loads(root.get(IR.P_SCREEN, "") or "{}")
         except ValueError:

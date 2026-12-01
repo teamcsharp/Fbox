@@ -159,6 +159,16 @@ describe('runModelTurn', () => {
     expect((out as { assistant: { toolCalls: unknown[] } }).assistant.toolCalls).toHaveLength(2);
   });
 
+  it('native: a reply cut off by the length limit is not accepted as the answer', async () => {
+    const provider = new ScriptedProvider('p', [
+      { content: 'Okay, the user wants the name of preset 3. First I should think about which tool', doneReason: 'length' },
+      { toolCalls: [{ id: 'a', name: 'preset_get', arguments: { slot: 3 } }] },
+    ]);
+    const out = await runModelTurn({ ...base, provider, mode: 'native', format: { level: 'strict' } });
+    expect(out).toMatchObject({ kind: 'tool_calls', repairs: 1 });
+    expect(provider.requests[1]!.messages.at(-1)!.content).toContain('cut off by the length limit');
+  });
+
   it('native: salvages a call written as JSON text and accepts plain text as the final answer', async () => {
     const provider = new ScriptedProvider('p', [{ content: '{"name":"preset_get","arguments":{"slot":3}}' }, { content: '<think>ok</think>Preset 3 is Warm Keys.' }]);
     expect(await runModelTurn({ ...base, provider, mode: 'native', format: { level: 'strict' } })).toMatchObject({ kind: 'tool_calls', calls: [{ name: 'preset.get', input: { slot: 3 } }] });

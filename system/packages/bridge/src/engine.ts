@@ -66,11 +66,16 @@ export interface UpdateTiming {
   reconnectMs: number;
   /** Keep the port open after a stage ack: M-UPGRADE holds it 3000 ms [11-ota-protocol.md:95-96]. */
   settleMs: number;
-  /** The same request repeated this many times in a row means the device keeps rejecting our answer. */
+  /**
+   * The same request repeated this many times in a row means the device keeps rejecting our answer.
+   * One repeat is normal: real firmware reads some blocks twice by design (measured against stock V15 and
+   * Felucca 1.8.4 in the emulator, evidence/emu-stage1.json; ota.c:398,417), and a device tries each read three
+   * times (ota.c:238). The limit is therefore above 2 x 3 - 1 so the engine never cuts the device's own retries short.
+   */
   maxRepeats: number;
 }
 export const DEFAULT_TIMING: UpdateTiming = {
-  identifyMs: 750, identifyAttempts: 2, queryMs: 1500, stage1IdleMs: 10_000, stage2IdleMs: 180_000, reconnectMs: 40_000, settleMs: 3000, maxRepeats: 3,
+  identifyMs: 750, identifyAttempts: 2, queryMs: 1500, stage1IdleMs: 10_000, stage2IdleMs: 180_000, reconnectMs: 40_000, settleMs: 3000, maxRepeats: 6,
 };
 
 export interface EnginePort {
@@ -219,6 +224,7 @@ export class UpdateEngine {
   private finishedAt: number | null = null;
   private resultValue: UpdateResult | null = null;
   private lastProgressAt = -1;
+  private identifyFull = false;
 
   constructor(options: UpdateEngineOptions) {
     if (!(options.image instanceof Uint8Array) || options.image.length < 1024) throw new Error('UpdateEngine: image must be the parsed package image.');
@@ -313,7 +319,7 @@ export class UpdateEngine {
     switch (this.phaseValue) {
       case 'identify':
         if (now < this.deadline) return;
-        if (this.attempts < this.timing.identifyAttempts) return this.sendIdentityQuery(now, false);
+        if (this.attempts < this.timing.identifyAttempts) return this.sendIdentityQuery(now, this.identifyFull);
         return this.fail(now, 'timeout', 'The device did not answer the identity query.');
       case 'capability':
         if (now >= this.deadline) this.fail(now, 'wrong_target', 'The device did not answer the FM1 Open capability query although it was identified as FM1 Open. It is not the firmware this update was prepared for.');
@@ -325,8 +331,8 @@ export class UpdateEngine {
         const idle = this.phaseValue === 'stage1' ? this.timing.stage1IdleMs : this.timing.stage2IdleMs;
         if (now - this.lastActivity < idle) return;
         const stats = this.phaseValue === 'stage1' ? this.stage1 : this.stage2;
-        if (this.consecutiveRepeats > 0 || this.corruptFrames > 0) {
-          return this.fail(now, 'checksum_rejected', this.consecutiveRepeats > 0
+        if (this.consecutiveRepeats >= 2 || this.corruptFrames > 0) {
+          return this.fail(now, 'checksum_rejected', this.consecutiveRepeats >= 2
             ? `The device asked ${this.consecutiveRepeats + 1} times for the block at 0x${(this.lastRequest?.address ?? 0).toString(16)} and then stopped: it kept rejecting the answer (length or checksum).`
             : `${this.corruptFrames} message(s) from the device failed their checksum and the device then stopped requesting data.`);
         }
@@ -378,6 +384,13 @@ export class UpdateEngine {
     if (!reply) return this.fail(now, 'protocol_error', 'The identity answer is malformed (expected 27 bytes of printable ASCII).');
     this.identityBefore = reply.text;
     this.note(now, 'rx', `identity "${reply.text}"`);
+    // felucca-bsp firmware answers "<name>_<first three digits>" to the plain query and its whole identity only
+    // to the one-byte form [ota.c:5-14]; pre-flight read the whole one, so ask for it before comparing.
+    if (reply.text !== this.o.expectedDeviceIdentity && !this.identifyFull && /_\d{3}$/.test(reply.text) && this.o.expectedDeviceIdentity.startsWith(reply.text)) {
+      this.identifyFull = true;
+      this.attempts = 0;
+      return this.sendIdentityQuery(now, true);
+    }
     if (reply.text !== this.o.expectedDeviceIdentity) {
       return this.fail(now, 'wrong_target', `The device now answers "${reply.text}", but the pre-flight checks were made for "${this.o.expectedDeviceIdentity}". The device changed or another device is on this port.`);
     }
@@ -459,7 +472,7 @@ export class UpdateEngine {
       if (this.consecutiveRepeats >= this.timing.maxRepeats) {
         return this.fail(now, 'checksum_rejected', `The device requested the block at 0x${req.address.toString(16)} ${this.consecutiveRepeats + 1} times in a row: it keeps rejecting the answer (length or checksum).`);
       }
-      this.note(now, 'info', `repeat request for 0x${req.address.toString(16)} (#${this.consecutiveRepeats}) — the device did not accept the previous answer`);
+      this.note(now, 'info', `repeat request for 0x${req.address.toString(16)} (#${this.consecutiveRepeats}) — firmware reads some blocks twice by design; several in a row mean it does not accept the answer`);
     } else this.consecutiveRepeats = 0;
     this.lastRequest = req;
     this.lastActivity = now;
