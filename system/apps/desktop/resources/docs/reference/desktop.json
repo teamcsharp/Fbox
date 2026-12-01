@@ -531,7 +531,7 @@
      "kind": "const",
      "line": 42,
      "documented": true,
-     "summary": "The feature packages the shell loads, in registration order (twin and composer are currently not plugged in).",
+     "summary": "The feature packages the shell loads, in registration order (every feature package is plugged in).",
      "signature": "const FEATURE_UI: readonly FeatureEntry[]",
      "tags": []
     },

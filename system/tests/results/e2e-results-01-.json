@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T16:32:41.641Z",
+  "ranAt": "2026-12-01T17:37:39.352Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,9 +7,9 @@
       "file": "01-foundation.e2e.mjs",
       "name": "app launches and exposes only the narrow bridge",
       "status": "PASS",
-      "durationMs": 13543,
+      "durationMs": 6121,
       "metrics": {
-        "launchToBridgeMs": 7486,
+        "launchToBridgeMs": 5372,
         "electron": "45.5.0",
         "crossOriginIsolated": true
       },
@@ -19,7 +19,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "renderer cannot reach the network, navigate away or open windows",
       "status": "PASS",
-      "durationMs": 11042,
+      "durationMs": 6286,
       "metrics": {},
       "error": null
     },
@@ -27,7 +27,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "malformed and unknown tool calls return structured errors",
       "status": "PASS",
-      "durationMs": 10978,
+      "durationMs": 4934,
       "metrics": {},
       "error": null
     },
@@ -35,7 +35,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "project is created, edited, undone, autosaved and restored after restart",
       "status": "PASS",
-      "durationMs": 26684,
+      "durationMs": 9728,
       "metrics": {},
       "error": null
     }

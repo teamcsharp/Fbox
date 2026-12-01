@@ -4,8 +4,8 @@
   "platform": "win32",
   "arch": "x64",
   "electron": "45.5.0",
-  "ranAt": "2026-12-01T17:09:57.620Z",
-  "totalMs": 19870,
+  "ranAt": "2026-12-01T17:37:04.022Z",
+  "totalMs": 7562,
   "summary": {
     "pass": 12,
     "fail": 0,
@@ -16,7 +16,7 @@
       "id": "renderer",
       "title": "Renderer loads in the sandbox with the bridge",
       "status": "pass",
-      "ms": 49,
+      "ms": 19,
       "detail": {
         "url": "fm1box://app/index.html"
       }
@@ -35,7 +35,7 @@
         "chrome": "156.0.8078.109",
         "node": "24.22.3",
         "packaged": true,
-        "userData": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exetest/u",
+        "userData": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe2/u",
         "skipFirstRunSetup": true
       }
     },
@@ -43,7 +43,7 @@
       "id": "system.detect",
       "title": "Hardware detection",
       "status": "pass",
-      "ms": 6329,
+      "ms": 5404,
       "detail": {
         "os": "Windows 11 Pro (10.0.22621)",
         "arch": "x64",
@@ -66,7 +66,7 @@
           {
             "role": "workspace",
             "path": "C:\\Users\\Ehm Ecks\\Documents\\FM1box",
-            "freeGiB": 197.2
+            "freeGiB": 195.3
           },
           {
             "role": "models",
@@ -75,13 +75,13 @@
           },
           {
             "role": "cache",
-            "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exetest\\u\\cache",
-            "freeGiB": 197.2
+            "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe2\\u\\cache",
+            "freeGiB": 195.3
           },
           {
             "role": "appData",
-            "path": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exetest/u",
-            "freeGiB": 197.2
+            "path": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe2/u",
+            "freeGiB": 195.3
           }
         ],
         "audioEndpoints": 8,
@@ -94,9 +94,9 @@
       "id": "system.dependencies",
       "title": "Existing tools discovery",
       "status": "pass",
-      "ms": 13288,
+      "ms": 1920,
       "detail": {
-        "discoveredAt": "2026-12-01T17:09:57.416Z",
+        "discoveredAt": "2026-12-01T17:37:03.804Z",
         "dependencies": [
           {
             "id": "ollama",
@@ -201,30 +201,30 @@
       "id": "tools",
       "title": "Tool registry",
       "status": "pass",
-      "ms": 17,
+      "ms": 27,
       "detail": {
-        "tools": 309
+        "tools": 323
       }
     },
     {
       "id": "project",
       "title": "Create, edit, undo and save a project",
       "status": "pass",
-      "ms": 19,
+      "ms": 21,
       "detail": {
-        "id": "prj_mx4yctvl139ix0",
+        "id": "prj_mx4zbotc18c3po",
         "name": "Self test",
         "revision": 1,
         "hardwareProfileId": "fm1",
         "screens": [
           {
-            "id": "scr_mx4yctvs25v773",
+            "id": "scr_mx4zbotj22moir",
             "name": "Main",
             "kind": "screen",
             "widgets": 0
           }
         ],
-        "initialScreen": "scr_mx4yctvs25v773",
+        "initialScreen": "scr_mx4zbotj22moir",
         "transitions": 0,
         "instruments": [],
         "graphs": [],
@@ -239,8 +239,8 @@
       "status": "pass",
       "ms": 35,
       "detail": {
-        "path": "reports/screen-main-scr-mx4yctvs25v773.png",
-        "absolutePath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exetest\\w\\Self-test\\reports\\screen-main-scr-mx4yctvs25v773.png",
+        "path": "reports/screen-main-scr-mx4zbotj22moir.png",
+        "absolutePath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe2\\w\\Self-test\\reports\\screen-main-scr-mx4zbotj22moir.png",
         "sha256": "6f38604d7f7e08e4176bb58088338e3a1778f7897b9816c266640aff4c001bfe",
         "pixelHash": "f932e0effb03428e",
         "width": 240,
@@ -274,7 +274,7 @@
       "id": "budget",
       "title": "Hardware budget",
       "status": "pass",
-      "ms": 27,
+      "ms": 30,
       "detail": {
         "deployable": false,
         "state": "unbuilt",
@@ -400,7 +400,7 @@
       "id": "dsp",
       "title": "Render audio from a built-in instrument",
       "status": "pass",
-      "ms": 77,
+      "ms": 79,
       "detail": {
         "instrument": "fm1box.fmBell",
         "audio": {
@@ -410,7 +410,7 @@
           "bits": 16,
           "sampleRate": 44100,
           "frames": 26460,
-          "graphId": "gr_mx4ycty558yx4m",
+          "graphId": "gr_mx4zbovz593kmx",
           "voices": 8,
           "events": 2,
           "analysis": {
@@ -453,14 +453,14 @@
       "id": "inference",
       "title": "Local inference providers",
       "status": "pass",
-      "ms": 0,
+      "ms": 1,
       "detail": []
     },
     {
       "id": "offline",
       "title": "Strict offline refuses network tools",
       "status": "pass",
-      "ms": 17,
+      "ms": 13,
       "detail": "denied"
     }
   ]

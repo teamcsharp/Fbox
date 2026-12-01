@@ -10314,7 +10314,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **FeatureEntry** (type) — One pluggable feature package: its name (also the \`data-fm-pkg\` of its stylesheet), its \`register\<Pkg\>Ui\` function and optional CSS text.
   `type FeatureEntry`
 
-- **FEATURE\_UI** (const) — The feature packages the shell loads, in registration order (twin and composer are currently not plugged in).
+- **FEATURE\_UI** (const) — The feature packages the shell loads, in registration order (every feature package is plugged in).
   `const FEATURE_UI: readonly FeatureEntry[]`
 
 - **FeatureRegistration** (interface) — Result of registering one feature package; \`error\` is the message when it threw and was skipped.

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T16:51:48.797Z",
+  "ranAt": "2026-12-01T17:38:44.982Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,13 +7,13 @@
       "file": "02-shell.e2e.mjs",
       "name": "welcome → create project → navigator shows it",
       "status": "PASS",
-      "durationMs": 8179,
+      "durationMs": 6151,
       "metrics": {
-        "shellFirstCommitMs": 126.9,
-        "shellFirstRenderMs": 129.1,
-        "firstRenderSinceNavigationMs": 571.2,
-        "registrationMs": 10,
-        "mirrorReadyMs": 12.8
+        "shellFirstCommitMs": 116.5,
+        "shellFirstRenderMs": 116.9,
+        "firstRenderSinceNavigationMs": 532.2,
+        "registrationMs": 10.3,
+        "mirrorReadyMs": 14
       },
       "error": null
     },
@@ -21,7 +21,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo",
       "status": "PASS",
-      "durationMs": 11016,
+      "durationMs": 9240,
       "metrics": {},
       "error": null
     },
@@ -29,7 +29,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "workspace switching changes panels, layouts persist per workspace and across relaunch",
       "status": "PASS",
-      "durationMs": 23114,
+      "durationMs": 16025,
       "metrics": {},
       "error": null
     },
@@ -37,7 +37,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "command palette opens, filters and runs commands; shortcuts stay out of text fields",
       "status": "PASS",
-      "durationMs": 12517,
+      "durationMs": 8353,
       "metrics": {},
       "error": null
     },
@@ -45,12 +45,12 @@
       "file": "02-shell.e2e.mjs",
       "name": "editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step",
       "status": "PASS",
-      "durationMs": 18017,
+      "durationMs": 10586,
       "metrics": {
-        "scrubFrames": 341,
-        "scrubMaxFrameMs": 30.1,
-        "scrubMeanFrameMs": 6.9,
-        "typingMaxFrameMs": 15
+        "scrubFrames": 219,
+        "scrubMaxFrameMs": 20,
+        "scrubMeanFrameMs": 6.6,
+        "typingMaxFrameMs": 10
       },
       "error": null
     },
@@ -58,7 +58,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "approval (real tool call): flash needs the typed word; Deny → not_approved; Approve runs the tool; every call asks again",
       "status": "PASS",
-      "durationMs": 12793,
+      "durationMs": 8020,
       "metrics": {
         "prompts": 4,
         "denied": 2,
@@ -70,7 +70,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "approval modal variants (agent / extension sources, non-flash, queue) answer through the respond IPC",
       "status": "PASS",
-      "durationMs": 14811,
+      "durationMs": 6713,
       "metrics": {
         "approvalPath": "main-emitted approval:request events; decisions observed at the respond IPC handler"
       },
