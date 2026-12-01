@@ -1,0 +1,1958 @@
+{
+ "package": "@fm1box/instruments",
+ "modules": [
+  {
+   "file": "packages/instruments/src/analysis.ts",
+   "symbols": [
+    {
+     "name": "StereoBuffer",
+     "kind": "interface",
+     "line": 6,
+     "documented": true,
+     "summary": "Offline audio analysis (pure, deterministic): level statistics, spectrum (own radix-2 FFT), fundamental estimate, onset detection and golden-file comparison.",
+     "signature": "interface StereoBuffer",
+     "tags": []
+    },
+    {
+     "name": "fft",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "In-place iterative radix-2 FFT. Length must be a power of two.",
+     "signature": "function fft(re: Float64Array, im: Float64Array): void",
+     "tags": []
+    },
+    {
+     "name": "Spectrum",
+     "kind": "interface",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Spectrum",
+     "tags": []
+    },
+    {
+     "name": "spectrum",
+     "kind": "function",
+     "line": 50,
+     "documented": true,
+     "summary": "Hann-windowed magnitude spectrum of `size` samples starting at `offset` (zero-padded past the end).",
+     "signature": "function spectrum(signal: ArrayLike<number>, sampleRate: number, size = 4096, offset = 0): Spectrum",
+     "tags": []
+    },
+    {
+     "name": "spectralPeak",
+     "kind": "function",
+     "line": 63,
+     "documented": true,
+     "summary": "Frequency of the strongest spectral peak, refined by parabolic interpolation.",
+     "signature": "function spectralPeak(spec: Spectrum, minHz = 0, maxHz = Infinity):",
+     "tags": []
+    },
+    {
+     "name": "bandEnergy",
+     "kind": "function",
+     "line": 74,
+     "documented": true,
+     "summary": "Sum of magnitudes in [fromHz, toHz) as energy (sum of squares).",
+     "signature": "function bandEnergy(spec: Spectrum, fromHz: number, toHz: number): number",
+     "tags": []
+    },
+    {
+     "name": "estimateFundamental",
+     "kind": "function",
+     "line": 85,
+     "documented": true,
+     "summary": "Fundamental frequency by normalised difference function (YIN without the probabilistic steps) over `window` samples at `offset`. Returns null when no clear period is found.",
+     "signature": "function estimateFundamental(signal: ArrayLike<number>, sampleRate: number, opts: { offset?: number; window?: number; minHz?: number; maxHz?: number } = {}): number | null",
+     "tags": []
+    },
+    {
+     "name": "detectOnsets",
+     "kind": "function",
+     "line": 128,
+     "documented": true,
+     "summary": "Onset times in seconds (amplitude onsets). A peak envelope over a sliding window (default ~23 ms, long enough to span a period of a low bass note) is compared with its value one window earlier; an onset is where it rises by `ratio`. Resolution is `hop` frames.",
+     "signature": "function detectOnsets(signal: ArrayLike<number>, sampleRate: number, opts: { hop?: number; window?: number; ratio?: number; floor?: number; minGap?: number } = {}): number[]",
+     "tags": []
+    },
+    {
+     "name": "AudioAnalysis",
+     "kind": "interface",
+     "line": 160,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AudioAnalysis",
+     "tags": []
+    },
+    {
+     "name": "analyzeAudio",
+     "kind": "function",
+     "line": 182,
+     "documented": true,
+     "summary": "One-stop analysis of a stereo render (statistics over both channels; pitch/onsets on the mono sum).",
+     "signature": "function analyzeAudio(buf: StereoBuffer): AudioAnalysis",
+     "tags": []
+    },
+    {
+     "name": "CompareTolerances",
+     "kind": "interface",
+     "line": 222,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CompareTolerances",
+     "tags": []
+    },
+    {
+     "name": "CompareResult",
+     "kind": "interface",
+     "line": 231,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CompareResult",
+     "tags": []
+    },
+    {
+     "name": "compareAudio",
+     "kind": "function",
+     "line": 247,
+     "documented": true,
+     "summary": "Compare a render against a golden reference. Deterministic renders should be `identical`.",
+     "signature": "function compareAudio(a: StereoBuffer, b: StereoBuffer, tolerances: CompareTolerances = {}): CompareResult",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/catalog.ts",
+   "symbols": [
+    {
+     "name": "allComponents",
+     "kind": "function",
+     "line": 46,
+     "documented": true,
+     "summary": "Every catalogue entry: instruments first, then engines, then node types.",
+     "signature": "function allComponents(): ComponentManifest[]",
+     "tags": []
+    },
+    {
+     "name": "getComponent",
+     "kind": "function",
+     "line": 50,
+     "documented": false,
+     "summary": "",
+     "signature": "function getComponent(id: string): ComponentManifest | undefined",
+     "tags": []
+    },
+    {
+     "name": "CatalogQuery",
+     "kind": "interface",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CatalogQuery",
+     "tags": []
+    },
+    {
+     "name": "CatalogEntry",
+     "kind": "interface",
+     "line": 62,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CatalogEntry",
+     "tags": []
+    },
+    {
+     "name": "toEntry",
+     "kind": "function",
+     "line": 74,
+     "documented": false,
+     "summary": "",
+     "signature": "function toEntry(c: ComponentManifest): CatalogEntry",
+     "tags": []
+    },
+    {
+     "name": "searchCatalog",
+     "kind": "function",
+     "line": 88,
+     "documented": true,
+     "summary": "Search the catalogue: all words of `query` must occur in the id, name, category, tier, tags or description. For instruments and engines the namespace of the id (\"fm1box.\", \"official.\") is not searched, so \"fm\" finds FM instruments rather than everything FM1box made.",
+     "signature": "function searchCatalog(q: CatalogQuery = {}, source: ComponentManifest[] = allComponents()):",
+     "tags": []
+    },
+    {
+     "name": "Instantiated",
+     "kind": "interface",
+     "line": 105,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Instantiated",
+     "tags": []
+    },
+    {
+     "name": "OFFICIAL_FIRMWARE_ID",
+     "kind": "const",
+     "line": 112,
+     "documented": false,
+     "summary": "",
+     "signature": "const OFFICIAL_FIRMWARE_ID",
+     "tags": []
+    },
+    {
+     "name": "FELUCCA_FIRMWARE_ID",
+     "kind": "const",
+     "line": 113,
+     "documented": false,
+     "summary": "",
+     "signature": "const FELUCCA_FIRMWARE_ID",
+     "tags": []
+    },
+    {
+     "name": "instantiateInstrument",
+     "kind": "function",
+     "line": 121,
+     "documented": true,
+     "summary": "Create the project objects for a catalogue entry. - built-in instrument -> Instrument (kind `graph`) + its DspGraph - official / community engine -> Instrument (kind `source`) pointing at the upstream firmware; no graph Node types cannot be instantiated as instruments (add them to a graph instead).",
+     "signature": "function instantiateInstrument(catalogId: string, project: Project | null, opts: { name?: string; instrumentId?: string; graphId?: string } = {}): Instantiated",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/commands.ts",
+   "symbols": [
+    {
+     "name": "GraphParam",
+     "kind": "type",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "type GraphParam",
+     "tags": []
+    },
+    {
+     "name": "CUSTOM_KERNELS_KEY",
+     "kind": "const",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "const CUSTOM_KERNELS_KEY",
+     "tags": []
+    },
+    {
+     "name": "SAMPLE_SLOTS_KEY",
+     "kind": "const",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "const SAMPLE_SLOTS_KEY",
+     "tags": []
+    },
+    {
+     "name": "customKernelsOf",
+     "kind": "function",
+     "line": 20,
+     "documented": true,
+     "summary": "Custom kernels stored in the project (id -> definition).",
+     "signature": "function customKernelsOf(project: Project): Record<string, unknown>",
+     "tags": []
+    },
+    {
+     "name": "nodeParamDef",
+     "kind": "function",
+     "line": 26,
+     "documented": true,
+     "summary": "Parameter definition of a node parameter (built-in or custom kernel), or undefined.",
+     "signature": "function nodeParamDef(project: Project, graph: DspGraph, nodeId: string, paramId: string)",
+     "tags": []
+    },
+    {
+     "name": "dspCmd",
+     "kind": "const",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "const dspCmd",
+     "tags": []
+    },
+    {
+     "name": "currentValues",
+     "kind": "function",
+     "line": 150,
+     "documented": true,
+     "summary": "Current values of a graph's exposed parameters (what a preset captures).",
+     "signature": "function currentValues(graph: DspGraph): Record<string, number>",
+     "tags": []
+    },
+    {
+     "name": "resolveValues",
+     "kind": "function",
+     "line": 157,
+     "documented": true,
+     "summary": "Split preset keys into those a graph understands and those it does not.",
+     "signature": "function resolveValues(project: Project, graph: DspGraph, values: Record<string, number>):",
+     "tags": []
+    },
+    {
+     "name": "sampleSlots",
+     "kind": "function",
+     "line": 168,
+     "documented": true,
+     "summary": "Asset ids bound to sample slots: the explicit list in project settings, else all sample assets in order.",
+     "signature": "function sampleSlots(project: Project): string[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/compiler.ts",
+   "symbols": [
+    {
+     "name": "Severity",
+     "kind": "type",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "type Severity",
+     "tags": []
+    },
+    {
+     "name": "Finding",
+     "kind": "interface",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Finding",
+     "tags": []
+    },
+    {
+     "name": "CompileOptions",
+     "kind": "interface",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CompileOptions",
+     "tags": []
+    },
+    {
+     "name": "PlanRef",
+     "kind": "interface",
+     "line": 50,
+     "documented": true,
+     "summary": "A buffer index or control slot; `voice` = relative to the per-voice region.",
+     "signature": "interface PlanRef",
+     "tags": []
+    },
+    {
+     "name": "PlanOp",
+     "kind": "type",
+     "line": 52,
+     "documented": false,
+     "summary": "",
+     "signature": "type PlanOp",
+     "tags": []
+    },
+    {
+     "name": "PlanSegment",
+     "kind": "interface",
+     "line": 57,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PlanSegment",
+     "tags": []
+    },
+    {
+     "name": "PlanNode",
+     "kind": "interface",
+     "line": 69,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PlanNode",
+     "tags": []
+    },
+    {
+     "name": "PlanGraphParam",
+     "kind": "interface",
+     "line": 95,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PlanGraphParam",
+     "tags": []
+    },
+    {
+     "name": "ccToValue",
+     "kind": "function",
+     "line": 103,
+     "documented": true,
+     "summary": "Map a controller position 0..127 onto a parameter range along its curve.",
+     "signature": "function ccToValue(p: { min: number; max: number; curve?: 'linear' | 'log' | 'exp' }, cc: number): number",
+     "tags": []
+    },
+    {
+     "name": "Plan",
+     "kind": "interface",
+     "line": 110,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Plan",
+     "tags": []
+    },
+    {
+     "name": "NodeCost",
+     "kind": "interface",
+     "line": 134,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NodeCost",
+     "tags": []
+    },
+    {
+     "name": "ResourceReport",
+     "kind": "interface",
+     "line": 149,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ResourceReport",
+     "tags": []
+    },
+    {
+     "name": "CompileResult",
+     "kind": "interface",
+     "line": 167,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CompileResult",
+     "tags": []
+    },
+    {
+     "name": "CODE_BYTES_PER_IR_NODE",
+     "kind": "const",
+     "line": 178,
+     "documented": true,
+     "summary": "Inferred bytes of target code per IR node; replace with measured values once a target build exists.",
+     "signature": "const CODE_BYTES_PER_IR_NODE",
+     "tags": []
+    },
+    {
+     "name": "CYCLES_PER_OP_ASSUMED",
+     "kind": "const",
+     "line": 180,
+     "documented": true,
+     "summary": "Inferred CPU cycles per weighted operation on the target; unknown until measured.",
+     "signature": "const CYCLES_PER_OP_ASSUMED",
+     "tags": []
+    },
+    {
+     "name": "compileGraph",
+     "kind": "function",
+     "line": 211,
+     "documented": false,
+     "summary": "",
+     "signature": "function compileGraph(graph: DspGraph, opts: CompileOptions = {}): CompileResult",
+     "tags": []
+    },
+    {
+     "name": "kernelCost",
+     "kind": "function",
+     "line": 606,
+     "documented": true,
+     "summary": "Per-kernel static cost (one instance, default buffer sizes). All inferred from the IR.",
+     "signature": "function kernelCost(k: CheckedKernel, quantum = 32, sampleRate = 44100):",
+     "tags": []
+    },
+    {
+     "name": "validateGraph",
+     "kind": "function",
+     "line": 704,
+     "documented": true,
+     "summary": "Validation only: findings plus the resource estimate when the graph compiles.",
+     "signature": "function validateGraph(graph: DspGraph, opts: CompileOptions = {}):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/emit-c.ts",
+   "symbols": [
+    {
+     "name": "EmitCOptions",
+     "kind": "interface",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EmitCOptions extends CompileOptions",
+     "tags": []
+    },
+    {
+     "name": "EmitCResult",
+     "kind": "interface",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EmitCResult",
+     "tags": []
+    },
+    {
+     "name": "emitGraphC",
+     "kind": "function",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "function emitGraphC(graph: DspGraph, opts: EmitCOptions = {}): EmitCResult",
+     "tags": []
+    },
+    {
+     "name": "emitProjectGraphC",
+     "kind": "function",
+     "line": 513,
+     "documented": true,
+     "summary": "Emit the C for one graph of a project, as `{ path, content }` files under `dir` (default build/gen) — the shape the SDK package's project generator consumes. Hardware profile and custom kernels are taken from the project.",
+     "signature": "function emitProjectGraphC( project: Project, graphId: string, opts: EmitCOptions & { dir?: string } = {}, ): Omit<EmitCResult, 'files'> &",
+     "tags": []
+    },
+    {
+     "name": "Plan",
+     "kind": "const",
+     "line": 527,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/gen-c.ts",
+   "symbols": [
+    {
+     "name": "cFloat",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "Shortest decimal literal that reads back as exactly this float32.",
+     "signature": "function cFloat(v: number): string",
+     "tags": []
+    },
+    {
+     "name": "cExpr",
+     "kind": "function",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "function cExpr(e: Expr): string",
+     "tags": []
+    },
+    {
+     "name": "cStmts",
+     "kind": "function",
+     "line": 89,
+     "documented": false,
+     "summary": "",
+     "signature": "function cStmts(list: Stmt[], ind: string): string",
+     "tags": []
+    },
+    {
+     "name": "stateBytes",
+     "kind": "function",
+     "line": 115,
+     "documented": true,
+     "summary": "RAM of one instance's state struct on a 32-bit target (4-byte float, int32_t and pointer), excluding buffer storage.",
+     "signature": "function stateBytes(layout: KernelLayout): number",
+     "tags": []
+    },
+    {
+     "name": "cStructName",
+     "kind": "function",
+     "line": 119,
+     "documented": false,
+     "summary": "",
+     "signature": "function cStructName(id: string): string",
+     "tags": []
+    },
+    {
+     "name": "cFnName",
+     "kind": "function",
+     "line": 120,
+     "documented": false,
+     "summary": "",
+     "signature": "function cFnName(id: string): string",
+     "tags": []
+    },
+    {
+     "name": "cKernelStruct",
+     "kind": "function",
+     "line": 122,
+     "documented": false,
+     "summary": "",
+     "signature": "function cKernelStruct(k: CheckedKernel): string",
+     "tags": []
+    },
+    {
+     "name": "cKernelProto",
+     "kind": "function",
+     "line": 133,
+     "documented": false,
+     "summary": "",
+     "signature": "function cKernelProto(k: CheckedKernel): string",
+     "tags": []
+    },
+    {
+     "name": "cKernelFn",
+     "kind": "function",
+     "line": 137,
+     "documented": false,
+     "summary": "",
+     "signature": "function cKernelFn(k: CheckedKernel): string",
+     "tags": []
+    },
+    {
+     "name": "cTable",
+     "kind": "function",
+     "line": 170,
+     "documented": false,
+     "summary": "",
+     "signature": "function cTable(t: TableDef): string",
+     "tags": []
+    },
+    {
+     "name": "DspLibraryC",
+     "kind": "interface",
+     "line": 178,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DspLibraryC",
+     "tags": []
+    },
+    {
+     "name": "emitDspLibrary",
+     "kind": "function",
+     "line": 186,
+     "documented": true,
+     "summary": "Emit the kernel library for a set of kernels (all built-ins for native/, or just those a graph uses).",
+     "signature": "function emitDspLibrary(lib: Library, kernels: CheckedKernel[], opts: { banner?: string } = {}): DspLibraryC",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/gen-files.ts",
+   "symbols": [
+    {
+     "name": "generateKernelFiles",
+     "kind": "function",
+     "line": 12,
+     "documented": true,
+     "summary": "Paths are relative to packages/instruments/.",
+     "signature": "function generateKernelFiles(): Record<string, string>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/gen-ts.ts",
+   "symbols": [
+    {
+     "name": "tsExpr",
+     "kind": "function",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "function tsExpr(e: Expr): string",
+     "tags": []
+    },
+    {
+     "name": "tsStmts",
+     "kind": "function",
+     "line": 66,
+     "documented": false,
+     "summary": "",
+     "signature": "function tsStmts(list: Stmt[], ind: string): string",
+     "tags": []
+    },
+    {
+     "name": "tsKernel",
+     "kind": "function",
+     "line": 88,
+     "documented": false,
+     "summary": "",
+     "signature": "function tsKernel(k: CheckedKernel, lib: Library): string",
+     "tags": []
+    },
+    {
+     "name": "generateTsModule",
+     "kind": "function",
+     "line": 125,
+     "documented": true,
+     "summary": "The whole generated module: library functions, kernels, and the id -> function table.",
+     "signature": "function generateTsModule(lib: Library, kernels: CheckedKernel[]): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/instruments — the instrument / DSP layer (pure, isomorphic part).  kernels      single-source DSP kernels in the FM1box kernel language (lang, kernels, library) back ends    generated TypeScript (generated/kernels), IR interpreter (interp), C99 (gen-c, emit-c) graphs       compileGraph / validateGraph -> Plan; GraphProcessor (real-time VM); emitGraphC (target C) offline      renderGraph, encodeWav, analyzeAudio, compareAudio catalogue    component manifests, built-in instruments, official / community engine inventory"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/inline.ts",
+   "symbols": [
+    {
+     "name": "inlineCalls",
+     "kind": "function",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "function inlineCalls(body: Stmt[], lib: Library): Stmt[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/instance.ts",
+   "symbols": [
+    {
+     "name": "bufferFrames",
+     "kind": "function",
+     "line": 10,
+     "documented": true,
+     "summary": "Frames of each declared buffer for the given (static) parameter values.",
+     "signature": "function bufferFrames(k: CheckedKernel, params: Record<string, number>, sampleRate: number): number[]",
+     "tags": []
+    },
+    {
+     "name": "instanceSeed",
+     "kind": "function",
+     "line": 20,
+     "documented": true,
+     "summary": "Deterministic PRNG seed for `init: 'seed'` state fields; differs per node and per voice so voices decorrelate.",
+     "signature": "function instanceSeed(nodeIndex: number, voice: number): number",
+     "tags": []
+    },
+    {
+     "name": "InstanceSizes",
+     "kind": "interface",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "interface InstanceSizes",
+     "tags": []
+    },
+    {
+     "name": "instanceSizes",
+     "kind": "function",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "function instanceSizes(k: CheckedKernel): InstanceSizes",
+     "tags": []
+    },
+    {
+     "name": "resetInstance",
+     "kind": "function",
+     "line": 35,
+     "documented": true,
+     "summary": "Reset the state of one instance. `bufOffsets[i]` is the absolute offset in F of buffer i.",
+     "signature": "function resetInstance( k: CheckedKernel, F: Float32Array, I: Int32Array, fo: number, io: number, bufOffsets: ArrayLike<number>, bufLens: ArrayLike<number>, seed: number, ): void",
+     "tags": []
+    },
+    {
+     "name": "HarnessOptions",
+     "kind": "interface",
+     "line": 53,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HarnessOptions",
+     "tags": []
+    },
+    {
+     "name": "KernelHarness",
+     "kind": "class",
+     "line": 62,
+     "documented": true,
+     "summary": "Runs one kernel instance in isolation (unit tests, equivalence tests, node previews).",
+     "signature": "class KernelHarness",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/interp.ts",
+   "symbols": [
+    {
+     "name": "KernelRuntimeError",
+     "kind": "class",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "class KernelRuntimeError extends Error",
+     "tags": []
+    },
+    {
+     "name": "interpretKernel",
+     "kind": "function",
+     "line": 225,
+     "documented": true,
+     "summary": "Build a host kernel function from a checked kernel by interpretation.",
+     "signature": "function interpretKernel(k: CheckedKernel, lib: Library): KernelFn",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/kernels.ts",
+   "symbols": [
+    {
+     "name": "LIBRARY_SOURCE",
+     "kind": "const",
+     "line": 33,
+     "documented": true,
+     "summary": "Pure library functions. Every transcendental is built from float32 arithmetic and tables so that host and target agree bit for bit.",
+     "signature": "const LIBRARY_SOURCE",
+     "tags": []
+    },
+    {
+     "name": "KERNEL_SOURCES",
+     "kind": "const",
+     "line": 109,
+     "documented": false,
+     "summary": "",
+     "signature": "const KERNEL_SOURCES: KernelSource[]",
+     "tags": []
+    },
+    {
+     "name": "KERNEL_CATEGORIES",
+     "kind": "const",
+     "line": 945,
+     "documented": false,
+     "summary": "",
+     "signature": "const KERNEL_CATEGORIES",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/lang.ts",
+   "symbols": [
+    {
+     "name": "Ty",
+     "kind": "type",
+     "line": 16,
+     "documented": true,
+     "summary": "FKL — the FM1box Kernel Language: the single source for every DSP kernel.",
+     "signature": "type Ty",
+     "tags": []
+    },
+    {
+     "name": "PortKind",
+     "kind": "type",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "type PortKind",
+     "tags": []
+    },
+    {
+     "name": "PortSpec",
+     "kind": "interface",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PortSpec",
+     "tags": []
+    },
+    {
+     "name": "KParam",
+     "kind": "interface",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "interface KParam",
+     "tags": []
+    },
+    {
+     "name": "StateSpec",
+     "kind": "interface",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "interface StateSpec",
+     "tags": []
+    },
+    {
+     "name": "BufferSpec",
+     "kind": "interface",
+     "line": 56,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BufferSpec",
+     "tags": []
+    },
+    {
+     "name": "ResourceSpec",
+     "kind": "interface",
+     "line": 64,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ResourceSpec",
+     "tags": []
+    },
+    {
+     "name": "KernelScope",
+     "kind": "type",
+     "line": 71,
+     "documented": false,
+     "summary": "",
+     "signature": "type KernelScope",
+     "tags": []
+    },
+    {
+     "name": "KernelSource",
+     "kind": "interface",
+     "line": 73,
+     "documented": false,
+     "summary": "",
+     "signature": "interface KernelSource",
+     "tags": []
+    },
+    {
+     "name": "Expr",
+     "kind": "type",
+     "line": 95,
+     "documented": false,
+     "summary": "",
+     "signature": "type Expr",
+     "tags": []
+    },
+    {
+     "name": "Stmt",
+     "kind": "type",
+     "line": 121,
+     "documented": false,
+     "summary": "",
+     "signature": "type Stmt",
+     "tags": []
+    },
+    {
+     "name": "typeOf",
+     "kind": "function",
+     "line": 131,
+     "documented": false,
+     "summary": "",
+     "signature": "function typeOf(e: Expr): Ty",
+     "tags": []
+    },
+    {
+     "name": "FnDef",
+     "kind": "interface",
+     "line": 140,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FnDef",
+     "tags": []
+    },
+    {
+     "name": "KernelLayout",
+     "kind": "interface",
+     "line": 152,
+     "documented": false,
+     "summary": "",
+     "signature": "interface KernelLayout",
+     "tags": []
+    },
+    {
+     "name": "CheckedKernel",
+     "kind": "interface",
+     "line": 165,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CheckedKernel",
+     "tags": []
+    },
+    {
+     "name": "TableDef",
+     "kind": "interface",
+     "line": 174,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TableDef",
+     "tags": []
+    },
+    {
+     "name": "Library",
+     "kind": "interface",
+     "line": 179,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Library",
+     "tags": []
+    },
+    {
+     "name": "KernelError",
+     "kind": "class",
+     "line": 184,
+     "documented": false,
+     "summary": "",
+     "signature": "class KernelError extends Error",
+     "tags": []
+    },
+    {
+     "name": "layoutOf",
+     "kind": "function",
+     "line": 452,
+     "documented": false,
+     "summary": "",
+     "signature": "function layoutOf(def: KernelSource): KernelLayout",
+     "tags": []
+    },
+    {
+     "name": "exprCost",
+     "kind": "function",
+     "line": 763,
+     "documented": true,
+     "summary": "Weighted operation count of an expression: add/sub/mul/compare/select = 1, divide = 4, sqrt = 6, memory read = 2.",
+     "signature": "function exprCost(e: Expr, lib: Library): number",
+     "tags": []
+    },
+    {
+     "name": "compileLibrary",
+     "kind": "function",
+     "line": 824,
+     "documented": true,
+     "summary": "Parse and check a library of pure functions (`fn name(a, b: i32) -> f32 { …; return e; }`).",
+     "signature": "function compileLibrary(source: string, tables: TableDef[]): Library",
+     "tags": []
+    },
+    {
+     "name": "compileKernel",
+     "kind": "function",
+     "line": 845,
+     "documented": true,
+     "summary": "Check a kernel definition (metadata + body) against a library. Throws KernelError with an actionable message.",
+     "signature": "function compileKernel(def: KernelSource, lib: Library): CheckedKernel",
+     "tags": []
+    },
+    {
+     "name": "cName",
+     "kind": "function",
+     "line": 898,
+     "documented": true,
+     "summary": "C / TS identifier for a kernel id (\"osc.sine\" -> \"osc_sine\").",
+     "signature": "function cName(id: string): string",
+     "tags": []
+    },
+    {
+     "name": "collectUsage",
+     "kind": "function",
+     "line": 903,
+     "documented": true,
+     "summary": "Names a body actually touches, so back ends only declare what is used. Keys: `state:x`, `ctl:x`, `ain:x`, `aout:x`, `buf:x`, `res:x`, `nf`, `sr`.",
+     "signature": "function collectUsage(body: Stmt[]): Set<string>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/library.ts",
+   "symbols": [
+    {
+     "name": "getLibrary",
+     "kind": "function",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "function getLibrary(): Library",
+     "tags": []
+    },
+    {
+     "name": "builtinKernels",
+     "kind": "function",
+     "line": 26,
+     "documented": true,
+     "summary": "All built-in kernels in definition order.",
+     "signature": "function builtinKernels(): CheckedKernel[]",
+     "tags": []
+    },
+    {
+     "name": "getBuiltinKernel",
+     "kind": "function",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "function getBuiltinKernel(id: string): CheckedKernel | undefined",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/manifest.ts",
+   "symbols": [
+    {
+     "name": "ComponentPort",
+     "kind": "const",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "const ComponentPort",
+     "tags": []
+    },
+    {
+     "name": "ComponentParam",
+     "kind": "const",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "const ComponentParam",
+     "tags": []
+    },
+    {
+     "name": "ResourceCost",
+     "kind": "const",
+     "line": 33,
+     "documented": true,
+     "summary": "Resource cost of one instance. Labelled `inferred` until measured on a device.",
+     "signature": "const ResourceCost",
+     "tags": []
+    },
+    {
+     "name": "TargetSupport",
+     "kind": "const",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "const TargetSupport",
+     "tags": []
+    },
+    {
+     "name": "ControlHint",
+     "kind": "const",
+     "line": 55,
+     "documented": false,
+     "summary": "",
+     "signature": "const ControlHint",
+     "tags": []
+    },
+    {
+     "name": "EvidenceItem",
+     "kind": "const",
+     "line": 64,
+     "documented": false,
+     "summary": "",
+     "signature": "const EvidenceItem",
+     "tags": []
+    },
+    {
+     "name": "EngineInfo",
+     "kind": "const",
+     "line": 68,
+     "documented": true,
+     "summary": "Extra facts for engines inventoried from firmware/SDK sources (never FM1box originals).",
+     "signature": "const EngineInfo",
+     "tags": []
+    },
+    {
+     "name": "ComponentManifest",
+     "kind": "const",
+     "line": 88,
+     "documented": false,
+     "summary": "",
+     "signature": "const ComponentManifest",
+     "tags": []
+    },
+    {
+     "name": "BUILTIN_PROVENANCE",
+     "kind": "const",
+     "line": 112,
+     "documented": false,
+     "summary": "",
+     "signature": "const BUILTIN_PROVENANCE: Provenance",
+     "tags": []
+    },
+    {
+     "name": "manifestFromKernel",
+     "kind": "function",
+     "line": 121,
+     "documented": true,
+     "summary": "Manifest of a kernel (built-in or custom).",
+     "signature": "function manifestFromKernel(k: CheckedKernel, tier: 'fm1box-builtin' | 'custom' = 'fm1box-builtin'): ComponentManifest",
+     "tags": []
+    },
+    {
+     "name": "builtinNodeManifests",
+     "kind": "function",
+     "line": 162,
+     "documented": true,
+     "summary": "Manifests of all built-in node types.",
+     "signature": "function builtinNodeManifests(): ComponentManifest[]",
+     "tags": []
+    },
+    {
+     "name": "getNodeManifest",
+     "kind": "function",
+     "line": 166,
+     "documented": false,
+     "summary": "",
+     "signature": "function getNodeManifest(id: string): ComponentManifest | undefined",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/node.ts",
+   "symbols": [
+    {
+     "name": "MidiScriptSchema",
+     "kind": "const",
+     "line": 37,
+     "documented": true,
+     "summary": "MIDI event script: times in seconds; `notes` is shorthand for note-on/off pairs.",
+     "signature": "const MidiScriptSchema",
+     "tags": []
+    },
+    {
+     "name": "createInstrumentsTools",
+     "kind": "function",
+     "line": 95,
+     "documented": false,
+     "summary": "",
+     "signature": "function createInstrumentsTools(host: HostServices): ToolDef[]",
+     "tags": []
+    },
+    {
+     "name": "registerInstrumentsTools",
+     "kind": "function",
+     "line": 724,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerInstrumentsTools(registry: ToolRegistry, host: HostServices): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/official.ts",
+   "symbols": [
+    {
+     "name": "OFFICIAL_ENGINES",
+     "kind": "const",
+     "line": 122,
+     "documented": false,
+     "summary": "",
+     "signature": "const OFFICIAL_ENGINES: ComponentManifest[]",
+     "tags": []
+    },
+    {
+     "name": "COMMUNITY_ENGINES",
+     "kind": "const",
+     "line": 267,
+     "documented": false,
+     "summary": "",
+     "signature": "const COMMUNITY_ENGINES: ComponentManifest[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/patches.ts",
+   "symbols": [
+    {
+     "name": "GraphBuilder",
+     "kind": "class",
+     "line": 13,
+     "documented": true,
+     "summary": "Small fluent builder for DspGraphs; edge kinds are taken from the kernel definitions.",
+     "signature": "class GraphBuilder",
+     "tags": []
+    },
+    {
+     "name": "autoLayout",
+     "kind": "function",
+     "line": 60,
+     "documented": true,
+     "summary": "Left-to-right layered layout by longest path from the sources (feedback edges ignored).",
+     "signature": "function autoLayout(nodes: DspNode[], edges: DspGraph['edges']): void",
+     "tags": []
+    },
+    {
+     "name": "InstrumentTemplate",
+     "kind": "interface",
+     "line": 78,
+     "documented": false,
+     "summary": "",
+     "signature": "interface InstrumentTemplate",
+     "tags": []
+    },
+    {
+     "name": "INSTRUMENT_TEMPLATES",
+     "kind": "const",
+     "line": 94,
+     "documented": false,
+     "summary": "",
+     "signature": "const INSTRUMENT_TEMPLATES: InstrumentTemplate[]",
+     "tags": []
+    },
+    {
+     "name": "getInstrumentTemplate",
+     "kind": "function",
+     "line": 336,
+     "documented": false,
+     "summary": "",
+     "signature": "function getInstrumentTemplate(id: string): InstrumentTemplate | undefined",
+     "tags": []
+    },
+    {
+     "name": "DRUM_PATTERN",
+     "kind": "const",
+     "line": 341,
+     "documented": true,
+     "summary": "A longer drum pattern (two bars at 120 bpm) for golden tests.",
+     "signature": "const DRUM_PATTERN: MidiScript",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/processor.ts",
+   "symbols": [
+    {
+     "name": "Tap",
+     "kind": "interface",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Tap",
+     "tags": []
+    },
+    {
+     "name": "Meter",
+     "kind": "interface",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Meter",
+     "tags": []
+    },
+    {
+     "name": "GraphProcessor",
+     "kind": "class",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "class GraphProcessor",
+     "tags": []
+    },
+    {
+     "name": "ProcessorHost",
+     "kind": "class",
+     "line": 616,
+     "documented": true,
+     "summary": "Glitch-free hot swap. Build the next GraphProcessor off the audio thread (compile + construct), hand it to `swap()`, and the host switches at the next block boundary with a one-block crossfade. Held notes are replayed into the new processor so sustained notes survive an edit.",
+     "signature": "class ProcessorHost",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/registry.ts",
+   "symbols": [
+    {
+     "name": "CustomKernelSchema",
+     "kind": "const",
+     "line": 21,
+     "documented": true,
+     "summary": "Schema of a user-defined kernel (stored in project settings under `instruments.customKernels`).",
+     "signature": "const CustomKernelSchema",
+     "tags": []
+    },
+    {
+     "name": "CustomKernelInput",
+     "kind": "type",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "type CustomKernelInput",
+     "tags": []
+    },
+    {
+     "name": "checkCustomKernel",
+     "kind": "function",
+     "line": 36,
+     "documented": true,
+     "summary": "Validate and compile a custom kernel. Throws KernelError (message names the problem and position).",
+     "signature": "function checkCustomKernel(input: unknown): CheckedKernel",
+     "tags": []
+    },
+    {
+     "name": "KernelSet",
+     "kind": "class",
+     "line": 46,
+     "documented": true,
+     "summary": "Resolve kernels for a graph: built-ins plus the project's custom kernels (invalid ones are reported, not thrown).",
+     "signature": "class KernelSet",
+     "tags": []
+    },
+    {
+     "name": "builtinKernels",
+     "kind": "const",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    },
+    {
+     "name": "getBuiltinKernel",
+     "kind": "const",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    },
+    {
+     "name": "getLibrary",
+     "kind": "const",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/render.ts",
+   "symbols": [
+    {
+     "name": "MidiEvent",
+     "kind": "type",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "type MidiEvent",
+     "tags": []
+    },
+    {
+     "name": "MidiScript",
+     "kind": "interface",
+     "line": 21,
+     "documented": true,
+     "summary": "Times are seconds from the start. Events take effect at the next control-block boundary (as on the device).",
+     "signature": "interface MidiScript",
+     "tags": []
+    },
+    {
+     "name": "note",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "Convenience: a note-on / note-off pair.",
+     "signature": "function note(t: number, pitch: number, duration: number, velocity = 100): MidiEvent[]",
+     "tags": []
+    },
+    {
+     "name": "RenderOptions",
+     "kind": "interface",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RenderOptions extends CompileOptions",
+     "tags": []
+    },
+    {
+     "name": "RenderError",
+     "kind": "class",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "class RenderError extends Error",
+     "tags": []
+    },
+    {
+     "name": "MAX_RENDER_SECONDS",
+     "kind": "const",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "const MAX_RENDER_SECONDS",
+     "tags": []
+    },
+    {
+     "name": "renderPlan",
+     "kind": "function",
+     "line": 51,
+     "documented": true,
+     "summary": "Render an already compiled plan.",
+     "signature": "function renderPlan(plan: Plan, script: MidiScript, opts: Pick<RenderOptions, 'blockSize' | 'sampleData' | 'preset'> = {}): StereoBuffer",
+     "tags": []
+    },
+    {
+     "name": "renderGraph",
+     "kind": "function",
+     "line": 94,
+     "documented": true,
+     "summary": "Compile and render a graph. Throws RenderError (with the validation findings) when it does not compile.",
+     "signature": "function renderGraph(graph: DspGraph, script: MidiScript, opts: RenderOptions = {}): StereoBuffer &",
+     "tags": []
+    },
+    {
+     "name": "encodeWav",
+     "kind": "function",
+     "line": 109,
+     "documented": true,
+     "summary": "Encode as PCM WAV (16- or 24-bit, stereo). Samples are scaled by 2^(bits-1), rounded to nearest and saturated.",
+     "signature": "function encodeWav(buf: StereoBuffer, bits: 16 | 24 = 16): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "decodeWav",
+     "kind": "function",
+     "line": 135,
+     "documented": true,
+     "summary": "Decode PCM 16/24-bit or 32-bit float WAV (mono is duplicated to both channels).",
+     "signature": "function decodeWav(bytes: Uint8Array): StereoBuffer",
+     "tags": []
+    },
+    {
+     "name": "toQ23Interleaved",
+     "kind": "function",
+     "line": 171,
+     "documented": true,
+     "summary": "Convert to the device block format: interleaved stereo, signed Q23 in int32 (rounded to nearest, saturated). Mirrors `fm1box_q23()` in the emitted C exactly.",
+     "signature": "function toQ23Interleaved(buf: StereoBuffer): Int32Array",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/runtime.ts",
+   "symbols": [
+    {
+     "name": "SampleRes",
+     "kind": "interface",
+     "line": 11,
+     "documented": true,
+     "summary": "Calling convention shared by the generated host kernels, the IR interpreter and the graph VM.",
+     "signature": "interface SampleRes",
+     "tags": []
+    },
+    {
+     "name": "KernelFn",
+     "kind": "type",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "type KernelFn",
+     "tags": []
+    },
+    {
+     "name": "EMPTY_SAMPLE",
+     "kind": "const",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "const EMPTY_SAMPLE: SampleRes",
+     "tags": []
+    },
+    {
+     "name": "SAMPLE_SLOTS",
+     "kind": "const",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "const SAMPLE_SLOTS",
+     "tags": []
+    },
+    {
+     "name": "quantizeSample",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "Quantise float samples to the 16-bit grid used on the target.",
+     "signature": "function quantizeSample(data: ArrayLike<number>, rate: number): SampleRes",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/tables.ts",
+   "symbols": [
+    {
+     "name": "SINE_SIZE",
+     "kind": "const",
+     "line": 7,
+     "documented": false,
+     "summary": "",
+     "signature": "const SINE_SIZE",
+     "tags": []
+    },
+    {
+     "name": "WT_FRAMES",
+     "kind": "const",
+     "line": 8,
+     "documented": false,
+     "summary": "",
+     "signature": "const WT_FRAMES",
+     "tags": []
+    },
+    {
+     "name": "WT_SIZE",
+     "kind": "const",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "const WT_SIZE",
+     "tags": []
+    },
+    {
+     "name": "kernelTables",
+     "kind": "function",
+     "line": 62,
+     "documented": false,
+     "summary": "",
+     "signature": "function kernelTables(): TableDef[]",
+     "tags": []
+    },
+    {
+     "name": "TABLES",
+     "kind": "const",
+     "line": 72,
+     "documented": true,
+     "summary": "Tables keyed by id, for the generated host kernels.",
+     "signature": "const TABLES: Record<string, Float32Array>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/ui-model.ts",
+   "symbols": [
+    {
+     "name": "DSP_NODE_MIME",
+     "kind": "const",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "const DSP_NODE_MIME",
+     "tags": []
+    },
+    {
+     "name": "INSTRUMENT_MIME",
+     "kind": "const",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "const INSTRUMENT_MIME",
+     "tags": []
+    },
+    {
+     "name": "PORT_COLORS",
+     "kind": "const",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "const PORT_COLORS: Record<PortKind, string>",
+     "tags": []
+    },
+    {
+     "name": "profileOf",
+     "kind": "function",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "function profileOf(project: Project): HardwareProfile | undefined",
+     "tags": []
+    },
+    {
+     "name": "analyzeGraph",
+     "kind": "function",
+     "line": 22,
+     "documented": true,
+     "summary": "Compile for live validation / cost display. Cheap enough to run on every edit (pure, no audio).",
+     "signature": "function analyzeGraph(project: Project, graph: DspGraph): CompileResult",
+     "tags": []
+    },
+    {
+     "name": "paramToNorm",
+     "kind": "function",
+     "line": 29,
+     "documented": true,
+     "summary": "Slider position 0..1 for a parameter value (log curve for log parameters with a positive range).",
+     "signature": "function paramToNorm(p: RangeLike, value: number): number",
+     "tags": []
+    },
+    {
+     "name": "normToParam",
+     "kind": "function",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "function normToParam(p: RangeLike, t: number): number",
+     "tags": []
+    },
+    {
+     "name": "formatParamValue",
+     "kind": "function",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "function formatParamValue(p: RangeLike, value: number): string",
+     "tags": []
+    },
+    {
+     "name": "paramStep",
+     "kind": "function",
+     "line": 52,
+     "documented": true,
+     "summary": "A sensible step for a NumberInput editing this parameter.",
+     "signature": "function paramStep(p: RangeLike): number",
+     "tags": []
+    },
+    {
+     "name": "formatBytes",
+     "kind": "const",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "const formatBytes",
+     "tags": []
+    },
+    {
+     "name": "PortView",
+     "kind": "interface",
+     "line": 60,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PortView",
+     "tags": []
+    },
+    {
+     "name": "ParamView",
+     "kind": "interface",
+     "line": 61,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ParamView",
+     "tags": []
+    },
+    {
+     "name": "NodeView",
+     "kind": "interface",
+     "line": 62,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NodeView",
+     "tags": []
+    },
+    {
+     "name": "EdgeView",
+     "kind": "interface",
+     "line": 80,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EdgeView",
+     "tags": []
+    },
+    {
+     "name": "GraphView",
+     "kind": "interface",
+     "line": 81,
+     "documented": false,
+     "summary": "",
+     "signature": "interface GraphView",
+     "tags": []
+    },
+    {
+     "name": "NODE_PARAM_ROWS",
+     "kind": "const",
+     "line": 83,
+     "documented": false,
+     "summary": "",
+     "signature": "const NODE_PARAM_ROWS",
+     "tags": []
+    },
+    {
+     "name": "buildGraphView",
+     "kind": "function",
+     "line": 86,
+     "documented": true,
+     "summary": "Everything the graph editor draws, derived from the project (pure).",
+     "signature": "function buildGraphView(project: Project, graph: DspGraph, compiled: CompileResult = analyzeGraph(project, graph)): GraphView",
+     "tags": []
+    },
+    {
+     "name": "handleKind",
+     "kind": "function",
+     "line": 128,
+     "documented": true,
+     "summary": "Kind of a handle (\"in:port\" / \"out:port\") on a node, or null when it does not exist.",
+     "signature": "function handleKind(project: Project, graph: DspGraph, nodeId: string, handle: string | null | undefined): PortKind | null",
+     "tags": []
+    },
+    {
+     "name": "ConnectionRequest",
+     "kind": "interface",
+     "line": 140,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ConnectionRequest",
+     "tags": []
+    },
+    {
+     "name": "connectCommand",
+     "kind": "function",
+     "line": 146,
+     "documented": true,
+     "summary": "Try a connection. Returns the command, or the reason it is not allowed (the same finding the compiler would report: type mismatch, unknown port, compile-time parameter, feedback loop without a delay).",
+     "signature": "function connectCommand(project: Project, graph: DspGraph, c: ConnectionRequest):",
+     "tags": []
+    },
+    {
+     "name": "addNodeCommand",
+     "kind": "function",
+     "line": 161,
+     "documented": true,
+     "summary": "Add a node of `type` at a position, with a readable unique id.",
+     "signature": "function addNodeCommand(project: Project, graph: DspGraph, type: string, pos: { x: number; y: number }):",
+     "tags": []
+    },
+    {
+     "name": "deleteSelectionCommand",
+     "kind": "function",
+     "line": 172,
+     "documented": true,
+     "summary": "Remove nodes and/or edges in one undo step (graph parameters lose the targets that pointed at removed nodes).",
+     "signature": "function deleteSelectionCommand(project: Project, graph: DspGraph, nodeIds: string[], edgeIds: string[]): Command | null",
+     "tags": []
+    },
+    {
+     "name": "exposeNodeParamCommand",
+     "kind": "function",
+     "line": 188,
+     "documented": true,
+     "summary": "Expose a node parameter as a graph parameter (id derived from the node and parameter).",
+     "signature": "function exposeNodeParamCommand(project: Project, graph: DspGraph, nodeId: string, paramId: string):",
+     "tags": []
+    },
+    {
+     "name": "addCatalogEntryCommand",
+     "kind": "function",
+     "line": 204,
+     "documented": true,
+     "summary": "Add a catalogue instrument or engine to the project (Instrument + DspGraph for FM1box instruments).",
+     "signature": "function addCatalogEntryCommand(project: Project, catalogId: string, name?: string):",
+     "tags": []
+    },
+    {
+     "name": "newInstrumentCommand",
+     "kind": "function",
+     "line": 211,
+     "documented": true,
+     "summary": "A new empty graph instrument (just an output node) to build from scratch.",
+     "signature": "function newInstrumentCommand(project: Project, name = 'New instrument'):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/instruments/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "instrumentsCss",
+     "kind": "const",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "const instrumentsCss",
+     "tags": []
+    },
+    {
+     "name": "useToolAvailable",
+     "kind": "function",
+     "line": 106,
+     "documented": true,
+     "summary": "Whether a tool is registered in the main process (false until known, and during server rendering).",
+     "signature": "function useToolAvailable(name: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "DspGraphEditorProps",
+     "kind": "interface",
+     "line": 238,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DspGraphEditorProps",
+     "tags": []
+    },
+    {
+     "name": "DspGraphEditor",
+     "kind": "function",
+     "line": 258,
+     "documented": true,
+     "summary": "Node-based DSP editor: typed ports, drag-and-drop from the library, live validation and cost.",
+     "signature": "function DspGraphEditor({ graphId, fixedSize }: DspGraphEditorProps)",
+     "tags": []
+    },
+    {
+     "name": "InstrumentLibrary",
+     "kind": "function",
+     "line": 512,
+     "documented": true,
+     "summary": "Left panel: catalogue of FM1box instruments, firmware engines and node types, plus the project's own instruments.",
+     "signature": "function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: LibraryFilter })",
+     "tags": []
+    },
+    {
+     "name": "InstrumentInspector",
+     "kind": "function",
+     "line": 677,
+     "documented": false,
+     "summary": "",
+     "signature": "function InstrumentInspector({ instrumentId }: { instrumentId?: string })",
+     "tags": []
+    },
+    {
+     "name": "NodeInspector",
+     "kind": "function",
+     "line": 715,
+     "documented": false,
+     "summary": "",
+     "signature": "function NodeInspector({ graphId, nodeId }: { graphId?: string; nodeId?: string })",
+     "tags": []
+    },
+    {
+     "name": "GraphInspector",
+     "kind": "function",
+     "line": 778,
+     "documented": false,
+     "summary": "",
+     "signature": "function GraphInspector({ graphId }: { graphId?: string })",
+     "tags": []
+    },
+    {
+     "name": "registerInstrumentsUi",
+     "kind": "function",
+     "line": 842,
+     "documented": true,
+     "summary": "Panels: instruments.graphEditor center of the DSP and Instruments workspaces instruments.library left of the Instruments, DSP and Screens workspaces plus the `instrument`, `node` and `graph` inspectors.",
+     "signature": "function registerInstrumentsUi(): void",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

@@ -24,15 +24,18 @@ import { slugify } from './model.ts';
 import type { ApiWorld, Entity, EvidenceRef } from './model.ts';
 import type { SourceContext } from './source.ts';
 
-export const UI_STUDY_VERSION = 1;
+/** Version of the widget study's output; part of the analysis content hash, so a change re-runs analyses. */
+export const UI_STUDY_VERSION = 2;
 
 /** What a primitive draws. `band` / `place` are the off-screen strip calls (begin a strip, blit it to the LCD). */
 export type UiElementKind = 'text' | 'rect' | 'frame' | 'rrect' | 'line' | 'ellipse' | 'ring' | 'icon' | 'keycap' | 'image' | 'meter' | 'pixel' | 'custom';
+/** What a learned drawing primitive does, including the strip calls `band` (begin) and `place` (blit). */
 export type UiPrimitiveKind = UiElementKind | 'band' | 'place';
 
 /** Role of one primitive parameter, read from its name and type. */
 export type ParamRole = 'x' | 'xRight' | 'xCenter' | 'y' | 'yCenter' | 'x2' | 'y2' | 'w' | 'h' | 'size' | 'radius' | 'diameter' | 'text' | 'font' | 'fg' | 'bg' | 'id' | 'data' | 'thickness' | 'other';
 
+/** A drawing primitive learned from the tree: name, kind, parameter roles, where it is defined. */
 export interface UiPrimitive {
   name: string;
   kind: UiPrimitiveKind;
@@ -47,6 +50,7 @@ export interface UiPrimitive {
   how: string;
 }
 
+/** Position and size of an element as written in constant arguments. */
 export interface UiGeometry {
   x: number; y: number; w: number | null; h: number | null;
   /** screen: LCD pixels · band: relative to an off-screen strip whose position is not a constant. */
@@ -58,6 +62,7 @@ export interface UiGeometry {
   r?: number;
 }
 
+/** An argument that is computed: the state the element is bound to. */
 export interface UiBound {
   /** Parameter role the expression feeds. */
   role: ParamRole;
@@ -67,6 +72,7 @@ export interface UiBound {
   symbols: string[];
 }
 
+/** One UI element: a call of a drawing primitive (source) or a name-table entry (binary), with everything needed to copy it. */
 export interface UiElement {
   /** Stable within one analysis: `<screen id>#<n>`. */
   id: string;
@@ -104,6 +110,7 @@ export interface UiElement {
   evidence: EvidenceRef[];
 }
 
+/** A drawing routine (source) or name table (binary) and the elements it draws. */
 export interface UiScreen {
   id: string;
   name: string;
@@ -119,8 +126,11 @@ export interface UiScreen {
   evidence: EvidenceRef[];
 }
 
+/** The widget study of one analysis (persisted as ui.json). */
 export interface UiStudy {
   version: number;
+  /** Studied from a source tree (drawing primitives) or from a binary (name tables). */
+  from: 'source' | 'binary';
   world: ApiWorld;
   primitives: UiPrimitive[];
   screens: UiScreen[];
@@ -257,8 +267,10 @@ export function rgb565ToHex(v: number): string {
 const IDENT = /[A-Za-z_]\w*/g;
 const C_WORDS = new Set(['sizeof', 'const', 'int', 'char', 'void', 'unsigned', 'uint8_t', 'uint16_t', 'uint32_t', 'int32_t', 'int16_t', 'int8_t', 'NULL', 'true', 'false']);
 
+/** Input of {@link studySourceUi}. */
 export interface StudyInput { ctx: SourceContext; world: ApiWorld; entities: readonly Entity[]; maxElements?: number }
 
+/** Widget study of a source tree: learn the primitives, then extract every element drawn by every drawing routine. */
 export function studySourceUi(input: StudyInput): UiStudy {
   const { ctx, world } = input;
   const m = ctx.model;
@@ -401,18 +413,18 @@ export function studySourceUi(input: StudyInput): UiStudy {
   const declared = primitives.filter((p) => p.declaredOnly).length;
   if (declared) notes.push(`${declared} primitive(s) are declared only (their implementation is outside the tree): ${primitives.filter((p) => p.declaredOnly).slice(0, 6).map((p) => p.name).join(', ')}.`);
   notes.push('Geometry is what the call arguments say when they are compile-time constants; computed positions, loops and conditions were not evaluated. Fonts and icons of the original are referenced by symbol, not imported.');
-  return finish(world, primitives, screens, elements, notes);
+  return finish('source', world, primitives, screens, elements, notes);
 }
 
 const WIDGET_OF: Record<UiElementKind, UiElement['mapping']['widget']> = {
   text: 'text', rect: 'rect', frame: 'rect', rrect: 'rect', line: 'line', ellipse: 'ellipse', ring: 'ellipse', icon: 'icon', keycap: 'rect', image: 'image', meter: 'meter', pixel: null, custom: 'custom',
 };
 
-function finish(world: ApiWorld, primitives: UiPrimitive[], screens: UiScreen[], elements: UiElement[], notes: string[]): UiStudy {
+function finish(from: UiStudy['from'], world: ApiWorld, primitives: UiPrimitive[], screens: UiScreen[], elements: UiElement[], notes: string[]): UiStudy {
   const byKind: Record<string, number> = {};
   for (const e of elements) byKind[e.kind] = (byKind[e.kind] ?? 0) + 1;
   return {
-    version: UI_STUDY_VERSION, world, primitives, screens, elements,
+    version: UI_STUDY_VERSION, from, world, primitives, screens, elements,
     totals: { primitives: primitives.length, screens: screens.length, elements: elements.length, withGeometry: elements.filter((e) => e.geometry).length, convertible: elements.filter((e) => e.mapping.widget).length, byKind },
     notes,
   };
@@ -421,7 +433,7 @@ function finish(world: ApiWorld, primitives: UiPrimitive[], screens: UiScreen[],
 /** Binary-only firmware: menu / page name tables become text elements (no geometry: the layout is in code). */
 export function studyBinaryUi(code: CodeAnalysis | null, world: ApiWorld, entities: readonly Entity[]): UiStudy {
   const screens: UiScreen[] = [], elements: UiElement[] = [];
-  if (!code) return finish(world, [], [], [], ['No disassembly: nothing to study.']);
+  if (!code) return finish('binary', world, [], [], [], ['No disassembly: nothing to study.']);
   const users = new Map<number, number[]>();
   code.functions.forEach((f, i) => { for (const s of f.strings) (users.get(s) ?? users.set(s, []).get(s)!).push(i); });
   const tableEntity = new Map<number, string>();
@@ -444,13 +456,14 @@ export function studyBinaryUi(code: CodeAnalysis | null, world: ApiWorld, entiti
     });
     screens.push({ id: screenId, name: `Name table @ 0x${t.addr.toString(16)}: ${texts.slice(0, 3).map((s) => s.text).join(' / ')}`, entityId: tableEntity.get(t.addr) ?? null, routine, inputs: [], bands: [], elements: texts.length, withGeometry: 0, convertible: texts.length, evidence: [{ type: 'binary', address: t.addr, endAddress: t.addr + t.count * 4, note: 'pointer table' }] });
   }
-  return finish(world, [], screens, elements, ['Binary only: elements are the entries of name tables (menu / page labels), without geometry, font or colour.']);
+  return finish('binary', world, [], screens, elements, [`${elements.length ? '' : 'No name tables were found. '}Binary only: elements are the entries of name tables (menu / page labels), without geometry, font or colour.`]);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Canvas mapping (pure plan; @fm1box/canvas builds the widgets in the main process)
 // ---------------------------------------------------------------------------------------------
 
+/** One planned canvas widget for an element (built into a real widget by @fm1box/canvas in the main process). */
 export interface CanvasItemPlan {
   elementId: string;
   type: 'text' | 'rect' | 'line' | 'ellipse' | 'icon' | 'image' | 'meter' | 'custom';

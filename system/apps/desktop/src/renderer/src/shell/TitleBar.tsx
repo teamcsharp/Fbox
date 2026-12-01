@@ -11,6 +11,7 @@ import {
   IconButton, Tabs, cx, formatKeys, getCommandsVersion, getDialog, isCommandEnabled, listCommands, listPanels, openContextMenu, runCommand,
   subscribeCommands, useDialog, useProjectMeta, useProjectSelector, type CommandDef, type MenuItem, type WorkspaceId,
 } from '@fm1box/editor/ui';
+import { AppMenu } from './AppMenu';
 import { dock, panelsForWorkspace } from './dock';
 import { StatusArea } from './StatusArea';
 import { WORKSPACES, useShell } from './state';
@@ -149,7 +150,7 @@ const RightButtons = memo(function RightButtons() {
 export const TitleBar = memo(function TitleBar() {
   return (
     <header className="fm-titlebar" data-testid="titlebar">
-      <div className="fm-brand" title="FM1box — firmware creation studio for the M-VAVE FM-1">FM1<span>box</span></div>
+      <AppMenu />
       <MenuBar />
       <span className="fm-toolbar-sep" />
       <QuickActions />

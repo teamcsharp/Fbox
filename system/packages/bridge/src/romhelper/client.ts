@@ -147,7 +147,7 @@ export class HelperClient {
       id, cmd, opts, resolve, reject, timer: null,
       range: cmd === 'read' && a.emit && typeof a.offset === 'number' && typeof a.length === 'number' ? { start: a.offset, end: a.offset + a.length, next: a.offset } : null,
     };
-    const timeoutMs = opts.timeoutMs ?? HELPER_TIMEOUTS[cmd];
+    const timeoutMs = opts.timeoutMs ?? HELPER_TIMEOUTS[cmd] ?? 10_000;
     p.timer = this.timers.setTimeout(() => {
       this.settle(p, new RomHelperError('rom_helper_timeout', `No reply to "${cmd}" within ${timeoutMs} ms.`));
       if (!BYPASS.has(cmd)) this.sendCancel(id);
@@ -253,7 +253,9 @@ export class HelperClient {
     const p = this.pending.get(reply.id);
     if (!p) { this.protocol(`reply for an unknown or finished id ${reply.id}`); return; }
     if (!reply.ok) { this.settle(p, fromHelperError(reply.error)); return; }
-    const r = RESULT_SCHEMAS[p.cmd].safeParse(reply.result);
+    // Commands outside the typed table (only the simulator's sim.* in tests) are passed through unvalidated.
+    const schema = RESULT_SCHEMAS[p.cmd] as (typeof RESULT_SCHEMAS)[HelperCommand] | undefined;
+    const r = schema ? schema.safeParse(reply.result) : { success: true as const, data: reply.result };
     if (!r.success) { this.protocol(`invalid "${p.cmd}" result: ${r.error.issues.slice(0, 3).map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`); return; }
     if (p.range && p.range.next !== p.range.end) { this.protocol(`"read" finished after ${p.range.next - p.range.start} of ${p.range.end - p.range.start} bytes of data`); return; }
     this.settle(p, { value: r.data });

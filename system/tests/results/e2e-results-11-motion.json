@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T15:04:58.439Z",
+  "ranAt": "2026-12-01T16:03:56.300Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,10 +7,10 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: one node per screen with a live thumbnail of the real rasterizer output",
       "status": "PASS",
-      "durationMs": 14797,
+      "durationMs": 15777,
       "metrics": {
         "nodes": 3,
-        "thumbnailCssPx": 165.625
+        "thumbnailCssPx": 163.125
       },
       "error": null
     },
@@ -18,13 +18,13 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: dragging a node persists its layout and is one undo step per drag",
       "status": "PASS",
-      "durationMs": 21033,
+      "durationMs": 26088,
       "metrics": {
-        "zoom": 1.38021,
+        "zoom": 1.35938,
         "dragFrameMsP50": 5,
-        "dragFrameMsP95": 5.11,
-        "dragFrameMsMax": 14.95,
-        "dragFrames": 256
+        "dragFrameMsP95": 5.12,
+        "dragFrameMsMax": 14.97,
+        "dragFrames": 191
       },
       "error": null
     },
@@ -32,7 +32,7 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: dragging from a handle to another node creates a transition (one undo step), Delete removes it",
       "status": "PASS",
-      "durationMs": 11209,
+      "durationMs": 11682,
       "metrics": {
         "defaultTriggers": [
           "button.OCT_DOWN",
@@ -45,7 +45,7 @@
       "file": "11-motion.e2e.mjs",
       "name": "transition inspector: trigger types with controls from the FM-1 profile, live guard errors, motion assignment",
       "status": "PASS",
-      "durationMs": 9525,
+      "durationMs": 12487,
       "metrics": {
         "buttonControls": 14,
         "keyControls": 27,
@@ -57,17 +57,41 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: start screen marker and validation badges (unreachable screen, ambiguous trigger)",
       "status": "PASS",
-      "durationMs": 8065,
+      "durationMs": 9097,
       "metrics": {},
       "error": null
     },
     {
       "file": "11-motion.e2e.mjs",
       "name": "simulate mode: virtual hardware controls walk the state machine and highlight the active screen and transition",
-      "status": "FAIL",
-      "durationMs": 15718,
-      "metrics": {},
-      "error": "Error: REC with mode == 1: screen never became active — page.waitForFunction: Timeout 4000ms exceeded.\n    at file:///C:/_tools/Fbox/system/tests/e2e/11-motion.e2e.mjs:621:33\n    at async simulate mode: virtual hardware controls walk the state machine and highlight the active screen and transition (file:///C:/_tools/Fbox/system/tests/e2e/11-motion.e2e.mjs:687:7)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "status": "PASS",
+      "durationMs": 15627,
+      "metrics": {
+        "pressToHighlightMs": 161,
+        "timerFiredAfterMs": 1459,
+        "simulatedWallMs": 5419,
+        "motionId": "motion_mx4vyz9eh1n1kd"
+      },
+      "error": null
+    },
+    {
+      "file": "11-motion.e2e.mjs",
+      "name": "timeline: every motion preset, scrubbed with the pointer, shows exactly the pixels motion.renderFrames produces; scrub frame times",
+      "status": "PASS",
+      "durationMs": 36490,
+      "metrics": {
+        "variants": 14,
+        "framesComparedPixelExact": 40,
+        "scrubFrameMsP50": 5,
+        "scrubFrameMsP95": 5.15,
+        "scrubFrameMsMax": 330.2,
+        "scrubFrames": 2155,
+        "scrubInputToFrameMsP50": 3.93,
+        "scrubInputToFrameMsP95": 6.84,
+        "scrubPointerMoves": 361,
+        "sampled": "slide-left@92/200/324 slide-right@92/200/324 slide-up@92/200/324 slide-down@92/200/324 scroll-left@92/200/324 scroll-right@92/200/324 scroll-up@92/200/324 scroll-down@92/200/324 wipe-left@92/200/324 wipe-right@92/200/324 wipe-up@92/200/324 wipe-down@92/200/324 fade@92/200/324 none@0"
+      },
+      "error": null
     }
   ]
 }

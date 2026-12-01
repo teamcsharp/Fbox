@@ -4,8 +4,9 @@
  */
 import { useMemo, useState, type FormEvent } from 'react';
 import { FilePlus2, FolderOpen } from 'lucide-react';
-import { Button, EmptyState, TextInput, cx, useDialog, useTool } from '@fm1box/editor/ui';
+import { Button, TextInput, cx, useDialog, useTool } from '@fm1box/editor/ui';
 import { createProject, openProject } from './projectActions';
+import { SplashScreen } from './Splash';
 import { useShell, type RecentProject } from './state';
 
 interface ListedProject { name: string; path: string; modifiedAt: string; id: string }
@@ -42,12 +43,13 @@ function CreateForm({ onDone, autoFocus }: { onDone?: () => void; autoFocus?: bo
         autoFocus={autoFocus}
         maxLength={80}
         placeholder="Project name"
+        title="Name of the new project"
         aria-label="New project name"
         spellCheck={false}
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
-      <Button type="submit" variant="primary" data-testid="new-project-create" disabled={!valid || busy} icon={<FilePlus2 size={14} />}>Create</Button>
+      <Button type="submit" variant="primary" data-testid="new-project-create" disabled={!valid || busy} title="Create the project in the workspace folder and open it" icon={<FilePlus2 size={14} />}>Create</Button>
     </form>
   );
 }
@@ -96,7 +98,7 @@ function ProjectPicker({ onOpened }: { onOpened?: () => void }) {
         <h3 className="fm-section-title">
           <span>Projects in workspace{list.data ? ` “${list.data.workspace}”` : ''}</span>
           <span className="fm-spacer" />
-          <button type="button" className="fm-btn fm-btn-ghost fm-btn-sm" onClick={list.reload}>Refresh</button>
+          <button type="button" className="fm-btn fm-btn-ghost fm-btn-sm" title="List the projects in the workspace folder again" onClick={list.reload}>Refresh</button>
         </h3>
         {list.error ? <div className="fm-welcome-note is-error">Could not list projects: {list.error.message}</div>
           : list.loading && !list.data ? <div className="fm-welcome-note">Loading…</div>
@@ -116,16 +118,20 @@ function OpenByPath({ onOpened }: { onOpened?: () => void }) {
   };
   return (
     <form className="fm-row fm-welcome-path" onSubmit={submit}>
-      <TextInput value={path} onChange={setPath} placeholder="Or paste the path of a project folder" aria-label="Project folder path" />
-      <Button type="submit" disabled={!path.trim()}>Open</Button>
+      <TextInput value={path} onChange={setPath} placeholder="Or paste the path of a project folder" aria-label="Project folder path" title="Path of an existing project folder" />
+      <Button type="submit" disabled={!path.trim()} title="Open the project folder at this path">Open</Button>
     </form>
   );
 }
 
-export function Welcome() {
+/**
+ * Welcome screen: shown when no project is open, and on demand from the app-icon menu (`overlay`, inside a
+ * dialog, also while a project is open; `onDone` closes it after a project was created or opened).
+ */
+export function Welcome({ overlay, onDone }: { overlay?: boolean; onDone?: () => void } = {}) {
   const appVersion = (globalThis as { fm1box?: { appVersion?: string } }).fm1box?.appVersion;
   return (
-    <main className="fm-welcome fm-scroll" data-testid="welcome">
+    <main className={cx('fm-welcome', !overlay && 'fm-scroll')} data-testid={overlay ? 'welcome-overlay' : 'welcome'} style={overlay ? { padding: '8px 0' } : undefined}>
       <div className="fm-welcome-card">
         <header className="fm-welcome-head">
           <h1 className="fm-welcome-logo">FM1<span>box</span></h1>
@@ -133,9 +139,9 @@ export function Welcome() {
         </header>
         <section className="fm-welcome-section">
           <h3 className="fm-section-title">New project</h3>
-          <CreateForm autoFocus />
+          <CreateForm autoFocus onDone={onDone} />
         </section>
-        <ProjectPicker />
+        <ProjectPicker onOpened={onDone} />
       </div>
     </main>
   );
@@ -158,12 +164,7 @@ export function OpenProjectDialog() {
   return <div className="fm-col" data-testid="open-project-dialog"><ProjectPicker onOpened={close} /></div>;
 }
 
+/** Start-up screen: the splash screen until the shell is ready (or the connection error). */
 export function BootScreen({ error }: { error: string | null }) {
-  return (
-    <main className="fm-welcome">
-      {error
-        ? <EmptyState title="FM1box could not connect to its project service"><span className="fm-selectable">{error}</span></EmptyState>
-        : <div className="fm-empty fm-muted">Starting…</div>}
-    </main>
-  );
+  return <SplashScreen mode="boot" error={error} />;
 }

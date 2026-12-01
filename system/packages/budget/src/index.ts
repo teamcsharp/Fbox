@@ -18,12 +18,16 @@ import { CODE_BYTES_PER_IR_NODE, compileGraph, customKernelsOf, getLibrary, Kern
 import { estimateProjectMotionCost } from '@fm1box/motion';
 import type { Confidence, DspGraph, HardwareProfile, Instrument, Project } from '@fm1box/project-model';
 
+/** The eight budget lines of the resource bar, in display order. */
 export type BudgetCategory = 'appFlash' | 'staticRam' | 'dynamicRam' | 'stack' | 'audioBuffers' | 'graphics' | 'storage' | 'dspCpu';
+/** Where a figure comes from: derived from the design, measured (build / runtime test), or not known. */
 export type BudgetSource = 'estimate' | 'measured' | 'unknown';
+/** ok below WARN_FRACTION, warn from it, over above the limit, unknown when used or limit is unknown. */
 export type BudgetStatus = 'ok' | 'warn' | 'over' | 'unknown';
 /** Sections of a breakdown. Measured rows (linker map) and design estimates are never mixed in one list. */
 export type BudgetGroup = 'category' | 'object' | 'symbol' | 'runtime' | 'design';
 
+/** Section headings of the breakdown, per group. */
 export const GROUP_TITLES: Record<BudgetGroup, string> = {
   category: 'Measured — linker map by category',
   object: 'Measured — by library / object file',
@@ -33,8 +37,10 @@ export const GROUP_TITLES: Record<BudgetGroup, string> = {
 };
 const GROUP_ORDER: BudgetGroup[] = ['category', 'object', 'symbol', 'runtime', 'design'];
 
+/** Project entity a breakdown row or suggestion points at (selected when it is clicked). */
 export type BudgetEntity = { type: 'screen' | 'widget' | 'graph' | 'node' | 'motion' | 'asset' | 'instrument'; id: string; parentId?: string };
 
+/** One row of a breakdown (an instrument, screen, widget, asset, function, library, linker-map section ...). */
 export interface BudgetItem {
   id: string;
   label: string;
@@ -50,6 +56,7 @@ export interface BudgetItem {
   group: BudgetGroup;
 }
 
+/** One budget category: its figure against its limit, where both come from, and its breakdown. */
 export interface BudgetLine {
   category: BudgetCategory;
   label: string;
@@ -67,7 +74,7 @@ export interface BudgetLine {
   status: BudgetStatus;
   /** The value was measured on a design that has since changed (rebuild / re-run needed). */
   stale: boolean;
-  /** Some contributions are of unknown size and are not part of `used`. */
+  /** An estimate whose figure leaves out contributions of unknown size (never set on a measured or unknown line). */
   partial: boolean;
   /** Short qualifier of a measured value that is not hardware proof, e.g. "emulator". */
   caveat?: string;
@@ -115,13 +122,16 @@ export interface RuntimeMeasurement {
   note?: string;
 }
 
+/** The measurements recorded for a project (.fm1box/measurements.json). */
 export interface Measurements {
   build?: BuildMeasurement;
   runtime?: RuntimeMeasurement;
 }
 
+/** Overall budget state; see BudgetVerdict.state. */
 export type VerdictState = 'ok' | 'over' | 'unsupported' | 'rebuild' | 'unbuilt';
 
+/** Whether the design may be deployed, and why not. Used as the deploy safety gate. */
 export interface BudgetVerdict {
   /** True only when a measured build exists, matches the current design and nothing is over budget. */
   deployable: boolean;
@@ -133,6 +143,7 @@ export interface BudgetVerdict {
   warnings: string[];
 }
 
+/** An optimization hint. Suggestions are only offered, never applied. */
 export interface BudgetSuggestion {
   category: BudgetCategory;
   title: string;
@@ -142,6 +153,7 @@ export interface BudgetSuggestion {
   entity?: BudgetEntity;
 }
 
+/** Everything computeBudget() derives for one project and hardware profile. */
 export interface BudgetReport {
   profileId: string;
   lines: BudgetLine[];
@@ -160,6 +172,7 @@ export interface BudgetReport {
   runtimeStale: boolean;
 }
 
+/** Share of a limit from which a line is shown as near its limit (warn). */
 export const WARN_FRACTION = 0.85;
 
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -258,6 +271,21 @@ function assetStubs(project: Project): AssetStubs {
   return stubCache;
 }
 
+/** Ids of the image assets the design refers to (widget props.assetId at any depth, component roots, motion sprites). */
+function usedImageAssets(project: Project): Set<string> {
+  const used = new Set<string>();
+  const visit = (w: { props?: Record<string, unknown>; children?: unknown[] } | undefined): void => {
+    if (!w) return;
+    const id = w.props?.assetId;
+    if (typeof id === 'string' && id) used.add(id);
+    for (const c of w.children ?? []) visit(c as typeof w);
+  };
+  for (const s of Object.values(project.screens)) for (const w of s.widgets) visit(w as never);
+  for (const c of Object.values(project.components)) visit(c.root as never);
+  for (const m of Object.values(project.motions)) if (m.spriteAssetId) used.add(m.spriteAssetId);
+  return used;
+}
+
 function kernelSetFor(project: Project): KernelSet {
   const custom = customKernelsOf(project);
   if (Object.keys(custom).length === 0) return (builtinKernelSet ??= new KernelSet());
@@ -266,6 +294,7 @@ function kernelSetFor(project: Project): KernelSet {
   return set;
 }
 
+/** Inputs of computeBudget() besides the project and profile. */
 export interface ComputeOptions {
   measurements?: Measurements;
   /** Revision of the open project (informational; measurements are matched by design fingerprint). */
@@ -274,6 +303,11 @@ export interface ComputeOptions {
 
 interface Shared { bytes: number; users: string[]; entity?: BudgetEntity }
 
+/**
+ * Compute the hardware budget of a project against a hardware profile: estimates from the design, combined with
+ * the recorded build / runtime measurements when they were taken on this design (matched by designFingerprint).
+ * Pure and cached per entity, so it can run on every edit. Unknown values stay null; nothing is guessed.
+ */
 export function computeBudget(project: Project, profile: HardwareProfile, opts: ComputeOptions = {}): BudgetReport {
   const t0 = now();
   const errors: BudgetReport['errors'] = [];
@@ -290,6 +324,8 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
   const sampleItems: BudgetItem[] = [];
   const cpuItems: BudgetItem[] = [];
   const suggestions: BudgetSuggestion[] = [];
+  /** Offered only when RAM or CPU is near or over its limit (see the end of this function). */
+  const polyphonyHints: BudgetSuggestion[] = [];
   const blockers: string[] = [];
   const warnings: string[] = [];
   const sampleNotes: string[] = [];
@@ -394,10 +430,12 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
       detail: `${asset?.width && asset.height ? `${asset.width}×${asset.height} px converted for the panel; ` : ''}stored once; used by ${s.users.length === 1 ? s.users[0] : `${s.users.length} places: ${s.users.slice(0, 4).join(', ')}`}`,
     }));
   }
-  if (stubs) {
+  if (stubs?.unknownSize.length) {
+    // Only an image the firmware carries counts: one placed on a screen or component, or a motion's sprite.
+    const used = usedImageAssets(project);
     for (const id of stubs.unknownSize) {
       const a = project.assets[id];
-      if (a) flashItems.push(est('asset', `image:asset:${id}`, `Image "${a.name}"`, null, { entity: { type: 'asset', id }, detail: 'pixel size is not recorded for this asset: its flash use is unknown until it is re-imported or a build is measured' }));
+      if (a && used.has(id)) flashItems.push(est('asset', `image:asset:${id}`, `Image "${a.name}"`, null, { entity: { type: 'asset', id }, detail: 'pixel size is not recorded for this asset: its flash use is unknown until it is re-imported or a build is measured' }));
     }
   }
   if (bandBufferBytes > 0) graphicsItems.push(est('platform', 'band-buffer', 'Display band buffer', bandBufferBytes, { confidence: 'verified-source', detail: 'one band of the display (the firmware has no full framebuffer)' }));
@@ -464,7 +502,8 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
         }
       }
       if (cpuOps != null) cpuOps += r.opsPerSample;
-      if (cpuFraction != null) cpuFraction = r.usage.cpu == null ? null : cpuFraction + r.usage.cpu;
+      // once unknown, the total stays unknown (null + x would silently restart the sum at x)
+      cpuFraction = cpuFraction == null || r.usage.cpu == null ? null : cpuFraction + r.usage.cpu;
     } catch (e) {
       errors.push({ where: `graph ${graph.id}`, message: (e as Error).message });
       cpuOps = null; cpuFraction = null;
@@ -505,7 +544,7 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
       ].sort(byValue),
     }));
     if (r.voices > 1) {
-      suggestions.push({ category: 'staticRam', title: `Reduce polyphony of "${graph.name}"`, detail: `Each voice costs about ${Math.round(r.ramBytes / r.voices)} bytes of RAM and ${Math.round(r.opsPerSample / r.voices)} ops/sample.`, saving: Math.round(r.ramBytes / r.voices), entity });
+      polyphonyHints.push({ category: 'staticRam', title: `Reduce polyphony of "${graph.name}"`, detail: `Each voice costs about ${Math.round(r.ramBytes / r.voices)} bytes of RAM and ${Math.round(r.opsPerSample / r.voices)} ops/sample.`, saving: Math.round(r.ramBytes / r.voices), entity });
     }
   }
   const pool = (id: string, label: string, detail: string, rows: BudgetItem[]): void => {
@@ -570,10 +609,11 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
     const limit = limitFact?.value ?? null;
     const fraction = unit === 'fraction' ? used : used != null && limit != null && limit > 0 ? used / limit : null;
     const sorted = GROUP_ORDER.flatMap((g) => items.filter((i) => i.group === g).sort(byValue));
+    // Only an estimate leaves unknown contributions out of its figure; a measured total already contains them.
     const l: BudgetLine = {
       category, label, unit, itemUnit: 'bytes', used, limit, fraction, source: used == null ? 'unknown' : source, confidence: used == null ? 'unknown' : confidence,
       limitConfidence: limitFact?.confidence ?? 'unknown', limitEvidence: limitFact?.evidence, status: statusOf(fraction), stale: false,
-      partial: items.some((i) => i.group === 'design' && i.value == null), items: sorted, notes, ...extra,
+      partial: used != null && source === 'estimate' && items.some((i) => i.group === 'design' && i.value == null), items: sorted, notes, ...extra,
     };
     if (l.partial && l.source === 'estimate') l.notes = [...l.notes, `${plural(items.filter((i) => i.value == null).length, 'contribution')} of unknown size ${items.filter((i) => i.value == null).length === 1 ? 'is' : 'are'} not included in this figure.`];
     lines.push(l);
@@ -647,11 +687,14 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
         ...(rt.audioUnderruns ? [`${rt.audioUnderruns} audio underruns recorded.`] : []), deadline,
       ], { unit: 'fraction', itemUnit: 'ops', stale: runtimeStale, ...rtCaveat });
   } else {
-    const known = cpuItems.length === 0 ? 0 : cpuFraction;
+    // Without DSP graphs there is nothing to estimate, but the platform's own load is still unknown: never "0%".
+    const known = cpuItems.length === 0 ? null : cpuFraction;
     line('dspCpu', 'CPU', known, { value: 1, confidence: profile.cpu.mhz.confidence, evidence: profile.cpu.mhz.evidence }, 'estimate', 'inferred', cpuItems, [
-      known == null
-        ? `Unknown: ${profile.cpu.mhz.value == null ? 'the CPU clock is not established' : 'a DSP graph does not compile'}, so ${cpuOps != null ? `${Math.round(cpuOps)} weighted operations per frame` : 'the operation count'} cannot be converted to a load figure. Run the design in the emulator or on a device to measure it.`
-        : cpuItems.length ? 'Estimated DSP load with every voice of every instrument active (worst case); run the design in the emulator or on a device to measure it.' : 'No DSP graphs in the design. Platform and engine load are unknown until a runtime test is measured.',
+      cpuItems.length === 0
+        ? 'Unknown: there are no DSP graphs to estimate, and the platform and engine load is unknown until a runtime test is measured.'
+        : known == null
+          ? `Unknown: ${profile.cpu.mhz.value == null ? 'the CPU clock is not established' : 'a DSP graph does not compile'}, so ${cpuOps != null ? `${Math.round(cpuOps)} weighted operations per frame` : 'the operation count'} cannot be converted to a load figure. Run the design in the emulator or on a device to measure it.`
+          : 'Estimated DSP load with every voice of every instrument active (worst case); run the design in the emulator or on a device to measure it.',
       deadline,
     ], { unit: 'fraction', itemUnit: 'ops', ...(opsText ? { secondary: opsText } : {}) });
   }
@@ -695,7 +738,10 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
       suggestions.push({ category: 'appFlash', title: `Use fewer fonts (${fonts.size} are linked)`, detail: `Each font is linked once for all screens. Replacing "${smallest[0]}" with another font already in use would save its ${smallest[1].bytes} B.`, saving: smallest[1].bytes });
     }
   }
-  if (ramTotal.status === 'over' || ramTotal.status === 'warn') largest([...staticRamItems, ...audioItems, ...graphicsItems], 'staticRam', 'RAM', 3);
+  const tight = (s: BudgetStatus | undefined): boolean => s === 'over' || s === 'warn';
+  const ramTight = tight(ramTotal.status) || lines.some((l) => ['staticRam', 'audioBuffers'].includes(l.category) && tight(l.status));
+  if (ramTight || tight(lines.find((l) => l.category === 'dspCpu')?.status)) suggestions.push(...polyphonyHints);
+  if (tight(ramTotal.status)) largest([...staticRamItems, ...audioItems, ...graphicsItems], 'staticRam', 'RAM', 3);
 
   const state: VerdictState = over.length ? 'over' : unsupported ? 'unsupported' : !build ? 'unbuilt' : !buildCurrent ? 'rebuild' : 'ok';
   return {
@@ -711,10 +757,14 @@ function fmt(l: BudgetLine): string {
   return `${l.used} of ${l.limit} bytes`;
 }
 
+/**
+ * Human-readable byte count: "512 B", "27.3 KiB" (one decimal below 100 KiB, so typical edits stay visible),
+ * "443 KiB", "1.00 MiB"; null reads "unknown", never zero.
+ */
 export function formatBytes(n: number | null): string {
   if (n == null) return 'unknown';
   if (n < 1024) return `${Math.round(n)} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10 * 1024 ? 1 : 0)} KiB`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 100 * 1024 ? 1 : 0)} KiB`;
   return `${(n / 1024 / 1024).toFixed(2)} MiB`;
 }
 

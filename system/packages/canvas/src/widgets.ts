@@ -411,7 +411,8 @@ const KNOB_A0 = -1536, KNOB_SWEEP = 3072; // -135deg .. +135deg
 
 const knob = def({
   type: 'knob', label: 'Knob', description: 'Rotary value indicator (arc + pointer) with optional label / read-out.', category: 'control',
-  defaultSize: { w: 40, h: 50 }, minSize: { w: 9, h: 9 }, focusable: true, valueProp: 'value',
+  // clips: the value read-out ("<label> <value>") is formatted at draw time and can be wider than the knob
+  defaultSize: { w: 40, h: 50 }, minSize: { w: 9, h: 9 }, focusable: true, valueProp: 'value', clips: true,
   fields: [
     ...VALUE_FIELDS,
     { key: 'color', label: 'Value arc', type: 'color', default: '#FFA200', group: 'Style' },
@@ -596,14 +597,18 @@ const envelope = def({
   render(c) {
     const p = c.props;
     if (has(p.bg)) fill(c.ops, c.x, c.y, c.w, c.h, col(p.bg));
-    const seg = Math.floor((c.w - 1) / 4);
-    const yTop = c.y, yBot = c.y + c.h - 1;
-    const xA = c.x + R(c.t('attack') * seg);
+    // The 3x3 stage markers are centred on curve points: inset the curve by one pixel so they stay inside
+    // the widget box (a constant inset keeps every coordinate affine in the stage values).
+    const inset = p.points ? 1 : 0;
+    const x0 = c.x + inset;
+    const seg = Math.max(0, Math.floor((c.w - 1 - 2 * inset) / 4));
+    const yTop = c.y + inset, yBot = c.y + c.h - 1 - inset;
+    const xA = x0 + R(c.t('attack') * seg);
     const xD = xA + R(c.t('decay') * seg);
-    const xS = c.x + 3 * seg;
+    const xS = x0 + 3 * seg;
     const xR = xS + R(c.t('release') * seg);
-    const yS = yBot - R(c.t('sustain') * (c.h - 1));
-    c.ops.push({ k: 'polyline', color: col(p.color), closed: 0, pts: [c.x, yBot, xA, yTop, xD, yS, xS, yS, xR, yBot] });
+    const yS = yBot - R(c.t('sustain') * Math.max(0, yBot - yTop));
+    c.ops.push({ k: 'polyline', color: col(p.color), closed: 0, pts: [x0, yBot, xA, yTop, xD, yS, xS, yS, xR, yBot] });
     if (p.points) {
       const m = col(p.pointColor);
       fill(c.ops, xA - 1, yTop - 1, 3, 3, m);

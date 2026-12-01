@@ -37,6 +37,33 @@ async function guard<T>(work: () => Promise<T> | T): Promise<T> {
   }
 }
 
+/**
+ * A credential that passed input validation. The tool registry hands the parsed input to its call log,
+ * to approval requests and to traces; this wrapper serialises as "[redacted]" there (JSON and string
+ * conversion), and the value lives in a private field that structured cloning does not copy. Only
+ * `reveal()` returns it, inside the handler that stores it in OS credential storage.
+ */
+export class RedactedSecret {
+  readonly #value: string;
+  constructor(value: string) {
+    this.#value = value;
+  }
+  /** The credential itself; call only where it is handed to credential storage or a request header. */
+  reveal(): string {
+    return this.#value;
+  }
+  /** Serialised form in logs and traces. */
+  toJSON(): string {
+    return '[redacted]';
+  }
+  /** String form in messages. */
+  toString(): string {
+    return '[redacted]';
+  }
+}
+/** Schema for a credential input: validated as a string, carried as a RedactedSecret. */
+const secretInput = (maxLength: number) => z.string().max(maxLength).transform((v) => new RedactedSecret(v));
+
 const operatorOnly = (ctx: ToolContext, what: string): void => {
   if (ctx.source !== 'user') fail('denied', `${what} can only be done by the local operator`, { hint: 'Ask the operator to do this in Setup or Settings.', retryable: false });
 };
@@ -87,11 +114,11 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
       name: 'settings.setSecret', family: 'settings', version: '1.0.0',
       description: 'Store (or with value null, delete) a credential in OS secure storage. Values are never written to settings or project files and cannot be read back through tools.',
       permissions: ['secrets'],
-      input: z.object({ name: z.string().min(1).max(128), value: z.string().max(8192).nullable() }),
+      input: z.object({ name: z.string().min(1).max(128), value: secretInput(8192).nullable() }),
       summarize: (i) => `${i.value === null ? 'Delete' : 'Store'} credential "${i.name}"`,
       handler: (i, ctx) => guard(async () => {
         operatorOnly(ctx, 'Storing credentials');
-        return service.setSecret(i.name, i.value);
+        return service.setSecret(i.name, i.value === null ? null : i.value.reveal());
       }),
     }),
     defineTool({
@@ -163,13 +190,13 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
       description: 'Save and approve an inference endpoint (host, host:port or URL), optionally with an API key that goes to OS secure storage. Private addresses need LAN mode; public addresses need confirmPublic.',
       permissions: ['fs.write', 'secrets'],
       input: z.object({
-        url: z.string().min(1).max(300), kind: ProviderKindSchema.optional(), label: z.string().max(120).optional(), apiKey: z.string().max(8192).nullable().optional(),
+        url: z.string().min(1).max(300), kind: ProviderKindSchema.optional(), label: z.string().max(120).optional(), apiKey: secretInput(8192).nullable().optional(),
         probe: z.boolean().default(true), confirmPublic: z.boolean().default(false), source: z.enum(['manual', 'discovered']).default('manual'),
       }),
       summarize: (i) => `Approve inference endpoint ${i.url}`,
       handler: (i, ctx) => guard(async () => {
         operatorOnly(ctx, 'Approving a network endpoint');
-        const r = await service.addEndpoint(i);
+        const r = await service.addEndpoint({ ...i, apiKey: i.apiKey ? i.apiKey.reveal() : i.apiKey });
         return { provider: r.provider, class: r.class, probe: r.probe ? { state: r.probe.state, serverType: r.probe.serverType, serverVersion: r.probe.serverVersion, authRequired: r.probe.authRequired, models: r.probe.models.map((m) => m.id).slice(0, 20), modelCount: r.probe.models.length, toolCalling: r.probe.toolCalling, vision: r.probe.vision, latencyMs: r.probe.latencyMs, detail: r.probe.detail } : null };
       }),
     }),

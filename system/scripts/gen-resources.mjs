@@ -2,7 +2,8 @@
 //   hub/  first-run seed of the firmware catalogs, from the discovery snapshots. Local dev-machine paths
 //         are stripped; nothing here is firmware, only catalog metadata (the thefirmwarehub.com catalog is
 //         CC BY 4.0; attribution is shown in the Hub browser).
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, userInfo } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,3 +53,52 @@ for (const name of CUSTOMER_DOCS) {
 }
 copyFileSync(resolve(systemDir, 'native/fm1-emu/LICENSE'), resolve(docsOut, 'third-party/fm1-emu-LICENSE.txt'));
 copyFileSync(resolve(systemDir, 'native/fm1-emu/UPSTREAM.md'), resolve(docsOut, 'third-party/fm1-emu-UPSTREAM.md'));
+
+// docs/reference/  generated API reference (docstrings of every package) + coverage counts (OP-13).
+// Regenerated here because the docs/ folder above was just rebuilt from scratch.
+execFileSync(process.execPath, [resolve(systemDir, 'scripts/gen-api-docs.mjs')], { stdio: 'inherit' });
+for (const name of readdirSync(resolve(docsOut, 'reference'))) {
+  const text = readFileSync(resolve(docsOut, 'reference', name), 'utf8');
+  if (/[a-zA-Z]:\\{1,2}_tools|\\{1,2}Users\\{1,2}|\/home\/[^/]+\//.test(text)) throw new Error(`reference/${name}: contains a local path and cannot ship`);
+}
+console.log('resources/docs/reference/ (API reference and coverage)');
+
+// Build inputs that the packaged app needs to compile firmware (dev checkouts read them in place):
+//   sdk/native, canvas/native, motion/native, instruments/native   FM1box's own C sources
+//   platforms/felucca-bsp   the pinned MPL-2.0 target platform (only when the pinned tree is present)
+//   native/<platform>-<arch>   the fm1box-usb helper with its provenance
+import { cpSync } from 'node:fs';
+const resRoot = resolve(systemDir, 'apps/desktop/resources');
+for (const pkg of ['sdk', 'canvas', 'motion', 'instruments']) {
+  const src = resolve(systemDir, 'packages', pkg, 'native');
+  if (!existsSync(src)) continue;
+  rmSync(resolve(resRoot, pkg), { recursive: true, force: true });
+  cpSync(src, resolve(resRoot, pkg, 'native'), { recursive: true, filter: (p) => !/[\\/](build|target|\.cache)([\\/]|$)/.test(p) });
+  console.log(`resources/${pkg}/native`);
+}
+{
+  const cacheDir = resolve(systemDir, '.cache/build');
+  const bsp = existsSync(cacheDir) ? readdirSync(cacheDir).filter((d) => d.startsWith('felucca-bsp@')).sort().pop() : undefined;
+  rmSync(resolve(resRoot, 'platforms'), { recursive: true, force: true });
+  if (bsp) {
+    cpSync(resolve(cacheDir, bsp), resolve(resRoot, 'platforms', 'felucca-bsp'), { recursive: true, filter: (p) => !/[\\/](\.git|build|out)([\\/]|$)/.test(p) });
+    console.log(`resources/platforms/felucca-bsp (from ${bsp}; MPL-2.0, licence file included in the tree)`);
+  } else {
+    console.log('resources/platforms/felucca-bsp — pinned tree not present in .cache/build; packaged builds will report platform_missing');
+  }
+}
+{
+  const binRoot = resolve(systemDir, 'packages/bridge/assets/bin');
+  rmSync(resolve(resRoot, 'native'), { recursive: true, force: true });
+  if (existsSync(binRoot)) {
+    for (const key of readdirSync(binRoot)) {
+      cpSync(resolve(binRoot, key), resolve(resRoot, 'native', key), { recursive: true });
+      console.log(`resources/native/${key}`);
+    }
+  }
+}
+{
+  const wasm = resolve(systemDir, 'packages/anatomy/assets');
+  rmSync(resolve(resRoot, 'anatomy'), { recursive: true, force: true });
+  if (existsSync(wasm)) { cpSync(wasm, resolve(resRoot, 'anatomy'), { recursive: true }); console.log('resources/anatomy (disassembler wasm)'); }
+}

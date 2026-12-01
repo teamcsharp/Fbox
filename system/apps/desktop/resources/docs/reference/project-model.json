@@ -1,0 +1,719 @@
+{
+ "package": "@fm1box/project-model",
+ "modules": [
+  {
+   "file": "packages/project-model/src/archive.ts",
+   "symbols": [
+    {
+     "name": "ARCHIVE_FORMAT_VERSION",
+     "kind": "const",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "const ARCHIVE_FORMAT_VERSION",
+     "tags": []
+    },
+    {
+     "name": "ARCHIVE_KINDS",
+     "kind": "const",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "const ARCHIVE_KINDS",
+     "tags": []
+    },
+    {
+     "name": "ArchiveKind",
+     "kind": "type",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "type ArchiveKind",
+     "tags": []
+    },
+    {
+     "name": "ARCHIVE_EXTENSION",
+     "kind": "const",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "const ARCHIVE_EXTENSION: Record<ArchiveKind, string>",
+     "tags": []
+    },
+    {
+     "name": "ArchiveManifest",
+     "kind": "const",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "const ArchiveManifest",
+     "tags": []
+    },
+    {
+     "name": "ArchiveLimits",
+     "kind": "interface",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ArchiveLimits",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_ARCHIVE_LIMITS",
+     "kind": "const",
+     "line": 50,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_ARCHIVE_LIMITS: ArchiveLimits",
+     "tags": []
+    },
+    {
+     "name": "ArchiveError",
+     "kind": "class",
+     "line": 52,
+     "documented": false,
+     "summary": "",
+     "signature": "class ArchiveError extends Error",
+     "tags": []
+    },
+    {
+     "name": "assertSafeRelativePath",
+     "kind": "function",
+     "line": 70,
+     "documented": true,
+     "summary": "Returns a normalised safe relative path or throws ArchiveError('unsafe_path'). Rejects: absolute paths, drive letters, UNC, backslashes, `..` and `.` segments, empty segments, NUL/control characters, trailing dots/spaces, Windows device names, and overlong paths.",
+     "signature": "function assertSafeRelativePath(path: string): string",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_EXCLUDES",
+     "kind": "const",
+     "line": 91,
+     "documented": true,
+     "summary": "Paths that are never packed unless the caller explicitly opts in.",
+     "signature": "const DEFAULT_EXCLUDES:",
+     "tags": []
+    },
+    {
+     "name": "exclusionReason",
+     "kind": "function",
+     "line": 102,
+     "documented": false,
+     "summary": "",
+     "signature": "function exclusionReason(path: string, extra: { pattern: RegExp; reason: string }[] = []): string | null",
+     "tags": []
+    },
+    {
+     "name": "sha256Hex",
+     "kind": "function",
+     "line": 118,
+     "documented": false,
+     "summary": "",
+     "signature": "function sha256Hex(data: Uint8Array): string",
+     "tags": []
+    },
+    {
+     "name": "PackInput",
+     "kind": "interface",
+     "line": 156,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PackInput",
+     "tags": []
+    },
+    {
+     "name": "DATA_FILE",
+     "kind": "const",
+     "line": 170,
+     "documented": false,
+     "summary": "",
+     "signature": "const DATA_FILE: Record<ArchiveKind, string>",
+     "tags": []
+    },
+    {
+     "name": "packArchive",
+     "kind": "function",
+     "line": 174,
+     "documented": false,
+     "summary": "",
+     "signature": "function packArchive(input: PackInput):",
+     "tags": []
+    },
+    {
+     "name": "UnpackedArchive",
+     "kind": "interface",
+     "line": 195,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UnpackedArchive",
+     "tags": []
+    },
+    {
+     "name": "unpackArchive",
+     "kind": "function",
+     "line": 201,
+     "documented": false,
+     "summary": "",
+     "signature": "function unpackArchive(bytes: Uint8Array, opts: { expectKind?: ArchiveKind; limits?: Partial<ArchiveLimits> } = {}): UnpackedArchive",
+     "tags": []
+    },
+    {
+     "name": "AssetReader",
+     "kind": "type",
+     "line": 277,
+     "documented": true,
+     "summary": "`readAsset(asset)` returns the asset's bytes from the project directory (or null if unavailable).",
+     "signature": "type AssetReader",
+     "tags": []
+    },
+    {
+     "name": "exportInstrument",
+     "kind": "function",
+     "line": 291,
+     "documented": false,
+     "summary": "",
+     "signature": "function exportInstrument(project: Project, instrumentId: string): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "exportScreen",
+     "kind": "function",
+     "line": 301,
+     "documented": false,
+     "summary": "",
+     "signature": "function exportScreen(project: Project, screenId: string, read: AssetReader): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "exportMotion",
+     "kind": "function",
+     "line": 314,
+     "documented": false,
+     "summary": "",
+     "signature": "function exportMotion(project: Project, motionId: string, read: AssetReader): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "exportComponent",
+     "kind": "function",
+     "line": 323,
+     "documented": false,
+     "summary": "",
+     "signature": "function exportComponent(project: Project, componentId: string, read: AssetReader): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "ElementImport",
+     "kind": "interface",
+     "line": 343,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ElementImport",
+     "tags": []
+    },
+    {
+     "name": "importElement",
+     "kind": "function",
+     "line": 358,
+     "documented": true,
+     "summary": "Parse + validate an element archive and re-id its contents for insertion into a project.",
+     "signature": "function importElement(bytes: Uint8Array, opts: { limits?: Partial<ArchiveLimits> } = {}): ElementImport",
+     "tags": []
+    },
+    {
+     "name": "readProjectFromArchive",
+     "kind": "function",
+     "line": 408,
+     "documented": true,
+     "summary": "Validate the project document inside an unpacked `.fm1box` and give it a new identity (fork/import).",
+     "signature": "function readProjectFromArchive(unpacked: UnpackedArchive, opts: { keepId?: boolean } = {}): Project",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/project-model/src/commands.ts",
+   "symbols": [
+    {
+     "name": "findWidgetPath",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "Locate a widget (including nested group children) and return the op path to it.",
+     "signature": "function findWidgetPath(project: Project, screenId: string, widgetId: string): (string | number)[] | null",
+     "tags": []
+    },
+    {
+     "name": "cmd",
+     "kind": "const",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "const cmd",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/project-model/src/ops.ts",
+   "symbols": [
+    {
+     "name": "PathSeg",
+     "kind": "type",
+     "line": 9,
+     "documented": true,
+     "summary": "Structural, invertible edit operations over the project document.",
+     "signature": "type PathSeg",
+     "tags": []
+    },
+    {
+     "name": "Path",
+     "kind": "type",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "type Path",
+     "tags": []
+    },
+    {
+     "name": "Op",
+     "kind": "type",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "type Op",
+     "tags": []
+    },
+    {
+     "name": "OpError",
+     "kind": "class",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "class OpError extends Error",
+     "tags": []
+    },
+    {
+     "name": "applyOp",
+     "kind": "function",
+     "line": 56,
+     "documented": true,
+     "summary": "Apply one op; returns the new document and the op that undoes it.",
+     "signature": "function applyOp<T>(doc: T, op: Op):",
+     "tags": []
+    },
+    {
+     "name": "applyOps",
+     "kind": "function",
+     "line": 117,
+     "documented": true,
+     "summary": "Apply ops in order. On failure nothing is applied (the input document is immutable).",
+     "signature": "function applyOps<T>(doc: T, ops: readonly Op[]):",
+     "tags": []
+    },
+    {
+     "name": "getIn",
+     "kind": "function",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "function getIn(root: unknown, path: Path): unknown",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/project-model/src/profiles.ts",
+   "symbols": [
+    {
+     "name": "getHardwareProfile",
+     "kind": "function",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "function getHardwareProfile(id = 'fm1'): HardwareProfile",
+     "tags": []
+    },
+    {
+     "name": "listHardwareProfiles",
+     "kind": "function",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "function listHardwareProfiles():",
+     "tags": []
+    },
+    {
+     "name": "displayGeometry",
+     "kind": "function",
+     "line": 21,
+     "documented": true,
+     "summary": "Display geometry for editors and renderers; throws if the profile does not establish it.",
+     "signature": "function displayGeometry(profile: HardwareProfile):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/project-model/src/schema.ts",
+   "symbols": [
+    {
+     "name": "PROJECT_SCHEMA_VERSION",
+     "kind": "const",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "const PROJECT_SCHEMA_VERSION",
+     "tags": []
+    },
+    {
+     "name": "Confidence",
+     "kind": "const",
+     "line": 17,
+     "documented": true,
+     "summary": "How strongly a fact is established. Never present `inferred`/`unknown` data as verified.",
+     "signature": "const Confidence",
+     "tags": []
+    },
+    {
+     "name": "Provenance",
+     "kind": "const",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "const Provenance",
+     "tags": []
+    },
+    {
+     "name": "HardwareControl",
+     "kind": "const",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "const HardwareControl",
+     "tags": []
+    },
+    {
+     "name": "HardwareProfile",
+     "kind": "const",
+     "line": 52,
+     "documented": false,
+     "summary": "",
+     "signature": "const HardwareProfile",
+     "tags": []
+    },
+    {
+     "name": "ParamDef",
+     "kind": "const",
+     "line": 109,
+     "documented": false,
+     "summary": "",
+     "signature": "const ParamDef",
+     "tags": []
+    },
+    {
+     "name": "PortKind",
+     "kind": "const",
+     "line": 125,
+     "documented": false,
+     "summary": "",
+     "signature": "const PortKind",
+     "tags": []
+    },
+    {
+     "name": "DspNode",
+     "kind": "const",
+     "line": 128,
+     "documented": false,
+     "summary": "",
+     "signature": "const DspNode",
+     "tags": []
+    },
+    {
+     "name": "DspEdge",
+     "kind": "const",
+     "line": 138,
+     "documented": false,
+     "summary": "",
+     "signature": "const DspEdge",
+     "tags": []
+    },
+    {
+     "name": "DspGraph",
+     "kind": "const",
+     "line": 148,
+     "documented": false,
+     "summary": "",
+     "signature": "const DspGraph",
+     "tags": []
+    },
+    {
+     "name": "Preset",
+     "kind": "const",
+     "line": 161,
+     "documented": false,
+     "summary": "",
+     "signature": "const Preset",
+     "tags": []
+    },
+    {
+     "name": "Instrument",
+     "kind": "const",
+     "line": 164,
+     "documented": false,
+     "summary": "",
+     "signature": "const Instrument",
+     "tags": []
+    },
+    {
+     "name": "Binding",
+     "kind": "const",
+     "line": 182,
+     "documented": false,
+     "summary": "",
+     "signature": "const Binding",
+     "tags": []
+    },
+    {
+     "name": "WidgetType",
+     "kind": "const",
+     "line": 192,
+     "documented": false,
+     "summary": "",
+     "signature": "const WidgetType",
+     "tags": []
+    },
+    {
+     "name": "Widget",
+     "kind": "interface",
+     "line": 198,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Widget",
+     "tags": []
+    },
+    {
+     "name": "Screen",
+     "kind": "const",
+     "line": 238,
+     "documented": false,
+     "summary": "",
+     "signature": "const Screen",
+     "tags": []
+    },
+    {
+     "name": "Component",
+     "kind": "const",
+     "line": 250,
+     "documented": false,
+     "summary": "",
+     "signature": "const Component",
+     "tags": []
+    },
+    {
+     "name": "Trigger",
+     "kind": "const",
+     "line": 262,
+     "documented": false,
+     "summary": "",
+     "signature": "const Trigger",
+     "tags": []
+    },
+    {
+     "name": "FlowEdge",
+     "kind": "const",
+     "line": 272,
+     "documented": false,
+     "summary": "",
+     "signature": "const FlowEdge",
+     "tags": []
+    },
+    {
+     "name": "Easing",
+     "kind": "const",
+     "line": 283,
+     "documented": false,
+     "summary": "",
+     "signature": "const Easing",
+     "tags": []
+    },
+    {
+     "name": "Keyframe",
+     "kind": "const",
+     "line": 286,
+     "documented": false,
+     "summary": "",
+     "signature": "const Keyframe",
+     "tags": []
+    },
+    {
+     "name": "MotionTrack",
+     "kind": "const",
+     "line": 287,
+     "documented": false,
+     "summary": "",
+     "signature": "const MotionTrack",
+     "tags": []
+    },
+    {
+     "name": "Motion",
+     "kind": "const",
+     "line": 295,
+     "documented": false,
+     "summary": "",
+     "signature": "const Motion",
+     "tags": []
+    },
+    {
+     "name": "Flow",
+     "kind": "const",
+     "line": 308,
+     "documented": false,
+     "summary": "",
+     "signature": "const Flow",
+     "tags": []
+    },
+    {
+     "name": "Asset",
+     "kind": "const",
+     "line": 321,
+     "documented": false,
+     "summary": "",
+     "signature": "const Asset",
+     "tags": []
+    },
+    {
+     "name": "ControlMapping",
+     "kind": "const",
+     "line": 336,
+     "documented": false,
+     "summary": "",
+     "signature": "const ControlMapping",
+     "tags": []
+    },
+    {
+     "name": "FirmwareRef",
+     "kind": "const",
+     "line": 352,
+     "documented": true,
+     "summary": "A firmware this project is based on or borrows components from.",
+     "signature": "const FirmwareRef",
+     "tags": []
+    },
+    {
+     "name": "ProjectTest",
+     "kind": "const",
+     "line": 362,
+     "documented": false,
+     "summary": "",
+     "signature": "const ProjectTest",
+     "tags": []
+    },
+    {
+     "name": "Project",
+     "kind": "const",
+     "line": 374,
+     "documented": false,
+     "summary": "",
+     "signature": "const Project",
+     "tags": []
+    },
+    {
+     "name": "createEmptyProject",
+     "kind": "function",
+     "line": 400,
+     "documented": false,
+     "summary": "",
+     "signature": "function createEmptyProject(name: string, id: string = newId('prj'), now: Date = new Date()): Project",
+     "tags": []
+    },
+    {
+     "name": "newId",
+     "kind": "function",
+     "line": 407,
+     "documented": true,
+     "summary": "Short, collision-resistant, sortable-enough id. Deterministic ids can be passed explicitly in tests.",
+     "signature": "function newId(prefix: string): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/project-model/src/store.ts",
+   "symbols": [
+    {
+     "name": "ChangeSource",
+     "kind": "type",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "type ChangeSource",
+     "tags": []
+    },
+    {
+     "name": "Command",
+     "kind": "interface",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Command",
+     "tags": []
+    },
+    {
+     "name": "HistoryEntry",
+     "kind": "interface",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HistoryEntry",
+     "tags": []
+    },
+    {
+     "name": "ChangeEvent",
+     "kind": "interface",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ChangeEvent",
+     "tags": []
+    },
+    {
+     "name": "ChangeListener",
+     "kind": "type",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "type ChangeListener",
+     "tags": []
+    },
+    {
+     "name": "ApplyOptions",
+     "kind": "interface",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ApplyOptions",
+     "tags": []
+    },
+    {
+     "name": "ProjectValidationError",
+     "kind": "class",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "class ProjectValidationError extends Error",
+     "tags": []
+    },
+    {
+     "name": "ProjectStore",
+     "kind": "class",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "class ProjectStore",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

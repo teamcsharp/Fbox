@@ -423,6 +423,41 @@ describe('setup wizard through tools', () => {
   });
 });
 
+describe('credentials passed to tools', () => {
+  it('reach OS credential storage but never the tool-call record, approvals or the result', async () => {
+    const KEY = 'sk-CALLLOG-0123456789abcdef';
+    const records: unknown[] = [];
+    const host = createMemoryHost(dir);
+    const service = createRuntimeService(host, { runner: noPrograms, env: { PATH: '', OLLAMA_HOST: `127.0.0.1:${ollama.port}` }, scanDefaultLocations: false });
+    live.push(service);
+    await service.init();
+    const asked: ApprovalRequest[] = [];
+    const registry = new ToolRegistry({
+      policy: new DefaultPolicy(() => ({ ...DEFAULT_POLICY_SETTINGS, ...service.policySettings() })),
+      requestApproval: async (req) => { asked.push(req); return true; },
+      onCall: (r) => records.push(r),
+    });
+    registerRuntimeTools(registry, service);
+    const added = await registry.invoke('lan.addEndpoint', { url: `127.0.0.1:${ollama.port}`, apiKey: KEY }, { source: 'user' });
+    expect(added.ok).toBe(true);
+    const stored = await registry.invoke('settings.setSecret', { name: 'provider:other:apiKey', value: `${KEY}-2` }, { source: 'user' });
+    expect(stored).toMatchObject({ ok: true, data: { stored: true } });
+    // the real values arrived where they belong
+    expect(host.secretValues.get(`provider:127-0-0-1-${ollama.port}:apiKey`)).toBe(KEY);
+    expect(host.secretValues.get('provider:other:apiKey')).toBe(`${KEY}-2`);
+    // …and nowhere else
+    const logged = JSON.stringify(records);
+    expect(logged).not.toContain(KEY);
+    expect(logged).toContain('"apiKey":"[redacted]"');
+    expect(logged).toContain('"value":"[redacted]"');
+    expect(JSON.stringify(added)).not.toContain(KEY);
+    expect(structuredClone(asked)).not.toContain(KEY);
+    // deleting still works (null passes through unchanged)
+    expect(await registry.invoke('settings.setSecret', { name: 'provider:other:apiKey', value: null }, { source: 'user' })).toMatchObject({ ok: true, data: { stored: false } });
+    expect(host.secretValues.has('provider:other:apiKey')).toBe(false);
+  });
+});
+
 describe('diagnostics and uninstall', () => {
   it('exports one JSON bundle with system, dependencies, settings, logs and audit log — without secrets', async () => {
     const { ok, host, service } = await boot();

@@ -44,7 +44,7 @@ export interface MdDocument {
 // URL policy
 // ---------------------------------------------------------------------------------------------
 
-const CONTROL = /[\u0000-\u001f\u007f-\u009f​-‏  ﻿]/g;
+const CONTROL = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028\\u2029\\ufeff]', 'g');
 
 /**
  * Returns the link target when it is allowed (https:, fm1box:, or a same-document #anchor), else null.
@@ -486,7 +486,7 @@ function parseBlocks(lines: string[], state: ParseState, depth: number): Block[]
       }
     }
     // paragraph (with setext heading detection)
-    const para: string[] = [line.trim()];
+    const para: string[] = [line.replace(/^\s+/, '')];
     i++;
     let setext = 0;
     while (i < lines.length) {
@@ -516,7 +516,7 @@ function listMarkerAtLevel(line: string, contentIndent: number): boolean {
 
 /** Split a leading `---` front-matter block (simple `key: value` lines) from the body. */
 export function splitFrontMatter(markdown: string): { frontMatter: Record<string, string>; body: string; bodyLine: number } {
-  const text = markdown.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+  const text = markdown.replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
   const fm: Record<string, string> = {};
   if (!text.startsWith('---\n')) return { frontMatter: fm, body: text, bodyLine: 1 };
   const lines = text.split('\n');

@@ -9,6 +9,8 @@
  */
 import { parentPort, workerData } from 'node:worker_threads';
 import { HeadlessTwin } from './headless.ts';
+import { resampleWindowedSinc } from './hardware/align.ts';
+import { runHil } from './hardware/hil.ts';
 
 export interface WorkerCall { id: number; method: string; args: unknown[] }
 export interface WorkerData { wasm: Uint8Array | null }
@@ -36,10 +38,20 @@ function collectTransfers(value: unknown, out: ArrayBuffer[], depth = 0): void {
 
 const METHODS = new Set(['availability', 'open', 'close', 'list', 'status', 'input', 'screenshot', 'renderAudio', 'snapshotSave', 'snapshotRestore', 'reset', 'audition', 'compat', 'bench']);
 
+/** Pure analysis jobs that run here so the Electron main process never blocks on them. */
+const ANALYSIS: Record<string, (...a: unknown[]) => unknown> = {
+  hil: (input) => runHil(input as Parameters<typeof runHil>[0]),
+  resample: (input) => {
+    const { l, r, ratio } = input as { l: Float32Array; r: Float32Array | null; ratio: number };
+    return { l: resampleWindowedSinc(l, ratio), r: r ? resampleWindowedSinc(r, ratio) : null };
+  },
+};
+
 parentPort?.on('message', async (call: WorkerCall) => {
   try {
-    if (!METHODS.has(call.method)) throw Object.assign(new Error(`Unknown Twin worker method "${call.method}"`), { code: 'unknown_method' });
-    const fn = (twin as unknown as Record<string, (...a: unknown[]) => unknown>)[call.method]!;
+    const analysis = ANALYSIS[call.method];
+    if (!analysis && !METHODS.has(call.method)) throw Object.assign(new Error(`Unknown Twin worker method "${call.method}"`), { code: 'unknown_method' });
+    const fn = analysis ?? (twin as unknown as Record<string, (...a: unknown[]) => unknown>)[call.method]!;
     const result = await fn.apply(twin, call.args);
     const transfer: ArrayBuffer[] = [];
     collectTransfers(result, transfer);

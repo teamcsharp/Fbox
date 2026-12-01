@@ -261,7 +261,7 @@ impl ScsiDevice for SimHandle {
             _ => {}
         }
 
-        let mut reply16 = |payload: &[u8], data: &mut [u8], faults: &mut Faults| -> Result<Xfer, ScsiError> {
+        let reply16 = |payload: &[u8], data: &mut [u8], faults: &mut Faults| -> Result<Xfer, ScsiError> {
             if dir != Dir::In || data.len() < 16 {
                 return Err(illegal());
             }

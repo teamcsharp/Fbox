@@ -15,7 +15,7 @@ export function mdCode(text: unknown): string {
 /** A GFM table. Cells are already-formatted markdown (escape data with mdEsc first). */
 export function mdTable(head: readonly string[], rows: readonly (readonly string[])[]): string {
   if (!rows.length) return '';
-  const line = (cells: readonly string[]) => `| ${head.map((_, i) => (cells[i] ?? '').replace(/\n/g, ' ') || ' ').join(' | ')} |`;
+  const line = (cells: readonly string[]) => `| ${head.map((_, i) => (cells[i] ?? '').replace(/\n/g, ' ')).join(' | ')} |`;
   return [line(head), `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(line)].join('\n');
 }
 

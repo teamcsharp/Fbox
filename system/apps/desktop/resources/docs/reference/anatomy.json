@@ -1,0 +1,2210 @@
+{
+ "package": "@fm1box/anatomy",
+ "modules": [
+  {
+   "file": "packages/anatomy/src/binary.ts",
+   "symbols": [
+    {
+     "name": "MemoryMapEntry",
+     "kind": "interface",
+     "line": 21,
+     "documented": true,
+     "summary": "One block of the pi32v2 / JL710N address space, with how its extent is established.",
+     "signature": "interface MemoryMapEntry",
+     "tags": []
+    },
+    {
+     "name": "FM1_TARGET",
+     "kind": "const",
+     "line": 24,
+     "documented": true,
+     "summary": "Target constants of the FM-1 application image (entry address, XIP mapping), with their evidence.",
+     "signature": "const FM1_TARGET",
+     "tags": []
+    },
+    {
+     "name": "FM1_MEMORY_MAP",
+     "kind": "const",
+     "line": 35,
+     "documented": true,
+     "summary": "Known memory map of the FM-1 SoC (peripherals, RAM, flash XIP, ROM), each block with confidence and evidence.",
+     "signature": "const FM1_MEMORY_MAP: readonly MemoryMapEntry[]",
+     "tags": []
+    },
+    {
+     "name": "memoryMapEntry",
+     "kind": "function",
+     "line": 55,
+     "documented": true,
+     "summary": "The memory-map block containing `addr`, or null.",
+     "signature": "function memoryMapEntry(addr: number): MemoryMapEntry | null",
+     "tags": []
+    },
+    {
+     "name": "flashToCpu",
+     "kind": "const",
+     "line": 62,
+     "documented": true,
+     "summary": "CPU (XIP) address at which a flash offset of the application area is read, or null below the app area.",
+     "signature": "const flashToCpu",
+     "tags": []
+    },
+    {
+     "name": "LayoutLike",
+     "kind": "interface",
+     "line": 69,
+     "documented": true,
+     "summary": "The parts of a decoded flash layout (from @fm1box/hub) the binary analysis reads.",
+     "signature": "interface LayoutLike",
+     "tags": []
+    },
+    {
+     "name": "PackageLike",
+     "kind": "interface",
+     "line": 78,
+     "documented": true,
+     "summary": "The parts of a parsed .fwsc package (from @fm1box/hub) the binary analysis reads.",
+     "signature": "interface PackageLike",
+     "tags": []
+    },
+    {
+     "name": "RegionInfo",
+     "kind": "interface",
+     "line": 90,
+     "documented": true,
+     "summary": "One region of the packaged flash image (boot head, directory, app area, storage) with flash and CPU ranges.",
+     "signature": "interface RegionInfo",
+     "tags": []
+    },
+    {
+     "name": "buildRegions",
+     "kind": "function",
+     "line": 105,
+     "documented": true,
+     "summary": "Region map of a flash image, read from the image's own directory records.",
+     "signature": "function buildRegions(layout: LayoutLike): RegionInfo[]",
+     "tags": []
+    },
+    {
+     "name": "FunctionOrigin",
+     "kind": "type",
+     "line": 130,
+     "documented": true,
+     "summary": "How a function start was found: the entry point, a direct call, a pointer to a prologue, or a prologue pattern.",
+     "signature": "type FunctionOrigin",
+     "tags": []
+    },
+    {
+     "name": "BinFunction",
+     "kind": "interface",
+     "line": 133,
+     "documented": true,
+     "summary": "A function discovered in the image: address range, origin, calls, callers, strings and an optional name.",
+     "signature": "interface BinFunction",
+     "tags": []
+    },
+    {
+     "name": "BinString",
+     "kind": "interface",
+     "line": 164,
+     "documented": true,
+     "summary": "An ASCII string of the image with the number of constant loads and pointer-table entries that reference it.",
+     "signature": "interface BinString",
+     "tags": []
+    },
+    {
+     "name": "StringTable",
+     "kind": "interface",
+     "line": 178,
+     "documented": true,
+     "summary": "A run of consecutive pointers to strings (usually a menu, page or value name table).",
+     "signature": "interface StringTable",
+     "tags": []
+    },
+    {
+     "name": "CarvedAsset",
+     "kind": "interface",
+     "line": 181,
+     "documented": true,
+     "summary": "An asset candidate carved from the image by a named heuristic (always inferred).",
+     "signature": "interface CarvedAsset",
+     "tags": []
+    },
+    {
+     "name": "CodeAnalysis",
+     "kind": "interface",
+     "line": 201,
+     "documented": true,
+     "summary": "Result of the binary code analysis: functions, strings, tables, coverage, findings.",
+     "signature": "interface CodeAnalysis",
+     "tags": []
+    },
+    {
+     "name": "AnalyzeCodeOptions",
+     "kind": "interface",
+     "line": 241,
+     "documented": true,
+     "summary": "Options of {@link analyzeCode}.",
+     "signature": "interface AnalyzeCodeOptions",
+     "tags": []
+    },
+    {
+     "name": "analyzeCode",
+     "kind": "function",
+     "line": 254,
+     "documented": true,
+     "summary": "Recursive-descent function discovery from the entry point (0x02000120 on every known package), cross-references, strings and coverage.",
+     "signature": "function analyzeCode(code: Uint8Array, sweep: SweepTable, opts: AnalyzeCodeOptions = {}): CodeAnalysis",
+     "tags": []
+    },
+    {
+     "name": "functionAt",
+     "kind": "function",
+     "line": 583,
+     "documented": true,
+     "summary": "Index of the function that contains `addr` (by owned range), or -1. Functions must be sorted by address.",
+     "signature": "function functionAt(functions: readonly BinFunction[], addr: number): number",
+     "tags": []
+    },
+    {
+     "name": "fnLabel",
+     "kind": "const",
+     "line": 591,
+     "documented": true,
+     "summary": "Display label of a binary function: its name, or fn_<address>.",
+     "signature": "const fnLabel",
+     "tags": []
+    },
+    {
+     "name": "parseLinkerMap",
+     "kind": "function",
+     "line": 598,
+     "documented": true,
+     "summary": "Parse a linker map (GNU ld / lld text forms): `address size … symbol` lines. Returns address → name.",
+     "signature": "function parseLinkerMap(text: string): Map<number, string>",
+     "tags": []
+    },
+    {
+     "name": "applyMapSymbols",
+     "kind": "function",
+     "line": 617,
+     "documented": true,
+     "summary": "Name functions from a map of exactly this build (address match → `verified-source`). Returns how many were named; functions not present in the map are left alone.",
+     "signature": "function applyMapSymbols(a: CodeAnalysis, map: ReadonlyMap<number, string>, mapName: string): number",
+     "tags": []
+    },
+    {
+     "name": "ShapeSignature",
+     "kind": "interface",
+     "line": 629,
+     "documented": true,
+     "summary": "Shape signatures of named reference functions (e.g. from a closed library's object files).",
+     "signature": "interface ShapeSignature",
+     "tags": []
+    },
+    {
+     "name": "applyShapeSignatures",
+     "kind": "function",
+     "line": 635,
+     "documented": true,
+     "summary": "Name functions whose instruction-class sequence equals exactly one reference signature, and is unique in the image too. A pattern match, so the name is `inferred` — two different functions can share a shape.",
+     "signature": "function applyShapeSignatures(a: CodeAnalysis, sigs: readonly ShapeSignature[], minInsns = 8): number",
+     "tags": []
+    },
+    {
+     "name": "shapeOfLinear",
+     "kind": "function",
+     "line": 652,
+     "documented": true,
+     "summary": "Shape hash of a standalone code fragment (same hash as BinFunction.shape for a function decoded linearly).",
+     "signature": "function shapeOfLinear(sweep: SweepTable, from: number, to: number):",
+     "tags": []
+    },
+    {
+     "name": "CarveOptions",
+     "kind": "interface",
+     "line": 669,
+     "documented": true,
+     "summary": "Options of {@link carveAssets}.",
+     "signature": "interface CarveOptions",
+     "tags": []
+    },
+    {
+     "name": "carveAssets",
+     "kind": "function",
+     "line": 680,
+     "documented": true,
+     "summary": "Carve asset candidates (RGB565 images, fonts, wavetables, samples, lookup tables) from a flash image by heuristics.",
+     "signature": "function carveAssets(flash: Uint8Array, opts: CarveOptions = {}): CarvedAsset[]",
+     "tags": []
+    },
+    {
+     "name": "linkAssetRefs",
+     "kind": "function",
+     "line": 825,
+     "documented": true,
+     "summary": "Count constant loads that point at each carved asset (first bytes), and note them.",
+     "signature": "function linkAssetRefs(assets: CarvedAsset[], constValues: ReadonlyMap<number, number>): void",
+     "tags": []
+    },
+    {
+     "name": "RgbaImage",
+     "kind": "interface",
+     "line": 837,
+     "documented": true,
+     "summary": "An RGBA raster (preview of a carved asset).",
+     "signature": "interface RgbaImage",
+     "tags": []
+    },
+    {
+     "name": "previewAsset",
+     "kind": "function",
+     "line": 840,
+     "documented": true,
+     "summary": "Render an image-like carved asset as RGBA for a PNG preview, or null when it is not image-like.",
+     "signature": "function previewAsset(flash: Uint8Array, a: CarvedAsset): RgbaImage | null",
+     "tags": []
+    },
+    {
+     "name": "BinaryDiffInput",
+     "kind": "interface",
+     "line": 892,
+     "documented": true,
+     "summary": "One side of a binary comparison.",
+     "signature": "interface BinaryDiffInput",
+     "tags": []
+    },
+    {
+     "name": "FunctionMatch",
+     "kind": "interface",
+     "line": 895,
+     "documented": true,
+     "summary": "A function matched between two images, with similarity and how it was matched.",
+     "signature": "interface FunctionMatch",
+     "tags": []
+    },
+    {
+     "name": "BinaryDiff",
+     "kind": "interface",
+     "line": 898,
+     "documented": true,
+     "summary": "Function-, string-, asset- and layout-level differences between two analysed images.",
+     "signature": "interface BinaryDiff",
+     "tags": []
+    },
+    {
+     "name": "diffBinaries",
+     "kind": "function",
+     "line": 923,
+     "documented": true,
+     "summary": "Compare two analysed images at function level (identical / changed / added / removed), plus strings, assets and layout.",
+     "signature": "function diffBinaries(A: BinaryDiffInput, B: BinaryDiffInput, cap = 60): BinaryDiff",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/capability.ts",
+   "symbols": [
+    {
+     "name": "CapabilityInput",
+     "kind": "interface",
+     "line": 9,
+     "documented": true,
+     "summary": "Facts the five capability findings are computed from.",
+     "signature": "interface CapabilityInput",
+     "tags": []
+    },
+    {
+     "name": "computeCapabilities",
+     "kind": "function",
+     "line": 30,
+     "documented": true,
+     "summary": "The five separate capability findings (full-source import, partial-source SDK, binary inspection, binary emulation, reimplementation candidate).",
+     "signature": "function computeCapabilities(i: CapabilityInput): CapabilityFinding[]",
+     "tags": []
+    },
+    {
+     "name": "capabilityClassOf",
+     "kind": "function",
+     "line": 108,
+     "documented": true,
+     "summary": "Coarse capability class for the project model's FirmwareRef.",
+     "signature": "function capabilityClassOf(caps: readonly CapabilityFinding[], world: ApiWorld): 'full-source' | 'partial-source' | 'binary-only' | 'docs-only'",
+     "tags": []
+    },
+    {
+     "name": "blockersOf",
+     "kind": "function",
+     "line": 117,
+     "documented": true,
+     "summary": "Blockers and concrete next steps derived from the capability findings and analysis findings.",
+     "signature": "function blockersOf(caps: readonly CapabilityFinding[], findings: readonly Finding[]):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/cards.ts",
+   "symbols": [
+    {
+     "name": "CARD_WORD_LIMIT",
+     "kind": "const",
+     "line": 12,
+     "documented": true,
+     "summary": "Maximum words of one knowledge card.",
+     "signature": "const CARD_WORD_LIMIT",
+     "tags": []
+    },
+    {
+     "name": "wordCount",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "Number of whitespace-separated words in `text`.",
+     "signature": "function wordCount(text: string): number",
+     "tags": []
+    },
+    {
+     "name": "clampWords",
+     "kind": "function",
+     "line": 22,
+     "documented": true,
+     "summary": "Cut `text` to at most `limit` words, ending with an ellipsis when cut.",
+     "signature": "function clampWords(text: string, limit: number): string",
+     "tags": []
+    },
+    {
+     "name": "entityCard",
+     "kind": "function",
+     "line": 35,
+     "documented": true,
+     "summary": "The knowledge card of one entity: what it is, where, how well established, and its id.",
+     "signature": "function entityCard(summary: Pick<AnalysisSummary, 'key' | 'firmwareId' | 'name' | 'version'>, e: Entity): KnowledgeCard",
+     "tags": []
+    },
+    {
+     "name": "buildCards",
+     "kind": "function",
+     "line": 46,
+     "documented": true,
+     "summary": "Every knowledge card of an analysis: overview, capabilities, findings and one per entity.",
+     "signature": "function buildCards(summary: AnalysisSummary, entities: readonly Entity[]): KnowledgeCard[]",
+     "tags": []
+    },
+    {
+     "name": "uiCards",
+     "kind": "function",
+     "line": 70,
+     "documented": true,
+     "summary": "One card per studied drawing routine / name table (widget study, OP-10): what it draws, where, and the id to copy it with `anatomy.widgetToComponent`. At most `max` cards, largest screens first.",
+     "signature": "function uiCards(summary: Pick<AnalysisSummary, 'key' | 'firmwareId' | 'name' | 'version'>, study: UiStudy, max = 300): KnowledgeCard[]",
+     "tags": []
+    },
+    {
+     "name": "CardIndex",
+     "kind": "class",
+     "line": 101,
+     "documented": true,
+     "summary": "MiniSearch index over the knowledge cards of one analysis (prefix + fuzzy, AND then OR).",
+     "signature": "class CardIndex",
+     "tags": []
+    },
+    {
+     "name": "toDocChunks",
+     "kind": "function",
+     "line": 126,
+     "documented": true,
+     "summary": "Plain records for the agent package's `docs.index`.",
+     "signature": "function toDocChunks(cards: readonly KnowledgeCard[]): Array<{ id: string; title: string; text: string; source: string; lineRange: [number, number] | null; confidence: Confidence }>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/cscan.ts",
+   "symbols": [
+    {
+     "name": "CSCAN_VERSION",
+     "kind": "const",
+     "line": 13,
+     "documented": true,
+     "summary": "Version of the C scanner's output; part of the fact-cache key.",
+     "signature": "const CSCAN_VERSION",
+     "tags": []
+    },
+    {
+     "name": "CInclude",
+     "kind": "interface",
+     "line": 16,
+     "documented": true,
+     "summary": "An #include directive.",
+     "signature": "interface CInclude",
+     "tags": []
+    },
+    {
+     "name": "CMacro",
+     "kind": "interface",
+     "line": 18,
+     "documented": true,
+     "summary": "A #define, with its parameters, body and constant value when it evaluates.",
+     "signature": "interface CMacro",
+     "tags": []
+    },
+    {
+     "name": "CCallSite",
+     "kind": "interface",
+     "line": 24,
+     "documented": true,
+     "summary": "One direct call. `args` holds the top-level argument texts (whitespace-normalised, each capped at 64 characters, at most 10) when the argument list is short enough to keep; it is absent for long or unbalanced lists. `depth` is the brace depth inside the function body (0 = top level), `loop` is true inside a for / while / do body.",
+     "signature": "interface CCallSite",
+     "tags": []
+    },
+    {
+     "name": "CControlUse",
+     "kind": "interface",
+     "line": 26,
+     "documented": true,
+     "summary": "A control constant (button, encoder, key) tested or passed in a function.",
+     "signature": "interface CControlUse",
+     "tags": []
+    },
+    {
+     "name": "CStateSet",
+     "kind": "interface",
+     "line": 36,
+     "documented": true,
+     "summary": "An assignment to a UI state variable (page, screen, mode, …).",
+     "signature": "interface CStateSet",
+     "tags": []
+    },
+    {
+     "name": "CFunction",
+     "kind": "interface",
+     "line": 38,
+     "documented": true,
+     "summary": "A function definition found by the tolerant scanner, with its body facts.",
+     "signature": "interface CFunction",
+     "tags": []
+    },
+    {
+     "name": "CPrototype",
+     "kind": "interface",
+     "line": 60,
+     "documented": true,
+     "summary": "A function declaration without a body.",
+     "signature": "interface CPrototype",
+     "tags": []
+    },
+    {
+     "name": "CField",
+     "kind": "interface",
+     "line": 62,
+     "documented": true,
+     "summary": "A struct / union field.",
+     "signature": "interface CField",
+     "tags": []
+    },
+    {
+     "name": "CEnumMember",
+     "kind": "interface",
+     "line": 64,
+     "documented": true,
+     "summary": "An enum member with its value when it evaluates.",
+     "signature": "interface CEnumMember",
+     "tags": []
+    },
+    {
+     "name": "CType",
+     "kind": "interface",
+     "line": 66,
+     "documented": true,
+     "summary": "A struct, union, enum, typedef or class declaration.",
+     "signature": "interface CType",
+     "tags": []
+    },
+    {
+     "name": "CGlobalInit",
+     "kind": "interface",
+     "line": 78,
+     "documented": true,
+     "summary": "Summary of a global's initialiser (rows, numeric preview, referenced names, capped text).",
+     "signature": "interface CGlobalInit",
+     "tags": []
+    },
+    {
+     "name": "CGlobal",
+     "kind": "interface",
+     "line": 90,
+     "documented": true,
+     "summary": "A file-scope variable definition.",
+     "signature": "interface CGlobal",
+     "tags": []
+    },
+    {
+     "name": "CScanResult",
+     "kind": "interface",
+     "line": 104,
+     "documented": true,
+     "summary": "Everything the scanner found in one C / C++ file.",
+     "signature": "interface CScanResult",
+     "tags": []
+    },
+    {
+     "name": "tokenizeC",
+     "kind": "function",
+     "line": 131,
+     "documented": true,
+     "summary": "Tokenise C / C++ source (comments dropped, preprocessor lines kept as single tokens).",
+     "signature": "function tokenizeC(text: string): Tok[]",
+     "tags": []
+    },
+    {
+     "name": "ConstEnv",
+     "kind": "type",
+     "line": 232,
+     "documented": true,
+     "summary": "Lookup of named constants for constant-expression evaluation.",
+     "signature": "type ConstEnv",
+     "tags": []
+    },
+    {
+     "name": "parseCNumber",
+     "kind": "function",
+     "line": 235,
+     "documented": true,
+     "summary": "Parse a C integer / float literal (suffixes allowed), or null.",
+     "signature": "function parseCNumber(s: string): number | null",
+     "tags": []
+    },
+    {
+     "name": "evalConstExpr",
+     "kind": "function",
+     "line": 250,
+     "documented": true,
+     "summary": "Evaluate an integer constant expression; null when it does not evaluate (unknown identifier, sizeof, …).",
+     "signature": "function evalConstExpr(expr: string | Tok[], env?: ConstEnv, depth = 0): number | null",
+     "tags": []
+    },
+    {
+     "name": "scanC",
+     "kind": "function",
+     "line": 511,
+     "documented": true,
+     "summary": "Tolerant single-pass C / C++ declaration scanner: functions with line ranges, calls (with arguments), types, macros, globals, includes, control uses.",
+     "signature": "function scanC(source: string): CScanResult",
+     "tags": []
+    },
+    {
+     "name": "sizeofType",
+     "kind": "function",
+     "line": 985,
+     "documented": true,
+     "summary": "Size in bytes of a C type on the pi32v2 target (ILP32, 4-byte pointers); null when not computable.",
+     "signature": "function sizeofType(type: string, structSize?: (name: string) => number | null | undefined): number | null",
+     "tags": []
+    },
+    {
+     "name": "sizeofFields",
+     "kind": "function",
+     "line": 997,
+     "documented": true,
+     "summary": "Natural-alignment struct size from its fields; null when any field is not computable.",
+     "signature": "function sizeofFields(kind: 'struct' | 'union' | 'class', fields: readonly CField[], env: ConstEnv, structSize?: (name: string) => number | null | undefined): number | null",
+     "tags": []
+    },
+    {
+     "name": "expandMacros",
+     "kind": "function",
+     "line": 1019,
+     "documented": true,
+     "summary": "Expand object-like and function-like macros in `source` text. Bounded depth and output size; unknown names stay as written.",
+     "signature": "function expandMacros(source: string, macros: ReadonlyMap<string, { params: string[] | null; body: string }>, maxOut = 60000): string",
+     "tags": []
+    },
+    {
+     "name": "initRows",
+     "kind": "function",
+     "line": 1053,
+     "documented": true,
+     "summary": "Split a brace initialiser's text into its top-level rows (text of each element).",
+     "signature": "function initRows(initText: string): string[]",
+     "tags": []
+    },
+    {
+     "name": "simpleTokens",
+     "kind": "function",
+     "line": 1061,
+     "documented": true,
+     "summary": "Tokens of a C fragment as plain strings with their kind (`id`, `num`, `str`, `chr`, `pun`).",
+     "signature": "function simpleTokens(src: string): Array<{ kind: 'id' | 'num' | 'str' | 'chr' | 'pun'; text: string; line: number }>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/disasm.ts",
+   "symbols": [
+    {
+     "name": "InsnKind",
+     "kind": "const",
+     "line": 10,
+     "documented": true,
+     "summary": "Control-flow class of a decoded pi32v2 instruction (from the WASM module's sweep table).",
+     "signature": "const InsnKind",
+     "tags": []
+    },
+    {
+     "name": "INSN_KIND_NAMES",
+     "kind": "const",
+     "line": 15,
+     "documented": true,
+     "summary": "Names of the {@link InsnKind} values, by index.",
+     "signature": "const INSN_KIND_NAMES",
+     "tags": []
+    },
+    {
+     "name": "CLASS_INTERNAL",
+     "kind": "const",
+     "line": 18,
+     "documented": true,
+     "summary": "Class index the module uses for internal pseudo-instructions.",
+     "signature": "const CLASS_INTERNAL",
+     "tags": []
+    },
+    {
+     "name": "ANATOMY_WASM_ABI",
+     "kind": "const",
+     "line": 20,
+     "documented": true,
+     "summary": "ABI version of fm1box_anatomy.wasm this binding expects.",
+     "signature": "const ANATOMY_WASM_ABI",
+     "tags": []
+    },
+    {
+     "name": "IsaClass",
+     "kind": "interface",
+     "line": 23,
+     "documented": true,
+     "summary": "One instruction class of the pi32v2 ISA table (fm1-isa).",
+     "signature": "interface IsaClass",
+     "tags": []
+    },
+    {
+     "name": "SweepTable",
+     "kind": "class",
+     "line": 26,
+     "documented": true,
+     "summary": "One 8-byte record per even offset: len, kind, class (u16), operand (u32).",
+     "signature": "class SweepTable",
+     "tags": []
+    },
+    {
+     "name": "ListingLine",
+     "kind": "interface",
+     "line": 45,
+     "documented": true,
+     "summary": "One line of a disassembly listing.",
+     "signature": "interface ListingLine",
+     "tags": []
+    },
+    {
+     "name": "DisassemblerError",
+     "kind": "class",
+     "line": 71,
+     "documented": true,
+     "summary": "Raised when the WASM module is missing, has another ABI, or traps.",
+     "signature": "class DisassemblerError extends Error",
+     "tags": []
+    },
+    {
+     "name": "Disassembler",
+     "kind": "class",
+     "line": 77,
+     "documented": true,
+     "summary": "Binding of fm1box_anatomy.wasm: load an image, sweep it, list instructions.",
+     "signature": "class Disassembler",
+     "tags": []
+    },
+    {
+     "name": "formatListingLine",
+     "kind": "function",
+     "line": 228,
+     "documented": true,
+     "summary": "Format one listing line as fixed-width text.",
+     "signature": "function formatListingLine(l: ListingLine, label?: string, comment?: string): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/engine.ts",
+   "symbols": [
+    {
+     "name": "EngineConfig",
+     "kind": "interface",
+     "line": 30,
+     "documented": true,
+     "summary": "Configuration of the analysis engine (cache root, WASM path).",
+     "signature": "interface EngineConfig",
+     "tags": []
+    },
+    {
+     "name": "AnalyzeOptions",
+     "kind": "interface",
+     "line": 38,
+     "documented": true,
+     "summary": "Options of {@link AnatomyEngine.analyze}.",
+     "signature": "interface AnalyzeOptions",
+     "tags": []
+    },
+    {
+     "name": "AnalyzeResult",
+     "kind": "interface",
+     "line": 47,
+     "documented": true,
+     "summary": "Result of one analysis: summary, whether it came from the cache, incremental statistics.",
+     "signature": "interface AnalyzeResult",
+     "tags": []
+    },
+    {
+     "name": "EngineError",
+     "kind": "class",
+     "line": 50,
+     "documented": true,
+     "summary": "Actionable engine error with a code and a hint (turned into a tool failure).",
+     "signature": "class EngineError extends Error",
+     "tags": []
+    },
+    {
+     "name": "StoredBinary",
+     "kind": "interface",
+     "line": 83,
+     "documented": true,
+     "summary": "The persisted binary side of an analysis (package entries, regions, code analysis, assets).",
+     "signature": "interface StoredBinary",
+     "tags": []
+    },
+    {
+     "name": "IndexEntry",
+     "kind": "interface",
+     "line": 97,
+     "documented": true,
+     "summary": "One analysis in the cache index.",
+     "signature": "interface IndexEntry",
+     "tags": []
+    },
+    {
+     "name": "AnatomyEngine",
+     "kind": "class",
+     "line": 100,
+     "documented": true,
+     "summary": "Synchronous analysis engine (runs in the worker thread): ingestion, analysis, cache and every query.",
+     "signature": "class AnatomyEngine",
+     "tags": []
+    },
+    {
+     "name": "SweepTable",
+     "kind": "const",
+     "line": 775,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/ghidra.ts",
+   "symbols": [
+    {
+     "name": "GHIDRA_LANGUAGE",
+     "kind": "const",
+     "line": 7,
+     "documented": true,
+     "summary": "Optional Ghidra integration (pure part): command line for `analyzeHeadless`, the bundled exporter script and the parser for its JSON output. Detection and process spawning live in node.ts. Ghidra and a JDK are not shipped; real runs are BLOCKED until the operator provides both (blocker B-3), and the public pi32v2 language module is early-stage, so decompiler output must be treated as approximate.",
+     "signature": "const GHIDRA_LANGUAGE",
+     "tags": []
+    },
+    {
+     "name": "GHIDRA_EXPORT_SCRIPT",
+     "kind": "const",
+     "line": 9,
+     "documented": true,
+     "summary": "File name of the Ghidra post-script FM1box writes before a headless run.",
+     "signature": "const GHIDRA_EXPORT_SCRIPT",
+     "tags": []
+    },
+    {
+     "name": "GHIDRA_EXPORT_SCHEMA",
+     "kind": "const",
+     "line": 11,
+     "documented": true,
+     "summary": "Schema version of the JSON the post-script writes.",
+     "signature": "const GHIDRA_EXPORT_SCHEMA",
+     "tags": []
+    },
+    {
+     "name": "GhidraInstall",
+     "kind": "interface",
+     "line": 14,
+     "documented": true,
+     "summary": "A detected Ghidra installation (headless launcher, JDK, version, pi32v2 module present).",
+     "signature": "interface GhidraInstall",
+     "tags": []
+    },
+    {
+     "name": "GhidraRunPlan",
+     "kind": "interface",
+     "line": 17,
+     "documented": true,
+     "summary": "Command line, environment and output path of one analyzeHeadless run.",
+     "signature": "interface GhidraRunPlan",
+     "tags": []
+    },
+    {
+     "name": "planGhidraRun",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "`analyzeHeadless <projectDir> <projectName> -import <image> -loader BinaryLoader -loader-baseAddr … -processor … -scriptPath … -postScript Fm1boxExport.java <out> <maxFns> -deleteProject`",
+     "signature": "function planGhidraRun(install: GhidraInstall, o: { imagePath: string; baseAddress: number; workDir: string; scriptDir: string; maxFunctions?: number; timeoutPerFileSec?: number }): GhidraRunPlan",
+     "tags": []
+    },
+    {
+     "name": "GhidraFunction",
+     "kind": "interface",
+     "line": 46,
+     "documented": true,
+     "summary": "One function of the Ghidra export (decompiled C when it succeeded).",
+     "signature": "interface GhidraFunction",
+     "tags": []
+    },
+    {
+     "name": "GhidraExport",
+     "kind": "interface",
+     "line": 48,
+     "documented": true,
+     "summary": "Parsed Ghidra export.",
+     "signature": "interface GhidraExport",
+     "tags": []
+    },
+    {
+     "name": "GhidraOutputError",
+     "kind": "class",
+     "line": 51,
+     "documented": true,
+     "summary": "Raised when the export file is malformed or of another schema.",
+     "signature": "class GhidraOutputError extends Error",
+     "tags": []
+    },
+    {
+     "name": "parseGhidraExport",
+     "kind": "function",
+     "line": 62,
+     "documented": true,
+     "summary": "Parse and validate the exporter's JSON. Throws GhidraOutputError on anything malformed.",
+     "signature": "function parseGhidraExport(text: string): GhidraExport",
+     "tags": []
+    },
+    {
+     "name": "GHIDRA_EXPORT_SCRIPT_SOURCE",
+     "kind": "const",
+     "line": 88,
+     "documented": true,
+     "summary": "The exporter post-script (Ghidra's Java script API). It only reads the analysed program and writes JSON: functions with address, size, callers, callees and decompiled C (the decompiler's approximation).",
+     "signature": "const GHIDRA_EXPORT_SCRIPT_SOURCE",
+     "tags": []
+    },
+    {
+     "name": "GHIDRA_REMEDIATION",
+     "kind": "const",
+     "line": 153,
+     "documented": true,
+     "summary": "What to install for decompilation (Ghidra, a JDK, the pi32v2 language module).",
+     "signature": "const GHIDRA_REMEDIATION",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/anatomy — firmware dissection and knowledge generation (pure entry: no node:, no DOM, no React).  model       entities, evidence, capabilities, summaries, knowledge cards cscan       tolerant C declaration scanner source      source-tree analysis (inventory, include graph, call graph, build facts, licences), incremental disasm      pi32v2 disassembler binding (fm1box_anatomy.wasm) binary      region map, strings, function discovery, cross-references, asset carving, version diff semantic    extractors per API world + generic heuristics, runtime observations, open questions capability  the five separate capability findings cards       ≤120-word retrieval cards + MiniSearch index matrix      per-release capability matrix + Markdown rendering reconstruct mapping of source entities into the project model ghidra      optional Ghidra headless integration (command line, exporter script, output parser) uistudy     widget study (OP-10): drawing primitives learned from the tree, UI elements, canvas mapping plan  The service, the worker and the tools are in `@fm1box/anatomy/node`; panels in `@fm1box/anatomy/ui`."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/matrix.ts",
+   "symbols": [
+    {
+     "name": "MATRIX_SCHEMA",
+     "kind": "const",
+     "line": 10,
+     "documented": true,
+     "summary": "Schema version of firmware-matrix.json.",
+     "signature": "const MATRIX_SCHEMA",
+     "tags": []
+    },
+    {
+     "name": "RowStatus",
+     "kind": "type",
+     "line": 13,
+     "documented": true,
+     "summary": "Status of one matrix row; only `analysed` counts as covered.",
+     "signature": "type RowStatus",
+     "tags": []
+    },
+    {
+     "name": "MatrixRow",
+     "kind": "interface",
+     "line": 16,
+     "documented": true,
+     "summary": "One firmware release in the capability matrix.",
+     "signature": "interface MatrixRow",
+     "tags": []
+    },
+    {
+     "name": "FirmwareMatrix",
+     "kind": "interface",
+     "line": 46,
+     "documented": true,
+     "summary": "The per-release capability matrix (system/tests/results/firmware-matrix.json).",
+     "signature": "interface FirmwareMatrix",
+     "tags": []
+    },
+    {
+     "name": "CatalogRowInput",
+     "kind": "interface",
+     "line": 60,
+     "documented": true,
+     "summary": "A catalogue entry (Hub, fm1-editor.com, m-vave.com) for the matrix.",
+     "signature": "interface CatalogRowInput",
+     "tags": []
+    },
+    {
+     "name": "rowFromSummary",
+     "kind": "function",
+     "line": 75,
+     "documented": true,
+     "summary": "Matrix row of an analysis; a release with nothing analysable becomes `analysis-failed`.",
+     "signature": "function rowFromSummary(s: AnalysisSummary, extra: { family: string; author?: string | null; listedBy?: string[]; packagePath?: string | null; sourceAvailability?: MatrixRow['sourceAvailability'] }): MatrixRow",
+     "tags": []
+    },
+    {
+     "name": "rowNotAnalysed",
+     "kind": "function",
+     "line": 100,
+     "documented": true,
+     "summary": "Matrix row of a catalogue entry with nothing local: \"not analysed (not downloaded)\" or link-only.",
+     "signature": "function rowNotAnalysed(c: CatalogRowInput): MatrixRow",
+     "tags": []
+    },
+    {
+     "name": "rowFailed",
+     "kind": "function",
+     "line": 112,
+     "documented": true,
+     "summary": "Matrix row of a release whose analysis threw.",
+     "signature": "function rowFailed(t: { firmwareId: string; name: string; version: string; family: string; packagePath?: string | null; listedBy?: string[] }, error: string): MatrixRow",
+     "tags": []
+    },
+    {
+     "name": "finishMatrix",
+     "kind": "function",
+     "line": 121,
+     "documented": true,
+     "summary": "Sort rows, compute totals and the explicit gap list.",
+     "signature": "function finishMatrix(rows: MatrixRow[], corpus: FirmwareMatrix['corpus'], generator: string, extraGaps: string[] = [], notes: string[] = []): FirmwareMatrix",
+     "tags": []
+    },
+    {
+     "name": "renderMatrixMarkdown",
+     "kind": "function",
+     "line": 157,
+     "documented": true,
+     "summary": "Render the matrix as docs/firmware-compatibility.md.",
+     "signature": "function renderMatrixMarkdown(m: FirmwareMatrix): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/model.ts",
+   "symbols": [
+    {
+     "name": "ANATOMY_SCHEMA",
+     "kind": "const",
+     "line": 10,
+     "documented": true,
+     "summary": "Version of the persisted analysis layout; a change invalidates cached analyses.",
+     "signature": "const ANATOMY_SCHEMA",
+     "tags": []
+    },
+    {
+     "name": "CapabilityId",
+     "kind": "type",
+     "line": 17,
+     "documented": true,
+     "summary": "The five capabilities the mandate keeps separate.",
+     "signature": "type CapabilityId",
+     "tags": []
+    },
+    {
+     "name": "CapabilityStatus",
+     "kind": "type",
+     "line": 23,
+     "documented": true,
+     "summary": "available: established by this analysis · partial: works with stated gaps · candidate: possible in principle, nothing built · not-probed: needs a result this package does not produce (e.g. the Twin's emulator probe) · unavailable: the inputs do not exist · blocked: an external blocker (licence, missing tool) stands in the way.",
+     "signature": "type CapabilityStatus",
+     "tags": []
+    },
+    {
+     "name": "CapabilityFinding",
+     "kind": "interface",
+     "line": 26,
+     "documented": true,
+     "summary": "One capability finding: status, confidence, evidence and what is missing.",
+     "signature": "interface CapabilityFinding",
+     "tags": []
+    },
+    {
+     "name": "CAPABILITY_LABEL",
+     "kind": "const",
+     "line": 37,
+     "documented": true,
+     "summary": "Human labels of the capabilities.",
+     "signature": "const CAPABILITY_LABEL: Record<CapabilityId, string>",
+     "tags": []
+    },
+    {
+     "name": "CAPABILITY_IDS",
+     "kind": "const",
+     "line": 45,
+     "documented": true,
+     "summary": "The capabilities in display order.",
+     "signature": "const CAPABILITY_IDS: readonly CapabilityId[]",
+     "tags": []
+    },
+    {
+     "name": "TwinCompatProbe",
+     "kind": "interface",
+     "line": 48,
+     "documented": true,
+     "summary": "Result of the Twin's `twin.compat` probe, accepted as input (never produced here).",
+     "signature": "interface TwinCompatProbe",
+     "tags": []
+    },
+    {
+     "name": "ApiWorld",
+     "kind": "type",
+     "line": 70,
+     "documented": true,
+     "summary": "Which programming interface a firmware is written against. The worlds do not share tables (button bit order differs between `official-sdk` and `fm1-base`, for instance).",
+     "signature": "type ApiWorld",
+     "tags": []
+    },
+    {
+     "name": "API_WORLD_LABEL",
+     "kind": "const",
+     "line": 73,
+     "documented": true,
+     "summary": "Human labels of the API worlds.",
+     "signature": "const API_WORLD_LABEL: Record<ApiWorld, string>",
+     "tags": []
+    },
+    {
+     "name": "EvidenceRef",
+     "kind": "type",
+     "line": 90,
+     "documented": true,
+     "summary": "Where a finding comes from: source lines, a binary address range, a runtime trace or a package item.",
+     "signature": "type EvidenceRef",
+     "tags": []
+    },
+    {
+     "name": "EntityKind",
+     "kind": "type",
+     "line": 97,
+     "documented": true,
+     "summary": "Kinds of entities of the semantic model.",
+     "signature": "type EntityKind",
+     "tags": []
+    },
+    {
+     "name": "ENTITY_KINDS",
+     "kind": "const",
+     "line": 102,
+     "documented": true,
+     "summary": "Entity kinds with labels and what each covers, in display order.",
+     "signature": "const ENTITY_KINDS: ReadonlyArray<{ id: EntityKind; label: string; covers: string }>",
+     "tags": []
+    },
+    {
+     "name": "EntityParam",
+     "kind": "interface",
+     "line": 122,
+     "documented": true,
+     "summary": "A parameter of an instrument / engine with its range and default as written.",
+     "signature": "interface EntityParam",
+     "tags": []
+    },
+    {
+     "name": "Entity",
+     "kind": "interface",
+     "line": 134,
+     "documented": true,
+     "summary": "An item of the semantic model, with evidence, confidence and the extractor that produced it.",
+     "signature": "interface Entity",
+     "tags": []
+    },
+    {
+     "name": "slugify",
+     "kind": "function",
+     "line": 161,
+     "documented": true,
+     "summary": "Lower-case ASCII slug for ids and cache keys.",
+     "signature": "function slugify(text: string, max = 48): string",
+     "tags": []
+    },
+    {
+     "name": "evidenceLabel",
+     "kind": "function",
+     "line": 167,
+     "documented": true,
+     "summary": "Short human label of an evidence reference (file:line-range, address range, trace, package item).",
+     "signature": "function evidenceLabel(e: EvidenceRef): string",
+     "tags": []
+    },
+    {
+     "name": "hex8",
+     "kind": "const",
+     "line": 175,
+     "documented": true,
+     "summary": "Eight-digit lower-case hexadecimal.",
+     "signature": "const hex8",
+     "tags": []
+    },
+    {
+     "name": "hex",
+     "kind": "const",
+     "line": 177,
+     "documented": true,
+     "summary": "Hexadecimal with 0x prefix.",
+     "signature": "const hex",
+     "tags": []
+    },
+    {
+     "name": "AnalysisTarget",
+     "kind": "interface",
+     "line": 184,
+     "documented": true,
+     "summary": "What to analyse: a source tree and/or a package, with catalogue identity and licence.",
+     "signature": "interface AnalysisTarget",
+     "tags": []
+    },
+    {
+     "name": "Finding",
+     "kind": "interface",
+     "line": 207,
+     "documented": true,
+     "summary": "A finding of an analysis (info, gap or blocker) with an optional next step.",
+     "signature": "interface Finding",
+     "tags": []
+    },
+    {
+     "name": "SourceStats",
+     "kind": "interface",
+     "line": 218,
+     "documented": true,
+     "summary": "Counts of the source analysis.",
+     "signature": "interface SourceStats",
+     "tags": []
+    },
+    {
+     "name": "BinaryStats",
+     "kind": "interface",
+     "line": 241,
+     "documented": true,
+     "summary": "Counts and coverage of the binary analysis.",
+     "signature": "interface BinaryStats",
+     "tags": []
+    },
+    {
+     "name": "AnalysisSummary",
+     "kind": "interface",
+     "line": 276,
+     "documented": true,
+     "summary": "Compact summary of one analysis (persisted as summary.json).",
+     "signature": "interface AnalysisSummary",
+     "tags": []
+    },
+    {
+     "name": "KnowledgeCard",
+     "kind": "interface",
+     "line": 310,
+     "documented": true,
+     "summary": "A compact, self-contained retrieval card (≤ ~120 words) — also the record the agent's `docs.index` ingests.",
+     "signature": "interface KnowledgeCard",
+     "tags": []
+    },
+    {
+     "name": "CONFIDENCE_ORDER",
+     "kind": "const",
+     "line": 325,
+     "documented": true,
+     "summary": "Confidence levels from strongest to weakest.",
+     "signature": "const CONFIDENCE_ORDER: readonly Confidence[]",
+     "tags": []
+    },
+    {
+     "name": "countBy",
+     "kind": "function",
+     "line": 328,
+     "documented": true,
+     "summary": "Count items by a key.",
+     "signature": "function countBy<T>(items: readonly T[], key: (t: T) => string): Record<string, number>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/node.ts",
+   "symbols": [
+    {
+     "name": "WidgetComponentResult",
+     "kind": "interface",
+     "line": 36,
+     "documented": true,
+     "summary": "Result of `anatomy.widgetToComponent`.",
+     "signature": "interface WidgetComponentResult",
+     "tags": []
+    },
+    {
+     "name": "AnatomyServiceOptions",
+     "kind": "interface",
+     "line": 57,
+     "documented": true,
+     "summary": "Options of {@link createAnatomyService}.",
+     "signature": "interface AnatomyServiceOptions",
+     "tags": []
+    },
+    {
+     "name": "AnatomyError",
+     "kind": "class",
+     "line": 77,
+     "documented": true,
+     "summary": "Actionable service error (code + hint), mapped to a tool failure.",
+     "signature": "class AnatomyError extends Error",
+     "tags": []
+    },
+    {
+     "name": "AnatomyService",
+     "kind": "class",
+     "line": 88,
+     "documented": true,
+     "summary": "Main-process anatomy service: owns the worker thread, validates paths, applies project commands.",
+     "signature": "class AnatomyService",
+     "tags": []
+    },
+    {
+     "name": "createAnatomyService",
+     "kind": "function",
+     "line": 415,
+     "documented": true,
+     "summary": "Create the anatomy service for a host (one worker thread, started on first use).",
+     "signature": "function createAnatomyService(host: HostServices, options: AnatomyServiceOptions = {}): AnatomyService",
+     "tags": []
+    },
+    {
+     "name": "MatrixTarget",
+     "kind": "interface",
+     "line": 424,
+     "documented": true,
+     "summary": "One local firmware (source tree and/or package) to analyse for the matrix.",
+     "signature": "interface MatrixTarget",
+     "tags": []
+    },
+    {
+     "name": "MatrixCorpus",
+     "kind": "interface",
+     "line": 426,
+     "documented": true,
+     "summary": "Everything a matrix run covers: local targets and catalogue entries.",
+     "signature": "interface MatrixCorpus",
+     "tags": []
+    },
+    {
+     "name": "KNOWN_SOURCE_TREES",
+     "kind": "const",
+     "line": 429,
+     "documented": true,
+     "summary": "Source checkouts known to FM1box's discovery (docs/discovery/upstream-inventory.md). Versions are stated only where the inventory verified them.",
+     "signature": "const KNOWN_SOURCE_TREES: ReadonlyArray<{ dir: string; firmwareId: string; name: string; family: string; version: string; licence: string | null; author: string; packages?: string[]; aliases?: string[]; versionNote?: string }>",
+     "tags": []
+    },
+    {
+     "name": "discoverLocalCorpus",
+     "kind": "function",
+     "line": 466,
+     "documented": true,
+     "summary": "Build the matrix corpus from a local vendor directory (git-ignored, untrusted) and the discovery snapshots: every known source tree that exists, every distinct `.fwsc` under the vendor directory, and one catalogue row for every entry of the three catalogues.",
+     "signature": "function discoverLocalCorpus(vendorRoot: string, discoveryDir: string): MatrixCorpus",
+     "tags": []
+    },
+    {
+     "name": "anatomyTools",
+     "kind": "function",
+     "line": 601,
+     "documented": true,
+     "summary": "The anatomy.* tool definitions bound to a service.",
+     "signature": "function anatomyTools(service: AnatomyService): ToolDef[]",
+     "tags": []
+    },
+    {
+     "name": "registerAnatomyTools",
+     "kind": "function",
+     "line": 829,
+     "documented": true,
+     "summary": "Register the anatomy.* tools in a registry.",
+     "signature": "function registerAnatomyTools(registry: ToolRegistry, service: AnatomyService): void",
+     "tags": []
+    },
+    {
+     "name": "targetFromHubRecord",
+     "kind": "function",
+     "line": 834,
+     "documented": true,
+     "summary": "Turn a Hub library record into an analysis target (the newest version with something local).",
+     "signature": "function targetFromHubRecord(rec: FirmwareRecord, libraryRoot: string, version?: string): AnalysisTarget | null",
+     "tags": []
+    },
+    {
+     "name": "anatomySlug",
+     "kind": "const",
+     "line": 843,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/png.ts",
+   "symbols": [
+    {
+     "name": "encodePng",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "Encode RGBA pixels as a PNG file (no dependencies).",
+     "signature": "function encodePng(width: number, height: number, rgba: Uint8Array): Uint8Array",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/reconstruct.ts",
+   "symbols": [
+    {
+     "name": "ImportOptions",
+     "kind": "interface",
+     "line": 12,
+     "documented": true,
+     "summary": "Options of {@link planImport}.",
+     "signature": "interface ImportOptions",
+     "tags": []
+    },
+    {
+     "name": "ImportReport",
+     "kind": "interface",
+     "line": 24,
+     "documented": true,
+     "summary": "What an import mapped, what it could not map and why, with the licence note.",
+     "signature": "interface ImportReport",
+     "tags": []
+    },
+    {
+     "name": "mapControlConstant",
+     "kind": "function",
+     "line": 43,
+     "documented": true,
+     "summary": "Map a control constant from firmware source (`BTN_PLAY`, `B_OCTDN`, `EN_K1`, `ENC_PRESETS`) to a hardware control id.",
+     "signature": "function mapControlConstant(name: string, controls: ImportOptions['controls']):",
+     "tags": []
+    },
+    {
+     "name": "planImport",
+     "kind": "function",
+     "line": 59,
+     "documented": true,
+     "summary": "Plan the editable reconstruction of a source-available firmware in a project (instruments, screen stubs, control mappings) as one command.",
+     "signature": "function planImport(summary: AnalysisSummary, entities: readonly Entity[], project: Project, opts: ImportOptions):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/semantic.ts",
+   "symbols": [
+    {
+     "name": "SEMANTIC_VERSION",
+     "kind": "const",
+     "line": 25,
+     "documented": true,
+     "summary": "Version of the semantic extractors; part of the cache keys.",
+     "signature": "const SEMANTIC_VERSION",
+     "tags": []
+    },
+    {
+     "name": "detectWorld",
+     "kind": "function",
+     "line": 32,
+     "documented": true,
+     "summary": "Which API world a source tree is written against, with the evidence.",
+     "signature": "function detectWorld(ctx: SourceContext):",
+     "tags": []
+    },
+    {
+     "name": "WORLD_RULES",
+     "kind": "const",
+     "line": 68,
+     "documented": true,
+     "summary": "Symbols whose role a platform contract fixes, per API world, with where the contract is written.",
+     "signature": "const WORLD_RULES: Record<string, WorldRule[]>",
+     "tags": []
+    },
+    {
+     "name": "UnitCache",
+     "kind": "interface",
+     "line": 229,
+     "documented": true,
+     "summary": "Cache of per-file extraction results keyed by file content and include closure.",
+     "signature": "interface UnitCache",
+     "tags": []
+    },
+    {
+     "name": "unitKey",
+     "kind": "function",
+     "line": 232,
+     "documented": true,
+     "summary": "Cache key of one file's extraction (content, include closure, world, extractor version).",
+     "signature": "function unitKey(ctx: SourceContext, file: number, world: ApiWorld): string",
+     "tags": []
+    },
+    {
+     "name": "SourceSemantics",
+     "kind": "interface",
+     "line": 450,
+     "documented": true,
+     "summary": "Result of the source extractors.",
+     "signature": "interface SourceSemantics",
+     "tags": []
+    },
+    {
+     "name": "extractSourceEntities",
+     "kind": "function",
+     "line": 453,
+     "documented": true,
+     "summary": "Deterministic source extractors per API world plus generic ones; incremental per file.",
+     "signature": "function extractSourceEntities(ctx: SourceContext, opts: { cache?: UnitCache; world?: ApiWorld } = {}): SourceSemantics",
+     "tags": []
+    },
+    {
+     "name": "BinarySemanticInput",
+     "kind": "interface",
+     "line": 630,
+     "documented": true,
+     "summary": "Facts the binary extractors read.",
+     "signature": "interface BinarySemanticInput",
+     "tags": []
+    },
+    {
+     "name": "extractBinaryEntities",
+     "kind": "function",
+     "line": 643,
+     "documented": true,
+     "summary": "Entities established from a binary (directory, entry, peripherals, strings, assets, coverage) plus explicit unknowns.",
+     "signature": "function extractBinaryEntities(b: BinarySemanticInput): Entity[]",
+     "tags": []
+    },
+    {
+     "name": "RuntimeObservation",
+     "kind": "interface",
+     "line": 826,
+     "documented": true,
+     "summary": "Runtime observations from the emulator (PC samples, profile, per-event activity).",
+     "signature": "interface RuntimeObservation",
+     "tags": []
+    },
+    {
+     "name": "parseProfileReport",
+     "kind": "function",
+     "line": 839,
+     "documented": true,
+     "summary": "Parse the JSON text returned by `fm1_profile_report()` (`[core0, core1|null]`).",
+     "signature": "function parseProfileReport(json: string): RuntimeObservation['profile']",
+     "tags": []
+    },
+    {
+     "name": "applyObservations",
+     "kind": "function",
+     "line": 850,
+     "documented": true,
+     "summary": "Mark entities touched by a runtime observation and add `observed` entities. Returns the updated list.",
+     "signature": "function applyObservations(entities: Entity[], code: CodeAnalysis | null, obs: readonly RuntimeObservation[], world: ApiWorld): Entity[]",
+     "tags": []
+    },
+    {
+     "name": "cTokens",
+     "kind": "const",
+     "line": 908,
+     "documented": true,
+     "summary": "Tokens helper re-exported for tools that want to show a fragment's structure.",
+     "signature": "const cTokens",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/source.ts",
+   "symbols": [
+    {
+     "name": "SOURCE_FACTS_VERSION",
+     "kind": "const",
+     "line": 14,
+     "documented": true,
+     "summary": "Version of the per-file source facts; part of the fact-cache key.",
+     "signature": "const SOURCE_FACTS_VERSION",
+     "tags": []
+    },
+    {
+     "name": "hashText",
+     "kind": "function",
+     "line": 21,
+     "documented": true,
+     "summary": "64-bit FNV-1a over UTF-16 code units, as 16 hex digits.",
+     "signature": "function hashText(...parts: string[]): string",
+     "tags": []
+    },
+    {
+     "name": "Language",
+     "kind": "type",
+     "line": 42,
+     "documented": true,
+     "summary": "Language of a file, by extension.",
+     "signature": "type Language",
+     "tags": []
+    },
+    {
+     "name": "FileRole",
+     "kind": "type",
+     "line": 46,
+     "documented": true,
+     "summary": "Role of a file in the tree (app, engine, ui, driver, test, …).",
+     "signature": "type FileRole",
+     "tags": []
+    },
+    {
+     "name": "C_FAMILY",
+     "kind": "const",
+     "line": 60,
+     "documented": true,
+     "summary": "Languages the C scanner reads.",
+     "signature": "const C_FAMILY",
+     "tags": []
+    },
+    {
+     "name": "languageOf",
+     "kind": "function",
+     "line": 63,
+     "documented": true,
+     "summary": "Language of a path, by extension.",
+     "signature": "function languageOf(path: string): Language",
+     "tags": []
+    },
+    {
+     "name": "isTextLanguage",
+     "kind": "const",
+     "line": 77,
+     "documented": true,
+     "summary": "True for languages whose files are read as text.",
+     "signature": "const isTextLanguage",
+     "tags": []
+    },
+    {
+     "name": "roleOf",
+     "kind": "function",
+     "line": 80,
+     "documented": true,
+     "summary": "Role of a file, from its path and language.",
+     "signature": "function roleOf(path: string, lang: Language): FileRole",
+     "tags": []
+    },
+    {
+     "name": "BuildFacts",
+     "kind": "interface",
+     "line": 110,
+     "documented": true,
+     "summary": "Facts from a build file (Makefile, CMake, linker script, fm1.toml).",
+     "signature": "interface BuildFacts",
+     "tags": []
+    },
+    {
+     "name": "FileFacts",
+     "kind": "interface",
+     "line": 124,
+     "documented": true,
+     "summary": "Cached facts of one file (scan result, licence header, build facts).",
+     "signature": "interface FileFacts",
+     "tags": []
+    },
+    {
+     "name": "FactStore",
+     "kind": "interface",
+     "line": 135,
+     "documented": true,
+     "summary": "Storage of per-file facts keyed by content hash.",
+     "signature": "interface FactStore",
+     "tags": []
+    },
+    {
+     "name": "MemoryFactStore",
+     "kind": "class",
+     "line": 140,
+     "documented": true,
+     "summary": "In-memory fact store.",
+     "signature": "class MemoryFactStore implements FactStore",
+     "tags": []
+    },
+    {
+     "name": "licenceHeader",
+     "kind": "function",
+     "line": 161,
+     "documented": true,
+     "summary": "SPDX tag, licence hint and copyright line from the head of a file.",
+     "signature": "function licenceHeader(text: string):",
+     "tags": []
+    },
+    {
+     "name": "buildFacts",
+     "kind": "function",
+     "line": 176,
+     "documented": true,
+     "summary": "Build facts of one build file, or null when it is not one.",
+     "signature": "function buildFacts(path: string, text: string, lang: Language): BuildFacts | null",
+     "tags": []
+    },
+    {
+     "name": "fileFacts",
+     "kind": "function",
+     "line": 210,
+     "documented": true,
+     "summary": "All facts of one file.",
+     "signature": "function fileFacts(path: string, text: string, lang: Language): FileFacts",
+     "tags": []
+    },
+    {
+     "name": "SourceFileInput",
+     "kind": "interface",
+     "line": 226,
+     "documented": true,
+     "summary": "One file of a tree to analyse.",
+     "signature": "interface SourceFileInput",
+     "tags": []
+    },
+    {
+     "name": "FileRecord",
+     "kind": "interface",
+     "line": 237,
+     "documented": true,
+     "summary": "Inventory record of one file.",
+     "signature": "interface FileRecord",
+     "tags": []
+    },
+    {
+     "name": "FnRecord",
+     "kind": "interface",
+     "line": 260,
+     "documented": true,
+     "summary": "A function definition in the tree-level model, with resolved callees.",
+     "signature": "interface FnRecord",
+     "tags": []
+    },
+    {
+     "name": "SymbolRecord",
+     "kind": "interface",
+     "line": 285,
+     "documented": true,
+     "summary": "A symbol of the tree (function, prototype, macro, type, global, enum constant).",
+     "signature": "interface SymbolRecord",
+     "tags": []
+    },
+    {
+     "name": "GlobalRecord",
+     "kind": "interface",
+     "line": 288,
+     "documented": true,
+     "summary": "A global variable with its computed size when the scanner can compute it.",
+     "signature": "interface GlobalRecord",
+     "tags": []
+    },
+    {
+     "name": "ComponentRecord",
+     "kind": "interface",
+     "line": 291,
+     "documented": true,
+     "summary": "A vendored third-party component recognised in the tree.",
+     "signature": "interface ComponentRecord",
+     "tags": []
+    },
+    {
+     "name": "BuildSummary",
+     "kind": "interface",
+     "line": 294,
+     "documented": true,
+     "summary": "Build facts of the whole tree.",
+     "signature": "interface BuildSummary",
+     "tags": []
+    },
+    {
+     "name": "SourceModel",
+     "kind": "interface",
+     "line": 309,
+     "documented": true,
+     "summary": "The persisted source model of an analysis.",
+     "signature": "interface SourceModel",
+     "tags": []
+    },
+    {
+     "name": "SourceContext",
+     "kind": "interface",
+     "line": 325,
+     "documented": true,
+     "summary": "Everything the semantic extractors need in memory (not persisted as such).",
+     "signature": "interface SourceContext",
+     "tags": []
+    },
+    {
+     "name": "AnalyzeSourceOptions",
+     "kind": "interface",
+     "line": 358,
+     "documented": true,
+     "summary": "Options of {@link analyzeSourceTree}.",
+     "signature": "interface AnalyzeSourceOptions",
+     "tags": []
+    },
+    {
+     "name": "analyzeSourceTree",
+     "kind": "function",
+     "line": 368,
+     "documented": true,
+     "summary": "Inventory, scan (incremental by content hash), include graph and name-based call graph of a source tree.",
+     "signature": "function analyzeSourceTree(inputs: readonly SourceFileInput[], opts: AnalyzeSourceOptions = {}): SourceContext",
+     "tags": []
+    },
+    {
+     "name": "callersOf",
+     "kind": "function",
+     "line": 640,
+     "documented": true,
+     "summary": "Functions that call function `fnId` (name-based edges).",
+     "signature": "function callersOf(model: SourceModel, fnId: number): number[]",
+     "tags": []
+    },
+    {
+     "name": "findFunctions",
+     "kind": "function",
+     "line": 647,
+     "documented": true,
+     "summary": "Function definitions with a given name.",
+     "signature": "function findFunctions(model: SourceModel, name: string): FnRecord[]",
+     "tags": []
+    },
+    {
+     "name": "callGraphCaveats",
+     "kind": "function",
+     "line": 652,
+     "documented": true,
+     "summary": "Why a call list may be incomplete or over-inclusive, as short reasons (empty = nothing known to defeat it).",
+     "signature": "function callGraphCaveats(fn: FnRecord): string[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "anatomyCss",
+     "kind": "const",
+     "line": 24,
+     "documented": true,
+     "summary": "Stylesheet of the anatomy panels (injected once by {@link registerAnatomyUi}).",
+     "signature": "const anatomyCss",
+     "tags": []
+    },
+    {
+     "name": "AnalysisListItem",
+     "kind": "interface",
+     "line": 65,
+     "documented": true,
+     "summary": "One analysis as listed by `anatomy.status`.",
+     "signature": "interface AnalysisListItem",
+     "tags": []
+    },
+    {
+     "name": "EntityRow",
+     "kind": "interface",
+     "line": 67,
+     "documented": true,
+     "summary": "Compact entity row of `anatomy.entities`.",
+     "signature": "interface EntityRow",
+     "tags": []
+    },
+    {
+     "name": "SummaryView",
+     "kind": "interface",
+     "line": 69,
+     "documented": true,
+     "summary": "Compact summary of `anatomy.summary`.",
+     "signature": "interface SummaryView",
+     "tags": []
+    },
+    {
+     "name": "CompareView",
+     "kind": "interface",
+     "line": 82,
+     "documented": true,
+     "summary": "`anatomy.compare` result (the parts the view shows).",
+     "signature": "interface CompareView",
+     "tags": []
+    },
+    {
+     "name": "MatrixView",
+     "kind": "interface",
+     "line": 90,
+     "documented": true,
+     "summary": "`anatomy.matrix` result (the parts the table shows).",
+     "signature": "interface MatrixView",
+     "tags": []
+    },
+    {
+     "name": "EntityTree",
+     "kind": "function",
+     "line": 109,
+     "documented": true,
+     "summary": "Entity tree grouped by kind, each entity with its confidence badge.",
+     "signature": "function EntityTree({ entities, selectedId, onSelect }: { entities: readonly EntityRow[]; selectedId?: string | null; onSelect?: (id: string) => void })",
+     "tags": []
+    },
+    {
+     "name": "SourceViewer",
+     "kind": "function",
+     "line": 123,
+     "documented": true,
+     "summary": "Source lines with line numbers; lines `hit[0]..hit[1]` are highlighted. Text nodes only.",
+     "signature": "function SourceViewer({ slice, hit }: { slice: SourceSlice; hit?: [number, number] })",
+     "tags": []
+    },
+    {
+     "name": "DisassemblyViewer",
+     "kind": "function",
+     "line": 134,
+     "documented": true,
+     "summary": "Disassembly listing with clickable cross-references.",
+     "signature": "function DisassemblyViewer({ listing, onGoto }: { listing: Listing; onGoto?: (address: number) => void })",
+     "tags": []
+    },
+    {
+     "name": "EvidenceList",
+     "kind": "function",
+     "line": 148,
+     "documented": true,
+     "summary": "Evidence list; each item can be opened in the source / disassembly viewer.",
+     "signature": "function EvidenceList({ evidence, onOpen }: { evidence: readonly EvidenceRef[]; onOpen?: (e: EvidenceRef) => void })",
+     "tags": []
+    },
+    {
+     "name": "EntityDetail",
+     "kind": "function",
+     "line": 165,
+     "documented": true,
+     "summary": "Full entity: summary, parameters, open question, evidence, and the copy action for instruments and screens.",
+     "signature": "function EntityDetail({ entity, onOpen, onCopy }: { entity: Entity; onOpen?: (e: EvidenceRef) => void; onCopy?: (e: Entity) => void })",
+     "tags": []
+    },
+    {
+     "name": "WidgetSchematic",
+     "kind": "function",
+     "line": 185,
+     "documented": true,
+     "summary": "Schematic of studied UI elements: outlines and text at their constant positions (SVG; not a rendering of the firmware).",
+     "signature": "function WidgetSchematic({ items, width = 240, height = 240 }: { items: WidgetScreen['items']; width?: number; height?: number })",
+     "tags": []
+    },
+    {
+     "name": "WidgetTable",
+     "kind": "function",
+     "line": 203,
+     "documented": true,
+     "summary": "Element table of one studied screen.",
+     "signature": "function WidgetTable({ items }: { items: WidgetScreen['items'] })",
+     "tags": []
+    },
+    {
+     "name": "CompareSummary",
+     "kind": "function",
+     "line": 219,
+     "documented": true,
+     "summary": "Version / firmware comparison summary.",
+     "signature": "function CompareSummary({ result }: { result: CompareView })",
+     "tags": []
+    },
+    {
+     "name": "MatrixTable",
+     "kind": "function",
+     "line": 256,
+     "documented": true,
+     "summary": "The per-release capability matrix as a table.",
+     "signature": "function MatrixTable({ matrix, onOpen }: { matrix: MatrixView; onOpen?: (key: string) => void })",
+     "tags": []
+    },
+    {
+     "name": "CapabilityStrip",
+     "kind": "function",
+     "line": 274,
+     "documented": true,
+     "summary": "Capability findings of one analysis (the five capabilities are separate).",
+     "signature": "function CapabilityStrip({ summary }: { summary: SummaryView })",
+     "tags": []
+    },
+    {
+     "name": "AnatomyPanelProps",
+     "kind": "interface",
+     "line": 288,
+     "documented": true,
+     "summary": "Props of {@link AnatomyPanel}: all optional (the docked panel passes none).",
+     "signature": "interface AnatomyPanelProps",
+     "tags": []
+    },
+    {
+     "name": "AnatomyPanel",
+     "kind": "function",
+     "line": 461,
+     "documented": true,
+     "summary": "The Anatomy explorer (panel id `anatomy.explorer`): firmware / version picker, entity tree with confidence badges, source viewer with line highlight, disassembly with cross-references, asset preview, evidence, search, widget study with \"Copy to project\", Compare and the capability matrix.",
+     "signature": "function AnatomyPanel({ firmwareId, initialView = 'structure', fixedKey }: AnatomyPanelProps)",
+     "tags": []
+    },
+    {
+     "name": "AnatomyStructureTab",
+     "kind": "function",
+     "line": 509,
+     "documented": true,
+     "summary": "Workbench tab \"Anatomy\": the explorer for one firmware.",
+     "signature": "function AnatomyStructureTab({ firmwareId }: { firmwareId: string })",
+     "tags": []
+    },
+    {
+     "name": "AnatomyCompareTab",
+     "kind": "function",
+     "line": 514,
+     "documented": true,
+     "summary": "Workbench tab \"Compare\": versions of one firmware (or another firmware) side by side.",
+     "signature": "function AnatomyCompareTab({ firmwareId }: { firmwareId: string })",
+     "tags": []
+    },
+    {
+     "name": "registerAnatomyUi",
+     "kind": "function",
+     "line": 520,
+     "documented": true,
+     "summary": "Register the Anatomy panel (anatomy workspace, centre), the Workbench tabs and the stylesheet. Idempotent.",
+     "signature": "function registerAnatomyUi(): void",
+     "tags": []
+    },
+    {
+     "name": "anatomyUiRegistered",
+     "kind": "const",
+     "line": 534,
+     "documented": true,
+     "summary": "True once {@link registerAnatomyUi} ran (for the shell's diagnostics).",
+     "signature": "const anatomyUiRegistered",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/anatomy/src/uistudy.ts",
+   "symbols": [
+    {
+     "name": "UI_STUDY_VERSION",
+     "kind": "const",
+     "line": 28,
+     "documented": true,
+     "summary": "Version of the widget study's output; part of the analysis content hash, so a change re-runs analyses.",
+     "signature": "const UI_STUDY_VERSION",
+     "tags": []
+    },
+    {
+     "name": "UiElementKind",
+     "kind": "type",
+     "line": 31,
+     "documented": true,
+     "summary": "What a primitive draws. `band` / `place` are the off-screen strip calls (begin a strip, blit it to the LCD).",
+     "signature": "type UiElementKind",
+     "tags": []
+    },
+    {
+     "name": "UiPrimitiveKind",
+     "kind": "type",
+     "line": 33,
+     "documented": true,
+     "summary": "What a learned drawing primitive does, including the strip calls `band` (begin) and `place` (blit).",
+     "signature": "type UiPrimitiveKind",
+     "tags": []
+    },
+    {
+     "name": "ParamRole",
+     "kind": "type",
+     "line": 36,
+     "documented": true,
+     "summary": "Role of one primitive parameter, read from its name and type.",
+     "signature": "type ParamRole",
+     "tags": []
+    },
+    {
+     "name": "UiPrimitive",
+     "kind": "interface",
+     "line": 39,
+     "documented": true,
+     "summary": "A drawing primitive learned from the tree: name, kind, parameter roles, where it is defined.",
+     "signature": "interface UiPrimitive",
+     "tags": []
+    },
+    {
+     "name": "UiGeometry",
+     "kind": "interface",
+     "line": 54,
+     "documented": true,
+     "summary": "Position and size of an element as written in constant arguments.",
+     "signature": "interface UiGeometry",
+     "tags": []
+    },
+    {
+     "name": "UiBound",
+     "kind": "interface",
+     "line": 66,
+     "documented": true,
+     "summary": "An argument that is computed: the state the element is bound to.",
+     "signature": "interface UiBound",
+     "tags": []
+    },
+    {
+     "name": "UiElement",
+     "kind": "interface",
+     "line": 76,
+     "documented": true,
+     "summary": "One UI element: a call of a drawing primitive (source) or a name-table entry (binary), with everything needed to copy it.",
+     "signature": "interface UiElement",
+     "tags": []
+    },
+    {
+     "name": "UiScreen",
+     "kind": "interface",
+     "line": 114,
+     "documented": true,
+     "summary": "A drawing routine (source) or name table (binary) and the elements it draws.",
+     "signature": "interface UiScreen",
+     "tags": []
+    },
+    {
+     "name": "UiStudy",
+     "kind": "interface",
+     "line": 130,
+     "documented": true,
+     "summary": "The widget study of one analysis (persisted as ui.json).",
+     "signature": "interface UiStudy",
+     "tags": []
+    },
+    {
+     "name": "learnPrimitives",
+     "kind": "function",
+     "line": 218,
+     "documented": true,
+     "summary": "Learn the drawing primitives of a source tree from its own definitions and declarations.",
+     "signature": "function learnPrimitives(ctx: SourceContext): UiPrimitive[]",
+     "tags": []
+    },
+    {
+     "name": "rgb565ToHex",
+     "kind": "function",
+     "line": 260,
+     "documented": true,
+     "summary": "RGB565 → `#RRGGBB` (the panel's native format; 24-bit literals above 0xFFFF are taken as RGB888).",
+     "signature": "function rgb565ToHex(v: number): string",
+     "tags": []
+    },
+    {
+     "name": "StudyInput",
+     "kind": "interface",
+     "line": 271,
+     "documented": true,
+     "summary": "Input of {@link studySourceUi}.",
+     "signature": "interface StudyInput",
+     "tags": []
+    },
+    {
+     "name": "studySourceUi",
+     "kind": "function",
+     "line": 274,
+     "documented": true,
+     "summary": "Widget study of a source tree: learn the primitives, then extract every element drawn by every drawing routine.",
+     "signature": "function studySourceUi(input: StudyInput): UiStudy",
+     "tags": []
+    },
+    {
+     "name": "studyBinaryUi",
+     "kind": "function",
+     "line": 434,
+     "documented": true,
+     "summary": "Binary-only firmware: menu / page name tables become text elements (no geometry: the layout is in code).",
+     "signature": "function studyBinaryUi(code: CodeAnalysis | null, world: ApiWorld, entities: readonly Entity[]): UiStudy",
+     "tags": []
+    },
+    {
+     "name": "CanvasItemPlan",
+     "kind": "interface",
+     "line": 467,
+     "documented": true,
+     "summary": "One planned canvas widget for an element (built into a real widget by @fm1box/canvas in the main process).",
+     "signature": "interface CanvasItemPlan",
+     "tags": []
+    },
+    {
+     "name": "toCanvasPlan",
+     "kind": "function",
+     "line": 483,
+     "documented": true,
+     "summary": "Map elements to canvas widget specs: positions from the study (stacked when unknown), colours as `#RRGGBB`, text literal or a state binding for computed text. Elements without an editable equivalent are reported.",
+     "signature": "function toCanvasPlan(elements: readonly UiElement[], screen: { width: number; height: number } = { width: 240, height: 240 }):",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

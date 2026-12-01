@@ -6,8 +6,14 @@
  * tables). Nothing vendor-specific is assumed; unknown section types are reported with their numeric type.
  */
 
+/** `e_machine` value of JieLi pi32v2 objects and executables. */
 export const EM_PI32V2 = 241;
 
+/**
+ * Thrown by `parseElf32` when the input cannot be read. `code` is `not_elf` (bad magic / too short),
+ * `unsupported` (not ELF32, big-endian, or wrong machine), `truncated` (a table or section lies outside the file)
+ * or `bad_table` (malformed header table or string-table link).
+ */
 export class ElfError extends Error {
   constructor(readonly code: 'not_elf' | 'unsupported' | 'truncated' | 'bad_table', message: string) {
     super(message);
@@ -15,9 +21,15 @@ export class ElfError extends Error {
   }
 }
 
+/** Standard ELF section header types (`sh_type`) used by this reader. */
 export const SHT = { NULL: 0, PROGBITS: 1, SYMTAB: 2, STRTAB: 3, RELA: 4, NOBITS: 8, REL: 9 } as const;
+/** Standard ELF section header flag bits (`sh_flags`). */
 export const SHF = { WRITE: 1, ALLOC: 2, EXECINSTR: 4 } as const;
 
+/**
+ * One section header, with its name resolved from the section name table and the common `sh_flags` /
+ * `sh_type` bits decoded into booleans. Addresses, offsets and sizes are in bytes as stored in the file.
+ */
 export interface ElfSection {
   index: number;
   name: string;
@@ -38,9 +50,12 @@ export interface ElfSection {
   nobits: boolean;
 }
 
+/** Symbol type decoded from the low nibble of `st_info`; values beyond STT_TLS map to `other`. */
 export type ElfSymbolType = 'notype' | 'object' | 'func' | 'section' | 'file' | 'common' | 'tls' | 'other';
+/** Symbol binding decoded from the high nibble of `st_info`; values beyond STB_WEAK map to `other`. */
 export type ElfSymbolBind = 'local' | 'global' | 'weak' | 'other';
 
+/** One entry of a SYMTAB section (the leading null symbol is skipped), with its name resolved. */
 export interface ElfSymbol {
   name: string;
   value: number;
@@ -53,6 +68,7 @@ export interface ElfSymbol {
   section: string;
 }
 
+/** One program header (segment) entry, fields as stored in the file (`p_type`, `p_offset`, `p_vaddr`, ...). */
 export interface ElfSegment {
   type: number;
   offset: number;
@@ -64,6 +80,7 @@ export interface ElfSegment {
   align: number;
 }
 
+/** A parsed ELF32 little-endian file: header fields plus all sections, segments and symbols. */
 export interface ElfFile {
   /** 1 = relocatable, 2 = executable, 3 = shared. */
   type: number;
@@ -80,10 +97,16 @@ export interface ElfFile {
 const TYPES: ElfSymbolType[] = ['notype', 'object', 'func', 'section', 'file', 'common', 'tls'];
 const BINDS: ElfSymbolBind[] = ['local', 'global', 'weak'];
 
+/** True when `bytes` starts with the `\x7fELF` magic and is at least as long as an ELF32 header (52 bytes). */
 export function isElf(bytes: Uint8Array): boolean {
   return bytes.length >= 52 && bytes[0] === 0x7f && bytes[1] === 0x45 && bytes[2] === 0x4c && bytes[3] === 0x46;
 }
 
+/**
+ * Parses an ELF32 little-endian file: header, program headers, section headers and every SYMTAB.
+ * Pass `requireMachine` (e.g. `EM_PI32V2`) to reject other architectures. Every table is bounds-checked;
+ * failures throw `ElfError` (`not_elf`, `unsupported`, `truncated` or `bad_table`). The result references `bytes`.
+ */
 export function parseElf32(bytes: Uint8Array, opts: { requireMachine?: number } = {}): ElfFile {
   if (!(bytes instanceof Uint8Array) || !isElf(bytes)) throw new ElfError('not_elf', 'Not an ELF file (bad magic or shorter than an ELF32 header).');
   if (bytes[4] !== 1) throw new ElfError('unsupported', `ELF class ${bytes[4]} is not ELF32.`);
@@ -159,6 +182,7 @@ function cstring(b: Uint8Array, from: number, limit: number): string {
   return s;
 }
 
+/** First section with this exact name, or `undefined`. */
 export function elfSection(elf: ElfFile, name: string): ElfSection | undefined {
   return elf.sections.find((s) => s.name === name);
 }
@@ -181,7 +205,9 @@ export function elfSymbol(elf: ElfFile, name: string): ElfSymbol | undefined {
   return local;
 }
 
+/** One allocated section in an `elfSizes` report: name, load address, size in bytes and its classification. */
 export interface ElfSizeRow { name: string; addr: number; size: number; kind: 'code' | 'rodata' | 'data' | 'bss' | 'other'; nobits: boolean }
+/** Size breakdown of an ELF's allocated sections, as returned by `elfSizes`. All values are in bytes. */
 export interface ElfSizes {
   sections: ElfSizeRow[];
   /** Allocated bytes present in the file (what must be stored in flash, before any packing). */

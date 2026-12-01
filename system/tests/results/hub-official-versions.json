@@ -1,0 +1,94 @@
+{
+  "generatedAt": "2026-12-01T16:10:09.114Z",
+  "method": "Imported through the Firmware Hub import bar (typed path) in the running app; identity and CRCs from hub.inspectPackage; filing and verification from hub.library.",
+  "versions": [
+    {
+      "label": "stock V14",
+      "version": "V14",
+      "size": 704052,
+      "sha256": "a1adca99b1f9823ff2873292be74877a7a14ca0846fca3d25a23aba2750162d3",
+      "identity": "FM-1_014",
+      "chip": "AC791N",
+      "allCrcOk": true,
+      "entries": 8,
+      "filedUnder": [
+        "mvave:fm-1-stock-firmware"
+      ],
+      "verifiedBy": [
+        "known-hash"
+      ],
+      "path": "firmware-sources/m-vave/fm-1-ntfs-V14-windows/_extracted/_carved_from_exe/FM-1.fwsc"
+    },
+    {
+      "label": "stock V15",
+      "version": "V15",
+      "size": 699956,
+      "sha256": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+      "identity": "FM-1_015",
+      "chip": "AC791N",
+      "allCrcOk": true,
+      "entries": 8,
+      "filedUnder": [
+        "mvave:fm-1-stock-firmware",
+        "hub:official-v15"
+      ],
+      "verifiedBy": [
+        "known-hash"
+      ],
+      "path": "upstream/m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc"
+    },
+    {
+      "label": "stock V16",
+      "version": "V16",
+      "size": 718196,
+      "sha256": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+      "identity": "FM-1_016",
+      "chip": "AC791N",
+      "allCrcOk": true,
+      "entries": 8,
+      "filedUnder": [
+        "mvave:fm-1-stock-firmware",
+        "editor:stock"
+      ],
+      "verifiedBy": [
+        "known-hash"
+      ],
+      "path": "firmware-sources/m-vave/fm-1-V16/FM-1.fwsc"
+    },
+    {
+      "label": "Open V12",
+      "version": "V12",
+      "size": 475700,
+      "sha256": "2dd4f2d2f020851f8797752371704a9a541aa747f4e20419d629de9aa2c66f43",
+      "identity": "FM-1_8000012",
+      "chip": "AC791N",
+      "allCrcOk": true,
+      "entries": 2,
+      "filedUnder": [
+        "editor:official-open"
+      ],
+      "verifiedBy": [
+        "known-hash"
+      ],
+      "path": "firmware-sources/fm1-editor/official-open-V12/_extracted/_workbench_embedded/FM-1_8000012.fwsc"
+    },
+    {
+      "label": "Open V14",
+      "version": "V14",
+      "size": 492084,
+      "sha256": "7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6",
+      "identity": "FM-1_8000014",
+      "chip": "AC791N",
+      "allCrcOk": true,
+      "entries": 2,
+      "filedUnder": [
+        "editor:official-open"
+      ],
+      "verifiedBy": [
+        "known-hash"
+      ],
+      "path": "firmware-sources/fm1-editor/official-open-V14/_extracted/_workbench_embedded/FM-1_8000014.fwsc"
+    }
+  ],
+  "missing": []
+}

@@ -17,6 +17,10 @@
 import { crc16Xmodem, lfsrCipher } from '@fm1box/hub';
 import { elfSection, elfSectionData, elfSymbol, type ElfFile } from './elf';
 
+/**
+ * Thrown when an image cannot be built. `code` is a stable machine-readable reason (e.g. `bad_entry`,
+ * `app_too_large`, `bad_lz4`, `bad_resource`); `hint`, when present, suggests a fix.
+ */
 export class PackError extends Error {
   constructor(readonly code: string, message: string, readonly hint?: string) {
     super(message);
@@ -24,6 +28,7 @@ export class PackError extends Error {
   }
 }
 
+/** FM-1 flash and memory constants shared by both layouts. Addresses and offsets in bytes. */
 export const FM1 = {
   /** CPU address of app.bin offset 0; the boot loader jumps here. (felucca-bsp chip/crt0.S; fm1_open sdk/Package.cs:12) */
   APP_XIP: 0x02000120,
@@ -95,6 +100,7 @@ const FLASH_HDR = hexBytes('20022f104cc900f00f001010a4ff4e5d0b41e0cd781dc856417f
 // ELF -> app image
 // ---------------------------------------------------------------------------------------------
 
+/** An app image built from an ELF, plus where each contributing section was placed in it. */
 export interface XipImage {
   image: Uint8Array;
   /** Where each part sits in app.bin. */
@@ -195,6 +201,10 @@ export function lz4BlockCompress(src: Uint8Array): Uint8Array {
   return Uint8Array.from(out);
 }
 
+/**
+ * Decodes one raw LZ4 block (no frame header). Used to verify `lz4BlockCompress` output round-trips.
+ * Throws `PackError` `bad_lz4` on a zero or out-of-range match offset.
+ */
 export function lz4BlockDecompress(blk: Uint8Array): Uint8Array {
   const out: number[] = [];
   let i = 0;
@@ -250,6 +260,7 @@ export function wrapLoader(image: Uint8Array, loadAddress: number = FM1.LOADER_L
 // Flash image: community (Felucca-family) layout
 // ---------------------------------------------------------------------------------------------
 
+/** Vendor binaries stored verbatim in a community-layout flash image (`buildCommunityFlash`). */
 export interface PackResources {
   /** JieLi SPL as shipped in the AC79 SDK (stored verbatim). */
   uboot: Uint8Array;
@@ -257,6 +268,7 @@ export interface PackResources {
   eqCfg: Uint8Array;
 }
 
+/** Sizes and keys that parameterise the community (Felucca-family) flash layout. Sizes in bytes. */
 export interface CommunityLayout {
   /** Bytes reserved for app.bin (padded with 0xFF). */
   appSlot: number;
@@ -269,6 +281,7 @@ export interface CommunityLayout {
 /** FM-1 layout of felucca-bsp tools/fm1pkg.py:30-32 (identical to the stock V15 app slot). */
 export const COMMUNITY_FM1: CommunityLayout = { appSlot: 0x8dfbc, flashSize: 0x93000, key: FM1.CHIP_KEY, isdTag: '[FELUCCA]\r\n' };
 
+/** A built flash.bin plus the region map it declares and how much of the app slot is used. */
 export interface FlashBuild {
   /** flash.bin exactly as stored in the package / on the chip. */
   flashRaw: Uint8Array;
@@ -278,6 +291,11 @@ export interface FlashBuild {
   appSlot: number;
 }
 
+/**
+ * Builds flash.bin in the Felucca-family layout (port of felucca-bsp tools/fm1pkg.py): encrypted boot head with
+ * uboot.boot and isd_config.ini, then the SFC-encrypted app area (app.bin padded to `appSlot`, cfg_tool.bin, cfg).
+ * Throws `PackError` (`empty_app`, `app_too_large`, `head_overflow`, `area_overflow`).
+ */
 export function buildCommunityFlash(app: Uint8Array, res: PackResources, layout: CommunityLayout = COMMUNITY_FM1): FlashBuild {
   if (app.length === 0) throw new PackError('empty_app', 'The app image is empty.');
   if (app.length > layout.appSlot) throw new PackError('app_too_large', `The app image is ${app.length} bytes; the slot is ${layout.appSlot} bytes.`, `Remove ${app.length - layout.appSlot} bytes of code or data (build.map shows the largest contributors).`);
@@ -344,11 +362,17 @@ export function buildCommunityFlash(app: Uint8Array, res: PackResources, layout:
 // Flash image: official FM1 Open layout (Package.cs)
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Constants of the official FM1 Open layout (m-vave/fm1_open sdk/Package.cs): flash limit, USER/BTIF sizes,
+ * minimum VM size and the exact byte lengths required of the vendor resources.
+ */
 export const OFFICIAL = { FLASH_LIMIT: 0xff000, USER_SIZE: 536576, BT_SIZE: 4096, MIN_VM: 32768, UBOOT_BYTES: 14488, BOOT_CONFIG_BYTES: 721, CFG_TOOL_BYTES: 383 } as const;
 /** Largest app image Package.cs accepts (line 141). */
 export const OFFICIAL_MAX_APP = OFFICIAL.FLASH_LIMIT - OFFICIAL.USER_SIZE - OFFICIAL.BT_SIZE - OFFICIAL.MIN_VM - FM1.AREA - FM1.APP_DATA - 383 - 64;
 
+/** Vendor binaries for the official layout; their sizes must match `OFFICIAL.*_BYTES`. */
 export interface OfficialResources { uboot: Uint8Array; bootConfig: Uint8Array; cfgTool: Uint8Array }
+/** `FlashBuild` of the official layout, with the report values Package.cs prints. */
 export interface OfficialFlashBuild extends FlashBuild {
   /** The values Package.cs returns as its report (Package.cs:147-153). */
   report: Record<string, number | boolean | string>;
@@ -379,6 +403,11 @@ function officialRecord(name: string, crc: number, address: number, size: number
   return r;
 }
 
+/**
+ * Builds flash.bin in the FM1 Open layout (port of m-vave/fm1_open sdk/Package.cs): boot head, encoded
+ * uboot.boot, isd_config.ini, then the SFC-encrypted app area, rounded up to 4096 bytes. VM space is whatever
+ * remains below BTIF/USER. Throws `PackError` (`bad_resource`, `app_too_large`, `no_vm_space`, `bad_boot`).
+ */
 export function buildOfficialFlash(app: Uint8Array, res: OfficialResources): OfficialFlashBuild {
   if (res.uboot.length !== OFFICIAL.UBOOT_BYTES || res.bootConfig.length !== OFFICIAL.BOOT_CONFIG_BYTES || res.cfgTool.length !== OFFICIAL.CFG_TOOL_BYTES) {
     throw new PackError('bad_resource', 'Unexpected FM1 resource size (uboot.boot 14488, boot-config.bin 721, cfg_tool.bin 383 bytes are required).');

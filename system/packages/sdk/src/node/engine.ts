@@ -21,8 +21,10 @@ import type { BuildPlan, CompileUnit, ImagePlan } from '../plan';
 import { runProcess, sha256Hex } from './exec';
 import type { ToolchainManager } from './toolchain';
 
+/** A file produced or read by a build: path as given in the plan, size in bytes and sha256 (hex). */
 export interface FileRef { path: string; bytes: number; sha256: string }
 
+/** One executed (or cache-satisfied) step of a build, with its command, outputs and diagnostics. */
 export interface StepRecord {
   seq: number;
   image: string;
@@ -40,6 +42,7 @@ export interface StepRecord {
   log?: string;
 }
 
+/** What one image of the plan produced: objects, ELF summary, map, binary image and (for the loader) ota.bin. Null until that step succeeds. */
 export interface ImageResult {
   name: string;
   objects: Array<FileRef & { src: string; role?: string; cached: boolean; deps: number }>;
@@ -49,6 +52,10 @@ export interface ImageResult {
   ota: FileRef | null;
 }
 
+/**
+ * Complete record of a build run, returned by `BuildEngine.run` and written to `<outDir>/build-manifest.json`.
+ * `ok` is true only when no step failed, the run was not cancelled and a verified package was written.
+ */
 export interface BuildManifest {
   schema: 1;
   plan: { id: string; title: string; root: string; outDir: string };
@@ -67,6 +74,7 @@ export interface BuildManifest {
   diagnostics: Diagnostic[];
 }
 
+/** Construction options of `BuildEngine`. */
 export interface EngineOptions {
   toolchains: ToolchainManager;
   /** Directory of the content-addressed object / link cache. */
@@ -75,6 +83,7 @@ export interface EngineOptions {
   jobs?: number;
 }
 
+/** Per-run options of `BuildEngine.run`: cancellation, step progress callback and cache bypass. */
 export interface RunOptions {
   signal?: AbortSignal;
   onStep?: (step: StepRecord, phase: 'start' | 'end', done: number, total: number) => void;
@@ -86,6 +95,11 @@ interface IndexEntry { inputHash: string; deps: string[]; key: string; diagnosti
 
 const LOG_CAP = 16 * 1024;
 
+/**
+ * Executes a `BuildPlan` (generate, compile, link, image, package) with the content-addressed cache described
+ * above. `run` fails (via `ToolchainManager.require`) when the plan's toolchain does not verify; after that it
+ * compiles units in parallel, stops at the first failed step and reports it in the returned `BuildManifest`.
+ */
 export class BuildEngine {
   constructor(private readonly o: EngineOptions) {}
 

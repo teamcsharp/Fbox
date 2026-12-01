@@ -1,14 +1,15 @@
 # Firmware compatibility and coverage matrix
 
-Generated 2026-12-01T15:26:31.032Z by @fm1box/anatomy matrix run (packages/anatomy/src/node.test.ts) from `system/tests/results/firmware-matrix.json` (do not edit by hand: regenerate with the `anatomy.matrix` tool).
+Generated 2026-12-01T15:57:44.763Z by @fm1box/anatomy matrix evidence run (packages/anatomy/scripts/firmware-matrix.mjs) from `system/tests/results/firmware-matrix.json` (do not edit by hand: regenerate with the `anatomy.matrix` tool).
 
 This table lists every FM-1 firmware release FM1box knows about and what was actually done with it. The five capabilities are separate: a release can be inspectable as a binary without being importable as source, and neither says it runs in the emulator. A release that was not downloaded is listed as not analysed.
 
 ## Totals
 
-- Rows: **846** — analysed: **62** (14 with a source tree, 46 with a package), failed: 0, not downloaded: **563**, link-only: 221.
+- Rows: **846** — analysed: **54** (14 with a source tree, 46 with a package), failed: 8, not downloaded: **563**, link-only: 221.
 - Corpus of this run: 14 source trees, 54 distinct packages, 1072 catalogue entries (thefirmwarehub.com: 360 as of 2026-12-01; fm1-editor.com/firmware: 709 as of 2026-12-01; m-vave.com/download: 3 as of 2026-12-01).
 - Emulator probe results in this matrix: 0 of 46 analysed packages.
+- Widget study: 8099 UI elements extracted, 8074 of them map to editable canvas widgets (anatomy.widgetToComponent).
 
 > Felucca-Engines: engine library, no release version.
 
@@ -28,73 +29,66 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
 - Capabilities: Src import = Full-source import; SDK partial = Partial-source SDK integration; Bin inspect = Binary inspection; Bin emulate = Binary emulation; Reimpl. = Behavioural reimplementation candidate.
 - **Reached %** — share of the application image (without padding) that control-flow traversal from the entry point reaches. **Linear %** — upper bound when the rest is decoded linearly (data can decode by accident).
 - **Entities** — items of the semantic model by confidence: vs = verified-source, de = decompiled, me = measured, ob = observed, in = inferred, un = unknown (open question with a next step).
+- **UI elements** — widget study (OP-10): calls of the firmware's own drawing primitives found in its drawing routines (source), or entries of menu / page name tables ("labels", binary only). geo = with geometry from compile-time constants; conv = mapped to an editable canvas widget (the mapping is always inferred).
 
 ## Analysed releases
 
-| Firmware | Version | Source | Licence | API world | Package | CRC | Reached % | Linear % | Functions | Undecoded on path | Entities (vs/de/me/ob/in/un) | Src import | SDK partial | Bin inspect | Bin emulate | Reimpl. |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| AMB-1 | v1.3.3 | not analysed | MPL-2.0 (repo LICENSE file begins: Mozilla Public License Version 2.0) | binary-only | FM-1_7010303, 616816 B | yes | 62.58 | 62.58 | 191 | 6 | 54 (0/10/10/0/25/9) | unavailable | unavailable | available | not-probed | candidate |
-| ChoralRoot | v0.46 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_920, 676628 B | yes | 54.91 | 95.11 | 1290 | 46 | 205 (0/10/10/0/176/9) | unavailable | unavailable | available | not-probed | candidate |
-| Clipper | v1.3.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_900, 610105 B | yes | 41.17 | 87.58 | 604 | 9 | 288 (0/9/10/0/260/9) | unavailable | unavailable | available | not-probed | candidate |
-| Dinghy | 0.6.1 | analysed (52 files, 519 fn) | GPL-3.0-only | felucca-platform | FM-1_996, 612256 B | yes | 53.08 | 53.08 | 93 | 0 | 183 (49/9/11/0/114/0) | available | unavailable | available | not-probed | candidate |
-| FM-1-RE (reverse-engineering notes) | checkout | analysed (8 files, 44 fn) | WTFPL (notes) | unknown | none local | – | – | – | – | – | 17 (0/0/1/0/4/12) | partial | unavailable | unavailable | unavailable | candidate |
-| fm1-dev wiki | checkout | analysed (0 files, 0 fn) | CC BY-SA 4.0 | docs-only | none local | – | – | – | – | – | 16 (0/0/0/0/0/16) | unavailable | unavailable | unavailable | unavailable | candidate |
-| Felucca | 1.8.4 | analysed (160 files, 3060 fn) | GPL-3.0-only | felucca-platform | FM-1_918, 610286 B | yes | 44.16 | 80.36 | 966 | 10 | 623 (67/10/11/0/535/0) | partial | unavailable | available | not-probed | candidate |
-| felucca-bsp | checkout | analysed (89 files, 1148 fn) | MPL-2.0 | felucca-bsp | none local | – | – | – | – | – | 108 (13/0/1/0/92/2) | partial | unavailable | unavailable | unavailable | candidate |
-| Felucca-Engines | checkout | analysed (11 files, 79 fn) | MIT | felucca-platform | none local | – | – | – | – | – | 36 (9/0/1/0/19/7) | partial | unavailable | unavailable | unavailable | candidate |
-| FM Stud1o | checkout | analysed (185 files, 3743 fn) | GPL-3.0 | felucca-platform | none local | – | – | – | – | – | 532 (75/0/1/0/456/0) | partial | unavailable | unavailable | unavailable | candidate |
-| fm1-base (platform + template) | checkout | analysed (336 files, 4368 fn) | MPL-2.0 | fm1-base | none local | – | – | – | – | – | 418 (86/0/1/0/329/2) | partial | unavailable | unavailable | unavailable | candidate |
-| fm1-dock | v1.0.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_921, 611104 B | yes | 57.51 | 91.03 | 423 | 22 | 152 (0/9/10/0/124/9) | unavailable | unavailable | available | not-probed | candidate |
-| GHOULBOX | ghoulbox-v2.4.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_900, 610086 B | yes | 37.78 | 87.44 | 891 | 10 | 111 (0/10/10/0/82/9) | unavailable | unavailable | available | not-probed | candidate |
-| GR!MM | v3.0 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_966, 612555 B | yes | 26.2 | 86.5 | 406 | 17 | 146 (0/9/10/0/118/9) | unavailable | unavailable | available | not-probed | candidate |
-| Hortator | drum-v1.0.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_900, 609649 B | yes | 61.64 | 90.93 | 1743 | 37 | 104 (0/10/10/0/75/9) | unavailable | unavailable | available | not-probed | candidate |
-| LOOM-8 | v0.21 | not analysed | MPL-2.0 (repo LICENSE file begins: Mozilla Public License Version 2.0) | binary-only | FM-1_10002100, 723220 B | yes | 60.41 | 96.66 | 1806 | 19 | 175 (0/11/10/0/145/9) | unavailable | unavailable | available | not-probed | candidate |
-| FM-1 stock firmware | V09 | closed | not stated | stock-binary | FM-1_009, 704084 B | yes | 73.48 | 97.58 | 2584 | 40 | 67 (0/12/10/0/36/9) | unavailable | unavailable | available | not-probed | candidate |
-| FM-1 stock firmware | V14 | closed | not stated | stock-binary | FM-1_014, 704052 B | yes | 73.38 | 97.58 | 2580 | 5 | 92 (0/12/10/0/61/9) | unavailable | unavailable | available | not-probed | candidate |
-| FM-1 stock firmware | V15 | closed | not stated | stock-binary | FM-1_015, 699956 B | yes | 74.53 | 97.8 | 2583 | 2 | 93 (0/12/10/0/62/9) | unavailable | unavailable | available | not-probed | candidate |
-| FM-1 stock firmware | V15 (remote-0.1.1) | closed | not stated | stock-binary | FM-1_015, 610594 B | yes | 56.7 | 56.7 | 131 | 74 | 37 (0/9/10/0/8/10) | unavailable | unavailable | available | not-probed | candidate |
-| FM-1 stock firmware | V16 | closed | not stated | stock-binary | FM-1_016, 718196 B | yes | 73.97 | 96.07 | 2928 | 8 | 111 (0/11/10/0/81/9) | unavailable | unavailable | available | not-probed | candidate |
-| FM-1 stock firmware | V99 | closed | not stated | unknown | none local | – | – | – | – | – | 0 (0/0/0/0/0/0) | unavailable | unavailable | blocked | unavailable | unavailable |
-| FM-1 stock firmware | V99 (fm1-uboot) | closed | not stated | unknown | none local | – | – | – | – | – | 0 (0/0/0/0/0/0) | unavailable | unavailable | blocked | unavailable | unavailable |
-| FM1 Open (official open firmware) | V12 | analysed (122 files, 721 fn) | GPL-3.0-only WITH FM1 SDK linking exception (app); proprietary engine library | official-sdk | FM-1_8000012, 475700 B | yes | 80.62 | 98.67 | 2546 | 78 | 215 (111/12/10/0/79/3) | unavailable | available | available | not-probed | candidate |
-| FM1 Open (official open firmware) | V14 | analysed (128 files, 843 fn) | GPL-3.0-only WITH FM1 SDK linking exception (app); proprietary engine library | official-sdk | FM-1_8000014, 492084 B | yes | 78.46 | 98.47 | 2632 | 27 | 255 (114/12/10/0/116/3) | unavailable | available | available | not-probed | candidate |
-| FM1 Open (official open firmware) | V501 | not analysed | GPL-3.0-only WITH FM1 SDK linking exception (app); proprietary engine library | binary-only | FM-1_8000501, 609659 B | yes | 31.63 | 31.63 | 142 | 338 | 44 (0/10/10/0/14/10) | unavailable | unavailable | available | not-probed | candidate |
-| Melodee | checkout | analysed (406 files, 5355 fn) | GPL-3.0-only | felucca-platform | none local | – | – | – | – | – | 871 (129/0/1/0/741/0) | partial | unavailable | unavailable | unavailable | candidate |
-| Melodee | v1.6.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_91061, 668948 B | yes | 61.57 | 90.13 | 1509 | 158 | 86 (0/10/10/0/57/9) | unavailable | unavailable | available | not-probed | candidate |
-| OberVave | v3.5.5 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_9535, 612280 B | yes | 56.53 | 56.53 | 175 | 46 | 49 (0/9/10/0/20/10) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 | 0.4.0 | analysed (109 files, 1623 fn) | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | remote-fm1 | FM-1_72000400, 614938 B | yes | 57.65 | 57.65 | 1274 | 34 | 212 (41/10/11/0/150/0) | partial | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-smk37-elite-usb) | 0.3.1 (remote-smk37-elite-usb-0.3.1 #5) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | unknown | none local | – | – | – | – | – | 0 (0/0/0/0/0/0) | unavailable | unavailable | blocked | unavailable | unavailable |
-| RemoteFM1 (remote-smk37-elite) | 0.3.1 (remote-smk37-elite-0.3.1 #4) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | unknown | none local | – | – | – | – | – | 0 (0/0/0/0/0/0) | unavailable | unavailable | blocked | unavailable | unavailable |
-| RemoteFM1 (remote-smk37-mke-usb) | 0.3.1 (remote-smk37-mke-usb-0.3.1 #7) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | unknown | none local | – | – | – | – | – | 0 (0/0/0/0/0/0) | unavailable | unavailable | blocked | unavailable | unavailable |
-| RemoteFM1 (remote-smk37-mke) | 0.3.1 (remote-smk37-mke-0.3.1 #6) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | unknown | none local | – | – | – | – | – | 0 (0/0/0/0/0/0) | unavailable | unavailable | blocked | unavailable | unavailable |
-| RemoteFM1 (remote-smk37-usb) | 0.3.1 (remote-smk37-usb-0.3.1 #8) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | unknown | none local | – | – | – | – | – | 0 (0/0/0/0/0/0) | unavailable | unavailable | blocked | unavailable | unavailable |
-| RemoteFM1 (remote-smk37) | 0.3.1 (remote-smk37-0.3.1 #3) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | unknown | none local | – | – | – | – | – | 0 (0/0/0/0/0/0) | unavailable | unavailable | blocked | unavailable | unavailable |
-| RemoteFM1 (remote-usb) | 0.2.1 (remote-usb-0.2.1) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000201, 611496 B | yes | 53.57 | 53.57 | 138 | 3 | 42 (0/10/10/0/12/10) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.2.2 (remote-usb-0.2.2) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000202, 611496 B | yes | 53.77 | 53.77 | 141 | 2 | 42 (0/10/10/0/12/10) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.2.3 (remote-usb-0.2.3) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000203, 611496 B | yes | 53.66 | 53.66 | 139 | 2 | 42 (0/10/10/0/12/10) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.3.0 (remote-usb-0.3.0) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000300, 611496 B | yes | 46.35 | 46.35 | 303 | 9 | 70 (0/10/10/0/41/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.3.1 (remote-usb-0.3.1) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000301, 611496 B | yes | 47.48 | 47.48 | 320 | 9 | 70 (0/10/10/0/41/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.3.2 (remote-usb-0.3.2) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000302, 611496 B | yes | 47.48 | 47.48 | 320 | 9 | 70 (0/10/10/0/41/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.3.3 (remote-usb-0.3.3) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000303, 611496 B | yes | 47.48 | 47.48 | 320 | 9 | 70 (0/10/10/0/41/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.3.4 (remote-usb-0.3.4) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000304, 614938 B | yes | 49.28 | 49.28 | 334 | 12 | 70 (0/10/10/0/41/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.3.5 (remote-usb-0.3.5) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000305, 614938 B | yes | 49.9 | 49.9 | 347 | 14 | 70 (0/10/10/0/41/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.3.6 (remote-usb-0.3.6) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000306, 614938 B | yes | 50.22 | 50.22 | 350 | 15 | 69 (0/10/10/0/40/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-usb) | 0.4.0 (remote-usb-0.4.0) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_72000400, 614938 B | yes | 50.23 | 50.23 | 348 | 11 | 69 (0/10/10/0/40/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote-wifi) | 0.4.0 (remote-wifi-0.4.0 #3) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_729000400, 614938 B | yes | 66.21 | 95.2 | 1476 | 19 | 82 (0/11/10/0/52/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.2.1 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000201, 611496 B | yes | 62.87 | 62.87 | 1028 | 2 | 51 (0/10/10/0/21/10) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.2.2 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000202, 611496 B | yes | 62.26 | 62.26 | 1056 | 1 | 51 (0/10/10/0/21/10) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.2.3 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000203, 611496 B | yes | 62.27 | 62.27 | 1056 | 1 | 51 (0/10/10/0/21/10) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.3.0 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000300, 611496 B | yes | 55.26 | 55.26 | 1226 | 10 | 76 (0/10/10/0/47/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.3.1 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000301, 611496 B | yes | 55.75 | 55.75 | 1242 | 14 | 77 (0/10/10/0/48/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.3.2 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000302, 611496 B | yes | 55.7 | 55.7 | 1241 | 12 | 76 (0/10/10/0/47/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.3.3 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000303, 611496 B | yes | 55.78 | 55.78 | 1244 | 12 | 76 (0/10/10/0/47/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.3.4 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000304, 614938 B | yes | 56.63 | 56.63 | 1255 | 12 | 76 (0/10/10/0/47/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.3.5 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000305, 614938 B | yes | 56.89 | 56.89 | 1263 | 10 | 76 (0/10/10/0/47/9) | unavailable | unavailable | available | not-probed | candidate |
-| RemoteFM1 (remote) | 0.3.6 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000306, 614938 B | yes | 57.56 | 57.56 | 1269 | 30 | 62 (0/10/10/0/33/9) | unavailable | unavailable | available | not-probed | candidate |
-| Skiff | checkout | analysed (209 files, 4110 fn) | GPL-3.0-only | felucca-platform | none local | – | – | – | – | – | 624 (86/0/1/0/537/0) | partial | unavailable | unavailable | unavailable | candidate |
-| Skiff | v2.7.2 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_727, 610429 B | yes | 59.35 | 93.68 | 1437 | 127 | 52 (0/10/10/0/23/9) | unavailable | unavailable | available | not-probed | candidate |
-| SLOOP | 2.8.5 | analysed (146 files, 2004 fn) | GPL-3.0-only | felucca-platform | FM-1_900, 610076 B | yes | 31.17 | 88.04 | 588 | 30 | 548 (95/9/11/0/433/0) | partial | unavailable | available | not-probed | candidate |
-| X0X | v1.3.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_9010301, 609682 B | yes | 32.74 | 72.91 | 411 | 43 | 86 (0/10/10/0/57/9) | unavailable | unavailable | available | not-probed | candidate |
+| Firmware | Version | Source | Licence | API world | Package | CRC | Reached % | Linear % | Functions | Undecoded on path | Entities (vs/de/me/ob/in/un) | UI elements (geo/conv) | Src import | SDK partial | Bin inspect | Bin emulate | Reimpl. |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| AMB-1 | v1.3.3 | not analysed | MPL-2.0 (repo LICENSE file begins: Mozilla Public License Version 2.0) | binary-only | FM-1_7010303, 616816 B | yes | 62.58 | 62.58 | 191 | 6 | 54 (0/10/10/0/25/9) | 53 (0/53) labels | unavailable | unavailable | available | not-probed | candidate |
+| ChoralRoot | v0.46 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_920, 676628 B | yes | 54.91 | 95.11 | 1290 | 46 | 205 (0/10/10/0/176/9) | 686 (0/686) labels | unavailable | unavailable | available | not-probed | candidate |
+| Clipper | v1.3.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_900, 610105 B | yes | 41.17 | 87.58 | 604 | 9 | 288 (0/9/10/0/260/9) | 342 (0/342) labels | unavailable | unavailable | available | not-probed | candidate |
+| Dinghy | 0.6.1 | analysed (52 files, 519 fn) | GPL-3.0-only | felucca-platform | FM-1_996, 612256 B | yes | 53.08 | 53.08 | 93 | 0 | 183 (49/9/11/0/114/0) | 51 (46/51) | available | unavailable | available | not-probed | candidate |
+| FM-1-RE (reverse-engineering notes) | checkout | analysed (8 files, 44 fn) | WTFPL (notes) | unknown | none local | – | – | – | – | – | 17 (0/0/1/0/4/12) | 0 (0/0) | partial | unavailable | unavailable | unavailable | candidate |
+| fm1-dev wiki | checkout | analysed (0 files, 0 fn) | CC BY-SA 4.0 | docs-only | none local | – | – | – | – | – | 16 (0/0/0/0/0/16) | 0 (0/0) | unavailable | unavailable | unavailable | unavailable | candidate |
+| Felucca | 1.8.4 | analysed (160 files, 3060 fn) | GPL-3.0-only | felucca-platform | FM-1_918, 610286 B | yes | 44.16 | 80.36 | 966 | 10 | 623 (67/10/11/0/535/0) | 444 (91/444) | partial | unavailable | available | not-probed | candidate |
+| felucca-bsp | checkout | analysed (89 files, 1148 fn) | MPL-2.0 | felucca-bsp | none local | – | – | – | – | – | 108 (13/0/1/0/92/2) | 11 (2/11) | partial | unavailable | unavailable | unavailable | candidate |
+| Felucca-Engines | checkout | analysed (11 files, 79 fn) | MIT | felucca-platform | none local | – | – | – | – | – | 36 (9/0/1/0/19/7) | 0 (0/0) | partial | unavailable | unavailable | unavailable | candidate |
+| FM Stud1o | checkout | analysed (185 files, 3743 fn) | GPL-3.0 | felucca-platform | none local | – | – | – | – | – | 532 (75/0/1/0/456/0) | 733 (101/733) | partial | unavailable | unavailable | unavailable | candidate |
+| fm1-base (platform + template) | checkout | analysed (336 files, 4368 fn) | MPL-2.0 | fm1-base | none local | – | – | – | – | – | 418 (86/0/1/0/329/2) | 89 (57/89) | partial | unavailable | unavailable | unavailable | candidate |
+| fm1-dock | v1.0.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_921, 611104 B | yes | 57.51 | 91.03 | 423 | 22 | 152 (0/9/10/0/124/9) | 207 (0/207) labels | unavailable | unavailable | available | not-probed | candidate |
+| GHOULBOX | ghoulbox-v2.4.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_900, 610086 B | yes | 37.78 | 87.44 | 891 | 10 | 111 (0/10/10/0/82/9) | 270 (0/270) labels | unavailable | unavailable | available | not-probed | candidate |
+| GR!MM | v3.0 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_966, 612555 B | yes | 26.2 | 86.5 | 406 | 17 | 146 (0/9/10/0/118/9) | 226 (0/226) labels | unavailable | unavailable | available | not-probed | candidate |
+| Hortator | drum-v1.0.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_900, 609649 B | yes | 61.64 | 90.93 | 1743 | 37 | 104 (0/10/10/0/75/9) | 116 (0/116) labels | unavailable | unavailable | available | not-probed | candidate |
+| LOOM-8 | v0.21 | not analysed | MPL-2.0 (repo LICENSE file begins: Mozilla Public License Version 2.0) | binary-only | FM-1_10002100, 723220 B | yes | 60.41 | 96.66 | 1806 | 19 | 175 (0/11/10/0/145/9) | 760 (0/760) labels | unavailable | unavailable | available | not-probed | candidate |
+| FM-1 stock firmware | V09 | closed | not stated | stock-binary | FM-1_009, 704084 B | yes | 73.48 | 97.58 | 2584 | 40 | 67 (0/12/10/0/36/9) | 47 (0/47) labels | unavailable | unavailable | available | not-probed | candidate |
+| FM-1 stock firmware | V14 | closed | not stated | stock-binary | FM-1_014, 704052 B | yes | 73.38 | 97.58 | 2580 | 5 | 92 (0/12/10/0/61/9) | 64 (0/64) labels | unavailable | unavailable | available | not-probed | candidate |
+| FM-1 stock firmware | V15 | closed | not stated | stock-binary | FM-1_015, 699956 B | yes | 74.53 | 97.8 | 2583 | 2 | 93 (0/12/10/0/62/9) | 67 (0/67) labels | unavailable | unavailable | available | not-probed | candidate |
+| FM-1 stock firmware | V15 (remote-0.1.1) | closed | not stated | stock-binary | FM-1_015, 610594 B | yes | 56.7 | 56.7 | 131 | 74 | 37 (0/9/10/0/8/10) | 0 (0/0) labels | unavailable | unavailable | available | not-probed | candidate |
+| FM-1 stock firmware | V16 | closed | not stated | stock-binary | FM-1_016, 718196 B | yes | 73.97 | 96.07 | 2928 | 8 | 111 (0/11/10/0/81/9) | 114 (0/114) labels | unavailable | unavailable | available | not-probed | candidate |
+| FM1 Open (official open firmware) | V12 | analysed (122 files, 721 fn) | GPL-3.0-only WITH FM1 SDK linking exception (app); proprietary engine library | official-sdk | FM-1_8000012, 475700 B | yes | 80.62 | 98.67 | 2546 | 78 | 215 (111/12/10/0/79/3) | 67 (29/67) | unavailable | available | available | not-probed | candidate |
+| FM1 Open (official open firmware) | V14 | analysed (128 files, 843 fn) | GPL-3.0-only WITH FM1 SDK linking exception (app); proprietary engine library | official-sdk | FM-1_8000014, 492084 B | yes | 78.46 | 98.47 | 2632 | 27 | 255 (114/12/10/0/116/3) | 68 (29/68) | unavailable | available | available | not-probed | candidate |
+| FM1 Open (official open firmware) | V501 | not analysed | GPL-3.0-only WITH FM1 SDK linking exception (app); proprietary engine library | binary-only | FM-1_8000501, 609659 B | yes | 31.63 | 31.63 | 142 | 338 | 44 (0/10/10/0/14/10) | 0 (0/0) labels | unavailable | unavailable | available | not-probed | candidate |
+| Melodee | checkout | analysed (406 files, 5355 fn) | GPL-3.0-only | felucca-platform | none local | – | – | – | – | – | 871 (129/0/1/0/741/0) | 615 (137/613) | partial | unavailable | unavailable | unavailable | candidate |
+| Melodee | v1.6.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_91061, 668948 B | yes | 61.57 | 90.13 | 1509 | 158 | 86 (0/10/10/0/57/9) | 0 (0/0) labels | unavailable | unavailable | available | not-probed | candidate |
+| OberVave | v3.5.5 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_9535, 612280 B | yes | 56.53 | 56.53 | 175 | 46 | 49 (0/9/10/0/20/10) | 0 (0/0) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 | 0.4.0 | analysed (109 files, 1623 fn) | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | remote-fm1 | FM-1_72000400, 614938 B | yes | 57.65 | 57.65 | 1274 | 34 | 212 (41/10/11/0/150/0) | 2 (0/2) | partial | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.2.1 (remote-usb-0.2.1) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000201, 611496 B | yes | 53.57 | 53.57 | 138 | 3 | 42 (0/10/10/0/12/10) | 18 (0/18) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.2.2 (remote-usb-0.2.2) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000202, 611496 B | yes | 53.77 | 53.77 | 141 | 2 | 42 (0/10/10/0/12/10) | 17 (0/17) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.2.3 (remote-usb-0.2.3) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000203, 611496 B | yes | 53.66 | 53.66 | 139 | 2 | 42 (0/10/10/0/12/10) | 18 (0/18) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.3.0 (remote-usb-0.3.0) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000300, 611496 B | yes | 46.35 | 46.35 | 303 | 9 | 70 (0/10/10/0/41/9) | 106 (0/106) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.3.1 (remote-usb-0.3.1) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000301, 611496 B | yes | 47.48 | 47.48 | 320 | 9 | 70 (0/10/10/0/41/9) | 120 (0/120) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.3.2 (remote-usb-0.3.2) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000302, 611496 B | yes | 47.48 | 47.48 | 320 | 9 | 70 (0/10/10/0/41/9) | 120 (0/120) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.3.3 (remote-usb-0.3.3) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000303, 611496 B | yes | 47.48 | 47.48 | 320 | 9 | 70 (0/10/10/0/41/9) | 120 (0/120) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.3.4 (remote-usb-0.3.4) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000304, 614938 B | yes | 49.28 | 49.28 | 334 | 12 | 70 (0/10/10/0/41/9) | 120 (0/120) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.3.5 (remote-usb-0.3.5) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000305, 614938 B | yes | 49.9 | 49.9 | 347 | 14 | 70 (0/10/10/0/41/9) | 118 (0/118) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.3.6 (remote-usb-0.3.6) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000306, 614938 B | yes | 50.22 | 50.22 | 350 | 15 | 69 (0/10/10/0/40/9) | 100 (0/100) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-usb) | 0.4.0 (remote-usb-0.4.0) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_72000400, 614938 B | yes | 50.23 | 50.23 | 348 | 11 | 69 (0/10/10/0/40/9) | 102 (0/102) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote-wifi) | 0.4.0 (remote-wifi-0.4.0 #3) | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_729000400, 614938 B | yes | 66.21 | 95.2 | 1476 | 19 | 82 (0/11/10/0/52/9) | 127 (0/127) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.2.1 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000201, 611496 B | yes | 62.87 | 62.87 | 1028 | 2 | 51 (0/10/10/0/21/10) | 16 (0/16) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.2.2 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000202, 611496 B | yes | 62.26 | 62.26 | 1056 | 1 | 51 (0/10/10/0/21/10) | 16 (0/16) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.2.3 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000203, 611496 B | yes | 62.27 | 62.27 | 1056 | 1 | 51 (0/10/10/0/21/10) | 16 (0/16) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.3.0 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000300, 611496 B | yes | 55.26 | 55.26 | 1226 | 10 | 76 (0/10/10/0/47/9) | 104 (0/104) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.3.1 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000301, 611496 B | yes | 55.75 | 55.75 | 1242 | 14 | 77 (0/10/10/0/48/9) | 105 (0/105) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.3.2 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000302, 611496 B | yes | 55.7 | 55.7 | 1241 | 12 | 76 (0/10/10/0/47/9) | 118 (0/118) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.3.3 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000303, 611496 B | yes | 55.78 | 55.78 | 1244 | 12 | 76 (0/10/10/0/47/9) | 118 (0/118) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.3.4 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000304, 614938 B | yes | 56.63 | 56.63 | 1255 | 12 | 76 (0/10/10/0/47/9) | 115 (0/115) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.3.5 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000305, 614938 B | yes | 56.89 | 56.89 | 1263 | 10 | 76 (0/10/10/0/47/9) | 119 (0/119) labels | unavailable | unavailable | available | not-probed | candidate |
+| RemoteFM1 (remote) | 0.3.6 | not analysed | MPL-2.0 (firmware); GPL-3.0-only (site, tools) | binary-only | FM-1_52000306, 614938 B | yes | 57.56 | 57.56 | 1269 | 30 | 62 (0/10/10/0/33/9) | 19 (0/19) labels | unavailable | unavailable | available | not-probed | candidate |
+| Skiff | checkout | analysed (209 files, 4110 fn) | GPL-3.0-only | felucca-platform | none local | – | – | – | – | – | 624 (86/0/1/0/537/0) | 772 (118/761) | partial | unavailable | unavailable | unavailable | candidate |
+| Skiff | v2.7.2 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_727, 610429 B | yes | 59.35 | 93.68 | 1437 | 127 | 52 (0/10/10/0/23/9) | 0 (0/0) labels | unavailable | unavailable | available | not-probed | candidate |
+| SLOOP | 2.8.5 | analysed (146 files, 2004 fn) | GPL-3.0-only | felucca-platform | FM-1_900, 610076 B | yes | 31.17 | 88.04 | 588 | 30 | 548 (95/9/11/0/433/0) | 380 (158/368) | partial | unavailable | available | not-probed | candidate |
+| X0X | v1.3.1 | not analysed | GPL-3.0 (repo LICENSE file begins: GNU GENERAL PUBLIC LICENSE Version 3) | binary-only | FM-1_9010301, 609682 B | yes | 32.74 | 72.91 | 411 | 43 | 86 (0/10/10/0/57/9) | 83 (0/83) labels | unavailable | unavailable | available | not-probed | candidate |
 
 ## Per-family notes
 
@@ -231,16 +225,6 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
   - Next: run the Twin compatibility probe (twin.compat) on this package and pass its result
   - Next: List each address with anatomy.disassemble; report genuine instructions upstream (fm1-emu ISA table).
   - Next: Bound each table by the compare that precedes it (not implemented).
-- **FM-1 stock firmware V99** — analysed 2026-12-01 (package only). Emulation: unavailable.
-  - Blocker: The package could not be parsed (missing_flash: Package has no flash image entry (type 0).).
-  - Next: a package this codec can parse (see the finding)
-  - Next: Verify the download against its published hash; if it is intact, the container variant needs a codec extension in @fm1box/hub.
-  - Next: Ask the maker, or record the licence text if one is published elsewhere.
-- **FM-1 stock firmware V99 (fm1-uboot)** — analysed 2026-12-01 (package only). Emulation: unavailable.
-  - Blocker: The package could not be parsed (missing_flash: Package has no flash image entry (type 0).).
-  - Next: a package this codec can parse (see the finding)
-  - Next: Verify the download against its published hash; if it is intact, the container variant needs a codec extension in @fm1box/hub.
-  - Next: Ask the maker, or record the licence text if one is published elsewhere.
 - **FM1 Open (official open firmware) V12** — analysed 2026-12-01 (source + package). Source: 721 functions, 1574 call edges, 47 recognised approximately. Binary: 2546 functions, 315 strings, 7 carved asset candidates, 1934 undecodable runs off the reached paths. Emulation: not-probed (no twin.compat result supplied).
   - Blocker: Decompiled C is not available: Ghidra and a JDK are not installed (blocker B-3), and the public pi32v2 Ghidra module is early-stage. The listing here is disassembly only.
   - Next: run the Twin compatibility probe (twin.compat) on this package and pass its result
@@ -284,30 +268,6 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
   - Next: 11 local include(s) do not resolve (absent submodule or generated file): plat.h, lwip/sockets.h, lwip/api.h, lwip/tcp.h, lwip/stats.h
   - Next: not built by FM1box: no claim that this tree compiles or that the result matches the published package
   - Next: run the Twin compatibility probe (twin.compat) on this package and pass its result
-- **RemoteFM1 (remote-smk37-elite-usb) 0.3.1 (remote-smk37-elite-usb-0.3.1 #5)** — analysed 2026-12-01 (package only). Emulation: unavailable.
-  - Blocker: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653026.).
-  - Next: a package this codec can parse (see the finding)
-  - Next: Verify the download against its published hash; if it is intact, the container variant needs a codec extension in @fm1box/hub.
-- **RemoteFM1 (remote-smk37-elite) 0.3.1 (remote-smk37-elite-0.3.1 #4)** — analysed 2026-12-01 (package only). Emulation: unavailable.
-  - Blocker: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653026.).
-  - Next: a package this codec can parse (see the finding)
-  - Next: Verify the download against its published hash; if it is intact, the container variant needs a codec extension in @fm1box/hub.
-- **RemoteFM1 (remote-smk37-mke-usb) 0.3.1 (remote-smk37-mke-usb-0.3.1 #7)** — analysed 2026-12-01 (package only). Emulation: unavailable.
-  - Blocker: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653018.).
-  - Next: a package this codec can parse (see the finding)
-  - Next: Verify the download against its published hash; if it is intact, the container variant needs a codec extension in @fm1box/hub.
-- **RemoteFM1 (remote-smk37-mke) 0.3.1 (remote-smk37-mke-0.3.1 #6)** — analysed 2026-12-01 (package only). Emulation: unavailable.
-  - Blocker: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653018.).
-  - Next: a package this codec can parse (see the finding)
-  - Next: Verify the download against its published hash; if it is intact, the container variant needs a codec extension in @fm1box/hub.
-- **RemoteFM1 (remote-smk37-usb) 0.3.1 (remote-smk37-usb-0.3.1 #8)** — analysed 2026-12-01 (package only). Emulation: unavailable.
-  - Blocker: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653022.).
-  - Next: a package this codec can parse (see the finding)
-  - Next: Verify the download against its published hash; if it is intact, the container variant needs a codec extension in @fm1box/hub.
-- **RemoteFM1 (remote-smk37) 0.3.1 (remote-smk37-0.3.1 #3)** — analysed 2026-12-01 (package only). Emulation: unavailable.
-  - Blocker: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653022.).
-  - Next: a package this codec can parse (see the finding)
-  - Next: Verify the download against its published hash; if it is intact, the container variant needs a codec extension in @fm1box/hub.
 - **RemoteFM1 (remote-usb) 0.2.1 (remote-usb-0.2.1)** — analysed 2026-12-01 (package only). Binary: 138 functions, 159 strings, 3 carved asset candidates, 1247 undecodable runs off the reached paths. Emulation: not-probed (no twin.compat result supplied).
   - Blocker: Decompiled C is not available: Ghidra and a JDK are not installed (blocker B-3), and the public pi32v2 Ghidra module is early-stage. The listing here is disassembly only.
   - Next: run the Twin compatibility probe (twin.compat) on this package and pass its result
@@ -447,14 +407,28 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
   - Next: List each address with anatomy.disassemble; report genuine instructions upstream (fm1-emu ISA table).
   - Next: Bound each table by the compare that precedes it (not implemented).
 
+## Local packages that could not be analysed
+
+| Firmware | Version | File | Reason |
+|---|---|---|---|
+| fm1-uboot | 2.4 | vendor/upstream/charlesvestal__fm1-base/web/m-bootloader/fm1-uboot-2.4.fwsc | analysis failed: The package could not be parsed (missing_flash: Package has no flash image entry (type 0).). |
+| fm1-uboot | unversioned | vendor/upstream/keremimo__melodee/web/m-bootloader/fm1-uboot.fwsc | analysis failed: The package could not be parsed (missing_flash: Package has no flash image entry (type 0).). |
+| RemoteFM1 (remote-smk37-elite-usb) | 0.3.1 (remote-smk37-elite-usb-0.3.1 #5) | vendor/upstream/Quixotic7__RemoteFM1/web/installer/smk37/firmware/remote-smk37-elite-usb-0.3.1.fwsc | analysis failed: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653026.). |
+| RemoteFM1 (remote-smk37-elite) | 0.3.1 (remote-smk37-elite-0.3.1 #4) | vendor/upstream/Quixotic7__RemoteFM1/web/installer/smk37/firmware/remote-smk37-elite-0.3.1.fwsc | analysis failed: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653026.). |
+| RemoteFM1 (remote-smk37-mke-usb) | 0.3.1 (remote-smk37-mke-usb-0.3.1 #7) | vendor/upstream/Quixotic7__RemoteFM1/web/installer/smk37/firmware/remote-smk37-mke-usb-0.3.1.fwsc | analysis failed: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653018.). |
+| RemoteFM1 (remote-smk37-mke) | 0.3.1 (remote-smk37-mke-0.3.1 #6) | vendor/upstream/Quixotic7__RemoteFM1/web/installer/smk37/firmware/remote-smk37-mke-0.3.1.fwsc | analysis failed: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653018.). |
+| RemoteFM1 (remote-smk37-usb) | 0.3.1 (remote-smk37-usb-0.3.1 #8) | vendor/upstream/Quixotic7__RemoteFM1/web/installer/smk37/firmware/remote-smk37-usb-0.3.1.fwsc | analysis failed: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653022.). |
+| RemoteFM1 (remote-smk37) | 0.3.1 (remote-smk37-0.3.1 #3) | vendor/upstream/Quixotic7__RemoteFM1/web/installer/smk37/firmware/remote-smk37-0.3.1.fwsc | analysis failed: The package could not be parsed (bad_length: Package has 16 trailing bytes beyond the declared length 653022.). |
+
 ## Gap list
 
 - 563 catalogue release(s) are listed but not downloaded: no analysis exists for them.
 - 221 release(s) have no automated download route (link-only / closed distribution): they need a manual import before anything can be analysed.
+- 8 local package(s) could not be analysed (see their rows).
 - 46 analysed package(s) have no emulator probe result in this matrix: binary emulation is "not-probed" for them (the Twin's twin.compat tool supplies it).
 - 45 package(s) contain words on reached code paths that did not decode (1404 in total): candidates for unsupported instructions.
 - 8 source tree(s) were analysed without a matching package: source and binary of the same build could not be compared.
-- 7 analysed release(s) state no licence: treated as all rights reserved (inspect and emulate only).
+- 5 analysed release(s) state no licence: treated as all rights reserved (inspect and emulate only).
 - No release was decompiled: Ghidra and a JDK are not installed (blocker B-3).
 - No firmware was built from source by this run; "full-source import" means the tree was analysed and mapped to entities, not that it compiles.
 
@@ -1095,7 +1069,7 @@ Listed by the catalogues, nothing local to analyse. None of these counts as cove
 | FM-1 Felucca-Tutor | (no version listed) | wochende | fm1-editor.com | unknown | not stated | not analysed (listed without any release: watch list / mention only) |
 | FM-1 NACHTBAR | (no version listed) | FartyPants | fm1-editor.com | unknown | not stated | not analysed (listed without any release: watch list / mention only) |
 | FM-1 Piano | (no version listed) | FartyPants | fm1-editor.com | unknown | not stated | not analysed (listed without any release: watch list / mention only) |
-| FM-1 stock firmware | V13 | M-VAVE | M-VAVE official | closed | not stated | not analysed (not downloaded); another version is analysed: 15, 16, 14, 09, 15remote0.1.1, 99, 99fm1uboot |
+| FM-1 stock firmware | V13 | M-VAVE | M-VAVE official | closed | not stated | not analysed (not downloaded); another version is analysed: 15, 16, 14, 09, 15remote0.1.1 |
 | FM-1 Studio Tess | (no version listed) | jamesusmusic | fm1-editor.com | unknown | not stated | not analysed (listed without any release: watch list / mention only) |
 | fm-1-monomachine | (no version listed) | sirpearson | fm1-editor.com | unknown | not stated | not analysed (listed without any release: watch list / mention only) |
 | FM-1-NTFS (M-UPGRADE-FM1, firmware + tone updater) | V14 (Windows) | M-VAVE | M-VAVE official | closed | not stated | not analysed (no automated download: the maker's own page installs it) |

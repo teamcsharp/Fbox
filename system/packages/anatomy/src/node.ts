@@ -73,6 +73,7 @@ export interface AnatomyServiceOptions {
   matrixMarkdownPath?: string;
 }
 
+/** Actionable service error (code + hint), mapped to a tool failure. */
 export class AnatomyError extends Error {
   readonly code: string;
   readonly hint?: string;
@@ -83,6 +84,7 @@ interface Pending { resolve: (v: unknown) => void; reject: (e: Error) => void; o
 
 const here = (): string => { try { return dirname(fileURLToPath(import.meta.url)); } catch { return process.cwd(); } };
 
+/** Main-process anatomy service: owns the worker thread, validates paths, applies project commands. */
 export class AnatomyService {
   readonly cacheDir: string;
   readonly wasmPath: string | null;
@@ -409,6 +411,7 @@ export class AnatomyService {
   }
 }
 
+/** Create the anatomy service for a host (one worker thread, started on first use). */
 export function createAnatomyService(host: HostServices, options: AnatomyServiceOptions = {}): AnatomyService {
   return new AnatomyService(host, options);
 }
@@ -417,7 +420,9 @@ export function createAnatomyService(host: HostServices, options: AnatomyService
 // Corpus discovery for the matrix
 // ---------------------------------------------------------------------------------------------
 
+/** One local firmware (source tree and/or package) to analyse for the matrix. */
 export interface MatrixTarget { target: AnalysisTarget; family: string; author?: string | null; listedBy?: string[]; packageLabel?: string | null; sourceAvailability?: MatrixRow['sourceAvailability']; aliases?: string[] }
+/** Everything a matrix run covers: local targets and catalogue entries. */
 export interface MatrixCorpus { targets: MatrixTarget[]; catalogRows: CatalogRowInput[]; corpus: FirmwareMatrix['corpus']; gaps: string[]; notes: string[] }
 
 /** Source checkouts known to FM1box's discovery (docs/discovery/upstream-inventory.md). Versions are stated only where the inventory verified them. */
@@ -592,6 +597,7 @@ function compactSummary(s: AnalysisSummary): Record<string, unknown> {
   };
 }
 
+/** The anatomy.* tool definitions bound to a service. */
 export function anatomyTools(service: AnatomyService): ToolDef[] {
   const wrap = async <T>(p: Promise<T>): Promise<T> => {
     try { return await p; } catch (err) {
@@ -819,6 +825,7 @@ export function anatomyTools(service: AnatomyService): ToolDef[] {
   ];
 }
 
+/** Register the anatomy.* tools in a registry. */
 export function registerAnatomyTools(registry: ToolRegistry, service: AnatomyService): void {
   registry.registerAll(anatomyTools(service), '@fm1box/anatomy');
 }

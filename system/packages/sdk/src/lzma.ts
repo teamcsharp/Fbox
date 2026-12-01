@@ -10,8 +10,13 @@
  * which every container stores in its own way.
  */
 
+/**
+ * Reason a decode failed: `bad_props` (invalid properties byte, dictionary size or size limits), `truncated`
+ * (input ended early), `corrupt` (the stream does not decode) or `too_large` (output over the limit or unallocatable).
+ */
 export type LzmaErrorCode = 'bad_props' | 'truncated' | 'corrupt' | 'too_large';
 
+/** Thrown by `lzmaDecodeRaw`; `code` says why. */
 export class LzmaError extends Error {
   readonly code: LzmaErrorCode;
 
@@ -22,6 +27,7 @@ export class LzmaError extends Error {
   }
 }
 
+/** Stream parameters and limits for `lzmaDecodeRaw`. */
 export interface LzmaDecodeOptions {
   /** LZMA properties byte: `(pb * 5 + lp) * 9 + lc`. */
   props: number;

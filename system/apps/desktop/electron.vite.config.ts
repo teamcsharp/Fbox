@@ -12,7 +12,11 @@ const define = { __FM1BOX_VERSION__: JSON.stringify(VERSION) };
 export default defineConfig({
   main: {
     define,
-    build: { outDir: `${OUT}/main`, lib: { entry: resolve(__dirname, 'src/main/index.ts'), formats: ['cjs'] } },
+    build: { outDir: `${OUT}/main`, lib: {
+        // Extra entries are worker_threads scripts that main-process services start by file path.
+        entry: { index: resolve(__dirname, 'src/main/index.ts'), 'anatomy-worker': resolve(__dirname, '../../packages/anatomy/src/worker.ts') },
+        formats: ['cjs'],
+      } },
   },
   preload: {
     define,

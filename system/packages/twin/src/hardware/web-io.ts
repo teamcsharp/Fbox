@@ -446,7 +446,8 @@ export class WebHardwareIo implements HardwareIo {
       await new Promise<void>((res) => setTimeoutLike(this.deps, res, 400));
       this.sendMidi([0x80 | ch, note, 0]);
       await new Promise<void>((res) => setTimeoutLike(this.deps, res, listenMs - 400));
-      onset = detectOnset(buf.subarray(0, n), sr, { fromFrame: sendFrame, thresholdDb: -55, minMs: 3 });
+      onset = detectOnset(buf.subarray(0, n), sr, { fromFrame: Math.max(0, sendFrame - Math.round(0.2 * sr)), thresholdDb: -55, minMs: 3, leadMs: 180 });
+      if (onset && onset.atFrame < sendFrame) onset = null; // something was already sounding: not caused by the probe
       latencyMs = onset ? +(((onset.atFrame - sendFrame) * 1000) / sr).toFixed(1) : null;
     } finally {
       off();

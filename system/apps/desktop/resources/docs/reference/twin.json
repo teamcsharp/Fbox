@@ -1,0 +1,3316 @@
+{
+ "package": "@fm1box/twin",
+ "modules": [
+  {
+   "file": "packages/twin/src/assets.ts",
+   "symbols": [
+    {
+     "name": "TWIN_WORKLET_URL",
+     "kind": "const",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "const TWIN_WORKLET_URL: string",
+     "tags": []
+    },
+    {
+     "name": "TWIN_WASM_URL",
+     "kind": "const",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "const TWIN_WASM_URL: string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/audio.ts",
+   "symbols": [
+    {
+     "name": "WavData",
+     "kind": "interface",
+     "line": 7,
+     "documented": true,
+     "summary": "Audio utilities shared by the worklet, the headless worker and the UI: WAV codec, level/clipping analysis, a radix-2 FFT for spectrum peaks, and an allocation-free running meter. Pure: no DOM, no node:.",
+     "signature": "interface WavData",
+     "tags": []
+    },
+    {
+     "name": "encodeWav",
+     "kind": "function",
+     "line": 10,
+     "documented": true,
+     "summary": "Encode float channels as a RIFF/WAVE file: 16-bit PCM (default, TPDF-free plain rounding) or 32-bit float.",
+     "signature": "function encodeWav(channels: readonly Float32Array[], sampleRate: number, format: 'pcm16' | 'float32' = 'pcm16'): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "decodeWav",
+     "kind": "function",
+     "line": 39,
+     "documented": true,
+     "summary": "Decode PCM16 / PCM24 / float32 WAV files (what encodeWav writes, plus common variants).",
+     "signature": "function decodeWav(bytes: Uint8Array): WavData",
+     "tags": []
+    },
+    {
+     "name": "CLIP_THRESHOLD",
+     "kind": "const",
+     "line": 73,
+     "documented": true,
+     "summary": "A sample at or beyond this magnitude counts as clipped (full scale of the 16-bit DAC path, with float slack).",
+     "signature": "const CLIP_THRESHOLD",
+     "tags": []
+    },
+    {
+     "name": "AudioAnalysis",
+     "kind": "interface",
+     "line": 75,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AudioAnalysis",
+     "tags": []
+    },
+    {
+     "name": "toDb",
+     "kind": "function",
+     "line": 96,
+     "documented": false,
+     "summary": "",
+     "signature": "function toDb(v: number): number | null",
+     "tags": []
+    },
+    {
+     "name": "fft",
+     "kind": "function",
+     "line": 101,
+     "documented": true,
+     "summary": "In-place iterative radix-2 FFT (re/im length must be a power of two).",
+     "signature": "function fft(re: Float32Array | Float64Array, im: Float32Array | Float64Array): void",
+     "tags": []
+    },
+    {
+     "name": "magnitudeSpectrumDb",
+     "kind": "function",
+     "line": 131,
+     "documented": true,
+     "summary": "Hann-windowed magnitude spectrum (bins 0..n/2) of `samples` starting at `offset`, written into `out` (dB re 1.0).",
+     "signature": "function magnitudeSpectrumDb(samples: ArrayLike<number>, offset: number, size: number, out: Float32Array, scratchRe?: Float32Array, scratchIm?: Float32Array): Float32Array",
+     "tags": []
+    },
+    {
+     "name": "spectrumPeak",
+     "kind": "function",
+     "line": 148,
+     "documented": true,
+     "summary": "Strongest spectral peak of a mono signal, averaged over Hann-windowed frames, with parabolic interpolation.",
+     "signature": "function spectrumPeak(mono: Float32Array, sampleRate: number, fftSize = 8192):",
+     "tags": []
+    },
+    {
+     "name": "analyzeAudio",
+     "kind": "function",
+     "line": 172,
+     "documented": false,
+     "summary": "",
+     "signature": "function analyzeAudio(l: Float32Array, r: Float32Array | null, sampleRate: number): AudioAnalysis",
+     "tags": []
+    },
+    {
+     "name": "LevelMeter",
+     "kind": "class",
+     "line": 203,
+     "documented": true,
+     "summary": "Running level meter for the audio thread: peak with hold/decay, RMS over a sliding exponential window, and a clipped-sample counter. `push` allocates nothing.",
+     "signature": "class LevelMeter",
+     "tags": []
+    },
+    {
+     "name": "AudioCapture",
+     "kind": "class",
+     "line": 236,
+     "documented": true,
+     "summary": "Growable capture of stereo float audio (used off the audio thread: worker, main thread).",
+     "signature": "class AudioCapture",
+     "tags": []
+    },
+    {
+     "name": "AudioComparison",
+     "kind": "interface",
+     "line": 270,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AudioComparison",
+     "tags": []
+    },
+    {
+     "name": "compareAudio",
+     "kind": "function",
+     "line": 298,
+     "documented": true,
+     "summary": "Compare two mono signals in the time domain. With `maxLagFrames` > 0 the best alignment within that range is found by cross-correlation first (decimated search, then refined), and with `matchGain` the least-squares gain is applied — both are needed to compare a device capture with an emulator render.",
+     "signature": "function compareAudio(a: Float32Array, b: Float32Array, opts: { maxLagFrames?: number; matchGain?: boolean } = {}): AudioComparison",
+     "tags": []
+    },
+    {
+     "name": "compareStereo",
+     "kind": "function",
+     "line": 337,
+     "documented": true,
+     "summary": "Stereo convenience: compares the mono mixes.",
+     "signature": "function compareStereo(aL: Float32Array, aR: Float32Array | null, bL: Float32Array, bR: Float32Array | null, opts: { maxLagFrames?: number; matchGain?: boolean } = {}): AudioComparison",
+     "tags": []
+    },
+    {
+     "name": "averageSpectrumDb",
+     "kind": "function",
+     "line": 342,
+     "documented": true,
+     "summary": "Long-term average magnitude spectrum in dB (Hann, 50% overlap): `size / 2` bins.",
+     "signature": "function averageSpectrumDb(mono: Float32Array, size = 4096): Float32Array",
+     "tags": []
+    },
+    {
+     "name": "SpectrumComparison",
+     "kind": "interface",
+     "line": 360,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SpectrumComparison",
+     "tags": []
+    },
+    {
+     "name": "compareSpectra",
+     "kind": "function",
+     "line": 367,
+     "documented": true,
+     "summary": "Phase-independent comparison: long-term spectra reduced to third-octave bands. Bands in which both signals are below `floorDb` are ignored. Use this when captures are not sample-aligned (analog path, resampling, different DAC filters).",
+     "signature": "function compareSpectra(a: Float32Array, b: Float32Array, sampleRate: number, opts: { size?: number; floorDb?: number } = {}): SpectrumComparison",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/controls.ts",
+   "symbols": [
+    {
+     "name": "ControlKind",
+     "kind": "type",
+     "line": 16,
+     "documented": true,
+     "summary": "Control mapping between FM1box hardware-profile control ids (`button.HOME`, `key.07`, `encoder.2`, `pot.MASTER`) and the ids the vendored fm1-emu core understands.",
+     "signature": "type ControlKind",
+     "tags": []
+    },
+    {
+     "name": "ControlBinding",
+     "kind": "interface",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ControlBinding",
+     "tags": []
+    },
+    {
+     "name": "CORE_BUTTON_IDS",
+     "kind": "const",
+     "line": 32,
+     "documented": true,
+     "summary": "panel.rs `buttons()`: silk label -> matrix key id.",
+     "signature": "const CORE_BUTTON_IDS: Readonly<Record<string, number>> = { 'OCT-': 0, 'OCT+': 1, FX: 2, SCL: 3, ENV: 4, LFO: 5, EDIT: 6, GLO: 7, HOME: 8, SAVE: 9, ARP: 10, SEQ: 11, PLAY: 12, REC: 13, }; /** panel.rs `ENCS`: silk label -> matrix encoder. *",
+     "tags": []
+    },
+    {
+     "name": "CORE_ENCODER_IDS",
+     "kind": "const",
+     "line": 36,
+     "documented": true,
+     "summary": "panel.rs `ENCS`: silk label -> matrix encoder.",
+     "signature": "const CORE_ENCODER_IDS: Readonly<Record<string, number>> = { SELECT: 0, ALGORITHM: 1, KNOB1: 2, KNOB2: 3, KNOB3: 4, KNOB4: 5, PRESETS: 6, }; export const CORE_FIRST_KEY = 14; export const CORE_KEY_COUNT = 27; export const CORE_POT_CHANNEL =",
+     "tags": []
+    },
+    {
+     "name": "CORE_FIRST_KEY",
+     "kind": "const",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "const CORE_FIRST_KEY",
+     "tags": []
+    },
+    {
+     "name": "CORE_KEY_COUNT",
+     "kind": "const",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "const CORE_KEY_COUNT",
+     "tags": []
+    },
+    {
+     "name": "CORE_POT_CHANNEL",
+     "kind": "const",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "const CORE_POT_CHANNEL",
+     "tags": []
+    },
+    {
+     "name": "CORE_POT_MAX",
+     "kind": "const",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "const CORE_POT_MAX",
+     "tags": []
+    },
+    {
+     "name": "CORE_LED_COUNT",
+     "kind": "const",
+     "line": 43,
+     "documented": false,
+     "summary": "",
+     "signature": "const CORE_LED_COUNT",
+     "tags": []
+    },
+    {
+     "name": "ProfileControlLike",
+     "kind": "interface",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProfileControlLike",
+     "tags": []
+    },
+    {
+     "name": "buildControlMap",
+     "kind": "function",
+     "line": 51,
+     "documented": true,
+     "summary": "Map hardware-profile controls onto core ids. Throws for a button/key/encoder/pot the core has no id for (an unmapped control must be an error, not a silently dead button). Other control types are skipped.",
+     "signature": "function buildControlMap(controls: readonly ProfileControlLike[]): ControlBinding[]",
+     "tags": []
+    },
+    {
+     "name": "noteName",
+     "kind": "function",
+     "line": 76,
+     "documented": false,
+     "summary": "",
+     "signature": "function noteName(note: number): string",
+     "tags": []
+    },
+    {
+     "name": "FM1_CONTROL_BINDINGS",
+     "kind": "const",
+     "line": 91,
+     "documented": false,
+     "summary": "",
+     "signature": "const FM1_CONTROL_BINDINGS: readonly ControlBinding[]",
+     "tags": []
+    },
+    {
+     "name": "indexBindings",
+     "kind": "function",
+     "line": 93,
+     "documented": false,
+     "summary": "",
+     "signature": "function indexBindings(bindings: readonly ControlBinding[]): Map<string, ControlBinding>",
+     "tags": []
+    },
+    {
+     "name": "PANEL",
+     "kind": "const",
+     "line": 101,
+     "documented": false,
+     "summary": "",
+     "signature": "const PANEL",
+     "tags": []
+    },
+    {
+     "name": "PanelShape",
+     "kind": "interface",
+     "line": 103,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PanelShape",
+     "tags": []
+    },
+    {
+     "name": "panelLayout",
+     "kind": "function",
+     "line": 114,
+     "documented": true,
+     "summary": "Where each control sits on the faceplate drawing. `overrides` are `panel` rects from a hardware profile.",
+     "signature": "function panelLayout(bindings: readonly ControlBinding[] = FM1_CONTROL_BINDINGS, overrides: Record<string, { x: number; y: number; w: number; h: number }> = {}): PanelShape[]",
+     "tags": []
+    },
+    {
+     "name": "ledBrightness",
+     "kind": "function",
+     "line": 153,
+     "documented": true,
+     "summary": "LED level (fraction of time lit) -> brightness 0..1. panel.rs: \"a fully lit LED is on ~1 tick in 11\".",
+     "signature": "function ledBrightness(level: number): number",
+     "tags": []
+    },
+    {
+     "name": "COMPUTER_KEY_NOTES",
+     "kind": "const",
+     "line": 166,
+     "documented": true,
+     "summary": "`KeyboardEvent.code` -> semitones above the lowest key (F3) for the 27 note keys: the two-row piano layout. The FM-1 keyboard starts at F, so the Z row starts at F3 and the Q row an octave higher.",
+     "signature": "const COMPUTER_KEY_NOTES: Readonly<Record<string, number>> = (() => { const lower = ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyF', 'KeyV', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period']; // F F# G G# A A# B C C# D D# E",
+     "tags": []
+    },
+    {
+     "name": "ShortcutAction",
+     "kind": "interface",
+     "line": 176,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ShortcutAction",
+     "tags": []
+    },
+    {
+     "name": "COMPUTER_KEY_CONTROLS",
+     "kind": "const",
+     "line": 179,
+     "documented": true,
+     "summary": "`KeyboardEvent.code` -> control action for the non-note controls.",
+     "signature": "const COMPUTER_KEY_CONTROLS: Readonly<Record<string, ShortcutAction>> = { F1: { control: 'button.FX', action: 'hold' }, F2: { control: 'button.SCL', action: 'hold' }, F3: { control: 'button.ENV', action: 'hold' }, F4: { control: 'button.LFO",
+     "tags": []
+    },
+    {
+     "name": "computerKeyToControl",
+     "kind": "function",
+     "line": 192,
+     "documented": true,
+     "summary": "Resolve a keyboard code to a note-key control id (`key.NN`) or null.",
+     "signature": "function computerKeyToControl(code: string): string | null",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/device.ts",
+   "symbols": [
+    {
+     "name": "HardwareIoDevice",
+     "kind": "interface",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HardwareIoDevice",
+     "tags": []
+    },
+    {
+     "name": "HardwareOpenOptions",
+     "kind": "interface",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HardwareOpenOptions",
+     "tags": []
+    },
+    {
+     "name": "HardwareStreamInfo",
+     "kind": "interface",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HardwareStreamInfo",
+     "tags": []
+    },
+    {
+     "name": "HardwareIo",
+     "kind": "interface",
+     "line": 46,
+     "documented": true,
+     "summary": "Device I/O the hardware tier needs. One implementation per environment (renderer: Web Audio capture + Web MIDI; main process: native capture). All methods may be called from the UI thread.",
+     "signature": "interface HardwareIo",
+     "tags": []
+    },
+    {
+     "name": "HARDWARE_UNAVAILABLE",
+     "kind": "const",
+     "line": 66,
+     "documented": false,
+     "summary": "",
+     "signature": "const HARDWARE_UNAVAILABLE",
+     "tags": []
+    },
+    {
+     "name": "setHardwareIo",
+     "kind": "function",
+     "line": 71,
+     "documented": true,
+     "summary": "Install (or remove, with null) the device I/O implementation used by the hardware tier.",
+     "signature": "function setHardwareIo(io: HardwareIo | null): void",
+     "tags": []
+    },
+    {
+     "name": "getHardwareIo",
+     "kind": "function",
+     "line": 75,
+     "documented": false,
+     "summary": "",
+     "signature": "function getHardwareIo(): HardwareIo | null",
+     "tags": []
+    },
+    {
+     "name": "onHardwareIoChange",
+     "kind": "function",
+     "line": 76,
+     "documented": false,
+     "summary": "",
+     "signature": "function onHardwareIoChange(listener: () => void): () => void",
+     "tags": []
+    },
+    {
+     "name": "HARDWARE_SCOPE_FRAMES",
+     "kind": "const",
+     "line": 81,
+     "documented": false,
+     "summary": "",
+     "signature": "const HARDWARE_SCOPE_FRAMES",
+     "tags": []
+    },
+    {
+     "name": "HardwareSession",
+     "kind": "class",
+     "line": 84,
+     "documented": true,
+     "summary": "A physical FM-1 behind a HardwareIo. Device audio arrives asynchronously and is pulled by render().",
+     "signature": "class HardwareSession implements TwinSession",
+     "tags": []
+    },
+    {
+     "name": "openHardwareSession",
+     "kind": "function",
+     "line": 260,
+     "documented": true,
+     "summary": "Open the hardware tier. Fails loudly, with the reason, when no HardwareIo is installed or the device cannot be opened.",
+     "signature": "async function openHardwareSession(io: HardwareIo | null = getHardwareIo(), options: HardwareOpenOptions = {}, opts: { now?: () => number } = {}): Promise<HardwareSession>",
+     "tags": []
+    },
+    {
+     "name": "DeviceCaptureResult",
+     "kind": "interface",
+     "line": 271,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DeviceCaptureResult",
+     "tags": []
+    },
+    {
+     "name": "captureFromDevice",
+     "kind": "function",
+     "line": 289,
+     "documented": true,
+     "summary": "Send a script to the device in real time (the same ScriptEvent[] an emulator session takes) while recording its audio and MIDI for `durationMs`. Timing uses `timers.setTimeout` (wall clock): it is as precise as the host's timers, unlike the sample-accurate emulator path.",
+     "signature": "function captureFromDevice(session: HardwareSession, script: readonly ScriptEvent[], durationMs: number, timers: { setTimeout: (fn: () => void, ms: number) => unknown; clearTimeout?: (h: unknown) => void } = globalThis as never): Promise<De",
+     "tags": []
+    },
+    {
+     "name": "TierAvailability",
+     "kind": "interface",
+     "line": 317,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TierAvailability",
+     "tags": []
+    },
+    {
+     "name": "tierAvailability",
+     "kind": "function",
+     "line": 319,
+     "documented": false,
+     "summary": "",
+     "signature": "function tierAvailability(ctx: { wasm: boolean; projectSim?: ProjectSimDeps | null; hasProject?: boolean; hardwareIo?: HardwareIo | null }): TierAvailability[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/emulator.ts",
+   "symbols": [
+    {
+     "name": "LCD_WIDTH",
+     "kind": "const",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "const LCD_WIDTH",
+     "tags": []
+    },
+    {
+     "name": "LCD_HEIGHT",
+     "kind": "const",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "const LCD_HEIGHT",
+     "tags": []
+    },
+    {
+     "name": "FLASH_SIZE",
+     "kind": "const",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "const FLASH_SIZE",
+     "tags": []
+    },
+    {
+     "name": "SECTOR_SIZE",
+     "kind": "const",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "const SECTOR_SIZE",
+     "tags": []
+    },
+    {
+     "name": "EMU_SAMPLE_RATE",
+     "kind": "const",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "const EMU_SAMPLE_RATE",
+     "tags": []
+    },
+    {
+     "name": "MAX_RENDER_FRAMES",
+     "kind": "const",
+     "line": 24,
+     "documented": true,
+     "summary": "`fm1_render` hands out at most this many frames per call.",
+     "signature": "const MAX_RENDER_FRAMES",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_MHZ",
+     "kind": "const",
+     "line": 26,
+     "documented": true,
+     "summary": "Emulated CPU clock used when none is given (upstream page default; the chip's nominal clock is 240 MHz).",
+     "signature": "const DEFAULT_MHZ",
+     "tags": []
+    },
+    {
+     "name": "OFFLINE_BUDGET",
+     "kind": "const",
+     "line": 28,
+     "documented": true,
+     "summary": "Run budget per render for offline use: the machine runs until the frames exist (never short once audio plays).",
+     "signature": "const OFFLINE_BUDGET",
+     "tags": []
+    },
+    {
+     "name": "JitStats",
+     "kind": "interface",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "interface JitStats",
+     "tags": []
+    },
+    {
+     "name": "EmulatorOptions",
+     "kind": "interface",
+     "line": 51,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EmulatorOptions",
+     "tags": []
+    },
+    {
+     "name": "BootOptions",
+     "kind": "interface",
+     "line": 63,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BootOptions",
+     "tags": []
+    },
+    {
+     "name": "AudioBlock",
+     "kind": "interface",
+     "line": 79,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AudioBlock",
+     "tags": []
+    },
+    {
+     "name": "EmulatorStats",
+     "kind": "interface",
+     "line": 88,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EmulatorStats",
+     "tags": []
+    },
+    {
+     "name": "Fm1Snapshot",
+     "kind": "interface",
+     "line": 112,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Fm1Snapshot",
+     "tags": []
+    },
+    {
+     "name": "EmulatorError",
+     "kind": "class",
+     "line": 127,
+     "documented": false,
+     "summary": "",
+     "signature": "class EmulatorError extends Error",
+     "tags": []
+    },
+    {
+     "name": "fnv1a32",
+     "kind": "function",
+     "line": 137,
+     "documented": true,
+     "summary": "FNV-1a 32-bit, as 8 hex digits. Cheap, allocation-free content fingerprint (not cryptographic).",
+     "signature": "function fnv1a32(bytes: ArrayLike<number>, length: number = bytes.length): string",
+     "tags": []
+    },
+    {
+     "name": "fnv1a32Words",
+     "kind": "function",
+     "line": 146,
+     "documented": true,
+     "summary": "FNV-1a over 16-bit words (LCD frames).",
+     "signature": "function fnv1a32Words(words: Uint16Array): string",
+     "tags": []
+    },
+    {
+     "name": "packChangedSectors",
+     "kind": "function",
+     "line": 157,
+     "documented": true,
+     "summary": "Sectors of `flash` that differ from `base`, packed as the core's restore records (u32 LE offset + 4 KiB).",
+     "signature": "function packChangedSectors(base: Uint8Array, flash: Uint8Array):",
+     "tags": []
+    },
+    {
+     "name": "Fm1Emulator",
+     "kind": "class",
+     "line": 177,
+     "documented": false,
+     "summary": "",
+     "signature": "class Fm1Emulator",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/engine.ts",
+   "symbols": [
+    {
+     "name": "TwinSourceRef",
+     "kind": "type",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "type TwinSourceRef",
+     "tags": []
+    },
+    {
+     "name": "MidiInputState",
+     "kind": "interface",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MidiInputState",
+     "tags": []
+    },
+    {
+     "name": "MidiOutputState",
+     "kind": "interface",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MidiOutputState",
+     "tags": []
+    },
+    {
+     "name": "MonitorEntry",
+     "kind": "interface",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MonitorEntry",
+     "tags": []
+    },
+    {
+     "name": "TwinPerf",
+     "kind": "interface",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TwinPerf",
+     "tags": []
+    },
+    {
+     "name": "TwinUiState",
+     "kind": "interface",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TwinUiState",
+     "tags": []
+    },
+    {
+     "name": "useTwin",
+     "kind": "const",
+     "line": 94,
+     "documented": false,
+     "summary": "",
+     "signature": "const useTwin",
+     "tags": []
+    },
+    {
+     "name": "bytesToBase64",
+     "kind": "function",
+     "line": 107,
+     "documented": false,
+     "summary": "",
+     "signature": "function bytesToBase64(bytes: Uint8Array): string",
+     "tags": []
+    },
+    {
+     "name": "base64ToBytes",
+     "kind": "function",
+     "line": 112,
+     "documented": false,
+     "summary": "",
+     "signature": "function base64ToBytes(b64: string): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "TwinEngine",
+     "kind": "class",
+     "line": 126,
+     "documented": false,
+     "summary": "",
+     "signature": "class TwinEngine",
+     "tags": []
+    },
+    {
+     "name": "learnMidiSource",
+     "kind": "function",
+     "line": 796,
+     "documented": true,
+     "summary": "MIDI learn hook for other panels (e.g. a parameter inspector): arms learn and resolves with the next CC / note / program / pitch-bend received from an enabled MIDI input. Call the returned `cancel` to give up.",
+     "signature": "function learnMidiSource():",
+     "tags": []
+    },
+    {
+     "name": "getTwinEngine",
+     "kind": "function",
+     "line": 806,
+     "documented": true,
+     "summary": "The one live Twin of this window.",
+     "signature": "function getTwinEngine(): TwinEngine",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/fake-io.ts",
+   "symbols": [
+    {
+     "name": "FakeIo",
+     "kind": "class",
+     "line": 7,
+     "documented": true,
+     "summary": "A loopback \"device\": every note-on it is sent makes it emit a burst of audio and echo the message back.",
+     "signature": "class FakeIo implements HardwareIo",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/fake-session.ts",
+   "symbols": [
+    {
+     "name": "FakeSession",
+     "kind": "class",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "class FakeSession implements TwinSession",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/activity.ts",
+   "symbols": [
+    {
+     "name": "SentNote",
+     "kind": "interface",
+     "line": 12,
+     "documented": true,
+     "summary": "One note sent to the device, as capture frames.",
+     "signature": "interface SentNote",
+     "tags": []
+    },
+    {
+     "name": "NoteActivity",
+     "kind": "interface",
+     "line": 15,
+     "documented": true,
+     "summary": "Per-note findings.",
+     "signature": "interface NoteActivity extends SentNote",
+     "tags": []
+    },
+    {
+     "name": "ActivitySummary",
+     "kind": "interface",
+     "line": 24,
+     "documented": true,
+     "summary": "Whole-capture summary.",
+     "signature": "interface ActivitySummary",
+     "tags": []
+    },
+    {
+     "name": "notesFromMessages",
+     "kind": "function",
+     "line": 52,
+     "documented": true,
+     "summary": "Pair note-on / note-off messages (with capture frames) into notes.",
+     "signature": "function notesFromMessages(messages: ReadonlyArray<{ frame: number; bytes: ArrayLike<number> }>): SentNote[]",
+     "tags": []
+    },
+    {
+     "name": "analyzeActivity",
+     "kind": "function",
+     "line": 70,
+     "documented": true,
+     "summary": "Measure each note and the gaps between them.",
+     "signature": "function analyzeActivity(mono: Float32Array, sampleRate: number, notes: readonly SentNote[], opts: { maxLatencyMs?: number; releaseGuardMs?: number; thresholdDb?: number } = {}): ActivitySummary",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/align.ts",
+   "symbols": [
+    {
+     "name": "AlignResult",
+     "kind": "interface",
+     "line": 23,
+     "documented": true,
+     "summary": "Result of alignCapture.",
+     "signature": "interface AlignResult",
+     "tags": []
+    },
+    {
+     "name": "ONSET_STEP_MS",
+     "kind": "const",
+     "line": 48,
+     "documented": true,
+     "summary": "Steps between onset lags larger than this are listed as discontinuities (ms).",
+     "signature": "const ONSET_STEP_MS",
+     "tags": []
+    },
+    {
+     "name": "crossCorrelateBounded",
+     "kind": "function",
+     "line": 56,
+     "documented": true,
+     "summary": "Exact cross-correlation c[lag] = sum_i ref[i] * dev[i + lag] for lag in [-maxLag, maxLag] via FFT, and the best lag (largest c). Normalised by the energies of the overlapping parts.",
+     "signature": "function crossCorrelateBounded(ref: Float32Array, dev: Float32Array, maxLag: number):",
+     "tags": []
+    },
+    {
+     "name": "resampleWindowedSinc",
+     "kind": "function",
+     "line": 107,
+     "documented": true,
+     "summary": "Resample with a Hann-windowed sinc. `ratio` = output rate / input rate (output length = round(len * ratio)). Downsampling lowers the cutoff to avoid aliasing.",
+     "signature": "function resampleWindowedSinc(input: Float32Array, ratio: number, taps = 32): Float32Array",
+     "tags": []
+    },
+    {
+     "name": "detectOnsets",
+     "kind": "function",
+     "line": 148,
+     "documented": true,
+     "summary": "Energy onsets (5 ms hops, a rise of `riseDb` over the preceding 10-20 ms above `floorDb`), as frames.",
+     "signature": "function detectOnsets(mono: Float32Array, sampleRate: number, opts: { minGapMs?: number; riseDb?: number; floorDb?: number } = {}): number[]",
+     "tags": []
+    },
+    {
+     "name": "alignCapture",
+     "kind": "function",
+     "line": 179,
+     "documented": true,
+     "summary": "Align and compare a mono device capture with a mono reference of the same events. See the file header for the steps. `maxPpm` bounds the time-scale search (default 1500 ppm).",
+     "signature": "function alignCapture(device: Float32Array, reference: Float32Array, sampleRate: number, opts: { maxLagMs?: number; maxPpm?: number } = {}): AlignResult",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/assets.ts",
+   "symbols": [
+    {
+     "name": "CAPTURE_WORKLET_URL",
+     "kind": "const",
+     "line": 9,
+     "documented": true,
+     "summary": "Same-origin URL to pass to `audioWorklet.addModule()`.",
+     "signature": "const CAPTURE_WORKLET_URL: string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/capture.worklet.ts",
+   "symbols": [
+    {
+     "name": "CAPTURE_PROCESSOR_NAME",
+     "kind": "const",
+     "line": 20,
+     "documented": true,
+     "summary": "Name the capture node is created with.",
+     "signature": "const CAPTURE_PROCESSOR_NAME",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/drift.ts",
+   "symbols": [
+    {
+     "name": "DriftKind",
+     "kind": "type",
+     "line": 18,
+     "documented": true,
+     "summary": "Which clocks a drift figure compares.",
+     "signature": "type DriftKind",
+     "tags": []
+    },
+    {
+     "name": "DriftEstimate",
+     "kind": "interface",
+     "line": 20,
+     "documented": true,
+     "summary": "One drift estimate.",
+     "signature": "interface DriftEstimate",
+     "tags": []
+    },
+    {
+     "name": "USABLE_SECONDS",
+     "kind": "const",
+     "line": 35,
+     "documented": true,
+     "summary": "Seconds of observation needed for a `usable` figure.",
+     "signature": "const USABLE_SECONDS",
+     "tags": []
+    },
+    {
+     "name": "DISCONTINUITY_FRAMES",
+     "kind": "const",
+     "line": 37,
+     "documented": true,
+     "summary": "Steps larger than this (after removing the median slope) are discontinuities.",
+     "signature": "const DISCONTINUITY_FRAMES",
+     "tags": []
+    },
+    {
+     "name": "ClockDriftEstimator",
+     "kind": "class",
+     "line": 62,
+     "documented": true,
+     "summary": "`context-vs-wall`: feed (performance.now(), total frames delivered) anchors as they arrive.",
+     "signature": "class ClockDriftEstimator",
+     "tags": []
+    },
+    {
+     "name": "driftFromLags",
+     "kind": "function",
+     "line": 90,
+     "documented": true,
+     "summary": "Drift from a series of lags (frames by which the measured stream is late, at `atSeconds` of the reference). Discontinuities are detected against the median slope and removed before fitting.",
+     "signature": "function driftFromLags(lags: ReadonlyArray<{ atSeconds: number; lagFrames: number }>, sampleRate: number, kind: Exclude<DriftKind, 'context-vs-wall'>, opts: { discontinuityFrames?: number } = {}): DriftEstimate",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/fakes.ts",
+   "symbols": [
+    {
+     "name": "FakeTrack",
+     "kind": "class",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "class FakeTrack implements MediaTrackLike",
+     "tags": []
+    },
+    {
+     "name": "FakeMediaDevices",
+     "kind": "class",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "class FakeMediaDevices implements MediaDevicesLike",
+     "tags": []
+    },
+    {
+     "name": "FakeWorkletNode",
+     "kind": "class",
+     "line": 56,
+     "documented": false,
+     "summary": "",
+     "signature": "class FakeWorkletNode extends Node implements AudioWorkletNodeLike",
+     "tags": []
+    },
+    {
+     "name": "FakeAudioContext",
+     "kind": "class",
+     "line": 61,
+     "documented": false,
+     "summary": "",
+     "signature": "class FakeAudioContext implements AudioContextLike",
+     "tags": []
+    },
+    {
+     "name": "FakeMidiPort",
+     "kind": "class",
+     "line": 77,
+     "documented": false,
+     "summary": "",
+     "signature": "class FakeMidiPort",
+     "tags": []
+    },
+    {
+     "name": "FakeMidiInput",
+     "kind": "class",
+     "line": 84,
+     "documented": false,
+     "summary": "",
+     "signature": "class FakeMidiInput extends FakeMidiPort implements MidiInputLike",
+     "tags": []
+    },
+    {
+     "name": "FakeMidiOutput",
+     "kind": "class",
+     "line": 88,
+     "documented": false,
+     "summary": "",
+     "signature": "class FakeMidiOutput extends FakeMidiPort implements MidiOutputLike",
+     "tags": []
+    },
+    {
+     "name": "FakeMidiAccess",
+     "kind": "class",
+     "line": 98,
+     "documented": false,
+     "summary": "",
+     "signature": "class FakeMidiAccess implements MidiAccessLike",
+     "tags": []
+    },
+    {
+     "name": "fakeWindow",
+     "kind": "function",
+     "line": 109,
+     "documented": true,
+     "summary": "A complete fake window + device: note-ons sent to the output sound (0.3 * sine) `latencyMs` later.",
+     "signature": "function fakeWindow(clock: FakeClock, opts: { latencyMs?: number; sysexEnabled?: boolean; rate?: number } = {})",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/health.ts",
+   "symbols": [
+    {
+     "name": "CaptureHealth",
+     "kind": "interface",
+     "line": 9,
+     "documented": true,
+     "summary": "Result of analyzeHealth.",
+     "signature": "interface CaptureHealth",
+     "tags": []
+    },
+    {
+     "name": "DROPOUT_MIN_FRAMES",
+     "kind": "const",
+     "line": 27,
+     "documented": true,
+     "summary": "Zero runs at least this long inside a signal are listed as dropouts.",
+     "signature": "const DROPOUT_MIN_FRAMES",
+     "tags": []
+    },
+    {
+     "name": "EDGE_LEVEL",
+     "kind": "const",
+     "line": 30,
+     "documented": true,
+     "summary": "Level (max |sample|) next to a zero run that makes it an abrupt cut rather than a decay: -40 dBFS.",
+     "signature": "const EDGE_LEVEL",
+     "tags": []
+    },
+    {
+     "name": "analyzeHealth",
+     "kind": "function",
+     "line": 50,
+     "documented": true,
+     "summary": "Analyse a finished capture (`r` null for mono).",
+     "signature": "function analyzeHealth(l: Float32Array, r: Float32Array | null, sampleRate: number): CaptureHealth",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/hil.ts",
+   "symbols": [
+    {
+     "name": "HilTolerances",
+     "kind": "interface",
+     "line": 16,
+     "documented": true,
+     "summary": "Pass/fail limits of a comparison.",
+     "signature": "interface HilTolerances",
+     "tags": []
+    },
+    {
+     "name": "PROVISIONAL_HIL_TOLERANCES",
+     "kind": "const",
+     "line": 31,
+     "documented": true,
+     "summary": "Provisional, uncalibrated tolerances (no hardware trace has calibrated them yet).",
+     "signature": "const PROVISIONAL_HIL_TOLERANCES: HilTolerances",
+     "tags": []
+    },
+    {
+     "name": "HilResult",
+     "kind": "interface",
+     "line": 36,
+     "documented": true,
+     "summary": "Result of runHil.",
+     "signature": "interface HilResult",
+     "tags": []
+    },
+    {
+     "name": "runHil",
+     "kind": "function",
+     "line": 57,
+     "documented": true,
+     "summary": "Compare a capture with a reference. Both must have the same sample rate (resample the reference first otherwise).",
+     "signature": "function runHil(input: { capture: { l: Float32Array; r: Float32Array | null; sampleRate: number }; reference: { l: Float32Array; r: Float32Array | null; sampleRate: number }; simulated: boolean; pairingConfidence: PairingConfidence; toleran",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/manifest.ts",
+   "symbols": [
+    {
+     "name": "CaptureManifest",
+     "kind": "interface",
+     "line": 13,
+     "documented": true,
+     "summary": "Machine-readable description of one capture.",
+     "signature": "interface CaptureManifest",
+     "tags": []
+    },
+    {
+     "name": "buildManifest",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "Stamp the constant fields. `simulated` and `source: 'simulated'` must agree.",
+     "signature": "function buildManifest(input: Omit<CaptureManifest, 'schema' | 'validatedOnHardware'>): CaptureManifest",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/midifilter.ts",
+   "symbols": [
+    {
+     "name": "MidiFilterOptions",
+     "kind": "interface",
+     "line": 15,
+     "documented": true,
+     "summary": "Options of the allowlist.",
+     "signature": "interface MidiFilterOptions",
+     "tags": []
+    },
+    {
+     "name": "MidiVerdict",
+     "kind": "type",
+     "line": 20,
+     "documented": true,
+     "summary": "Verdict for one outgoing message.",
+     "signature": "type MidiVerdict",
+     "tags": []
+    },
+    {
+     "name": "checkOutgoingMidi",
+     "kind": "function",
+     "line": 25,
+     "documented": true,
+     "summary": "Classify one outgoing message against the allowlist.",
+     "signature": "function checkOutgoingMidi(bytes: ArrayLike<number>, opts: MidiFilterOptions = {}): MidiVerdict",
+     "tags": []
+    },
+    {
+     "name": "OutgoingMidiGuard",
+     "kind": "class",
+     "line": 48,
+     "documented": true,
+     "summary": "Stateful guard: decides, counts, and remembers the first refusals (for reports).",
+     "signature": "class OutgoingMidiGuard",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/pairing.ts",
+   "symbols": [
+    {
+     "name": "PairingConfidence",
+     "kind": "type",
+     "line": 18,
+     "documented": true,
+     "summary": "How strongly an input is tied to the device.",
+     "signature": "type PairingConfidence",
+     "tags": []
+    },
+    {
+     "name": "PairingInput",
+     "kind": "interface",
+     "line": 20,
+     "documented": true,
+     "summary": "What the pairing looks at.",
+     "signature": "interface PairingInput",
+     "tags": []
+    },
+    {
+     "name": "PairingCandidate",
+     "kind": "interface",
+     "line": 28,
+     "documented": true,
+     "summary": "One ranked audio input.",
+     "signature": "interface PairingCandidate",
+     "tags": []
+    },
+    {
+     "name": "PairingResult",
+     "kind": "interface",
+     "line": 30,
+     "documented": true,
+     "summary": "Ranked inputs, the best one, and the expectation from the firmware family.",
+     "signature": "interface PairingResult",
+     "tags": []
+    },
+    {
+     "name": "HOTPLUG_WINDOW_MS",
+     "kind": "const",
+     "line": 33,
+     "documented": true,
+     "summary": "Audio input and MIDI port arrivals closer than this count as one device being plugged in.",
+     "signature": "const HOTPLUG_WINDOW_MS",
+     "tags": []
+    },
+    {
+     "name": "FM1_USB_IDS",
+     "kind": "const",
+     "line": 36,
+     "documented": true,
+     "summary": "USB ids that identify an FM-1 in a device label (Chromium appends \"(vvvv:pppp)\" to USB device labels).",
+     "signature": "const FM1_USB_IDS: ReadonlyArray<{ id: string; meaning: string }>",
+     "tags": []
+    },
+    {
+     "name": "FM1_NAME_TOKENS",
+     "kind": "const",
+     "line": 41,
+     "documented": true,
+     "summary": "Names firmwares give their USB interfaces (stock \"FM-1 Audio\", felucca-bsp default \"Felucca\").",
+     "signature": "const FM1_NAME_TOKENS: readonly string[]",
+     "tags": []
+    },
+    {
+     "name": "isAliasDevice",
+     "kind": "function",
+     "line": 44,
+     "documented": true,
+     "summary": "Browser alias entries (\"default\", \"communications\") that duplicate a real device.",
+     "signature": "function isAliasDevice(deviceId: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "scorePairing",
+     "kind": "function",
+     "line": 56,
+     "documented": true,
+     "summary": "Rank the audio inputs.",
+     "signature": "function scorePairing(input: PairingInput): PairingResult",
+     "tags": []
+    },
+    {
+     "name": "detectOnset",
+     "kind": "function",
+     "line": 105,
+     "documented": true,
+     "summary": "First onset in a mono signal: the first point where the 1 ms RMS envelope rises above max(thresholdDb, noise floor + 20 dB) and stays there for `minMs`. The noise floor is the median envelope of the window's first blocks, so the window must start before the stimulus. Null when there is none.",
+     "signature": "function detectOnset(mono: Float32Array, sampleRate: number, opts: { thresholdDb?: number; minMs?: number; fromFrame?: number; toFrame?: number; leadMs?: number } = {}):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/platform.ts",
+   "symbols": [
+    {
+     "name": "MediaDeviceInfoLike",
+     "kind": "interface",
+     "line": 8,
+     "documented": true,
+     "summary": "`MediaDeviceInfo` as far as capture needs it.",
+     "signature": "interface MediaDeviceInfoLike",
+     "tags": []
+    },
+    {
+     "name": "MediaTrackSettingsLike",
+     "kind": "interface",
+     "line": 16,
+     "documented": true,
+     "summary": "`MediaTrackSettings` fields that are recorded in the capture manifest.",
+     "signature": "interface MediaTrackSettingsLike",
+     "tags": []
+    },
+    {
+     "name": "MediaTrackLike",
+     "kind": "interface",
+     "line": 28,
+     "documented": true,
+     "summary": "`MediaStreamTrack` (audio).",
+     "signature": "interface MediaTrackLike",
+     "tags": []
+    },
+    {
+     "name": "MediaStreamLike",
+     "kind": "interface",
+     "line": 37,
+     "documented": true,
+     "summary": "`MediaStream`.",
+     "signature": "interface MediaStreamLike",
+     "tags": []
+    },
+    {
+     "name": "MediaDevicesLike",
+     "kind": "interface",
+     "line": 43,
+     "documented": true,
+     "summary": "`navigator.mediaDevices`.",
+     "signature": "interface MediaDevicesLike",
+     "tags": []
+    },
+    {
+     "name": "AudioNodeLike",
+     "kind": "interface",
+     "line": 51,
+     "documented": true,
+     "summary": "Any `AudioNode`.",
+     "signature": "interface AudioNodeLike",
+     "tags": []
+    },
+    {
+     "name": "GainNodeLike",
+     "kind": "interface",
+     "line": 57,
+     "documented": true,
+     "summary": "`GainNode`.",
+     "signature": "interface GainNodeLike extends AudioNodeLike",
+     "tags": []
+    },
+    {
+     "name": "AudioWorkletNodeLike",
+     "kind": "interface",
+     "line": 62,
+     "documented": true,
+     "summary": "`AudioWorkletNode`.",
+     "signature": "interface AudioWorkletNodeLike extends AudioNodeLike",
+     "tags": []
+    },
+    {
+     "name": "AudioContextLike",
+     "kind": "interface",
+     "line": 67,
+     "documented": true,
+     "summary": "`AudioContext` as far as capture needs it.",
+     "signature": "interface AudioContextLike",
+     "tags": []
+    },
+    {
+     "name": "CaptureNodeOptions",
+     "kind": "interface",
+     "line": 80,
+     "documented": true,
+     "summary": "Options passed to the `fm1box-capture` worklet node.",
+     "signature": "interface CaptureNodeOptions",
+     "tags": []
+    },
+    {
+     "name": "MidiPortLike",
+     "kind": "interface",
+     "line": 91,
+     "documented": true,
+     "summary": "A Web MIDI port.",
+     "signature": "interface MidiPortLike",
+     "tags": []
+    },
+    {
+     "name": "MidiMessageEventLike",
+     "kind": "interface",
+     "line": 102,
+     "documented": true,
+     "summary": "`MIDIMessageEvent` as far as capture needs it.",
+     "signature": "interface MidiMessageEventLike",
+     "tags": []
+    },
+    {
+     "name": "MidiInputLike",
+     "kind": "interface",
+     "line": 108,
+     "documented": true,
+     "summary": "`MIDIInput`.",
+     "signature": "interface MidiInputLike extends MidiPortLike",
+     "tags": []
+    },
+    {
+     "name": "MidiOutputLike",
+     "kind": "interface",
+     "line": 113,
+     "documented": true,
+     "summary": "`MIDIOutput`.",
+     "signature": "interface MidiOutputLike extends MidiPortLike",
+     "tags": []
+    },
+    {
+     "name": "MidiPortMapLike",
+     "kind": "interface",
+     "line": 118,
+     "documented": true,
+     "summary": "A `MIDIInputMap` / `MIDIOutputMap` (ReadonlyMap-like).",
+     "signature": "interface MidiPortMapLike<T>",
+     "tags": []
+    },
+    {
+     "name": "MidiAccessLike",
+     "kind": "interface",
+     "line": 125,
+     "documented": true,
+     "summary": "`MIDIAccess`.",
+     "signature": "interface MidiAccessLike",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/recorder.ts",
+   "symbols": [
+    {
+     "name": "MAX_RECORD_MS",
+     "kind": "const",
+     "line": 8,
+     "documented": true,
+     "summary": "Longest recording (10 minutes); it stops with `limit_reached`.",
+     "signature": "const MAX_RECORD_MS",
+     "tags": []
+    },
+    {
+     "name": "INLINE_REPLY_MAX_MS",
+     "kind": "const",
+     "line": 10,
+     "documented": true,
+     "summary": "Longest capture returned inline (base64) through a renderer-service reply.",
+     "signature": "const INLINE_REPLY_MAX_MS",
+     "tags": []
+    },
+    {
+     "name": "RecordingResult",
+     "kind": "interface",
+     "line": 13,
+     "documented": true,
+     "summary": "A finished recording with its loss notes.",
+     "signature": "interface RecordingResult",
+     "tags": []
+    },
+    {
+     "name": "finaliseRecording",
+     "kind": "function",
+     "line": 21,
+     "documented": true,
+     "summary": "Attach the state machine's findings to the encoded recording.",
+     "signature": "function finaliseRecording(rec: { wav: Uint8Array; smf: Uint8Array; frames: number; midiEvents: number }, sampleRate: number, snapshot: CaptureSnapshot): RecordingResult",
+     "tags": []
+    },
+    {
+     "name": "chunkBytes",
+     "kind": "function",
+     "line": 33,
+     "documented": true,
+     "summary": "Split bytes into chunks (default 4 MiB) for `twin.file.write` with `append`.",
+     "signature": "function chunkBytes(bytes: Uint8Array, chunkBytes = 4 << 20): Uint8Array[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/ring.ts",
+   "symbols": [
+    {
+     "name": "RING",
+     "kind": "const",
+     "line": 18,
+     "documented": true,
+     "summary": "Header word indices.",
+     "signature": "const RING",
+     "tags": []
+    },
+    {
+     "name": "RING_FLAG",
+     "kind": "const",
+     "line": 21,
+     "documented": true,
+     "summary": "FLAGS bits.",
+     "signature": "const RING_FLAG",
+     "tags": []
+    },
+    {
+     "name": "CaptureRing",
+     "kind": "interface",
+     "line": 24,
+     "documented": true,
+     "summary": "A mapped capture ring (shared or local).",
+     "signature": "interface CaptureRing",
+     "tags": []
+    },
+    {
+     "name": "ringBytes",
+     "kind": "function",
+     "line": 43,
+     "documented": true,
+     "summary": "Bytes needed for a ring of (at least) `capacityFrames` frames: the capacity is rounded up to a power of two.",
+     "signature": "function ringBytes(capacityFrames: number, channels: number): number",
+     "tags": []
+    },
+    {
+     "name": "createCaptureRing",
+     "kind": "function",
+     "line": 52,
+     "documented": true,
+     "summary": "Create a ring. It is backed by a SharedArrayBuffer when one can be constructed (cross-origin isolated renderer, Node) or when `forceShared` is true; otherwise by a plain ArrayBuffer (`shared: false`, which only works when producer and consumer are in the same thread — tests, fallbacks).",
+     "signature": "function createCaptureRing(capacityFrames: number, channels: number, forceShared?: boolean): CaptureRing",
+     "tags": []
+    },
+    {
+     "name": "attachCaptureRing",
+     "kind": "function",
+     "line": 69,
+     "documented": true,
+     "summary": "Map an existing ring buffer (e.g. the one the worklet received in its processorOptions).",
+     "signature": "function attachCaptureRing(buffer: ArrayBufferLike): CaptureRing",
+     "tags": []
+    },
+    {
+     "name": "ringWrite",
+     "kind": "function",
+     "line": 89,
+     "documented": true,
+     "summary": "Producer (audio thread). Writes `frames` frames of planar input into the ring. A mono input is copied to every ring channel; missing channels repeat the last present one. Allocation-free. Returns the number of frames written (fewer than `frames` when the ring is full; the rest is counted in OVERRUN).",
+     "signature": "function ringWrite(ring: CaptureRing, inputs: readonly Float32Array[], frames: number): number",
+     "tags": []
+    },
+    {
+     "name": "ringDrain",
+     "kind": "function",
+     "line": 113,
+     "documented": true,
+     "summary": "Consumer. Copies the waiting frames (interleaved, `ring.channels` per frame) into `target`, as many as fit. `overrunFrames` and `totalWritten` are the producer's free-running totals.",
+     "signature": "function ringDrain(ring: CaptureRing, target: Float32Array):",
+     "tags": []
+    },
+    {
+     "name": "ringAvailable",
+     "kind": "function",
+     "line": 130,
+     "documented": true,
+     "summary": "Frames waiting to be drained.",
+     "signature": "function ringAvailable(ring: CaptureRing): number",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/services.ts",
+   "symbols": [
+    {
+     "name": "HardwareCaptureDeps",
+     "kind": "interface",
+     "line": 33,
+     "documented": true,
+     "summary": "Dependencies (all optional: defaults come from the window).",
+     "signature": "interface HardwareCaptureDeps extends Partial<WebHardwareIoDeps>",
+     "tags": []
+    },
+    {
+     "name": "CaptureStartInput",
+     "kind": "interface",
+     "line": 46,
+     "documented": true,
+     "summary": "Start request of a capture (tool `twin.capture.start`).",
+     "signature": "interface CaptureStartInput extends HardwareOpenOptions",
+     "tags": []
+    },
+    {
+     "name": "CaptureOutcome",
+     "kind": "interface",
+     "line": 55,
+     "documented": true,
+     "summary": "What a finished capture returns (files as base64 when short enough, else written through twin.file.write).",
+     "signature": "interface CaptureOutcome",
+     "tags": []
+    },
+    {
+     "name": "CaptureUiState",
+     "kind": "interface",
+     "line": 71,
+     "documented": true,
+     "summary": "Live state for the UI.",
+     "signature": "interface CaptureUiState",
+     "tags": []
+    },
+    {
+     "name": "useCapture",
+     "kind": "const",
+     "line": 82,
+     "documented": true,
+     "summary": "Zustand store of the capture controller (Device tab).",
+     "signature": "const useCapture",
+     "tags": []
+    },
+    {
+     "name": "CaptureController",
+     "kind": "class",
+     "line": 102,
+     "documented": true,
+     "summary": "Owns the one active capture of this window.",
+     "signature": "class CaptureController",
+     "tags": []
+    },
+    {
+     "name": "getCaptureController",
+     "kind": "function",
+     "line": 276,
+     "documented": true,
+     "summary": "The capture controller of this window (null until registerHardwareCapture ran).",
+     "signature": "function getCaptureController(): CaptureController | null",
+     "tags": []
+    },
+    {
+     "name": "decodeCaptureWav",
+     "kind": "function",
+     "line": 279,
+     "documented": true,
+     "summary": "Decode a capture WAV (helper for the UI's compare view).",
+     "signature": "function decodeCaptureWav(bytes: Uint8Array):",
+     "tags": []
+    },
+    {
+     "name": "registerHardwareCapture",
+     "kind": "function",
+     "line": 288,
+     "documented": true,
+     "summary": "Install the renderer HardwareIo and register the capture services. Idempotent: a second call returns the first installation.",
+     "signature": "function registerHardwareCapture(deps: HardwareCaptureDeps = {}):",
+     "tags": []
+    },
+    {
+     "name": "HardwareIdentity",
+     "kind": "type",
+     "line": 346,
+     "documented": true,
+     "summary": "Identity hook type re-export for callers wiring the bridge's identify result.",
+     "signature": "type HardwareIdentity",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/sim-io.ts",
+   "symbols": [
+    {
+     "name": "CableModel",
+     "kind": "interface",
+     "line": 12,
+     "documented": true,
+     "summary": "What the simulated cable does to the device's signal.",
+     "signature": "interface CableModel",
+     "tags": []
+    },
+    {
+     "name": "DeviceRender",
+     "kind": "type",
+     "line": 31,
+     "documented": true,
+     "summary": "A device render: audio (at the device's nominal 44,100 Hz content rate) for MIDI received at `atMs`.",
+     "signature": "type DeviceRender",
+     "tags": []
+    },
+    {
+     "name": "DEVICE_RATE",
+     "kind": "const",
+     "line": 34,
+     "documented": true,
+     "summary": "Device content sample rate (nominal).",
+     "signature": "const DEVICE_RATE",
+     "tags": []
+    },
+    {
+     "name": "applyCable",
+     "kind": "function",
+     "line": 52,
+     "documented": true,
+     "summary": "Apply the cable model offline: device content (at DEVICE_RATE nominal) -> host frames [fromFrame, toFrame). Host frame k is heard at real time k / hostRate and shows content sample k * DEVICE_RATE * (1 + ppm) / hostRate.",
+     "signature": "function applyCable(l: Float32Array, r: Float32Array, cable: CableModel, fromFrame: number, toFrame: number):",
+     "tags": []
+    },
+    {
+     "name": "SimulatedHardwareIo",
+     "kind": "class",
+     "line": 77,
+     "documented": true,
+     "summary": "A HardwareIo whose \"device\" is a render function behind a simulated cable, driven by an injected clock.",
+     "signature": "class SimulatedHardwareIo implements HardwareIo",
+     "tags": []
+    },
+    {
+     "name": "toneRender",
+     "kind": "const",
+     "line": 153,
+     "documented": true,
+     "summary": "A simple deterministic synth \"firmware\" for tests: a decaying sine per note-on (pitch from the note).",
+     "signature": "const toneRender: DeviceRender",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/state.ts",
+   "symbols": [
+    {
+     "name": "CaptureState",
+     "kind": "type",
+     "line": 14,
+     "documented": true,
+     "summary": "The states of one capture.",
+     "signature": "type CaptureState",
+     "tags": []
+    },
+    {
+     "name": "CaptureFailureCode",
+     "kind": "type",
+     "line": 16,
+     "documented": true,
+     "summary": "Why a capture could not run.",
+     "signature": "type CaptureFailureCode",
+     "tags": []
+    },
+    {
+     "name": "CaptureWarningCode",
+     "kind": "type",
+     "line": 19,
+     "documented": true,
+     "summary": "Conditions reported beside a capture; none of them stops it.",
+     "signature": "type CaptureWarningCode",
+     "tags": []
+    },
+    {
+     "name": "CaptureWarning",
+     "kind": "interface",
+     "line": 22,
+     "documented": true,
+     "summary": "One warning, with the capture frame it happened at (null when it is not tied to a frame).",
+     "signature": "interface CaptureWarning",
+     "tags": []
+    },
+    {
+     "name": "CaptureEvent",
+     "kind": "type",
+     "line": 25,
+     "documented": true,
+     "summary": "Input of the reducer.",
+     "signature": "type CaptureEvent",
+     "tags": []
+    },
+    {
+     "name": "CaptureSnapshot",
+     "kind": "interface",
+     "line": 36,
+     "documented": true,
+     "summary": "Reducer state.",
+     "signature": "interface CaptureSnapshot",
+     "tags": []
+    },
+    {
+     "name": "STALL_MS",
+     "kind": "const",
+     "line": 54,
+     "documented": true,
+     "summary": "A gap in delivered audio longer than this while recording is reported as `stalled`.",
+     "signature": "const STALL_MS",
+     "tags": []
+    },
+    {
+     "name": "MAX_WARNINGS",
+     "kind": "const",
+     "line": 56,
+     "documented": true,
+     "summary": "At most this many warnings are kept (the first ones; later repeats are counted only).",
+     "signature": "const MAX_WARNINGS",
+     "tags": []
+    },
+    {
+     "name": "initialCapture",
+     "kind": "function",
+     "line": 59,
+     "documented": true,
+     "summary": "The state before anything happened.",
+     "signature": "function initialCapture(): CaptureSnapshot",
+     "tags": []
+    },
+    {
+     "name": "reduceCapture",
+     "kind": "function",
+     "line": 71,
+     "documented": true,
+     "summary": "Apply one event. Never throws; an event that does not apply returns `s` unchanged.",
+     "signature": "function reduceCapture(s: CaptureSnapshot, e: CaptureEvent): CaptureSnapshot",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/test-clock.ts",
+   "symbols": [
+    {
+     "name": "FakeClock",
+     "kind": "class",
+     "line": 5,
+     "documented": true,
+     "summary": "TESTS ONLY — a manual clock with setTimeout / setInterval, advanced explicitly so timed capture code runs deterministically in node.",
+     "signature": "class FakeClock",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/timeline.ts",
+   "symbols": [
+    {
+     "name": "TimelineFit",
+     "kind": "interface",
+     "line": 9,
+     "documented": true,
+     "summary": "A fitted line frame = framesPerMs * timeMs + offsetFrames, with its residuals.",
+     "signature": "interface TimelineFit",
+     "tags": []
+    },
+    {
+     "name": "fitTimeline",
+     "kind": "function",
+     "line": 12,
+     "documented": true,
+     "summary": "Fit anchors; null with fewer than two distinct times.",
+     "signature": "function fitTimeline(anchors: ReadonlyArray<{ timeMs: number; frame: number }>): TimelineFit | null",
+     "tags": []
+    },
+    {
+     "name": "frameAt",
+     "kind": "function",
+     "line": 34,
+     "documented": true,
+     "summary": "Capture frame at a time on the anchors' clock (may be fractional or negative).",
+     "signature": "function frameAt(fit: TimelineFit, timeMs: number): number",
+     "tags": []
+    },
+    {
+     "name": "timeAtFrame",
+     "kind": "function",
+     "line": 39,
+     "documented": true,
+     "summary": "Inverse of frameAt.",
+     "signature": "function timeAtFrame(fit: TimelineFit, frame: number): number",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/hardware/web-io.ts",
+   "symbols": [
+    {
+     "name": "WebHardwareIoDeps",
+     "kind": "interface",
+     "line": 29,
+     "documented": true,
+     "summary": "Everything WebHardwareIo needs from the window.",
+     "signature": "interface WebHardwareIoDeps",
+     "tags": []
+    },
+    {
+     "name": "CAPTURE_SAMPLE_RATE",
+     "kind": "const",
+     "line": 45,
+     "documented": true,
+     "summary": "Capture sample rate requested from the AudioContext (the FM-1's nominal rate).",
+     "signature": "const CAPTURE_SAMPLE_RATE",
+     "tags": []
+    },
+    {
+     "name": "CAPTURE_RING_SECONDS",
+     "kind": "const",
+     "line": 47,
+     "documented": true,
+     "summary": "Ring capacity in seconds of audio (rounded up to a power of two frames).",
+     "signature": "const CAPTURE_RING_SECONDS",
+     "tags": []
+    },
+    {
+     "name": "DRAIN_MS",
+     "kind": "const",
+     "line": 49,
+     "documented": true,
+     "summary": "Drain period of the UI-side timer.",
+     "signature": "const DRAIN_MS",
+     "tags": []
+    },
+    {
+     "name": "WebHardwareIo",
+     "kind": "class",
+     "line": 59,
+     "documented": true,
+     "summary": "The renderer implementation of HardwareIo.",
+     "signature": "class WebHardwareIo implements HardwareIo",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/headless.ts",
+   "symbols": [
+    {
+     "name": "HeadlessEnv",
+     "kind": "interface",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HeadlessEnv",
+     "tags": []
+    },
+    {
+     "name": "OpenRequest",
+     "kind": "interface",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OpenRequest",
+     "tags": []
+    },
+    {
+     "name": "LcdInfo",
+     "kind": "interface",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LcdInfo",
+     "tags": []
+    },
+    {
+     "name": "OpenResult",
+     "kind": "interface",
+     "line": 50,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OpenResult",
+     "tags": []
+    },
+    {
+     "name": "CompatRecord",
+     "kind": "interface",
+     "line": 62,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CompatRecord",
+     "tags": []
+    },
+    {
+     "name": "BenchResult",
+     "kind": "interface",
+     "line": 97,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BenchResult",
+     "tags": []
+    },
+    {
+     "name": "sessionScreenshot",
+     "kind": "function",
+     "line": 119,
+     "documented": true,
+     "summary": "Screenshot of any session's LCD as PNG bytes (integer nearest-neighbour scale).",
+     "signature": "function sessionScreenshot(session: Pick<TwinSession, 'lcd'>, scale = 2): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "recordSession",
+     "kind": "function",
+     "line": 123,
+     "documented": true,
+     "summary": "Record `ms` of any session's audio offline (events already queued on the runner are applied sample-accurately).",
+     "signature": "function recordSession(runner: SessionRunner, ms: number, format: 'pcm16' | 'float32' = 'pcm16'):",
+     "tags": []
+    },
+    {
+     "name": "HeadlessTwin",
+     "kind": "class",
+     "line": 142,
+     "documented": false,
+     "summary": "",
+     "signature": "class HeadlessTwin",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/twin — the FM1box Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).  controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm) tiers      fidelity tiers (project-sim | binary-emu | hardware), unmodelled peripherals, snapshot limits session    TwinSession + BinaryEmuSession / ProjectSimSession device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline audio      WAV codec, analysis (peak, RMS, clipping, spectrum peak), meters midi       message description, routing, Standard MIDI File read/write, recorder, clock follower png        PNG encoder, RGB565 conversion, snapshot container shared     the worklet <-> UI shared state block and its lock-free rings processor  the AudioWorklet processor logic (TwinProcessorCore) headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker)  Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/midi.ts",
+   "symbols": [
+    {
+     "name": "MIDI",
+     "kind": "const",
+     "line": 6,
+     "documented": true,
+     "summary": "MIDI helpers: message description (monitor), routing filters, Standard MIDI File read/write, a recorder, and a MIDI-clock follower. Pure: no Web MIDI, no DOM (the Web MIDI glue lives in engine.ts).",
+     "signature": "const MIDI",
+     "tags": []
+    },
+    {
+     "name": "CLOCK_PPQN",
+     "kind": "const",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "const CLOCK_PPQN",
+     "tags": []
+    },
+    {
+     "name": "MidiKind",
+     "kind": "type",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "type MidiKind",
+     "tags": []
+    },
+    {
+     "name": "MidiDescription",
+     "kind": "interface",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MidiDescription",
+     "tags": []
+    },
+    {
+     "name": "midiNoteName",
+     "kind": "function",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "function midiNoteName(note: number): string",
+     "tags": []
+    },
+    {
+     "name": "midiDataLength",
+     "kind": "function",
+     "line": 34,
+     "documented": true,
+     "summary": "Number of data bytes that follow a status byte (-1 = variable / sysex).",
+     "signature": "function midiDataLength(status: number): number",
+     "tags": []
+    },
+    {
+     "name": "describeMidi",
+     "kind": "function",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "function describeMidi(bytes: ArrayLike<number>): MidiDescription",
+     "tags": []
+    },
+    {
+     "name": "midiMsg",
+     "kind": "const",
+     "line": 80,
+     "documented": false,
+     "summary": "",
+     "signature": "const midiMsg",
+     "tags": []
+    },
+    {
+     "name": "MidiRoute",
+     "kind": "interface",
+     "line": 95,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MidiRoute",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_ROUTE",
+     "kind": "const",
+     "line": 105,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_ROUTE: MidiRoute",
+     "tags": []
+    },
+    {
+     "name": "applyRoute",
+     "kind": "function",
+     "line": 111,
+     "documented": true,
+     "summary": "Apply a route to one message. Returns null when filtered, otherwise the (possibly channel-rewritten) bytes — the same array when nothing changed.",
+     "signature": "function applyRoute(bytes: ArrayLike<number>, route: MidiRoute): ArrayLike<number> | null",
+     "tags": []
+    },
+    {
+     "name": "LearnedSource",
+     "kind": "interface",
+     "line": 131,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LearnedSource",
+     "tags": []
+    },
+    {
+     "name": "learnFromMessage",
+     "kind": "function",
+     "line": 134,
+     "documented": true,
+     "summary": "What an incoming message would be learned as (null for messages that cannot be a mapping source).",
+     "signature": "function learnFromMessage(bytes: ArrayLike<number>): LearnedSource | null",
+     "tags": []
+    },
+    {
+     "name": "SmfEvent",
+     "kind": "interface",
+     "line": 148,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SmfEvent",
+     "tags": []
+    },
+    {
+     "name": "SmfFile",
+     "kind": "interface",
+     "line": 156,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SmfFile",
+     "tags": []
+    },
+    {
+     "name": "writeSmf",
+     "kind": "function",
+     "line": 171,
+     "documented": true,
+     "summary": "Serialize a Standard MIDI File. Events are stably sorted by tick; an End-of-Track meta is added when missing.",
+     "signature": "function writeSmf(file: SmfFile): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "readSmf",
+     "kind": "function",
+     "line": 216,
+     "documented": true,
+     "summary": "Parse a Standard MIDI File (formats 0/1/2, running status, sysex, meta events). SMPTE time division is rejected.",
+     "signature": "function readSmf(bytes: Uint8Array): SmfFile",
+     "tags": []
+    },
+    {
+     "name": "TimedMidi",
+     "kind": "interface",
+     "line": 272,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TimedMidi",
+     "tags": []
+    },
+    {
+     "name": "smfTimeline",
+     "kind": "function",
+     "line": 275,
+     "documented": true,
+     "summary": "Merge all tracks and convert ticks to seconds through the file's tempo map (default 120 BPM).",
+     "signature": "function smfTimeline(file: SmfFile):",
+     "tags": []
+    },
+    {
+     "name": "MidiRecorder",
+     "kind": "class",
+     "line": 295,
+     "documented": true,
+     "summary": "Records timestamped messages and writes them as a format-0 SMF (fixed tempo; ticks derived from milliseconds).",
+     "signature": "class MidiRecorder",
+     "tags": []
+    },
+    {
+     "name": "ClockFollower",
+     "kind": "class",
+     "line": 328,
+     "documented": true,
+     "summary": "Estimates tempo from incoming MIDI clock ticks (24 per quarter note) and tracks transport state.",
+     "signature": "class ClockFollower",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/node.ts",
+   "symbols": [
+    {
+     "name": "TwinToolOptions",
+     "kind": "interface",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TwinToolOptions",
+     "tags": []
+    },
+    {
+     "name": "TwinWorkerClient",
+     "kind": "class",
+     "line": 62,
+     "documented": true,
+     "summary": "One Twin worker: request/response over postMessage, failing every pending call if the worker dies.",
+     "signature": "class TwinWorkerClient",
+     "tags": []
+    },
+    {
+     "name": "FirmwareSource",
+     "kind": "interface",
+     "line": 124,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FirmwareSource",
+     "tags": []
+    },
+    {
+     "name": "TwinService",
+     "kind": "class",
+     "line": 143,
+     "documented": false,
+     "summary": "",
+     "signature": "class TwinService",
+     "tags": []
+    },
+    {
+     "name": "twinTools",
+     "kind": "function",
+     "line": 537,
+     "documented": false,
+     "summary": "",
+     "signature": "function twinTools(service: TwinService): ToolDef[]",
+     "tags": []
+    },
+    {
+     "name": "registerTwinTools",
+     "kind": "function",
+     "line": 1027,
+     "documented": true,
+     "summary": "Register the twin.* tools. Returns the service (call `dispose()` on shutdown to stop the worker).",
+     "signature": "function registerTwinTools(registry: ToolRegistry, host: HostServices, options: TwinToolOptions = {}): TwinService",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/png.ts",
+   "symbols": [
+    {
+     "name": "crc32",
+     "kind": "function",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "function crc32(bytes: Uint8Array, start = 0, end = bytes.length): number",
+     "tags": []
+    },
+    {
+     "name": "encodePngRgb",
+     "kind": "function",
+     "line": 36,
+     "documented": true,
+     "summary": "Encode tightly packed RGB8 pixels as a PNG. The output is byte-identical for identical input.",
+     "signature": "function encodePngRgb(width: number, height: number, rgb: Uint8Array): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "decodePngRgb",
+     "kind": "function",
+     "line": 53,
+     "documented": true,
+     "summary": "Decode a PNG written by encodePngRgb (8-bit RGB, no interlace, filter type 0 rows). Used by tests and comparisons.",
+     "signature": "function decodePngRgb(png: Uint8Array):",
+     "tags": []
+    },
+    {
+     "name": "rgb565ToRgb",
+     "kind": "function",
+     "line": 84,
+     "documented": true,
+     "summary": "RGB565 -> RGB8 with bit replication (0x1f -> 255), nearest-neighbour integer upscale.",
+     "signature": "function rgb565ToRgb(frame: Uint16Array, width = LCD_WIDTH, height = LCD_HEIGHT, scale = 1): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "rgb565ToRgba",
+     "kind": "function",
+     "line": 102,
+     "documented": true,
+     "summary": "RGB565 -> RGBA8 into an existing buffer (ImageData.data); allocation-free.",
+     "signature": "function rgb565ToRgba(frame: Uint16Array, target: Uint8ClampedArray | Uint8Array): void",
+     "tags": []
+    },
+    {
+     "name": "lcdToPng",
+     "kind": "function",
+     "line": 110,
+     "documented": false,
+     "summary": "",
+     "signature": "function lcdToPng(frame: Uint16Array, scale = 1): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "litPixels",
+     "kind": "function",
+     "line": 116,
+     "documented": true,
+     "summary": "Pixels that are not black.",
+     "signature": "function litPixels(frame: Uint16Array): number",
+     "tags": []
+    },
+    {
+     "name": "SnapshotMeta",
+     "kind": "interface",
+     "line": 128,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SnapshotMeta extends Omit<Fm1Snapshot, 'flash'>",
+     "tags": []
+    },
+    {
+     "name": "encodeSnapshot",
+     "kind": "function",
+     "line": 133,
+     "documented": false,
+     "summary": "",
+     "signature": "function encodeSnapshot(snapshot: Fm1Snapshot, extra: Record<string, unknown> = {}): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "decodeSnapshotMeta",
+     "kind": "function",
+     "line": 145,
+     "documented": false,
+     "summary": "",
+     "signature": "function decodeSnapshotMeta(bytes: Uint8Array):",
+     "tags": []
+    },
+    {
+     "name": "decodeSnapshot",
+     "kind": "function",
+     "line": 156,
+     "documented": false,
+     "summary": "",
+     "signature": "function decodeSnapshot(bytes: Uint8Array):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/processor.ts",
+   "symbols": [
+    {
+     "name": "PROCESSOR_NAME",
+     "kind": "const",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "const PROCESSOR_NAME",
+     "tags": []
+    },
+    {
+     "name": "BootRequest",
+     "kind": "interface",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BootRequest",
+     "tags": []
+    },
+    {
+     "name": "ConfigRequest",
+     "kind": "interface",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ConfigRequest",
+     "tags": []
+    },
+    {
+     "name": "WorkletRequest",
+     "kind": "type",
+     "line": 55,
+     "documented": false,
+     "summary": "",
+     "signature": "type WorkletRequest",
+     "tags": []
+    },
+    {
+     "name": "WorkletReply",
+     "kind": "type",
+     "line": 71,
+     "documented": false,
+     "summary": "",
+     "signature": "type WorkletReply",
+     "tags": []
+    },
+    {
+     "name": "ProcessorHost",
+     "kind": "interface",
+     "line": 80,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProcessorHost",
+     "tags": []
+    },
+    {
+     "name": "LOAD_SAMPLE_EVERY",
+     "kind": "const",
+     "line": 96,
+     "documented": true,
+     "summary": "The audio-thread load is timed on 1 quantum in this many (a power of two); overloads count sampled quanta.",
+     "signature": "const LOAD_SAMPLE_EVERY",
+     "tags": []
+    },
+    {
+     "name": "TwinProcessorCore",
+     "kind": "class",
+     "line": 98,
+     "documented": false,
+     "summary": "",
+     "signature": "class TwinProcessorCore",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/scheduler.ts",
+   "symbols": [
+    {
+     "name": "packMidi",
+     "kind": "function",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "function packMidi(bytes: ArrayLike<number>, offset = 0, length = Math.min(3, bytes.length - offset)): number",
+     "tags": []
+    },
+    {
+     "name": "EventQueue",
+     "kind": "class",
+     "line": 17,
+     "documented": true,
+     "summary": "Fixed-capacity min-heap of events ordered by (frame, insertion order).",
+     "signature": "class EventQueue",
+     "tags": []
+    },
+    {
+     "name": "SessionRunner",
+     "kind": "class",
+     "line": 92,
+     "documented": true,
+     "summary": "Drives a session on a frame clock and applies queued events at their exact frame by splitting the render at event boundaries.",
+     "signature": "class SessionRunner",
+     "tags": []
+    },
+    {
+     "name": "ScriptEvent",
+     "kind": "interface",
+     "line": 167,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ScriptEvent",
+     "tags": []
+    },
+    {
+     "name": "scheduleScript",
+     "kind": "function",
+     "line": 181,
+     "documented": true,
+     "summary": "Queue a script on a runner, relative to the runner's current frame. Returns the frame of the last event.",
+     "signature": "function scheduleScript(runner: SessionRunner, script: readonly ScriptEvent[]):",
+     "tags": []
+    },
+    {
+     "name": "renderOffline",
+     "kind": "function",
+     "line": 206,
+     "documented": true,
+     "summary": "Render `frames` offline into new buffers (deterministic: no wall clock involved).",
+     "signature": "function renderOffline(runner: SessionRunner, frames: number):",
+     "tags": []
+    },
+    {
+     "name": "SEQ_STEPS",
+     "kind": "const",
+     "line": 217,
+     "documented": false,
+     "summary": "",
+     "signature": "const SEQ_STEPS",
+     "tags": []
+    },
+    {
+     "name": "Musician",
+     "kind": "class",
+     "line": 224,
+     "documented": true,
+     "summary": "The musical layer. Call `advance(frames)` before `runner.process(...)` each quantum: it schedules the notes, clock ticks and timeline events that fall inside [runner.frame, runner.frame + frames) at their exact frames, and records where metronome clicks start so `mixClick` can render them.",
+     "signature": "class Musician",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/session.ts",
+   "symbols": [
+    {
+     "name": "EV_PRESS",
+     "kind": "const",
+     "line": 13,
+     "documented": true,
+     "summary": "Numeric event kinds (allocation-free path: scheduler, shared command ring).",
+     "signature": "const EV_PRESS",
+     "tags": []
+    },
+    {
+     "name": "EV_TURN",
+     "kind": "const",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "const EV_TURN",
+     "tags": []
+    },
+    {
+     "name": "EV_POT",
+     "kind": "const",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "const EV_POT",
+     "tags": []
+    },
+    {
+     "name": "EV_MIDI",
+     "kind": "const",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "const EV_MIDI",
+     "tags": []
+    },
+    {
+     "name": "ControlAction",
+     "kind": "type",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "type ControlAction",
+     "tags": []
+    },
+    {
+     "name": "SessionStatus",
+     "kind": "interface",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SessionStatus",
+     "tags": []
+    },
+    {
+     "name": "SessionCapabilities",
+     "kind": "interface",
+     "line": 46,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SessionCapabilities",
+     "tags": []
+    },
+    {
+     "name": "TwinSession",
+     "kind": "interface",
+     "line": 57,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TwinSession",
+     "tags": []
+    },
+    {
+     "name": "controlIndex",
+     "kind": "function",
+     "line": 91,
+     "documented": false,
+     "summary": "",
+     "signature": "function controlIndex(session: Pick<TwinSession, 'controls'>, controlId: string): number",
+     "tags": []
+    },
+    {
+     "name": "controlEvent",
+     "kind": "function",
+     "line": 98,
+     "documented": true,
+     "summary": "Translate a control action into an EV_* triple (shared by every tier and by the script scheduler).",
+     "signature": "function controlEvent(session: Pick<TwinSession, 'controls'>, controlId: string, action: ControlAction, value?: number):",
+     "tags": []
+    },
+    {
+     "name": "BinaryEmuOptions",
+     "kind": "interface",
+     "line": 122,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BinaryEmuOptions extends EmulatorOptions, BootOptions",
+     "tags": []
+    },
+    {
+     "name": "BinaryEmuSession",
+     "kind": "class",
+     "line": 125,
+     "documented": true,
+     "summary": "fm1-emu running an actual `.fwsc` package.",
+     "signature": "class BinaryEmuSession implements TwinSession",
+     "tags": []
+    },
+    {
+     "name": "GraphProcessorLike",
+     "kind": "interface",
+     "line": 222,
+     "documented": true,
+     "summary": "Shape of the instruments package's DSP VM (`GraphProcessor`) as this package uses it.",
+     "signature": "interface GraphProcessorLike",
+     "tags": []
+    },
+    {
+     "name": "FlowRuntimeLike",
+     "kind": "interface",
+     "line": 232,
+     "documented": true,
+     "summary": "Shape of the motion package's flow runtime as this package uses it.",
+     "signature": "interface FlowRuntimeLike",
+     "tags": []
+    },
+    {
+     "name": "SimProject",
+     "kind": "interface",
+     "line": 239,
+     "documented": true,
+     "summary": "The project fields the simulation reads (structurally compatible with @fm1box/project-model Project).",
+     "signature": "interface SimProject",
+     "tags": []
+    },
+    {
+     "name": "SimRenderEnv",
+     "kind": "interface",
+     "line": 246,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SimRenderEnv",
+     "tags": []
+    },
+    {
+     "name": "ProjectSimDeps",
+     "kind": "interface",
+     "line": 248,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProjectSimDeps",
+     "tags": []
+    },
+    {
+     "name": "RawGraphProcessor",
+     "kind": "interface",
+     "line": 264,
+     "documented": true,
+     "summary": "The methods of @fm1box/instruments' GraphProcessor this package calls.",
+     "signature": "interface RawGraphProcessor",
+     "tags": []
+    },
+    {
+     "name": "adaptGraphProcessor",
+     "kind": "function",
+     "line": 274,
+     "documented": true,
+     "summary": "Wrap a GraphProcessor (which takes pitch bend as -1..1 and has no channels) as a GraphProcessorLike.",
+     "signature": "function adaptGraphProcessor(gp: RawGraphProcessor): GraphProcessorLike",
+     "tags": []
+    },
+    {
+     "name": "adaptProjectSimModules",
+     "kind": "function",
+     "line": 291,
+     "documented": true,
+     "summary": "Build ProjectSimDeps from the instruments / canvas / motion module namespaces by probing their exports (instruments: compileGraph + GraphProcessor; canvas: compileScreen + rasterize; motion: createFlowRuntime). Anything not found is listed in `missing` instead of failing the import.",
+     "signature": "function adaptProjectSimModules(mods: { instruments?: AnyModule; canvas?: AnyModule; motion?: AnyModule }): ProjectSimDeps",
+     "tags": []
+    },
+    {
+     "name": "ProjectSimOptions",
+     "kind": "interface",
+     "line": 335,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProjectSimOptions",
+     "tags": []
+    },
+    {
+     "name": "ProjectSimSession",
+     "kind": "class",
+     "line": 338,
+     "documented": true,
+     "summary": "Host simulation of an FM1box project. NOT proof of binary compatibility (see TIER_INFO['project-sim']).",
+     "signature": "class ProjectSimSession implements TwinSession",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/shared.ts",
+   "symbols": [
+    {
+     "name": "SHARED_MAGIC",
+     "kind": "const",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "const SHARED_MAGIC",
+     "tags": []
+    },
+    {
+     "name": "SHARED_VERSION",
+     "kind": "const",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "const SHARED_VERSION",
+     "tags": []
+    },
+    {
+     "name": "H",
+     "kind": "const",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "const H",
+     "tags": []
+    },
+    {
+     "name": "FLAG",
+     "kind": "const",
+     "line": 60,
+     "documented": false,
+     "summary": "",
+     "signature": "const FLAG",
+     "tags": []
+    },
+    {
+     "name": "M",
+     "kind": "const",
+     "line": 63,
+     "documented": false,
+     "summary": "",
+     "signature": "const M",
+     "tags": []
+    },
+    {
+     "name": "SCOPE_FRAMES",
+     "kind": "const",
+     "line": 65,
+     "documented": false,
+     "summary": "",
+     "signature": "const SCOPE_FRAMES",
+     "tags": []
+    },
+    {
+     "name": "REC_FRAMES",
+     "kind": "const",
+     "line": 67,
+     "documented": true,
+     "summary": "Recording ring capacity in frames (~1.5 s at 44.1 kHz; the main thread drains it every few tens of ms).",
+     "signature": "const REC_FRAMES",
+     "tags": []
+    },
+    {
+     "name": "CMD_SLOTS",
+     "kind": "const",
+     "line": 68,
+     "documented": false,
+     "summary": "",
+     "signature": "const CMD_SLOTS",
+     "tags": []
+    },
+    {
+     "name": "CMD_WORDS",
+     "kind": "const",
+     "line": 69,
+     "documented": false,
+     "summary": "",
+     "signature": "const CMD_WORDS",
+     "tags": []
+    },
+    {
+     "name": "OUT_SLOTS",
+     "kind": "const",
+     "line": 70,
+     "documented": false,
+     "summary": "",
+     "signature": "const OUT_SLOTS",
+     "tags": []
+    },
+    {
+     "name": "OUT_WORDS",
+     "kind": "const",
+     "line": 71,
+     "documented": false,
+     "summary": "",
+     "signature": "const OUT_WORDS",
+     "tags": []
+    },
+    {
+     "name": "OUT_SRC",
+     "kind": "const",
+     "line": 74,
+     "documented": true,
+     "summary": "Sources of entries in the worklet -> main MIDI ring.",
+     "signature": "const OUT_SRC",
+     "tags": []
+    },
+    {
+     "name": "SHARED_BYTES",
+     "kind": "const",
+     "line": 85,
+     "documented": false,
+     "summary": "",
+     "signature": "const SHARED_BYTES",
+     "tags": []
+    },
+    {
+     "name": "SharedState",
+     "kind": "interface",
+     "line": 87,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SharedState",
+     "tags": []
+    },
+    {
+     "name": "sharedArrayBufferAvailable",
+     "kind": "function",
+     "line": 100,
+     "documented": false,
+     "summary": "",
+     "signature": "function sharedArrayBufferAvailable(): boolean",
+     "tags": []
+    },
+    {
+     "name": "allocateSharedBuffer",
+     "kind": "function",
+     "line": 105,
+     "documented": true,
+     "summary": "Allocate the block (shared when possible, or when `forceShared` is given).",
+     "signature": "function allocateSharedBuffer(forceShared?: boolean): ArrayBufferLike",
+     "tags": []
+    },
+    {
+     "name": "mapSharedState",
+     "kind": "function",
+     "line": 111,
+     "documented": true,
+     "summary": "Views over a state block. Both sides call this once with the same buffer.",
+     "signature": "function mapSharedState(buffer: ArrayBufferLike, init = false): SharedState",
+     "tags": []
+    },
+    {
+     "name": "pushCommand",
+     "kind": "function",
+     "line": 135,
+     "documented": true,
+     "summary": "main -> worklet: queue an event `delayFrames` after the quantum that picks it up. Returns false when full.",
+     "signature": "function pushCommand(s: SharedState, delayFrames: number, kind: number, a: number, b: number): boolean",
+     "tags": []
+    },
+    {
+     "name": "drainCommands",
+     "kind": "function",
+     "line": 145,
+     "documented": true,
+     "summary": "worklet: drain queued commands into `sink(delayFrames, kind, a, b)`. Allocation-free.",
+     "signature": "function drainCommands(s: SharedState, sink: { command(delayFrames: number, kind: number, a: number, b: number): void }): number",
+     "tags": []
+    },
+    {
+     "name": "pushOut",
+     "kind": "function",
+     "line": 160,
+     "documented": true,
+     "summary": "worklet -> main: MIDI leaving the session / sequencer / clock.",
+     "signature": "function pushOut(s: SharedState, frame: number, packed: number, length: number, source: number): boolean",
+     "tags": []
+    },
+    {
+     "name": "drainOut",
+     "kind": "function",
+     "line": 169,
+     "documented": false,
+     "summary": "",
+     "signature": "function drainOut(s: SharedState, sink: (frame: number, packed: number, length: number, source: number) => void): number",
+     "tags": []
+    },
+    {
+     "name": "pushRecording",
+     "kind": "function",
+     "line": 184,
+     "documented": true,
+     "summary": "worklet: append stereo frames to the recording ring; frames that do not fit are dropped and counted.",
+     "signature": "function pushRecording(s: SharedState, l: Float32Array, r: Float32Array, frames: number): void",
+     "tags": []
+    },
+    {
+     "name": "drainRecording",
+     "kind": "function",
+     "line": 199,
+     "documented": true,
+     "summary": "main: copy what the worklet recorded into `target` (interleaved). Returns frames read.",
+     "signature": "function drainRecording(s: SharedState, target: Float32Array): number",
+     "tags": []
+    },
+    {
+     "name": "publishLcd",
+     "kind": "function",
+     "line": 214,
+     "documented": true,
+     "summary": "worklet: publish an LCD frame under the seqlock.",
+     "signature": "function publishLcd(s: SharedState, frame: Uint16Array, revision: number): void",
+     "tags": []
+    },
+    {
+     "name": "readLcd",
+     "kind": "function",
+     "line": 222,
+     "documented": true,
+     "summary": "main: copy the LCD into `target` if a consistent frame is available. Returns its revision, or -1 to retry later.",
+     "signature": "function readLcd(s: SharedState, target: Uint16Array): number",
+     "tags": []
+    },
+    {
+     "name": "pushScope",
+     "kind": "function",
+     "line": 232,
+     "documented": true,
+     "summary": "Scope ring: the worklet writes the mono mix; the UI reads the most recent `target.length` samples.",
+     "signature": "function pushScope(s: SharedState, l: Float32Array, r: Float32Array, frames: number): void",
+     "tags": []
+    },
+    {
+     "name": "readScope",
+     "kind": "function",
+     "line": 241,
+     "documented": false,
+     "summary": "",
+     "signature": "function readScope(s: SharedState, target: Float32Array): void",
+     "tags": []
+    },
+    {
+     "name": "framesRendered",
+     "kind": "function",
+     "line": 251,
+     "documented": false,
+     "summary": "",
+     "signature": "function framesRendered(s: SharedState): number",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/sim-deps.ts",
+   "symbols": [
+    {
+     "name": "projectSimDeps",
+     "kind": "function",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "function projectSimDeps(): ProjectSimDeps",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/test-project.ts",
+   "symbols": [
+    {
+     "name": "demoProject",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "A real project: one built-in FM instrument, two screens, HOME navigates from the first to the second.",
+     "signature": "function demoProject(): Project",
+     "tags": []
+    },
+    {
+     "name": "depsReady",
+     "kind": "const",
+     "line": 28,
+     "documented": true,
+     "summary": "False while a sibling package does not export what the fixture needs (tests then skip).",
+     "signature": "const depsReady",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/tiers.ts",
+   "symbols": [
+    {
+     "name": "FidelityTier",
+     "kind": "type",
+     "line": 7,
+     "documented": true,
+     "summary": "Fidelity tiers of the FM1box Twin. Every session, tool result and UI surface carries one of these labels (mandate §12: native simulation is not proof of binary compatibility; label fidelity and missing peripherals). The lists below cite where each statement comes from — nothing here is inferred.",
+     "signature": "type FidelityTier",
+     "tags": []
+    },
+    {
+     "name": "UnmodelledItem",
+     "kind": "interface",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UnmodelledItem",
+     "tags": []
+    },
+    {
+     "name": "TierInfo",
+     "kind": "interface",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TierInfo",
+     "tags": []
+    },
+    {
+     "name": "BINARY_EMU_UNMODELLED",
+     "kind": "const",
+     "line": 33,
+     "documented": true,
+     "summary": "Gaps of the `binary-emu` tier as stated by the vendored fm1-emu sources/docs for the fm1-web build we ship.",
+     "signature": "const BINARY_EMU_UNMODELLED: readonly UnmodelledItem[]",
+     "tags": []
+    },
+    {
+     "name": "PROJECT_SIM_UNMODELLED",
+     "kind": "const",
+     "line": 86,
+     "documented": false,
+     "summary": "",
+     "signature": "const PROJECT_SIM_UNMODELLED: readonly UnmodelledItem[]",
+     "tags": []
+    },
+    {
+     "name": "HARDWARE_UNOBSERVABLE",
+     "kind": "const",
+     "line": 94,
+     "documented": true,
+     "summary": "What the hardware tier cannot drive or observe (the FM-1 has no remote-control protocol for these).",
+     "signature": "const HARDWARE_UNOBSERVABLE: readonly UnmodelledItem[]",
+     "tags": []
+    },
+    {
+     "name": "TIER_INFO",
+     "kind": "const",
+     "line": 101,
+     "documented": false,
+     "summary": "",
+     "signature": "const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = { 'project-sim': { tier: 'project-sim', label: 'Project simulation', summary: 'Host simulation of an FM1box project from shared DSP / screen / flow code. Fast and editable, but no ",
+     "tags": []
+    },
+    {
+     "name": "SNAPSHOT_LIMITS",
+     "kind": "const",
+     "line": 126,
+     "documented": true,
+     "summary": "What a `binary-emu` snapshot is and is not (the core exports flash only).",
+     "signature": "const SNAPSHOT_LIMITS",
+     "tags": []
+    },
+    {
+     "name": "TwinUnavailableError",
+     "kind": "class",
+     "line": 137,
+     "documented": false,
+     "summary": "",
+     "signature": "class TwinUnavailableError extends Error",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/twin.worker.ts",
+   "symbols": [
+    {
+     "name": "WorkerCall",
+     "kind": "interface",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WorkerCall",
+     "tags": []
+    },
+    {
+     "name": "WorkerData",
+     "kind": "interface",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WorkerData",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "twinCss",
+     "kind": "const",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "const twinCss",
+     "tags": []
+    },
+    {
+     "name": "TwinDeviceView",
+     "kind": "function",
+     "line": 138,
+     "documented": true,
+     "summary": "The virtual FM-1. The LCD is scaled by an integer number of device pixels per LCD pixel (crisp, nearest-neighbour); the faceplate follows that scale.",
+     "signature": "function TwinDeviceView({ className }: { className?: string })",
+     "tags": []
+    },
+    {
+     "name": "TierBadge",
+     "kind": "function",
+     "line": 337,
+     "documented": true,
+     "summary": "The fidelity tier, always visible, with what it does not model / prove on hover or focus.",
+     "signature": "function TierBadge({ info, notes }: { info: TierInfo | null; notes?: string[] })",
+     "tags": []
+    },
+    {
+     "name": "TwinPanel",
+     "kind": "function",
+     "line": 537,
+     "documented": true,
+     "summary": "Center panel: the virtual FM-1.",
+     "signature": "function TwinPanel()",
+     "tags": []
+    },
+    {
+     "name": "TwinIoPanel",
+     "kind": "function",
+     "line": 1052,
+     "documented": true,
+     "summary": "Bottom / right panel: MIDI, audio diagnostics, sequencer, keyboard, hardware device.",
+     "signature": "function TwinIoPanel()",
+     "tags": []
+    },
+    {
+     "name": "TwinEmulateTab",
+     "kind": "function",
+     "line": 1072,
+     "documented": true,
+     "summary": "\"Emulate\" tab of the Firmware Workbench: boots a downloaded version of this firmware in the same device view.",
+     "signature": "function TwinEmulateTab({ firmwareId }: { firmwareId: string })",
+     "tags": []
+    },
+    {
+     "name": "registerTwinUi",
+     "kind": "function",
+     "line": 1144,
+     "documented": true,
+     "summary": "Plug the Twin into the shell: panels, the workbench tab, the renderer services and the hardware capture path (a WebHardwareIo installed with setHardwareIo). The shell injects `twinCss`.",
+     "signature": "function registerTwinUi(): void",
+     "tags": []
+    },
+    {
+     "name": "__testing",
+     "kind": "const",
+     "line": 1154,
+     "documented": true,
+     "summary": "Pieces exposed for tests.",
+     "signature": "const __testing",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

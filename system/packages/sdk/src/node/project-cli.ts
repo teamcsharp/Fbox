@@ -75,6 +75,7 @@ function compare(a: Uint16Array, b: Uint16Array): { equalPixels: number; totalPi
   return { equalPixels: eq, totalPixels: a.length, ratio: +(eq / a.length).toFixed(6) };
 }
 
+/** CLI entry (`cli.ts project`): build the designed demo project, prove the incremental cache and reproducibility, measure it and boot it in the emulator; writes system/tests/results/build-project.json. Exit code 0 only when every check passes. */
 export async function run(_rest: string[], manager: ToolchainManager): Promise<number> {
   const projectDir = resolve(SYSTEM, '.cache/build/fm1box-designed');
   const cacheDir = resolve(SYSTEM, '.cache/build/_cache-designed');

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildFwsc, crc16Xmodem, decodeFlashImage, decodeFwscIdentity, describeFwsc, encodeFlashImage, encodeFwscIdentity, formatFwscSummary, FWSC, FwscError,
-  fwscEntryData, fwscInnerImage, hexDump, lfsrCipher, parseFwsc, readFwscIdentity, type FwscErrorCode,
+  fwscEntryData, fwscInnerImage, hexDump, lfsrCipher, parseFwsc, protectionApplies, readFwscIdentity, type FwscErrorCode,
 } from './fwsc';
 import { extraPackages, randomBytes, readBytes, SAMPLES, sha256, skipReason, vendorPath } from './test-helpers';
 
@@ -324,5 +324,26 @@ describe('fwsc sample packages', () => {
       seen.push(p.identity);
     }
     expect(seen.length).toBe(extras.length);
+  });
+});
+
+describe('protectionApplies', () => {
+  const stock = { recognized: true, regions: [{ name: 'boot head', start: 0, end: 0x4000, outsideImage: false }, { name: 'BTIF', start: 0xe9000, end: 0xea000, outsideImage: true }] };
+  it('always applies guards without a layout qualifier', () => {
+    expect(protectionApplies('boot head (flash header, directory, uboot.boot, isd_config)', 0, stock)).toBe(true);
+    expect(protectionApplies('key_mac (per-unit reservation)', 0xff000, { recognized: false, regions: [] })).toBe(true);
+  });
+  it('applies a layout guard only where the package declares a region at that address', () => {
+    expect(protectionApplies('BTIF (per-unit Bluetooth data), stock layout', 0xe9000, stock)).toBe(true);
+    expect(protectionApplies('BTIF (per-unit Bluetooth data), FM1 Open V14 layout', 0x7b000, stock)).toBe(false);
+  });
+  it('says nothing when the flash layout is not recognised', () => {
+    expect(protectionApplies('BTIF (per-unit Bluetooth data), stock layout', 0xe9000, { recognized: false, regions: [] })).toBeNull();
+  });
+  const v15 = SAMPLES.find((x) => x.identity === 'FM-1_015')!;
+  it.skipIf(!v15.path)(`on the real stock V15 package: the stock BTIF guard applies, the FM1 Open one does not${skipReason(v15)}`, () => {
+    const s = describeFwsc(parseFwsc(readBytes(v15.path!)));
+    expect(protectionApplies('BTIF (per-unit Bluetooth data), stock layout', 0xe9000, s.flash)).toBe(true);
+    expect(protectionApplies('BTIF (per-unit Bluetooth data), FM1 Open V14 layout', 0x7b000, s.flash)).toBe(false);
   });
 });

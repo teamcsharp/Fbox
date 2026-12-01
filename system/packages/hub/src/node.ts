@@ -14,7 +14,7 @@ import {
   DENIED_HOSTS, HUB_ATTRIBUTION, KNOWN_OFFICIAL_PACKAGES, forbiddenUrlReason, isAutomatedDownloadHost, isPrivateVendorFile, normalizeHubCatalog, normalizeSourcesSnapshot,
 } from './catalog';
 import { compareDocs, outlineOf, parseMarkdown, type DocInput } from './docs';
-import { describeFwsc, FwscError, fwscEntryData, hexDump, parseFwsc, type FwscPackage } from './fwsc';
+import { describeFwsc, FwscError, fwscEntryData, hexDump, parseFwsc, protectionApplies, type FwscPackage } from './fwsc';
 import { atomicWrite, FileKv, hashFile, Library, readJson, resolveInside, resumableDownload, sha256Hex, type CatalogFile } from './library';
 import {
   CAPABILITY_INFO, emptyLinks, emptyVersion, importStatusOf, isValidRepo, provenance, recordFileKey, recordId, slugify, SOURCE_IDS, SOURCE_LABEL, summarize,
@@ -839,7 +839,9 @@ export class HubService {
       header: { crcOk: pkg.header.crcOk, listCrcOk: pkg.header.listCrcOk, entryCount: pkg.header.entryCount, unknown_0x0A: pkg.header.unknown_0x0A, unknown_0x0C: pkg.header.unknown_0x0C },
       entries: pkg.entries.map((e) => ({ name: e.name, type: e.type, offset: e.offset, fileOffset: e.fileOffset, length: e.length, storedLength: e.storedLength, crc: e.crc, crcOk: e.crcOk, encrypted: e.encrypted })),
       flashPhysicalBytes: profile.memory.flashPhysicalBytes,
-      protectedRegions: profile.memory.regions.filter((r) => r.protected && r.start !== null && r.size !== null).map((r) => ({ name: r.name, start: r.start, end: (r.start as number) + (r.size as number), confidence: r.confidence })),
+      protectedRegions: profile.memory.regions.filter((r) => r.protected && r.start !== null && r.size !== null).map((r) => ({
+        name: r.name, start: r.start, end: (r.start as number) + (r.size as number), confidence: r.confidence, appliesToPackage: protectionApplies(r.name, r.start as number, summary.flash),
+      })),
       unknownFields: ['header.unknown_0x0A', 'header.unknown_0x0C', 'entry.unknown_0x06', 'entry.unknown_0x14', 'entry.unknown_0x1C', 'entry.unknown_0x20', 'flash header bytes 0x02..0x1F', 'directory record attribute bits', 'record extra_0x1C'],
     };
     if (sel.hex) {

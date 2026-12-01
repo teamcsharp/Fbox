@@ -36,12 +36,14 @@ function listTree(root: string, rel: string): string[] {
   return out;
 }
 
+/** Digest identifying a felucca-bsp tree (see FELUCCA_BSP_DIGEST) and the number of files it covers. */
 export function bspDigest(dir: string): { digest: string; files: number } {
   const files = [...listTree(dir, 'chip'), ...listTree(dir, 'boards/fm1'), ...listTree(dir, 'loader')].sort();
   const lines = files.map((f) => `${f}:${sha256Hex(readFileSync(join(dir, f)).toString('latin1').replace(/\r/g, ''))}`);
   return { digest: sha256Hex(lines.join('\n')), files: files.length };
 }
 
+/** A located, digest-verified felucca-bsp tree and where it was found. */
 export interface PlatformLocation { dir: string; origin: string; digest: string; files: number }
 
 /** Find the pinned felucca-bsp tree: bundled resource, FM1BOX_FELUCCA_BSP, or the development checkouts. */
@@ -78,6 +80,7 @@ function listSources(projectDir: string, rel = 'src'): string[] {
   return out.sort();
 }
 
+/** Inputs of buildProject(): project directory, toolchain manager, shared object cache, platform tree and native source directories, plus cancellation / step callbacks. */
 export interface BuildProjectOptions extends RunOptions {
   projectDir: string;
   toolchains: ToolchainManager;

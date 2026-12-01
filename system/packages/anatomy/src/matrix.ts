@@ -6,10 +6,13 @@
 import { CAPABILITY_IDS, CAPABILITY_LABEL } from './model.ts';
 import type { AnalysisSummary, ApiWorld, CapabilityId, CapabilityStatus } from './model.ts';
 
+/** Schema version of firmware-matrix.json. */
 export const MATRIX_SCHEMA = 1;
 
+/** Status of one matrix row; only `analysed` counts as covered. */
 export type RowStatus = 'analysed' | 'analysis-failed' | 'not-analysed-not-downloaded' | 'not-analysed-link-only' | 'not-analysed-no-package';
 
+/** One firmware release in the capability matrix. */
 export interface MatrixRow {
   id: string;
   firmwareId: string;
@@ -39,6 +42,7 @@ export interface MatrixRow {
   durationMs: number | null;
 }
 
+/** The per-release capability matrix (system/tests/results/firmware-matrix.json). */
 export interface FirmwareMatrix {
   schema: number;
   generatedAt: string;
@@ -52,6 +56,7 @@ export interface FirmwareMatrix {
   notes: string[];
 }
 
+/** A catalogue entry (Hub, fm1-editor.com, m-vave.com) for the matrix. */
 export interface CatalogRowInput {
   firmwareId: string;
   name: string;
@@ -66,6 +71,7 @@ export interface CatalogRowInput {
   note?: string;
 }
 
+/** Matrix row of an analysis; a release with nothing analysable becomes `analysis-failed`. */
 export function rowFromSummary(s: AnalysisSummary, extra: { family: string; author?: string | null; listedBy?: string[]; packagePath?: string | null; sourceAvailability?: MatrixRow['sourceAvailability'] }): MatrixRow {
   const b = s.binary;
   const caps = Object.fromEntries(CAPABILITY_IDS.map((id) => [id, s.capabilities.find((c) => c.id === id)?.status ?? 'unavailable'])) as Record<CapabilityId, CapabilityStatus>;
@@ -90,6 +96,7 @@ export function rowFromSummary(s: AnalysisSummary, extra: { family: string; auth
   };
 }
 
+/** Matrix row of a catalogue entry with nothing local: "not analysed (not downloaded)" or link-only. */
 export function rowNotAnalysed(c: CatalogRowInput): MatrixRow {
   const status: RowStatus = c.linkOnly ? 'not-analysed-link-only' : 'not-analysed-not-downloaded';
   return {
@@ -101,6 +108,7 @@ export function rowNotAnalysed(c: CatalogRowInput): MatrixRow {
   };
 }
 
+/** Matrix row of a release whose analysis threw. */
 export function rowFailed(t: { firmwareId: string; name: string; version: string; family: string; packagePath?: string | null; listedBy?: string[] }, error: string): MatrixRow {
   return {
     id: `${t.firmwareId}@${t.version}`, firmwareId: t.firmwareId, name: t.name, version: t.version, family: t.family, author: null, listedBy: t.listedBy ?? [], status: 'analysis-failed', statusNote: `analysis failed: ${error}`,
@@ -109,6 +117,7 @@ export function rowFailed(t: { firmwareId: string; name: string; version: string
   };
 }
 
+/** Sort rows, compute totals and the explicit gap list. */
 export function finishMatrix(rows: MatrixRow[], corpus: FirmwareMatrix['corpus'], generator: string, extraGaps: string[] = [], notes: string[] = []): FirmwareMatrix {
   const order: Record<RowStatus, number> = { analysed: 0, 'analysis-failed': 1, 'not-analysed-no-package': 2, 'not-analysed-not-downloaded': 3, 'not-analysed-link-only': 4 };
   rows.sort((a, b) => order[a.status] - order[b.status] || a.family.localeCompare(b.family) || a.name.localeCompare(b.name) || a.version.localeCompare(b.version, undefined, { numeric: true }));
@@ -144,6 +153,7 @@ const esc = (s: string | null | undefined): string => (s ?? '').replace(/\|/g, '
 const yn = (v: boolean | null): string => (v === null ? '–' : v ? 'yes' : 'NO');
 const CAP_SHORT: Record<CapabilityId, string> = { 'full-source-import': 'Src import', 'partial-source-sdk': 'SDK partial', 'binary-inspection': 'Bin inspect', 'binary-emulation': 'Bin emulate', 'behavioural-reimplementation': 'Reimpl.' };
 
+/** Render the matrix as docs/firmware-compatibility.md. */
 export function renderMatrixMarkdown(m: FirmwareMatrix): string {
   const out: string[] = [];
   const analysed = m.rows.filter((r) => r.status === 'analysed');

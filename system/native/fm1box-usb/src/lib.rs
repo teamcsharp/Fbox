@@ -6,7 +6,7 @@
 //! simulator (feature `sim`, test-only binary `fm1box-usb-sim`) or an OS backend, never both.
 //! NOT validated against a physical device.
 //!
-//! `unsafe` is confined to `src/discover/{windows,linux}.rs`, `src/os/{windows,linux}.rs` and
+//! FFI code is confined to `src/discover/{windows,linux}.rs`, `src/os/{windows,linux}.rs` and
 //! `src/elevate/windows.rs` (each starts with `#![allow(unsafe_code)]`); every other file starts with
 //! `#![forbid(unsafe_code)]`, and `tests/tripwire.rs` enforces both.
 

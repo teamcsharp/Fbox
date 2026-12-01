@@ -30,6 +30,7 @@ export { buildProject, locatePlatform, scaffoldProject, bspDigest, FELUCCA_BSP_D
 export { emuCheck, measureAudio, lcdToBmp } from './node/emucheck';
 export { runProcess, sha256File, sha256Hex } from './node/exec';
 
+/** Options of registerSdkTools(): extra toolchain roots, native source directories, the git executable and the environment. */
 export interface SdkOptions {
   /** Extra directories searched for managed toolchains (the app cache comes first). */
   toolchainRoots?: string[];
@@ -42,6 +43,7 @@ export interface SdkOptions {
   env?: NodeJS.ProcessEnv;
 }
 
+/** What registerSdkTools() returns to the main process: the toolchain manager and the last build of the open project. */
 export interface SdkService {
   toolchains: ToolchainManager;
   /** Last build of the open project (memory, falling back to build/build-manifest.json). */
@@ -79,6 +81,7 @@ function buildSummary(m: BuildManifest): Record<string, unknown> {
   };
 }
 
+/** Register the SDK tools: toolchain.status|provision|setPath, build.run|status|diagnostics|clean|manifest|artifacts|map, package.inspect|diff, flash.layout, source.tree|read|search|write (path-scoped to the project) and git.status|commit|log|diff. build.run hands measured sizes to budget.recordBuild when the budget service is registered. */
 export function registerSdkTools(registry: ToolRegistry, host: HostServices, opts: SdkOptions = {}): SdkService {
   const env = opts.env ?? process.env;
   const devRoot = resolve(here, '../../../.cache/toolchains');

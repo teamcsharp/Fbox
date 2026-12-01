@@ -80,7 +80,7 @@ export function headlineFeatures(p: Project, budget?: BudgetSummaryLike | null):
     const g = inst.graphId ? p.graphs[inst.graphId] : undefined;
     const params = g?.params.length ?? 0;
     const ccs = g?.params.filter((x) => x.cc !== undefined).length ?? 0;
-    c.push({ title: `${inst.name} instrument`, detail: `${inst.category} voice${params ? ` with ${plural(params, 'parameter')}` : ''}${ccs ? `, ${ccs} on MIDI CC` : ''}${inst.presets.length ? ` and ${plural(inst.presets.length, 'preset')}` : ''}.`, score: 10 + params * 2 + inst.presets.length });
+    c.push({ title: `${inst.name} instrument`, detail: `${inst.category.charAt(0).toUpperCase()}${inst.category.slice(1)} voice${params ? ` with ${plural(params, 'parameter')}` : ''}${ccs ? `, ${ccs} on MIDI CC` : ''}${inst.presets.length ? ` and ${plural(inst.presets.length, 'preset')}` : ''}.`, score: 10 + params * 2 + inst.presets.length });
   }
   const screens = orderedScreens(p);
   if (screens.length) {
@@ -161,7 +161,7 @@ function instrumentsSection(p: Project): string {
     const rows = (g?.params ?? []).map((x) => [mdEsc(x.name), x.type === 'enum' && x.options?.length ? mdEsc(x.options.join(' / ')) : `${x.min} – ${x.max}`, String(x.default), mdEsc(x.unit ?? ''), x.cc === undefined ? '—' : `CC ${x.cc}`]);
     return mdJoin([
       `### ${mdEsc(inst.name)}`,
-      `${mdEsc(inst.category)} instrument${inst.kind === 'source' ? ' imported from firmware source' : g ? ` built from the DSP graph “${mdEsc(g.name)}” (${plural(g.nodes.length, 'node')}, polyphony ${g.polyphony})` : ''}.${inst.presets.length ? ` Presets: ${inst.presets.map((pr) => mdEsc(pr.name)).join(', ')}.` : ''}`,
+      `${mdEsc(inst.category.charAt(0).toUpperCase() + inst.category.slice(1))} instrument${inst.kind === 'source' ? ' imported from firmware source' : g ? ` built from the DSP graph “${mdEsc(g.name)}” (${plural(g.nodes.length, 'node')}, polyphony ${g.polyphony})` : ''}.${inst.presets.length ? ` Presets: ${inst.presets.map((pr) => mdEsc(pr.name)).join(', ')}.` : ''}`,
       rows.length ? mdTable(['Parameter', 'Range', 'Default', 'Unit', 'MIDI'], rows) : 'No exposed parameters.',
     ]).trim();
   }).join('\n\n');

@@ -15,6 +15,10 @@ import type { ToolchainManager } from './toolchain';
 const here = dirname(fileURLToPath(import.meta.url));
 const SYSTEM = resolve(here, '../../../..');
 
+/**
+ * Entry point for `cli.ts template`: runs the evidence sequence described above on a fresh template project
+ * and writes build-template.json. Returns 0 when the final build succeeds and the emulator did not halt, else 1.
+ */
 export async function run(_rest: string[], manager: ToolchainManager): Promise<number> {
   const projectDir = resolve(SYSTEM, '.cache/build/fm1box-template');
   const cacheDir = resolve(SYSTEM, '.cache/build/_cache-template');

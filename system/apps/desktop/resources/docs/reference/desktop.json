@@ -1,0 +1,1218 @@
+{
+ "package": "@fm1box/desktop",
+ "modules": [
+  {
+   "file": "apps/desktop/src/main/archives.ts",
+   "symbols": [
+    {
+     "name": "registerArchiveTools",
+     "kind": "function",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerArchiveTools(registry: ToolRegistry, service: ProjectService, deps: { getWorkspaceDir: () => string; appVersion: string }): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/customer-copy.ts",
+   "symbols": [
+    {
+     "name": "PlatformId",
+     "kind": "type",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "type PlatformId",
+     "tags": []
+    },
+    {
+     "name": "CustomerCopyDeps",
+     "kind": "interface",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CustomerCopyDeps",
+     "tags": []
+    },
+    {
+     "name": "registerCustomerCopyTools",
+     "kind": "function",
+     "line": 194,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerCustomerCopyTools(registry: ToolRegistry, deps: CustomerCopyDeps): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/docs.ts",
+   "symbols": [
+    {
+     "name": "htmlToPdf",
+     "kind": "function",
+     "line": 83,
+     "documented": true,
+     "summary": "Print self-contained HTML to PDF in an offscreen, sandboxed window with JavaScript disabled.",
+     "signature": "async function htmlToPdf(html: string, opts: { landscape?: boolean } = {}): Promise<Buffer>",
+     "tags": []
+    },
+    {
+     "name": "registerDocsTools",
+     "kind": "function",
+     "line": 104,
+     "documented": true,
+     "summary": "Register the app.* documentation tools. `registry` is also used to read the open project and settings.",
+     "signature": "function registerDocsTools(registry: ToolRegistry, deps: { resourcesDir: string }): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/host.ts",
+   "symbols": [
+    {
+     "name": "DestinationClass",
+     "kind": "type",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "type DestinationClass",
+     "tags": []
+    },
+    {
+     "name": "classifyAddress",
+     "kind": "function",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "function classifyAddress(ip: string): DestinationClass",
+     "tags": []
+    },
+    {
+     "name": "classifyUrl",
+     "kind": "function",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "async function classifyUrl(url: string): Promise<{ cls: DestinationClass; host: string }>",
+     "tags": []
+    },
+    {
+     "name": "NetGateway",
+     "kind": "interface",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NetGateway",
+     "tags": []
+    },
+    {
+     "name": "createBuiltinGateway",
+     "kind": "function",
+     "line": 51,
+     "documented": false,
+     "summary": "",
+     "signature": "function createBuiltinGateway(getPolicy: () => PolicySettings, audit: (line: object) => void): NetGateway",
+     "tags": []
+    },
+    {
+     "name": "createHostServices",
+     "kind": "function",
+     "line": 83,
+     "documented": false,
+     "summary": "",
+     "signature": "function createHostServices(deps: { projects: ProjectService; policySettings: PolicySettings; emit: (channel: string, payload: unknown) => void; log: HostServices['log']; gateway: () => NetGateway; callRenderer: HostServices['callRenderer']",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/projects.ts",
+   "symbols": [
+    {
+     "name": "PROJECT_FILE",
+     "kind": "const",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "const PROJECT_FILE",
+     "tags": []
+    },
+    {
+     "name": "CommandSchema",
+     "kind": "const",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "const CommandSchema",
+     "tags": []
+    },
+    {
+     "name": "ProjectServiceDeps",
+     "kind": "interface",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProjectServiceDeps",
+     "tags": []
+    },
+    {
+     "name": "ProjectService",
+     "kind": "class",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "class ProjectService",
+     "tags": []
+    },
+    {
+     "name": "registerProjectTools",
+     "kind": "function",
+     "line": 187,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerProjectTools(registry: ToolRegistry, service: ProjectService): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/secrets.ts",
+   "symbols": [
+    {
+     "name": "SecretStore",
+     "kind": "interface",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SecretStore",
+     "tags": []
+    },
+    {
+     "name": "createSecretStore",
+     "kind": "function",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "function createSecretStore(file: string): SecretStore",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/security.ts",
+   "symbols": [
+    {
+     "name": "APP_SCHEME",
+     "kind": "const",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "const APP_SCHEME",
+     "tags": []
+    },
+    {
+     "name": "APP_ORIGIN",
+     "kind": "const",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "const APP_ORIGIN",
+     "tags": []
+    },
+    {
+     "name": "DEV_URL",
+     "kind": "const",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEV_URL",
+     "tags": []
+    },
+    {
+     "name": "CSP",
+     "kind": "const",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "const CSP",
+     "tags": []
+    },
+    {
+     "name": "registerAppScheme",
+     "kind": "function",
+     "line": 38,
+     "documented": true,
+     "summary": "Must run before app `ready`.",
+     "signature": "function registerAppScheme(): void",
+     "tags": []
+    },
+    {
+     "name": "isAppUrl",
+     "kind": "function",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "function isAppUrl(url: string | undefined | null): boolean",
+     "tags": []
+    },
+    {
+     "name": "installAppProtocol",
+     "kind": "function",
+     "line": 54,
+     "documented": true,
+     "summary": "Serve the bundled renderer from fm1box://app/ with security headers.",
+     "signature": "function installAppProtocol(rendererDir: string): void",
+     "tags": []
+    },
+    {
+     "name": "hardenSession",
+     "kind": "function",
+     "line": 86,
+     "documented": true,
+     "summary": "Lock down the default session: permissions and renderer-initiated network access.",
+     "signature": "function hardenSession(): void",
+     "tags": []
+    },
+    {
+     "name": "hardenWebContents",
+     "kind": "function",
+     "line": 105,
+     "documented": true,
+     "summary": "Deny navigation away from the app, new windows, and webviews.",
+     "signature": "function hardenWebContents(wc: WebContents): void",
+     "tags": []
+    },
+    {
+     "name": "hardenApp",
+     "kind": "function",
+     "line": 112,
+     "documented": false,
+     "summary": "",
+     "signature": "function hardenApp(): void",
+     "tags": []
+    },
+    {
+     "name": "SECURE_WEB_PREFERENCES",
+     "kind": "const",
+     "line": 116,
+     "documented": false,
+     "summary": "",
+     "signature": "const SECURE_WEB_PREFERENCES",
+     "tags": []
+    },
+    {
+     "name": "BrowserWindow",
+     "kind": "const",
+     "line": 128,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/selftest.ts",
+   "symbols": [
+    {
+     "name": "SelfTestCheck",
+     "kind": "interface",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SelfTestCheck",
+     "tags": []
+    },
+    {
+     "name": "selfTestTarget",
+     "kind": "function",
+     "line": 24,
+     "documented": true,
+     "summary": "Path requested on the command line or in the environment, or null when no self-test was asked for.",
+     "signature": "function selfTestTarget(argv: string[] = process.argv, env: NodeJS.ProcessEnv = process.env): string | null",
+     "tags": []
+    },
+    {
+     "name": "runSelfTest",
+     "kind": "function",
+     "line": 31,
+     "documented": true,
+     "summary": "Run the checks and exit the app.",
+     "signature": "async function runSelfTest(registry: ToolRegistry, getWindow: () => BrowserWindow | null, out: string): Promise<never>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/services.ts",
+   "symbols": [
+    {
+     "name": "ServiceContext",
+     "kind": "interface",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ServiceContext",
+     "tags": []
+    },
+    {
+     "name": "registerServices",
+     "kind": "function",
+     "line": 53,
+     "documented": false,
+     "summary": "",
+     "signature": "async function registerServices(ctx: ServiceContext): Promise<HostServices>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/testing.ts",
+   "symbols": [
+    {
+     "name": "TestSpec",
+     "kind": "const",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "const TestSpec",
+     "tags": []
+    },
+    {
+     "name": "StepOutcome",
+     "kind": "interface",
+     "line": 80,
+     "documented": false,
+     "summary": "",
+     "signature": "interface StepOutcome",
+     "tags": []
+    },
+    {
+     "name": "FailureDetail",
+     "kind": "interface",
+     "line": 81,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FailureDetail",
+     "tags": []
+    },
+    {
+     "name": "TestOutcome",
+     "kind": "interface",
+     "line": 82,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TestOutcome",
+     "tags": []
+    },
+    {
+     "name": "registerTestingTools",
+     "kind": "function",
+     "line": 154,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerTestingTools(registry: ToolRegistry, host: HostServices, env: { appVersion: string }): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/App.tsx",
+   "symbols": [
+    {
+     "name": "App",
+     "kind": "function",
+     "line": 80,
+     "documented": false,
+     "summary": "",
+     "signature": "function App()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/panels/HistoryPanel.tsx",
+   "symbols": [
+    {
+     "name": "HistoryPanel",
+     "kind": "function",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "function HistoryPanel()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/panels/Inspector.tsx",
+   "symbols": [
+    {
+     "name": "InspectorPanel",
+     "kind": "function",
+     "line": 306,
+     "documented": false,
+     "summary": "",
+     "signature": "function InspectorPanel()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/panels/LogPanel.tsx",
+   "symbols": [
+    {
+     "name": "LogPanel",
+     "kind": "function",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "function LogPanel()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/panels/Navigator.tsx",
+   "symbols": [
+    {
+     "name": "navigatorApi",
+     "kind": "const",
+     "line": 91,
+     "documented": false,
+     "summary": "",
+     "signature": "const navigatorApi",
+     "tags": []
+    },
+    {
+     "name": "NavigatorPanel",
+     "kind": "function",
+     "line": 105,
+     "documented": false,
+     "summary": "",
+     "signature": "function NavigatorPanel()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/registry.ts",
+   "symbols": [
+    {
+     "name": "FeatureEntry",
+     "kind": "type",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "type FeatureEntry",
+     "tags": []
+    },
+    {
+     "name": "FEATURE_UI",
+     "kind": "const",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "const FEATURE_UI: readonly FeatureEntry[]",
+     "tags": []
+    },
+    {
+     "name": "FeatureRegistration",
+     "kind": "interface",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FeatureRegistration",
+     "tags": []
+    },
+    {
+     "name": "injectPackageCss",
+     "kind": "function",
+     "line": 61,
+     "documented": true,
+     "summary": "Inject a package stylesheet once. Re-registration (hot reload) replaces the text instead of adding a second element.",
+     "signature": "function injectPackageCss(name: string, css: string): void",
+     "tags": []
+    },
+    {
+     "name": "registerFeatures",
+     "kind": "function",
+     "line": 75,
+     "documented": true,
+     "summary": "Register every feature UI. One broken package can never blank the app: it is logged and skipped.",
+     "signature": "function registerFeatures(entries: readonly FeatureEntry[] = FEATURE_UI): FeatureRegistration[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/AppMenu.tsx",
+   "symbols": [
+    {
+     "name": "useAppOverlay",
+     "kind": "const",
+     "line": 15,
+     "documented": true,
+     "summary": "Which app-menu overlay is open.",
+     "signature": "const useAppOverlay",
+     "tags": []
+    },
+    {
+     "name": "AppMenu",
+     "kind": "const",
+     "line": 88,
+     "documented": true,
+     "summary": "The top-left FM1box icon button (with the wordmark) and its overlays.",
+     "signature": "const AppMenu",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/ApprovalHost.tsx",
+   "symbols": [
+    {
+     "name": "FLASH_CONFIRM_WORD",
+     "kind": "const",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "const FLASH_CONFIRM_WORD",
+     "tags": []
+    },
+    {
+     "name": "ApprovalHost",
+     "kind": "function",
+     "line": 136,
+     "documented": false,
+     "summary": "",
+     "signature": "function ApprovalHost()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/CommandPalette.tsx",
+   "symbols": [
+    {
+     "name": "CommandPalette",
+     "kind": "function",
+     "line": 113,
+     "documented": false,
+     "summary": "",
+     "signature": "function CommandPalette()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/CustomerCopy.tsx",
+   "symbols": [
+    {
+     "name": "CustomerCopyDialog",
+     "kind": "function",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "function CustomerCopyDialog()",
+     "tags": []
+    },
+    {
+     "name": "registerCustomerCopy",
+     "kind": "function",
+     "line": 111,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerCustomerCopy(): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/Dialogs.tsx",
+   "symbols": [
+    {
+     "name": "DialogHost",
+     "kind": "function",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "function DialogHost()",
+     "tags": []
+    },
+    {
+     "name": "ShortcutsDialog",
+     "kind": "function",
+     "line": 39,
+     "documented": true,
+     "summary": "Dialog \"shell.shortcuts\": every registered shortcut, grouped.",
+     "signature": "function ShortcutsDialog()",
+     "tags": []
+    },
+    {
+     "name": "isSetupIncomplete",
+     "kind": "function",
+     "line": 75,
+     "documented": true,
+     "summary": "Reads the answer of `setup.state` without assuming more than the documented wizard shapes.",
+     "signature": "function isSetupIncomplete(data: unknown): boolean | null",
+     "tags": []
+    },
+    {
+     "name": "openSetupIfNeeded",
+     "kind": "function",
+     "line": 90,
+     "documented": true,
+     "summary": "First run: if the setup wizard dialog is registered and `setup.state` reports setup incomplete, open it.",
+     "signature": "async function openSetupIfNeeded(): Promise<void>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/ResourceBar.tsx",
+   "symbols": [
+    {
+     "name": "ResourceBar",
+     "kind": "const",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "const ResourceBar",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/Splash.tsx",
+   "symbols": [
+    {
+     "name": "FmLogo",
+     "kind": "function",
+     "line": 10,
+     "documented": true,
+     "summary": "The FM1box mark: a stylised FM-1 (screen, encoders, keys).",
+     "signature": "function FmLogo({ size = 18, title }: { size?: number; title?: string })",
+     "tags": []
+    },
+    {
+     "name": "SplashScreen",
+     "kind": "function",
+     "line": 48,
+     "documented": true,
+     "summary": "Splash content. `overlay` covers the whole window and is dismissed by a click or Escape.",
+     "signature": "function SplashScreen({ mode, error, onDismiss }: { mode: 'boot' | 'overlay'; error?: string | null; onDismiss?: () => void })",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/StatusArea.tsx",
+   "symbols": [
+    {
+     "name": "StatusArea",
+     "kind": "const",
+     "line": 246,
+     "documented": false,
+     "summary": "",
+     "signature": "const StatusArea",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/TitleBar.tsx",
+   "symbols": [
+    {
+     "name": "TitleBar",
+     "kind": "const",
+     "line": 150,
+     "documented": false,
+     "summary": "",
+     "signature": "const TitleBar",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/Welcome.tsx",
+   "symbols": [
+    {
+     "name": "Welcome",
+     "kind": "function",
+     "line": 131,
+     "documented": true,
+     "summary": "Welcome screen: shown when no project is open, and on demand from the app-icon menu (`overlay`, inside a dialog, also while a project is open; `onDone` closes it after a project was created or opened).",
+     "signature": "function Welcome({ overlay, onDone }: { overlay?: boolean; onDone?: () => void } = {})",
+     "tags": []
+    },
+    {
+     "name": "NewProjectDialog",
+     "kind": "function",
+     "line": 151,
+     "documented": true,
+     "summary": "Dialog \"shell.newProject\".",
+     "signature": "function NewProjectDialog()",
+     "tags": []
+    },
+    {
+     "name": "OpenProjectDialog",
+     "kind": "function",
+     "line": 162,
+     "documented": true,
+     "summary": "Dialog \"shell.openProject\".",
+     "signature": "function OpenProjectDialog()",
+     "tags": []
+    },
+    {
+     "name": "BootScreen",
+     "kind": "function",
+     "line": 168,
+     "documented": true,
+     "summary": "Start-up screen: the splash screen until the shell is ready (or the connection error).",
+     "signature": "function BootScreen({ error }: { error: string | null })",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/builtins.tsx",
+   "symbols": [
+    {
+     "name": "registerShellUi",
+     "kind": "function",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerShellUi(): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/commands.ts",
+   "symbols": [
+    {
+     "name": "registerShellCommands",
+     "kind": "function",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerShellCommands(): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/dock.tsx",
+   "symbols": [
+    {
+     "name": "PLACEHOLDER_PANEL",
+     "kind": "const",
+     "line": 18,
+     "documented": true,
+     "summary": "Shell-internal stand-in for the center area when no editor panel is registered for a workspace.",
+     "signature": "const PLACEHOLDER_PANEL",
+     "tags": []
+    },
+    {
+     "name": "panelsForWorkspace",
+     "kind": "function",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "function panelsForWorkspace(ws: WorkspaceId): PanelDef[]",
+     "tags": []
+    },
+    {
+     "name": "dock",
+     "kind": "const",
+     "line": 291,
+     "documented": false,
+     "summary": "",
+     "signature": "const dock",
+     "tags": []
+    },
+    {
+     "name": "useOpenPanelIds",
+     "kind": "function",
+     "line": 294,
+     "documented": true,
+     "summary": "Ids of the panels currently open in the dock (re-renders when panels are added or removed).",
+     "signature": "function useOpenPanelIds(): string[]",
+     "tags": []
+    },
+    {
+     "name": "Dock",
+     "kind": "function",
+     "line": 354,
+     "documented": true,
+     "summary": "The dock area. Mounted only while a project is open.",
+     "signature": "function Dock()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/logStore.ts",
+   "symbols": [
+    {
+     "name": "LogLevel",
+     "kind": "type",
+     "line": 6,
+     "documented": true,
+     "summary": "In-memory application log for the Log panel: main-process `log` lines, `tool:log` lines and uncaught renderer errors. Bounded ring; subscribers are notified at most ~30 times per second so a chatty service cannot cause a render storm.",
+     "signature": "type LogLevel",
+     "tags": []
+    },
+    {
+     "name": "LogEntry",
+     "kind": "interface",
+     "line": 7,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LogEntry",
+     "tags": []
+    },
+    {
+     "name": "appendLog",
+     "kind": "function",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "function appendLog(entry: Omit<LogEntry, 'seq'>): void",
+     "tags": []
+    },
+    {
+     "name": "clearLog",
+     "kind": "function",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "function clearLog(): void",
+     "tags": []
+    },
+    {
+     "name": "getLog",
+     "kind": "function",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "function getLog(): LogEntry[]",
+     "tags": []
+    },
+    {
+     "name": "subscribeLog",
+     "kind": "function",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "function subscribeLog(cb: () => void): () => void",
+     "tags": []
+    },
+    {
+     "name": "formatLogLine",
+     "kind": "function",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "function formatLogLine(e: LogEntry): string",
+     "tags": []
+    },
+    {
+     "name": "safeJson",
+     "kind": "function",
+     "line": 46,
+     "documented": false,
+     "summary": "",
+     "signature": "function safeJson(value: unknown, indent?: number): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/projectActions.ts",
+   "symbols": [
+    {
+     "name": "createProject",
+     "kind": "function",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "async function createProject(name: string): Promise<boolean>",
+     "tags": []
+    },
+    {
+     "name": "openProject",
+     "kind": "function",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "async function openProject(path: string): Promise<boolean>",
+     "tags": []
+    },
+    {
+     "name": "saveProject",
+     "kind": "function",
+     "line": 38,
+     "documented": false,
+     "summary": "",
+     "signature": "async function saveProject(opts: { silent?: boolean } = {}): Promise<boolean>",
+     "tags": []
+    },
+    {
+     "name": "closeProject",
+     "kind": "function",
+     "line": 51,
+     "documented": false,
+     "summary": "",
+     "signature": "async function closeProject(): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "showNewProjectDialog",
+     "kind": "function",
+     "line": 57,
+     "documented": false,
+     "summary": "",
+     "signature": "function showNewProjectDialog(): void",
+     "tags": []
+    },
+    {
+     "name": "showOpenProjectDialog",
+     "kind": "function",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "function showOpenProjectDialog(): void",
+     "tags": []
+    },
+    {
+     "name": "undoEdit",
+     "kind": "function",
+     "line": 60,
+     "documented": false,
+     "summary": "",
+     "signature": "function undoEdit(): void",
+     "tags": []
+    },
+    {
+     "name": "redoEdit",
+     "kind": "function",
+     "line": 61,
+     "documented": false,
+     "summary": "",
+     "signature": "function redoEdit(): void",
+     "tags": []
+    },
+    {
+     "name": "EntityKind",
+     "kind": "type",
+     "line": 67,
+     "documented": false,
+     "summary": "",
+     "signature": "type EntityKind",
+     "tags": []
+    },
+    {
+     "name": "EntityRef",
+     "kind": "interface",
+     "line": 68,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EntityRef",
+     "tags": []
+    },
+    {
+     "name": "parseNodeId",
+     "kind": "function",
+     "line": 70,
+     "documented": false,
+     "summary": "",
+     "signature": "function parseNodeId(nodeId: string | null | undefined): EntityRef | null",
+     "tags": []
+    },
+    {
+     "name": "nodeIdOf",
+     "kind": "const",
+     "line": 78,
+     "documented": false,
+     "summary": "",
+     "signature": "const nodeIdOf",
+     "tags": []
+    },
+    {
+     "name": "selectEntity",
+     "kind": "function",
+     "line": 93,
+     "documented": true,
+     "summary": "Select an entity in the shared selection store (what the inspector and the editors follow).",
+     "signature": "function selectEntity(ref: EntityRef | null): void",
+     "tags": []
+    },
+    {
+     "name": "addEntity",
+     "kind": "function",
+     "line": 108,
+     "documented": true,
+     "summary": "Create a new entity with defaults. Returns its ref, or null when that kind cannot be created here.",
+     "signature": "function addEntity(kind: EntityKind): EntityRef | null",
+     "tags": []
+    },
+    {
+     "name": "entityName",
+     "kind": "function",
+     "line": 139,
+     "documented": false,
+     "summary": "",
+     "signature": "function entityName(p: Project, ref: EntityRef): string | null",
+     "tags": []
+    },
+    {
+     "name": "canRename",
+     "kind": "const",
+     "line": 150,
+     "documented": false,
+     "summary": "",
+     "signature": "const canRename",
+     "tags": []
+    },
+    {
+     "name": "canDuplicate",
+     "kind": "const",
+     "line": 151,
+     "documented": false,
+     "summary": "",
+     "signature": "const canDuplicate",
+     "tags": []
+    },
+    {
+     "name": "renameEntity",
+     "kind": "function",
+     "line": 153,
+     "documented": false,
+     "summary": "",
+     "signature": "function renameEntity(ref: EntityRef, name: string): void",
+     "tags": []
+    },
+    {
+     "name": "duplicateEntity",
+     "kind": "function",
+     "line": 167,
+     "documented": false,
+     "summary": "",
+     "signature": "function duplicateEntity(ref: EntityRef): EntityRef | null",
+     "tags": []
+    },
+    {
+     "name": "deleteEntity",
+     "kind": "function",
+     "line": 211,
+     "documented": false,
+     "summary": "",
+     "signature": "function deleteEntity(ref: EntityRef): boolean",
+     "tags": []
+    },
+    {
+     "name": "moveScreen",
+     "kind": "function",
+     "line": 250,
+     "documented": true,
+     "summary": "Move a screen one step up (-1) or down (+1), or to an absolute index.",
+     "signature": "function moveScreen(screenId: string, target: { delta: number } | { index: number }): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/state.ts",
+   "symbols": [
+    {
+     "name": "WorkspaceInfo",
+     "kind": "interface",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WorkspaceInfo",
+     "tags": []
+    },
+    {
+     "name": "WORKSPACES",
+     "kind": "const",
+     "line": 12,
+     "documented": true,
+     "summary": "Order defines Ctrl+1..7.",
+     "signature": "const WORKSPACES: readonly WorkspaceInfo[]",
+     "tags": []
+    },
+    {
+     "name": "readStored",
+     "kind": "function",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "function readStored<T>(key: string, fallback: T): T",
+     "tags": []
+    },
+    {
+     "name": "writeStored",
+     "kind": "function",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "function writeStored(key: string, value: unknown): void",
+     "tags": []
+    },
+    {
+     "name": "removeStored",
+     "kind": "function",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "function removeStored(key: string): void",
+     "tags": []
+    },
+    {
+     "name": "RecentProject",
+     "kind": "interface",
+     "line": 43,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RecentProject",
+     "tags": []
+    },
+    {
+     "name": "PendingApproval",
+     "kind": "interface",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PendingApproval",
+     "tags": []
+    },
+    {
+     "name": "ShellState",
+     "kind": "interface",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ShellState",
+     "tags": []
+    },
+    {
+     "name": "useShell",
+     "kind": "const",
+     "line": 68,
+     "documented": false,
+     "summary": "",
+     "signature": "const useShell",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

@@ -27,6 +27,7 @@ import { COMMUNITY_CFLAGS, bspLoaderImage, type BuildPlan, type CompileUnit } fr
 /** felucca-bsp revision the adapter is written against (the commit proven in the reference build). */
 export const FELUCCA_BSP_COMMIT = '1469240242ff4bd7a5d8b0fe4ea910cb3c894daa';
 
+/** Build settings of a project (from `project.settings` keys `sdk.*`): package identity, USB product name, template colours. */
 export interface ProjectBuildSettings {
   /** Package identity = what the installer sees (FELUCCA_ID). */
   identity: string;
@@ -35,6 +36,7 @@ export interface ProjectBuildSettings {
   accentColor: number;
 }
 
+/** A project cannot be turned into firmware sources or a plan; `code` is stable, `hint` says how to fix it. The node layer turns it into a tool failure. */
 export class ProjectBuildError extends Error {
   constructor(readonly code: string, message: string, readonly hint?: string) {
     super(message);
@@ -100,6 +102,7 @@ function glyphColumns(rows: string[]): number[] {
 const cString = (s: string): string => s.replace(/[^\x20-\x7e]/g, '?').replace(/["\\]/g, '');
 const hex4 = (n: number): string => '0x' + (n & 0xffff).toString(16).toUpperCase().padStart(4, '0');
 
+/** A file written before compiling: `path` relative to the project directory (always under build/gen/), `content` its exact text. */
 export interface GeneratedFile { path: string; content: string }
 
 /**
@@ -377,6 +380,7 @@ const uint8_t fm1box_ctrl_encoder[7] = { ${map(encoders)} };
 // Plan
 // ---------------------------------------------------------------------------------------------
 
+/** Inputs of projectPlan(): where the project, platform tree and native sources are, which user sources exist, and the packaging resources. */
 export interface ProjectPlanOptions {
   /** Absolute project directory (the plan's working directory). */
   projectDir: string;
@@ -398,6 +402,7 @@ export interface ProjectPlanOptions {
 
 const fwd = (p: string): string => p.replace(/\\/g, '/');
 
+/** Object file of a user source: `src/dsp/osc.c` -> `build/obj/dsp_osc.c.o` (unsafe characters replaced; unique per source path). */
 export function objectNameFor(source: string): string {
   return 'build/obj/' + fwd(source).replace(/^src\//, '').replace(/[^A-Za-z0-9._-]/g, '_') + '.o';
 }

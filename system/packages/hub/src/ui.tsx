@@ -357,7 +357,7 @@ const Card = memo(function Card({ fw, selected, view }: { fw: FirmwareSummary; s
     >
       <Shot id={fw.id} name={fw.name} small />
       <div className="hub-card-body">
-        <div className="hub-card-title"><span className="fm-ellipsis">{fw.name}</span><span className="fm-muted hub-version">{fw.version ?? 'no version'}</span></div>
+        <div className="hub-card-title"><span className="fm-ellipsis hub-card-name" title={fw.name}>{fw.name}</span><span className="fm-muted hub-version" title={fw.version ? `Version ${fw.version}` : 'The listing names no version'}>{fw.version ?? 'no version'}</span></div>
         <div className="fm-muted fm-ellipsis hub-card-by">{fw.author} · {SOURCE_LABEL[fw.source]}{fw.style.length ? ` · ${fw.style.join(', ')}` : ''}</div>
         {view === 'grid' && <div className="hub-card-desc">{fw.description}</div>}
         <FirmwareBadges fw={fw} />
@@ -780,7 +780,8 @@ interface Inspect extends FwscSummary {
   header: { crcOk: boolean; listCrcOk: boolean; entryCount: number; unknown_0x0A: number; unknown_0x0C: number };
   entries: Array<{ name: string; type: number; offset: number; fileOffset: number; length: number; storedLength: number; crc: number; crcOk: boolean; encrypted: boolean }>;
   flashPhysicalBytes: { value: number | null; confidence: string };
-  protectedRegions: Array<{ name: string; start: number; end: number; confidence: string }>;
+  /** appliesToPackage: false for a guard of another firmware family's layout, null when the layout is unknown. */
+  protectedRegions: Array<{ name: string; start: number; end: number; confidence: string; appliesToPackage?: boolean | null }>;
   unknownFields: string[];
   hex?: { target: string; size: number; rows: Array<{ offset: number; hex: string; ascii: string }> };
 }
@@ -792,7 +793,9 @@ export function FlashMap({ data }: { data: Inspect }) {
   const total = data.flashPhysicalBytes.value ?? Math.max(data.flash.size, ...data.flash.regions.map((r) => r.end));
   const pct = (n: number): string => `${Math.max(0, Math.min(100, (n / total) * 100)).toFixed(3)}%`;
   const regions = data.flash.regions.filter((r) => REGION_TONE[r.name] !== 'skip' && r.end > r.start && r.end <= total);
-  const prot = data.protectedRegions.filter((p) => p.end <= total);
+  // Guards of another firmware family's layout (e.g. FM1 Open's BTIF on a stock package) protect nothing here.
+  const prot = data.protectedRegions.filter((p) => p.end <= total && p.appliesToPackage !== false);
+  const otherLayout = data.protectedRegions.filter((p) => p.end <= total && p.appliesToPackage === false);
   const guards = (start: number, end: number): string[] => prot.filter((p) => p.start < end && p.end > start).map((p) => p.name);
   return (
     <div className="hub-flash" role="img" data-testid="hub-flash" data-total={total} aria-label={`Flash layout, ${fmtBytes(total)} total, package image ${fmtBytes(data.flash.size)}`}>
@@ -803,7 +806,7 @@ export function FlashMap({ data }: { data: Inspect }) {
         <div className="hub-flash-end" style={{ left: pct(data.flash.size) }} title={`End of the packaged image: ${hex(data.flash.size)}`} />
       </div>
       <div className="hub-flash-scale fm-muted"><span>0x00000</span><span>image end {hex(data.flash.size)}</span><span>{hex(total)}{data.flashPhysicalBytes.value === null ? ' (flash size unknown)' : ''}</span></div>
-      <div className="fm-muted hub-text">Hatched = protected regions from the hardware profile (stock and FM1 Open layouts both shown). Faded = declared by the image's directory but not carried in the package.</div>
+      <div className="fm-muted hub-text">Hatched = protected regions from the hardware profile that apply to this package's layout{prot.some((p) => p.appliesToPackage === null) ? ' (layout not recognised: every layout\'s guards are shown)' : ''}. Faded = declared by the image's directory but not carried in the package.</div>
       <table className="fm-table hub-regions"><thead><tr><th>Region</th><th>Start</th><th>End</th><th>Size</th><th>Carried in package</th><th>Protection</th></tr></thead><tbody>
         {regions.map((r) => {
           const g = guards(r.start, r.end);
@@ -820,6 +823,13 @@ export function FlashMap({ data }: { data: Inspect }) {
             <td><span className="hub-swatch hub-swatch-protected" />{p.name} <span className="fm-muted">(hardware profile)</span></td><td className="fm-code">{hex(p.start)}</td><td className="fm-code">{hex(p.end)}</td><td>{fmtBytes(p.end - p.start)}</td>
             <td>{p.end <= data.flash.size ? 'yes' : p.start >= data.flash.size ? <span className="fm-muted">no</span> : 'partly'}</td>
             <td><span className="fm-badge fm-badge-danger">protected</span> <span className="fm-badge fm-badge-muted">{p.confidence}</span></td>
+          </tr>
+        ))}
+        {otherLayout.map((p) => (
+          <tr key={`ol-${p.name}-${p.start}`} data-other-layout-row={p.name} className="hub-row-muted">
+            <td>{p.name} <span className="fm-muted">(hardware profile)</span></td><td className="fm-code">{hex(p.start)}</td><td className="fm-code">{hex(p.end)}</td><td>{fmtBytes(p.end - p.start)}</td>
+            <td><span className="fm-muted">—</span></td>
+            <td><span className="fm-badge fm-badge-muted" title="This guard belongs to another firmware family's flash layout: this package's directory declares no region at this address, so it does not apply here">other layout — does not apply</span></td>
           </tr>
         ))}
       </tbody></table>
@@ -1013,19 +1023,19 @@ function DocsTab({ firmwareId }: { firmwareId: string }) {
   const [docId, setDocId] = useState<string | null>(null);
   const [doc, setDoc] = useState<DocRead | null>(null);
   const [find, setFind] = useState('');
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<DocsNote | null>(null);
   const [other, setOther] = useState('');
   const [matches, setMatches] = useState<FirmwareSummary[]>([]);
   const [cmp, setCmp] = useState<Compare | null>(null);
   const list = async (): Promise<void> => {
     const r = await invokeTool<{ docs: DocRow[] }>('hub.docs.list', { id: firmwareId });
-    if (r.ok) { setDocs(r.data.docs); setDocId((cur) => cur ?? r.data.docs.find((d) => d.kind === 'readme' && d.stored)?.id ?? r.data.docs[0]?.id ?? null); } else setNote(r.error.message);
+    if (r.ok) { setDocs(r.data.docs); setDocId((cur) => cur ?? r.data.docs.find((d) => d.kind === 'readme' && d.stored)?.id ?? r.data.docs[0]?.id ?? null); } else setNote({ tone: 'danger', text: r.error.message });
   };
   useEffect(() => { setDocs(null); setDocId(null); setCmp(null); void list(); }, [firmwareId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!docId) { setDoc(null); return; }
     let alive = true;
-    void invokeTool<DocRead>('hub.docs.read', { id: firmwareId, docId, maxChars: 200000 }).then((r) => { if (alive) { if (r.ok) setDoc(r.data); else { setDoc(null); setNote(r.error.message); } } });
+    void invokeTool<DocRead>('hub.docs.read', { id: firmwareId, docId, maxChars: 200000 }).then((r) => { if (alive) { if (r.ok) setDoc(r.data); else { setDoc(null); setNote({ tone: 'danger', text: r.error.message }); } } });
     return () => { alive = false; };
   }, [firmwareId, docId]);
   useEffect(() => {
@@ -1038,39 +1048,47 @@ function DocsTab({ firmwareId }: { firmwareId: string }) {
   const hits = useMemo(() => (find.trim() && doc?.text ? doc.text.toLowerCase().split(find.trim().toLowerCase()).length - 1 : 0), [find, doc]);
   const run = async (tool: string, input: unknown, ok: (d: any) => string): Promise<void> => {
     const r = await invokeTool<any>(tool, input);
-    setNote(r.ok ? ok(r.data) : `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}`);
+    setNote(r.ok ? { tone: 'ok', text: ok(r.data) } : { tone: 'danger', text: `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}` });
     if (r.ok) await list();
   };
   return <DocsView docs={docs} docId={docId} doc={doc} blocks={blocks} find={find} hits={hits} note={note} other={other} matches={matches} cmp={cmp}
     onDoc={(id) => { setDocId(id); setCmp(null); }} onFind={setFind} onOther={setOther}
     onCollect={() => void run('hub.docs.collect', { id: firmwareId }, (d) => `Stored ${d.stored.length} document(s)${d.skipped.length ? `; skipped ${d.skipped.map((s: any) => `${s.title} (${s.reason})`).join(', ')}` : ''}.`)}
     onExport={(format) => void run('hub.docs.export', { id: firmwareId, format }, (d) => `Exported ${d.documents} document(s) to ${d.path} in the project.`)}
-    onCompare={(id) => void invokeTool<Compare>('hub.docs.compare', { a: firmwareId, b: id }).then((r) => { if (r.ok) { setCmp(r.data); setMatches([]); } else setNote(r.error.message); })}
+    onCompare={(id) => void invokeTool<Compare>('hub.docs.compare', { a: firmwareId, b: id }).then((r) => { if (r.ok) { setCmp(r.data); setMatches([]); } else setNote({ tone: 'danger', text: r.error.message }); })}
     onCloseCompare={() => setCmp(null)} />;
 }
 
+/** A message under the Documentation toolbar; a plain string is shown as a warning. */
+export type DocsNote = { tone: 'ok' | 'warn' | 'danger'; text: string };
+
+/**
+ * The Documentation tab's view: document list with outline, reader with find highlighting, export into the
+ * project's reports/ folder, and the side-by-side comparison with another firmware's documentation.
+ */
 export function DocsView(p: {
-  docs: DocRow[] | null; docId: string | null; doc: DocRead | null; blocks: readonly MdBlock[]; find: string; hits: number; note: string | null; other: string; matches: FirmwareSummary[]; cmp: Compare | null;
+  docs: DocRow[] | null; docId: string | null; doc: DocRead | null; blocks: readonly MdBlock[]; find: string; hits: number; note: DocsNote | string | null; other: string; matches: FirmwareSummary[]; cmp: Compare | null;
   onDoc: (id: string) => void; onFind: (s: string) => void; onOther: (s: string) => void; onCollect: () => void; onExport: (f: 'folder' | 'zip') => void; onCompare: (id: string) => void; onCloseCompare: () => void;
 }) {
   if (!p.docs) return <div className="fm-empty">Collecting documentation…</div>;
   const outline = p.doc?.outline ?? [];
+  const note = typeof p.note === 'string' ? { tone: 'warn' as const, text: p.note } : p.note;
   return (
     <div className="hub-tab hub-docs">
       <div className="fm-toolbar hub-actions">
         <button type="button" className="fm-btn" onClick={p.onCollect} title="Fetch the README and linked documents from hosts FM1box may fetch from"><Download size={14} /> Fetch documents</button>
-        <button type="button" className="fm-btn" onClick={() => p.onExport('folder')}><FolderDown size={14} /> Export folder</button>
-        <button type="button" className="fm-btn" onClick={() => p.onExport('zip')}>Export zip</button>
-        <div className="hub-search"><Search size={14} /><input className="fm-input" type="search" placeholder="Find in document" aria-label="Find in document" value={p.find} onChange={(e) => p.onFind(e.target.value)} /></div>
-        {p.find.trim() && <span className="fm-muted">{p.hits} match{p.hits === 1 ? '' : 'es'}</span>}
+        <button type="button" className="fm-btn" title="Copy this firmware's stored documents, with an index of origins, revisions and licences, into the project's reports/firmware-docs/ folder" onClick={() => p.onExport('folder')}><FolderDown size={14} /> Export folder</button>
+        <button type="button" className="fm-btn" title="Write the same export as one zip file under the project's reports/firmware-docs/" onClick={() => p.onExport('zip')}>Export zip</button>
+        <div className="hub-search"><Search size={14} /><input className="fm-input" type="search" placeholder="Find in document" aria-label="Find in document" title="Highlight every occurrence of this text in the open document" value={p.find} onChange={(e) => p.onFind(e.target.value)} /></div>
+        {p.find.trim() && <span className="fm-muted" data-testid="hub-docs-hits">{p.hits} match{p.hits === 1 ? '' : 'es'}</span>}
         <span className="fm-spacer" />
-        <div className="hub-search hub-compare-pick"><GitCompare size={14} /><input className="fm-input" placeholder="Compare with another firmware…" aria-label="Compare with another firmware" value={p.other} onChange={(e) => p.onOther(e.target.value)} />
-          {p.matches.length > 0 && <div className="fm-menu hub-pick">{p.matches.map((m) => <button type="button" key={m.id} className="fm-menu-item" onClick={() => p.onCompare(m.id)}>{m.name} <span className="fm-muted">{m.author} · {SOURCE_LABEL[m.source]}</span></button>)}</div>}
+        <div className="hub-search hub-compare-pick"><GitCompare size={14} /><input className="fm-input" placeholder="Compare with another firmware…" aria-label="Compare with another firmware" title="Type a firmware name, then pick it to compare both documentation sets section by section" value={p.other} onChange={(e) => p.onOther(e.target.value)} />
+          {p.matches.length > 0 && <div className="fm-menu hub-pick">{p.matches.map((m) => <button type="button" key={m.id} className="fm-menu-item" title={`Compare with ${m.name}`} onClick={() => p.onCompare(m.id)}>{m.name} <span className="fm-muted">{m.author} · {SOURCE_LABEL[m.source]}</span></button>)}</div>}
         </div>
       </div>
-      {p.note && <div className="hub-notice hub-notice-warn" role="status">{p.note}</div>}
+      {note && <div className={cx('hub-notice', `hub-notice-${note.tone}`)} role={note.tone === 'danger' ? 'alert' : 'status'} data-testid="hub-docs-note" data-tone={note.tone}>{note.text}</div>}
       {p.cmp ? (
-        <div className="fm-col hub-docs-body"><div className="fm-row"><strong>Documentation comparison</strong><span className="fm-spacer" /><button type="button" className="fm-btn fm-btn-sm" onClick={p.onCloseCompare}>Back to reader</button></div><CompareView cmp={p.cmp} /></div>
+        <div className="fm-col hub-docs-body"><div className="fm-row"><strong>Documentation comparison</strong><span className="fm-spacer" /><button type="button" className="fm-btn fm-btn-sm" title="Close the comparison and return to the document reader" onClick={p.onCloseCompare}>Back to reader</button></div><CompareView cmp={p.cmp} /></div>
       ) : (
         <div className="hub-docs-body hub-docs-cols">
           <nav className="hub-doclist" aria-label="Documents">
@@ -1148,7 +1166,7 @@ export function FirmwareWorkbench({ props }: { props?: { firmwareId?: string; ta
     <div className="hub-workbench fm-col" data-testid="firmware-workbench">
       <header className="hub-wb-head fm-row">
         <Shot id={firmwareId} name={fw?.name ?? firmwareId} small />
-        <div className="fm-col fm-grow">
+        <div className="fm-col fm-grow hub-wb-id">
           <div className="hub-details-title">{fw?.name ?? firmwareId}</div>
           <div className="fm-muted">{fw ? `${fw.author} · ${SOURCE_LABEL[fw.source]}` : 'Loading…'}</div>
         </div>
@@ -1211,7 +1229,11 @@ export const hubCss = `
 .hub-row { display: flex; gap: var(--fm-space-2); align-items: center; cursor: pointer; }
 .hub-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .hub-card-title { display: flex; gap: var(--fm-space-2); align-items: baseline; font-weight: 600; color: var(--fm-text-strong); }
-.hub-version { font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-card-name { flex: 1 1 auto; min-width: 8ch; }
+.hub-version { font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; flex: 0 1 auto; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
+.hub-badge-clip { max-width: 100%; min-width: 0; overflow: hidden; }
+.hub-badge-clip > .fm-ellipsis { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-row-muted > td { color: var(--fm-faint); }
 .hub-card-desc { font-size: var(--fm-font-size-sm); color: var(--fm-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .hub-badges { display: flex; flex-wrap: wrap; gap: 3px; }
 .hub-shot { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--fm-radius-sm); background: var(--fm-panel-3); flex: none; }
@@ -1235,6 +1257,8 @@ export const hubCss = `
 .hub-footer { font-size: var(--fm-font-size-sm); border-top: 1px solid var(--fm-border); padding-top: var(--fm-space-1); }
 .hub-workbench { height: 100%; min-height: 0; gap: var(--fm-space-2); }
 .hub-wb-head { gap: var(--fm-space-3); align-items: center; flex-wrap: wrap; padding: 0 var(--fm-space-2); }
+.hub-wb-id { flex: 1 1 220px; min-width: 220px; }
+.hub-wb-head > .hub-badges { flex: 0 1 auto; min-width: 0; max-width: 60%; }
 .hub-wb-body { overflow: auto; min-height: 0; }
 .hub-version-pick { display: flex; gap: var(--fm-space-2); align-items: center; }
 .hub-cell-actions { white-space: nowrap; text-align: right; }

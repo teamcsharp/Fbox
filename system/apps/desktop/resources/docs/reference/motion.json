@@ -1,0 +1,1880 @@
+{
+ "package": "@fm1box/motion",
+ "modules": [
+  {
+   "file": "packages/motion/src/commands.ts",
+   "symbols": [
+    {
+     "name": "motionCmd",
+     "kind": "const",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "const motionCmd",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/cost.ts",
+   "symbols": [
+    {
+     "name": "RenderTargetFact",
+     "kind": "interface",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RenderTargetFact<T>",
+     "tags": []
+    },
+    {
+     "name": "RenderTarget",
+     "kind": "interface",
+     "line": 28,
+     "documented": true,
+     "summary": "The display/memory facts the cost model needs, each with where it came from.",
+     "signature": "interface RenderTarget",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_ASSUMED_REDRAW_HZ",
+     "kind": "const",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_ASSUMED_REDRAW_HZ",
+     "tags": []
+    },
+    {
+     "name": "renderTargetFromProfile",
+     "kind": "function",
+     "line": 62,
+     "documented": true,
+     "summary": "Derive the render target from a hardware profile. The band buffer is not a structured profile field: it is read from the profile note \"NNNxMM-pixel band buffer\" (verified-source for the FM-1). The app redraw rate is NOT established by discovery (the stock app redraws on events), so unless the caller supplies one the model assumes min(panel refresh, 30) fps and says so.",
+     "signature": "function renderTargetFromProfile(profile: HardwareProfile, opts: { redrawHz?: number } = {}): RenderTarget",
+     "tags": []
+    },
+    {
+     "name": "spriteEnvOf",
+     "kind": "function",
+     "line": 94,
+     "documented": true,
+     "summary": "Sprite geometry for a motion, from its asset (undefined when missing or incomplete).",
+     "signature": "function spriteEnvOf(project: Pick<Project, 'assets'> | null | undefined, motion: Motion): MotionEnv['sprite']",
+     "tags": []
+    },
+    {
+     "name": "motionEnvFor",
+     "kind": "function",
+     "line": 101,
+     "documented": true,
+     "summary": "MotionEnv for a project motion on a hardware profile.",
+     "signature": "function motionEnvFor(project: Pick<Project, 'assets'> | null | undefined, motion: Motion, size: { width: number; height: number }): MotionEnv",
+     "tags": []
+    },
+    {
+     "name": "CostClass",
+     "kind": "type",
+     "line": 105,
+     "documented": false,
+     "summary": "",
+     "signature": "type CostClass",
+     "tags": []
+    },
+    {
+     "name": "CostThresholds",
+     "kind": "interface",
+     "line": 107,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CostThresholds",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_COST_THRESHOLDS",
+     "kind": "const",
+     "line": 119,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_COST_THRESHOLDS: CostThresholds",
+     "tags": []
+    },
+    {
+     "name": "COST_WEIGHTS",
+     "kind": "const",
+     "line": 129,
+     "documented": true,
+     "summary": "Relative weights of the per-pixel work (inferred, not measured).",
+     "signature": "const COST_WEIGHTS",
+     "tags": []
+    },
+    {
+     "name": "TABLE_BYTES",
+     "kind": "const",
+     "line": 132,
+     "documented": true,
+     "summary": "Bytes per table entry in the generated C (see emit.ts / fm1box_flow.h).",
+     "signature": "const TABLE_BYTES",
+     "tags": []
+    },
+    {
+     "name": "MotionCost",
+     "kind": "interface",
+     "line": 134,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MotionCost",
+     "tags": []
+    },
+    {
+     "name": "estimateMotionCost",
+     "kind": "function",
+     "line": 198,
+     "documented": true,
+     "summary": "Estimate what a motion costs on the target. `project` is used to size the sprite asset and to judge widget tracks; it may be omitted for a bare motion.",
+     "signature": "function estimateMotionCost( motion: Motion, target: RenderTarget, opts: { project?: Pick<Project, 'assets' | 'screens'> | null; thresholds?: Partial<CostThresholds>; suggest?: boolean } = {}, ): MotionCost",
+     "tags": []
+    },
+    {
+     "name": "estimateProjectMotionCost",
+     "kind": "function",
+     "line": 412,
+     "documented": true,
+     "summary": "Estimate a project motion on the project's hardware profile.",
+     "signature": "function estimateProjectMotionCost(project: Project, motionId: string, profile: HardwareProfile, opts: { redrawHz?: number; thresholds?: Partial<CostThresholds> } = {}): MotionCost",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/easing.ts",
+   "symbols": [
+    {
+     "name": "Q15_ONE",
+     "kind": "const",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "const Q15_ONE",
+     "tags": []
+    },
+    {
+     "name": "Q15_HALF",
+     "kind": "const",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "const Q15_HALF",
+     "tags": []
+    },
+    {
+     "name": "EASING_IDS",
+     "kind": "const",
+     "line": 16,
+     "documented": true,
+     "summary": "Order is the numeric easing id stored in the generated C tables. Keep in sync with fm1box_flow.h.",
+     "signature": "const EASING_IDS: readonly Easing[]",
+     "tags": []
+    },
+    {
+     "name": "MAX_MOTION_MS",
+     "kind": "const",
+     "line": 19,
+     "documented": true,
+     "summary": "Longest motion the fixed-point time conversion supports without overflowing 32 bits.",
+     "signature": "const MAX_MOTION_MS",
+     "tags": []
+    },
+    {
+     "name": "TRACK_VALUE_MIN",
+     "kind": "const",
+     "line": 21,
+     "documented": true,
+     "summary": "Track values are stored as int16 on the device.",
+     "signature": "const TRACK_VALUE_MIN",
+     "tags": []
+    },
+    {
+     "name": "TRACK_VALUE_MAX",
+     "kind": "const",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "const TRACK_VALUE_MAX",
+     "tags": []
+    },
+    {
+     "name": "easeQ15",
+     "kind": "function",
+     "line": 52,
+     "documented": true,
+     "summary": "Eased progress for linear progress `u` (Q15). Input is clamped; every easing returns exactly 0 at u <= 0 and exactly 32768 at u >= 32768.",
+     "signature": "function easeQ15(easing: Easing, u: number): number",
+     "tags": []
+    },
+    {
+     "name": "timeToQ15",
+     "kind": "function",
+     "line": 86,
+     "documented": true,
+     "summary": "Linear progress in Q15 for `elapsed` of `duration` (both in ms, duration <= MAX_MOTION_MS).",
+     "signature": "function timeToQ15(elapsedMs: number, durationMs: number): number",
+     "tags": []
+    },
+    {
+     "name": "lerpQ15",
+     "kind": "function",
+     "line": 96,
+     "documented": true,
+     "summary": "Interpolate two int16 values by eased progress `e` (Q15), rounding half away from `a`: a ± ((|b - a| * e + 16384) >> 15). |b - a| <= 65535 keeps the product below 2^31.",
+     "signature": "function lerpQ15(a: number, b: number, e: number): number",
+     "tags": []
+    },
+    {
+     "name": "easingTable",
+     "kind": "function",
+     "line": 106,
+     "documented": true,
+     "summary": "Sampled curve (steps + 1 points, Q15) — used by tests and to draw easing previews.",
+     "signature": "function easingTable(easing: Easing, steps = 16): number[]",
+     "tags": []
+    },
+    {
+     "name": "clampTrackValue",
+     "kind": "function",
+     "line": 113,
+     "documented": true,
+     "summary": "Clamp and round a track value to what the device tables can store.",
+     "signature": "function clampTrackValue(v: number): number",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/emit.ts",
+   "symbols": [
+    {
+     "name": "FLOW_TABLE_VERSION",
+     "kind": "const",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "const FLOW_TABLE_VERSION",
+     "tags": []
+    },
+    {
+     "name": "NONE8",
+     "kind": "const",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "const NONE8",
+     "tags": []
+    },
+    {
+     "name": "NONE16",
+     "kind": "const",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "const NONE16",
+     "tags": []
+    },
+    {
+     "name": "TRIG_TYPE_IDS",
+     "kind": "const",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "const TRIG_TYPE_IDS",
+     "tags": []
+    },
+    {
+     "name": "BUTTON_EVENT_IDS",
+     "kind": "const",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "const BUTTON_EVENT_IDS",
+     "tags": []
+    },
+    {
+     "name": "ENCODER_EVENT_IDS",
+     "kind": "const",
+     "line": 38,
+     "documented": false,
+     "summary": "",
+     "signature": "const ENCODER_EVENT_IDS",
+     "tags": []
+    },
+    {
+     "name": "MIDI_EVENT_IDS",
+     "kind": "const",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "const MIDI_EVENT_IDS",
+     "tags": []
+    },
+    {
+     "name": "SCREEN_KIND_IDS",
+     "kind": "const",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "const SCREEN_KIND_IDS",
+     "tags": []
+    },
+    {
+     "name": "POLICY_IDS",
+     "kind": "const",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "const POLICY_IDS",
+     "tags": []
+    },
+    {
+     "name": "EDGE_FLAG_IDLE",
+     "kind": "const",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "const EDGE_FLAG_IDLE",
+     "tags": []
+    },
+    {
+     "name": "ACTION_SET_VAR",
+     "kind": "const",
+     "line": 43,
+     "documented": false,
+     "summary": "",
+     "signature": "const ACTION_SET_VAR",
+     "tags": []
+    },
+    {
+     "name": "ACTION_NAVIGATE",
+     "kind": "const",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "const ACTION_NAVIGATE",
+     "tags": []
+    },
+    {
+     "name": "TARGET_WIDGET",
+     "kind": "const",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "const TARGET_WIDGET",
+     "tags": []
+    },
+    {
+     "name": "MAX_TIMER_EDGE_SLOT",
+     "kind": "const",
+     "line": 47,
+     "documented": true,
+     "summary": "Timer edges must be among the first 32 edges of their state (one bit each in the runtime).",
+     "signature": "const MAX_TIMER_EDGE_SLOT",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_MAX_VARS",
+     "kind": "const",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_MAX_VARS",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_MAX_CONTROLS",
+     "kind": "const",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_MAX_CONTROLS",
+     "tags": []
+    },
+    {
+     "name": "FlowTables",
+     "kind": "interface",
+     "line": 51,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowTables",
+     "tags": []
+    },
+    {
+     "name": "FlowEmitOptions",
+     "kind": "interface",
+     "line": 76,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowEmitOptions extends Pick<FlowRuntimeOptions, 'duringTransition' | 'longPressMs' | 'doublePressMs' | 'synthesizeGestures'>",
+     "tags": []
+    },
+    {
+     "name": "FlowEmitError",
+     "kind": "class",
+     "line": 82,
+     "documented": true,
+     "summary": "Thrown when the flow cannot be emitted; `findings` says why (same shape as validateFlow).",
+     "signature": "class FlowEmitError extends Error",
+     "tags": []
+    },
+    {
+     "name": "buildFlowTables",
+     "kind": "function",
+     "line": 124,
+     "documented": true,
+     "summary": "Compile the project's flow, control-map actions and referenced motions into the table model. Throws FlowEmitError when the flow has error-level findings or exceeds a table limit — a flow that does not validate is never emitted.",
+     "signature": "function buildFlowTables(project: Project, opts: FlowEmitOptions = {}): FlowTables",
+     "tags": []
+    },
+    {
+     "name": "cString",
+     "kind": "function",
+     "line": 282,
+     "documented": true,
+     "summary": "C string literal (ASCII source): non-printable and non-ASCII bytes as 3-digit octal escapes.",
+     "signature": "function cString(text: string): string",
+     "tags": []
+    },
+    {
+     "name": "cIdentifiers",
+     "kind": "function",
+     "line": 307,
+     "documented": true,
+     "summary": "Upper-case C identifier fragments for ids, made unique within one namespace.",
+     "signature": "function cIdentifiers(ids: readonly string[]): string[]",
+     "tags": []
+    },
+    {
+     "name": "renderFlowTablesC",
+     "kind": "function",
+     "line": 367,
+     "documented": true,
+     "summary": "Render the table model as C99 source (ASCII).",
+     "signature": "function renderFlowTablesC(t: FlowTables):",
+     "tags": []
+    },
+    {
+     "name": "parseFlowTablesC",
+     "kind": "function",
+     "line": 469,
+     "documented": true,
+     "summary": "Parse generated C back into the table model (the initialisers and #defines only — this is not a C parser). Accepts the header and source text concatenated in any order.",
+     "signature": "function parseFlowTablesC(text: string): FlowTables",
+     "tags": []
+    },
+    {
+     "name": "FlowEmitStats",
+     "kind": "interface",
+     "line": 554,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowEmitStats",
+     "tags": []
+    },
+    {
+     "name": "FlowEmitFile",
+     "kind": "interface",
+     "line": 587,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowEmitFile",
+     "tags": []
+    },
+    {
+     "name": "FlowEmitResult",
+     "kind": "interface",
+     "line": 588,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowEmitResult",
+     "tags": []
+    },
+    {
+     "name": "estimateRuntimeRamBytes",
+     "kind": "function",
+     "line": 591,
+     "documented": true,
+     "summary": "Estimated sizeof(fm1box_flow_t) on a 32-bit target with the default limits.",
+     "signature": "function estimateRuntimeRamBytes(maxVars = DEFAULT_MAX_VARS, maxControls = DEFAULT_MAX_CONTROLS): number",
+     "tags": []
+    },
+    {
+     "name": "emitFlowC",
+     "kind": "function",
+     "line": 603,
+     "documented": true,
+     "summary": "Generate the firmware side of the flow: `fm1box_flow_tables.h/.c` (const tables for states, edges/triggers/guards, actions and motion tracks) plus the fixed runtime `fm1box_flow.h/.c`. Throws FlowEmitError when the flow does not validate.",
+     "signature": "function emitFlowC(project: Project, opts: FlowEmitOptions = {}): FlowEmitResult",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/flow.ts",
+   "symbols": [
+    {
+     "name": "BUTTON_EVENTS",
+     "kind": "const",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "const BUTTON_EVENTS",
+     "tags": []
+    },
+    {
+     "name": "ENCODER_EVENTS",
+     "kind": "const",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "const ENCODER_EVENTS",
+     "tags": []
+    },
+    {
+     "name": "TRIGGER_TYPES",
+     "kind": "const",
+     "line": 38,
+     "documented": false,
+     "summary": "",
+     "signature": "const TRIGGER_TYPES: readonly Trigger['type'][]",
+     "tags": []
+    },
+    {
+     "name": "ButtonEvent",
+     "kind": "type",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "type ButtonEvent",
+     "tags": []
+    },
+    {
+     "name": "EncoderEvent",
+     "kind": "type",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "type EncoderEvent",
+     "tags": []
+    },
+    {
+     "name": "MAX_TIMER_MS",
+     "kind": "const",
+     "line": 42,
+     "documented": true,
+     "summary": "Longest timer the device tables store (ms).",
+     "signature": "const MAX_TIMER_MS",
+     "tags": []
+    },
+    {
+     "name": "ParsedTrigger",
+     "kind": "type",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "type ParsedTrigger",
+     "tags": []
+    },
+    {
+     "name": "TriggerParseResult",
+     "kind": "type",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "type TriggerParseResult",
+     "tags": []
+    },
+    {
+     "name": "parseTrigger",
+     "kind": "function",
+     "line": 66,
+     "documented": true,
+     "summary": "Interpret a `Trigger`: button ref = control id, event = press | release | long | double encoder ref = control id, event = cw | ccw | press midi ref = \"note\" | \"note:60\" | \"cc\" | \"cc:1\" | \"program\" | \"program:5\"; notes: event = on | off (\"press\"/\"release\" are accepted as aliases) timer event = milliseconds as a string (\"1500\"); ref = \"\" (since the screen was shown) or \"idle\" state ref = variable name; fires whenever the variable changes boot fires once at start-up from the start screen",
+     "signature": "function parseTrigger(trigger: Trigger): TriggerParseResult",
+     "tags": []
+    },
+    {
+     "name": "triggerKey",
+     "kind": "function",
+     "line": 116,
+     "documented": true,
+     "summary": "Canonical identity of a trigger (type + ref + event + modifier) — equal keys are the same trigger.",
+     "signature": "function triggerKey(t: ParsedTrigger): string",
+     "tags": []
+    },
+    {
+     "name": "formatTrigger",
+     "kind": "function",
+     "line": 133,
+     "documented": true,
+     "summary": "Short human label for an edge trigger, e.g. \"HOME\", \"SAVE long\", \"EDIT+SELECT cw\", \"after 1500 ms\".",
+     "signature": "function formatTrigger(trigger: Trigger, profile?: HardwareProfile | null): string",
+     "tags": []
+    },
+    {
+     "name": "formatEdgeLabel",
+     "kind": "function",
+     "line": 149,
+     "documented": true,
+     "summary": "Label of an edge for graph views: trigger [condition] ~motion.",
+     "signature": "function formatEdgeLabel(project: Project, edge: FlowEdge, profile?: HardwareProfile | null): string",
+     "tags": []
+    },
+    {
+     "name": "controlsForTrigger",
+     "kind": "function",
+     "line": 157,
+     "documented": true,
+     "summary": "Controls that can be used for a trigger type (buttons and keys act as buttons).",
+     "signature": "function controlsForTrigger(profile: HardwareProfile, type: 'button' | 'encoder' | 'modifier'): HardwareControl[]",
+     "tags": []
+    },
+    {
+     "name": "FlowFindingCode",
+     "kind": "type",
+     "line": 175,
+     "documented": false,
+     "summary": "",
+     "signature": "type FlowFindingCode",
+     "tags": []
+    },
+    {
+     "name": "FlowFinding",
+     "kind": "interface",
+     "line": 181,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowFinding",
+     "tags": []
+    },
+    {
+     "name": "FLOW_LIMITS",
+     "kind": "const",
+     "line": 192,
+     "documented": true,
+     "summary": "Table limits of the generated firmware tables (indices are 8-bit, 0xFF = none).",
+     "signature": "const FLOW_LIMITS",
+     "tags": []
+    },
+    {
+     "name": "validateFlow",
+     "kind": "function",
+     "line": 227,
+     "documented": true,
+     "summary": "Validate the screen flow. `profile` defaults to the project's hardware profile; pass null to skip the control checks. Findings are ordered: structure, per-edge (in edge order), reachability.",
+     "signature": "function validateFlow(project: Project, profile?: HardwareProfile | null): FlowFinding[]",
+     "tags": []
+    },
+    {
+     "name": "flowIsValid",
+     "kind": "function",
+     "line": 354,
+     "documented": true,
+     "summary": "True when a flow has no error-level findings.",
+     "signature": "function flowIsValid(findings: readonly FlowFinding[]): boolean",
+     "tags": []
+    },
+    {
+     "name": "FlowEvent",
+     "kind": "type",
+     "line": 362,
+     "documented": false,
+     "summary": "",
+     "signature": "type FlowEvent",
+     "tags": []
+    },
+    {
+     "name": "ActiveTransition",
+     "kind": "interface",
+     "line": 374,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ActiveTransition",
+     "tags": []
+    },
+    {
+     "name": "VariableUpdate",
+     "kind": "interface",
+     "line": 384,
+     "documented": false,
+     "summary": "",
+     "signature": "interface VariableUpdate",
+     "tags": []
+    },
+    {
+     "name": "FlowStep",
+     "kind": "interface",
+     "line": 386,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowStep",
+     "tags": []
+    },
+    {
+     "name": "FlowRuntimeOptions",
+     "kind": "interface",
+     "line": 402,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowRuntimeOptions",
+     "tags": []
+    },
+    {
+     "name": "FlowRuntimeState",
+     "kind": "interface",
+     "line": 412,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowRuntimeState",
+     "tags": []
+    },
+    {
+     "name": "FlowRuntime",
+     "kind": "interface",
+     "line": 420,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowRuntime",
+     "tags": []
+    },
+    {
+     "name": "FLOW_MAX_EVENTS_PER_INSTANT",
+     "kind": "const",
+     "line": 434,
+     "documented": true,
+     "summary": "Most events processed at one instant of simulated time before tick() gives up (0 ms timer loops).",
+     "signature": "const FLOW_MAX_EVENTS_PER_INSTANT",
+     "tags": []
+    },
+    {
+     "name": "FLOW_MAX_CASCADE",
+     "kind": "const",
+     "line": 436,
+     "documented": true,
+     "summary": "Most variable changes of one event that raise a state trigger of their own.",
+     "signature": "const FLOW_MAX_CASCADE",
+     "tags": []
+    },
+    {
+     "name": "formatFlowEvent",
+     "kind": "function",
+     "line": 484,
+     "documented": false,
+     "summary": "",
+     "signature": "function formatFlowEvent(event: FlowEvent): string",
+     "tags": []
+    },
+    {
+     "name": "createFlowRuntime",
+     "kind": "function",
+     "line": 525,
+     "documented": true,
+     "summary": "Create a simulator for the project's flow. It never mutates the project; create a new runtime after the flow changes. Edges that cannot be compiled (bad trigger, bad condition, missing screen) are listed in `problems` and never fire.",
+     "signature": "function createFlowRuntime(project: Project, options: FlowRuntimeOptions = {}): FlowRuntime",
+     "tags": []
+    },
+    {
+     "name": "FlowScriptItem",
+     "kind": "type",
+     "line": 823,
+     "documented": true,
+     "summary": "One entry of a `simulateFlow` script: an event, or `{ type: 'tick', ms }` to let time pass.",
+     "signature": "type FlowScriptItem",
+     "tags": []
+    },
+    {
+     "name": "FlowTrace",
+     "kind": "interface",
+     "line": 825,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowTrace",
+     "tags": []
+    },
+    {
+     "name": "simulateFlow",
+     "kind": "function",
+     "line": 834,
+     "documented": true,
+     "summary": "Run an event script from a fresh runtime and collect the trace.",
+     "signature": "function simulateFlow(project: Project, script: readonly FlowScriptItem[], options: FlowRuntimeOptions = {}): FlowTrace",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/flowview.ts",
+   "symbols": [
+    {
+     "name": "FLOW_NODE_WIDTH",
+     "kind": "const",
+     "line": 8,
+     "documented": false,
+     "summary": "",
+     "signature": "const FLOW_NODE_WIDTH",
+     "tags": []
+    },
+    {
+     "name": "FLOW_NODE_HEIGHT",
+     "kind": "const",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "const FLOW_NODE_HEIGHT",
+     "tags": []
+    },
+    {
+     "name": "FLOW_COLUMN_GAP",
+     "kind": "const",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "const FLOW_COLUMN_GAP",
+     "tags": []
+    },
+    {
+     "name": "FLOW_ROW_GAP",
+     "kind": "const",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "const FLOW_ROW_GAP",
+     "tags": []
+    },
+    {
+     "name": "FlowNodeModel",
+     "kind": "interface",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowNodeModel",
+     "tags": []
+    },
+    {
+     "name": "FlowEdgeModel",
+     "kind": "interface",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowEdgeModel",
+     "tags": []
+    },
+    {
+     "name": "FlowGraphModel",
+     "kind": "interface",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlowGraphModel",
+     "tags": []
+    },
+    {
+     "name": "orderedScreenIds",
+     "kind": "function",
+     "line": 50,
+     "documented": true,
+     "summary": "Screens in display order (screenOrder first, then any others).",
+     "signature": "function orderedScreenIds(project: Project): string[]",
+     "tags": []
+    },
+    {
+     "name": "autoLayoutFlow",
+     "kind": "function",
+     "line": 58,
+     "documented": true,
+     "summary": "Deterministic layered layout: column = distance from the start screen, rows in screen order. Screens that cannot be reached go into one extra column on the right.",
+     "signature": "function autoLayoutFlow(project: Project): Record<string, { x: number; y: number }>",
+     "tags": []
+    },
+    {
+     "name": "buildFlowGraph",
+     "kind": "function",
+     "line": 86,
+     "documented": false,
+     "summary": "",
+     "signature": "function buildFlowGraph(project: Project, findings: readonly FlowFinding[], profile?: HardwareProfile | null): FlowGraphModel",
+     "tags": []
+    },
+    {
+     "name": "flowEdgeDetour",
+     "kind": "function",
+     "line": 128,
+     "documented": true,
+     "summary": "Path for edges that a plain left-to-right curve would hide behind the nodes: transitions that lead back to an earlier column loop BELOW the nodes, a transition to the same screen loops ABOVE it. Returns null for ordinary forward edges (the caller draws the default curve). Coordinates are the source handle (right side of a node) and target handle (left side) in flow space.",
+     "signature": "function flowEdgeDetour(e: { sourceX: number; sourceY: number; targetX: number; targetY: number; selfLoop: boolean; parallelIndex: number }):",
+     "tags": []
+    },
+    {
+     "name": "defaultTriggerFor",
+     "kind": "function",
+     "line": 151,
+     "documented": true,
+     "summary": "Trigger for a newly drawn transition: the first hardware button that does not already leave `from` on a plain press (so a fresh edge is never ambiguous by construction).",
+     "signature": "function defaultTriggerFor(project: Project, profile: HardwareProfile | null, from: string): Trigger",
+     "tags": []
+    },
+    {
+     "name": "summarizeFindings",
+     "kind": "function",
+     "line": 173,
+     "documented": true,
+     "summary": "Short problem summary for toolbars, e.g. \"2 errors, 1 warning\". Empty string when clean.",
+     "signature": "function summarizeFindings(findings: readonly FlowFinding[]): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/guard.ts",
+   "symbols": [
+    {
+     "name": "GuardBinOp",
+     "kind": "type",
+     "line": 21,
+     "documented": true,
+     "summary": "Guard expressions for `FlowEdge.condition`.",
+     "signature": "type GuardBinOp",
+     "tags": []
+    },
+    {
+     "name": "GuardAst",
+     "kind": "type",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "type GuardAst",
+     "tags": []
+    },
+    {
+     "name": "GuardError",
+     "kind": "interface",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "interface GuardError",
+     "tags": []
+    },
+    {
+     "name": "GuardParseResult",
+     "kind": "type",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "type GuardParseResult",
+     "tags": []
+    },
+    {
+     "name": "GUARD_MAX_LENGTH",
+     "kind": "const",
+     "line": 41,
+     "documented": true,
+     "summary": "Hard limits: they keep the parser non-recursive-bomb-safe and the firmware interpreter stack fixed.",
+     "signature": "const GUARD_MAX_LENGTH",
+     "tags": []
+    },
+    {
+     "name": "GUARD_MAX_DEPTH",
+     "kind": "const",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "const GUARD_MAX_DEPTH",
+     "tags": []
+    },
+    {
+     "name": "GUARD_MAX_STACK",
+     "kind": "const",
+     "line": 43,
+     "documented": false,
+     "summary": "",
+     "signature": "const GUARD_MAX_STACK",
+     "tags": []
+    },
+    {
+     "name": "INT32_MIN",
+     "kind": "const",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "const INT32_MIN",
+     "tags": []
+    },
+    {
+     "name": "INT32_MAX",
+     "kind": "const",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "const INT32_MAX",
+     "tags": []
+    },
+    {
+     "name": "GUARD_EVENT_VALUE",
+     "kind": "const",
+     "line": 48,
+     "documented": true,
+     "summary": "Read-only variable every guard may use: the value carried by the triggering event (see flow.ts).",
+     "signature": "const GUARD_EVENT_VALUE",
+     "tags": []
+    },
+    {
+     "name": "GUARD_RESERVED_WORDS",
+     "kind": "const",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "const GUARD_RESERVED_WORDS: readonly string[]",
+     "tags": []
+    },
+    {
+     "name": "isValidVariableName",
+     "kind": "function",
+     "line": 54,
+     "documented": true,
+     "summary": "A legal state-variable name (also what the guard tokenizer accepts as an identifier).",
+     "signature": "function isValidVariableName(name: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "parseGuard",
+     "kind": "function",
+     "line": 124,
+     "documented": true,
+     "summary": "Parse a guard expression. Never throws; anything outside the grammar is a located error.",
+     "signature": "function parseGuard(source: string | undefined | null): GuardParseResult",
+     "tags": []
+    },
+    {
+     "name": "guardVariables",
+     "kind": "function",
+     "line": 202,
+     "documented": true,
+     "summary": "Identifiers referenced by an AST, first-use order, without duplicates.",
+     "signature": "function guardVariables(ast: GuardAst | null): string[]",
+     "tags": []
+    },
+    {
+     "name": "GuardEvalError",
+     "kind": "class",
+     "line": 228,
+     "documented": false,
+     "summary": "",
+     "signature": "class GuardEvalError extends Error",
+     "tags": []
+    },
+    {
+     "name": "evaluateGuard",
+     "kind": "function",
+     "line": 240,
+     "documented": true,
+     "summary": "Evaluate an AST. `lookup` returns the variable value or `undefined` for an unknown name (which throws GuardEvalError — an unknown variable is a model error, not \"false\"). `&&`/`||` evaluate both sides (there are no side effects, so this equals short-circuiting).",
+     "signature": "function evaluateGuard(ast: GuardAst | null, lookup: (name: string) => number | undefined): number",
+     "tags": []
+    },
+    {
+     "name": "formatGuard",
+     "kind": "function",
+     "line": 258,
+     "documented": true,
+     "summary": "Canonical text of a guard (used to compare conditions and to display them).",
+     "signature": "function formatGuard(ast: GuardAst | null): string",
+     "tags": []
+    },
+    {
+     "name": "normalizeCondition",
+     "kind": "function",
+     "line": 284,
+     "documented": true,
+     "summary": "Canonical form of a condition string, or the trimmed source when it does not parse.",
+     "signature": "function normalizeCondition(source: string | undefined | null): string",
+     "tags": []
+    },
+    {
+     "name": "GUARD_OP",
+     "kind": "const",
+     "line": 294,
+     "documented": true,
+     "summary": "One-byte opcodes of the guard stack machine. Operands follow the opcode. Keep in sync with fm1box_flow.h.",
+     "signature": "const GUARD_OP",
+     "tags": []
+    },
+    {
+     "name": "GuardCompileResult",
+     "kind": "type",
+     "line": 318,
+     "documented": false,
+     "summary": "",
+     "signature": "type GuardCompileResult",
+     "tags": []
+    },
+    {
+     "name": "compileGuard",
+     "kind": "function",
+     "line": 323,
+     "documented": true,
+     "summary": "Compile to bytecode (postfix). `varIndex` maps a variable name to its slot (0..255) or undefined.",
+     "signature": "function compileGuard(ast: GuardAst | null, varIndex: (name: string) => number | undefined): GuardCompileResult",
+     "tags": []
+    },
+    {
+     "name": "runGuardBytecode",
+     "kind": "function",
+     "line": 372,
+     "documented": true,
+     "summary": "Reference interpreter for the bytecode — a line-for-line model of `fm1box_guard_eval` in C. Returns the top of stack as 0/1-or-value; malformed code yields 0 (the C side does the same).",
+     "signature": "function runGuardBytecode(code: ArrayLike<number>, offset: number, vars: ArrayLike<number>): number",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/motion — screen-flow state graph, transitions and timeline (pure entry: no node:, DOM or React).  guard.ts     guard-expression language for FlowEdge.condition (parser, evaluator, bytecode) flow.ts      trigger parsing, flow validation, deterministic state-machine simulator easing.ts    fixed-point (Q15) easing shared with the C runtime motion.ts    presets -> tracks, sampling, RGB565 compositor (full frame and band) cost.ts      ESTIMATED cost of a motion on a band-rendering target emit.ts      C tables + runtime (`native/fm1box_flow.{h,c}`), with a table round-trip parser flowview.ts  view model of the flow graph (layout, labels, per-node / per-edge findings) timeline.ts  timeline geometry and keyframe editing commands.ts  flow/motion Commands not yet in @fm1box/project-model  `./node` registers the flow.* / motion.* tools; `./ui` registers the Flow Editor and Timeline panels."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/motion.ts",
+   "symbols": [
+    {
+     "name": "MotionProperty",
+     "kind": "type",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "type MotionProperty",
+     "tags": []
+    },
+    {
+     "name": "MotionKind",
+     "kind": "type",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "type MotionKind",
+     "tags": []
+    },
+    {
+     "name": "MotionDirection",
+     "kind": "type",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "type MotionDirection",
+     "tags": []
+    },
+    {
+     "name": "MOTION_PROPERTIES",
+     "kind": "const",
+     "line": 27,
+     "documented": true,
+     "summary": "Order is the numeric property id stored in the generated C tables. Keep in sync with fm1box_flow.h.",
+     "signature": "const MOTION_PROPERTIES: readonly MotionProperty[]",
+     "tags": []
+    },
+    {
+     "name": "MOTION_KINDS",
+     "kind": "const",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "const MOTION_KINDS: readonly MotionKind[]",
+     "tags": []
+    },
+    {
+     "name": "MOTION_DIRECTIONS",
+     "kind": "const",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "const MOTION_DIRECTIONS: readonly MotionDirection[]",
+     "tags": []
+    },
+    {
+     "name": "LAYER_TARGETS",
+     "kind": "const",
+     "line": 33,
+     "documented": true,
+     "summary": "Reserved track targets (order = numeric target id in the C tables; anything else is a widget id).",
+     "signature": "const LAYER_TARGETS",
+     "tags": []
+    },
+    {
+     "name": "LayerTarget",
+     "kind": "type",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "type LayerTarget",
+     "tags": []
+    },
+    {
+     "name": "MAX_KEYFRAMES_PER_TRACK",
+     "kind": "const",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "const MAX_KEYFRAMES_PER_TRACK",
+     "tags": []
+    },
+    {
+     "name": "WIDGET_TRACK_PROPERTIES",
+     "kind": "const",
+     "line": 38,
+     "documented": true,
+     "summary": "Properties a track may animate on a widget: its rectangle (Widget.x/y/w/h) and its `frame` prop.",
+     "signature": "const WIDGET_TRACK_PROPERTIES",
+     "tags": []
+    },
+    {
+     "name": "MotionEnv",
+     "kind": "interface",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MotionEnv",
+     "tags": []
+    },
+    {
+     "name": "LayerState",
+     "kind": "interface",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LayerState",
+     "tags": []
+    },
+    {
+     "name": "WidgetOverrides",
+     "kind": "type",
+     "line": 65,
+     "documented": false,
+     "summary": "",
+     "signature": "type WidgetOverrides",
+     "tags": []
+    },
+    {
+     "name": "MotionSample",
+     "kind": "interface",
+     "line": 67,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MotionSample",
+     "tags": []
+    },
+    {
+     "name": "isLayerTarget",
+     "kind": "function",
+     "line": 77,
+     "documented": false,
+     "summary": "",
+     "signature": "function isLayerTarget(target: string): target is LayerTarget",
+     "tags": []
+    },
+    {
+     "name": "motionDuration",
+     "kind": "function",
+     "line": 82,
+     "documented": true,
+     "summary": "Effective duration in whole milliseconds (0 for a cut).",
+     "signature": "function motionDuration(motion: Pick<Motion, 'kind' | 'durationMs' | 'tracks'>): number",
+     "tags": []
+    },
+    {
+     "name": "normalizeTracks",
+     "kind": "function",
+     "line": 89,
+     "documented": true,
+     "summary": "Sort keyframes by time (stable), round/clamp times into 0..duration and values into int16.",
+     "signature": "function normalizeTracks(tracks: readonly MotionTrack[], durationMs: number): MotionTrack[]",
+     "tags": []
+    },
+    {
+     "name": "motionToTracks",
+     "kind": "function",
+     "line": 124,
+     "documented": true,
+     "summary": "Expand a motion into explicit tracks, so every preset can be inspected and edited in the timeline and the firmware only ever interprets tracks. Explicit `motion.tracks` win over the kind/direction preset.",
+     "signature": "function motionToTracks(motion: Motion, env: MotionEnv): MotionTrack[]",
+     "tags": []
+    },
+    {
+     "name": "sampleTrack",
+     "kind": "function",
+     "line": 165,
+     "documented": true,
+     "summary": "Value of one (normalised) track at `tMs`; undefined for an empty track.",
+     "signature": "function sampleTrack(track: MotionTrack, tMs: number): number | undefined",
+     "tags": []
+    },
+    {
+     "name": "sampleTracks",
+     "kind": "function",
+     "line": 184,
+     "documented": true,
+     "summary": "Sample already-expanded tracks (see motionToTracks). Later tracks override earlier ones on the same target/property.",
+     "signature": "function sampleTracks(tracks: readonly MotionTrack[], tMs: number, durationMs: number, env: MotionEnv): MotionSample",
+     "tags": []
+    },
+    {
+     "name": "sampleMotion",
+     "kind": "function",
+     "line": 200,
+     "documented": true,
+     "summary": "Layer transforms and widget overrides of a motion at `tMs`.",
+     "signature": "function sampleMotion(motion: Motion, tMs: number, env: MotionEnv): MotionSample",
+     "tags": []
+    },
+    {
+     "name": "motionRequirements",
+     "kind": "function",
+     "line": 205,
+     "documented": true,
+     "summary": "What a motion needs from its host in order to be drawn.",
+     "signature": "function motionRequirements(motion: Motion, env: MotionEnv):",
+     "tags": []
+    },
+    {
+     "name": "applyWidgetOverrides",
+     "kind": "function",
+     "line": 221,
+     "documented": true,
+     "summary": "Apply sampled widget-track values to one screen: x/y/w/h replace the widget rectangle, `frame` replaces `props.frame`. Returns the same project when nothing on that screen is animated; otherwise a copy that shares everything untouched (so renderers can cache by identity).",
+     "signature": "function applyWidgetOverrides(project: Project, screenId: string, overrides: WidgetOverrides): Project",
+     "tags": []
+    },
+    {
+     "name": "MotionFinding",
+     "kind": "interface",
+     "line": 252,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MotionFinding",
+     "tags": []
+    },
+    {
+     "name": "checkMotion",
+     "kind": "function",
+     "line": 263,
+     "documented": true,
+     "summary": "Problems a motion would have on the target. Errors mean \"cannot be built as authored\".",
+     "signature": "function checkMotion(motion: Motion, env: MotionEnv): MotionFinding[]",
+     "tags": []
+    },
+    {
+     "name": "rgb565",
+     "kind": "function",
+     "line": 328,
+     "documented": false,
+     "summary": "",
+     "signature": "function rgb565(r: number, g: number, b: number): number",
+     "tags": []
+    },
+    {
+     "name": "parseColor565",
+     "kind": "function",
+     "line": 333,
+     "documented": true,
+     "summary": "\"#rgb\" / \"#rrggbb\" to RGB565; null when the text is not a hex colour.",
+     "signature": "function parseColor565(text: string): number | null",
+     "tags": []
+    },
+    {
+     "name": "solidFrame",
+     "kind": "function",
+     "line": 342,
+     "documented": false,
+     "summary": "",
+     "signature": "function solidFrame(color565: number, width: number, height: number): Uint16Array",
+     "tags": []
+    },
+    {
+     "name": "testPatternFrame",
+     "kind": "function",
+     "line": 350,
+     "documented": true,
+     "summary": "A deterministic, clearly synthetic RGB565 test image (gradient + 8 px checker; differs per seed). Used where no rendered screen is available (tool test frames, labelled placeholders, tests).",
+     "signature": "function testPatternFrame(seed: number, width: number, height: number): Uint16Array",
+     "tags": []
+    },
+    {
+     "name": "rgb565ToRgba",
+     "kind": "function",
+     "line": 366,
+     "documented": true,
+     "summary": "Expand RGB565 to RGBA8888 (for a canvas ImageData or a PNG). `out` must hold 4 bytes per pixel.",
+     "signature": "function rgb565ToRgba(pixels: Uint16Array, out: Uint8ClampedArray | Uint8Array): void",
+     "tags": []
+    },
+    {
+     "name": "hashFrame",
+     "kind": "function",
+     "line": 380,
+     "documented": true,
+     "summary": "FNV-1a (32-bit) over the pixel words, as 8 hex digits — a stable fingerprint for golden tests and reports.",
+     "signature": "function hashFrame(pixels: Uint16Array): string",
+     "tags": []
+    },
+    {
+     "name": "opacityToA5",
+     "kind": "function",
+     "line": 391,
+     "documented": true,
+     "summary": "0..255 opacity to the 0..32 blend level used on the device.",
+     "signature": "function opacityToA5(opacity: number): number",
+     "tags": []
+    },
+    {
+     "name": "blend565",
+     "kind": "function",
+     "line": 401,
+     "documented": true,
+     "summary": "Blend `fg` over `bg` with a 0..32 alpha: both pixels are spread to 0x07E0F81F so the three channels are scaled with two multiplies; every intermediate fits in an unsigned 32-bit integer. `fm1box_blend565` in C is the same expression.",
+     "signature": "function blend565(fg: number, bg: number, a5: number): number",
+     "tags": []
+    },
+    {
+     "name": "FrameInput",
+     "kind": "type",
+     "line": 415,
+     "documented": true,
+     "summary": "A full RGB565 frame (width x height), or a provider that renders it with widget overrides applied.",
+     "signature": "type FrameInput",
+     "tags": []
+    },
+    {
+     "name": "SpriteSheet",
+     "kind": "interface",
+     "line": 418,
+     "documented": true,
+     "summary": "Sprite frames stacked vertically: frame i occupies rows i*height .. (i+1)*height - 1.",
+     "signature": "interface SpriteSheet",
+     "tags": []
+    },
+    {
+     "name": "TransitionFrameInput",
+     "kind": "interface",
+     "line": 427,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TransitionFrameInput",
+     "tags": []
+    },
+    {
+     "name": "TransitionBandInput",
+     "kind": "interface",
+     "line": 443,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TransitionBandInput extends TransitionFrameInput",
+     "tags": []
+    },
+    {
+     "name": "renderTransitionFrame",
+     "kind": "function",
+     "line": 553,
+     "documented": true,
+     "summary": "Composite one full frame of a transition. Pass `out` to reuse a buffer (width x height).",
+     "signature": "function renderTransitionFrame(input: TransitionFrameInput, out?: Uint16Array): Uint16Array",
+     "tags": []
+    },
+    {
+     "name": "renderTransitionBand",
+     "kind": "function",
+     "line": 565,
+     "documented": true,
+     "summary": "Composite one band (rows bandY .. bandY + bandRows - 1). The pixels are identical to the same rows of `renderTransitionFrame`; rows past the bottom of the display are filled with the background colour.",
+     "signature": "function renderTransitionBand(input: TransitionBandInput, out?: Uint16Array): Uint16Array",
+     "tags": []
+    },
+    {
+     "name": "createPresetMotion",
+     "kind": "function",
+     "line": 575,
+     "documented": true,
+     "summary": "Create a motion from a preset with sensible defaults.",
+     "signature": "function createPresetMotion( id: string, kind: MotionKind, opts: { name?: string; direction?: MotionDirection; durationMs?: number; easing?: Easing; spriteAssetId?: string } = {}, ): Motion",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/native-runtime.ts",
+   "symbols": [
+    {
+     "name": "FM1BOX_FLOW_H",
+     "kind": "const",
+     "line": 6,
+     "documented": true,
+     "summary": "GENERATED by native/embed.mjs from native/fm1box_flow.h and native/fm1box_flow.c - do not edit. The C runtime that interprets the tables produced by emitFlowC.",
+     "signature": "const FM1BOX_FLOW_H: string",
+     "tags": []
+    },
+    {
+     "name": "FM1BOX_FLOW_C",
+     "kind": "const",
+     "line": 321,
+     "documented": false,
+     "summary": "",
+     "signature": "const FM1BOX_FLOW_C: string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/node-png.ts",
+   "symbols": [
+    {
+     "name": "encodePng",
+     "kind": "function",
+     "line": 35,
+     "documented": true,
+     "summary": "Encode RGBA8888 pixels (alpha is dropped) as an 8-bit RGB PNG.",
+     "signature": "function encodePng(width: number, height: number, rgba: Uint8Array | Uint8ClampedArray): Buffer",
+     "tags": []
+    },
+    {
+     "name": "DecodedPng",
+     "kind": "interface",
+     "line": 55,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DecodedPng",
+     "tags": []
+    },
+    {
+     "name": "decodePng",
+     "kind": "function",
+     "line": 58,
+     "documented": true,
+     "summary": "Decode a PNG to RGBA8888. Throws an Error with a specific message for anything unsupported.",
+     "signature": "function decodePng(file: Uint8Array): DecodedPng",
+     "tags": []
+    },
+    {
+     "name": "rgbaToRgb565",
+     "kind": "function",
+     "line": 141,
+     "documented": true,
+     "summary": "RGBA8888 to RGB565, compositing alpha over black.",
+     "signature": "function rgbaToRgb565(rgba: Uint8Array, pixels: number): Uint16Array",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/node.ts",
+   "symbols": [
+    {
+     "name": "registerMotionTools",
+     "kind": "function",
+     "line": 186,
+     "documented": true,
+     "summary": "Register the flow.* and motion.* tools.",
+     "signature": "function registerMotionTools(registry: ToolRegistry, host: HostServices): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/timeline.ts",
+   "symbols": [
+    {
+     "name": "TimelineLayout",
+     "kind": "interface",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TimelineLayout",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_TIMELINE_LAYOUT",
+     "kind": "const",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_TIMELINE_LAYOUT: Omit<TimelineLayout, 'width' | 'durationMs'>",
+     "tags": []
+    },
+    {
+     "name": "timeToX",
+     "kind": "function",
+     "line": 36,
+     "documented": true,
+     "summary": "Canvas x of a time. A zero-length motion maps everything to the left edge of the grid.",
+     "signature": "function timeToX(tMs: number, layout: TimelineLayout): number",
+     "tags": []
+    },
+    {
+     "name": "xToTime",
+     "kind": "function",
+     "line": 42,
+     "documented": true,
+     "summary": "Time under a canvas x, clamped to 0..duration and rounded to whole milliseconds.",
+     "signature": "function xToTime(x: number, layout: TimelineLayout): number",
+     "tags": []
+    },
+    {
+     "name": "rowToY",
+     "kind": "function",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "function rowToY(row: number, layout: TimelineLayout): number",
+     "tags": []
+    },
+    {
+     "name": "yToRow",
+     "kind": "function",
+     "line": 54,
+     "documented": true,
+     "summary": "Track row under a canvas y, or -1 for the ruler / below the last track.",
+     "signature": "function yToRow(y: number, layout: TimelineLayout, trackCount: number): number",
+     "tags": []
+    },
+    {
+     "name": "timelineHeight",
+     "kind": "function",
+     "line": 60,
+     "documented": false,
+     "summary": "",
+     "signature": "function timelineHeight(layout: Pick<TimelineLayout, 'rulerHeight' | 'rowHeight'>, trackCount: number): number",
+     "tags": []
+    },
+    {
+     "name": "snapTime",
+     "kind": "function",
+     "line": 68,
+     "documented": true,
+     "summary": "Snap a time to the nearest candidate (grid step, other keyframes, start/end) when within `thresholdMs`; otherwise return it unchanged (rounded).",
+     "signature": "function snapTime(tMs: number, opts: { durationMs: number; stepMs?: number; keyTimes?: readonly number[]; thresholdMs: number }): number",
+     "tags": []
+    },
+    {
+     "name": "rulerStep",
+     "kind": "function",
+     "line": 83,
+     "documented": true,
+     "summary": "Ruler tick spacing (ms) giving ticks at least `minPx` apart, from a 1-2-5 series.",
+     "signature": "function rulerStep(layout: TimelineLayout, minPx = 48): number",
+     "tags": []
+    },
+    {
+     "name": "TimelineHit",
+     "kind": "type",
+     "line": 98,
+     "documented": false,
+     "summary": "",
+     "signature": "type TimelineHit",
+     "tags": []
+    },
+    {
+     "name": "hitTestTimeline",
+     "kind": "function",
+     "line": 106,
+     "documented": true,
+     "summary": "What is under a point of the timeline canvas. Keyframes win within `radius` px of their centre.",
+     "signature": "function hitTestTimeline(tracks: readonly MotionTrack[], x: number, y: number, layout: TimelineLayout, radius = 7): TimelineHit",
+     "tags": []
+    },
+    {
+     "name": "playheadAt",
+     "kind": "function",
+     "line": 123,
+     "documented": true,
+     "summary": "Playhead time for a preview that started `elapsedMs` ago. `loop` repeats with a pause at the end.",
+     "signature": "function playheadAt(elapsedMs: number, durationMs: number, loop: boolean, holdMs = 350):",
+     "tags": []
+    },
+    {
+     "name": "editableTracks",
+     "kind": "function",
+     "line": 136,
+     "documented": true,
+     "summary": "Tracks the timeline shows and edits: explicit tracks, or the expanded preset.",
+     "signature": "function editableTracks(motion: Motion, env: MotionEnv): MotionTrack[]",
+     "tags": []
+    },
+    {
+     "name": "materializeMotion",
+     "kind": "function",
+     "line": 141,
+     "documented": true,
+     "summary": "Turn a preset into explicit tracks so that it can be edited keyframe by keyframe.",
+     "signature": "function materializeMotion(motion: Motion, env: MotionEnv): Motion",
+     "tags": []
+    },
+    {
+     "name": "moveKeyframe",
+     "kind": "function",
+     "line": 157,
+     "documented": true,
+     "summary": "Move a keyframe in time (and optionally change its value). Keyframes stay sorted; the returned `key` is the keyframe's index after the move.",
+     "signature": "function moveKeyframe(motion: Motion, env: MotionEnv, track: number, key: number, tMs: number, value?: number):",
+     "tags": []
+    },
+    {
+     "name": "addKeyframe",
+     "kind": "function",
+     "line": 174,
+     "documented": true,
+     "summary": "Insert a keyframe; without `value` it takes the track's current value at that time (no visual change).",
+     "signature": "function addKeyframe(motion: Motion, env: MotionEnv, track: number, tMs: number, value?: number, easing: Easing = 'linear'):",
+     "tags": []
+    },
+    {
+     "name": "deleteKeyframe",
+     "kind": "function",
+     "line": 193,
+     "documented": true,
+     "summary": "Delete a keyframe; a track left without keyframes is removed.",
+     "signature": "function deleteKeyframe(motion: Motion, env: MotionEnv, track: number, key: number): Motion",
+     "tags": []
+    },
+    {
+     "name": "setKeyframe",
+     "kind": "function",
+     "line": 202,
+     "documented": false,
+     "summary": "",
+     "signature": "function setKeyframe(motion: Motion, env: MotionEnv, track: number, key: number, patch: { value?: number; easing?: Easing }): Motion",
+     "tags": []
+    },
+    {
+     "name": "defaultPropertyValue",
+     "kind": "function",
+     "line": 212,
+     "documented": true,
+     "summary": "Neutral value of a property (what a layer has when no track animates it).",
+     "signature": "function defaultPropertyValue(target: string, property: MotionProperty, env: MotionEnv): number",
+     "tags": []
+    },
+    {
+     "name": "addTrack",
+     "kind": "function",
+     "line": 224,
+     "documented": true,
+     "summary": "Add a track with two keyframes (start and end) holding the property's neutral value.",
+     "signature": "function addTrack(motion: Motion, env: MotionEnv, target: string, property: MotionProperty):",
+     "tags": []
+    },
+    {
+     "name": "removeTrack",
+     "kind": "function",
+     "line": 237,
+     "documented": false,
+     "summary": "",
+     "signature": "function removeTrack(motion: Motion, env: MotionEnv, track: number): Motion",
+     "tags": []
+    },
+    {
+     "name": "setMotionDuration",
+     "kind": "function",
+     "line": 245,
+     "documented": true,
+     "summary": "Change the duration. Explicit keyframes are scaled proportionally (`rescale`, the default) or kept at their times and clamped to the new duration.",
+     "signature": "function setMotionDuration(motion: Motion, durationMs: number, rescale = true): Motion",
+     "tags": []
+    },
+    {
+     "name": "applyPreset",
+     "kind": "function",
+     "line": 260,
+     "documented": true,
+     "summary": "Switch to a preset: explicit tracks are dropped so the kind/direction preset takes effect.",
+     "signature": "function applyPreset(motion: Motion, kind: Motion['kind'], direction?: Motion['direction']): Motion",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/motion/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "motionCss",
+     "kind": "const",
+     "line": 51,
+     "documented": false,
+     "summary": "",
+     "signature": "const motionCss",
+     "tags": []
+    },
+    {
+     "name": "FlowEditor",
+     "kind": "function",
+     "line": 303,
+     "documented": true,
+     "summary": "Screen-flow graph: one node per screen, transitions as edges, with a hardware-driven simulate mode.",
+     "signature": "function FlowEditor()",
+     "tags": []
+    },
+    {
+     "name": "FlowEdgeInspector",
+     "kind": "function",
+     "line": 765,
+     "documented": true,
+     "summary": "Inspector for the selected transition: endpoints, trigger, condition, motion, state variables.",
+     "signature": "function FlowEdgeInspector(props: { /** Defaults to the shared selection. */ edgeId?: string | null })",
+     "tags": []
+    },
+    {
+     "name": "MotionInspector",
+     "kind": "function",
+     "line": 829,
+     "documented": true,
+     "summary": "Inspector for the selected motion: preset, timing, sprite, estimated cost and where it is used.",
+     "signature": "function MotionInspector(props: { /** Defaults to the shared selection. */ motionId?: string | null })",
+     "tags": []
+    },
+    {
+     "name": "TimelinePanel",
+     "kind": "function",
+     "line": 1005,
+     "documented": true,
+     "summary": "Timeline for the selected motion (or the selected transition's motion): tracks, keyframes, scrubbing preview.",
+     "signature": "function TimelinePanel(props: { /** Default to the shared selection. */ motionId?: string | null; edgeId?: string | null })",
+     "tags": []
+    },
+    {
+     "name": "registerMotionUi",
+     "kind": "function",
+     "line": 1299,
+     "documented": true,
+     "summary": "Register the motion UI with the shell. motion.flowEditor center of the Motion workspace motion.flowEditor.screens the same editor docked at the bottom of the Screens workspace (a PanelDef has one dock location, so the second placement needs its own id) motion.timeline bottom of the Motion and Screens workspaces plus the `flowEdge` and `motion` inspectors.",
+     "signature": "function registerMotionUi(): void",
+     "tags": []
+    },
+    {
+     "name": "buildArrangeCommand",
+     "kind": "function",
+     "line": 1311,
+     "documented": true,
+     "summary": "Exposed for tests and for hosts that want to build the same command the UI builds.",
+     "signature": "function buildArrangeCommand(project: Project): Command",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

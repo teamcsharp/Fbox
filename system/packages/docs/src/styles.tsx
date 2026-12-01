@@ -10,7 +10,7 @@
 import { useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Blocks, DocEnvContext, DocImage, DocLink, Inlines, type DocRenderEnv, type RenderMode } from './blocks';
 import { inlineText, type Block } from './markdown';
-import { docCounts, firstSentence, itemMatches, queryTerms, type DocGroup, type DocItem, type DocKind, type DocModel } from './model';
+import { docCounts, firstSentence, itemMatches, queryTerms, summaryRest, type DocGroup, type DocItem, type DocKind, type DocModel } from './model';
 
 /** Props every style component receives. */
 export interface DocStyleProps {
@@ -163,6 +163,8 @@ const LEDGER_CSS = `
 //    groups, expandable hairline rows. Changelog entries are grouped by their area: prefix.
 // =============================================================================================
 
+const KIND_LINE: Record<DocKind, string> = { changelog: 'Every change, by area.', manual: 'Every feature at a glance.', reference: 'Every function, by family.', hotkeys: 'Every control at a glance.', pitch: 'What it does, at a glance.', 'firmware-page': 'Everything it does, at a glance.' };
+
 function FeatureIndex(p: DocStyleProps) {
   const { doc, mode } = p;
   const [query, setQuery] = useState('');
@@ -189,10 +191,12 @@ function FeatureIndex(p: DocStyleProps) {
     else if (e.key === 'Escape' && t === searchRef.current && query) { e.preventDefault(); e.stopPropagation(); setQuery(''); }
   };
   const [head1, ...headRest] = doc.title.split(/\s*[—:]\s*/);
+  const introText = doc.intro.map((b) => (b.t === 'paragraph' ? inlineText(b.c) : '')).join(' ');
+  const second = headRest.join(' ') || (doc.subtitle && !introText.startsWith(doc.subtitle.replace(/…$/, '')) ? firstSentence(doc.subtitle, 64) : KIND_LINE[doc.kind]);
   return (
     <Root id="feature-index" env={envOf(p)} label={doc.title} onKeyDown={live ? onKeyDown : undefined}>
       <header className="fmd-fi-hero">
-        <h1 className="fmd-fi-headline"><span>{head1}</span>{headRest.length || doc.subtitle ? <span className="fmd-fi-headline-2">{headRest.join(' ') || firstSentence(doc.subtitle, 64)}</span> : null}</h1>
+        <h1 className="fmd-fi-headline"><span>{head1}</span><span className="fmd-fi-headline-2">{second}</span></h1>
         {doc.intro.length ? <div className="fmd-fi-intro"><Blocks blocks={doc.intro.filter((b) => b.t === 'paragraph').slice(0, 2)} /></div> : null}
       </header>
       {live ? (
@@ -261,14 +265,14 @@ function IndexGroup({ g, items, unit, live, open, toggle, hidden, onHide }: { g:
               <button type="button" className="fmd-fi-rowhead" aria-expanded={open.has(it.id)} title={open.has(it.id) ? 'Collapse' : 'Expand'} onClick={() => toggle(it.id)}>
                 <span className="fmd-fi-code">{it.code}</span>
                 <span className="fmd-fi-name">{it.title}</span>
-                <span className="fmd-fi-desc">{it.summary === it.title ? '' : it.summary}</span>
+                <span className="fmd-fi-desc">{summaryRest(it)}</span>
                 <span className="fmd-fi-plus" aria-hidden="true">{open.has(it.id) ? '−' : '+'}</span>
               </button>
               {open.has(it.id) ? <RowBody item={it} /> : null}
             </div>
           ) : (
             <details key={it.id} id={it.id} className="fmd-fi-row" data-item-id={it.id}>
-              <summary className="fmd-fi-rowhead"><span className="fmd-fi-code">{it.code}</span><span className="fmd-fi-name">{it.title}</span><span className="fmd-fi-desc">{it.summary === it.title ? '' : it.summary}</span><span className="fmd-fi-plus" aria-hidden="true">+</span></summary>
+              <summary className="fmd-fi-rowhead"><span className="fmd-fi-code">{it.code}</span><span className="fmd-fi-name">{it.title}</span><span className="fmd-fi-desc">{summaryRest(it)}</span><span className="fmd-fi-plus" aria-hidden="true">+</span></summary>
               <RowBody item={it} />
             </details>
           ))}
@@ -332,6 +336,7 @@ const FEATURE_INDEX_CSS = `
 .fmd-fi-rowhead:focus-visible { outline: 1px solid #8d8d8d; outline-offset: 2px; }
 .fmd-fi-code { font-family: ${MONO}; font-size: 10.5px; letter-spacing: .1em; color: #7e7e7e; }
 .fmd-fi-name { font-weight: 600; font-size: 14px; color: #ececec; }
+.fmd-fi-name::first-letter { text-transform: uppercase; }
 .fmd-fi-desc { color: #8f8f8f; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .fmd-fi-plus { text-align: right; color: #bdbdbd; font-size: 18px; line-height: 1; }
 .fmd-fi-rowbody { padding: 0 0 18px calc(54px + 16px); color: #c3c3c3; font-size: 14px; line-height: 1.6; max-width: 90ch; }
@@ -404,7 +409,7 @@ function PdfManual(p: DocStyleProps) {
 const PDF_MANUAL_CSS = `
 .fmd-pdf-manual { background: #8a8d93; padding: 32px 0 64px; min-height: 100%; font-family: "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif; color: #1d1d1f; counter-reset: page; }
 .fmd-page { position: relative; width: 210mm; max-width: calc(100% - 32px); min-height: 297mm; margin: 0 auto 28px; background: #fff; padding: 26mm 22mm 28mm; box-shadow: 0 2px 14px rgba(0,0,0,.35); font-size: 10.5pt; line-height: 1.55; }
-.fmd-cover { display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 46mm; background: #fff; border-top: 14mm solid #1d1d1f; }
+.fmd-cover { display: flex; flex-direction: column; justify-content: center; padding-bottom: 60mm; background: #fff; border-top: 14mm solid #1d1d1f; }
 .fmd-cover-kind { font-size: 9pt; letter-spacing: .22em; text-transform: uppercase; color: #6e6e73; margin-bottom: 8mm; }
 .fmd-cover-title { font-size: 40pt; line-height: 1.04; font-weight: 700; letter-spacing: -.02em; margin: 0 0 6mm; }
 .fmd-cover-sub { font-size: 14pt; color: #424245; max-width: 32em; margin: 0 0 10mm; font-weight: 300; }
@@ -465,7 +470,7 @@ function FirmwareCard(p: DocStyleProps) {
           {doc.subtitle ? <p className="fmd-fc-sub">{doc.subtitle}</p> : null}
           <div className="fmd-fc-badges">{badges.map((b) => <span key={b} className="fmd-fc-badge">{b}</span>)}</div>
           <div className="fmd-fc-pills">
-            {install ? <DocLink href={`#${install.id}`} className="fmd-fc-pill is-primary">Install</DocLink> : null}
+            {install ? <DocLink href={`#${install.id}`} className="fmd-fc-pill is-primary">{/install|flash/i.test(install.title) ? 'Install' : 'Quick start'}</DocLink> : null}
             {featureGroup || features.length ? <DocLink href="#fmd-fc-features" className="fmd-fc-pill">Features</DocLink> : null}
             {rest[0] ? <DocLink href={`#${rest[0].id}`} className="fmd-fc-pill">Full manual</DocLink> : null}
           </div>
@@ -554,7 +559,7 @@ const FIRMWARE_CARD_CSS = `
 
 function keyParts(title: string): string[] | null {
   if (title.length > 48) return null;
-  const parts = title.split(/\s*\+\s*|\s+then\s+|\s*,\s*|\s+or\s+/).map((s) => s.trim()).filter(Boolean);
+  const parts = title.split(/\s*\+\s*|\s+then\s+|\s*,\s*|\s+or\s+/).map((s) => s.replace(/\s*\([^)]*\)\s*$/, '').trim()).filter(Boolean);
   return parts.length ? parts.slice(0, 5) : null;
 }
 

@@ -9,9 +9,12 @@
  * (macro-wrapped definitions, K&R parameter lists, declarators it could not name) is flagged `approximate`.
  */
 
+/** Version of the C scanner's output; part of the fact-cache key. */
 export const CSCAN_VERSION = 5;
 
+/** An #include directive. */
 export interface CInclude { target: string; system: boolean; line: number }
+/** A #define, with its parameters, body and constant value when it evaluates. */
 export interface CMacro { name: string; params: string[] | null; body: string; line: number; value: number | null }
 /**
  * One direct call. `args` holds the top-level argument texts (whitespace-normalised, each capped at 64 characters,
@@ -19,6 +22,7 @@ export interface CMacro { name: string; params: string[] | null; body: string; l
  * `depth` is the brace depth inside the function body (0 = top level), `loop` is true inside a for / while / do body.
  */
 export interface CCallSite { name: string; line: number; args?: string[]; depth?: number; loop?: boolean }
+/** A control constant (button, encoder, key) tested or passed in a function. */
 export interface CControlUse {
   /** Control constant as written, e.g. `BTN_PLAY`, `EN_K1`, `ENC_KNOB3`. */
   control: string;
@@ -28,7 +32,9 @@ export interface CControlUse {
   /** Trimmed text of the statement the condition guards / the call it is passed to. */
   action: string;
 }
+/** An assignment to a UI state variable (page, screen, mode, …). */
 export interface CStateSet { variable: string; value: string; line: number }
+/** A function definition found by the tolerant scanner, with its body facts. */
 export interface CFunction {
   name: string;
   signature: string;
@@ -50,9 +56,13 @@ export interface CFunction {
   /** `for (;;)` / `while (1)` line inside the body, if any (start of the main loop). */
   loopLine: number | null;
 }
+/** A function declaration without a body. */
 export interface CPrototype { name: string; signature: string; line: number }
+/** A struct / union field. */
 export interface CField { name: string; type: string; dims: string[]; fnptr: boolean; line: number }
+/** An enum member with its value when it evaluates. */
 export interface CEnumMember { name: string; value: number | null; line: number }
+/** A struct, union, enum, typedef or class declaration. */
 export interface CType {
   kind: 'struct' | 'union' | 'enum' | 'typedef' | 'class';
   name: string;
@@ -64,6 +74,7 @@ export interface CType {
   alias?: string;
   anonymous?: boolean;
 }
+/** Summary of a global's initialiser (rows, numeric preview, referenced names, capped text). */
 export interface CGlobalInit {
   /** Top-level elements of a brace initialiser (rows of a table), when it is one. */
   count: number | null;
@@ -75,6 +86,7 @@ export interface CGlobalInit {
   /** Identifiers inside the initialiser (function / table references). Capped. */
   refs: string[];
 }
+/** A file-scope variable definition. */
 export interface CGlobal {
   name: string;
   type: string;
@@ -88,6 +100,7 @@ export interface CGlobal {
   /** Section attribute text when present (`.pool`, `.volatile_ram.fm1`, …). */
   section: string | null;
 }
+/** Everything the scanner found in one C / C++ file. */
 export interface CScanResult {
   version: number;
   lines: number;
@@ -114,6 +127,7 @@ const isIdStart = (c: number): boolean => (c >= 65 && c <= 90) || (c >= 97 && c 
 const isIdPart = (c: number): boolean => isIdStart(c) || (c >= 48 && c <= 57);
 const isDigit = (c: number): boolean => c >= 48 && c <= 57;
 
+/** Tokenise C / C++ source (comments dropped, preprocessor lines kept as single tokens). */
 export function tokenizeC(text: string): Tok[] {
   const out: Tok[] = [];
   const n = text.length;
@@ -214,8 +228,10 @@ export function tokenizeC(text: string): Tok[] {
 // Constant expressions
 // ---------------------------------------------------------------------------------------------
 
+/** Lookup of named constants for constant-expression evaluation. */
 export type ConstEnv = (name: string) => number | null | undefined;
 
+/** Parse a C integer / float literal (suffixes allowed), or null. */
 export function parseCNumber(s: string): number | null {
   let t = s.replace(/'/g, '');
   if (/^0[xX][0-9a-fA-F]+[uUlL]*$/.test(t)) return Number.parseInt(t.replace(/[uUlL]+$/, ''), 16);
@@ -491,6 +507,7 @@ function summariseInit(init: Tok[], env: ConstEnv): CGlobalInit {
   return { count, numeric, preview, text: s, truncated, refs };
 }
 
+/** Tolerant single-pass C / C++ declaration scanner: functions with line ranges, calls (with arguments), types, macros, globals, includes, control uses. */
 export function scanC(source: string): CScanResult {
   const toks = tokenizeC(source);
   const res: CScanResult = { version: CSCAN_VERSION, lines: 1, includes: [], macros: [], functions: [], prototypes: [], types: [], globals: [], macroCalls: [], skipped: 0 };

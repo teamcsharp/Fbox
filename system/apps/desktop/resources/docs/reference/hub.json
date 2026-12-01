@@ -1,0 +1,2013 @@
+{
+ "package": "@fm1box/hub",
+ "modules": [
+  {
+   "file": "packages/hub/src/catalog.ts",
+   "symbols": [
+    {
+     "name": "HUB_URL",
+     "kind": "const",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "const HUB_URL",
+     "tags": []
+    },
+    {
+     "name": "HUB_CATALOG_URL",
+     "kind": "const",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "const HUB_CATALOG_URL",
+     "tags": []
+    },
+    {
+     "name": "HUB_ATTRIBUTION",
+     "kind": "const",
+     "line": 24,
+     "documented": true,
+     "summary": "Shown wherever hub data is listed (CC BY 4.0 requires the name, a working link, the licence and a change notice).",
+     "signature": "const HUB_ATTRIBUTION",
+     "tags": []
+    },
+    {
+     "name": "FM1_EDITOR_URL",
+     "kind": "const",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "const FM1_EDITOR_URL",
+     "tags": []
+    },
+    {
+     "name": "MVAVE_DOWNLOAD_URL",
+     "kind": "const",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "const MVAVE_DOWNLOAD_URL",
+     "tags": []
+    },
+    {
+     "name": "FM1_DEVICE",
+     "kind": "const",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "const FM1_DEVICE",
+     "tags": []
+    },
+    {
+     "name": "KNOWN_OFFICIAL_PACKAGES",
+     "kind": "const",
+     "line": 37,
+     "documented": true,
+     "summary": "SHA-256 of official stock packages established by discovery (docs/discovery/firmware-sources.md §6.1).",
+     "signature": "const KNOWN_OFFICIAL_PACKAGES: Record<string, { version: string; date: string; size: number; sha256: string; license: string | null }>",
+     "tags": []
+    },
+    {
+     "name": "isAutomatedDownloadHost",
+     "kind": "function",
+     "line": 48,
+     "documented": true,
+     "summary": "True for hosts FM1box downloads from without a person in the loop (maker release hosts verified by discovery).",
+     "signature": "function isAutomatedDownloadHost(url: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "DENIED_HOSTS",
+     "kind": "const",
+     "line": 61,
+     "documented": true,
+     "summary": "Hosts FM1box never fetches from automatically, with the reason shown to the user. Seeded from discovery: baudgirl.com's robots.txt disallows automated / AI agents (docs/discovery/firmware-sources.md §2.6), so its firmware is listed with the maker's published URLs and hashes as a manual download + import.",
+     "signature": "const DENIED_HOSTS: Readonly<Record<string, string>> = { 'baudgirl.com': 'baudgirl.com does not allow automated downloads (robots.txt). Open the page in your browser, download the file yourself, then import it — FM1box checks it against the",
+     "tags": []
+    },
+    {
+     "name": "isPrivateVendorFile",
+     "kind": "function",
+     "line": 70,
+     "documented": true,
+     "summary": "Files that must never be listed, shown or re-exported: M-VAVE's FM1.zip ships vendor debug logs and an AppConfig.ini whose paths contain a private account identifier (docs/discovery/firmware-sources.md §5). Applied to every documentation / asset listing built from an archive or folder.",
+     "signature": "function isPrivateVendorFile(path: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "forbiddenUrlReason",
+     "kind": "function",
+     "line": 82,
+     "documented": true,
+     "summary": "The hub's written rule: read catalog.json only; packages, pictures and source mirrors under /fw/ and /src/ (and its pages) are off limits. Returns the reason when a URL must not be requested.",
+     "signature": "function forbiddenUrlReason(url: string, denyHosts: Readonly<Record<string, string>> = DENIED_HOSTS): string | null { let u: URL; try { u = new URL(url); } catch { return 'not a valid URL'; } if (u.protocol !== 'https:' && u.protocol !== 'h",
+     "tags": []
+    },
+    {
+     "name": "githubBlobToRaw",
+     "kind": "function",
+     "line": 113,
+     "documented": true,
+     "summary": "github.com/<o>/<r>/blob/<ref>/<path> -> raw.githubusercontent.com/<o>/<r>/<ref>/<path>.",
+     "signature": "function githubBlobToRaw(url: string | null): string | null",
+     "tags": []
+    },
+    {
+     "name": "HubCatalog",
+     "kind": "interface",
+     "line": 139,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HubCatalog",
+     "tags": []
+    },
+    {
+     "name": "hubLinkOnlyCards",
+     "kind": "function",
+     "line": 253,
+     "documented": true,
+     "summary": "Cards the hub shows (or mentions) outside catalog.json. They are appended to a live catalogue so that closed and link-only firmware never disappears from the browser. Facts and wording: docs/discovery/firmware-hub.md §5, observed 2026-12-01.",
+     "signature": "function hubLinkOnlyCards(at: string): FirmwareRecord[]",
+     "tags": []
+    },
+    {
+     "name": "normalizeHubCatalog",
+     "kind": "function",
+     "line": 305,
+     "documented": true,
+     "summary": "Normalise the hub catalogue (live `catalog.json` or the discovery snapshot). Unknown fields are ignored, never fatal.",
+     "signature": "function normalizeHubCatalog(input: unknown, fetchedAt?: string): HubCatalog",
+     "tags": []
+    },
+    {
+     "name": "Fm1EditorItem",
+     "kind": "interface",
+     "line": 345,
+     "documented": true,
+     "summary": "Intermediate shape shared by the HTML parser and the discovery snapshot.",
+     "signature": "interface Fm1EditorItem",
+     "tags": []
+    },
+    {
+     "name": "parseFm1EditorHtml",
+     "kind": "function",
+     "line": 382,
+     "documented": true,
+     "summary": "Parse the pre-rendered listing page. Rules from docs/discovery/firmware-sources.md §2.2: one `<article class=\"firmware-entry\" id=...>` per firmware; closing tags may be wrapped (`</a\\n>`); HTML comments contain example markup and are stripped first. The watch list (`li.firmware-watch-item`) is returned separately.",
+     "signature": "function parseFm1EditorHtml(html: string):",
+     "tags": []
+    },
+    {
+     "name": "pickFwscAsset",
+     "kind": "function",
+     "line": 442,
+     "documented": true,
+     "summary": "Pick the FM-1 `.fwsc` among release asset names (other devices' builds are filtered by name, §2.5).",
+     "signature": "function pickFwscAsset<T extends { name: string }>(assets: readonly T[], pattern?: string | null): T | null",
+     "tags": []
+    },
+    {
+     "name": "normalizeFm1Editor",
+     "kind": "function",
+     "line": 543,
+     "documented": false,
+     "summary": "",
+     "signature": "function normalizeFm1Editor(input: { items: readonly unknown[]; watchList?: readonly unknown[] }, fetchedAt: string, snapshot = false): CatalogEntry[]",
+     "tags": []
+    },
+    {
+     "name": "findMvaveDataScript",
+     "kind": "function",
+     "line": 564,
+     "documented": true,
+     "summary": "Find the generated data script in /download (its file name carries a content hash).",
+     "signature": "function findMvaveDataScript(html: string, base = MVAVE_DOWNLOAD_URL): string | null",
+     "tags": []
+    },
+    {
+     "name": "parseMvaveDownloadsScript",
+     "kind": "function",
+     "line": 599,
+     "documented": true,
+     "summary": "The script defines `const SOFTWARE_DOWNLOADS = [...]` and `const FIRMWARE_DOWNLOADS = [...]`, both valid JSON arrays. Never evaluated.",
+     "signature": "function parseMvaveDownloadsScript(js: string):",
+     "tags": []
+    },
+    {
+     "name": "normalizeMvaveDownloads",
+     "kind": "function",
+     "line": 657,
+     "documented": true,
+     "summary": "Records for the FM-1 items of the live data script (`supports` contains \"fm-1\").",
+     "signature": "function normalizeMvaveDownloads(data: { firmware: Array<Record<string, any>>; software: Array<Record<string, any>> }, fetchedAt: string): CatalogEntry[] { const supports = (x: Record<string, any>): boolean => Array.isArray(x.supports) && x",
+     "tags": []
+    },
+    {
+     "name": "normalizeMvaveSnapshot",
+     "kind": "function",
+     "line": 687,
+     "documented": true,
+     "summary": "Records from the discovery snapshot (firmware-sources-catalog.json, sources[id=m-vave].items).",
+     "signature": "function normalizeMvaveSnapshot(items: readonly unknown[], fetchedAt: string): CatalogEntry[]",
+     "tags": []
+    },
+    {
+     "name": "normalizeSourcesSnapshot",
+     "kind": "function",
+     "line": 728,
+     "documented": true,
+     "summary": "Split the discovery `firmware-sources-catalog.json` into per-source catalogues.",
+     "signature": "function normalizeSourcesSnapshot(input: unknown):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/docs.ts",
+   "symbols": [
+    {
+     "name": "MdBlock",
+     "kind": "type",
+     "line": 13,
+     "documented": true,
+     "summary": "Firmware documentation helpers (pure): Markdown outline + safe block model for the reader, and a deterministic comparison of two firmwares' documentation — section-level diff by heading plus a side-by-side feature / controls table where headings match. No model is involved.",
+     "signature": "type MdBlock",
+     "tags": []
+    },
+    {
+     "name": "inlineText",
+     "kind": "function",
+     "line": 23,
+     "documented": true,
+     "summary": "Inline Markdown -> plain text (links become \"text (url)\", images \"[image: alt]\", emphasis markers dropped).",
+     "signature": "function inlineText(s: string): string",
+     "tags": []
+    },
+    {
+     "name": "normalizeHeading",
+     "kind": "function",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "function normalizeHeading(title: string): string",
+     "tags": []
+    },
+    {
+     "name": "parseMarkdown",
+     "kind": "function",
+     "line": 50,
+     "documented": true,
+     "summary": "Parse Markdown (or plain text) into blocks. Deliberately small: enough for READMEs, manuals and changelogs.",
+     "signature": "function parseMarkdown(src: string): MdBlock[]",
+     "tags": []
+    },
+    {
+     "name": "OutlineItem",
+     "kind": "interface",
+     "line": 122,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OutlineItem",
+     "tags": []
+    },
+    {
+     "name": "outlineOf",
+     "kind": "function",
+     "line": 128,
+     "documented": false,
+     "summary": "",
+     "signature": "function outlineOf(blocks: readonly MdBlock[]): OutlineItem[]",
+     "tags": []
+    },
+    {
+     "name": "DocSection",
+     "kind": "interface",
+     "line": 138,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DocSection",
+     "tags": []
+    },
+    {
+     "name": "sectionsOf",
+     "kind": "function",
+     "line": 162,
+     "documented": true,
+     "summary": "Split one document into sections by heading. Text before the first heading becomes a section named after the document.",
+     "signature": "function sectionsOf(docTitle: string, text: string): DocSection[]",
+     "tags": []
+    },
+    {
+     "name": "DiffLine",
+     "kind": "interface",
+     "line": 186,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DiffLine",
+     "tags": []
+    },
+    {
+     "name": "diffLines",
+     "kind": "function",
+     "line": 192,
+     "documented": true,
+     "summary": "Longest-common-subsequence line diff. Falls back to a set difference when the inputs are too large for the table.",
+     "signature": "function diffLines(a: readonly string[], b: readonly string[]): DiffLine[]",
+     "tags": []
+    },
+    {
+     "name": "FeatureItem",
+     "kind": "interface",
+     "line": 222,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FeatureItem",
+     "tags": []
+    },
+    {
+     "name": "extractFeatures",
+     "kind": "function",
+     "line": 232,
+     "documented": true,
+     "summary": "Items of a section: table rows (first cell = item) and list items (\"Term: value\", \"Term — value\", or the bare item).",
+     "signature": "function extractFeatures(section: Pick<DocSection, 'blocks'>): FeatureItem[]",
+     "tags": []
+    },
+    {
+     "name": "DocInput",
+     "kind": "interface",
+     "line": 259,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DocInput",
+     "tags": []
+    },
+    {
+     "name": "SectionStatus",
+     "kind": "type",
+     "line": 264,
+     "documented": false,
+     "summary": "",
+     "signature": "type SectionStatus",
+     "tags": []
+    },
+    {
+     "name": "SectionComparison",
+     "kind": "interface",
+     "line": 266,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SectionComparison",
+     "tags": []
+    },
+    {
+     "name": "FeatureTable",
+     "kind": "interface",
+     "line": 279,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FeatureTable",
+     "tags": []
+    },
+    {
+     "name": "DocsComparison",
+     "kind": "interface",
+     "line": 285,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DocsComparison",
+     "tags": []
+    },
+    {
+     "name": "compareDocs",
+     "kind": "function",
+     "line": 305,
+     "documented": false,
+     "summary": "",
+     "signature": "function compareDocs(a: readonly DocInput[], b: readonly DocInput[], opts: { maxDiffLines?: number } = {}): DocsComparison",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/fwsc.ts",
+   "symbols": [
+    {
+     "name": "FWSC",
+     "kind": "const",
+     "line": 29,
+     "documented": true,
+     "summary": "`.fwsc` firmware package codec for the M-VAVE FM-1 (pure TypeScript, no node:/DOM).",
+     "signature": "const FWSC",
+     "tags": []
+    },
+    {
+     "name": "FwscErrorCode",
+     "kind": "type",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "type FwscErrorCode",
+     "tags": []
+    },
+    {
+     "name": "FwscError",
+     "kind": "class",
+     "line": 77,
+     "documented": true,
+     "summary": "Every failure of this codec is one of these (never a raw RangeError/TypeError).",
+     "signature": "class FwscError extends Error",
+     "tags": []
+    },
+    {
+     "name": "crc16Xmodem",
+     "kind": "function",
+     "line": 103,
+     "documented": true,
+     "summary": "CRC-16/XMODEM (poly 0x1021, init 0, no reflection) — Package.cs:16-29.",
+     "signature": "function crc16Xmodem(bytes: Uint8Array, begin = 0, length = bytes.length - begin): number",
+     "tags": []
+    },
+    {
+     "name": "lfsrCipher",
+     "kind": "function",
+     "line": 111,
+     "documented": true,
+     "summary": "Self-inverse LFSR stream cipher, in place — Package.cs:30-35.",
+     "signature": "function lfsrCipher(bytes: Uint8Array, begin: number, length: number, key: number): void",
+     "tags": []
+    },
+    {
+     "name": "toHex",
+     "kind": "function",
+     "line": 164,
+     "documented": false,
+     "summary": "",
+     "signature": "function toHex(b: Uint8Array, begin = 0, length = b.length - begin): string",
+     "tags": []
+    },
+    {
+     "name": "readFwscMarkers",
+     "kind": "function",
+     "line": 187,
+     "documented": true,
+     "summary": "The 20 raw marker bytes of a package file.",
+     "signature": "function readFwscMarkers(file: Uint8Array): number[]",
+     "tags": []
+    },
+    {
+     "name": "decodeFwscIdentity",
+     "kind": "function",
+     "line": 196,
+     "documented": true,
+     "summary": "Decode identity markers: character i = (marker - i - 1) & 0xFF, 125 = none. Returns null when invalid.",
+     "signature": "function decodeFwscIdentity(markers: readonly number[]): string | null",
+     "tags": []
+    },
+    {
+     "name": "encodeFwscIdentity",
+     "kind": "function",
+     "line": 209,
+     "documented": false,
+     "summary": "",
+     "signature": "function encodeFwscIdentity(identity: string): number[]",
+     "tags": []
+    },
+    {
+     "name": "readFwscIdentity",
+     "kind": "function",
+     "line": 228,
+     "documented": true,
+     "summary": "Cheap identity read without parsing the container (returns null when the markers are not a valid identity).",
+     "signature": "function readFwscIdentity(file: Uint8Array): string | null",
+     "tags": []
+    },
+    {
+     "name": "fwscInnerImage",
+     "kind": "function",
+     "line": 234,
+     "documented": true,
+     "summary": "Remove the 20 marker bytes: the logical image the device reads during an update.",
+     "signature": "function fwscInnerImage(file: Uint8Array): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "fwscFileOffset",
+     "kind": "function",
+     "line": 254,
+     "documented": true,
+     "summary": "Inner-image offset -> file offset.",
+     "signature": "function fwscFileOffset(innerOffset: number): number",
+     "tags": []
+    },
+    {
+     "name": "FlashRecord",
+     "kind": "interface",
+     "line": 263,
+     "documented": true,
+     "summary": "One 32-byte directory record (Package.cs `Record`).",
+     "signature": "interface FlashRecord",
+     "tags": []
+    },
+    {
+     "name": "FlashRegion",
+     "kind": "interface",
+     "line": 288,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlashRegion",
+     "tags": []
+    },
+    {
+     "name": "UbootStorage",
+     "kind": "type",
+     "line": 304,
+     "documented": true,
+     "summary": "How uboot.boot sits in the stored image: `ciphered` (official packer, stock packages), `plain` (same bank structure, not ciphered — observed in Felucca-loader packages) or `unrecognized` (left untouched). The decoded image is identical in the first two cases, so re-encoding needs this flag.",
+     "signature": "type UbootStorage",
+     "tags": []
+    },
+    {
+     "name": "FlashEncodeOptions",
+     "kind": "interface",
+     "line": 306,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlashEncodeOptions",
+     "tags": []
+    },
+    {
+     "name": "FlashArea",
+     "kind": "interface",
+     "line": 311,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlashArea",
+     "tags": []
+    },
+    {
+     "name": "FlashLayout",
+     "kind": "interface",
+     "line": 325,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlashLayout",
+     "tags": []
+    },
+    {
+     "name": "FlashTransform",
+     "kind": "interface",
+     "line": 345,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlashTransform",
+     "tags": []
+    },
+    {
+     "name": "deriveChipKey",
+     "kind": "function",
+     "line": 352,
+     "documented": true,
+     "summary": "The 16-bit key the app area is scrambled with, from isd_config.ini's 32-byte blob (port of fm1-emu `chipKey`).",
+     "signature": "function deriveChipKey(blob: Uint8Array): number",
+     "tags": []
+    },
+    {
+     "name": "decodeFlashImage",
+     "kind": "function",
+     "line": 570,
+     "documented": true,
+     "summary": "Decipher a flash.bin as stored in a package (or read from a chip) into plaintext + layout.",
+     "signature": "function decodeFlashImage(raw: Uint8Array): FlashTransform",
+     "tags": []
+    },
+    {
+     "name": "encodeFlashImage",
+     "kind": "function",
+     "line": 576,
+     "documented": true,
+     "summary": "Inverse of decodeFlashImage: cipher a plaintext flash image the way the device stores it.",
+     "signature": "function encodeFlashImage(plain: Uint8Array, opts: FlashEncodeOptions = {}): FlashTransform",
+     "tags": []
+    },
+    {
+     "name": "FwscHeader",
+     "kind": "interface",
+     "line": 585,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FwscHeader",
+     "tags": []
+    },
+    {
+     "name": "FwscEntry",
+     "kind": "interface",
+     "line": 603,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FwscEntry",
+     "tags": []
+    },
+    {
+     "name": "FwscPackage",
+     "kind": "interface",
+     "line": 633,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FwscPackage",
+     "tags": []
+    },
+    {
+     "name": "ParseFwscOptions",
+     "kind": "interface",
+     "line": 654,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ParseFwscOptions",
+     "tags": []
+    },
+    {
+     "name": "parseFwsc",
+     "kind": "function",
+     "line": 663,
+     "documented": true,
+     "summary": "Parse and verify a `.fwsc` package. Throws FwscError; never a raw RangeError.",
+     "signature": "function parseFwsc(bytes: Uint8Array, opts: ParseFwscOptions = {}): FwscPackage",
+     "tags": []
+    },
+    {
+     "name": "fwscEntryData",
+     "kind": "function",
+     "line": 793,
+     "documented": true,
+     "summary": "Plaintext payload of an entry (deciphers auxiliary entries stored with the chip key).",
+     "signature": "function fwscEntryData(pkg: FwscPackage, nameOrSlot: string | number): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "BuildFwscInput",
+     "kind": "interface",
+     "line": 806,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BuildFwscInput",
+     "tags": []
+    },
+    {
+     "name": "buildFwsc",
+     "kind": "function",
+     "line": 873,
+     "documented": true,
+     "summary": "Build a `.fwsc` package. With `base`, parse -> build is byte-identical for unchanged inputs; changed flash/ota sizes re-lay the payloads (auxiliary ciphered entries are re-keyed for their new offset).",
+     "signature": "function buildFwsc(input: BuildFwscInput): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "FwscSummary",
+     "kind": "interface",
+     "line": 960,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FwscSummary",
+     "tags": []
+    },
+    {
+     "name": "describeFwsc",
+     "kind": "function",
+     "line": 982,
+     "documented": true,
+     "summary": "Compact, JSON-safe summary of a parsed package (small enough for a small model to read).",
+     "signature": "function describeFwsc(pkg: FwscPackage): FwscSummary",
+     "tags": []
+    },
+    {
+     "name": "formatFwscSummary",
+     "kind": "function",
+     "line": 1014,
+     "documented": true,
+     "summary": "One-paragraph text form of describeFwsc().",
+     "signature": "function formatFwscSummary(s: FwscSummary): string",
+     "tags": []
+    },
+    {
+     "name": "protectionApplies",
+     "kind": "function",
+     "line": 1041,
+     "documented": true,
+     "summary": "Whether a protected region of the hardware profile applies to one package's flash layout.",
+     "signature": "function protectionApplies(name: string, start: number, flash: Pick<FwscSummary['flash'], 'recognized' | 'regions'>): boolean | null",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "name  Profile region name, e.g. \"BTIF (per-unit Bluetooth data), stock layout\"."
+      },
+      {
+       "tag": "param",
+       "text": "start Profile region start address in flash."
+      },
+      {
+       "tag": "param",
+       "text": "flash The package's flash summary (describeFwsc(pkg).flash)."
+      }
+     ]
+    },
+    {
+     "name": "hexDump",
+     "kind": "function",
+     "line": 1048,
+     "documented": true,
+     "summary": "Hex dump rows for a byte range (UI hex preview).",
+     "signature": "function hexDump(bytes: Uint8Array, start = 0, length = 256, base = 0): Array<{ offset: number; hex: string; ascii: string }>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/hub — firmware acquisition (pure entry: no node:, no DOM, no React).  fwsc      `.fwsc` package codec (parse / build / flash image decode) — used by anatomy, twin, sdk, bridge model     FirmwareRecord and friends catalog   normalisers for every source listing sources   FirmwareSource adapters, GitHub client, fetch limiter search    MiniSearch catalogue index with filters docs      Markdown outline, section diff, documentation comparison safety    content sniffing, archive path safety, bounded zip reader"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/library.ts",
+   "symbols": [
+    {
+     "name": "atomicWrite",
+     "kind": "function",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "function atomicWrite(path: string, data: string | Uint8Array): void",
+     "tags": []
+    },
+    {
+     "name": "readJson",
+     "kind": "function",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "function readJson<T>(path: string): T | null",
+     "tags": []
+    },
+    {
+     "name": "hashFile",
+     "kind": "function",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "async function hashFile(path: string, algorithms: Array<'sha256' | 'md5'> = ['sha256']): Promise<Record<string, string>> { const hashes = algorithms.map((a) => createHash(a)); await new Promise<void>((res, rej) => { const s = createReadStre",
+     "tags": []
+    },
+    {
+     "name": "sha256Hex",
+     "kind": "const",
+     "line": 55,
+     "documented": false,
+     "summary": "",
+     "signature": "const sha256Hex",
+     "tags": []
+    },
+    {
+     "name": "resolveInside",
+     "kind": "function",
+     "line": 58,
+     "documented": true,
+     "summary": "Resolve `rel` under `root` and refuse anything that escapes it.",
+     "signature": "function resolveInside(root: string, rel: string): string",
+     "tags": []
+    },
+    {
+     "name": "FileKv",
+     "kind": "class",
+     "line": 66,
+     "documented": true,
+     "summary": "File-backed KvStore: small keys in state.json, cached GitHub responses one file each.",
+     "signature": "class FileKv implements KvStore",
+     "tags": []
+    },
+    {
+     "name": "CatalogFile",
+     "kind": "interface",
+     "line": 95,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CatalogFile",
+     "tags": []
+    },
+    {
+     "name": "Library",
+     "kind": "class",
+     "line": 103,
+     "documented": false,
+     "summary": "",
+     "signature": "class Library",
+     "tags": []
+    },
+    {
+     "name": "DownloadRequest",
+     "kind": "interface",
+     "line": 206,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DownloadRequest",
+     "tags": []
+    },
+    {
+     "name": "DownloadResult",
+     "kind": "interface",
+     "line": 223,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DownloadResult",
+     "tags": []
+    },
+    {
+     "name": "resumableDownload",
+     "kind": "function",
+     "line": 240,
+     "documented": false,
+     "summary": "",
+     "signature": "async function resumableDownload(lib: Library, req: DownloadRequest): Promise<DownloadResult>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/model.ts",
+   "symbols": [
+    {
+     "name": "SourceId",
+     "kind": "type",
+     "line": 7,
+     "documented": false,
+     "summary": "",
+     "signature": "type SourceId",
+     "tags": []
+    },
+    {
+     "name": "SOURCE_IDS",
+     "kind": "const",
+     "line": 8,
+     "documented": false,
+     "summary": "",
+     "signature": "const SOURCE_IDS: readonly SourceId[]",
+     "tags": []
+    },
+    {
+     "name": "FirmwareKind",
+     "kind": "type",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "type FirmwareKind",
+     "tags": []
+    },
+    {
+     "name": "SourceAvailability",
+     "kind": "type",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "type SourceAvailability",
+     "tags": []
+    },
+    {
+     "name": "Capability",
+     "kind": "type",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "type Capability",
+     "tags": []
+    },
+    {
+     "name": "ImportStatus",
+     "kind": "type",
+     "line": 19,
+     "documented": true,
+     "summary": "not-downloaded: a download route is known, nothing cached · downloaded: at least one verified package cached · imported: local import (file/folder/backup) · link-only: no automated route — the maker's page must be used and the file imported by hand · unavailable: listed, but no package or download location is known · withdrawn: no longer in its source catalogue (cached copies stay usable, it is no longer offered).",
+     "signature": "type ImportStatus",
+     "tags": []
+    },
+    {
+     "name": "PackageVerification",
+     "kind": "type",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "type PackageVerification",
+     "tags": []
+    },
+    {
+     "name": "PackageRef",
+     "kind": "interface",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PackageRef",
+     "tags": []
+    },
+    {
+     "name": "DownloadRoute",
+     "kind": "type",
+     "line": 44,
+     "documented": true,
+     "summary": "Where the bytes of one version can be obtained. `none` = no automated route.",
+     "signature": "type DownloadRoute",
+     "tags": []
+    },
+    {
+     "name": "FirmwareVersion",
+     "kind": "interface",
+     "line": 51,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FirmwareVersion",
+     "tags": []
+    },
+    {
+     "name": "Screenshot",
+     "kind": "interface",
+     "line": 74,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Screenshot",
+     "tags": []
+    },
+    {
+     "name": "DocKind",
+     "kind": "type",
+     "line": 82,
+     "documented": false,
+     "summary": "",
+     "signature": "type DocKind",
+     "tags": []
+    },
+    {
+     "name": "DocFormat",
+     "kind": "type",
+     "line": 83,
+     "documented": false,
+     "summary": "",
+     "signature": "type DocFormat",
+     "tags": []
+    },
+    {
+     "name": "DocRef",
+     "kind": "interface",
+     "line": 85,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DocRef",
+     "tags": []
+    },
+    {
+     "name": "Compatibility",
+     "kind": "interface",
+     "line": 99,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Compatibility",
+     "tags": []
+    },
+    {
+     "name": "FirmwareLinks",
+     "kind": "interface",
+     "line": 110,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FirmwareLinks",
+     "tags": []
+    },
+    {
+     "name": "FirmwareRecord",
+     "kind": "interface",
+     "line": 123,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FirmwareRecord",
+     "tags": []
+    },
+    {
+     "name": "CatalogEntry",
+     "kind": "type",
+     "line": 164,
+     "documented": true,
+     "summary": "A catalogue row is a FirmwareRecord before any local state (packages, cached docs) is merged in.",
+     "signature": "type CatalogEntry",
+     "tags": []
+    },
+    {
+     "name": "CapabilityInfo",
+     "kind": "interface",
+     "line": 170,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CapabilityInfo",
+     "tags": []
+    },
+    {
+     "name": "CAPABILITY_INFO",
+     "kind": "const",
+     "line": 179,
+     "documented": false,
+     "summary": "",
+     "signature": "const CAPABILITY_INFO: Record<Capability, CapabilityInfo>",
+     "tags": []
+    },
+    {
+     "name": "SOURCE_PREFIX",
+     "kind": "const",
+     "line": 218,
+     "documented": false,
+     "summary": "",
+     "signature": "const SOURCE_PREFIX: Record<SourceId, string>",
+     "tags": []
+    },
+    {
+     "name": "SOURCE_LABEL",
+     "kind": "const",
+     "line": 226,
+     "documented": false,
+     "summary": "",
+     "signature": "const SOURCE_LABEL: Record<SourceId, string>",
+     "tags": []
+    },
+    {
+     "name": "recordId",
+     "kind": "function",
+     "line": 234,
+     "documented": false,
+     "summary": "",
+     "signature": "function recordId(source: SourceId, slug: string): string",
+     "tags": []
+    },
+    {
+     "name": "recordFileKey",
+     "kind": "function",
+     "line": 239,
+     "documented": true,
+     "summary": "File-system safe form of a record id (ids contain `:` and may contain `/`).",
+     "signature": "function recordFileKey(id: string): string",
+     "tags": []
+    },
+    {
+     "name": "slugify",
+     "kind": "function",
+     "line": 243,
+     "documented": false,
+     "summary": "",
+     "signature": "function slugify(text: string): string",
+     "tags": []
+    },
+    {
+     "name": "githubRepoOf",
+     "kind": "function",
+     "line": 248,
+     "documented": true,
+     "summary": "`owner/name` from any github.com URL, or null.",
+     "signature": "function githubRepoOf(url: string | null | undefined): string | null",
+     "tags": []
+    },
+    {
+     "name": "isValidRepo",
+     "kind": "function",
+     "line": 254,
+     "documented": false,
+     "summary": "",
+     "signature": "function isValidRepo(repo: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "emptyLinks",
+     "kind": "function",
+     "line": 258,
+     "documented": false,
+     "summary": "",
+     "signature": "function emptyLinks(): FirmwareLinks",
+     "tags": []
+    },
+    {
+     "name": "emptyVersion",
+     "kind": "function",
+     "line": 262,
+     "documented": false,
+     "summary": "",
+     "signature": "function emptyVersion(version: string): FirmwareVersion",
+     "tags": []
+    },
+    {
+     "name": "httpUrl",
+     "kind": "function",
+     "line": 272,
+     "documented": true,
+     "summary": "Only http(s) URLs survive; anything else (javascript:, data:, relative) becomes null.",
+     "signature": "function httpUrl(u: unknown): string | null",
+     "tags": []
+    },
+    {
+     "name": "importStatusOf",
+     "kind": "function",
+     "line": 282,
+     "documented": false,
+     "summary": "",
+     "signature": "function importStatusOf(rec: Pick<FirmwareRecord, 'versions' | 'linkOnly' | 'source'>, withdrawn = false): ImportStatus",
+     "tags": []
+    },
+    {
+     "name": "provenance",
+     "kind": "function",
+     "line": 290,
+     "documented": false,
+     "summary": "",
+     "signature": "function provenance(origin: string, extra: Partial<Provenance> = {}, confidence: Confidence = 'observed'): Provenance",
+     "tags": []
+    },
+    {
+     "name": "FirmwareSummary",
+     "kind": "interface",
+     "line": 295,
+     "documented": true,
+     "summary": "Compact row for lists and tool results (small models read these).",
+     "signature": "interface FirmwareSummary",
+     "tags": []
+    },
+    {
+     "name": "summarize",
+     "kind": "function",
+     "line": 317,
+     "documented": false,
+     "summary": "",
+     "signature": "function summarize(rec: FirmwareRecord, descriptionChars = 160): FirmwareSummary",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/node.ts",
+   "symbols": [
+    {
+     "name": "HubServiceOptions",
+     "kind": "interface",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HubServiceOptions",
+     "tags": []
+    },
+    {
+     "name": "HubService",
+     "kind": "class",
+     "line": 99,
+     "documented": false,
+     "summary": "",
+     "signature": "class HubService",
+     "tags": []
+    },
+    {
+     "name": "createHubService",
+     "kind": "function",
+     "line": 1127,
+     "documented": false,
+     "summary": "",
+     "signature": "function createHubService(host: HostServices, options: HubServiceOptions = {}): HubService",
+     "tags": []
+    },
+    {
+     "name": "hubTools",
+     "kind": "function",
+     "line": 1157,
+     "documented": false,
+     "summary": "",
+     "signature": "function hubTools(service: HubService): ToolDef[]",
+     "tags": []
+    },
+    {
+     "name": "registerHubTools",
+     "kind": "function",
+     "line": 1333,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerHubTools(registry: ToolRegistry, service: HubService): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/safety.ts",
+   "symbols": [
+    {
+     "name": "ContentType",
+     "kind": "type",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "type ContentType",
+     "tags": []
+    },
+    {
+     "name": "Sniffed",
+     "kind": "interface",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Sniffed",
+     "tags": []
+    },
+    {
+     "name": "looksLikeFwsc",
+     "kind": "function",
+     "line": 27,
+     "documented": true,
+     "summary": "True when the bytes carry a valid `.fwsc` header (markers removed, header deciphered, CRC + chip name checked).",
+     "signature": "function looksLikeFwsc(bytes: Uint8Array): boolean",
+     "tags": []
+    },
+    {
+     "name": "looksLikeFlashImage",
+     "kind": "function",
+     "line": 38,
+     "documented": true,
+     "summary": "True when the bytes start with a valid (ciphered) JieLi flash header — a raw flash.bin or a chip dump.",
+     "signature": "function looksLikeFlashImage(bytes: Uint8Array): boolean",
+     "tags": []
+    },
+    {
+     "name": "sniffContent",
+     "kind": "function",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "function sniffContent(bytes: Uint8Array): Sniffed",
+     "tags": []
+    },
+    {
+     "name": "unsafePathReason",
+     "kind": "function",
+     "line": 89,
+     "documented": true,
+     "summary": "Why an archive member path must not be extracted, or null when it is safe. Paths use `/` or `\\`.",
+     "signature": "function unsafePathReason(name: string): string | null",
+     "tags": []
+    },
+    {
+     "name": "ArchiveErrorCode",
+     "kind": "type",
+     "line": 115,
+     "documented": false,
+     "summary": "",
+     "signature": "type ArchiveErrorCode",
+     "tags": []
+    },
+    {
+     "name": "ArchiveError",
+     "kind": "class",
+     "line": 117,
+     "documented": false,
+     "summary": "",
+     "signature": "class ArchiveError extends Error",
+     "tags": []
+    },
+    {
+     "name": "ZipEntry",
+     "kind": "interface",
+     "line": 128,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ZipEntry",
+     "tags": []
+    },
+    {
+     "name": "ArchiveLimits",
+     "kind": "interface",
+     "line": 139,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ArchiveLimits",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_ARCHIVE_LIMITS",
+     "kind": "const",
+     "line": 144,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_ARCHIVE_LIMITS: ArchiveLimits",
+     "tags": []
+    },
+    {
+     "name": "listZip",
+     "kind": "function",
+     "line": 160,
+     "documented": true,
+     "summary": "Read the central directory. Throws ArchiveError; never touches member data.",
+     "signature": "function listZip(bytes: Uint8Array): ZipEntry[]",
+     "tags": []
+    },
+    {
+     "name": "validateArchive",
+     "kind": "function",
+     "line": 207,
+     "documented": true,
+     "summary": "Validate every member before anything is extracted. One unsafe member rejects the whole archive. Returns the files to extract with normalised forward-slash paths.",
+     "signature": "function validateArchive(entries: readonly ZipEntry[], limits: ArchiveLimits = DEFAULT_ARCHIVE_LIMITS): Array<ZipEntry & { path: string }>",
+     "tags": []
+    },
+    {
+     "name": "readZipEntry",
+     "kind": "function",
+     "line": 235,
+     "documented": true,
+     "summary": "Inflate one validated member. Output is bounded by the declared size; a member that inflates past it is an error.",
+     "signature": "function readZipEntry(bytes: Uint8Array, e: ZipEntry): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "commonTopDirectory",
+     "kind": "function",
+     "line": 260,
+     "documented": true,
+     "summary": "GitHub archives wrap everything in one `<repo>-<rev>/` directory: return it when every file shares it.",
+     "signature": "function commonTopDirectory(paths: readonly string[]): string | null",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/search.ts",
+   "symbols": [
+    {
+     "name": "SearchFilters",
+     "kind": "interface",
+     "line": 8,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SearchFilters",
+     "tags": []
+    },
+    {
+     "name": "SearchQuery",
+     "kind": "interface",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SearchQuery extends SearchFilters",
+     "tags": []
+    },
+    {
+     "name": "SearchResult",
+     "kind": "interface",
+     "line": 38,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SearchResult",
+     "tags": []
+    },
+    {
+     "name": "matchesFilters",
+     "kind": "function",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "function matchesFilters(r: FirmwareRecord, f: SearchFilters): boolean",
+     "tags": []
+    },
+    {
+     "name": "CatalogIndex",
+     "kind": "class",
+     "line": 90,
+     "documented": false,
+     "summary": "",
+     "signature": "class CatalogIndex",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/sources.ts",
+   "symbols": [
+    {
+     "name": "HubErrorCode",
+     "kind": "type",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "type HubErrorCode",
+     "tags": []
+    },
+    {
+     "name": "HubError",
+     "kind": "class",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "class HubError extends Error",
+     "tags": []
+    },
+    {
+     "name": "fetchFailure",
+     "kind": "function",
+     "line": 49,
+     "documented": true,
+     "summary": "Map a rejected host.fetch to a HubError. `sent` is false when policy blocked the request before it left.",
+     "signature": "function fetchFailure(err: unknown, what: string):",
+     "tags": []
+    },
+    {
+     "name": "KvStore",
+     "kind": "interface",
+     "line": 65,
+     "documented": true,
+     "summary": "Small persisted JSON key/value store (limiter state, ETags, rate-limit state, cached API responses).",
+     "signature": "interface KvStore",
+     "tags": []
+    },
+    {
+     "name": "SourceContext",
+     "kind": "interface",
+     "line": 71,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SourceContext",
+     "tags": []
+    },
+    {
+     "name": "userAgentFor",
+     "kind": "function",
+     "line": 80,
+     "documented": false,
+     "summary": "",
+     "signature": "function userAgentFor(version: string): string",
+     "tags": []
+    },
+    {
+     "name": "guardedFetch",
+     "kind": "function",
+     "line": 85,
+     "documented": true,
+     "summary": "Guarded fetch used by every adapter: refuses forbidden URLs (hub mirrors, denied hosts) before any I/O.",
+     "signature": "async function guardedFetch(ctx: Pick<SourceContext, 'host' | 'userAgent'>, url: string, init: RequestInit, purpose: 'catalog' | 'download', what: string): Promise<Response>",
+     "tags": []
+    },
+    {
+     "name": "formatWhen",
+     "kind": "function",
+     "line": 101,
+     "documented": false,
+     "summary": "",
+     "signature": "function formatWhen(ms: number, now: number): string",
+     "tags": []
+    },
+    {
+     "name": "LimiterState",
+     "kind": "interface",
+     "line": 111,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LimiterState",
+     "tags": []
+    },
+    {
+     "name": "limiterState",
+     "kind": "function",
+     "line": 117,
+     "documented": false,
+     "summary": "",
+     "signature": "function limiterState(kv: KvStore, key: string, minIntervalMs: number, now: number): LimiterState",
+     "tags": []
+    },
+    {
+     "name": "limiterRecord",
+     "kind": "function",
+     "line": 125,
+     "documented": false,
+     "summary": "",
+     "signature": "function limiterRecord(kv: KvStore, key: string, now: number): void",
+     "tags": []
+    },
+    {
+     "name": "GithubLimitState",
+     "kind": "interface",
+     "line": 133,
+     "documented": false,
+     "summary": "",
+     "signature": "interface GithubLimitState",
+     "tags": []
+    },
+    {
+     "name": "GithubResult",
+     "kind": "interface",
+     "line": 148,
+     "documented": false,
+     "summary": "",
+     "signature": "interface GithubResult<T = any>",
+     "tags": []
+    },
+    {
+     "name": "GithubClient",
+     "kind": "class",
+     "line": 157,
+     "documented": false,
+     "summary": "",
+     "signature": "class GithubClient",
+     "tags": []
+    },
+    {
+     "name": "ReleaseAsset",
+     "kind": "interface",
+     "line": 245,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ReleaseAsset",
+     "tags": []
+    },
+    {
+     "name": "parseExpandedAssets",
+     "kind": "function",
+     "line": 268,
+     "documented": true,
+     "summary": "Assets from GitHub's `releases/expanded_assets/<tag>` HTML fragment (no API quota): every `/<owner>/<repo>/releases/download/<tag>/<name>` link, with the `sha256:` digest printed next to it. Written against the description in docs/discovery/firmware-sources.md §2.5; tolerant of markup changes.",
+     "signature": "function parseExpandedAssets(html: string, repo: string): ReleaseAsset[]",
+     "tags": []
+    },
+    {
+     "name": "DownloadPlan",
+     "kind": "interface",
+     "line": 321,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DownloadPlan",
+     "tags": []
+    },
+    {
+     "name": "resolveRoute",
+     "kind": "function",
+     "line": 353,
+     "documented": true,
+     "summary": "Resolve where to download one version from, following the route recorded in the catalogue.",
+     "signature": "async function resolveRoute(ctx: SourceContext, entry: CatalogEntry, version: FirmwareVersion): Promise<DownloadPlan>",
+     "tags": []
+    },
+    {
+     "name": "githubVersions",
+     "kind": "function",
+     "line": 424,
+     "documented": true,
+     "summary": "Versions from a repository's GitHub releases (first page, newest first). Cached; costs one API request when stale.",
+     "signature": "async function githubVersions(ctx: SourceContext, repo: string, perPage = 30): Promise<{ versions: FirmwareVersion[]; stale: boolean }>",
+     "tags": []
+    },
+    {
+     "name": "mergeVersions",
+     "kind": "function",
+     "line": 451,
+     "documented": true,
+     "summary": "Catalogue versions first (they carry the hub's checks), then release history that is not already listed.",
+     "signature": "function mergeVersions(catalog: readonly FirmwareVersion[], history: readonly FirmwareVersion[]): FirmwareVersion[]",
+     "tags": []
+    },
+    {
+     "name": "SourceRules",
+     "kind": "interface",
+     "line": 472,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SourceRules",
+     "tags": []
+    },
+    {
+     "name": "CatalogRefresh",
+     "kind": "interface",
+     "line": 481,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CatalogRefresh",
+     "tags": []
+    },
+    {
+     "name": "FirmwareSource",
+     "kind": "interface",
+     "line": 491,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FirmwareSource",
+     "tags": []
+    },
+    {
+     "name": "firmwareHubSource",
+     "kind": "const",
+     "line": 544,
+     "documented": false,
+     "summary": "",
+     "signature": "const firmwareHubSource: FirmwareSource",
+     "tags": []
+    },
+    {
+     "name": "fm1EditorSource",
+     "kind": "const",
+     "line": 585,
+     "documented": false,
+     "summary": "",
+     "signature": "const fm1EditorSource: FirmwareSource",
+     "tags": []
+    },
+    {
+     "name": "mvaveSource",
+     "kind": "const",
+     "line": 617,
+     "documented": false,
+     "summary": "",
+     "signature": "const mvaveSource: FirmwareSource",
+     "tags": []
+    },
+    {
+     "name": "RepoInfo",
+     "kind": "interface",
+     "line": 668,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RepoInfo",
+     "tags": []
+    },
+    {
+     "name": "describeRepo",
+     "kind": "function",
+     "line": 678,
+     "documented": false,
+     "summary": "",
+     "signature": "async function describeRepo(ctx: SourceContext, repo: string): Promise<RepoInfo>",
+     "tags": []
+    },
+    {
+     "name": "resolveCommit",
+     "kind": "function",
+     "line": 694,
+     "documented": true,
+     "summary": "Resolve a branch / tag / abbreviated sha to the full commit sha (the pin).",
+     "signature": "async function resolveCommit(ctx: SourceContext, repo: string, ref: string): Promise<{ sha: string; date: string | null }>",
+     "tags": []
+    },
+    {
+     "name": "sourceArchiveUrl",
+     "kind": "function",
+     "line": 703,
+     "documented": true,
+     "summary": "Source archive of one commit (zip). GitHub publishes no hash for it: the commit sha is the pin.",
+     "signature": "function sourceArchiveUrl(repo: string, sha: string): string",
+     "tags": []
+    },
+    {
+     "name": "githubRecord",
+     "kind": "function",
+     "line": 707,
+     "documented": false,
+     "summary": "",
+     "signature": "function githubRecord(info: RepoInfo, versions: FirmwareVersion[], at: string): FirmwareRecord",
+     "tags": []
+    },
+    {
+     "name": "githubRepoSource",
+     "kind": "const",
+     "line": 721,
+     "documented": false,
+     "summary": "",
+     "signature": "const githubRepoSource: FirmwareSource",
+     "tags": []
+    },
+    {
+     "name": "localSource",
+     "kind": "const",
+     "line": 743,
+     "documented": false,
+     "summary": "",
+     "signature": "const localSource: FirmwareSource",
+     "tags": []
+    },
+    {
+     "name": "FIRMWARE_SOURCES",
+     "kind": "const",
+     "line": 763,
+     "documented": false,
+     "summary": "",
+     "signature": "const FIRMWARE_SOURCES: Record<SourceId, FirmwareSource>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "HubFilters",
+     "kind": "interface",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HubFilters",
+     "tags": []
+    },
+    {
+     "name": "HubUiState",
+     "kind": "interface",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HubUiState",
+     "tags": []
+    },
+    {
+     "name": "HUB_PAGE",
+     "kind": "const",
+     "line": 67,
+     "documented": true,
+     "summary": "Rows rendered at first; a catalogue of a thousand entries is paged, never rendered whole on every keystroke.",
+     "signature": "const HUB_PAGE",
+     "tags": []
+    },
+    {
+     "name": "useHubUi",
+     "kind": "const",
+     "line": 71,
+     "documented": false,
+     "summary": "",
+     "signature": "const useHubUi",
+     "tags": []
+    },
+    {
+     "name": "useWorkbench",
+     "kind": "const",
+     "line": 76,
+     "documented": true,
+     "summary": "Shared by every Firmware Workbench tab (including those other packages register): which firmware and version are open.",
+     "signature": "const useWorkbench",
+     "tags": []
+    },
+    {
+     "name": "runSearch",
+     "kind": "function",
+     "line": 97,
+     "documented": false,
+     "summary": "",
+     "signature": "async function runSearch(): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "loadSources",
+     "kind": "function",
+     "line": 112,
+     "documented": false,
+     "summary": "",
+     "signature": "async function loadSources(): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "loadRecord",
+     "kind": "function",
+     "line": 117,
+     "documented": false,
+     "summary": "",
+     "signature": "async function loadRecord(id: string, force = false): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "loadShot",
+     "kind": "function",
+     "line": 125,
+     "documented": true,
+     "summary": "One picture per user selection — browsing a grid never triggers a request per card.",
+     "signature": "async function loadShot(id: string): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "runJob",
+     "kind": "function",
+     "line": 148,
+     "documented": true,
+     "summary": "Run a long tool call with progress + cancel. `key` identifies the job in the UI (usually the firmware id).",
+     "signature": "async function runJob<T>(key: string, tool: string, input: unknown, label: string): Promise<T | null>",
+     "tags": []
+    },
+    {
+     "name": "cancelJob",
+     "kind": "function",
+     "line": 159,
+     "documented": false,
+     "summary": "",
+     "signature": "function cancelJob(key: string): void",
+     "tags": []
+    },
+    {
+     "name": "downloadFirmware",
+     "kind": "function",
+     "line": 164,
+     "documented": false,
+     "summary": "",
+     "signature": "async function downloadFirmware(id: string, version?: string | null): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "cleanPath",
+     "kind": "function",
+     "line": 180,
+     "documented": true,
+     "summary": "A typed or pasted path: trimmed, and without the quotes Windows' \"Copy as path\" puts around it.",
+     "signature": "function cleanPath(text: string | undefined): string",
+     "tags": []
+    },
+    {
+     "name": "importLocal",
+     "kind": "function",
+     "line": 188,
+     "documented": true,
+     "summary": "Import one local file (dropped bytes or a path) or folder (path). Returns true when it landed in the library.",
+     "signature": "async function importLocal(input: { path?: string; file?: File; attachTo?: string; authorizedBackup?: boolean }): Promise<boolean>",
+     "tags": []
+    },
+    {
+     "name": "importDropped",
+     "kind": "function",
+     "line": 228,
+     "documented": true,
+     "summary": "Import everything in a drop, one after the other (each file is hashed, sniffed and filed on its own).",
+     "signature": "async function importDropped(dt: DataTransfer | null, authorizedBackup: boolean): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "openWorkbench",
+     "kind": "function",
+     "line": 245,
+     "documented": false,
+     "summary": "",
+     "signature": "function openWorkbench(firmwareId: string, tab?: string): void",
+     "tags": []
+    },
+    {
+     "name": "localTypeOf",
+     "kind": "function",
+     "line": 283,
+     "documented": false,
+     "summary": "",
+     "signature": "function localTypeOf(tags: readonly string[] | undefined):",
+     "tags": []
+    },
+    {
+     "name": "FirmwareBadges",
+     "kind": "function",
+     "line": 290,
+     "documented": false,
+     "summary": "",
+     "signature": "function FirmwareBadges({ fw }: { fw: BadgeFields })",
+     "tags": []
+    },
+    {
+     "name": "selectFirmware",
+     "kind": "function",
+     "line": 343,
+     "documented": false,
+     "summary": "",
+     "signature": "function selectFirmware(id: string): void",
+     "tags": []
+    },
+    {
+     "name": "VerifiedBadge",
+     "kind": "function",
+     "line": 383,
+     "documented": true,
+     "summary": "How a package in the library was checked — never \"verified\" for a file nothing vouches for.",
+     "signature": "function VerifiedBadge({ by }: { by: string })",
+     "tags": []
+    },
+    {
+     "name": "FirmwareHubPanel",
+     "kind": "function",
+     "line": 605,
+     "documented": false,
+     "summary": "",
+     "signature": "function FirmwareHubPanel()",
+     "tags": []
+    },
+    {
+     "name": "FlashMap",
+     "kind": "function",
+     "line": 792,
+     "documented": true,
+     "summary": "The 1 MiB flash drawn to scale: what the package writes, what its directory declares, and what must not be touched.",
+     "signature": "function FlashMap({ data }: { data: Inspect })",
+     "tags": []
+    },
+    {
+     "name": "HexPager",
+     "kind": "function",
+     "line": 844,
+     "documented": true,
+     "summary": "One page of bytes with paging and a hex offset field. The page is fetched by a tool; nothing is held in the window.",
+     "signature": "function HexPager({ hexData, offset, onOffset, children }: { hexData: HexData | undefined; offset: number; onOffset: (o: number) => void; children?: ReactNode })",
+     "tags": []
+    },
+    {
+     "name": "PackageView",
+     "kind": "function",
+     "line": 918,
+     "documented": false,
+     "summary": "",
+     "signature": "function PackageView({ data, target, offset, extracted, onTarget, onOffset, onExtract }: { data: Inspect; target: string; offset: number; extracted: string | null; onTarget: (t: string) => void; onOffset: (o: number) => void; onExtract: () ",
+     "tags": []
+    },
+    {
+     "name": "MarkdownView",
+     "kind": "function",
+     "line": 967,
+     "documented": true,
+     "summary": "Render parsed Markdown blocks as React text nodes (never HTML).",
+     "signature": "function MarkdownView({ blocks, highlight }: { blocks: readonly MdBlock[]; highlight?: string })",
+     "tags": []
+    },
+    {
+     "name": "CompareView",
+     "kind": "function",
+     "line": 1002,
+     "documented": false,
+     "summary": "",
+     "signature": "function CompareView({ cmp }: { cmp: Compare })",
+     "tags": []
+    },
+    {
+     "name": "DocsNote",
+     "kind": "type",
+     "line": 1063,
+     "documented": true,
+     "summary": "A message under the Documentation toolbar; a plain string is shown as a warning.",
+     "signature": "type DocsNote",
+     "tags": []
+    },
+    {
+     "name": "DocsView",
+     "kind": "function",
+     "line": 1069,
+     "documented": true,
+     "summary": "The Documentation tab's view: document list with outline, reader with find highlighting, export into the project's reports/ folder, and the side-by-side comparison with another firmware's documentation.",
+     "signature": "function DocsView(p: { docs: DocRow[] | null; docId: string | null; doc: DocRead | null; blocks: readonly MdBlock[]; find: string; hits: number; note: DocsNote | string | null; other: string; matches: FirmwareSummary[]; cmp: Compare | null;",
+     "tags": []
+    },
+    {
+     "name": "workbenchTabsFor",
+     "kind": "function",
+     "line": 1132,
+     "documented": true,
+     "summary": "Tabs that apply to a firmware, in order. Exported for tests and for shells that render the frame themselves.",
+     "signature": "function workbenchTabsFor(fw: { capability?: string; kind?: string } | undefined): WorkbenchTab[]",
+     "tags": []
+    },
+    {
+     "name": "FirmwareWorkbench",
+     "kind": "function",
+     "line": 1140,
+     "documented": true,
+     "summary": "The popup for working with ONE firmware of any type: header, version picker, and tabs contributed by every package.",
+     "signature": "function FirmwareWorkbench({ props }: { props?: { firmwareId?: string; tab?: string; version?: string } })",
+     "tags": []
+    },
+    {
+     "name": "HUB_WORKBENCH_TABS",
+     "kind": "const",
+     "line": 1195,
+     "documented": false,
+     "summary": "",
+     "signature": "const HUB_WORKBENCH_TABS: WorkbenchTab[]",
+     "tags": []
+    },
+    {
+     "name": "registerHubUi",
+     "kind": "function",
+     "line": 1202,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerHubUi(): void",
+     "tags": []
+    },
+    {
+     "name": "hubCss",
+     "kind": "const",
+     "line": 1211,
+     "documented": false,
+     "summary": "",
+     "signature": "const hubCss",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

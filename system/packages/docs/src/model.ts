@@ -111,7 +111,27 @@ export function splitEntry(inline: readonly Inline[]): { title: string; summary:
   }
   const sep = /^(.{2,60}?)\s+[—–]\s+(.+)$/.exec(text) ?? /^([^:]{2,48}):\s+(.+)$/.exec(text);
   if (sep) return { title: sep[1]!.trim(), summary: sep[2]!.trim() };
-  return { title: firstSentence(text, 60), summary: text };
+  return { title: shortName(text), summary: text };
+}
+
+/** A short name for a free-text entry: the phrase before the first clause break (2–7 words), else its first words. */
+export function shortName(text: string): string {
+  const t = text.replace(/\s+/g, ' ').trim();
+  const words = t.split(' ');
+  if (words.length <= 7) return t.replace(/[.;:,]+$/, '');
+  const m = /^(.+?)(?:,|;|:| — | – | \(| with | for | that | which | so | when | from | to | in | on | via | using )/.exec(t);
+  const phrase = m?.[1]?.trim();
+  const n = phrase ? phrase.split(' ').length : 0;
+  if (phrase && n >= 2 && n <= 7) return phrase;
+  return `${words.slice(0, 6).join(' ').replace(/[.,;:]+$/, '')}…`;
+}
+
+/** The part of a summary that the title does not already say (for one-line row descriptions). */
+export function summaryRest(item: { title: string; summary: string }): string {
+  const t = item.title.replace(/…$/, '').trim();
+  if (item.summary === item.title) return '';
+  if (t && item.summary.toLowerCase().startsWith(t.toLowerCase())) return item.summary.slice(t.length).replace(/^[\s,;:—–-]+/, '').trim();
+  return item.summary;
 }
 
 function codeFor(groupTitle: string, index: number): string {

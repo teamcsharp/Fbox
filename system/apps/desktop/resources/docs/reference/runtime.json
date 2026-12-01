@@ -1,0 +1,3122 @@
+{
+ "package": "@fm1box/runtime",
+ "modules": [
+  {
+   "file": "packages/runtime/src/catalog-data.ts",
+   "symbols": [
+    {
+     "name": "CATALOG_FETCHED_AT",
+     "kind": "const",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "const CATALOG_FETCHED_AT",
+     "tags": []
+    },
+    {
+     "name": "CATALOG_RECOMMENDED",
+     "kind": "const",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "const CATALOG_RECOMMENDED",
+     "tags": []
+    },
+    {
+     "name": "CATALOG_MODELS",
+     "kind": "const",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "const CATALOG_MODELS: CatalogModel[]",
+     "tags": []
+    },
+    {
+     "name": "OLLAMA_RELEASE",
+     "kind": "const",
+     "line": 465,
+     "documented": false,
+     "summary": "",
+     "signature": "const OLLAMA_RELEASE: OllamaRelease",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/catalog.ts",
+   "symbols": [
+    {
+     "name": "CatalogModel",
+     "kind": "interface",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CatalogModel",
+     "tags": []
+    },
+    {
+     "name": "ReleaseAsset",
+     "kind": "interface",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ReleaseAsset",
+     "tags": []
+    },
+    {
+     "name": "OllamaRelease",
+     "kind": "interface",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OllamaRelease",
+     "tags": []
+    },
+    {
+     "name": "findModel",
+     "kind": "function",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "function findModel(tag: string): CatalogModel | null",
+     "tags": []
+    },
+    {
+     "name": "ModelFit",
+     "kind": "type",
+     "line": 55,
+     "documented": false,
+     "summary": "",
+     "signature": "type ModelFit",
+     "tags": []
+    },
+    {
+     "name": "ModelChoice",
+     "kind": "interface",
+     "line": 61,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ModelChoice",
+     "tags": []
+    },
+    {
+     "name": "ModelRecommendation",
+     "kind": "interface",
+     "line": 78,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ModelRecommendation",
+     "tags": []
+    },
+    {
+     "name": "recommendModels",
+     "kind": "function",
+     "line": 134,
+     "documented": true,
+     "summary": "Pick models for this machine from the bundled catalog. Speed first: the ~4B quantized model is the default everywhere it fits; a 7–8B model is only offered, never selected automatically.",
+     "signature": "function recommendModels(system: SystemInfo): ModelRecommendation",
+     "tags": []
+    },
+    {
+     "name": "ArchiveKind",
+     "kind": "type",
+     "line": 183,
+     "documented": false,
+     "summary": "",
+     "signature": "type ArchiveKind",
+     "tags": []
+    },
+    {
+     "name": "archiveKindOf",
+     "kind": "function",
+     "line": 185,
+     "documented": false,
+     "summary": "",
+     "signature": "function archiveKindOf(name: string): ArchiveKind | null",
+     "tags": []
+    },
+    {
+     "name": "OllamaAssetSelection",
+     "kind": "interface",
+     "line": 193,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OllamaAssetSelection",
+     "tags": []
+    },
+    {
+     "name": "selectOllamaAssets",
+     "kind": "function",
+     "line": 201,
+     "documented": true,
+     "summary": "Standalone archive (never the installer) for a platform/arch, from the verified release in discovery.",
+     "signature": "function selectOllamaAssets(platform: string, arch: string, gpuVendors: (GpuVendor | null)[] = [], release: OllamaRelease = OLLAMA_RELEASE): OllamaAssetSelection",
+     "tags": []
+    },
+    {
+     "name": "parseSha256Sums",
+     "kind": "function",
+     "line": 219,
+     "documented": true,
+     "summary": "Parse sha256sum.txt (\"<sha256> ./<asset>\" per line) into name → digest.",
+     "signature": "function parseSha256Sums(text: string): Record<string, string>",
+     "tags": []
+    },
+    {
+     "name": "ZIG_INDEX_URL",
+     "kind": "const",
+     "line": 232,
+     "documented": false,
+     "summary": "",
+     "signature": "const ZIG_INDEX_URL",
+     "tags": []
+    },
+    {
+     "name": "ZigRelease",
+     "kind": "interface",
+     "line": 234,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ZigRelease",
+     "tags": []
+    },
+    {
+     "name": "zigTargetFor",
+     "kind": "function",
+     "line": 236,
+     "documented": false,
+     "summary": "",
+     "signature": "function zigTargetFor(platform: string, arch: string): string | null",
+     "tags": []
+    },
+    {
+     "name": "parseZigIndex",
+     "kind": "function",
+     "line": 246,
+     "documented": true,
+     "summary": "Pick a release from ziglang.org's index.json: `{ \"<version>\": { \"<arch>-<os>\": { tarball, shasum, size } } }`. Chooses `pinned` when given, otherwise the highest stable version (never \"master\").",
+     "signature": "function parseZigIndex(index: unknown, platform: string, arch: string, pinned?: string | null): ZigRelease |",
+     "tags": []
+    },
+    {
+     "name": "UserImportId",
+     "kind": "type",
+     "line": 269,
+     "documented": false,
+     "summary": "",
+     "signature": "type UserImportId",
+     "tags": []
+    },
+    {
+     "name": "UserImportEntry",
+     "kind": "interface",
+     "line": 271,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UserImportEntry",
+     "tags": []
+    },
+    {
+     "name": "USER_IMPORTS",
+     "kind": "const",
+     "line": 283,
+     "documented": true,
+     "summary": "Dependencies FM1box never downloads: the user provides them and FM1box validates the path.",
+     "signature": "const USER_IMPORTS: UserImportEntry[]",
+     "tags": []
+    },
+    {
+     "name": "ProvisionStepKind",
+     "kind": "type",
+     "line": 304,
+     "documented": false,
+     "summary": "",
+     "signature": "type ProvisionStepKind",
+     "tags": []
+    },
+    {
+     "name": "ProvisionDownload",
+     "kind": "interface",
+     "line": 306,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProvisionDownload",
+     "tags": []
+    },
+    {
+     "name": "ProvisionStep",
+     "kind": "interface",
+     "line": 317,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProvisionStep",
+     "tags": []
+    },
+    {
+     "name": "ProvisionPlan",
+     "kind": "interface",
+     "line": 342,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProvisionPlan",
+     "tags": []
+    },
+    {
+     "name": "PlanInput",
+     "kind": "interface",
+     "line": 353,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PlanInput",
+     "tags": []
+    },
+    {
+     "name": "planProvisioning",
+     "kind": "function",
+     "line": 376,
+     "documented": true,
+     "summary": "Build the provisioning plan for this machine. Nothing is downloaded here: the plan lists every step with its size so the UI can obtain consent before `provision.start`.",
+     "signature": "function planProvisioning(input: PlanInput): ProvisionPlan",
+     "tags": []
+    },
+    {
+     "name": "CATALOG_FETCHED_AT",
+     "kind": "const",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    },
+    {
+     "name": "CATALOG_MODELS",
+     "kind": "const",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    },
+    {
+     "name": "CATALOG_RECOMMENDED",
+     "kind": "const",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    },
+    {
+     "name": "OLLAMA_RELEASE",
+     "kind": "const",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/deps.ts",
+   "symbols": [
+    {
+     "name": "DependencyState",
+     "kind": "type",
+     "line": 8,
+     "documented": true,
+     "summary": "Dependency discovery model and classification rules (pure — no node:, no DOM).",
+     "signature": "type DependencyState",
+     "tags": []
+    },
+    {
+     "name": "DependencyId",
+     "kind": "type",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "type DependencyId",
+     "tags": []
+    },
+    {
+     "name": "DependencyNeed",
+     "kind": "type",
+     "line": 14,
+     "documented": true,
+     "summary": "required = core workflow needs it; optional = a feature degrades without it; restricted = may not be redistributed, user-provided only.",
+     "signature": "type DependencyNeed",
+     "tags": []
+    },
+    {
+     "name": "DependencyInstance",
+     "kind": "interface",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DependencyInstance",
+     "tags": []
+    },
+    {
+     "name": "DependencyReport",
+     "kind": "interface",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DependencyReport",
+     "tags": []
+    },
+    {
+     "name": "OllamaModelInfo",
+     "kind": "interface",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OllamaModelInfo",
+     "tags": []
+    },
+    {
+     "name": "OllamaObservation",
+     "kind": "interface",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OllamaObservation",
+     "tags": []
+    },
+    {
+     "name": "extractVersion",
+     "kind": "function",
+     "line": 65,
+     "documented": true,
+     "summary": "First dotted version in arbitrary tool output (\"git version 2.38.1.windows.1\" → \"2.38.1\").",
+     "signature": "function extractVersion(text: string | null | undefined): string | null",
+     "tags": []
+    },
+    {
+     "name": "compareVersions",
+     "kind": "function",
+     "line": 76,
+     "documented": true,
+     "summary": "Numeric compare of dotted versions; a pre-release sorts before its release. Unparseable parts count as 0.",
+     "signature": "function compareVersions(a: string, b: string): number",
+     "tags": []
+    },
+    {
+     "name": "versionAtLeast",
+     "kind": "const",
+     "line": 93,
+     "documented": false,
+     "summary": "",
+     "signature": "const versionAtLeast",
+     "tags": []
+    },
+    {
+     "name": "javaMajor",
+     "kind": "function",
+     "line": 97,
+     "documented": true,
+     "summary": "\"java version \\\"1.8.0_392\\\"\" → 8; \"openjdk version \\\"21.0.3\\\"\" → 21.",
+     "signature": "function javaMajor(versionOutput: string | null): number | null",
+     "tags": []
+    },
+    {
+     "name": "javaRequiredForGhidra",
+     "kind": "function",
+     "line": 105,
+     "documented": true,
+     "summary": "Java a given Ghidra release needs (Ghidra 11.2+ requires JDK 21; older 10.2–11.1 require JDK 17).",
+     "signature": "function javaRequiredForGhidra(ghidraVersion: string | null): number",
+     "tags": []
+    },
+    {
+     "name": "GenericRule",
+     "kind": "interface",
+     "line": 123,
+     "documented": false,
+     "summary": "",
+     "signature": "interface GenericRule",
+     "tags": []
+    },
+    {
+     "name": "classifyGeneric",
+     "kind": "function",
+     "line": 134,
+     "documented": true,
+     "summary": "Tools classified by presence + optional minimum version.",
+     "signature": "function classifyGeneric(rule: GenericRule, instances: DependencyInstance[]): DependencyReport",
+     "tags": []
+    },
+    {
+     "name": "OllamaRequirement",
+     "kind": "interface",
+     "line": 154,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OllamaRequirement",
+     "tags": []
+    },
+    {
+     "name": "classifyOllama",
+     "kind": "function",
+     "line": 169,
+     "documented": true,
+     "summary": "Ollama: an existing install is reused when it is new enough for the selected model. When it is too old the user's install is left untouched and a managed side-by-side copy is offered.",
+     "signature": "function classifyOllama(obs: OllamaObservation, req: OllamaRequirement): DependencyReport",
+     "tags": []
+    },
+    {
+     "name": "GhidraInstall",
+     "kind": "interface",
+     "line": 234,
+     "documented": false,
+     "summary": "",
+     "signature": "interface GhidraInstall extends DependencyInstance",
+     "tags": []
+    },
+    {
+     "name": "classifyGhidra",
+     "kind": "function",
+     "line": 236,
+     "documented": false,
+     "summary": "",
+     "signature": "function classifyGhidra(installs: GhidraInstall[], java: { major: number | null; version: string | null; path: string | null }): DependencyReport",
+     "tags": []
+    },
+    {
+     "name": "JIELI_TOOLCHAIN_FILES",
+     "kind": "const",
+     "line": 265,
+     "documented": true,
+     "summary": "Files that must exist in a JieLi pi32 toolchain folder (m-vave/fm1_open sdk/Build.ps1).",
+     "signature": "const JIELI_TOOLCHAIN_FILES",
+     "tags": []
+    },
+    {
+     "name": "JieliDirObservation",
+     "kind": "interface",
+     "line": 267,
+     "documented": false,
+     "summary": "",
+     "signature": "interface JieliDirObservation",
+     "tags": []
+    },
+    {
+     "name": "classifyJieli",
+     "kind": "function",
+     "line": 274,
+     "documented": true,
+     "summary": "JieLi pi32v2 toolchain: user-provided only (redistribution terms are unknown) and Windows-x64 only. A directory counts when the five tools the official build uses are present; hashes are verified by the SDK build itself (@fm1box/sdk), not here.",
+     "signature": "function classifyJieli(dirs: JieliDirObservation[], platform: string, arch: string): DependencyReport",
+     "tags": []
+    },
+    {
+     "name": "classifyCCompilers",
+     "kind": "function",
+     "line": 303,
+     "documented": false,
+     "summary": "",
+     "signature": "function classifyCCompilers(instances: DependencyInstance[], zigAvailable: boolean): DependencyReport",
+     "tags": []
+    },
+    {
+     "name": "GENERIC_RULES",
+     "kind": "const",
+     "line": 316,
+     "documented": false,
+     "summary": "",
+     "signature": "const GENERIC_RULES: Record<'blender' | 'java' | 'zig' | 'git' | 'python' | 'docker', GenericRule>",
+     "tags": []
+    },
+    {
+     "name": "DependencySummary",
+     "kind": "interface",
+     "line": 326,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DependencySummary",
+     "tags": []
+    },
+    {
+     "name": "summarizeDependencies",
+     "kind": "function",
+     "line": 337,
+     "documented": false,
+     "summary": "",
+     "signature": "function summarizeDependencies(reports: DependencyReport[]): DependencySummary[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/runtime — first-run setup, system detection, dependency provisioning, service discovery / supervision and settings (pure part: types and logic; no node:, no DOM, no React).  netclass  — IP classification, the offline/LAN gate rule, bounded subnet probe plan, mDNS codec settings  — versioned zod settings schema, migration, patching, secret redaction system    — SystemInfo model (every value a Fact {value, source}) and OS-command parsers deps      — dependency reports and found / missing / outdated / incompatible classification catalog   — bundled model catalog + Ollama release data, model selection, provisioning plan lan       — endpoint probe contract implemented by @fm1box/agent (ProbeEndpoint, PullModel) services  — service status, backoff, download progress, provisioning job and audit log shapes wizard    — setup wizard state machine, smoke test, diagnostics bundle, uninstall plan  Main-process services live in `@fm1box/runtime/node`, React UI in `@fm1box/runtime/ui`."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/lan.ts",
+   "symbols": [
+    {
+     "name": "GatewayFetch",
+     "kind": "type",
+     "line": 12,
+     "documented": true,
+     "summary": "HTTP through the net gateway; the only way a probe may reach the network.",
+     "signature": "type GatewayFetch",
+     "tags": []
+    },
+    {
+     "name": "GatewayRequestInit",
+     "kind": "interface",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "interface GatewayRequestInit",
+     "tags": []
+    },
+    {
+     "name": "EndpointState",
+     "kind": "type",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "type EndpointState",
+     "tags": []
+    },
+    {
+     "name": "ServerType",
+     "kind": "type",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "type ServerType",
+     "tags": []
+    },
+    {
+     "name": "EndpointModel",
+     "kind": "interface",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EndpointModel",
+     "tags": []
+    },
+    {
+     "name": "EndpointProbeRequest",
+     "kind": "interface",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EndpointProbeRequest",
+     "tags": []
+    },
+    {
+     "name": "EndpointProbeResult",
+     "kind": "interface",
+     "line": 50,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EndpointProbeResult",
+     "tags": []
+    },
+    {
+     "name": "ProbeEndpoint",
+     "kind": "type",
+     "line": 66,
+     "documented": true,
+     "summary": "Implemented by @fm1box/agent (provider capability negotiation); injected into the runtime service.",
+     "signature": "type ProbeEndpoint",
+     "tags": []
+    },
+    {
+     "name": "CandidateSource",
+     "kind": "type",
+     "line": 68,
+     "documented": false,
+     "summary": "",
+     "signature": "type CandidateSource",
+     "tags": []
+    },
+    {
+     "name": "LanCandidate",
+     "kind": "interface",
+     "line": 70,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LanCandidate",
+     "tags": []
+    },
+    {
+     "name": "LanDiscoveryRequest",
+     "kind": "interface",
+     "line": 82,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LanDiscoveryRequest",
+     "tags": []
+    },
+    {
+     "name": "LanDiscoveryResult",
+     "kind": "interface",
+     "line": 95,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LanDiscoveryResult",
+     "tags": []
+    },
+    {
+     "name": "PullProgress",
+     "kind": "interface",
+     "line": 106,
+     "documented": true,
+     "summary": "Pull model progress, as reported by the injected `pullModel` (shape follows Ollama's /api/pull stream).",
+     "signature": "interface PullProgress",
+     "tags": []
+    },
+    {
+     "name": "PullModel",
+     "kind": "type",
+     "line": 109,
+     "documented": true,
+     "summary": "Implemented by @fm1box/agent's Ollama adapter (or the runtime's built-in /api/pull client).",
+     "signature": "type PullModel",
+     "tags": []
+    },
+    {
+     "name": "unreachableProbe",
+     "kind": "const",
+     "line": 117,
+     "documented": false,
+     "summary": "",
+     "signature": "const unreachableProbe",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/netclass.ts",
+   "symbols": [
+    {
+     "name": "NetClass",
+     "kind": "type",
+     "line": 13,
+     "documented": true,
+     "summary": "Network destination classification and LAN discovery planning (pure — no node:, no DOM).",
+     "signature": "type NetClass",
+     "tags": []
+    },
+    {
+     "name": "parseIpv4",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "Strict dotted-decimal IPv4 (\"010.1.1.1\", \"1.2.3\", hex and octal forms are rejected).",
+     "signature": "function parseIpv4(text: string): number[] | null",
+     "tags": []
+    },
+    {
+     "name": "parseIpv6",
+     "kind": "function",
+     "line": 30,
+     "documented": true,
+     "summary": "IPv6 text → 16 bytes. Accepts brackets, a zone id (fe80::1%eth0) and an embedded IPv4 tail.",
+     "signature": "function parseIpv6(input: string): number[] | null",
+     "tags": []
+    },
+    {
+     "name": "ParsedIp",
+     "kind": "interface",
+     "line": 76,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ParsedIp",
+     "tags": []
+    },
+    {
+     "name": "parseIp",
+     "kind": "function",
+     "line": 78,
+     "documented": false,
+     "summary": "",
+     "signature": "function parseIp(text: string): ParsedIp | null",
+     "tags": []
+    },
+    {
+     "name": "isIpLiteral",
+     "kind": "function",
+     "line": 87,
+     "documented": false,
+     "summary": "",
+     "signature": "function isIpLiteral(host: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "formatIpv4",
+     "kind": "function",
+     "line": 91,
+     "documented": false,
+     "summary": "",
+     "signature": "function formatIpv4(bytes: number[]): string",
+     "tags": []
+    },
+    {
+     "name": "classifyIp",
+     "kind": "function",
+     "line": 111,
+     "documented": true,
+     "summary": "Classify an IP literal. Anything that is not an IP literal is 'invalid' (resolve hostnames first).",
+     "signature": "function classifyIp(ip: string): NetClass",
+     "tags": []
+    },
+    {
+     "name": "isRfc1918",
+     "kind": "function",
+     "line": 129,
+     "documented": true,
+     "summary": "RFC 1918 only (the ranges a subnet probe may ever touch).",
+     "signature": "function isRfc1918(ip: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "isLocalhostName",
+     "kind": "function",
+     "line": 136,
+     "documented": true,
+     "summary": "Names that are loopback by definition (RFC 6761); they are never sent to DNS.",
+     "signature": "function isLocalhostName(host: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "worstClass",
+     "kind": "function",
+     "line": 144,
+     "documented": true,
+     "summary": "The least trusted class among a host's addresses (a name with one public address is public).",
+     "signature": "function worstClass(classes: NetClass[]): NetClass",
+     "tags": []
+    },
+    {
+     "name": "HostPort",
+     "kind": "interface",
+     "line": 153,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HostPort",
+     "tags": []
+    },
+    {
+     "name": "defaultPort",
+     "kind": "function",
+     "line": 155,
+     "documented": false,
+     "summary": "",
+     "signature": "function defaultPort(protocol: string): number",
+     "tags": []
+    },
+    {
+     "name": "normalizeHost",
+     "kind": "function",
+     "line": 160,
+     "documented": true,
+     "summary": "Hostname without IPv6 brackets, lower-cased, without a trailing dot.",
+     "signature": "function normalizeHost(host: string): string",
+     "tags": []
+    },
+    {
+     "name": "hostPortOfUrl",
+     "kind": "function",
+     "line": 166,
+     "documented": false,
+     "summary": "",
+     "signature": "function hostPortOfUrl(url: string): HostPort | null",
+     "tags": []
+    },
+    {
+     "name": "redactUrl",
+     "kind": "function",
+     "line": 177,
+     "documented": true,
+     "summary": "URL as it may be written to logs: no credentials, no query string, no fragment.",
+     "signature": "function redactUrl(url: string): string",
+     "tags": []
+    },
+    {
+     "name": "normalizeEndpointInput",
+     "kind": "function",
+     "line": 187,
+     "documented": true,
+     "summary": "Accepts \"host\", \"host:port\", \"http://host:port/path\"; returns a normalized base URL or null.",
+     "signature": "function normalizeEndpointInput(input: string, fallbackPort = 11434): string | null",
+     "tags": []
+    },
+    {
+     "name": "NetPurpose",
+     "kind": "type",
+     "line": 212,
+     "documented": false,
+     "summary": "",
+     "signature": "type NetPurpose",
+     "tags": []
+    },
+    {
+     "name": "NetPolicyInput",
+     "kind": "interface",
+     "line": 215,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NetPolicyInput",
+     "tags": []
+    },
+    {
+     "name": "NetDenyCode",
+     "kind": "type",
+     "line": 225,
+     "documented": false,
+     "summary": "",
+     "signature": "type NetDenyCode",
+     "tags": []
+    },
+    {
+     "name": "NetDecision",
+     "kind": "interface",
+     "line": 229,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NetDecision",
+     "tags": []
+    },
+    {
+     "name": "NetDestination",
+     "kind": "interface",
+     "line": 235,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NetDestination",
+     "tags": []
+    },
+    {
+     "name": "decideNet",
+     "kind": "function",
+     "line": 260,
+     "documented": true,
+     "summary": "The single rule for outbound HTTP: - loopback is always allowed; - strict offline allows nothing else (LAN mode does not override it — same rule as the tool policy); - private / link-local needs LAN mode AND an explicitly configured or operator-approved endpoint; - public is allowed when not offline, except inference, which must target a provider the operator configured: the gateway never reaches a cloud model on its own.",
+     "signature": "function decideNet(dest: NetDestination, policy: NetPolicyInput, purpose: NetPurpose): NetDecision",
+     "tags": []
+    },
+    {
+     "name": "LAN_PROBE_LIMITS",
+     "kind": "const",
+     "line": 295,
+     "documented": false,
+     "summary": "",
+     "signature": "const LAN_PROBE_LIMITS",
+     "tags": []
+    },
+    {
+     "name": "NetInterfaceInfo",
+     "kind": "interface",
+     "line": 303,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NetInterfaceInfo",
+     "tags": []
+    },
+    {
+     "name": "SubnetPlanEntry",
+     "kind": "interface",
+     "line": 311,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SubnetPlanEntry",
+     "tags": []
+    },
+    {
+     "name": "SubnetProbePlan",
+     "kind": "interface",
+     "line": 321,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SubnetProbePlan",
+     "tags": []
+    },
+    {
+     "name": "planSubnetProbe",
+     "kind": "function",
+     "line": 353,
+     "documented": true,
+     "summary": "Hosts a consented probe may contact: only RFC 1918 IPv4 subnets this machine is directly attached to, narrowed to the /24 around the machine's own address when the subnet is larger, never more than LAN_PROBE_LIMITS.maxHosts in total and only the fixed port list.",
+     "signature": "function planSubnetProbe(interfaces: NetInterfaceInfo[], opts: { ports?: number[]; maxHosts?: number } = {}): SubnetProbePlan",
+     "tags": []
+    },
+    {
+     "name": "MDNS_ADDRESS",
+     "kind": "const",
+     "line": 422,
+     "documented": false,
+     "summary": "",
+     "signature": "const MDNS_ADDRESS",
+     "tags": []
+    },
+    {
+     "name": "MDNS_PORT",
+     "kind": "const",
+     "line": 423,
+     "documented": false,
+     "summary": "",
+     "signature": "const MDNS_PORT",
+     "tags": []
+    },
+    {
+     "name": "MDNS_SERVICE_TYPES",
+     "kind": "const",
+     "line": 429,
+     "documented": true,
+     "summary": "Service types FM1box browses. Discovery found that Ollama, llama.cpp and vLLM advertise nothing (docs/discovery/models-and-providers.md §5), so these only match third-party advertisers; `_http._tcp` answers are kept only when the instance name or port identifies an inference server.",
+     "signature": "const MDNS_SERVICE_TYPES",
+     "tags": []
+    },
+    {
+     "name": "MdnsRecord",
+     "kind": "type",
+     "line": 431,
+     "documented": false,
+     "summary": "",
+     "signature": "type MdnsRecord",
+     "tags": []
+    },
+    {
+     "name": "encodeMdnsQuery",
+     "kind": "function",
+     "line": 450,
+     "documented": true,
+     "summary": "A standard multicast PTR query for each service type.",
+     "signature": "function encodeMdnsQuery(serviceTypes: readonly string[]): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "decodeMdnsResponse",
+     "kind": "function",
+     "line": 484,
+     "documented": true,
+     "summary": "Parse the answer / authority / additional sections of a DNS message. Malformed input yields [].",
+     "signature": "function decodeMdnsResponse(buf: Uint8Array): MdnsRecord[]",
+     "tags": []
+    },
+    {
+     "name": "MdnsService",
+     "kind": "interface",
+     "line": 534,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MdnsService",
+     "tags": []
+    },
+    {
+     "name": "mdnsServicesFromRecords",
+     "kind": "function",
+     "line": 544,
+     "documented": true,
+     "summary": "Join PTR → SRV → A/AAAA/TXT records into services of the requested types.",
+     "signature": "function mdnsServicesFromRecords(records: MdnsRecord[], serviceTypes: readonly string[] = MDNS_SERVICE_TYPES): MdnsService[]",
+     "tags": []
+    },
+    {
+     "name": "isInferenceAdvertisement",
+     "kind": "function",
+     "line": 575,
+     "documented": true,
+     "summary": "Whether an advertised service plausibly is an inference server worth probing.",
+     "signature": "function isInferenceAdvertisement(s: MdnsService): boolean",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/detect.ts",
+   "symbols": [
+    {
+     "name": "DetectOptions",
+     "kind": "interface",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DetectOptions",
+     "tags": []
+    },
+    {
+     "name": "measureDisk",
+     "kind": "function",
+     "line": 345,
+     "documented": false,
+     "summary": "",
+     "signature": "async function measureDisk(role: string, target: string, platform: NodeJS.Platform = process.platform): Promise<DiskInfo>",
+     "tags": []
+    },
+    {
+     "name": "defaultOllamaModelsDir",
+     "kind": "function",
+     "line": 365,
+     "documented": true,
+     "summary": "Where Ollama keeps models when nothing else is configured.",
+     "signature": "function defaultOllamaModelsDir(env: NodeJS.ProcessEnv = process.env):",
+     "tags": []
+    },
+    {
+     "name": "detectSystem",
+     "kind": "function",
+     "line": 375,
+     "documented": false,
+     "summary": "",
+     "signature": "async function detectSystem(opts: DetectOptions = {}): Promise<SystemInfo>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/discover.ts",
+   "symbols": [
+    {
+     "name": "DiscoverOptions",
+     "kind": "interface",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DiscoverOptions",
+     "tags": []
+    },
+    {
+     "name": "DependencyDiscovery",
+     "kind": "interface",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DependencyDiscovery",
+     "tags": []
+    },
+    {
+     "name": "ollamaBaseUrlFromEnv",
+     "kind": "function",
+     "line": 100,
+     "documented": true,
+     "summary": "OLLAMA_HOST forms: \"host\", \"host:port\", \":port\", \"http://host:port\". 0.0.0.0 means \"all interfaces\": talk to loopback.",
+     "signature": "function ollamaBaseUrlFromEnv(env: NodeJS.ProcessEnv): string",
+     "tags": []
+    },
+    {
+     "name": "queryOllamaApi",
+     "kind": "function",
+     "line": 114,
+     "documented": false,
+     "summary": "",
+     "signature": "async function queryOllamaApi(fetch: GatewayFetch, baseUrl: string, timeoutMs = 2500): Promise<OllamaObservation['api']>",
+     "tags": []
+    },
+    {
+     "name": "findManagedOllama",
+     "kind": "function",
+     "line": 142,
+     "documented": true,
+     "summary": "Layouts of the official standalone archives: Windows zip has ollama.exe at the root, Linux tarball has bin/ollama.",
+     "signature": "async function findManagedOllama(managedToolsDir: string | null | undefined, platform: NodeJS.Platform): Promise<{ path: string; version: string }[]>",
+     "tags": []
+    },
+    {
+     "name": "listOllamaStoreModels",
+     "kind": "function",
+     "line": 213,
+     "documented": true,
+     "summary": "Models present in an Ollama model store, read from its manifest folder (<store>/manifests/<registry>/<namespace>/<name>/<tag>) without a running server. Returns null when the folder is not an Ollama store (unknown), [] when it is empty.",
+     "signature": "async function listOllamaStoreModels(modelsDir: string): Promise<string[] | null>",
+     "tags": []
+    },
+    {
+     "name": "inspectGhidraDir",
+     "kind": "function",
+     "line": 309,
+     "documented": true,
+     "summary": "A Ghidra folder has Ghidra/application.properties with application.version=.",
+     "signature": "async function inspectGhidraDir(dir: string): Promise<{ ok: boolean; version: string | null; problems: string[] }>",
+     "tags": []
+    },
+    {
+     "name": "findManagedZig",
+     "kind": "function",
+     "line": 342,
+     "documented": false,
+     "summary": "",
+     "signature": "async function findManagedZig(managedToolsDir: string | null | undefined, platform: NodeJS.Platform): Promise<{ path: string; version: string }[]>",
+     "tags": []
+    },
+    {
+     "name": "inspectJieliDir",
+     "kind": "function",
+     "line": 428,
+     "documented": true,
+     "summary": "Which of the required pi32 toolchain files are missing from a folder.",
+     "signature": "async function inspectJieliDir(dir: string): Promise<{ exists: boolean; missingFiles: string[] }>",
+     "tags": []
+    },
+    {
+     "name": "discoverOllamaReport",
+     "kind": "function",
+     "line": 465,
+     "documented": true,
+     "summary": "Only the Ollama part of discovery (used by the service supervisor to pick a binary).",
+     "signature": "async function discoverOllamaReport(opts: DiscoverOptions = {}): Promise<DependencyReport>",
+     "tags": []
+    },
+    {
+     "name": "discoverDependencies",
+     "kind": "function",
+     "line": 470,
+     "documented": false,
+     "summary": "",
+     "signature": "async function discoverDependencies(opts: DiscoverOptions = {}): Promise<DependencyDiscovery>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/download.ts",
+   "symbols": [
+    {
+     "name": "DownloadErrorCode",
+     "kind": "type",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "type DownloadErrorCode",
+     "tags": []
+    },
+    {
+     "name": "DownloadError",
+     "kind": "class",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "class DownloadError extends Error",
+     "tags": []
+    },
+    {
+     "name": "DownloadRequest",
+     "kind": "interface",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DownloadRequest",
+     "tags": []
+    },
+    {
+     "name": "DownloadResult",
+     "kind": "interface",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DownloadResult",
+     "tags": []
+    },
+    {
+     "name": "sha256File",
+     "kind": "function",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "async function sha256File(file: string, signal?: AbortSignal): Promise<string>",
+     "tags": []
+    },
+    {
+     "name": "downloadFile",
+     "kind": "function",
+     "line": 80,
+     "documented": false,
+     "summary": "",
+     "signature": "async function downloadFile(req: DownloadRequest): Promise<DownloadResult>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/exec.ts",
+   "symbols": [
+    {
+     "name": "RunResult",
+     "kind": "interface",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RunResult",
+     "tags": []
+    },
+    {
+     "name": "RunOptions",
+     "kind": "interface",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RunOptions",
+     "tags": []
+    },
+    {
+     "name": "Runner",
+     "kind": "type",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "type Runner",
+     "tags": []
+    },
+    {
+     "name": "run",
+     "kind": "const",
+     "line": 31,
+     "documented": true,
+     "summary": "Run a program and capture its output. Never throws and never rejects.",
+     "signature": "const run: Runner",
+     "tags": []
+    },
+    {
+     "name": "runPowerShell",
+     "kind": "function",
+     "line": 68,
+     "documented": true,
+     "summary": "PowerShell script via -EncodedCommand (no quoting pitfalls); stdout is forced to UTF-8.",
+     "signature": "function runPowerShell(script: string, opts: RunOptions = {}, runner: Runner = run): Promise<RunResult>",
+     "tags": []
+    },
+    {
+     "name": "pathExists",
+     "kind": "function",
+     "line": 74,
+     "documented": false,
+     "summary": "",
+     "signature": "async function pathExists(p: string): Promise<boolean>",
+     "tags": []
+    },
+    {
+     "name": "isFile",
+     "kind": "function",
+     "line": 83,
+     "documented": false,
+     "summary": "",
+     "signature": "async function isFile(p: string): Promise<boolean>",
+     "tags": []
+    },
+    {
+     "name": "isDirectory",
+     "kind": "function",
+     "line": 91,
+     "documented": false,
+     "summary": "",
+     "signature": "async function isDirectory(p: string): Promise<boolean>",
+     "tags": []
+    },
+    {
+     "name": "readText",
+     "kind": "function",
+     "line": 99,
+     "documented": false,
+     "summary": "",
+     "signature": "async function readText(p: string, maxBytes = 1024 * 1024): Promise<string | null>",
+     "tags": []
+    },
+    {
+     "name": "findOnPath",
+     "kind": "function",
+     "line": 112,
+     "documented": true,
+     "summary": "Every executable named `name` on PATH, in PATH order (no process is spawned). On Windows only real executables (.exe/.com) are returned: .cmd/.bat shims cannot be run safely without a shell.",
+     "signature": "async function findOnPath(name: string, env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): Promise<string[]>",
+     "tags": []
+    },
+    {
+     "name": "listDirs",
+     "kind": "function",
+     "line": 140,
+     "documented": true,
+     "summary": "Subdirectories of `dir` whose name matches, as absolute paths ([] when the directory is unreadable).",
+     "signature": "async function listDirs(dir: string, match?: RegExp): Promise<string[]>",
+     "tags": []
+    },
+    {
+     "name": "nearestExisting",
+     "kind": "function",
+     "line": 150,
+     "documented": true,
+     "summary": "Nearest existing ancestor of a path (the path itself when it exists).",
+     "signature": "async function nearestExisting(p: string): Promise<string | null>",
+     "tags": []
+    },
+    {
+     "name": "writeFileAtomic",
+     "kind": "function",
+     "line": 165,
+     "documented": true,
+     "summary": "Write a file atomically: write + fsync a temp file in the same directory, then rename over the target. A crash leaves either the old or the new content, never a truncated file.",
+     "signature": "async function writeFileAtomic(file: string, data: string | Uint8Array): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "readJsonFile",
+     "kind": "function",
+     "line": 194,
+     "documented": false,
+     "summary": "",
+     "signature": "async function readJsonFile(file: string): Promise<{ found: boolean; value?: unknown; error?: string }>",
+     "tags": []
+    },
+    {
+     "name": "errMessage",
+     "kind": "const",
+     "line": 209,
+     "documented": false,
+     "summary": "",
+     "signature": "const errMessage",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/gateway.ts",
+   "symbols": [
+    {
+     "name": "NetDeniedError",
+     "kind": "class",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "class NetDeniedError extends Error",
+     "tags": []
+    },
+    {
+     "name": "NetGatewayOptions",
+     "kind": "interface",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NetGatewayOptions",
+     "tags": []
+    },
+    {
+     "name": "NetCheck",
+     "kind": "interface",
+     "line": 46,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NetCheck",
+     "tags": []
+    },
+    {
+     "name": "NetGateway",
+     "kind": "interface",
+     "line": 51,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NetGateway",
+     "tags": []
+    },
+    {
+     "name": "createNetGateway",
+     "kind": "function",
+     "line": 130,
+     "documented": false,
+     "summary": "",
+     "signature": "function createNetGateway(options: NetGatewayOptions): NetGateway",
+     "tags": []
+    },
+    {
+     "name": "fetchJson",
+     "kind": "function",
+     "line": 398,
+     "documented": true,
+     "summary": "JSON over the gateway with a timeout; throws on non-2xx.",
+     "signature": "async function fetchJson<T = unknown>(fetch: GatewayFetch, url: string, init: GatewayRequestInit, purpose: NetPurpose): Promise<T>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/lan-node.ts",
+   "symbols": [
+    {
+     "name": "LanRefusedError",
+     "kind": "class",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "class LanRefusedError extends Error",
+     "tags": []
+    },
+    {
+     "name": "TcpProbe",
+     "kind": "type",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "type TcpProbe",
+     "tags": []
+    },
+    {
+     "name": "tcpProbe",
+     "kind": "const",
+     "line": 40,
+     "documented": true,
+     "summary": "True when a TCP connection to host:port is accepted within the timeout. Sends no payload.",
+     "signature": "const tcpProbe: TcpProbe",
+     "tags": []
+    },
+    {
+     "name": "runPool",
+     "kind": "function",
+     "line": 56,
+     "documented": false,
+     "summary": "",
+     "signature": "async function runPool<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>, signal?: AbortSignal): Promise<R[]>",
+     "tags": []
+    },
+    {
+     "name": "localInterfaces",
+     "kind": "function",
+     "line": 70,
+     "documented": false,
+     "summary": "",
+     "signature": "function localInterfaces(): NetInterfaceInfo[]",
+     "tags": []
+    },
+    {
+     "name": "MdnsBrowse",
+     "kind": "type",
+     "line": 78,
+     "documented": false,
+     "summary": "",
+     "signature": "type MdnsBrowse",
+     "tags": []
+    },
+    {
+     "name": "mdnsBrowse",
+     "kind": "const",
+     "line": 85,
+     "documented": true,
+     "summary": "One-shot DNS-SD browse without dependencies: a PTR query sent from an ephemeral UDP port to 224.0.0.251:5353. Responders answer such \"legacy unicast\" queries directly to the sender (RFC 6762 §6.7), so no multicast group membership is needed. Best effort: a firewall may drop the answers.",
+     "signature": "const mdnsBrowse: MdnsBrowse",
+     "tags": []
+    },
+    {
+     "name": "createBasicEndpointProbe",
+     "kind": "function",
+     "line": 136,
+     "documented": true,
+     "summary": "Identifies Ollama, llama.cpp `llama-server`, vLLM and generic OpenAI-compatible servers with the detection rules from docs/discovery/models-and-providers.md §4. It reads what the servers report about themselves; it does not send a generation request, so tool calling / vision stay `null` wherever the server does not declare them (vLLM, generic OpenAI-compatible).",
+     "signature": "function createBasicEndpointProbe(): ProbeEndpoint",
+     "tags": []
+    },
+    {
+     "name": "createOllamaPullModel",
+     "kind": "function",
+     "line": 270,
+     "documented": true,
+     "summary": "Pull a model through Ollama's /api/pull NDJSON stream (resumable on the Ollama side).",
+     "signature": "function createOllamaPullModel(): PullModel",
+     "tags": []
+    },
+    {
+     "name": "LanContext",
+     "kind": "interface",
+     "line": 324,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LanContext",
+     "tags": []
+    },
+    {
+     "name": "discoverLan",
+     "kind": "function",
+     "line": 340,
+     "documented": false,
+     "summary": "",
+     "signature": "async function discoverLan(request: LanDiscoveryRequest, ctx: LanContext): Promise<LanDiscoveryResult>",
+     "tags": []
+    },
+    {
+     "name": "GatewayFetch",
+     "kind": "const",
+     "line": 480,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/provision.ts",
+   "symbols": [
+    {
+     "name": "ProvisionError",
+     "kind": "class",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "class ProvisionError extends Error",
+     "tags": []
+    },
+    {
+     "name": "ExtractOptions",
+     "kind": "interface",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ExtractOptions",
+     "tags": []
+    },
+    {
+     "name": "extractArchive",
+     "kind": "function",
+     "line": 43,
+     "documented": true,
+     "summary": "Extract with the OS `tar` (bsdtar on Windows 10+, which also reads .zip; GNU tar or bsdtar elsewhere). Both refuse entries that escape the destination (absolute paths, \"..\") unless explicitly told otherwise.",
+     "signature": "async function extractArchive(opts: ExtractOptions): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "ProvisionEngineOptions",
+     "kind": "interface",
+     "line": 94,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProvisionEngineOptions",
+     "tags": []
+    },
+    {
+     "name": "ProvisionStartRequest",
+     "kind": "interface",
+     "line": 115,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProvisionStartRequest",
+     "tags": []
+    },
+    {
+     "name": "ProvisionEngine",
+     "kind": "interface",
+     "line": 123,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProvisionEngine",
+     "tags": []
+    },
+    {
+     "name": "createProvisionEngine",
+     "kind": "function",
+     "line": 134,
+     "documented": false,
+     "summary": "",
+     "signature": "function createProvisionEngine(options: ProvisionEngineOptions): ProvisionEngine",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/service.ts",
+   "symbols": [
+    {
+     "name": "RuntimeSecrets",
+     "kind": "interface",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RuntimeSecrets",
+     "tags": []
+    },
+    {
+     "name": "RuntimeDialogs",
+     "kind": "interface",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RuntimeDialogs",
+     "tags": []
+    },
+    {
+     "name": "RuntimeHost",
+     "kind": "interface",
+     "line": 56,
+     "documented": true,
+     "summary": "Everything Electron-specific the runtime needs. apps/desktop implements it; tests pass a plain object.",
+     "signature": "interface RuntimeHost",
+     "tags": []
+    },
+    {
+     "name": "RuntimeDeps",
+     "kind": "interface",
+     "line": 78,
+     "documented": true,
+     "summary": "Capabilities owned by other packages, injected by the desktop app. All optional: a missing one is reported, never faked.",
+     "signature": "interface RuntimeDeps",
+     "tags": []
+    },
+    {
+     "name": "RuntimeError",
+     "kind": "class",
+     "line": 103,
+     "documented": false,
+     "summary": "",
+     "signature": "class RuntimeError extends Error",
+     "tags": []
+    },
+    {
+     "name": "RuntimeService",
+     "kind": "interface",
+     "line": 110,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RuntimeService",
+     "tags": []
+    },
+    {
+     "name": "AddEndpointInput",
+     "kind": "interface",
+     "line": 166,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AddEndpointInput",
+     "tags": []
+    },
+    {
+     "name": "createRuntimeService",
+     "kind": "function",
+     "line": 184,
+     "documented": false,
+     "summary": "",
+     "signature": "function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}): RuntimeService",
+     "tags": []
+    },
+    {
+     "name": "createMemoryHost",
+     "kind": "function",
+     "line": 826,
+     "documented": true,
+     "summary": "Temp-dir host for tests and headless tools: secrets live in memory only.",
+     "signature": "function createMemoryHost(root: string, overrides: Partial<RuntimeHost> = {}): RuntimeHost &",
+     "tags": []
+    },
+    {
+     "name": "SettingsError",
+     "kind": "const",
+     "line": 846,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/settings-store.ts",
+   "symbols": [
+    {
+     "name": "SettingsStore",
+     "kind": "interface",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SettingsStore",
+     "tags": []
+    },
+    {
+     "name": "SettingsStoreOptions",
+     "kind": "interface",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SettingsStoreOptions",
+     "tags": []
+    },
+    {
+     "name": "createSettingsStore",
+     "kind": "function",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "function createSettingsStore(options: SettingsStoreOptions): SettingsStore",
+     "tags": []
+    },
+    {
+     "name": "SettingsLoadReport",
+     "kind": "const",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/smoke.ts",
+   "symbols": [
+    {
+     "name": "InferenceSmokeDeps",
+     "kind": "interface",
+     "line": 16,
+     "documented": true,
+     "summary": "What the built-in checks need from the runtime service.",
+     "signature": "interface InferenceSmokeDeps",
+     "tags": []
+    },
+    {
+     "name": "SMOKE_TOOL",
+     "kind": "const",
+     "line": 33,
+     "documented": true,
+     "summary": "The tool offered to the model by the tool-call check: small, unambiguous, with an enum argument.",
+     "signature": "const SMOKE_TOOL",
+     "tags": []
+    },
+    {
+     "name": "stripThinking",
+     "kind": "function",
+     "line": 56,
+     "documented": true,
+     "summary": "Remove a reasoning model's <think>…</think> preamble from a reply.",
+     "signature": "function stripThinking(text: string): string",
+     "tags": []
+    },
+    {
+     "name": "createInferenceSmokeChecks",
+     "kind": "function",
+     "line": 146,
+     "documented": true,
+     "summary": "The built-in `localInference` and `toolCall` checks. localInference passes when the assistant model returns non-empty text to a one-line prompt; toolCall passes when the model answers a tool-use prompt with a call to `set_led_color` whose `color` argument is \"green\" (the smoke runner already blocks it when localInference did not pass).",
+     "signature": "function createInferenceSmokeChecks(deps: InferenceSmokeDeps):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/supervisor.ts",
+   "symbols": [
+    {
+     "name": "ServiceSpec",
+     "kind": "interface",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ServiceSpec",
+     "tags": []
+    },
+    {
+     "name": "ExternalServiceSpec",
+     "kind": "interface",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ExternalServiceSpec",
+     "tags": []
+    },
+    {
+     "name": "ServiceLogLine",
+     "kind": "interface",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ServiceLogLine",
+     "tags": []
+    },
+    {
+     "name": "ServiceError",
+     "kind": "class",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "class ServiceError extends Error",
+     "tags": []
+    },
+    {
+     "name": "Supervisor",
+     "kind": "interface",
+     "line": 56,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Supervisor",
+     "tags": []
+    },
+    {
+     "name": "SupervisorOptions",
+     "kind": "interface",
+     "line": 92,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SupervisorOptions",
+     "tags": []
+    },
+    {
+     "name": "createSupervisor",
+     "kind": "function",
+     "line": 97,
+     "documented": false,
+     "summary": "",
+     "signature": "function createSupervisor(options: SupervisorOptions = {}): Supervisor",
+     "tags": []
+    },
+    {
+     "name": "findFreePort",
+     "kind": "function",
+     "line": 388,
+     "documented": true,
+     "summary": "A free TCP port on 127.0.0.1; `preferred` is returned when it is free.",
+     "signature": "function findFreePort(preferred?: number): Promise<number>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/node/tools.ts",
+   "symbols": [
+    {
+     "name": "RedactedSecret",
+     "kind": "class",
+     "line": 46,
+     "documented": true,
+     "summary": "A credential that passed input validation. The tool registry hands the parsed input to its call log, to approval requests and to traces; this wrapper serialises as \"[redacted]\" there (JSON and string conversion), and the value lives in a private field that structured cloning does not copy. Only `reveal()` returns it, inside the handler that stores it in OS credential storage.",
+     "signature": "class RedactedSecret",
+     "tags": []
+    },
+    {
+     "name": "runtimeTools",
+     "kind": "function",
+     "line": 71,
+     "documented": false,
+     "summary": "",
+     "signature": "function runtimeTools(service: RuntimeService): ToolDef[]",
+     "tags": []
+    },
+    {
+     "name": "registerRuntimeTools",
+     "kind": "function",
+     "line": 365,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerRuntimeTools(registry: ToolRegistry, service: RuntimeService): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/services.ts",
+   "symbols": [
+    {
+     "name": "AuditEntry",
+     "kind": "interface",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AuditEntry",
+     "tags": []
+    },
+    {
+     "name": "ServiceState",
+     "kind": "type",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "type ServiceState",
+     "tags": []
+    },
+    {
+     "name": "ServiceStatus",
+     "kind": "interface",
+     "line": 46,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ServiceStatus",
+     "tags": []
+    },
+    {
+     "name": "BackoffOptions",
+     "kind": "interface",
+     "line": 65,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BackoffOptions",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_BACKOFF",
+     "kind": "const",
+     "line": 66,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_BACKOFF: BackoffOptions",
+     "tags": []
+    },
+    {
+     "name": "backoffDelay",
+     "kind": "function",
+     "line": 69,
+     "documented": true,
+     "summary": "Delay before automatic restart number `attempt` (1-based): base, base*factor, … capped at max.",
+     "signature": "function backoffDelay(attempt: number, opts: BackoffOptions = DEFAULT_BACKOFF): number",
+     "tags": []
+    },
+    {
+     "name": "DownloadProgress",
+     "kind": "interface",
+     "line": 78,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DownloadProgress",
+     "tags": []
+    },
+    {
+     "name": "RateMeter",
+     "kind": "class",
+     "line": 91,
+     "documented": true,
+     "summary": "Smoothed transfer rate and ETA from (time, bytes) samples.",
+     "signature": "class RateMeter",
+     "tags": []
+    },
+    {
+     "name": "ProvisionStepState",
+     "kind": "type",
+     "line": 110,
+     "documented": false,
+     "summary": "",
+     "signature": "type ProvisionStepState",
+     "tags": []
+    },
+    {
+     "name": "ProvisionStepStatus",
+     "kind": "interface",
+     "line": 112,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProvisionStepStatus",
+     "tags": []
+    },
+    {
+     "name": "ProvisionJobStatus",
+     "kind": "interface",
+     "line": 126,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProvisionJobStatus",
+     "tags": []
+    },
+    {
+     "name": "SetupProgressEvent",
+     "kind": "type",
+     "line": 137,
+     "documented": true,
+     "summary": "`setup:progress` bridge event payload.",
+     "signature": "type SetupProgressEvent",
+     "tags": []
+    },
+    {
+     "name": "fmtBytes",
+     "kind": "const",
+     "line": 144,
+     "documented": false,
+     "summary": "",
+     "signature": "const fmtBytes",
+     "tags": []
+    },
+    {
+     "name": "fmtDuration",
+     "kind": "const",
+     "line": 157,
+     "documented": false,
+     "summary": "",
+     "signature": "const fmtDuration",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/settings.ts",
+   "symbols": [
+    {
+     "name": "SETTINGS_VERSION",
+     "kind": "const",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "const SETTINGS_VERSION",
+     "tags": []
+    },
+    {
+     "name": "ProfileSchema",
+     "kind": "const",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "const ProfileSchema",
+     "tags": []
+    },
+    {
+     "name": "Profile",
+     "kind": "type",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "type Profile",
+     "tags": []
+    },
+    {
+     "name": "ProviderKindSchema",
+     "kind": "const",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "const ProviderKindSchema",
+     "tags": []
+    },
+    {
+     "name": "ProviderKind",
+     "kind": "type",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "type ProviderKind",
+     "tags": []
+    },
+    {
+     "name": "isCredentialFreeHttpUrl",
+     "kind": "function",
+     "line": 20,
+     "documented": true,
+     "summary": "http(s) URL without embedded credentials.",
+     "signature": "function isCredentialFreeHttpUrl(value: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "SECRET_NAME_PATTERN",
+     "kind": "const",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "const SECRET_NAME_PATTERN",
+     "tags": []
+    },
+    {
+     "name": "secretNameForProvider",
+     "kind": "const",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "const secretNameForProvider",
+     "tags": []
+    },
+    {
+     "name": "LAN_TOKEN_SECRET",
+     "kind": "const",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "const LAN_TOKEN_SECRET",
+     "tags": []
+    },
+    {
+     "name": "ProviderEndpointSchema",
+     "kind": "const",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "const ProviderEndpointSchema",
+     "tags": []
+    },
+    {
+     "name": "ProviderEndpoint",
+     "kind": "type",
+     "line": 53,
+     "documented": false,
+     "summary": "",
+     "signature": "type ProviderEndpoint",
+     "tags": []
+    },
+    {
+     "name": "ModelRoleSchema",
+     "kind": "const",
+     "line": 55,
+     "documented": false,
+     "summary": "",
+     "signature": "const ModelRoleSchema",
+     "tags": []
+    },
+    {
+     "name": "ModelRole",
+     "kind": "type",
+     "line": 61,
+     "documented": false,
+     "summary": "",
+     "signature": "type ModelRole",
+     "tags": []
+    },
+    {
+     "name": "MODEL_ROLE_IDS",
+     "kind": "const",
+     "line": 63,
+     "documented": false,
+     "summary": "",
+     "signature": "const MODEL_ROLE_IDS",
+     "tags": []
+    },
+    {
+     "name": "ModelRoleId",
+     "kind": "type",
+     "line": 64,
+     "documented": false,
+     "summary": "",
+     "signature": "type ModelRoleId",
+     "tags": []
+    },
+    {
+     "name": "SettingsSchema",
+     "kind": "const",
+     "line": 66,
+     "documented": false,
+     "summary": "",
+     "signature": "const SettingsSchema",
+     "tags": []
+    },
+    {
+     "name": "Settings",
+     "kind": "type",
+     "line": 113,
+     "documented": false,
+     "summary": "",
+     "signature": "type Settings",
+     "tags": []
+    },
+    {
+     "name": "defaultSettings",
+     "kind": "function",
+     "line": 115,
+     "documented": false,
+     "summary": "",
+     "signature": "function defaultSettings(): Settings",
+     "tags": []
+    },
+    {
+     "name": "SettingsMigration",
+     "kind": "type",
+     "line": 123,
+     "documented": false,
+     "summary": "",
+     "signature": "type SettingsMigration",
+     "tags": []
+    },
+    {
+     "name": "SETTINGS_MIGRATIONS",
+     "kind": "const",
+     "line": 126,
+     "documented": true,
+     "summary": "migrations[n] upgrades a version-n document to version n+1.",
+     "signature": "const SETTINGS_MIGRATIONS: Record<number, SettingsMigration>",
+     "tags": []
+    },
+    {
+     "name": "SettingsError",
+     "kind": "class",
+     "line": 145,
+     "documented": false,
+     "summary": "",
+     "signature": "class SettingsError extends Error",
+     "tags": []
+    },
+    {
+     "name": "MigrationResult",
+     "kind": "interface",
+     "line": 156,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MigrationResult",
+     "tags": []
+    },
+    {
+     "name": "migrateSettings",
+     "kind": "function",
+     "line": 166,
+     "documented": true,
+     "summary": "Upgrade a raw settings document to the current version and validate it. A document written by a newer FM1box is refused (never downgraded or overwritten silently).",
+     "signature": "function migrateSettings( raw: unknown, opts: { migrations?: Record<number, SettingsMigration>; targetVersion?: number } = {}, ): MigrationResult",
+     "tags": []
+    },
+    {
+     "name": "formatIssues",
+     "kind": "function",
+     "line": 191,
+     "documented": false,
+     "summary": "",
+     "signature": "function formatIssues(issues: readonly { path: PropertyKey[]; message: string }[]): string",
+     "tags": []
+    },
+    {
+     "name": "DeepPartial",
+     "kind": "type",
+     "line": 199,
+     "documented": false,
+     "summary": "",
+     "signature": "type DeepPartial<T>",
+     "tags": []
+    },
+    {
+     "name": "SettingsPatch",
+     "kind": "type",
+     "line": 200,
+     "documented": false,
+     "summary": "",
+     "signature": "type SettingsPatch",
+     "tags": []
+    },
+    {
+     "name": "applySettingsPatch",
+     "kind": "function",
+     "line": 213,
+     "documented": true,
+     "summary": "Deep-merge a patch (arrays and nulls replace) and validate. Unknown keys are rejected, not dropped.",
+     "signature": "function applySettingsPatch(current: Settings, patch: unknown): Settings",
+     "tags": []
+    },
+    {
+     "name": "OPERATOR_ONLY_SETTINGS",
+     "kind": "const",
+     "line": 228,
+     "documented": true,
+     "summary": "Top-level keys that change the security posture: only the local operator may change them.",
+     "signature": "const OPERATOR_ONLY_SETTINGS",
+     "tags": []
+    },
+    {
+     "name": "touchesOperatorOnlySettings",
+     "kind": "function",
+     "line": 230,
+     "documented": false,
+     "summary": "",
+     "signature": "function touchesOperatorOnlySettings(patch: unknown): string[]",
+     "tags": []
+    },
+    {
+     "name": "profileDefaults",
+     "kind": "function",
+     "line": 236,
+     "documented": true,
+     "summary": "Network flags implied by picking a profile (offline is left alone: provisioning may still be needed).",
+     "signature": "function profileDefaults(profile: Profile):",
+     "tags": []
+    },
+    {
+     "name": "netPolicyFromSettings",
+     "kind": "function",
+     "line": 245,
+     "documented": true,
+     "summary": "What the net gateway needs from settings.",
+     "signature": "function netPolicyFromSettings(settings: Settings, sessionApprovals: HostPort[] = []): NetPolicyInput",
+     "tags": []
+    },
+    {
+     "name": "toolPolicyFromSettings",
+     "kind": "function",
+     "line": 258,
+     "documented": true,
+     "summary": "The slice of @fm1box/tools PolicySettings that settings own.",
+     "signature": "function toolPolicyFromSettings(settings: Settings):",
+     "tags": []
+    },
+    {
+     "name": "redactSecrets",
+     "kind": "function",
+     "line": 270,
+     "documented": true,
+     "summary": "Defensive scrub for anything that leaves the app as a diagnostics file: values under secret-looking keys, bearer tokens and URL credentials are replaced. `secretRef` / `secretNames` (names, not values) are kept.",
+     "signature": "function redactSecrets<T>(value: T): T",
+     "tags": []
+    },
+    {
+     "name": "SettingsLoadReport",
+     "kind": "interface",
+     "line": 296,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SettingsLoadReport",
+     "tags": []
+    },
+    {
+     "name": "SettingsView",
+     "kind": "interface",
+     "line": 306,
+     "documented": true,
+     "summary": "Result of the `settings.get` tool.",
+     "signature": "interface SettingsView",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/system.ts",
+   "symbols": [
+    {
+     "name": "Fact",
+     "kind": "interface",
+     "line": 9,
+     "documented": true,
+     "summary": "System detection model and the parsers for OS command output (pure — no node:, no DOM).",
+     "signature": "interface Fact<T>",
+     "tags": []
+    },
+    {
+     "name": "fact",
+     "kind": "function",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "function fact<T>(value: T, source: string, note?: string): Fact<T>",
+     "tags": []
+    },
+    {
+     "name": "unknownFact",
+     "kind": "function",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "function unknownFact<T = never>(why: string): Fact<T>",
+     "tags": []
+    },
+    {
+     "name": "isKnown",
+     "kind": "function",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "function isKnown<T>(f: Fact<T> | undefined | null): f is Fact<T> &",
+     "tags": []
+    },
+    {
+     "name": "GpuVendor",
+     "kind": "type",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "type GpuVendor",
+     "tags": []
+    },
+    {
+     "name": "GpuMemoryKind",
+     "kind": "type",
+     "line": 29,
+     "documented": true,
+     "summary": "dedicated = VRAM on the card; unified = shares system RAM by design (Apple silicon, DGX Spark, Jetson); shared = integrated GPU borrowing system RAM.",
+     "signature": "type GpuMemoryKind",
+     "tags": []
+    },
+    {
+     "name": "GpuInfo",
+     "kind": "interface",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "interface GpuInfo",
+     "tags": []
+    },
+    {
+     "name": "AccelBackendId",
+     "kind": "type",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "type AccelBackendId",
+     "tags": []
+    },
+    {
+     "name": "AccelBackend",
+     "kind": "interface",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AccelBackend",
+     "tags": []
+    },
+    {
+     "name": "DiskInfo",
+     "kind": "interface",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DiskInfo",
+     "tags": []
+    },
+    {
+     "name": "AudioEndpoint",
+     "kind": "interface",
+     "line": 57,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AudioEndpoint",
+     "tags": []
+    },
+    {
+     "name": "MidiEndpoint",
+     "kind": "interface",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MidiEndpoint",
+     "tags": []
+    },
+    {
+     "name": "UsbDevice",
+     "kind": "interface",
+     "line": 59,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UsbDevice",
+     "tags": []
+    },
+    {
+     "name": "KnownUsbDevice",
+     "kind": "interface",
+     "line": 69,
+     "documented": false,
+     "summary": "",
+     "signature": "interface KnownUsbDevice",
+     "tags": []
+    },
+    {
+     "name": "SystemInfo",
+     "kind": "interface",
+     "line": 71,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SystemInfo",
+     "tags": []
+    },
+    {
+     "name": "safeJson",
+     "kind": "function",
+     "line": 93,
+     "documented": false,
+     "summary": "",
+     "signature": "function safeJson(text: string): unknown",
+     "tags": []
+    },
+    {
+     "name": "vendorFromText",
+     "kind": "function",
+     "line": 106,
+     "documented": false,
+     "summary": "",
+     "signature": "function vendorFromText(text: string): GpuVendor | null",
+     "tags": []
+    },
+    {
+     "name": "windowsNameFromBuild",
+     "kind": "function",
+     "line": 117,
+     "documented": true,
+     "summary": "Windows 11 reports itself as 10.0.x; build >= 22000 is Windows 11.",
+     "signature": "function windowsNameFromBuild(build: number): string | null",
+     "tags": []
+    },
+    {
+     "name": "NvidiaSmiGpu",
+     "kind": "interface",
+     "line": 126,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NvidiaSmiGpu",
+     "tags": []
+    },
+    {
+     "name": "parseNvidiaSmiCsv",
+     "kind": "function",
+     "line": 129,
+     "documented": true,
+     "summary": "Output of `nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader,nounits`.",
+     "signature": "function parseNvidiaSmiCsv(text: string): NvidiaSmiGpu[]",
+     "tags": []
+    },
+    {
+     "name": "WindowsHardware",
+     "kind": "interface",
+     "line": 145,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WindowsHardware",
+     "tags": []
+    },
+    {
+     "name": "parseWindowsHardware",
+     "kind": "function",
+     "line": 161,
+     "documented": true,
+     "summary": "Parses the JSON printed by the hardware PowerShell script: { os: Win32_OperatingSystem, cpu: Win32_Processor[], video: Win32_VideoController[], reg: display class registry keys[] } VRAM priority: nvidia-smi → registry HardwareInformation.qwMemorySize (64-bit) → Win32_VideoController.AdapterRAM (a uint32 that saturates near 4 GiB, so values at the cap are reported as unknown).",
+     "signature": "function parseWindowsHardware(jsonText: string, nvidia: NvidiaSmiGpu[] = []): WindowsHardware | null",
+     "tags": []
+    },
+    {
+     "name": "UsbInstanceId",
+     "kind": "interface",
+     "line": 237,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UsbInstanceId",
+     "tags": []
+    },
+    {
+     "name": "parseUsbInstanceId",
+     "kind": "function",
+     "line": 240,
+     "documented": true,
+     "summary": "\"USB\\VID_2708&PID_0008&MI_03\\7&281814CB&0&3\" → vid/pid; serials containing '&' are Windows-generated, not device serials.",
+     "signature": "function parseUsbInstanceId(id: string): UsbInstanceId | null",
+     "tags": []
+    },
+    {
+     "name": "WindowsPnp",
+     "kind": "interface",
+     "line": 250,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WindowsPnp",
+     "tags": []
+    },
+    {
+     "name": "parseWindowsPnp",
+     "kind": "function",
+     "line": 260,
+     "documented": true,
+     "summary": "Parses the JSON printed by the PnP PowerShell script: { audio: [{FriendlyName, InstanceId}], usb: [{FriendlyName, InstanceId, Manufacturer, BusName}], midi: {ins: [], outs: []} | null, errors: [] }",
+     "signature": "function parseWindowsPnp(jsonText: string, known: KnownUsbDevice[] = []): WindowsPnp",
+     "tags": []
+    },
+    {
+     "name": "labelUsb",
+     "kind": "function",
+     "line": 327,
+     "documented": false,
+     "summary": "",
+     "signature": "function labelUsb(d: UsbDevice, known: KnownUsbDevice[]): UsbDevice",
+     "tags": []
+    },
+    {
+     "name": "parseOsRelease",
+     "kind": "function",
+     "line": 336,
+     "documented": false,
+     "summary": "",
+     "signature": "function parseOsRelease(text: string):",
+     "tags": []
+    },
+    {
+     "name": "ProcCpuInfo",
+     "kind": "interface",
+     "line": 345,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProcCpuInfo",
+     "tags": []
+    },
+    {
+     "name": "parseProcCpuinfo",
+     "kind": "function",
+     "line": 347,
+     "documented": false,
+     "summary": "",
+     "signature": "function parseProcCpuinfo(text: string): ProcCpuInfo",
+     "tags": []
+    },
+    {
+     "name": "parseLscpu",
+     "kind": "function",
+     "line": 370,
+     "documented": true,
+     "summary": "`lscpu` text output — used on ARM where /proc/cpuinfo has no \"model name\".",
+     "signature": "function parseLscpu(text: string): ProcCpuInfo",
+     "tags": []
+    },
+    {
+     "name": "parseProcMeminfo",
+     "kind": "function",
+     "line": 384,
+     "documented": false,
+     "summary": "",
+     "signature": "function parseProcMeminfo(text: string):",
+     "tags": []
+    },
+    {
+     "name": "LspciGpu",
+     "kind": "interface",
+     "line": 389,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LspciGpu",
+     "tags": []
+    },
+    {
+     "name": "parseLspci",
+     "kind": "function",
+     "line": 392,
+     "documented": true,
+     "summary": "`lspci -mm` lines: 01:00.0 \"VGA compatible controller\" \"NVIDIA Corporation\" \"GA104 [GeForce RTX 3070]\" ...",
+     "signature": "function parseLspci(text: string): LspciGpu[]",
+     "tags": []
+    },
+    {
+     "name": "parseLsusb",
+     "kind": "function",
+     "line": 408,
+     "documented": true,
+     "summary": "`lsusb` lines: Bus 001 Device 004: ID 4c4a:c755 Jieli Technology FM-1",
+     "signature": "function parseLsusb(text: string, known: KnownUsbDevice[] = []): UsbDevice[]",
+     "tags": []
+    },
+    {
+     "name": "parseAlsaPcmList",
+     "kind": "function",
+     "line": 419,
+     "documented": true,
+     "summary": "`aplay -l` / `arecord -l`: card 0: PCH [HDA Intel PCH], device 0: ALC892 Analog [ALC892 Analog]",
+     "signature": "function parseAlsaPcmList(text: string, direction: 'output' | 'input'): AudioEndpoint[]",
+     "tags": []
+    },
+    {
+     "name": "parseAmidiList",
+     "kind": "function",
+     "line": 431,
+     "documented": true,
+     "summary": "`amidi -l`: \"IO hw:1,0,0 FM-1 MIDI 1\" (Dir column: I = input to the host, O = output).",
+     "signature": "function parseAmidiList(text: string): MidiEndpoint[]",
+     "tags": []
+    },
+    {
+     "name": "MacProfile",
+     "kind": "interface",
+     "line": 446,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MacProfile",
+     "tags": []
+    },
+    {
+     "name": "parseSystemProfiler",
+     "kind": "function",
+     "line": 460,
+     "documented": true,
+     "summary": "`system_profiler -json SPHardwareDataType SPDisplaysDataType SPAudioDataType SPUSBDataType`.",
+     "signature": "function parseSystemProfiler(jsonText: string, totalMemBytes: number | null, known: KnownUsbDevice[] = []): MacProfile | null",
+     "tags": []
+    },
+    {
+     "name": "AccelEvidence",
+     "kind": "interface",
+     "line": 525,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AccelEvidence",
+     "tags": []
+    },
+    {
+     "name": "deriveAcceleration",
+     "kind": "function",
+     "line": 537,
+     "documented": false,
+     "summary": "",
+     "signature": "function deriveAcceleration(e: AccelEvidence): AccelBackend[]",
+     "tags": []
+    },
+    {
+     "name": "fmtGiB",
+     "kind": "const",
+     "line": 568,
+     "documented": false,
+     "summary": "",
+     "signature": "const fmtGiB",
+     "tags": []
+    },
+    {
+     "name": "SystemSummary",
+     "kind": "interface",
+     "line": 570,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SystemSummary",
+     "tags": []
+    },
+    {
+     "name": "summarizeSystem",
+     "kind": "function",
+     "line": 586,
+     "documented": false,
+     "summary": "",
+     "signature": "function summarizeSystem(info: SystemInfo): SystemSummary",
+     "tags": []
+    },
+    {
+     "name": "inferenceMemory",
+     "kind": "function",
+     "line": 606,
+     "documented": true,
+     "summary": "Largest GPU memory usable for inference, and whether it is dedicated VRAM or unified memory.",
+     "signature": "function inferenceMemory(info: SystemInfo):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "runtimeCss",
+     "kind": "const",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "const runtimeCss",
+     "tags": []
+    },
+    {
+     "name": "toneOf",
+     "kind": "const",
+     "line": 114,
+     "documented": false,
+     "summary": "",
+     "signature": "const toneOf",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/runtime/src/wizard.ts",
+   "symbols": [
+    {
+     "name": "WIZARD_STEPS",
+     "kind": "const",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "const WIZARD_STEPS",
+     "tags": []
+    },
+    {
+     "name": "WizardStepId",
+     "kind": "type",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "type WizardStepId",
+     "tags": []
+    },
+    {
+     "name": "WIZARD_STEP_INFO",
+     "kind": "const",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "const WIZARD_STEP_INFO: Record<WizardStepId, { title: string; description: string; skippable: boolean }>",
+     "tags": []
+    },
+    {
+     "name": "StepStatus",
+     "kind": "type",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "type StepStatus",
+     "tags": []
+    },
+    {
+     "name": "StepState",
+     "kind": "type",
+     "line": 46,
+     "documented": false,
+     "summary": "",
+     "signature": "type StepState",
+     "tags": []
+    },
+    {
+     "name": "WizardStateSchema",
+     "kind": "const",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "const WizardStateSchema",
+     "tags": []
+    },
+    {
+     "name": "WizardState",
+     "kind": "type",
+     "line": 59,
+     "documented": false,
+     "summary": "",
+     "signature": "type WizardState",
+     "tags": []
+    },
+    {
+     "name": "WizardEvent",
+     "kind": "type",
+     "line": 61,
+     "documented": false,
+     "summary": "",
+     "signature": "type WizardEvent",
+     "tags": []
+    },
+    {
+     "name": "WizardError",
+     "kind": "class",
+     "line": 74,
+     "documented": false,
+     "summary": "",
+     "signature": "class WizardError extends Error",
+     "tags": []
+    },
+    {
+     "name": "initialWizardState",
+     "kind": "function",
+     "line": 83,
+     "documented": false,
+     "summary": "",
+     "signature": "function initialWizardState(now: string = new Date().toISOString()): WizardState",
+     "tags": []
+    },
+    {
+     "name": "wizardReducer",
+     "kind": "function",
+     "line": 131,
+     "documented": true,
+     "summary": "Pure reducer. Throws WizardError on an illegal transition; never mutates `state`.",
+     "signature": "function wizardReducer(state: WizardState, event: WizardEvent, now: string = new Date().toISOString()): WizardState",
+     "tags": []
+    },
+    {
+     "name": "tryWizardEvent",
+     "kind": "function",
+     "line": 238,
+     "documented": true,
+     "summary": "Like wizardReducer but returns the error instead of throwing.",
+     "signature": "function tryWizardEvent(state: WizardState, event: WizardEvent, now?: string):",
+     "tags": []
+    },
+    {
+     "name": "restoreWizardState",
+     "kind": "function",
+     "line": 251,
+     "documented": true,
+     "summary": "Load persisted wizard state after a restart. A step that was running is marked interrupted and must run again; an unreadable document starts setup over (reported through `recovered`).",
+     "signature": "function restoreWizardState(persisted: unknown, now: string = new Date().toISOString()):",
+     "tags": []
+    },
+    {
+     "name": "WizardView",
+     "kind": "interface",
+     "line": 261,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WizardView",
+     "tags": []
+    },
+    {
+     "name": "wizardView",
+     "kind": "function",
+     "line": 276,
+     "documented": false,
+     "summary": "",
+     "signature": "function wizardView(state: WizardState): WizardView",
+     "tags": []
+    },
+    {
+     "name": "SMOKE_CHECK_IDS",
+     "kind": "const",
+     "line": 298,
+     "documented": false,
+     "summary": "",
+     "signature": "const SMOKE_CHECK_IDS",
+     "tags": []
+    },
+    {
+     "name": "SmokeCheckId",
+     "kind": "type",
+     "line": 299,
+     "documented": false,
+     "summary": "",
+     "signature": "type SmokeCheckId",
+     "tags": []
+    },
+    {
+     "name": "SmokeStatus",
+     "kind": "type",
+     "line": 301,
+     "documented": true,
+     "summary": "pass / fail are verdicts; skipped = deliberately not run; blocked = could not be run (missing component or hardware).",
+     "signature": "type SmokeStatus",
+     "tags": []
+    },
+    {
+     "name": "SmokeCheckOutcome",
+     "kind": "interface",
+     "line": 303,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SmokeCheckOutcome",
+     "tags": []
+    },
+    {
+     "name": "SmokeCheckContext",
+     "kind": "interface",
+     "line": 310,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SmokeCheckContext",
+     "tags": []
+    },
+    {
+     "name": "SmokeCheck",
+     "kind": "type",
+     "line": 315,
+     "documented": false,
+     "summary": "",
+     "signature": "type SmokeCheck",
+     "tags": []
+    },
+    {
+     "name": "SmokeChecks",
+     "kind": "type",
+     "line": 317,
+     "documented": true,
+     "summary": "Injected by the desktop app from the packages that own each capability.",
+     "signature": "type SmokeChecks",
+     "tags": []
+    },
+    {
+     "name": "SmokeCheckResult",
+     "kind": "interface",
+     "line": 319,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SmokeCheckResult extends SmokeCheckOutcome",
+     "tags": []
+    },
+    {
+     "name": "SmokeReport",
+     "kind": "interface",
+     "line": 326,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SmokeReport",
+     "tags": []
+    },
+    {
+     "name": "SMOKE_CHECK_INFO",
+     "kind": "const",
+     "line": 337,
+     "documented": false,
+     "summary": "",
+     "signature": "const SMOKE_CHECK_INFO: Record<SmokeCheckId, { title: string; owner: string; required: boolean; needs?: SmokeCheckId; defaultRemediation: string }>",
+     "tags": []
+    },
+    {
+     "name": "runSmokeTest",
+     "kind": "function",
+     "line": 368,
+     "documented": true,
+     "summary": "Run the injected checks in order. A missing check is BLOCKED (never passed); a thrown error or a timeout is FAIL; cancelling marks the remaining checks SKIPPED. Every non-pass carries a remediation.",
+     "signature": "async function runSmokeTest( checks: SmokeChecks, opts: { signal?: AbortSignal; timeoutMs?: number; only?: SmokeCheckId[]; onProgress?: (done: number, total: number, last: SmokeCheckResult | null, running: SmokeCheckId | null) => void; now?",
+     "tags": []
+    },
+    {
+     "name": "LogLine",
+     "kind": "interface",
+     "line": 443,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LogLine",
+     "tags": []
+    },
+    {
+     "name": "DiagnosticsInput",
+     "kind": "interface",
+     "line": 445,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DiagnosticsInput",
+     "tags": []
+    },
+    {
+     "name": "DiagnosticsBundle",
+     "kind": "interface",
+     "line": 461,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DiagnosticsBundle",
+     "tags": []
+    },
+    {
+     "name": "buildDiagnosticsBundle",
+     "kind": "function",
+     "line": 481,
+     "documented": true,
+     "summary": "Assemble the diagnostics export. Settings hold no secrets by construction; everything is scrubbed again anyway.",
+     "signature": "function buildDiagnosticsBundle(input: DiagnosticsInput): DiagnosticsBundle",
+     "tags": []
+    },
+    {
+     "name": "UninstallItem",
+     "kind": "interface",
+     "line": 505,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UninstallItem",
+     "tags": []
+    },
+    {
+     "name": "UninstallPlan",
+     "kind": "interface",
+     "line": 506,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UninstallPlan",
+     "tags": []
+    },
+    {
+     "name": "UninstallInput",
+     "kind": "interface",
+     "line": 516,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UninstallInput",
+     "tags": []
+    },
+    {
+     "name": "buildUninstallPlan",
+     "kind": "function",
+     "line": 538,
+     "documented": true,
+     "summary": "What uninstalling FM1box removes and what it leaves. User projects are always preserved.",
+     "signature": "function buildUninstallPlan(input: UninstallInput): UninstallPlan",
+     "tags": []
+    },
+    {
+     "name": "SetupView",
+     "kind": "interface",
+     "line": 568,
+     "documented": true,
+     "summary": "Result of the `setup.state` / `setup.advance` / `setup.repair` tools.",
+     "signature": "interface SetupView",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

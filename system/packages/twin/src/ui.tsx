@@ -451,7 +451,7 @@ function SnapshotControls() {
     <>
       <IconButton label="Save snapshot (flash image)" title={title} disabled={disabled} data-testid="twin-snapshot-save"
         onClick={() => run(engine().snapshotSave(`snap-${Date.now().toString(36)}`).then((r) => { refresh(); return r; }), (r) => `Snapshot saved: ${(r as { path: string }).path}`)}><Save size={14} /></IconButton>
-      <Select value={selected} options={[{ value: '', label: 'snapshots…' }, ...list.map((s) => ({ value: s.name, label: `${s.name}${s.firmware ? ` · ${s.firmware}` : ''}` }))]} onChange={setSelected} disabled={disabled || !list.length} aria-label="Snapshot" style={{ maxWidth: 130 }} />
+      <Select value={selected} options={[{ value: '', label: 'snapshots…' }, ...list.map((s) => ({ value: s.name, label: `${s.name}${s.firmware ? ` · ${s.firmware}` : ''}` }))]} onChange={setSelected} disabled={disabled || !list.length} aria-label="Snapshot" title="Saved snapshots (flash images) of this firmware" style={{ maxWidth: 130 }} />
       <IconButton label="Restore snapshot (reboots with the saved flash)" disabled={disabled || !selected} data-testid="twin-snapshot-restore"
         onClick={() => run(engine().snapshotRestore(selected), () => `Restored "${selected}": the firmware was rebooted with the saved flash`)}><History size={14} /></IconButton>
     </>
@@ -573,7 +573,7 @@ function MidiTab() {
         {midi.access !== 'granted' ? (
           <div className="twin-help" data-testid="twin-midi-access">
             {midi.access === 'pending' ? 'Asking for MIDI access…' : midi.error ?? 'MIDI access has not been requested yet.'}{' '}
-            <Button onClick={() => void engine().initMidi()}>Enable MIDI</Button>
+            <Button onClick={() => void engine().initMidi()} title="Ask for Web MIDI access (ports appear and disappear without a restart)">Enable MIDI</Button>
           </div>
         ) : midi.inputs.length === 0 ? <div className="twin-help">No MIDI input is connected. Plug in a keyboard / controller: it appears here without a restart.</div> : (
           <table className="twin-table" data-testid="twin-midi-inputs">
@@ -582,9 +582,9 @@ function MidiTab() {
               {midi.inputs.map((i) => (
                 <tr key={i.id} className={cx(!i.connected && 'fm-muted')}>
                   <td title={`${i.manufacturer} ${i.id}`}>{i.name}{i.connected ? '' : ' (disconnected)'}</td>
-                  <td><Checkbox checked={i.route.enabled} onChange={(v) => engine().setInputRoute(i.id, { enabled: v })} aria-label={`Route ${i.name} to the Twin`} /></td>
-                  <td><Select value={String(i.route.channel)} options={CHANNELS} onChange={(v) => engine().setInputRoute(i.id, { channel: Number(v) })} aria-label={`Channel filter of ${i.name}`} /></td>
-                  <td><Checkbox checked={i.followClock} onChange={(v) => engine().setInputRoute(i.id, { followClock: v })} aria-label={`Follow clock from ${i.name}`} /></td>
+                  <td><Checkbox checked={i.route.enabled} onChange={(v) => engine().setInputRoute(i.id, { enabled: v })} aria-label={`Route ${i.name} to the Twin`} title={`Play the Twin from ${i.name}`} /></td>
+                  <td><Select value={String(i.route.channel)} options={CHANNELS} onChange={(v) => engine().setInputRoute(i.id, { channel: Number(v) })} aria-label={`Channel filter of ${i.name}`} title={`Only pass this MIDI channel from ${i.name} (omni = all)`} /></td>
+                  <td><Checkbox checked={i.followClock} onChange={(v) => engine().setInputRoute(i.id, { followClock: v })} aria-label={`Follow clock from ${i.name}`} title={`Follow MIDI clock and start / stop from ${i.name}`} /></td>
                 </tr>
               ))}
             </tbody>
@@ -598,8 +598,8 @@ function MidiTab() {
               {midi.outputs.map((o) => (
                 <tr key={o.id} className={cx(!o.connected && 'fm-muted')}>
                   <td title={`${o.manufacturer} ${o.id}`}>{o.name}</td>
-                  <td><Checkbox checked={o.sendNotes} onChange={(v) => engine().setOutputRoute(o.id, { sendNotes: v })} aria-label={`Send notes to ${o.name}`} /></td>
-                  <td><Checkbox checked={o.sendClock} onChange={(v) => { engine().setOutputRoute(o.id, { sendClock: v }); if (v) engine().setTransport({ sendClock: true }); }} aria-label={`Send clock to ${o.name}`} /></td>
+                  <td><Checkbox checked={o.sendNotes} onChange={(v) => engine().setOutputRoute(o.id, { sendNotes: v })} aria-label={`Send notes to ${o.name}`} title={`Send sequencer, MIDI-file and keyboard notes to ${o.name}`} /></td>
+                  <td><Checkbox checked={o.sendClock} onChange={(v) => { engine().setOutputRoute(o.id, { sendClock: v }); if (v) engine().setTransport({ sendClock: true }); }} aria-label={`Send clock to ${o.name}`} title={`Send the Twin's MIDI clock and transport to ${o.name}`} /></td>
                 </tr>
               ))}
             </tbody>
@@ -612,7 +612,7 @@ function MidiTab() {
       <div className="fm-col">
         <div className="fm-row">
           <span className="fm-section-title fm-grow">Monitor</span>
-          <Button onClick={() => (learn.active ? engine().cancelLearn() : engine().startLearn())} active={learn.active} data-testid="twin-midi-learn">{learn.active ? 'Move a control…' : 'MIDI learn'}</Button>
+          <Button onClick={() => (learn.active ? engine().cancelLearn() : engine().startLearn())} active={learn.active} data-testid="twin-midi-learn" title="MIDI learn: the next CC / note / program / bend from an enabled input is reported to the panel that asked">{learn.active ? 'Move a control…' : 'MIDI learn'}</Button>
           <IconButton label={paused ? 'Resume monitor' : 'Pause monitor'} active={paused} onClick={() => engine().pauseMonitor(!paused)}>{paused ? <Play size={13} /> : <Pause size={13} />}</IconButton>
           <IconButton label="Clear monitor" onClick={() => engine().clearMonitor()}><Trash2 size={13} /></IconButton>
         </div>
@@ -624,13 +624,13 @@ function MidiTab() {
         </div>
         <div className="fm-section-title">Standard MIDI File</div>
         <div className="fm-row">
-          <Button icon={<FolderOpen size={13} />} onClick={() => fileRef.current?.click()}>Load .mid…</Button>
+          <Button icon={<FolderOpen size={13} />} onClick={() => fileRef.current?.click()} title="Load a Standard MIDI File for playback">Load .mid…</Button>
           <input ref={fileRef} type="file" accept=".mid,.midi" hidden data-testid="twin-midi-file" onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
             if (file) void file.arrayBuffer().then((buf) => { try { const r = engine().loadMidiFile(new Uint8Array(buf), file.name); toast(`${file.name}: ${r.events} events, ${r.seconds.toFixed(1)} s`, { kind: 'ok' }); } catch (err) { toast(errorText(err), { kind: 'error' }); } });
           }} />
-          <Button icon={timeline?.playing ? <Square size={13} /> : <Play size={13} />} disabled={!timeline || !running} onClick={() => engine().playMidiFile(!timeline?.playing)} data-testid="twin-midi-play">{timeline?.playing ? 'Stop' : 'Play'}</Button>
+          <Button icon={timeline?.playing ? <Square size={13} /> : <Play size={13} />} disabled={!timeline || !running} onClick={() => engine().playMidiFile(!timeline?.playing)} data-testid="twin-midi-play" title="Play / stop the loaded MIDI file (scheduled sample-accurately in the worklet)">{timeline?.playing ? 'Stop' : 'Play'}</Button>
           <span className="fm-muted fm-ellipsis">{timeline ? `${timeline.name} · ${timeline.seconds.toFixed(1)} s` : 'no file loaded'}</span>
         </div>
         <div className="twin-help">Playback is scheduled sample-accurately inside the audio worklet. Recording (the ♪ button on the device toolbar) captures everything sent to the Twin and writes a .mid into reports/twin/midi.</div>
@@ -737,14 +737,14 @@ function AudioTab() {
       <div className="fm-col">
         <div className="fm-section-title">Output</div>
         <div className="fm-field"><span className="fm-label">Device</span>
-          <Select value={sinkId} options={[{ value: '', label: 'System default' }, ...outputs.filter((o) => o.id && o.id !== 'default').map((o) => ({ value: o.id, label: o.label }))]} aria-label="Audio output device" data-testid="twin-audio-output"
+          <Select value={sinkId} options={[{ value: '', label: 'System default' }, ...outputs.filter((o) => o.id && o.id !== 'default').map((o) => ({ value: o.id, label: o.label }))]} aria-label="Audio output device" title="Where the Twin plays (an audio loopback device routes it into a DAW)" data-testid="twin-audio-output"
             onChange={(v) => run(engine().setAudioOutput(v))} />
         </div>
         <div className="fm-field"><span className="fm-label">Master volume</span>
-          <Slider value={Math.round(gain * 100)} min={0} max={200} aria-label="Master volume" onChange={(v) => engine().config({ gain: v / 100 })} data-testid="twin-gain" />
+          <Slider value={Math.round(gain * 100)} min={0} max={200} aria-label="Master volume" title="Output volume of the Twin (0–200%)" onChange={(v) => engine().config({ gain: v / 100 })} data-testid="twin-gain" />
         </div>
         <div className="fm-row">
-          <Button icon={muted ? <VolumeX size={13} /> : <Volume2 size={13} />} active={muted} onClick={() => engine().config({ muted: !muted })} data-testid="twin-mute">{muted ? 'Muted' : 'Mute'}</Button>
+          <Button icon={muted ? <VolumeX size={13} /> : <Volume2 size={13} />} active={muted} onClick={() => engine().config({ muted: !muted })} data-testid="twin-mute" title="Mute the Twin output">{muted ? 'Muted' : 'Mute'}</Button>
           <span className="twin-kv">{Math.round(gain * 100)}% · context {audioState} · 44.1 kHz</span>
         </div>
         <div className="fm-section-title">Level (peak / RMS, −60…0 dBFS)</div>
@@ -805,18 +805,18 @@ function SequencerTab() {
   return (
     <div className="fm-col">
       <div className="fm-row">
-        <Button icon={t.playing ? <Square size={13} /> : <Play size={13} />} variant={t.playing ? 'default' : 'primary'} disabled={!running} onClick={() => engine().transport(t.playing ? 'stop' : 'start')} data-testid="twin-seq-play">{t.playing ? 'Stop' : 'Play'}</Button>
-        <Checkbox checked={seq.enabled} label="Sequencer" onChange={(v) => engine().setSequence({ enabled: v })} data-testid="twin-seq-enable" />
-        <Checkbox checked={t.metronome} label="Metronome" onChange={(v) => engine().setTransport({ metronome: v })} />
+        <Button icon={t.playing ? <Square size={13} /> : <Play size={13} />} variant={t.playing ? 'default' : 'primary'} disabled={!running} onClick={() => engine().transport(t.playing ? 'stop' : 'start')} data-testid="twin-seq-play" title="Start / stop the transport (sequencer, metronome, clock)">{t.playing ? 'Stop' : 'Play'}</Button>
+        <Checkbox checked={seq.enabled} label="Sequencer" onChange={(v) => engine().setSequence({ enabled: v })} data-testid="twin-seq-enable" title="Run the step sequencer while the transport plays" />
+        <Checkbox checked={t.metronome} label="Metronome" title="Click on every beat while the transport plays" onChange={(v) => engine().setTransport({ metronome: v })} />
         <Checkbox checked={t.sendClock} label="Send MIDI clock" title="24 PPQN clock and start / stop / continue to the Twin and to the outputs with Clock enabled" onChange={(v) => engine().setTransport({ sendClock: v })} />
-        <NumberInput value={t.bpm} min={20} max={400} step={1} unit="bpm" aria-label="Tempo" onChange={(v) => engine().setTransport({ bpm: v })} />
-        <NumberInput value={seq.length} min={1} max={SEQ_STEPS} step={1} unit="steps" aria-label="Sequence length" onChange={(v) => engine().setSequence({ length: v })} />
-        <NumberInput value={seq.channel} min={1} max={16} step={1} unit="ch" aria-label="MIDI channel" onChange={(v) => engine().setSequence({ channel: v })} />
-        <NumberInput value={Math.round(seq.gate * 100)} min={5} max={100} step={5} unit="% gate" aria-label="Gate length" onChange={(v) => engine().setSequence({ gate: v / 100 })} />
+        <NumberInput value={t.bpm} min={20} max={400} step={1} unit="bpm" aria-label="Tempo" title="Tempo of the sequencer, metronome and MIDI clock" onChange={(v) => engine().setTransport({ bpm: v })} />
+        <NumberInput value={seq.length} min={1} max={SEQ_STEPS} step={1} unit="steps" aria-label="Sequence length" title="Number of active steps" onChange={(v) => engine().setSequence({ length: v })} />
+        <NumberInput value={seq.channel} min={1} max={16} step={1} unit="ch" aria-label="MIDI channel" title="MIDI channel of the sequencer notes" onChange={(v) => engine().setSequence({ channel: v })} />
+        <NumberInput value={Math.round(seq.gate * 100)} min={5} max={100} step={5} unit="% gate" aria-label="Gate length" title="Note length as a fraction of a step" onChange={(v) => engine().setSequence({ gate: v / 100 })} />
       </div>
       <div className="twin-steps" ref={stepsRef} data-testid="twin-steps">
         {seq.on.map((on, i) => (
-          <button key={i} type="button" className={cx('twin-step', on ? 'is-on' : null, i >= seq.length && 'fm-muted')} aria-pressed={!!on} aria-label={`Step ${i + 1} ${midiNoteName(seq.notes[i]!)}`} onClick={() => setStep(i, { on: on ? 0 : 1 })}
+          <button key={i} type="button" className={cx('twin-step', on ? 'is-on' : null, i >= seq.length && 'fm-muted')} aria-pressed={!!on} aria-label={`Step ${i + 1} ${midiNoteName(seq.notes[i]!)}`} title={`Step ${i + 1}: ${midiNoteName(seq.notes[i]!)} — click to toggle, scroll to change the note`} onClick={() => setStep(i, { on: on ? 0 : 1 })}
             onWheel={(e) => setStep(i, { note: Math.max(0, Math.min(127, seq.notes[i]! + (e.deltaY < 0 ? 1 : -1))) })}>{midiNoteName(seq.notes[i]!)}</button>
         ))}
       </div>
@@ -861,19 +861,19 @@ function KeyboardTab() {
   return (
     <div className="fm-col">
       <div className="fm-row">
-        <NumberInput value={octave} min={0} max={6} step={1} unit="octave" aria-label="Octave" onChange={setOctave} />
-        <NumberInput value={velocity} min={1} max={127} step={1} unit="vel" aria-label="Velocity" onChange={setVelocity} />
-        <NumberInput value={channel} min={1} max={16} step={1} unit="ch" aria-label="MIDI channel" onChange={setChannel} />
-        <Button onClick={() => { for (let ch = 1; ch <= 16; ch++) engine().midiToSession(midiMsg.allNotesOff(ch), 'keyboard'); }}>All notes off</Button>
+        <NumberInput value={octave} min={0} max={6} step={1} unit="octave" aria-label="Octave" title="Lowest octave shown" onChange={setOctave} />
+        <NumberInput value={velocity} min={1} max={127} step={1} unit="vel" aria-label="Velocity" title="Note-on velocity" onChange={setVelocity} />
+        <NumberInput value={channel} min={1} max={16} step={1} unit="ch" aria-label="MIDI channel" title="MIDI channel of the keyboard" onChange={setChannel} />
+        <Button onClick={() => { for (let ch = 1; ch <= 16; ch++) engine().midiToSession(midiMsg.allNotesOff(ch), 'keyboard'); }} title="Send All Notes Off on all 16 channels">All notes off</Button>
       </div>
       <div className="fm-row" data-testid="twin-vk-controllers">
         <span className="fm-label">Pitch bend</span>
-        <Slider value={bend} min={-8192} max={8191} aria-label="Pitch bend" style={{ maxWidth: 140 }}
+        <Slider value={bend} min={-8192} max={8191} aria-label="Pitch bend" title="Pitch bend (springs back to centre on release)" style={{ maxWidth: 140 }}
           onChange={(v) => { setBend(v); engine().midiToSession(midiMsg.pitchBend(v, channel), 'keyboard'); }}
           onPointerUp={() => { setBend(0); engine().midiToSession(midiMsg.pitchBend(0, channel), 'keyboard'); }} />
-        <NumberInput value={cc} min={0} max={127} step={1} unit="CC" aria-label="Controller number" onChange={setCc} />
-        <Slider value={ccValue} min={0} max={127} aria-label="Controller value" style={{ maxWidth: 140 }} onChange={(v) => { setCcValue(v); engine().midiToSession(midiMsg.cc(cc, v, channel), 'keyboard'); }} />
-        <NumberInput value={program} min={0} max={127} step={1} unit="program" aria-label="Program number" onChange={(v, info) => { setProgram(v); if (info.final) engine().midiToSession(midiMsg.program(v, channel), 'keyboard'); }} />
+        <NumberInput value={cc} min={0} max={127} step={1} unit="CC" aria-label="Controller number" title="Controller (CC) number" onChange={setCc} />
+        <Slider value={ccValue} min={0} max={127} aria-label="Controller value" title="Controller value (sent while dragging)" style={{ maxWidth: 140 }} onChange={(v) => { setCcValue(v); engine().midiToSession(midiMsg.cc(cc, v, channel), 'keyboard'); }} />
+        <NumberInput value={program} min={0} max={127} step={1} unit="program" aria-label="Program number" title="Program change sent when you finish editing" onChange={(v, info) => { setProgram(v); if (info.final) engine().midiToSession(midiMsg.program(v, channel), 'keyboard'); }} />
       </div>
       <div className="twin-vkeys" data-testid="twin-vkeys" onPointerLeave={(e) => noteOff(e.pointerId)}>
         {keys.map((k) => (
@@ -1054,8 +1054,8 @@ export function TwinIoPanel() {
   return (
     <div className="twin-io" data-testid="twin-io-panel">
       <Tabs<IoTab> aria-label="Twin I/O" active={tab} onChange={setTab} tabs={[
-        { id: 'midi', label: 'MIDI', icon: <Music size={13} /> }, { id: 'audio', label: 'Audio', icon: <Activity size={13} /> }, { id: 'sequencer', label: 'Sequencer', icon: <Timer size={13} /> },
-        { id: 'keyboard', label: 'Keyboard', icon: <Keyboard size={13} /> }, { id: 'device', label: 'Device', icon: <Usb size={13} /> },
+        { id: 'midi', label: 'MIDI', icon: <Music size={13} />, title: 'MIDI devices, routing, monitor, MIDI files' }, { id: 'audio', label: 'Audio', icon: <Activity size={13} />, title: 'Audio output, meters, scope, spectrum, latency' }, { id: 'sequencer', label: 'Sequencer', icon: <Timer size={13} />, title: 'Step sequencer and metronome' },
+        { id: 'keyboard', label: 'Keyboard', icon: <Keyboard size={13} />, title: 'Virtual MIDI keyboard and controllers' }, { id: 'device', label: 'Device', icon: <Usb size={13} />, title: 'Attached FM-1: pairing, capture, comparison with the emulator' },
       ]} />
       <div className="twin-io-body">
         {tab === 'midi' ? <MidiTab /> : tab === 'audio' ? <AudioTab /> : tab === 'sequencer' ? <SequencerTab /> : tab === 'keyboard' ? <KeyboardTab /> : <DeviceTab />}
@@ -1088,8 +1088,8 @@ export function TwinEmulateTab({ firmwareId }: { firmwareId: string }) {
     <div className="twin-root" data-testid="twin-emulate">
       <DeviceToolbar fixedSource={(
         <>
-          <Select value={v} options={(entry?.versions ?? []).map((x) => ({ value: x, label: `version ${x}` }))} onChange={setVersion} aria-label="Firmware version" data-testid="twin-emulate-version" disabled={!entry} />
-          <Button variant="primary" icon={<Play size={13} />} disabled={!entry || status === 'starting'} data-testid="twin-emulate-boot"
+          <Select value={v} options={(entry?.versions ?? []).map((x) => ({ value: x, label: `version ${x}` }))} onChange={setVersion} aria-label="Firmware version" title="Downloaded version of this firmware to boot" data-testid="twin-emulate-version" disabled={!entry} />
+          <Button variant="primary" icon={<Play size={13} />} disabled={!entry || status === 'starting'} data-testid="twin-emulate-boot" title="Boot this firmware version in the emulator (binary-emu tier)"
             onClick={() => run(engine().start({ kind: 'library', firmwareId, version: v || undefined }))}>{isThis ? 'Reboot' : 'Boot in emulator'}</Button>
         </>
       )} />

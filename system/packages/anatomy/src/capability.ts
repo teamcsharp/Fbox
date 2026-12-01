@@ -5,6 +5,7 @@
  */
 import type { ApiWorld, AnalysisTarget, BinaryStats, CapabilityFinding, Finding, SourceStats, TwinCompatProbe } from './model.ts';
 
+/** Facts the five capability findings are computed from. */
 export interface CapabilityInput {
   target: Pick<AnalysisTarget, 'sourceAvailability' | 'license'>;
   world: ApiWorld;
@@ -25,6 +26,7 @@ export interface CapabilityInput {
   licence: string | null;
 }
 
+/** The five separate capability findings (full-source import, partial-source SDK, binary inspection, binary emulation, reimplementation candidate). */
 export function computeCapabilities(i: CapabilityInput): CapabilityFinding[] {
   const out: CapabilityFinding[] = [];
   const s = i.source;
@@ -102,6 +104,7 @@ export function computeCapabilities(i: CapabilityInput): CapabilityFinding[] {
   return out;
 }
 
+/** Coarse capability class for the project model's FirmwareRef. */
 export function capabilityClassOf(caps: readonly CapabilityFinding[], world: ApiWorld): 'full-source' | 'partial-source' | 'binary-only' | 'docs-only' {
   const st = (id: string): string => caps.find((c) => c.id === id)?.status ?? 'unavailable';
   if (st('full-source-import') === 'available' || (st('full-source-import') === 'partial' && world !== 'docs-only')) return 'full-source';
@@ -110,6 +113,7 @@ export function capabilityClassOf(caps: readonly CapabilityFinding[], world: Api
   return 'docs-only';
 }
 
+/** Blockers and concrete next steps derived from the capability findings and analysis findings. */
 export function blockersOf(caps: readonly CapabilityFinding[], findings: readonly Finding[]): { blockers: string[]; nextSteps: string[] } {
   const blockers = findings.filter((f) => f.severity === 'blocker').map((f) => f.message);
   const nextSteps: string[] = [];

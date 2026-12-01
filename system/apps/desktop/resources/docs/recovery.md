@@ -5,13 +5,19 @@ Device panel → Recovery tab, and the `device.recoveryGuide` tool), which shows
 
 ## Validation status
 
-**NOT validated on hardware by FM1box as of 2026-12-01.** No FM-1 was attached to the development machine.
+**Flashing and recovery are NOT validated on hardware by FM1box as of 2026-12-01.** One FM-1 is attached to the
+development machine; the operator has authorized device detection and the read-only identity query only. Nothing
+has been written to it, nothing has been read from its flash, and no update-mode, erase, write or soft-key command
+has been sent to it.
 
 | What | Status |
 | --- | --- |
-| Update engine, gates, failure classification, recovery decision tree | Validated against FM1box's **simulated device** (`system/packages/bridge`, 141 tests; 3 more emulator cases run on request) |
-| Stage 1 of an update (identity, upgrade command, block pull, staging of the loader, "success") | Validated against **real firmware code running in the emulator** — M-VAVE stock V15 and Felucca 1.8.4 over the emulator's USB host model. Evidence: `system/packages/bridge/evidence/emu-stage1.json`. Stock V15 staged the loader at flash `0xE6020` and wrote its update record at `0xE7F00`; Felucca staged at `0xE0020`, record at `0xE4F00` — as the references describe |
-| Stage 2 (the write), boot of the new firmware, everything in mask-ROM mode | **BLOCKED** — the emulator does not model the boot into the staged loader; needs an authorized device |
+| Device detection and identity (cmd 0x11) on the attached unit | **Real hardware, PASS** (2026-12-01): USB `1209:0001`, MIDI port "Felucca", identity `FM-1_727` (Optimist's own firmware), 3 of 3 further queries identical. Only command-0x11 frames were sent. Evidence: `system/tests/results/bridge-hardware.json` (test `system/tests/e2e/22-bridge-hardware.e2e.mjs`) |
+| Update engine, gates, failure classification, recovery decision tree, backups | Validated against FM1box's **simulated device** (`system/packages/bridge`: 208 tests pass; 3 emulator cases run with `FM1BOX_EMU_LOADER=1` and pass) |
+| Stage 1 of an update (identity, upgrade command, block pull, staging of the loader, "success") | Validated against **real firmware code running in the emulator** — M-VAVE stock V15 and Felucca 1.8.4 over the emulator's USB host model (re-run 2026-12-01, 3/3). Evidence: `system/packages/bridge/evidence/emu-stage1.json`. Stock V15 staged the loader at flash `0xE6020` and wrote its update record at `0xE7F00`; Felucca staged at `0xE0020`, record at `0xE4F00` — as the references describe |
+| Stage 2 (the write), boot of the new firmware | **BLOCKED** — the emulator does not model the boot into the staged loader; needs an authorized flash (see the runbook at the end) |
+| Reading the whole flash in mask-ROM mode (read-only ROM helper) | The TypeScript side passes against a scripted helper **and against the helper's own simulator binary** (`fm1box-usb-sim`, written independently from the same spec): a 1 MiB image is read twice and matches; the simulator counts 0 flash writes, 0 erases, 4,096 READ_FLASH commands. The real helper binary was started only for its hello, self-test and command list. **BLOCKED on hardware**: never run against a real unit; needs the operator's approval, a packaged helper and the operator's own RAM loader |
+| Writing in mask-ROM mode | **Not done by FM1box at all** — only with the external tool below |
 | The external unbricker tool, USB_KEY dongles | Not run by FM1box. Their own authors report hardware tests (cited below) |
 
 Everything below that is not marked as FM1box-validated comes from the cited community and vendor sources.
@@ -34,9 +40,10 @@ FM1box **cannot**:
   FM1box and `0x23` is one bit away from stock firmware's unchecked sector erase `0x21`, so FM1box does not send it;
 - **do mask-ROM recovery by itself.** Mask-ROM mode is a USB mass-storage device driven with vendor SCSI commands.
   Chromium's WebUSB refuses mass-storage interfaces, Web MIDI does not see the device, and the app loads no native
-  Node modules. A native ROM helper is being built separately; when it is installed `device.extract` reads the
-  flash through it, and without it the tool answers `rom_transport_unavailable`. Until then mask-ROM work is done
-  by you with the external tool below;
+  Node modules. FM1box has an optional, **read-only** native ROM helper (`fm1box-usb`): when it is packaged, it can
+  READ the whole flash (`device.rom.prepare`, then `device.extract`) — see "Reading the whole flash" below. It has
+  no write command by construction, so **restoring in mask-ROM mode is always done by you with the external tool
+  below**. Without the helper, `device.extract` answers `rom_transport_unavailable`;
 - hear or see the unit. "Verified" in the app means "the device answered with the expected identity", never
   "sound and controls work".
 
@@ -139,8 +146,8 @@ FM1box never sends SysEx to a port it cannot identify.
 ## E. Mask-ROM download mode (USB `4C4A:8057`)
 
 The chip's built-in download mode: a USB disk `WL82 UBOOT1.00`. An update cannot erase it. **FM1box cannot write
-in this mode; this step is done with the external tool, by you.** (With the native ROM helper installed, FM1box
-can *read* the flash here: `device.extract`.)
+in this mode; this step is done with the external tool, by you.** (With the read-only ROM helper installed, FM1box
+can *read* the flash here — prepare first, see "Reading the whole flash" below.)
 
 1. Do not let the OS format or "repair" the disk. On macOS the disk disappears after a few seconds unless a tool
    claims it; the unbricker's flash work is not supported on macOS.
@@ -221,6 +228,37 @@ gate table, device identity before and after, package hash, every protocol step,
 `automaticRetries: 0`. Backups and extracted images are under `backups/` in the app cache and are never part of a
 project or an export.
 
+## Reading the whole flash (mask-ROM, read-only)
+
+The only way to copy *your unit* — boot head, firmware, patches, per-unit data — is to read the 1 MiB flash in
+mask-ROM download mode. FM1box can do this with its optional read-only helper; otherwise use the external
+unbricker's `backup` command and register the file (Backups → Add). Not validated on hardware.
+
+What it requires of you, in this order (all prompts come **before** the unit is in download mode, because the chip
+leaves that mode after a few idle seconds):
+
+1. **The helper must be packaged** with this build (`device.rom.status` says so). Without it: external route.
+2. **Your own copy of JieLi's RAM loader** `wl82loader.bin` — exactly 24,064 bytes, SHA-256
+   `d41da6126760c9d66660bcc0cac8d27d221806c5e369a8036921efe68dca5376` (the build both reference tools pin). FM1box
+   never ships or downloads it. Install it once: Device panel → Backups → *Read full flash (mask-ROM)…*, or
+   `device.rom.loader.install`.
+3. **Three confirmations, unchecked every time:** FM1box uploads and runs that loader in the device's RAM (flash is
+   not written); the check "USB 4C4A:8057, WL82 UBOOT1.00" identifies the JieLi **chip family, not the FM-1** — the
+   loader runs before the FM-1 chip key (0x980F) can be checked, so only your FM-1 may be attached; the unit stays
+   in download mode until you power-cycle it.
+4. **Elevation (Windows):** a UAC prompt for the helper (unsigned) appears when you arm. Linux: the helper must be
+   privileged by hand (root, or `CAP_SYS_RAWIO` plus access to the sg node); FM1box never runs sudo. macOS: not
+   supported — external route.
+5. **Arm** (`device.rom.prepare`): a single-use consent for 30–300 s (default 120 s).
+6. **Put the unit into download mode yourself** within that time: stock V15 and Felucca answer the unbricker's
+   `softkey`; Felucca-family firmware: OCT− + OCT+ held 5 s; fm1-base: REC at power-on. FM1box sends no soft key.
+   If Windows offers to format the disk: **Cancel**.
+7. **Read** (`device.extract`): the helper requires exactly one such disk, uploads the loader, requires chip key
+   0x980F and flash id 0x856014 or 0xB36014, reads the whole flash twice and compares; the image goes to the
+   backups in the app cache (never a project), and results carry hashes only.
+8. **Power-cycle the unit.** Then `device.examine` matches the image against known releases (app-area SHA-256,
+   else a labelled similarity); per-unit regions (Bluetooth data, `key_mac`) are shown as hashes only.
+
 ## Sources
 
 `vendor/upstream/` (read-only references): `m-vave__fm1_open/sdk/WebUpdate.js`;
@@ -229,3 +267,74 @@ project or an export.
 `Quixotic7__MvaveFM1Unbricker/` (`README.md`, `fm1_unbrick.py`); `hugelton__felucca-bsp/chip/ota.c`,
 `loader/ldr_core.c`; `joakimeriksson__fm1-emu/docs/stock-firmware.md`. Discovery reports:
 `docs/discovery/hardware-and-toolchain.md` §1.6–1.7, §3; `docs/discovery/firmware-sources.md` §4.
+
+---
+
+## First real flash — runbook
+
+**Prepared 2026-12-01. Not run.** The operator has approved flashing the attached unit *in principle*, only after the
+safety gates have passed adversarial review and the PM has shown the operator the review results. Until then no
+update-mode, erase, write or soft-key command is sent to the unit — not by tests, not by hand.
+
+### 0. What the attached unit is (real evidence, 2026-12-01)
+
+| | Operator's statement | Observed by FM1box (`system/tests/results/bridge-hardware.json`) |
+| --- | --- | --- |
+| USB id | `4C4A:C755` (stock firmware) | `1209:0001`, product "Felucca" (felucca-bsp USB id) |
+| MIDI port | "FM-1 Midi" | "Felucca" |
+| Identity (cmd 0x11) | — | `FM-1_727` = Optimist's own firmware (wiki `Update-Protocol-and-Installers.md:188`); family **unknown** to FM1box; the full-identity query (body 01) was not answered; the unit streams MIDI clock |
+
+**Resolve this mismatch first** (another unit? firmware changed since?). Consequences for "re-flash official stock
+firmware matching the identity", computed with FM1box's own gates and the real `FM-1_015.fwsc`:
+
+1. **The unit as attached cannot be flashed by FM1box.** `FM-1_727` is not a stock identity and no official package
+   matches it; for any package the target gate is `unknown` ("not in the reference table … return to stock firmware
+   with its own installer first"), and `unknown` refuses.
+2. **Re-flashing the same stock version is refused** even on a stock unit: target gate `fail` — M-VAVE firmware
+   refuses a package it considers a repeat of the installed one (AL-255 `11-ota-protocol.md`, "Known open items").
+3. **Every official M-VAVE package needs FULL-RESTORE mode**: its vendor loader is reported to rewrite the boot head
+   (`0x0000–0x3FFF`), so app-only mode refuses with `protected_region`. Full restore is operator-only and needs the
+   typed phrase `OVERWRITE BOOT HEAD ON <identity>`. A power loss while the boot head is written leaves only
+   mask-ROM recovery (section E).
+
+### 1. Decision for the PM and the operator (FM1box does not choose)
+
+- **A — official stock, as intended.** Return the unit to stock with Optimist's own installer (outside FM1box; FM1box
+  has not evaluated it). Then the first FM1box flash is the *other* official stock version over the installed one
+  (V15 → V16, `FM-1_016.fwsc`, SHA-256 `d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5` as published
+  by M-Flasher, `fm1_unbrick.py:125`), in full-restore mode. Note: V16 → V15 later leaves wrong presets and pitch
+  unless your own flash image is restored (section B).
+- **B — lowest risk.** A first flash that never writes the boot head: a Felucca-loader package updating a recognised
+  Felucca-family firmware within its own line (app-only mode). Requires the unit to answer a recognised
+  Felucca-family identity first.
+- **Not an option:** overriding the target gate for Optimist. Its updater's handling of foreign packages is not in
+  the vendored sources; adding it needs evidence and a change to the identity table, reviewed like any gate change.
+
+**Strongly recommended before any boot-head-rewriting flash:** a full mask-ROM dump ("Reading the whole flash"),
+which needs the operator's separate approval (decision (c)), a packaged helper and the operator's own RAM loader.
+
+### 2. Steps (option A, once the unit answers `FM-1_015`)
+
+| # | Action | Tool | Pass condition / evidence |
+| --- | --- | --- | --- |
+| 1 | Rehearse the same flow on the simulated device, including a fault (Device → *Rehearse with simulated device*; Flash tab; inject "Unplug in write stage"; follow the recovery step) | `device.simulate.*` | evidence files under `flash-evidence/simulated/`, marked `"SIMULATION": true` |
+| 2 | Prerequisites of this document done: direct port, data cable, charged battery, unbricker set up and `info` tested, `FM-1_015.fwsc` (SHA-256 `db1642b2…edb8a`) at hand | — | operator |
+| 3 | Scan | `device.identify` | `FM-1_015`, stock, `app`, confidence high; the wire log shows identity queries only |
+| 4 | Register the backup | `device.backup` with `FM-1_015.fwsc` | reference package, hash-verified, same identity as the device (it does **not** contain patches or settings) |
+| 5 | Pre-flight with `FM-1_016.fwsc`, expected SHA-256 above, origin "Official / community release", mode FULL RESTORE, phrase `OVERWRITE BOOT HEAD ON FM-1_015`, both acknowledgements | `device.preflight` | all 13 blocking gates `pass`: device identified, hardware FM-1, package valid (CRCs), package hash, chip AC791N, target (stock accepts a well-formed FM-1 package), layout fits, protected regions (full restore confirmed — states the boot head WILL be rewritten), budget not applicable, connection stable (5/5 identical), known-good backup (re-read now), recovery path (A and B named), power (confirmed) |
+| 6 | Flash | `device.flash` | the approval dialog shows the summary (device identity, package name, identity, size, SHA-256, what is overwritten and not preserved) and requires typing `FLASH`. Every gate is re-run immediately before writing. One attempt; no retry |
+| 7 | Read the result | — | `flashedAndReidentified`, stages verify/write, `automaticRetries: 0`, evidence file `flash-evidence/hardware/<time>-device-flash-<callId>.json` (gate table, identity before and after, package hash, every protocol step, failure classification) |
+| 8 | Verify boot, then check sound, keys, encoders and display yourself | `device.verifyBoot` | answers `FM-1_016`, `app`, 3/3 stable; FM1box cannot hear or see the unit |
+| 9 | On any failure | `device.recoveryGuide` | the result names the likely device state and the next step; section C (loader answers: same package again, new approval) or E (mask-ROM: external tool). Never power-cycle repeatedly |
+
+### 3. Shown to the operator before step 6
+
+The adversarial review of the gates (pending), `system/tests/results/bridge-hardware.json`, the rehearsal evidence
+from step 1, `system/packages/bridge/evidence/emu-stage1.json` (stage 1 against real firmware code in the
+emulator), the gate table of step 5, and the exact approval text of step 6.
+
+### 4. Stop at once if
+
+The identity differs from the one approved; any blocking gate is not `pass`; a second MIDI device answers the
+identity query; the battery or cable is in doubt; the unbricker is not ready. FM1box refuses in each case on its own,
+but the operator should not ask again until the cause is fixed.

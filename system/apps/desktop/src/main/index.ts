@@ -11,6 +11,7 @@ import { ProjectService, registerProjectTools } from './projects';
 import { registerArchiveTools } from './archives';
 import { registerCustomerCopyTools } from './customer-copy';
 import { registerDocsTools } from './docs';
+import { runSelfTest, selfTestTarget } from './selftest';
 import { registerServices } from './services';
 import { APP_ORIGIN, DEV_URL, SECURE_WEB_PREFERENCES, hardenApp, hardenSession, installAppProtocol, isAppUrl, registerAppScheme } from './security';
 
@@ -156,7 +157,7 @@ async function createWindow(): Promise<void> {
   else await mainWindow.loadURL(`${APP_ORIGIN}/index.html`);
 }
 
-const gotLock = process.env.FM1BOX_ALLOW_MULTI === '1' || app.requestSingleInstanceLock();
+const gotLock = process.env.FM1BOX_ALLOW_MULTI === '1' || !!selfTestTarget() || app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
@@ -186,6 +187,8 @@ if (!gotLock) {
     installIpc();
     await createWindow();
     log('info', 'app', `FM1box ${app.getVersion()} started (${process.platform}/${process.arch}, electron ${process.versions.electron})`);
+    const selfTest = selfTestTarget();
+    if (selfTest) await runSelfTest(registry, () => mainWindow, selfTest);
   }).catch((err) => {
     console.error('FM1box failed to start', err);
     app.exit(1);

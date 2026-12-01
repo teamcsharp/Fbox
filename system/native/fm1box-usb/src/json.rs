@@ -202,8 +202,14 @@ pub fn obj(pairs: Vec<(&str, Value)>) -> Value {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParseError(pub String);
 
+/// Request parser: depth <= 4.
 pub fn parse(text: &str) -> Result<Value, ParseError> {
-    let mut p = Parser { s: text.as_bytes(), i: 0 };
+    parse_with_depth(text, MAX_DEPTH)
+}
+
+/// Same grammar with another depth limit (used by tests to read the helper's own, deeper replies).
+pub fn parse_with_depth(text: &str, max_depth: usize) -> Result<Value, ParseError> {
+    let mut p = Parser { s: text.as_bytes(), i: 0, max_depth };
     p.ws();
     let v = p.value(1)?;
     p.ws();
@@ -216,6 +222,7 @@ pub fn parse(text: &str) -> Result<Value, ParseError> {
 struct Parser<'a> {
     s: &'a [u8],
     i: usize,
+    max_depth: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -252,7 +259,7 @@ impl<'a> Parser<'a> {
         }
     }
     fn object(&mut self, depth: usize) -> Result<Value, ParseError> {
-        if depth > MAX_DEPTH {
+        if depth > self.max_depth {
             return Err(self.err("nesting deeper than 4"));
         }
         self.i += 1;
@@ -291,7 +298,7 @@ impl<'a> Parser<'a> {
         }
     }
     fn array(&mut self, depth: usize) -> Result<Value, ParseError> {
-        if depth > MAX_DEPTH {
+        if depth > self.max_depth {
             return Err(self.err("nesting deeper than 4"));
         }
         self.i += 1;

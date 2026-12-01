@@ -1,0 +1,1174 @@
+{
+ "package": "@fm1box/editor",
+ "modules": [
+  {
+   "file": "packages/editor/src/actions.ts",
+   "symbols": [
+    {
+     "name": "CommandDef",
+     "kind": "interface",
+     "line": 16,
+     "documented": true,
+     "summary": "Command + keyboard-shortcut registry shared by the shell and every UI package.",
+     "signature": "interface CommandDef",
+     "tags": []
+    },
+    {
+     "name": "ShortcutDef",
+     "kind": "type",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "type ShortcutDef",
+     "tags": []
+    },
+    {
+     "name": "normalizeCombo",
+     "kind": "function",
+     "line": 68,
+     "documented": true,
+     "summary": "Canonical form: modifiers in fixed order, then the key, e.g. \"Ctrl+Shift+Z\".",
+     "signature": "function normalizeCombo(combo: string): string",
+     "tags": []
+    },
+    {
+     "name": "comboFromEvent",
+     "kind": "function",
+     "line": 86,
+     "documented": true,
+     "summary": "Canonical combo for a keyboard event ('' for a bare modifier press).",
+     "signature": "function comboFromEvent(e: KeyboardEvent): string",
+     "tags": []
+    },
+    {
+     "name": "formatKeys",
+     "kind": "function",
+     "line": 99,
+     "documented": true,
+     "summary": "Human-readable form for menus and the cheat sheet (\"Ctrl+Shift+Z\" / \"⇧⌘Z\").",
+     "signature": "function formatKeys(combo: string): string",
+     "tags": []
+    },
+    {
+     "name": "registerCommand",
+     "kind": "function",
+     "line": 107,
+     "documented": true,
+     "summary": "Register (or replace) a command. Returns an unregister function.",
+     "signature": "function registerCommand(def: CommandDef): () => void",
+     "tags": []
+    },
+    {
+     "name": "registerShortcut",
+     "kind": "function",
+     "line": 118,
+     "documented": true,
+     "summary": "Register a keyboard shortcut (a command with keys). Returns an unregister function.",
+     "signature": "function registerShortcut(def: ShortcutDef): () => void",
+     "tags": []
+    },
+    {
+     "name": "getCommand",
+     "kind": "function",
+     "line": 122,
+     "documented": false,
+     "summary": "",
+     "signature": "function getCommand(id: string): CommandDef | undefined",
+     "tags": []
+    },
+    {
+     "name": "listCommands",
+     "kind": "function",
+     "line": 127,
+     "documented": true,
+     "summary": "All commands in registration order.",
+     "signature": "function listCommands(): CommandDef[]",
+     "tags": []
+    },
+    {
+     "name": "listShortcuts",
+     "kind": "function",
+     "line": 132,
+     "documented": true,
+     "summary": "Commands that have at least one key combination.",
+     "signature": "function listShortcuts(): ShortcutDef[]",
+     "tags": []
+    },
+    {
+     "name": "isCommandEnabled",
+     "kind": "function",
+     "line": 136,
+     "documented": false,
+     "summary": "",
+     "signature": "function isCommandEnabled(def: CommandDef): boolean",
+     "tags": []
+    },
+    {
+     "name": "runCommand",
+     "kind": "function",
+     "line": 141,
+     "documented": true,
+     "summary": "Run a command by id. Returns false when it is unknown or disabled. Errors are reported, never thrown.",
+     "signature": "function runCommand(id: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "isEditableTarget",
+     "kind": "function",
+     "line": 158,
+     "documented": true,
+     "summary": "True when keystrokes belong to the focused element (typing), so plain shortcuts must stay out of the way.",
+     "signature": "function isEditableTarget(target: EventTarget | null): boolean",
+     "tags": []
+    },
+    {
+     "name": "dispatchShortcut",
+     "kind": "function",
+     "line": 172,
+     "documented": true,
+     "summary": "Find and run the shortcut for a keydown event. Returns true when one ran (the event is then consumed).",
+     "signature": "function dispatchShortcut(e: KeyboardEvent): boolean",
+     "tags": []
+    },
+    {
+     "name": "installShortcutListener",
+     "kind": "function",
+     "line": 193,
+     "documented": true,
+     "summary": "Installed once by the application shell.",
+     "signature": "function installShortcutListener(target: Window | HTMLElement = window): () => void",
+     "tags": []
+    },
+    {
+     "name": "subscribeCommands",
+     "kind": "function",
+     "line": 199,
+     "documented": false,
+     "summary": "",
+     "signature": "function subscribeCommands(cb: () => void): () => void",
+     "tags": []
+    },
+    {
+     "name": "getCommandsVersion",
+     "kind": "function",
+     "line": 203,
+     "documented": false,
+     "summary": "",
+     "signature": "function getCommandsVersion(): number",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/editor/src/changelog.ts",
+   "symbols": [
+    {
+     "name": "InlineToken",
+     "kind": "type",
+     "line": 21,
+     "documented": true,
+     "summary": "Changelog model (pure). The changelog is ONE markdown file (docs/changelog.md); every visual style is a renderer over the structure parsed here, so new presentation styles never need a new data format.",
+     "signature": "type InlineToken",
+     "tags": []
+    },
+    {
+     "name": "ChangelogItem",
+     "kind": "interface",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ChangelogItem",
+     "tags": []
+    },
+    {
+     "name": "ChangelogRelease",
+     "kind": "interface",
+     "line": 38,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ChangelogRelease",
+     "tags": []
+    },
+    {
+     "name": "Changelog",
+     "kind": "interface",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Changelog",
+     "tags": []
+    },
+    {
+     "name": "parseInline",
+     "kind": "function",
+     "line": 59,
+     "documented": false,
+     "summary": "",
+     "signature": "function parseInline(src: string): InlineToken[]",
+     "tags": []
+    },
+    {
+     "name": "inlineText",
+     "kind": "const",
+     "line": 84,
+     "documented": false,
+     "summary": "",
+     "signature": "const inlineText",
+     "tags": []
+    },
+    {
+     "name": "parseChangelog",
+     "kind": "function",
+     "line": 92,
+     "documented": false,
+     "summary": "",
+     "signature": "function parseChangelog(markdown: string): Changelog",
+     "tags": []
+    },
+    {
+     "name": "addChangelogEntry",
+     "kind": "function",
+     "line": 151,
+     "documented": true,
+     "summary": "Add one change under the release for `version` (creating that release at the top when missing). Pure text → text.",
+     "signature": "function addChangelogEntry(markdown: string, entry: { version: string; date: string; text: string; section?: string }): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/editor/src/extensions.tsx",
+   "symbols": [
+    {
+     "name": "StatusItemDef",
+     "kind": "interface",
+     "line": 8,
+     "documented": false,
+     "summary": "",
+     "signature": "interface StatusItemDef",
+     "tags": []
+    },
+    {
+     "name": "registerStatusItem",
+     "kind": "function",
+     "line": 17,
+     "documented": true,
+     "summary": "Contribute an indicator to the status area. Render `null` from the component to hide it.",
+     "signature": "function registerStatusItem(def: StatusItemDef): void",
+     "tags": []
+    },
+    {
+     "name": "listStatusItems",
+     "kind": "function",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "function listStatusItems(): StatusItemDef[]",
+     "tags": []
+    },
+    {
+     "name": "PanelVisibleContext",
+     "kind": "const",
+     "line": 25,
+     "documented": true,
+     "summary": "True while the dock tab that contains the calling panel is the visible tab of its group.",
+     "signature": "const PanelVisibleContext",
+     "tags": []
+    },
+    {
+     "name": "usePanelVisible",
+     "kind": "function",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "function usePanelVisible(): boolean",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/editor/src/index.ts",
+   "symbols": [
+    {
+     "name": "BridgeEvents",
+     "kind": "interface",
+     "line": 9,
+     "documented": true,
+     "summary": "Events pushed from the main process to the renderer.",
+     "signature": "interface BridgeEvents",
+     "tags": []
+    },
+    {
+     "name": "BridgeChannel",
+     "kind": "type",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "type BridgeChannel",
+     "tags": []
+    },
+    {
+     "name": "ProjectSnapshot",
+     "kind": "interface",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProjectSnapshot",
+     "tags": []
+    },
+    {
+     "name": "Fm1boxBridge",
+     "kind": "interface",
+     "line": 43,
+     "documented": true,
+     "summary": "The only API exposed to the sandboxed renderer (window.fm1box). Everything else is a tool call.",
+     "signature": "interface Fm1boxBridge",
+     "tags": []
+    },
+    {
+     "name": "BRIDGE_CHANNELS",
+     "kind": "const",
+     "line": 57,
+     "documented": false,
+     "summary": "",
+     "signature": "const BRIDGE_CHANNELS: readonly BridgeChannel[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/editor/src/primitives.tsx",
+   "symbols": [
+    {
+     "name": "cx",
+     "kind": "function",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "function cx(...parts: (string | false | null | undefined)[]): string",
+     "tags": []
+    },
+    {
+     "name": "ButtonProps",
+     "kind": "interface",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>",
+     "tags": []
+    },
+    {
+     "name": "Button",
+     "kind": "function",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "function Button({ variant = 'default', icon, active, className, children, type, ...rest }: ButtonProps)",
+     "tags": []
+    },
+    {
+     "name": "IconButtonProps",
+     "kind": "interface",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>",
+     "tags": []
+    },
+    {
+     "name": "IconButton",
+     "kind": "function",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "function IconButton({ label, variant = 'ghost', active, className, children, type, title, ...rest }: IconButtonProps)",
+     "tags": []
+    },
+    {
+     "name": "FieldProps",
+     "kind": "interface",
+     "line": 67,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FieldProps",
+     "tags": []
+    },
+    {
+     "name": "Field",
+     "kind": "function",
+     "line": 76,
+     "documented": false,
+     "summary": "",
+     "signature": "function Field({ label, children, hint, stacked, className, title }: FieldProps)",
+     "tags": []
+    },
+    {
+     "name": "TextInputProps",
+     "kind": "interface",
+     "line": 88,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>",
+     "tags": []
+    },
+    {
+     "name": "TextInput",
+     "kind": "function",
+     "line": 96,
+     "documented": true,
+     "summary": "Text field that keeps the draft locally while typing, so the surrounding panel does not re-render per key.",
+     "signature": "function TextInput({ value, onChange, onCommit, className, onKeyDown, onBlur, ...rest }: TextInputProps)",
+     "tags": []
+    },
+    {
+     "name": "NumberInputProps",
+     "kind": "interface",
+     "line": 120,
+     "documented": false,
+     "summary": "",
+     "signature": "interface NumberInputProps",
+     "tags": []
+    },
+    {
+     "name": "NumberInput",
+     "kind": "function",
+     "line": 150,
+     "documented": true,
+     "summary": "Numeric field with drag-to-scrub: drag horizontally to change the value (Shift = fine, Ctrl = coarse), click to type, Arrow Up/Down to step, Enter to commit, Escape to revert.",
+     "signature": "function NumberInput(props: NumberInputProps)",
+     "tags": []
+    },
+    {
+     "name": "SelectOption",
+     "kind": "interface",
+     "line": 240,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SelectOption<T extends string = string>",
+     "tags": []
+    },
+    {
+     "name": "SelectProps",
+     "kind": "interface",
+     "line": 241,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SelectProps<T extends string = string> extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange'>",
+     "tags": []
+    },
+    {
+     "name": "Select",
+     "kind": "function",
+     "line": 246,
+     "documented": false,
+     "summary": "",
+     "signature": "function Select<T extends string = string>({ value, options, onChange, className, ...rest }: SelectProps<T>)",
+     "tags": []
+    },
+    {
+     "name": "CheckboxProps",
+     "kind": "interface",
+     "line": 257,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'checked' | 'type'>",
+     "tags": []
+    },
+    {
+     "name": "Checkbox",
+     "kind": "function",
+     "line": 262,
+     "documented": false,
+     "summary": "",
+     "signature": "function Checkbox({ checked, onChange, label, className, ...rest }: CheckboxProps)",
+     "tags": []
+    },
+    {
+     "name": "SliderProps",
+     "kind": "interface",
+     "line": 271,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'type'>",
+     "tags": []
+    },
+    {
+     "name": "Slider",
+     "kind": "function",
+     "line": 275,
+     "documented": false,
+     "summary": "",
+     "signature": "function Slider({ value, onChange, className, ...rest }: SliderProps)",
+     "tags": []
+    },
+    {
+     "name": "TabItem",
+     "kind": "interface",
+     "line": 283,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TabItem<T extends string = string>",
+     "tags": []
+    },
+    {
+     "name": "TabsProps",
+     "kind": "interface",
+     "line": 284,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TabsProps<T extends string = string>",
+     "tags": []
+    },
+    {
+     "name": "Tabs",
+     "kind": "function",
+     "line": 291,
+     "documented": false,
+     "summary": "",
+     "signature": "function Tabs<T extends string = string>({ tabs, active, onChange, className, ...rest }: TabsProps<T>)",
+     "tags": []
+    },
+    {
+     "name": "SectionProps",
+     "kind": "interface",
+     "line": 315,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SectionProps",
+     "tags": []
+    },
+    {
+     "name": "Section",
+     "kind": "function",
+     "line": 324,
+     "documented": false,
+     "summary": "",
+     "signature": "function Section({ title, children, actions, defaultOpen = true, collapsible = true, className }: SectionProps)",
+     "tags": []
+    },
+    {
+     "name": "BadgeTone",
+     "kind": "type",
+     "line": 342,
+     "documented": false,
+     "summary": "",
+     "signature": "type BadgeTone",
+     "tags": []
+    },
+    {
+     "name": "Badge",
+     "kind": "function",
+     "line": 343,
+     "documented": false,
+     "summary": "",
+     "signature": "function Badge({ tone = 'default', children, title, className }: { tone?: BadgeTone; children: ReactNode; title?: string; className?: string })",
+     "tags": []
+    },
+    {
+     "name": "ConfidenceLevel",
+     "kind": "type",
+     "line": 348,
+     "documented": true,
+     "summary": "Evidence level of a fact. Accepts the project-model `Confidence` values and the short forms.",
+     "signature": "type ConfidenceLevel",
+     "tags": []
+    },
+    {
+     "name": "ConfidenceBadge",
+     "kind": "function",
+     "line": 359,
+     "documented": true,
+     "summary": "Shows how strongly a value is established. Never render inferred / unknown data without one of these.",
+     "signature": "function ConfidenceBadge({ level, evidence, compact }: { level: ConfidenceLevel | null | undefined; evidence?: string; compact?: boolean })",
+     "tags": []
+    },
+    {
+     "name": "ProgressBar",
+     "kind": "function",
+     "line": 368,
+     "documented": false,
+     "summary": "",
+     "signature": "function ProgressBar({ value, label, tone, className }: { /** 0..1, or null/undefined for indeterminate */ value?: number | null; label?: ReactNode; tone?: 'accent' | 'ok' | 'warn' | 'danger'; className?: string })",
+     "tags": []
+    },
+    {
+     "name": "EmptyState",
+     "kind": "function",
+     "line": 385,
+     "documented": false,
+     "summary": "",
+     "signature": "function EmptyState({ icon, title, children, actions, className }: { icon?: ReactNode; title: ReactNode; children?: ReactNode; actions?: ReactNode; className?: string })",
+     "tags": []
+    },
+    {
+     "name": "Kbd",
+     "kind": "function",
+     "line": 396,
+     "documented": false,
+     "summary": "",
+     "signature": "function Kbd({ children }: { children: ReactNode })",
+     "tags": []
+    },
+    {
+     "name": "TreeNode",
+     "kind": "interface",
+     "line": 404,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TreeNode",
+     "tags": []
+    },
+    {
+     "name": "TreeProps",
+     "kind": "interface",
+     "line": 419,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TreeProps",
+     "tags": []
+    },
+    {
+     "name": "Tree",
+     "kind": "function",
+     "line": 440,
+     "documented": false,
+     "summary": "",
+     "signature": "function Tree(props: TreeProps)",
+     "tags": []
+    },
+    {
+     "name": "ModalProps",
+     "kind": "interface",
+     "line": 592,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ModalProps",
+     "tags": []
+    },
+    {
+     "name": "Modal",
+     "kind": "function",
+     "line": 611,
+     "documented": false,
+     "summary": "",
+     "signature": "function Modal({ title, children, footer, onClose, width, height, dismissable = true, closeOnBackdrop = true, danger, className, testId, placement = 'center' }: ModalProps)",
+     "tags": []
+    },
+    {
+     "name": "MenuItem",
+     "kind": "interface",
+     "line": 669,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MenuItem",
+     "tags": []
+    },
+    {
+     "name": "ContextMenuProps",
+     "kind": "interface",
+     "line": 682,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ContextMenuProps",
+     "tags": []
+    },
+    {
+     "name": "ContextMenu",
+     "kind": "function",
+     "line": 689,
+     "documented": false,
+     "summary": "",
+     "signature": "function ContextMenu({ items, x, y, onClose, minWidth }: ContextMenuProps)",
+     "tags": []
+    },
+    {
+     "name": "openContextMenu",
+     "kind": "function",
+     "line": 767,
+     "documented": true,
+     "summary": "Open a context menu at a mouse event or an explicit point.",
+     "signature": "function openContextMenu(at: { clientX: number; clientY: number; preventDefault?: () => void } | { x: number; y: number }, items: MenuItem[], opts: { minWidth?: number } = {}): void",
+     "tags": []
+    },
+    {
+     "name": "closeContextMenu",
+     "kind": "function",
+     "line": 771,
+     "documented": false,
+     "summary": "",
+     "signature": "function closeContextMenu(): void",
+     "tags": []
+    },
+    {
+     "name": "ContextMenuHost",
+     "kind": "function",
+     "line": 774,
+     "documented": false,
+     "summary": "",
+     "signature": "function ContextMenuHost()",
+     "tags": []
+    },
+    {
+     "name": "ToastKind",
+     "kind": "type",
+     "line": 784,
+     "documented": false,
+     "summary": "",
+     "signature": "type ToastKind",
+     "tags": []
+    },
+    {
+     "name": "ToastItem",
+     "kind": "interface",
+     "line": 785,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToastItem",
+     "tags": []
+    },
+    {
+     "name": "dismissToast",
+     "kind": "function",
+     "line": 793,
+     "documented": false,
+     "summary": "",
+     "signature": "function dismissToast(id: number): void",
+     "tags": []
+    },
+    {
+     "name": "toast",
+     "kind": "function",
+     "line": 797,
+     "documented": true,
+     "summary": "Show a transient notification. Returns its id.",
+     "signature": "function toast(message: string, opts: { kind?: ToastKind; detail?: string; timeoutMs?: number } = {}): number",
+     "tags": []
+    },
+    {
+     "name": "ToastHost",
+     "kind": "function",
+     "line": 809,
+     "documented": false,
+     "summary": "",
+     "signature": "function ToastHost()",
+     "tags": []
+    },
+    {
+     "name": "TooltipProps",
+     "kind": "interface",
+     "line": 829,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TooltipProps",
+     "tags": []
+    },
+    {
+     "name": "Tooltip",
+     "kind": "function",
+     "line": 831,
+     "documented": true,
+     "summary": "Rich tooltip (portal, never clipped by a panel). For plain text the native `title` attribute is cheaper.",
+     "signature": "function Tooltip({ content, children, delayMs = 350, placement = 'bottom' }: TooltipProps)",
+     "tags": []
+    },
+    {
+     "name": "SplitPaneProps",
+     "kind": "interface",
+     "line": 861,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SplitPaneProps",
+     "tags": []
+    },
+    {
+     "name": "SplitPane",
+     "kind": "function",
+     "line": 875,
+     "documented": false,
+     "summary": "",
+     "signature": "function SplitPane({ children, direction = 'horizontal', fixed = 'first', initial = 240, min = 80, max = 2000, storageKey, className }: SplitPaneProps)",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/editor/src/renderer-services.ts",
+   "symbols": [
+    {
+     "name": "RendererServiceHandler",
+     "kind": "type",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "type RendererServiceHandler",
+     "tags": []
+    },
+    {
+     "name": "registerRendererService",
+     "kind": "function",
+     "line": 15,
+     "documented": true,
+     "summary": "Register a handler, e.g. registerRendererService('twin.audition', async (p) => …).",
+     "signature": "function registerRendererService(name: string, handler: RendererServiceHandler): void",
+     "tags": []
+    },
+    {
+     "name": "listRendererServices",
+     "kind": "function",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "function listRendererServices(): string[]",
+     "tags": []
+    },
+    {
+     "name": "attachRendererServices",
+     "kind": "function",
+     "line": 23,
+     "documented": true,
+     "summary": "Called once by the app shell after the bridge is available.",
+     "signature": "function attachRendererServices(bridge: Fm1boxBridge): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/editor/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "setBridge",
+     "kind": "function",
+     "line": 26,
+     "documented": true,
+     "summary": "Tests and storybook-style harnesses can inject a fake bridge.",
+     "signature": "function setBridge(bridge: Fm1boxBridge | null): void",
+     "tags": []
+    },
+    {
+     "name": "getBridge",
+     "kind": "function",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "function getBridge(): Fm1boxBridge",
+     "tags": []
+    },
+    {
+     "name": "invokeTool",
+     "kind": "function",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "function invokeTool<T = unknown>(name: string, input?: unknown, opts?: { callId?: string }): Promise<ToolResult<T>> { return getBridge().invokeTool<T>(name, input, opts); } /** Invoke a tool and unwrap the result; throws an Error carrying `",
+     "tags": []
+    },
+    {
+     "name": "callTool",
+     "kind": "function",
+     "line": 40,
+     "documented": true,
+     "summary": "Invoke a tool and unwrap the result; throws an Error carrying `.code` and `.hint` on failure.",
+     "signature": "async function callTool<T = unknown>(name: string, input?: unknown): Promise<T>",
+     "tags": []
+    },
+    {
+     "name": "useBridgeEvent",
+     "kind": "function",
+     "line": 46,
+     "documented": false,
+     "summary": "",
+     "signature": "function useBridgeEvent<C extends BridgeChannel>(channel: C, handler: (payload: BridgeEvents[C]) => void): void",
+     "tags": []
+    },
+    {
+     "name": "ToolQuery",
+     "kind": "interface",
+     "line": 52,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolQuery<T>",
+     "tags": []
+    },
+    {
+     "name": "useTool",
+     "kind": "function",
+     "line": 59,
+     "documented": true,
+     "summary": "Declarative read: re-runs when `deps` change or reload() is called.",
+     "signature": "function useTool<T = unknown>(name: string | null, input?: unknown, deps: readonly unknown[] = []): ToolQuery<T>",
+     "tags": []
+    },
+    {
+     "name": "resyncProject",
+     "kind": "function",
+     "line": 112,
+     "documented": false,
+     "summary": "",
+     "signature": "async function resyncProject(): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "connectProjectMirror",
+     "kind": "function",
+     "line": 118,
+     "documented": true,
+     "summary": "Connect the mirror to the main process. Called once by the app shell at startup.",
+     "signature": "async function connectProjectMirror(): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "applyCommand",
+     "kind": "function",
+     "line": 150,
+     "documented": true,
+     "summary": "Apply an edit. The mirror updates synchronously (so the UI responds within the same frame, with no IPC round-trip and no AI involvement); the main process then applies it authoritatively. If the main process rejects it or revisions diverge, the mirror resyncs from the authoritative state.",
+     "signature": "function applyCommand(command: Command): void",
+     "tags": []
+    },
+    {
+     "name": "undo",
+     "kind": "function",
+     "line": 174,
+     "documented": false,
+     "summary": "",
+     "signature": "function undo(): void",
+     "tags": []
+    },
+    {
+     "name": "redo",
+     "kind": "function",
+     "line": 175,
+     "documented": false,
+     "summary": "",
+     "signature": "function redo(): void",
+     "tags": []
+    },
+    {
+     "name": "getProject",
+     "kind": "function",
+     "line": 177,
+     "documented": false,
+     "summary": "",
+     "signature": "function getProject(): Project | null",
+     "tags": []
+    },
+    {
+     "name": "useProject",
+     "kind": "function",
+     "line": 180,
+     "documented": false,
+     "summary": "",
+     "signature": "function useProject(): Project | null",
+     "tags": []
+    },
+    {
+     "name": "useProjectSelector",
+     "kind": "function",
+     "line": 184,
+     "documented": true,
+     "summary": "Subscribe to a slice; `select` should return a stable reference for unchanged data (structural sharing makes this natural).",
+     "signature": "function useProjectSelector<T>(select: (project: Project) => T, fallback: T): T",
+     "tags": []
+    },
+    {
+     "name": "useProjectMeta",
+     "kind": "function",
+     "line": 191,
+     "documented": false,
+     "summary": "",
+     "signature": "function useProjectMeta():",
+     "tags": []
+    },
+    {
+     "name": "__setMirrorProject",
+     "kind": "function",
+     "line": 197,
+     "documented": true,
+     "summary": "Test helper: load a project into the mirror without a main process.",
+     "signature": "function __setMirrorProject(project: Project | null): void",
+     "tags": []
+    },
+    {
+     "name": "SelectionState",
+     "kind": "interface",
+     "line": 205,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SelectionState",
+     "tags": []
+    },
+    {
+     "name": "useSelection",
+     "kind": "const",
+     "line": 229,
+     "documented": false,
+     "summary": "",
+     "signature": "const useSelection",
+     "tags": []
+    },
+    {
+     "name": "DockLocation",
+     "kind": "type",
+     "line": 249,
+     "documented": false,
+     "summary": "",
+     "signature": "type DockLocation",
+     "tags": []
+    },
+    {
+     "name": "WorkspaceId",
+     "kind": "type",
+     "line": 250,
+     "documented": false,
+     "summary": "",
+     "signature": "type WorkspaceId",
+     "tags": []
+    },
+    {
+     "name": "PanelDef",
+     "kind": "interface",
+     "line": 252,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PanelDef",
+     "tags": []
+    },
+    {
+     "name": "registerPanel",
+     "kind": "function",
+     "line": 265,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerPanel(def: PanelDef): void",
+     "tags": []
+    },
+    {
+     "name": "registerPanels",
+     "kind": "function",
+     "line": 268,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerPanels(defs: PanelDef[]): void",
+     "tags": []
+    },
+    {
+     "name": "listPanels",
+     "kind": "function",
+     "line": 271,
+     "documented": false,
+     "summary": "",
+     "signature": "function listPanels(): PanelDef[]",
+     "tags": []
+    },
+    {
+     "name": "DialogState",
+     "kind": "interface",
+     "line": 276,
+     "documented": true,
+     "summary": "Modal / popup dialogs any package can open through the shell (e.g. the Firmware Workbench).",
+     "signature": "interface DialogState",
+     "tags": []
+    },
+    {
+     "name": "useDialog",
+     "kind": "const",
+     "line": 281,
+     "documented": false,
+     "summary": "",
+     "signature": "const useDialog",
+     "tags": []
+    },
+    {
+     "name": "registerDialog",
+     "kind": "function",
+     "line": 287,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerDialog(id: string, def: { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number }): void",
+     "tags": []
+    },
+    {
+     "name": "getDialog",
+     "kind": "function",
+     "line": 290,
+     "documented": false,
+     "summary": "",
+     "signature": "function getDialog(id: string)",
+     "tags": []
+    },
+    {
+     "name": "registerInspector",
+     "kind": "function",
+     "line": 300,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerInspector(focus: NonNullable<SelectionState['focus']>, component: ComponentType): void",
+     "tags": []
+    },
+    {
+     "name": "getInspector",
+     "kind": "function",
+     "line": 303,
+     "documented": false,
+     "summary": "",
+     "signature": "function getInspector(focus: string | null): ComponentType | undefined",
+     "tags": []
+    },
+    {
+     "name": "registerResourceBar",
+     "kind": "function",
+     "line": 309,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerResourceBar(component: ComponentType): void",
+     "tags": []
+    },
+    {
+     "name": "getResourceBar",
+     "kind": "function",
+     "line": 312,
+     "documented": false,
+     "summary": "",
+     "signature": "function getResourceBar(): ComponentType | null",
+     "tags": []
+    },
+    {
+     "name": "WorkbenchTab",
+     "kind": "interface",
+     "line": 320,
+     "documented": true,
+     "summary": "Firmware Workbench (dialog id \"firmware.workbench\", opened with props { firmwareId }): the popup for working with one firmware of any type. Packages contribute tabs; `appliesTo` filters by capability.",
+     "signature": "interface WorkbenchTab",
+     "tags": []
+    },
+    {
+     "name": "registerWorkbenchTab",
+     "kind": "function",
+     "line": 329,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerWorkbenchTab(tab: WorkbenchTab): void",
+     "tags": []
+    },
+    {
+     "name": "listWorkbenchTabs",
+     "kind": "function",
+     "line": 332,
+     "documented": false,
+     "summary": "",
+     "signature": "function listWorkbenchTabs(): WorkbenchTab[]",
+     "tags": []
+    },
+    {
+     "name": "listDialogs",
+     "kind": "function",
+     "line": 346,
+     "documented": true,
+     "summary": "Registered dialogs (id + title), for the command palette.",
+     "signature": "function listDialogs():",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

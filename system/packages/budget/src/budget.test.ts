@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cmd, createEmptyProject, getHardwareProfile, ProjectStore, Screen, type Widget } from '@fm1box/project-model';
+import { getInstrumentTemplate } from '@fm1box/instruments';
 import { computeBudget, designFingerprint, summarizeBudget, type BuildMeasurement } from './index';
 
 const profile = getHardwareProfile('fm1');
@@ -118,6 +119,44 @@ describe('budget engine', () => {
     expect(p95).toBeLessThan(500);
     expect(p50).toBeLessThanOrEqual(cold.computeMs + 5); // warm (11 of 12 screens cached) is not slower than cold
     console.log(`budget recompute: cold ${cold.computeMs.toFixed(1)} ms, warm p50 ${p50.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms (12 screens × 40 widgets)`);
+  });
+
+  it('marks only estimates as partial when a contribution of unknown size is left out', () => {
+    const store = designProject(1, 2);
+    const asset = { id: 'ast_x', name: 'No size', kind: 'image' as const, path: 'assets/x.png', bytes: 10 };
+    store.apply({ label: 'asset', ops: [{ op: 'set', path: ['assets', 'ast_x'], value: asset }] });
+    // an unsized image nobody uses is not part of the firmware
+    let flash = computeBudget(store.project, profile).lines.find((l) => l.category === 'appFlash')!;
+    expect(flash.items.some((i) => i.id === 'image:asset:ast_x')).toBe(false);
+    expect(flash.partial).toBe(false);
+    // placed on a screen it is: unknown size, the estimate is partial
+    store.apply(cmd.addScreen(store.project, Screen.parse({ id: 's_img', name: 'Img', widgets: [widget('wi', 'image', 0, 0, { assetId: 'ast_x' })] })));
+    flash = computeBudget(store.project, profile).lines.find((l) => l.category === 'appFlash')!;
+    expect(flash.items.find((i) => i.id === 'image:asset:ast_x')?.value).toBeNull();
+    expect(flash.partial).toBe(true);
+    // a measured total already contains it
+    const measured = computeBudget(store.project, profile, { measurements: { build: build({ designFingerprint: designFingerprint(store.project) }) } });
+    expect(measured.lines.find((l) => l.category === 'appFlash')!.partial).toBe(false);
+  });
+
+  it('suggests reducing polyphony only when RAM or CPU is near or over its limit', () => {
+    const store = new ProjectStore(createEmptyProject('Poly', 'prj_poly'));
+    const graph = { ...getInstrumentTemplate('fm1box.fmBell')!.build('g1'), name: 'Poly' };
+    store.apply({ label: 'graph', ops: [{ op: 'set', path: ['graphs', 'g1'], value: graph }] });
+    const relaxed = computeBudget(store.project, profile);
+    expect(relaxed.errors).toEqual([]);
+    expect(relaxed.lines.find((l) => l.category === 'staticRam')!.items.some((i) => /\(8 voices\)/.test(i.label))).toBe(true);
+    expect(relaxed.suggestions.some((s) => /polyphony/.test(s.title))).toBe(false);
+    const tight = computeBudget(store.project, profile, { measurements: { runtime: { at: 'x', source: 'emulator', cpuIdleFraction: 0.05, designFingerprint: designFingerprint(store.project) } } });
+    expect(tight.lines.find((l) => l.category === 'dspCpu')!.status).toBe('warn');
+    expect(tight.suggestions.some((s) => /Reduce polyphony of "Poly"/.test(s.title))).toBe(true);
+  });
+
+  it('never reports CPU load as 0% just because there are no DSP graphs', () => {
+    const cpu = computeBudget(designProject().project, profile).lines.find((l) => l.category === 'dspCpu')!;
+    expect(cpu.used).toBeNull();
+    expect(cpu.source).toBe('unknown');
+    expect(cpu.notes[0]).toMatch(/no DSP graphs to estimate, and the platform and engine load is unknown/);
   });
 
   it('summary is compact and machine-readable', () => {

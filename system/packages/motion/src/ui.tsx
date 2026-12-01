@@ -559,7 +559,7 @@ function SimulatorPanel(props: {
       {project.flow.variables.length > 0 ? <div className="fm-section-title">State</div> : null}
       {project.flow.variables.map((v) => (
         <Field key={v.name} label={v.name}>
-          <NumberInput value={sim.state.variables[v.name] ?? 0} step={1} aria-label={`Simulated value of ${v.name}`} onChange={(value, info) => { if (info.final) send({ type: 'state', name: v.name, value }); }} />
+          <NumberInput value={sim.state.variables[v.name] ?? 0} step={1} aria-label={`Simulated value of ${v.name}`} title={`Set ${v.name} in the simulation (Enter); fires state triggers. The project is not changed.`} onChange={(value, info) => { if (info.final) send({ type: 'state', name: v.name, value }); }} />
         </Field>
       ))}
       <div className="fm-section-title">Trace</div>
@@ -585,20 +585,20 @@ function SimMidi({ send }: { send: (e: FlowEvent) => void }) {
     <div className="fm-motion-sim-midi" data-sim-midi="">
       <div className="fm-row">
         <span className="fm-motion-sim-midi-label">Note</span>
-        <NumberInput value={note} min={0} max={127} step={1} aria-label="Simulated MIDI note" onChange={(v) => setNote(Math.round(v))} />
-        <Button data-midi="note-on" onClick={() => send({ type: 'midi', kind: 'note', note, on: true })}>On</Button>
-        <Button data-midi="note-off" onClick={() => send({ type: 'midi', kind: 'note', note, on: false })}>Off</Button>
+        <NumberInput value={note} min={0} max={127} step={1} aria-label="Simulated MIDI note" title="MIDI note number for the simulated note on / off" onChange={(v) => setNote(Math.round(v))} />
+        <Button data-midi="note-on" title="Simulate a MIDI note-on (nothing is sent to a device)" onClick={() => send({ type: 'midi', kind: 'note', note, on: true })}>On</Button>
+        <Button data-midi="note-off" title="Simulate a MIDI note-off (nothing is sent to a device)" onClick={() => send({ type: 'midi', kind: 'note', note, on: false })}>Off</Button>
       </div>
       <div className="fm-row">
         <span className="fm-motion-sim-midi-label">CC</span>
-        <NumberInput value={cc} min={0} max={127} step={1} aria-label="Simulated MIDI controller" onChange={(v) => setCc(Math.round(v))} />
-        <NumberInput value={ccValue} min={0} max={127} step={1} aria-label="Simulated MIDI controller value" onChange={(v) => setCcValue(Math.round(v))} />
-        <Button data-midi="cc" onClick={() => send({ type: 'midi', kind: 'cc', controller: cc, value: ccValue })}>Send</Button>
+        <NumberInput value={cc} min={0} max={127} step={1} aria-label="Simulated MIDI controller" title="MIDI controller (CC) number" onChange={(v) => setCc(Math.round(v))} />
+        <NumberInput value={ccValue} min={0} max={127} step={1} aria-label="Simulated MIDI controller value" title="MIDI controller value 0-127" onChange={(v) => setCcValue(Math.round(v))} />
+        <Button data-midi="cc" title="Simulate a MIDI control change (nothing is sent to a device)" onClick={() => send({ type: 'midi', kind: 'cc', controller: cc, value: ccValue })}>Send</Button>
       </div>
       <div className="fm-row">
         <span className="fm-motion-sim-midi-label">Prog</span>
-        <NumberInput value={program} min={0} max={127} step={1} aria-label="Simulated MIDI program" onChange={(v) => setProgram(Math.round(v))} />
-        <Button data-midi="program" onClick={() => send({ type: 'midi', kind: 'program', program })}>Send</Button>
+        <NumberInput value={program} min={0} max={127} step={1} aria-label="Simulated MIDI program" title="MIDI program number" onChange={(v) => setProgram(Math.round(v))} />
+        <Button data-midi="program" title="Simulate a MIDI program change (nothing is sent to a device)" onClick={() => send({ type: 'midi', kind: 'program', program })}>Send</Button>
       </div>
     </div>
   );
@@ -640,31 +640,31 @@ function TriggerEditor({ trigger, project, profile, onChange }: { trigger: Trigg
   return (
     <>
       <Field label="Trigger">
-        <Select value={trigger.type} options={TRIGGER_TYPES} aria-label="Trigger type" onChange={(type) => onChange(defaultTriggerOfType(type, project, profile, trigger))} />
+        <Select value={trigger.type} options={TRIGGER_TYPES} aria-label="Trigger type" title="What fires this transition" onChange={(type) => onChange(defaultTriggerOfType(type, project, profile, trigger))} />
       </Field>
       {trigger.type === 'button' || trigger.type === 'encoder' ? (
         <>
           <Field label="Control" hint={!profile ? 'Hardware profile unavailable — controls cannot be listed.' : undefined}>
-            <Select value={trigger.ref} options={controlOptions(trigger.type)} aria-label="Hardware control" onChange={(ref) => set({ ref })} />
+            <Select value={trigger.ref} options={controlOptions(trigger.type)} aria-label="Hardware control" title="Control of the FM-1 hardware profile" onChange={(ref) => set({ ref })} />
           </Field>
           <Field label="Event">
-            <Select value={trigger.event} options={(trigger.type === 'button' ? BUTTON_EVENTS : ENCODER_EVENTS) as readonly string[]} aria-label="Control event" onChange={(event) => set({ event })} />
+            <Select value={trigger.event} options={(trigger.type === 'button' ? BUTTON_EVENTS : ENCODER_EVENTS) as readonly string[]} aria-label="Control event" title="Which action of the control fires the transition" onChange={(event) => set({ event })} />
           </Field>
         </>
       ) : null}
       {trigger.type === 'midi' ? (
         <>
           <Field label="Message">
-            <Select value={midiKind} options={['note', 'cc', 'program']} aria-label="MIDI message" onChange={(k) => set({ ref: midiNumber === null ? k : `${k}:${midiNumber}`, event: k === 'note' ? 'on' : 'change' })} />
+            <Select value={midiKind} options={['note', 'cc', 'program']} aria-label="MIDI message" title="MIDI message type" onChange={(k) => set({ ref: midiNumber === null ? k : `${k}:${midiNumber}`, event: k === 'note' ? 'on' : 'change' })} />
           </Field>
           <Field label="Number" hint={midiNumber === null ? 'any' : undefined}>
-            <Checkbox checked={midiNumber !== null} label="specific" onChange={(on) => set({ ref: on ? `${midiKind}:60` : midiKind })} />
+            <Checkbox checked={midiNumber !== null} label="specific" title="Match one note / controller / program number instead of any" onChange={(on) => set({ ref: on ? `${midiKind}:60` : midiKind })} />
             {midiNumber !== null ? (
-              <NumberInput value={midiNumber} min={0} max={127} step={1} aria-label="MIDI number" onChange={(v, info) => { onChange({ ...trigger, ref: `${midiKind}:${v}` }, gesture.key()); if (info.final) gesture.next(); }} />
+              <NumberInput value={midiNumber} min={0} max={127} step={1} aria-label="MIDI number" title="Note, controller or program number (0-127)" onChange={(v, info) => { onChange({ ...trigger, ref: `${midiKind}:${v}` }, gesture.key()); if (info.final) gesture.next(); }} />
             ) : null}
           </Field>
           {midiKind === 'note' ? (
-            <Field label="Event"><Select value={trigger.event === 'off' || trigger.event === 'release' ? 'off' : 'on'} options={['on', 'off']} aria-label="Note event" onChange={(event) => set({ event })} /></Field>
+            <Field label="Event"><Select value={trigger.event === 'off' || trigger.event === 'release' ? 'off' : 'on'} options={['on', 'off']} aria-label="Note event" title="Note on or note off" onChange={(event) => set({ event })} /></Field>
           ) : null}
         </>
       ) : null}
@@ -672,21 +672,21 @@ function TriggerEditor({ trigger, project, profile, onChange }: { trigger: Trigg
         <>
           <Field label="After">
             <NumberInput
-              value={/^\d+$/.test(trigger.event) ? Number(trigger.event) : 0} min={0} max={3600000} step={50} unit="ms" aria-label="Timer delay"
+              value={/^\d+$/.test(trigger.event) ? Number(trigger.event) : 0} min={0} max={3600000} step={50} unit="ms" aria-label="Timer delay" title="Delay after the screen is shown (or after the last input, when idle)"
               onChange={(v, info) => { onChange({ ...trigger, event: String(Math.round(v)) }, gesture.key()); if (info.final) gesture.next(); }}
             />
           </Field>
-          <Field label="Counts"><Checkbox checked={trigger.ref === 'idle'} label="only while idle (restarts on input)" onChange={(idle) => set({ ref: idle ? 'idle' : '' })} /></Field>
+          <Field label="Counts"><Checkbox checked={trigger.ref === 'idle'} label="only while idle (restarts on input)" title="Restart the timer on every hardware input" onChange={(idle) => set({ ref: idle ? 'idle' : '' })} /></Field>
         </>
       ) : null}
       {trigger.type === 'state' ? (
         <Field label="Variable" hint={project.flow.variables.length === 0 ? 'Declare a state variable below first.' : 'fires when the value changes'}>
-          <Select value={trigger.ref} aria-label="State variable" onChange={(ref) => set({ ref })}
+          <Select value={trigger.ref} aria-label="State variable" title="Fires when this variable changes" onChange={(ref) => set({ ref })}
             options={[...(project.flow.variables.some((v) => v.name === trigger.ref) ? [] : [{ value: trigger.ref, label: trigger.ref ? `${trigger.ref} (undeclared)` : '(none)' }]), ...project.flow.variables.map((v) => v.name)]} />
         </Field>
       ) : null}
       {trigger.type !== 'boot' ? (
-        <Field label="While held"><Select value={trigger.modifier ?? ''} options={modifierOptions} aria-label="Modifier" onChange={(modifier) => set({ modifier: modifier || undefined })} /></Field>
+        <Field label="While held"><Select value={trigger.modifier ?? ''} options={modifierOptions} aria-label="Modifier" title="Button that must be held for the trigger to fire" onChange={(modifier) => set({ modifier: modifier || undefined })} /></Field>
       ) : null}
       {!parsed.ok ? <div className="fm-motion-error" role="alert">{parsed.message}</div> : null}
     </>
@@ -708,7 +708,7 @@ function ConditionInput({ value, variables, onCommit, onDeclare }: { value: stri
   return (
     <Field label="Condition" stacked hint={text.trim() === '' ? 'always (no condition)' : undefined}>
       <input
-        type="text" spellCheck={false} className="fm-input" aria-label="Condition" aria-invalid={!parsed.ok} placeholder="e.g. mode == 1 && !shift"
+        type="text" spellCheck={false} className="fm-input" aria-label="Condition" title="Guard expression over state variables; Enter commits, only text that parses is stored" aria-invalid={!parsed.ok} placeholder="e.g. mode == 1 && !shift"
         value={text} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Enter') commit();
@@ -718,7 +718,7 @@ function ConditionInput({ value, variables, onCommit, onDeclare }: { value: stri
       {!parsed.ok ? <span className="fm-motion-error" role="alert">Character {parsed.error.pos + 1}: {parsed.error.message}</span> : null}
       {unknown.map((name) => (
         <span key={name} className="fm-motion-warn">
-          Unknown variable “{name}” <Button onClick={() => onDeclare(name)}>Declare</Button>
+          Unknown variable “{name}” <Button onClick={() => onDeclare(name)} title={`Declare state variable ${name} (initial value 0)`}>Declare</Button>
         </span>
       ))}
     </Field>
@@ -742,15 +742,15 @@ function VariablesEditor({ project }: { project: Project }) {
           const users = usedBy(v.name);
           return [
             <span key={`${v.name}:n`} className="fm-selectable" title={users.length ? `Used by ${users.join(', ')}` : 'Not used by any transition'}>{v.name}</span>,
-            <NumberInput key={`${v.name}:v`} value={v.initial} step={1} min={-2147483648} max={2147483647} aria-label={`Initial value of ${v.name}`}
+            <NumberInput key={`${v.name}:v`} value={v.initial} step={1} min={-2147483648} max={2147483647} aria-label={`Initial value of ${v.name}`} title={`Value of ${v.name} at boot`}
               onChange={(value, info) => { applyCommand({ ...motionCmd.setFlowVariable(project, v.name, Math.round(value)), coalesceKey: gesture.key() }); if (info.final) gesture.next(); }} />,
             <IconButton key={`${v.name}:d`} label={users.length ? `Used by ${users.length} transition(s)` : `Delete ${v.name}`} disabled={users.length > 0} onClick={() => applyCommand(motionCmd.removeFlowVariable(project, v.name))}><Trash2 size={12} /></IconButton>,
           ];
         })}
       </div>
       <div className="fm-row" style={{ marginTop: 6 }}>
-        <TextInput value={name} onChange={setName} placeholder="new variable" aria-label="New variable name" aria-invalid={name !== '' && !valid} />
-        <Button icon={<Plus size={12} />} disabled={!valid} onClick={() => { applyCommand(motionCmd.setFlowVariable(project, name, 0)); setName(''); }}>Add</Button>
+        <TextInput value={name} onChange={setName} placeholder="new variable" aria-label="New variable name" title="Name of a new 32-bit integer state variable" aria-invalid={name !== '' && !valid} />
+        <Button icon={<Plus size={12} />} disabled={!valid} title="Declare the variable" onClick={() => { applyCommand(motionCmd.setFlowVariable(project, name, 0)); setName(''); }}>Add</Button>
       </div>
       {name !== '' && !valid ? <div className="fm-motion-error">{exists ? 'Already declared.' : 'Use letters, digits, “_” and “.”; “true”, “false” and “_value” are reserved.'}</div> : null}
     </Section>
@@ -789,8 +789,8 @@ function FlowEdgeForm({ project, edge }: { project: Project; edge: FlowEdge }) {
     <div className="fm-col" data-inspector="flowEdge">
       <Section title="Transition" collapsible={false}>
         <div className="fm-motion-muted fm-selectable">{formatTrigger(edge.trigger, profile)} · {edge.id}</div>
-        <Field label="From"><Select value={edge.from} options={withMissing(edge.from)} aria-label="From screen" onChange={(from) => update({ from })} /></Field>
-        <Field label="To"><Select value={edge.to} options={withMissing(edge.to)} aria-label="To screen" onChange={(to) => update({ to })} /></Field>
+        <Field label="From"><Select value={edge.from} options={withMissing(edge.from)} aria-label="From screen" title="Screen the transition leaves" onChange={(from) => update({ from })} /></Field>
+        <Field label="To"><Select value={edge.to} options={withMissing(edge.to)} aria-label="To screen" title="Screen the transition goes to" onChange={(to) => update({ to })} /></Field>
       </Section>
       <Section title="Trigger" collapsible={false}>
         <TriggerEditor trigger={edge.trigger} project={project} profile={profile} onChange={(trigger, key) => update({ trigger }, key)} />
@@ -801,10 +801,10 @@ function FlowEdgeForm({ project, edge }: { project: Project; edge: FlowEdge }) {
         />
       </Section>
       <Section title="Motion" collapsible={false}>
-        <Field label="Motion"><Select value={edge.motionId ?? ''} options={motionOptions} aria-label="Motion" onChange={(id) => update({ motionId: id === '' ? undefined : id })} /></Field>
+        <Field label="Motion"><Select value={edge.motionId ?? ''} options={motionOptions} aria-label="Motion" title="Animation played by this transition (cut = none)" onChange={(id) => update({ motionId: id === '' ? undefined : id })} /></Field>
         <div className="fm-row">
-          <Button icon={<Plus size={12} />} onClick={newMotion}>New motion</Button>
-          {motion ? <Button onClick={() => useSelection.getState().selectMotion(motion.id)}>Edit motion</Button> : null}
+          <Button icon={<Plus size={12} />} onClick={newMotion} title="Create a slide motion and assign it to this transition (one undo step)">New motion</Button>
+          {motion ? <Button onClick={() => useSelection.getState().selectMotion(motion.id)} title="Show this motion in the inspector">Edit motion</Button> : null}
           {motion ? <CostBadge cost={costOf(project, motion, profile)} /> : null}
         </div>
       </Section>
@@ -815,7 +815,7 @@ function FlowEdgeForm({ project, edge }: { project: Project; edge: FlowEdge }) {
       ) : null}
       <VariablesEditor project={project} />
       <div className="fm-row">
-        <Button variant="danger" icon={<Trash2 size={12} />} onClick={() => { applyCommand(cmd.removeFlowEdge(project, edge.id)); useSelection.getState().selectFlowEdge(null); }}>Delete transition</Button>
+        <Button variant="danger" icon={<Trash2 size={12} />} onClick={() => { applyCommand(cmd.removeFlowEdge(project, edge.id)); useSelection.getState().selectFlowEdge(null); }} title="Remove this transition (undoable)">Delete transition</Button>
       </div>
     </div>
   );
@@ -850,23 +850,23 @@ function MotionForm({ project, motion }: { project: Project; motion: Motion }) {
   return (
     <div className="fm-col" data-inspector="motion">
       <Section title="Motion" collapsible={false}>
-        <Field label="Name"><TextInput value={motion.name} aria-label="Motion name" onCommit={(name) => put({ ...motion, name })} /></Field>
+        <Field label="Name"><TextInput value={motion.name} aria-label="Motion name" title="Name shown in edge labels and lists" onCommit={(name) => put({ ...motion, name })} /></Field>
         <Field label="Kind" hint={preset ? undefined : 'explicit tracks — choosing a preset replaces them'}>
-          <Select value={motion.kind} options={MOTION_KINDS as readonly string[]} aria-label="Motion kind" onChange={(kind) => put(applyPreset(motion, kind as Motion['kind']))} />
+          <Select value={motion.kind} options={MOTION_KINDS as readonly string[]} aria-label="Motion kind" title="Preset (choosing one replaces explicit tracks)" onChange={(kind) => put(applyPreset(motion, kind as Motion['kind']))} />
         </Field>
         {directional && preset ? (
-          <Field label="Direction"><Select value={motion.direction} options={MOTION_DIRECTIONS as readonly string[]} aria-label="Direction" onChange={(d) => put({ ...motion, direction: d as Motion['direction'] })} /></Field>
+          <Field label="Direction"><Select value={motion.direction} options={MOTION_DIRECTIONS as readonly string[]} aria-label="Direction" title="Direction of the preset" onChange={(d) => put({ ...motion, direction: d as Motion['direction'] })} /></Field>
         ) : null}
         <Field label="Duration">
-          <NumberInput value={motionDuration(motion)} min={0} max={60000} step={10} unit="ms" aria-label="Duration"
+          <NumberInput value={motionDuration(motion)} min={0} max={60000} step={10} unit="ms" aria-label="Duration" title="Duration (explicit keyframes are rescaled)"
             onChange={(v, info) => { put(setMotionDuration(motion, v), gesture.key()); if (info.final) gesture.next(); }} />
         </Field>
         <Field label="Easing" hint={preset ? undefined : 'used by presets; keyframes carry their own easing'}>
-          <Select value={motion.easing} options={EASING_IDS as readonly string[]} aria-label="Easing" onChange={(easing) => put({ ...motion, easing: easing as Easing })} />
+          <Select value={motion.easing} options={EASING_IDS as readonly string[]} aria-label="Easing" title="Easing of the preset" onChange={(easing) => put({ ...motion, easing: easing as Easing })} />
         </Field>
         {motion.kind === 'sprite' || motion.spriteAssetId ? (
           <Field label="Sprite" hint={sprites.length === 0 ? 'No sprite assets in this project.' : undefined}>
-            <Select value={motion.spriteAssetId ?? ''} aria-label="Sprite asset"
+            <Select value={motion.spriteAssetId ?? ''} aria-label="Sprite asset" title="Sprite sheet drawn by the sprite layer"
               options={[{ value: '', label: 'none' }, ...sprites.map((a) => ({ value: a.id, label: `${a.name} (${a.frames ?? '?'} frames)` }))]}
               onChange={(id) => { const { spriteAssetId: _old, ...rest } = motion; put(id === '' ? rest : { ...rest, spriteAssetId: id }); }} />
           </Field>
@@ -891,7 +891,7 @@ function MotionForm({ project, motion }: { project: Project; motion: Motion }) {
             {cost.alternative ? (
               <div className="fm-row">
                 <span className="fm-motion-muted">{cost.alternative.note}</span>
-                <Button onClick={() => put(applyPreset(motion, cost.alternative!.kind, cost.alternative!.direction))}>{`Use ${cost.alternative.kind}${cost.alternative.direction ? ` ${cost.alternative.direction}` : ''}`}</Button>
+                <Button onClick={() => put(applyPreset(motion, cost.alternative!.kind, cost.alternative!.direction))} title="Replace this motion with the cheaper preset (undoable)">{`Use ${cost.alternative.kind}${cost.alternative.direction ? ` ${cost.alternative.direction}` : ''}`}</Button>
               </div>
             ) : null}
             {cost.findings.map((f, i) => <div key={i} className={f.severity === 'error' ? 'fm-motion-error' : 'fm-motion-warn'}>{f.message}</div>)}
@@ -954,7 +954,9 @@ function paintTimeline(
   for (let t = 0; t <= layout.durationMs; t += step) {
     const x = Math.round(timeToX(t, layout)) + 0.5;
     ctx.beginPath(); ctx.moveTo(x, layout.rulerHeight - 6); ctx.lineTo(x, height); ctx.stroke();
-    ctx.fillText(`${t}`, x + 3, layout.rulerHeight / 2);
+    // labels sit right of their tick; the last one is pulled left so it is never clipped at the edge
+    const label = `${t}`;
+    ctx.fillText(label, Math.min(x + 3, W - ctx.measureText(label).width - 2), layout.rulerHeight / 2);
   }
   // rows
   tracks.forEach((tr, row) => {
@@ -1014,13 +1016,13 @@ export function TimelinePanel(props: { /** Default to the shared selection. */ m
       <EmptyState
         icon={<Play size={20} />} title={subject.edge ? 'This transition is a cut' : 'No motion selected'}
         actions={subject.edge ? (
-          <Button variant="primary" icon={<Plus size={12} />} onClick={() => applyCommand(motionCmd.putMotionOnEdge(project, createPresetMotion(newId('motion'), 'slide'), subject.edge!.id))}>Add a slide motion</Button>
+          <Button variant="primary" icon={<Plus size={12} />} onClick={() => applyCommand(motionCmd.putMotionOnEdge(project, createPresetMotion(newId('motion'), 'slide'), subject.edge!.id))} title="Create a slide motion for this transition">Add a slide motion</Button>
         ) : undefined}
       >
         {subject.edge ? 'Give it a motion to edit it here.' : 'Select a transition in the Flow Editor or a motion in the navigator.'}
         {motions.length > 0 ? (
           <span className="fm-row" style={{ flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 }}>
-            {motions.slice(0, 12).map((m) => <Button key={m.id} onClick={() => useSelection.getState().selectMotion(m.id)}>{m.name}</Button>)}
+            {motions.slice(0, 12).map((m) => <Button key={m.id} onClick={() => useSelection.getState().selectMotion(m.id)} title={`Edit motion ${m.name}`}>{m.name}</Button>)}
           </span>
         ) : null}
       </EmptyState>
@@ -1230,7 +1232,7 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
         <strong className="fm-selectable" title={motion.id}>{motion.name}</strong>
         <Select value={motion.kind} options={MOTION_KINDS as readonly string[]} aria-label="Preset" title="Preset (replaces explicit tracks)" onChange={(kind) => { setSelected(null); commit(applyPreset(motion, kind as Motion['kind']), 'Change preset'); }} />
         {directional && motion.tracks.length === 0 ? (
-          <Select value={motion.direction} options={MOTION_DIRECTIONS as readonly string[]} aria-label="Direction" onChange={(d) => commit({ ...motion, direction: d as Motion['direction'] }, 'Change direction')} />
+          <Select value={motion.direction} options={MOTION_DIRECTIONS as readonly string[]} aria-label="Direction" title="Direction of the preset" onChange={(d) => commit({ ...motion, direction: d as Motion['direction'] }, 'Change direction')} />
         ) : null}
         <NumberInput value={duration} min={0} max={60000} step={10} unit="ms" aria-label="Duration" title="Duration"
           onChange={(v, info) => { commit(setMotionDuration(motion, v), 'Change duration', durGesture.key()); if (info.final) durGesture.next(); }} />
@@ -1242,7 +1244,7 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
       </div>
       <div className="fm-motion-timeline-body">
         <div className="fm-motion-preview">
-          <canvas ref={previewRef} width={size.width} height={size.height} aria-label="Transition preview" />
+          <canvas ref={previewRef} width={size.width} height={size.height} aria-label="Transition preview" title="Preview at the playhead: the same compositor as motion.renderFrames, both screens from the screen renderer" />
           <div className="fm-motion-preview-info">
             {edge ? `${project.screens[edge.from]?.name ?? edge.from} → ${project.screens[edge.to]?.name ?? edge.to} · ${formatTrigger(edge.trigger, profile)}` : 'not used by a transition — previewing the first two screens'}
             {frames.placeholder ? <div className="fm-motion-warn" title={frames.why}>placeholder pattern shown — screen could not be rendered</div> : null}
@@ -1251,7 +1253,7 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
         </div>
         <div className="fm-motion-tracks" ref={wrapRef}>
           <canvas
-            ref={gridRef} tabIndex={0} style={{ width: layout.width, height: gridHeight }} aria-label="Timeline tracks and keyframes"
+            ref={gridRef} tabIndex={0} style={{ width: layout.width, height: gridHeight }} aria-label="Timeline tracks and keyframes" title={KEYBAR_HINT}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onDoubleClick={onDoubleClick}
             onKeyDown={(e) => {
               if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopPropagation(); removeSelected(); }
@@ -1264,9 +1266,9 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
         {selKey && selTrack && selected ? (
           <>
             <Diamond size={11} /> <span>{selTrack.target}.{selTrack.property}</span>
-            <NumberInput value={selKey.t} min={0} max={duration} step={1} unit="ms" aria-label="Keyframe time"
+            <NumberInput value={selKey.t} min={0} max={duration} step={1} unit="ms" aria-label="Keyframe time" title="Time of the selected keyframe"
               onChange={(v, info) => { const r = moveKeyframe(motion, env, selected.track, selected.key, v); setSelected({ track: selected.track, key: r.key }); commit(r.motion, 'Move keyframe', keyGesture.key()); if (info.final) keyGesture.next(); }} />
-            <NumberInput value={selKey.value} min={-32768} max={32767} step={1} aria-label="Keyframe value"
+            <NumberInput value={selKey.value} min={-32768} max={32767} step={1} aria-label="Keyframe value" title="Value of the selected keyframe (px, or 0-255 for opacity)"
               onChange={(v, info) => { commit(setKeyframe(motion, env, selected.track, selected.key, { value: v }), 'Edit keyframe', keyGesture.key()); if (info.final) keyGesture.next(); }} />
             <Select value={selKey.easing ?? 'linear'} options={EASING_IDS as readonly string[]} aria-label="Keyframe easing" title="Easing towards the next keyframe" onChange={(easing) => commit(setKeyframe(motion, env, selected.track, selected.key, { easing: easing as Easing }), 'Edit keyframe')} />
             <IconButton label="Delete keyframe" onClick={removeSelected}><Trash2 size={12} /></IconButton>
@@ -1274,9 +1276,9 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
           </>
         ) : null}
         <span className="fm-motion-keybar-hint" title={KEYBAR_HINT}>{selKey && selTrack && selected ? '' : `${KEYBAR_HINT}${motion.tracks.length === 0 && motion.kind !== 'custom' ? ' · editing a preset converts it to keyframes' : ''}`}</span>
-        <Select value={newTarget} options={targetOptions} aria-label="New track target" onChange={setNewTarget} />
-        <Select value={propValue} options={propOptions} aria-label="New track property" onChange={(p) => setNewProp(p)} />
-        <Button icon={<Plus size={12} />} onClick={() => { const r = addTrack(motion, env, newTarget, propValue); setSelected({ track: r.track, key: 0 }); commit(r.motion, 'Add track'); }}>Track</Button>
+        <Select value={newTarget} options={targetOptions} aria-label="New track target" title="Layer or widget for a new track" onChange={setNewTarget} />
+        <Select value={propValue} options={propOptions} aria-label="New track property" title="Property animated by a new track" onChange={(p) => setNewProp(p)} />
+        <Button icon={<Plus size={12} />} onClick={() => { const r = addTrack(motion, env, newTarget, propValue); setSelected({ track: r.track, key: 0 }); commit(r.motion, 'Add track'); }} title="Add a track for the chosen target and property">Track</Button>
       </div>
     </div>
   );

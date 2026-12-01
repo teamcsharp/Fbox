@@ -13,6 +13,7 @@ export const ANATOMY_SCHEMA = 4;
 // Capabilities
 // ---------------------------------------------------------------------------------------------
 
+/** The five capabilities the mandate keeps separate. */
 export type CapabilityId = 'full-source-import' | 'partial-source-sdk' | 'binary-inspection' | 'binary-emulation' | 'behavioural-reimplementation';
 /**
  * available: established by this analysis · partial: works with stated gaps · candidate: possible in principle, nothing built ·
@@ -21,6 +22,7 @@ export type CapabilityId = 'full-source-import' | 'partial-source-sdk' | 'binary
  */
 export type CapabilityStatus = 'available' | 'partial' | 'candidate' | 'not-probed' | 'unavailable' | 'blocked';
 
+/** One capability finding: status, confidence, evidence and what is missing. */
 export interface CapabilityFinding {
   id: CapabilityId;
   status: CapabilityStatus;
@@ -31,6 +33,7 @@ export interface CapabilityFinding {
   missing: string[];
 }
 
+/** Human labels of the capabilities. */
 export const CAPABILITY_LABEL: Record<CapabilityId, string> = {
   'full-source-import': 'Full-source import',
   'partial-source-sdk': 'Partial-source SDK integration',
@@ -38,6 +41,7 @@ export const CAPABILITY_LABEL: Record<CapabilityId, string> = {
   'binary-emulation': 'Binary emulation',
   'behavioural-reimplementation': 'Behavioural reimplementation candidate',
 };
+/** The capabilities in display order. */
 export const CAPABILITY_IDS: readonly CapabilityId[] = ['full-source-import', 'partial-source-sdk', 'binary-inspection', 'binary-emulation', 'behavioural-reimplementation'];
 
 /** Result of the Twin's `twin.compat` probe, accepted as input (never produced here). */
@@ -65,6 +69,7 @@ export interface TwinCompatProbe {
  */
 export type ApiWorld = 'official-sdk' | 'fm1-base' | 'felucca-platform' | 'felucca-bsp' | 'remote-fm1' | 'stock-binary' | 'binary-only' | 'docs-only' | 'unknown';
 
+/** Human labels of the API worlds. */
 export const API_WORLD_LABEL: Record<ApiWorld, string> = {
   'official-sdk': 'Official SDK (m-vave/fm1_open: fm1_* API, closed engine library)',
   'fm1-base': 'fm1-base platform (plat.h, app_init / app_render / app_frame)',
@@ -81,16 +86,19 @@ export const API_WORLD_LABEL: Record<ApiWorld, string> = {
 // Evidence and entities
 // ---------------------------------------------------------------------------------------------
 
+/** Where a finding comes from: source lines, a binary address range, a runtime trace or a package item. */
 export type EvidenceRef =
   | { type: 'source'; file: string; line: number; endLine: number; note?: string }
   | { type: 'binary'; address: number; endAddress: number; note?: string }
   | { type: 'trace'; traceId: string; note?: string }
   | { type: 'package'; item: string; note?: string };
 
+/** Kinds of entities of the semantic model. */
 export type EntityKind =
   | 'instrument' | 'dsp' | 'voice' | 'sequencer' | 'timing' | 'effect' | 'routing' | 'midi' | 'screen' | 'transition'
   | 'input' | 'storage' | 'driver' | 'init' | 'asset' | 'resource';
 
+/** Entity kinds with labels and what each covers, in display order. */
 export const ENTITY_KINDS: ReadonlyArray<{ id: EntityKind; label: string; covers: string }> = [
   { id: 'instrument', label: 'Instruments / engines', covers: 'sound sources and their parameter lists' },
   { id: 'dsp', label: 'DSP blocks', covers: 'oscillators, filters, envelopes, render kernels' },
@@ -110,6 +118,7 @@ export const ENTITY_KINDS: ReadonlyArray<{ id: EntityKind; label: string; covers
   { id: 'resource', label: 'Resource usage', covers: 'code and data size, RAM tables, largest functions' },
 ];
 
+/** A parameter of an instrument / engine with its range and default as written. */
 export interface EntityParam {
   name: string;
   min: number;
@@ -121,6 +130,7 @@ export interface EntityParam {
   line?: number;
 }
 
+/** An item of the semantic model, with evidence, confidence and the extractor that produced it. */
 export interface Entity {
   /** Stable within one analysis: `<kind>:<slug>`. */
   id: string;
@@ -147,11 +157,13 @@ export interface Entity {
   observed?: { traceId: string; hits: number; note?: string };
 }
 
+/** Lower-case ASCII slug for ids and cache keys. */
 export function slugify(text: string, max = 48): string {
   const s = text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return (s || 'x').slice(0, max);
 }
 
+/** Short human label of an evidence reference (file:line-range, address range, trace, package item). */
 export function evidenceLabel(e: EvidenceRef): string {
   if (e.type === 'source') return e.endLine > e.line ? `${e.file}:${e.line}-${e.endLine}` : `${e.file}:${e.line}`;
   if (e.type === 'binary') return `0x${hex8(e.address)}-0x${hex8(e.endAddress)}`;
@@ -159,13 +171,16 @@ export function evidenceLabel(e: EvidenceRef): string {
   return `package ${e.item}`;
 }
 
+/** Eight-digit lower-case hexadecimal. */
 export const hex8 = (n: number): string => (n >>> 0).toString(16).padStart(8, '0');
+/** Hexadecimal with 0x prefix. */
 export const hex = (n: number): string => '0x' + (n >>> 0).toString(16);
 
 // ---------------------------------------------------------------------------------------------
 // Analysis target, findings, summary
 // ---------------------------------------------------------------------------------------------
 
+/** What to analyse: a source tree and/or a package, with catalogue identity and licence. */
 export interface AnalysisTarget {
   /** Catalogue id (hub:…, editor:…, mvave:…, github:owner/repo, local:…) or a caller-chosen id. */
   firmwareId: string;
@@ -188,6 +203,7 @@ export interface AnalysisTarget {
   mapPath?: string | null;
 }
 
+/** A finding of an analysis (info, gap or blocker) with an optional next step. */
 export interface Finding {
   id: string;
   severity: 'info' | 'gap' | 'blocker';
@@ -198,6 +214,7 @@ export interface Finding {
   nextStep?: string;
 }
 
+/** Counts of the source analysis. */
 export interface SourceStats {
   files: number;
   sourceFiles: number;
@@ -220,6 +237,7 @@ export interface SourceStats {
   filesWithoutLicenceHeader: number;
 }
 
+/** Counts and coverage of the binary analysis. */
 export interface BinaryStats {
   packageBytes: number;
   identity: string | null;
@@ -254,6 +272,7 @@ export interface BinaryStats {
   sweepMs: number;
 }
 
+/** Compact summary of one analysis (persisted as summary.json). */
 export interface AnalysisSummary {
   schema: number;
   /** Cache key: `<firmware slug>@<version slug>-<content hash 12>`. */
@@ -302,8 +321,10 @@ export interface KnowledgeCard {
   version: string;
 }
 
+/** Confidence levels from strongest to weakest. */
 export const CONFIDENCE_ORDER: readonly Confidence[] = ['verified-source', 'measured', 'observed', 'decompiled', 'inferred', 'unknown'];
 
+/** Count items by a key. */
 export function countBy<T>(items: readonly T[], key: (t: T) => string): Record<string, number> {
   const out: Record<string, number> = {};
   for (const it of items) { const k = key(it); out[k] = (out[k] ?? 0) + 1; }

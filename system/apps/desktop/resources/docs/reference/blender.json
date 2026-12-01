@@ -1,0 +1,704 @@
+{
+ "package": "@fm1box/blender",
+ "modules": [
+  {
+   "file": "packages/blender/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 26,
+     "documented": true,
+     "summary": "Package name (used in logs and the feature registry).",
+     "signature": "const PACKAGE",
+     "tags": []
+    },
+    {
+     "name": "IR_FORMAT",
+     "kind": "const",
+     "line": 33,
+     "documented": true,
+     "summary": "Value of the `format` field that identifies an FM1box Scene IR document.",
+     "signature": "const IR_FORMAT",
+     "tags": []
+    },
+    {
+     "name": "IR_VERSION",
+     "kind": "const",
+     "line": 35,
+     "documented": true,
+     "summary": "Bump on any incompatible change; additive optional fields do not bump it.",
+     "signature": "const IR_VERSION",
+     "tags": []
+    },
+    {
+     "name": "IR_MIN_VERSION",
+     "kind": "const",
+     "line": 37,
+     "documented": true,
+     "summary": "Oldest IR this build still reads.",
+     "signature": "const IR_MIN_VERSION",
+     "tags": []
+    },
+    {
+     "name": "BLENDER_SETTINGS_KEY",
+     "kind": "const",
+     "line": 39,
+     "documented": true,
+     "summary": "Where the opaque Blender blocks are kept inside the project document.",
+     "signature": "const BLENDER_SETTINGS_KEY",
+     "tags": []
+    },
+    {
+     "name": "EXCHANGE",
+     "kind": "const",
+     "line": 41,
+     "documented": true,
+     "summary": "File names inside `<project>/blender/exchange/`.",
+     "signature": "const EXCHANGE",
+     "tags": []
+    },
+    {
+     "name": "WIDGET_TYPES",
+     "kind": "const",
+     "line": 49,
+     "documented": true,
+     "summary": "Every widget type the project model knows; any other IR type imports as `custom`.",
+     "signature": "const WIDGET_TYPES: readonly WidgetType[]",
+     "tags": []
+    },
+    {
+     "name": "KNOWN_LOSSY",
+     "kind": "const",
+     "line": 55,
+     "documented": true,
+     "summary": "What a trip through Blender does NOT preserve bit for bit. Everything else (types, rectangles, props, bindings, focus order, layer order, groups, motion tracks) is expected to come back identical.",
+     "signature": "const KNOWN_LOSSY: readonly string[]",
+     "tags": []
+    },
+    {
+     "name": "IrTargetFormat",
+     "kind": "const",
+     "line": 69,
+     "documented": true,
+     "summary": "Intended on-device encoding of an image asset. `source` = not converted (fonts, samples, data).",
+     "signature": "const IrTargetFormat",
+     "tags": []
+    },
+    {
+     "name": "IrRect",
+     "kind": "const",
+     "line": 76,
+     "documented": true,
+     "summary": "Pixel rectangle; y grows downwards. Top-level widgets: screen space; group children: relative to the group.",
+     "signature": "const IrRect",
+     "tags": []
+    },
+    {
+     "name": "IrWidget",
+     "kind": "interface",
+     "line": 81,
+     "documented": true,
+     "summary": "A widget in the IR: a semantic, editable element (never a picture of one).",
+     "signature": "interface IrWidget",
+     "tags": []
+    },
+    {
+     "name": "IrScreen",
+     "kind": "const",
+     "line": 122,
+     "documented": true,
+     "summary": "A screen (menu, dialog, mode, overlay): widgets back to front plus the hardware focus order.",
+     "signature": "const IrScreen",
+     "tags": []
+    },
+    {
+     "name": "IrComponent",
+     "kind": "const",
+     "line": 138,
+     "documented": true,
+     "summary": "A reusable widget tree; v1 carries components through Blender verbatim.",
+     "signature": "const IrComponent",
+     "tags": []
+    },
+    {
+     "name": "IrAsset",
+     "kind": "const",
+     "line": 143,
+     "documented": true,
+     "summary": "An asset record. `role: \"rendered\"` marks PNGs the add-on rendered from a marked 3D object.",
+     "signature": "const IrAsset",
+     "tags": []
+    },
+    {
+     "name": "IrMotion",
+     "kind": "const",
+     "line": 171,
+     "documented": true,
+     "summary": "A motion in project-model vocabulary: keyframe `t` in milliseconds, opacity 0..255.",
+     "signature": "const IrMotion",
+     "tags": []
+    },
+    {
+     "name": "IrDiagnostic",
+     "kind": "const",
+     "line": 187,
+     "documented": true,
+     "summary": "A warning produced by an exporter or by validation; diagnostics never block an import.",
+     "signature": "const IrDiagnostic",
+     "tags": []
+    },
+    {
+     "name": "SceneIr",
+     "kind": "const",
+     "line": 198,
+     "documented": true,
+     "summary": "The whole Scene IR document (format `fm1box-scene-ir`, integer `irVersion`). See IR.md.",
+     "signature": "const SceneIr",
+     "tags": []
+    },
+    {
+     "name": "IrError",
+     "kind": "class",
+     "line": 226,
+     "documented": true,
+     "summary": "Error with a machine-readable code; tool handlers turn it into a tool failure with the same code.",
+     "signature": "class IrError extends Error",
+     "tags": []
+    },
+    {
+     "name": "parseIr",
+     "kind": "function",
+     "line": 234,
+     "documented": true,
+     "summary": "Validate untrusted IR. Rejects other formats and versions outside IR_MIN_VERSION..IR_VERSION before anything else.",
+     "signature": "function parseIr(raw: unknown): SceneIr",
+     "tags": []
+    },
+    {
+     "name": "localPathToFileName",
+     "kind": "function",
+     "line": 273,
+     "documented": true,
+     "summary": "The path rule for provenance (same as the add-on's): a path that names a place on the author's machine — drive letter, UNC share, leading `/` or `~` — is reduced to its file name, so user and directory names never enter a project or archive. Relative paths (e.g. a path inside an upstream repository) are kept as they are.",
+     "signature": "function localPathToFileName(path: string): string",
+     "tags": []
+    },
+    {
+     "name": "scrubProvenance",
+     "kind": "function",
+     "line": 280,
+     "documented": true,
+     "summary": "`provenance` with any local absolute `path` reduced to a file name (see localPathToFileName).",
+     "signature": "function scrubProvenance<T extends { path?: string } | undefined>(provenance: T): T",
+     "tags": []
+    },
+    {
+     "name": "safeRelativePath",
+     "kind": "function",
+     "line": 291,
+     "documented": true,
+     "summary": "Every path in an IR is untrusted: relative, forward slashes, no traversal, drive letters or device names.",
+     "signature": "function safeRelativePath(path: string): string",
+     "tags": []
+    },
+    {
+     "name": "safeAssetPath",
+     "kind": "function",
+     "line": 304,
+     "documented": true,
+     "summary": "Stricter rule for anything an import CREATES or MOVES: the file must live under `assets/`. (Assets a project already has may sit elsewhere in the project; the IR may mention them but can never re-point them outside `assets/`.)",
+     "signature": "function safeAssetPath(path: string): string",
+     "tags": []
+    },
+    {
+     "name": "deepEqual",
+     "kind": "function",
+     "line": 319,
+     "documented": true,
+     "summary": "Deep equality that ignores key order, treats `undefined` like a missing key and compares numbers within `tol`.",
+     "signature": "function deepEqual(a: unknown, b: unknown, tol = 0): boolean",
+     "tags": []
+    },
+    {
+     "name": "defaultTargetFormat",
+     "kind": "function",
+     "line": 365,
+     "documented": true,
+     "summary": "Device encoding an asset gets when nobody chose one: icons 1-bit, images/sprites in the display format, the rest unconverted.",
+     "signature": "function defaultTargetFormat(kind: IrAsset['kind'], colorFormat: string): IrTargetFormat",
+     "tags": []
+    },
+    {
+     "name": "estimateAssetBytes",
+     "kind": "function",
+     "line": 372,
+     "documented": true,
+     "summary": "Bytes an asset occupies on the device in its target format (null when it is not a converted image).",
+     "signature": "function estimateAssetBytes(asset: Pick<IrAsset, 'width' | 'height' | 'frames' | 'targetFormat' | 'bytes'>): number | null",
+     "tags": []
+    },
+    {
+     "name": "ProjectToIrOptions",
+     "kind": "interface",
+     "line": 390,
+     "documented": true,
+     "summary": "Options for `projectToIr`.",
+     "signature": "interface ProjectToIrOptions",
+     "tags": []
+    },
+    {
+     "name": "flattenIrWidgets",
+     "kind": "function",
+     "line": 426,
+     "documented": true,
+     "summary": "Flatten widgets depth-first (parents before children).",
+     "signature": "function flattenIrWidgets(widgets: readonly IrWidget[]): IrWidget[]",
+     "tags": []
+    },
+    {
+     "name": "focusOrderOf",
+     "kind": "function",
+     "line": 434,
+     "documented": true,
+     "summary": "Focus order of a screen: widgets with a focusIndex, ascending; ties keep layer order.",
+     "signature": "function focusOrderOf(widgets: readonly IrWidget[]): string[]",
+     "tags": []
+    },
+    {
+     "name": "projectToIr",
+     "kind": "function",
+     "line": 447,
+     "documented": true,
+     "summary": "Convert a project (or only `screenIds`) to Scene IR. When `screenIds` is given, only the components and assets those screens reference are included; motions are always included (tracks that target widgets outside the exported screens are carried through Blender untouched).",
+     "signature": "function projectToIr(project: Project, screenIds?: readonly string[], opts: ProjectToIrOptions = {}): SceneIr",
+     "tags": []
+    },
+    {
+     "name": "ImportOptions",
+     "kind": "interface",
+     "line": 525,
+     "documented": true,
+     "summary": "Options for `planIrImport` / `irToProjectCommands`.",
+     "signature": "interface ImportOptions",
+     "tags": []
+    },
+    {
+     "name": "ImportSummary",
+     "kind": "interface",
+     "line": 531,
+     "documented": true,
+     "summary": "What an import changes, by id (shown in the panel and returned by blender.importScene).",
+     "signature": "interface ImportSummary",
+     "tags": []
+    },
+    {
+     "name": "ImportPlan",
+     "kind": "interface",
+     "line": 548,
+     "documented": true,
+     "summary": "Commands of an import (valid in sequence), their summary and warnings.",
+     "signature": "interface ImportPlan",
+     "tags": []
+    },
+    {
+     "name": "irWidgetToWidget",
+     "kind": "function",
+     "line": 559,
+     "documented": true,
+     "summary": "IR widget -> canonical project widget (defaults filled by the project schema).",
+     "signature": "function irWidgetToWidget(w: IrWidget, warnings?: IrDiagnostic[]): Widget",
+     "tags": []
+    },
+    {
+     "name": "planIrImport",
+     "kind": "function",
+     "line": 608,
+     "documented": true,
+     "summary": "Plan the edits that make `project` match `ir`. Widgets, screens, components, assets and motions are matched by id: existing ones are updated field by field, new ones are created, and nothing is ever flattened to an image. Applying the plan and planning again yields no commands (idempotent).",
+     "signature": "function planIrImport(ir: SceneIr, project: Project, opts: ImportOptions = {}): ImportPlan",
+     "tags": []
+    },
+    {
+     "name": "irToProjectCommands",
+     "kind": "function",
+     "line": 804,
+     "documented": true,
+     "summary": "The commands that make `project` match `ir` (see planIrImport for the summary and warnings).",
+     "signature": "function irToProjectCommands(ir: SceneIr, project: Project, opts: ImportOptions = {}): Command[]",
+     "tags": []
+    },
+    {
+     "name": "mergeCommands",
+     "kind": "function",
+     "line": 809,
+     "documented": true,
+     "summary": "Concatenate commands (already valid in sequence) into ONE undo step.",
+     "signature": "function mergeCommands(commands: readonly Command[], label: string): Command",
+     "tags": []
+    },
+    {
+     "name": "IrChange",
+     "kind": "interface",
+     "line": 818,
+     "documented": true,
+     "summary": "One structural difference found by `diffIr`.",
+     "signature": "interface IrChange",
+     "tags": []
+    },
+    {
+     "name": "IrDiff",
+     "kind": "interface",
+     "line": 830,
+     "documented": true,
+     "summary": "Result of `diffIr`.",
+     "signature": "interface IrDiff",
+     "tags": []
+    },
+    {
+     "name": "DiffOptions",
+     "kind": "interface",
+     "line": 841,
+     "documented": true,
+     "summary": "Options for `diffIr`.",
+     "signature": "interface DiffOptions",
+     "tags": []
+    },
+    {
+     "name": "diffIr",
+     "kind": "function",
+     "line": 869,
+     "documented": true,
+     "summary": "Structural, id-based comparison of two IR documents. Ignores generator, provenance, diagnostics and (by default) the opaque Blender blocks; layer order is compared as sibling order, not raw `z`.",
+     "signature": "function diffIr(a: SceneIr, b: SceneIr, opts: DiffOptions = {}): IrDiff",
+     "tags": []
+    },
+    {
+     "name": "ValidateOptions",
+     "kind": "interface",
+     "line": 961,
+     "documented": true,
+     "summary": "Options for `validateIr`.",
+     "signature": "interface ValidateOptions",
+     "tags": []
+    },
+    {
+     "name": "validateIr",
+     "kind": "function",
+     "line": 966,
+     "documented": true,
+     "summary": "Warnings an artist should see before the IR is imported: nothing here blocks the import.",
+     "signature": "function validateIr(ir: SceneIr, opts: ValidateOptions = {}): IrDiagnostic[]",
+     "tags": []
+    },
+    {
+     "name": "summarizeIr",
+     "kind": "function",
+     "line": 1016,
+     "documented": true,
+     "summary": "Counts for tool results (small models read these).",
+     "signature": "function summarizeIr(ir: SceneIr):",
+     "tags": []
+    },
+    {
+     "name": "serializeIr",
+     "kind": "function",
+     "line": 1026,
+     "documented": true,
+     "summary": "Stable JSON text (2-space, trailing newline) — what both sides write to the exchange directory.",
+     "signature": "function serializeIr(ir: SceneIr): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/blender/src/node.ts",
+   "symbols": [
+    {
+     "name": "RunResult",
+     "kind": "interface",
+     "line": 36,
+     "documented": true,
+     "summary": "Outcome of one external process run (never thrown: inspect `code`, `timedOut` and `error`).",
+     "signature": "interface RunResult",
+     "tags": []
+    },
+    {
+     "name": "Runner",
+     "kind": "type",
+     "line": 46,
+     "documented": true,
+     "summary": "Runs a program with an explicit argument array (no shell) and a timeout. Injectable for tests.",
+     "signature": "type Runner",
+     "tags": []
+    },
+    {
+     "name": "DetachedSpawner",
+     "kind": "type",
+     "line": 48,
+     "documented": true,
+     "summary": "Starts a GUI program that outlives the tool call. Injectable for tests.",
+     "signature": "type DetachedSpawner",
+     "tags": []
+    },
+    {
+     "name": "runProcess",
+     "kind": "const",
+     "line": 51,
+     "documented": true,
+     "summary": "Run a program and capture its output. Never rejects.",
+     "signature": "const runProcess: Runner",
+     "tags": []
+    },
+    {
+     "name": "spawnDetached",
+     "kind": "const",
+     "line": 69,
+     "documented": true,
+     "summary": "Start a GUI program that outlives the tool call (Blender's window).",
+     "signature": "const spawnDetached: DetachedSpawner",
+     "tags": []
+    },
+    {
+     "name": "SUPPORTED_BLENDER",
+     "kind": "const",
+     "line": 107,
+     "documented": true,
+     "summary": "Blender versions the add-on targets: 3.6 up to the last 4.x.",
+     "signature": "const SUPPORTED_BLENDER",
+     "tags": []
+    },
+    {
+     "name": "AddonState",
+     "kind": "interface",
+     "line": 110,
+     "documented": true,
+     "summary": "State of the FM1box add-on inside one Blender install.",
+     "signature": "interface AddonState",
+     "tags": []
+    },
+    {
+     "name": "BlenderInstall",
+     "kind": "interface",
+     "line": 122,
+     "documented": true,
+     "summary": "A Blender executable found on this machine.",
+     "signature": "interface BlenderInstall",
+     "tags": []
+    },
+    {
+     "name": "DetectResult",
+     "kind": "interface",
+     "line": 136,
+     "documented": true,
+     "summary": "Result of blender.detect.",
+     "signature": "interface DetectResult",
+     "tags": []
+    },
+    {
+     "name": "SyncInfo",
+     "kind": "interface",
+     "line": 146,
+     "documented": true,
+     "summary": "The last export/import between FM1box and Blender (also sent in the `service:status` event).",
+     "signature": "interface SyncInfo",
+     "tags": []
+    },
+    {
+     "name": "BlenderServiceOptions",
+     "kind": "interface",
+     "line": 158,
+     "documented": true,
+     "summary": "Options for `createBlenderService`; everything that touches the machine can be injected for tests.",
+     "signature": "interface BlenderServiceOptions",
+     "tags": []
+    },
+    {
+     "name": "BlenderService",
+     "kind": "class",
+     "line": 222,
+     "documented": true,
+     "summary": "Main-process Blender integration: discovery, add-on install, exchange folder, headless runs, live reload.",
+     "signature": "class BlenderService",
+     "tags": []
+    },
+    {
+     "name": "createBlenderService",
+     "kind": "function",
+     "line": 873,
+     "documented": true,
+     "summary": "Create the Blender service for a host (one per app; call `dispose()` on quit to stop the live-link watcher).",
+     "signature": "function createBlenderService(host: HostServices, opts: BlenderServiceOptions = {}): BlenderService",
+     "tags": []
+    },
+    {
+     "name": "registerBlenderTools",
+     "kind": "function",
+     "line": 885,
+     "documented": true,
+     "summary": "Register the `blender.*` tools (family \"blender\") on a tool registry.",
+     "signature": "function registerBlenderTools(registry: ToolRegistry, service: BlenderService): void",
+     "tags": []
+    },
+    {
+     "name": "IrChange",
+     "kind": "const",
+     "line": 971,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    },
+    {
+     "name": "IrDiff",
+     "kind": "const",
+     "line": 971,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/blender/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "blenderCss",
+     "kind": "const",
+     "line": 13,
+     "documented": true,
+     "summary": "Stylesheet of the Blender panel (inject once via the renderer's feature registry).",
+     "signature": "const blenderCss",
+     "tags": []
+    },
+    {
+     "name": "UiInstall",
+     "kind": "interface",
+     "line": 29,
+     "documented": true,
+     "summary": "A Blender install as the panel shows it (subset of blender.detect's `BlenderInstall`).",
+     "signature": "interface UiInstall",
+     "tags": []
+    },
+    {
+     "name": "UiDetect",
+     "kind": "interface",
+     "line": 38,
+     "documented": true,
+     "summary": "blender.detect result as the panel uses it.",
+     "signature": "interface UiDetect",
+     "tags": []
+    },
+    {
+     "name": "UiSync",
+     "kind": "interface",
+     "line": 46,
+     "documented": true,
+     "summary": "Last sync between FM1box and Blender (from blender.status or the `service:status` event).",
+     "signature": "interface UiSync",
+     "tags": []
+    },
+    {
+     "name": "UiStatus",
+     "kind": "interface",
+     "line": 48,
+     "documented": true,
+     "summary": "blender.status result as the panel uses it.",
+     "signature": "interface UiStatus",
+     "tags": []
+    },
+    {
+     "name": "UiImport",
+     "kind": "interface",
+     "line": 51,
+     "documented": true,
+     "summary": "blender.importScene result as the panel uses it.",
+     "signature": "interface UiImport",
+     "tags": []
+    },
+    {
+     "name": "UiRoundTrip",
+     "kind": "interface",
+     "line": 60,
+     "documented": true,
+     "summary": "blender.roundTrip result as the panel uses it.",
+     "signature": "interface UiRoundTrip",
+     "tags": []
+    },
+    {
+     "name": "BlenderUiState",
+     "kind": "interface",
+     "line": 73,
+     "documented": true,
+     "summary": "State of the Blender panel.",
+     "signature": "interface BlenderUiState",
+     "tags": []
+    },
+    {
+     "name": "useBlenderUi",
+     "kind": "const",
+     "line": 86,
+     "documented": true,
+     "summary": "Zustand store of the Blender panel.",
+     "signature": "const useBlenderUi",
+     "tags": []
+    },
+    {
+     "name": "resetBlenderUi",
+     "kind": "function",
+     "line": 88,
+     "documented": true,
+     "summary": "Reset the panel state (tests, project switch).",
+     "signature": "function resetBlenderUi(): void",
+     "tags": []
+    },
+    {
+     "name": "BlenderActions",
+     "kind": "interface",
+     "line": 93,
+     "documented": true,
+     "summary": "Everything the panel can do; each action is one `blender.*` tool call.",
+     "signature": "interface BlenderActions",
+     "tags": []
+    },
+    {
+     "name": "blenderActions",
+     "kind": "const",
+     "line": 126,
+     "documented": true,
+     "summary": "Default actions: call the tools over the bridge and store the results in `useBlenderUi`.",
+     "signature": "const blenderActions: BlenderActions",
+     "tags": []
+    },
+    {
+     "name": "BlenderPanelView",
+     "kind": "function",
+     "line": 167,
+     "documented": true,
+     "summary": "Pure view of the Blender panel (state + actions in, markup out).",
+     "signature": "function BlenderPanelView({ state, actions, projectOpen }: { state: BlenderUiState; actions: BlenderActions; projectOpen: boolean })",
+     "tags": []
+    },
+    {
+     "name": "BlenderPanel",
+     "kind": "function",
+     "line": 308,
+     "documented": true,
+     "summary": "Dock panel `blender.link` (motion + screens workspaces).",
+     "signature": "function BlenderPanel()",
+     "tags": []
+    },
+    {
+     "name": "registerBlenderUi",
+     "kind": "function",
+     "line": 328,
+     "documented": true,
+     "summary": "Register the `blender.link` dock panel (bottom dock, motion and screens workspaces).",
+     "signature": "function registerBlenderUi(): void",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

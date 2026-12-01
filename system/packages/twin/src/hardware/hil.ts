@@ -8,7 +8,7 @@
  * says only that THIS capture matched THIS reference within them. On a real device a pass also needs a
  * pairing confidence of 'probed' (the audio input was proven to be the device).
  */
-import { alignCapture, type AlignResult } from './align.ts';
+import { ONSET_STEP_MS, alignCapture, type AlignResult } from './align.ts';
 import { analyzeHealth, type CaptureHealth } from './health.ts';
 import type { PairingConfidence } from './pairing.ts';
 
@@ -75,7 +75,7 @@ export function runHil(input: {
   else if (res > tol.maxResidualDb) reasons.push(`residual ${res.toFixed(1)} dB > ${tol.maxResidualDb} dB`);
   if (align.spectrum.comparedBands === 0) reasons.push('no spectral band above the floor');
   else if (align.spectrum.meanAbsDiffDb > tol.maxSpectralDeltaDb) reasons.push(`spectral difference ${align.spectrum.meanAbsDiffDb} dB > ${tol.maxSpectralDeltaDb} dB`);
-  if (align.discontinuities.length > tol.maxDiscontinuities) reasons.push(`${align.discontinuities.length} discontinuit${align.discontinuities.length === 1 ? 'y' : 'ies'} (dropped/inserted samples) > ${tol.maxDiscontinuities}`);
+  if (align.discontinuities.length > tol.maxDiscontinuities) reasons.push(`${align.discontinuities.length} onset timing step(s) larger than ${ONSET_STEP_MS} ms (dropped/inserted samples or late MIDI) > ${tol.maxDiscontinuities}`);
   if (align.onsets.meanAbsErrorMs !== null && align.onsets.meanAbsErrorMs > tol.maxOnsetErrorMs) reasons.push(`mean onset error ${align.onsets.meanAbsErrorMs} ms > ${tol.maxOnsetErrorMs} ms`);
   if (align.onsets.reference > 0 && align.onsets.matched === 0) reasons.push('no onset of the reference was found in the capture');
   if (Math.abs(align.gainDb) > tol.maxLevelDb) reasons.push(`level differs by ${align.gainDb} dB (> ±${tol.maxLevelDb} dB)`);

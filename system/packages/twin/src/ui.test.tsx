@@ -154,8 +154,28 @@ describe('workbench tab and registration', () => {
     expect(tab.appliesTo!({ capability: 'binary-only' })).toBe(true);
     expect(tab.appliesTo!({ capability: 'docs-only' })).toBe(false);
     expect(listRendererServices().filter((s) => s.startsWith('twin.'))).toEqual([
-      'twin.audition', 'twin.hardware.capture', 'twin.hardware.devices', 'twin.live.input', 'twin.live.screenshot', 'twin.live.start', 'twin.live.status', 'twin.live.stop', 'twin.midi.devices',
+      'twin.audition', 'twin.hardware.capture', 'twin.hardware.devices', 'twin.hw.list', 'twin.hw.start', 'twin.hw.status', 'twin.hw.stop',
+      'twin.live.input', 'twin.live.screenshot', 'twin.live.start', 'twin.live.status', 'twin.live.stop', 'twin.midi.devices',
     ]);
+  });
+
+  it('gives every control a title tooltip', () => {
+    stage({ status: 'running', tier: 'binary-emu', tierInfo: TIER_INFO['binary-emu'], device: { available: true, reason: null, open: true, label: 'FM-1', inputs: [{ id: 'a', kind: 'audio-input', label: 'FM-1 Audio', isFm1: true }, { id: 'o', kind: 'midi-out', label: 'FM-1 Midi', isFm1: true }], capturing: false, mirror: false, error: null }, midi: { supported: true, access: 'granted', error: null, inputs: [{ id: 'i1', name: 'MiniLab 3', manufacturer: 'Arturia', connected: true, route: { enabled: true, channel: 0, remapTo: 0, realtime: true, sysex: false }, followClock: false }], outputs: [{ id: 'o1', name: 'loopMIDI Port', manufacturer: '', connected: true, sendNotes: true, sendClock: false }] } });
+    const views = [TwinPanel, __testing.MidiTab, __testing.AudioTab, __testing.SequencerTab, __testing.KeyboardTab, __testing.DeviceTab, TwinIoPanel].map((c) => html(createElement(c)));
+    views.push(html(createElement(TwinEmulateTab, { firmwareId: 'hub:felucca' })));
+    const missing: string[] = [];
+    for (const v of views) {
+      // NumberInput puts its title on the wrapping span (the tooltip covers the field)
+      const numberInputs = (v.match(/fm-number-input/g) ?? []).length;
+      const titledWrappers = (v.match(/<span class="fm-number[^"]*"[^>]*title="[^"]+"/g) ?? []).length;
+      if (titledWrappers < numberInputs) missing.push(`${numberInputs - titledWrappers} number input(s) without a titled wrapper`);
+      for (const tag of v.match(/<(button|select|input|textarea)\b[^>]*>/g) ?? []) {
+        if (/\bhidden=""|type="file"|fm-number-input/.test(tag)) continue;
+        if (!/\btitle="[^"]+"/.test(tag)) missing.push(tag.slice(0, 160));
+      }
+      for (const tag of v.match(/<[a-z]+\b[^>]*role="(slider|button|checkbox|tab)"[^>]*>/g) ?? []) if (!/\btitle="[^"]+"/.test(tag)) missing.push(tag.slice(0, 160));
+    }
+    expect(missing).toEqual([]);
   });
 
   it('exports its stylesheet and stable source encodings', () => {

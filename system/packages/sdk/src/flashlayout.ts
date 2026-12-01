@@ -9,10 +9,13 @@
 import { decodeFlashImage, parseFwsc, type FlashLayout, type FwscPackage } from '@fm1box/hub';
 import type { HardwareProfile } from '@fm1box/project-model';
 
+/** Classification of a flash map region; `unknown` marks ranges no source describes. */
 export type FlashRegionKind = 'boot-head' | 'app-area' | 'storage' | 'reserved' | 'unknown';
 
+/** A file the image directory places in a region: flash offsets `[start, end)` and its CRC result (null when not checked). */
 export interface FlashMapFile { name: string; start: number; end: number; crcOk: boolean | null }
 
+/** One contiguous range of the flash map, flash offsets `[start, end)` in bytes. */
 export interface FlashMapRegion {
   name: string;
   start: number;
@@ -31,6 +34,10 @@ export interface FlashMapRegion {
   usedBytes: number | null;
 }
 
+/**
+ * Physical flash map of one image, as built by `buildFlashMap`: every range from offset 0 to the flash size
+ * (or the image end), gaps reported as `unknown`, plus the app slot and any warnings found on the way.
+ */
 export interface FlashMap {
   label: string;
   /** Physical flash size from the hardware profile; null when the profile does not establish it. */
@@ -49,6 +56,7 @@ export interface FlashMap {
   warnings: string[];
 }
 
+/** A deciphered flash image and its decoded layout, ready for `buildFlashMap` or `diffImages`. */
 export interface FlashSource {
   label: string;
   identity: string | null;
@@ -58,6 +66,7 @@ export interface FlashSource {
   warnings: string[];
 }
 
+/** Wraps a parsed `.fwsc` package as a `FlashSource`; `label` defaults to the package identity. */
 export function flashSourceFromPackage(pkg: FwscPackage, label = pkg.identity): FlashSource {
   return { label, identity: pkg.identity, plain: pkg.flash, layout: pkg.flashLayout, warnings: pkg.warnings };
 }
@@ -88,6 +97,11 @@ function trimmedLength(plain: Uint8Array, start: number, end: number): number {
 
 const STORAGE = /^(VM|USR|USER|USRTRIM|USRFLASH)$/i;
 
+/**
+ * Builds the flash map of an image from its own directory (boot head, app area, declared regions), fills gaps
+ * with `unknown` ranges up to the profile's physical flash size, and marks ranges the hardware profile protects.
+ * Never throws for odd images: overlaps, overruns and unrecognised headers become `warnings`.
+ */
 export function buildFlashMap(src: FlashSource, profile?: HardwareProfile): FlashMap {
   const L = src.layout;
   const flashFact = profile?.memory.flashPhysicalBytes;
@@ -167,6 +181,7 @@ export function buildFlashMap(src: FlashSource, profile?: HardwareProfile): Flas
 // diff
 // ---------------------------------------------------------------------------------------------
 
+/** Comparison of one named region (or `region / file`) between image A and image B. */
 export interface RegionDiff {
   name: string;
   /** Range in image B (the new image); for regions only in A, A's range. */
@@ -182,6 +197,7 @@ export interface RegionDiff {
   note: string | null;
 }
 
+/** Result of `diffImages`: whole-image totals, per-region rows, protected-range changes and a one-line summary. */
 export interface ImageDiff {
   a: { label: string; identity: string | null; imageBytes: number; appUsedBytes: number | null };
   b: { label: string; identity: string | null; imageBytes: number; appUsedBytes: number | null };

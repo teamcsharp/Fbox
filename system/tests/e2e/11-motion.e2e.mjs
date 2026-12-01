@@ -147,6 +147,124 @@ function pct(values) {
   return { n: v.length, p50: q(0.5), p95: q(0.95), max: v.length ? Math.round(v[v.length - 1] * 100) / 100 : null };
 }
 
+/** Minimal PNG decoder (8-bit RGB / RGBA, non-interlaced, all five filters) → {width, height, rgb: Uint8Array}. */
+function decodePng(buf) {
+  assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'PNG signature');
+  let o = 8, width = 0, height = 0, colorType = 0;
+  const idat = [];
+  while (o < buf.length) {
+    const len = buf.readUInt32BE(o); const type = buf.toString('ascii', o + 4, o + 8); const data = buf.subarray(o + 8, o + 8 + len);
+    if (type === 'IHDR') { width = data.readUInt32BE(0); height = data.readUInt32BE(4); assert.equal(data[8], 8, 'bit depth 8'); colorType = data[9]; assert.equal(data[12], 0, 'not interlaced'); }
+    else if (type === 'IDAT') idat.push(data);
+    else if (type === 'IEND') break;
+    o += 12 + len;
+  }
+  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : assert.fail(`unsupported PNG colour type ${colorType}`);
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * bpp;
+  const out = new Uint8Array(width * height * bpp);
+  for (let y = 0; y < height; y++) {
+    const f = raw[y * (stride + 1)];
+    for (let x = 0; x < stride; x++) {
+      const v = raw[y * (stride + 1) + 1 + x];
+      const a = x >= bpp ? out[y * stride + x - bpp] : 0;
+      const b = y > 0 ? out[(y - 1) * stride + x] : 0;
+      const c = x >= bpp && y > 0 ? out[(y - 1) * stride + x - bpp] : 0;
+      let p;
+      if (f === 0) p = 0; else if (f === 1) p = a; else if (f === 2) p = b; else if (f === 3) p = (a + b) >> 1;
+      else { const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c); p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c; }
+      out[y * stride + x] = (v + p) & 255;
+    }
+  }
+  const rgb = new Uint8Array(width * height * 3);
+  for (let i = 0; i < width * height; i++) { rgb[i * 3] = out[i * bpp]; rgb[i * 3 + 1] = out[i * bpp + 1]; rgb[i * 3 + 2] = out[i * bpp + 2]; }
+  return { width, height, rgb };
+}
+
+const TL = '[data-panel="motion.timeline"]';
+const tlGrid = (page) => page.locator(`${TL} canvas[aria-label="Timeline tracks and keyframes"]`);
+/** "t / duration ms" label of the timeline toolbar → {t, d}. */
+const tlTime = (page) => page.evaluate((sel) => {
+  const s = [...document.querySelectorAll(`${sel} .fm-motion-toolbar span`)].find((x) => /^\d+ \/ \d+ ms$/.test(x.textContent ?? ''));
+  const m = /^(\d+) \/ (\d+) ms$/.exec(s?.textContent ?? '');
+  return m ? { t: Number(m[1]), d: Number(m[2]) } : null;
+}, TL);
+/** RGB bytes of the transition preview canvas, as base64 (the canvas holds the display-resolution frame). */
+const previewRgb = async (page) => {
+  const r = await page.evaluate((sel) => {
+    const c = document.querySelector(`${sel} canvas[aria-label="Transition preview"]`);
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const rgb = new Uint8Array(c.width * c.height * 3);
+    for (let i = 0, j = 0; i < d.length; i += 4) { rgb[j++] = d[i]; rgb[j++] = d[i + 1]; rgb[j++] = d[i + 2]; }
+    let s = '';
+    for (let i = 0; i < rgb.length; i += 0x8000) s += String.fromCharCode.apply(null, rgb.subarray(i, i + 0x8000));
+    return { w: c.width, h: c.height, b64: btoa(s) };
+  }, TL);
+  return { width: r.w, height: r.h, rgb: new Uint8Array(Buffer.from(r.b64, 'base64')) };
+};
+function diffRgb(a, b) {
+  assert.deepEqual([a.width, a.height], [b.width, b.height], 'same frame size');
+  let n = 0, first = null;
+  for (let i = 0; i < a.rgb.length; i += 3) {
+    if (a.rgb[i] !== b.rgb[i] || a.rgb[i + 1] !== b.rgb[i + 1] || a.rgb[i + 2] !== b.rgb[i + 2]) {
+      n++;
+      if (!first) { const p = i / 3; first = { x: p % a.width, y: Math.floor(p / a.width), got: [...a.rgb.subarray(i, i + 3)], want: [...b.rgb.subarray(i, i + 3)] }; }
+    }
+  }
+  return { mismatched: n, first };
+}
+/** Layout of the timeline grid canvas in page coordinates (mirrors timeline.ts DEFAULT_TIMELINE_LAYOUT). */
+async function tlGeometry(page) {
+  const box = await tlGrid(page).boundingBox();
+  assert.ok(box && box.width > 300, `timeline grid is laid out (${JSON.stringify(box)})`);
+  const labelWidth = 132, padRight = 14, rulerHeight = 22, rowHeight = 24;
+  const span = box.width - labelWidth - padRight;
+  return {
+    box, rulerY: box.y + rulerHeight / 2,
+    xOf: (t, d) => box.x + labelWidth + (t / d) * span,
+    rowY: (row) => box.y + rulerHeight + row * rowHeight + rowHeight / 2,
+  };
+}
+/** Wait until the timeline label shows time `want` (±tol ms). */
+const waitTlTime = (page, want, tol = 1) => page.waitForFunction(([sel, w, tol]) => {
+  const s = [...document.querySelectorAll(`${sel} .fm-motion-toolbar span`)].find((x) => /^\d+ \/ \d+ ms$/.test(x.textContent ?? ''));
+  const t = Number(/^(\d+)/.exec(s?.textContent ?? '')?.[1] ?? -1);
+  return Math.abs(t - w) <= tol;
+}, [TL, want, tol]);
+/**
+ * Oracle check: render the main-process frames of the two screens once (screen.render), then compare the
+ * preview canvas at the current playhead with motion.renderFrames for the motion's current state.
+ */
+async function makeOracle(a, fromId, toId) {
+  const f = ok(await a.tool('screen.render', { screenId: fromId, fileName: `or-${fromId}.png` }), 'screen.render from');
+  const t = ok(await a.tool('screen.render', { screenId: toId, fileName: `or-${toId}.png` }), 'screen.render to');
+  const projectDir = f.absolutePath.slice(0, f.absolutePath.length - f.path.length);
+  let n = 0;
+  return async (motionId, what) => {
+    const time = (await tlTime(a.page)).t;
+    const px = await previewRgb(a.page);
+    const r = ok(await a.tool('motion.renderFrames', { motionId, from: { path: f.path }, to: { path: t.path }, times: [time], output: 'frames', name: `oracle-${n++}` }), `motion.renderFrames (${what})`);
+    const diff = diffRgb(px, decodePng(readFileSync(join(projectDir, r.files[0]))));
+    assert.equal(diff.mismatched, 0, `${what} at ${time} ms: preview differs from motion.renderFrames in ${diff.mismatched} px (first ${JSON.stringify(diff.first)})`);
+    return { time, hash: r.hashes[0] };
+  };
+}
+
+/**
+ * Controls (button / select / input) inside `rootSelector` that have no tooltip: neither their own title nor
+ * one on the NumberInput wrapper. The product generates its documentation from these tooltips.
+ */
+const untitledControls = (page, rootSelector) => page.evaluate((sel) => [...document.querySelectorAll(sel)].flatMap((root) => [...root.querySelectorAll('button, select, input, textarea')])
+  .filter((el) => el.offsetParent !== null && !(el.getAttribute('title') || el.closest('.fm-number')?.getAttribute('title')))
+  .map((el) => `${el.tagName.toLowerCase()}[${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 30) ?? ''}]`), rootSelector);
+
+/** Click a transition's label in the flow editor (real pointer) so that the timeline shows its motion. */
+async function selectEdge(a, edgeId) {
+  const label = a.page.locator(`[data-panel="motion.flowEditor"] [data-edge="${edgeId}"]`);
+  await label.click();
+  await a.page.waitForFunction((id) => document.querySelector(`[data-edge="${id}"]`)?.classList.contains('is-selected'), edgeId);
+}
+
 // ---------------------------------------------------------------------------------------------
 // tests
 // ---------------------------------------------------------------------------------------------
@@ -506,6 +624,8 @@ export const tests = {
       // the timeline follows the selected transition
       await page.waitForSelector(`[data-panel="motion.timeline"][data-motion="${motionId}"]`);
       await a.shot('motion-inspector-transition');
+      // every control of the transition inspector and the flow toolbar carries a tooltip
+      assert.deepEqual(await untitledControls(page, '[data-testid="inspector"] [data-inspector="flowEdge"], [data-panel="motion.flowEditor"] .fm-motion-toolbar'), [], 'controls without a tooltip');
       await assertClean(a, errors);
       return { metrics: { buttonControls: byType('button').length, keyControls: byType('key').length, encoderControls: byType('encoder').length } };
     } finally { await a.cleanup(); }
@@ -618,13 +738,21 @@ export const tests = {
       const panel = page.locator('[data-panel="motion.flowEditor"]');
       const nodeClass = (id) => flowNode(page, id).locator('.fm-motion-node').getAttribute('class');
       const waitActive = (id, what) => page.waitForFunction((sid) => document.querySelector(`[data-panel="motion.flowEditor"] [data-screen="${sid}"]`)?.classList.contains('is-active'), id, { timeout: 4000 })
-        .catch((err) => { throw new Error(`${what}: screen never became active — ${err.message.split('\n')[0]}`); });
+        .catch(async (err) => {
+          const simText = await page.locator('[data-panel="motion.flowEditor"] .fm-motion-sim').textContent().catch(() => '(no simulator)');
+          throw new Error(`${what}: screen never became active — ${err.message.split('\n')[0]} — simulator: ${simText}`);
+        });
       const activeScreens = () => page.evaluate(() => [...document.querySelectorAll('[data-panel="motion.flowEditor"] .fm-motion-node.is-active')].map((n) => n.getAttribute('data-screen')));
       const activeEdges = () => page.evaluate(() => [...document.querySelectorAll('[data-panel="motion.flowEditor"] .fm-motion-edge-label.is-active')].map((n) => n.getAttribute('data-edge')));
       const pathActive = (id) => page.evaluate((eid) => document.querySelector(`[data-panel="motion.flowEditor"] .react-flow__edge[data-id="${eid}"]`)?.classList.contains('is-active') ?? false, id);
       const press = async (control) => {
-        const b = await panel.locator(`.fm-motion-sim button[data-control="${control}"]`).boundingBox();
+        const btn = panel.locator(`.fm-motion-sim button[data-control="${control}"]`);
+        // the simulator panel scrolls (e.g. after focusing a field at its bottom): bring the control into view like a user would
+        await btn.scrollIntoViewIfNeeded();
+        const b = await btn.boundingBox();
         assert.ok(b, `virtual control ${control} is on screen`);
+        const hit = await page.evaluate(([x, y, c]) => document.elementFromPoint(x, y)?.closest('button')?.dataset.control === c, [b.x + b.width / 2, b.y + b.height / 2, control]);
+        assert.ok(hit, `virtual control ${control} is the element under the pointer`);
         await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
         await page.mouse.down();
         await page.mouse.up();
@@ -640,6 +768,7 @@ export const tests = {
       assert.deepEqual(await sim.locator('button[data-control^="key."]').evaluateAll((bs) => bs.map((b) => b.dataset.control)), ids('key'));
       assert.equal(await sim.locator('button[aria-label$=" clockwise"]').count(), ids('encoder').length);
       await waitActive(home, 'start');
+      assert.deepEqual(await untitledControls(page, '[data-panel="motion.flowEditor"] .fm-motion-sim, [data-panel="motion.flowEditor"] .react-flow__controls'), [], 'simulator controls without a tooltip');
       assert.deepEqual(await activeScreens(), [home]);
       assert.deepEqual(await activeEdges(), []);
       const t0 = Date.now();
@@ -709,6 +838,7 @@ export const tests = {
       await a.shot('motion-simulate-walked');
 
       // a held button shows as held until the pointer is released
+      await sim.locator('button[data-control="button.SAVE"]').scrollIntoViewIfNeeded();
       const playBox = await sim.locator('button[data-control="button.SAVE"]').boundingBox();
       await page.mouse.move(playBox.x + playBox.width / 2, playBox.y + playBox.height / 2);
       await page.mouse.down();
@@ -717,16 +847,24 @@ export const tests = {
       await page.waitForFunction(() => !document.querySelector('.fm-motion-sim button[data-control="button.SAVE"]')?.classList.contains('is-active'));
 
       // while simulating, the graph cannot be edited by accident
+      // (a drag that starts on a node that cannot be dragged pans the view instead: everything moves together,
+      // so the check is the node's flow-space position and its offset to the other screens, not its window position)
       const hb = await nodeBox(page, home);
+      const hp = await nodePos(page, home);
+      const mb = await nodeBox(page, menu);
       await page.mouse.move(hb.x + hb.width / 2, hb.y + 12);
       await page.mouse.down();
       await page.mouse.move(hb.x + hb.width / 2 + 60, hb.y + 60, { steps: 6 });
       await page.mouse.up();
+      const hp2 = await nodePos(page, home);
       const hb2 = await nodeBox(page, home);
-      assert.ok(Math.abs(hb2.x - hb.x) < 1 && Math.abs(hb2.y - hb.y) < 1, 'nodes are not draggable in simulate mode');
+      const mb2 = await nodeBox(page, menu);
+      assert.deepEqual(hp2, hp, 'nodes are not draggable in simulate mode (flow position unchanged)');
+      assert.ok(Math.abs((hb2.x - mb2.x) - (hb.x - mb.x)) < 1 && Math.abs((hb2.y - mb2.y) - (hb.y - mb.y)) < 1, 'the screen did not move relative to the others');
+      assert.deepEqual((await projectDoc(a)).flow.layout, before.flow.layout, 'no layout stored by the gesture');
 
       // reset → start screen, nothing highlighted
-      await sim.getByRole('button', { name: 'Reset' }).click();
+      await sim.getByRole('button', { name: 'Reset', exact: true }).click();
       await page.waitForFunction(() => document.querySelectorAll('[data-panel="motion.flowEditor"] .fm-motion-edge-label.is-active').length === 0);
       assert.deepEqual(await activeScreens(), [home]);
       // simulation never edits the project
@@ -751,6 +889,454 @@ export const tests = {
       assert.deepEqual(await activeScreens(), []);
       await assertClean(a, errors);
       return { metrics: { pressToHighlightMs, timerFiredAfterMs: timerMs, simulatedWallMs: Date.now() - t0, motionId } };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'timeline: every motion preset, scrubbed with the pointer, shows exactly the pixels motion.renderFrames produces; scrub frame times'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      const [home, menu] = await setup(a, 'Timeline Presets');
+      const edgeId = ok(await a.tool('flow.addTransition', { from: home, to: menu, trigger: { type: 'button', ref: 'button.PLAY', event: 'press' } }), 'flow.addTransition').edgeId;
+      const motionId = ok(await a.tool('motion.create', { preset: 'slide', durationMs: 400, easing: 'easeInOut', assignToEdgeId: edgeId, name: 'Preset probe' }), 'motion.create').motionId;
+      await selectEdge(a, edgeId);
+      await page.waitForSelector(`${TL}[data-motion="${motionId}"]`);
+      assert.match(await page.locator(`${TL} .fm-motion-preview-info`).textContent(), /Home → Menu/, 'the preview runs between the two screens of the transition');
+      assert.equal(await page.locator(`${TL} .fm-motion-preview-info .fm-motion-warn`).count(), 0, 'no placeholder: both screens are rendered');
+      // the oracle's inputs: both screens rendered by the deterministic rasterizer in the main process
+      const homePng = ok(await a.tool('screen.render', { screenId: home, fileName: 'tl-home.png' }), 'screen.render home');
+      const menuPng = ok(await a.tool('screen.render', { screenId: menu, fileName: 'tl-menu.png' }), 'screen.render menu');
+      const projectDir = homePng.absolutePath.slice(0, homePng.absolutePath.length - homePng.path.length);
+      assert.ok(existsSync(join(projectDir, homePng.path)), 'project directory resolved');
+      const sel = (label) => page.locator(`${TL} .fm-motion-toolbar select[aria-label="${label}"]`);
+
+      const variants = [
+        ...['left', 'right', 'up', 'down'].map((direction) => ({ kind: 'slide', direction })),
+        ...['left', 'right', 'up', 'down'].map((direction) => ({ kind: 'scroll', direction })),
+        ...['left', 'right', 'up', 'down'].map((direction) => ({ kind: 'wipe', direction })),
+        { kind: 'fade' }, { kind: 'none' },
+      ];
+      const fractions = [0.23, 0.5, 0.81];
+      const report = [];
+      let frames = 0;
+      let firstChange = true;
+      for (const v of variants) {
+        const cur = (await projectDoc(a)).motions[motionId];
+        if (cur.kind !== v.kind) {
+          const depth = await undoDepth(a);
+          if (firstChange) {
+            // real keyboard input on the native select: arrow keys step through the preset list
+            await sel('Preset').focus();
+            const options = await sel('Preset').locator('option').evaluateAll((os) => os.map((o) => o.value));
+            const steps = options.indexOf(v.kind) - options.indexOf(cur.kind);
+            for (let i = 0; i < Math.abs(steps); i++) await page.keyboard.press(steps > 0 ? 'ArrowDown' : 'ArrowUp');
+            firstChange = false;
+          } else {
+            await sel('Preset').selectOption(v.kind);
+          }
+          await waitForProject(a, (p) => p.motions[motionId].kind === v.kind, `preset ${v.kind}`);
+          assert.ok(await undoDepth(a) > depth, 'changing the preset is an undoable command');
+          assert.equal(await lastLabel(a), 'Change preset');
+        }
+        if (v.direction && (await projectDoc(a)).motions[motionId].direction !== v.direction) {
+          await sel('Direction').selectOption(v.direction);
+          await waitForProject(a, (p) => p.motions[motionId].direction === v.direction, `direction ${v.direction}`);
+        }
+        await page.waitForSelector(`${TL}[data-motion="${motionId}"]`);
+        const g = await tlGeometry(page);
+        const d = (await tlTime(page)).d;
+        const shots = [];
+        if (d === 0) {
+          shots.push({ t: (await tlTime(page)).t, px: await previewRgb(page) });
+        } else {
+          // scrub: press on the ruler at 0 and drag; frames are captured while the pointer is still down
+          await page.mouse.move(g.xOf(0, d), g.rulerY);
+          await page.mouse.down();
+          for (const f of fractions) {
+            await page.mouse.move(g.xOf(f * d, d), g.rulerY, { steps: 6 });
+            await page.waitForFunction(([sel, want]) => {
+              const s = [...document.querySelectorAll(`${sel} .fm-motion-toolbar span`)].find((x) => /^\d+ \/ \d+ ms$/.test(x.textContent ?? ''));
+              const t = Number(/^(\d+)/.exec(s?.textContent ?? '')?.[1] ?? -1);
+              return Math.abs(t - want) <= 2;
+            }, [TL, f * d]);
+            const t = (await tlTime(page)).t;
+            shots.push({ t, px: await previewRgb(page) });
+          }
+          await page.mouse.up();
+          assert.ok(shots.every((s, i) => Math.abs(s.t - fractions[i] * d) <= 2), `playhead follows the pointer (${shots.map((s) => s.t)})`);
+        }
+        const name = `tl-${v.kind}-${v.direction ?? 'x'}`;
+        const r = ok(await a.tool('motion.renderFrames', { motionId, from: { path: homePng.path }, to: { path: menuPng.path }, times: shots.map((s) => s.t), output: 'frames', name }), `motion.renderFrames ${name}`);
+        assert.deepEqual(r.times, shots.map((s) => s.t));
+        const distinct = new Set();
+        shots.forEach((s, i) => {
+          const want = decodePng(readFileSync(join(projectDir, r.files[i])));
+          const diff = diffRgb(s.px, want);
+          assert.equal(diff.mismatched, 0, `${v.kind} ${v.direction ?? ''} at ${s.t} ms: preview differs from motion.renderFrames in ${diff.mismatched} px (first ${JSON.stringify(diff.first)})`);
+          distinct.add(r.hashes[i]);
+          frames++;
+        });
+        if (v.kind !== 'none') assert.equal(distinct.size, shots.length, `${v.kind} ${v.direction ?? ''}: the scrubbed frames differ from each other (it really animates)`);
+        report.push(`${v.kind}${v.direction ? `-${v.direction}` : ''}@${shots.map((s) => s.t).join('/')}`);
+      }
+      await a.shot('motion-timeline-scrub');
+
+      // scrub performance: back and forth across the ruler, many pointer moves; rAF intervals and input→frame latency
+      await sel('Preset').selectOption('slide');
+      await waitForProject(a, (p) => p.motions[motionId].kind === 'slide', 'back to slide');
+      const g = await tlGeometry(page);
+      const d = (await tlTime(page)).d;
+      await page.evaluate((sel) => {
+        const c = document.querySelector(`${sel} canvas[aria-label="Timeline tracks and keyframes"]`);
+        window.__scrubLat = [];
+        c.addEventListener('pointermove', (e) => { const ts = e.timeStamp; requestAnimationFrame(() => window.__scrubLat.push(performance.now() - ts)); }, { capture: true });
+      }, TL);
+      const ft = await withFrameTimes(page, async () => {
+        await page.mouse.move(g.xOf(0, d), g.rulerY);
+        await page.mouse.down();
+        for (let pass = 0; pass < 3; pass++) {
+          await page.mouse.move(g.xOf(d, d), g.rulerY, { steps: 60 });
+          await page.mouse.move(g.xOf(0, d), g.rulerY, { steps: 60 });
+        }
+        await page.mouse.up();
+      });
+      const lat = pct(await page.evaluate(() => window.__scrubLat));
+      assert.ok(lat.n >= 300, `pointer moves were delivered (${lat.n})`);
+      assert.ok(ft.p95 < 50, `scrubbing keeps the frame interval p95 under 50 ms (${ft.p95} ms)`);
+
+      // playback: Play runs the playhead in real time (looping), Space on the track canvas pauses it
+      const play = page.locator(`${TL} .fm-motion-toolbar button[aria-label="Play"]`);
+      await page.locator(`${TL} .fm-motion-toolbar button[aria-label="To start"]`).click();
+      await waitTlTime(page, 0, 0);
+      const playTimes = new Set();
+      const pb = await withFrameTimes(page, async () => {
+        await play.click();
+        await page.locator(`${TL} .fm-motion-toolbar button[aria-label="Pause"]`).waitFor();
+        for (let i = 0; i < 6; i++) { playTimes.add((await tlTime(page)).t); await page.waitForTimeout(150); }
+      });
+      assert.ok(playTimes.size >= 4, `the playhead advances while playing (${[...playTimes]})`);
+      const seen = (await tlTime(page)).t;
+      assert.ok(seen >= 0 && seen <= d, `playhead within the motion (${seen})`);
+      await tlGrid(page).focus();
+      await page.keyboard.press(' ');
+      await play.waitFor();
+      const paused = (await tlTime(page)).t;
+      await page.waitForTimeout(250);
+      assert.equal((await tlTime(page)).t, paused, 'paused: the playhead stands still');
+      await assertClean(a, errors);
+      return { metrics: { variants: variants.length, framesComparedPixelExact: frames, scrubLongestFrameNote: 'max includes any GC / background pause during the 6 sweeps', scrubFrameMsP50: ft.p50, scrubFrameMsP95: ft.p95, scrubFrameMsMax: ft.max, scrubFrames: ft.n, scrubInputToFrameMsP50: lat.p50, scrubInputToFrameMsP95: lat.p95, scrubPointerMoves: lat.n, playbackFrameMsP50: pb.p50, playbackFrameMsP95: pb.p95, sampled: report.join(' ') } };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'timeline: duration and easing, keyframe drag (one undo step, snapping), double-click adds, Delete removes — preview stays pixel-exact'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      const [home, menu] = await setup(a, 'Timeline Keys');
+      const edgeId = ok(await a.tool('flow.addTransition', { from: home, to: menu, trigger: { type: 'button', ref: 'button.PLAY', event: 'press' } }), 'flow.addTransition').edgeId;
+      const motionId = ok(await a.tool('motion.create', { preset: 'slide', direction: 'left', durationMs: 400, easing: 'easeInOut', assignToEdgeId: edgeId }), 'motion.create').motionId;
+      await selectEdge(a, edgeId);
+      await page.waitForSelector(`${TL}[data-motion="${motionId}"]`);
+      const oracle = await makeOracle(a, home, menu);
+      const motion = async () => (await projectDoc(a)).motions[motionId];
+      const waitMotion = async (check, what) => (await waitForProject(a, (p) => check(p.motions[motionId]), what)).motions[motionId];
+      const tb = (label) => page.locator(`${TL} .fm-motion-toolbar [aria-label="${label}"]`);
+      const kb = (label) => page.locator(`${TL} .fm-motion-keybar [aria-label="${label}"]`);
+      const scrub = async (t) => {
+        const g = await tlGeometry(page);
+        const d = (await tlTime(page)).d;
+        await page.mouse.click(g.xOf(t, d), g.rulerY);
+        await waitTlTime(page, t);
+      };
+
+      // ---- duration: typed into the toolbar field, one undo step, the ruler follows
+      let depth = await undoDepth(a);
+      await tb('Duration').click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('600');
+      await page.keyboard.press('Enter');
+      await waitMotion((m) => m.durationMs === 600, 'duration 600');
+      assert.equal(await undoDepth(a), depth + 1, 'typing a duration is one undo step');
+      assert.equal(await lastLabel(a), 'Change duration');
+      await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} .fm-motion-toolbar span`)].some((x) => / \/ 600 ms$/.test(x.textContent ?? '')), TL);
+      await scrub(150); // a quarter in: easeInOut and linear differ there (they meet at the midpoint)
+      const easeInOut = await oracle(motionId, 'slide easeInOut 600 ms');
+
+      // ---- easing: the same instant now shows a different frame
+      depth = await undoDepth(a);
+      await tb('Easing').selectOption('linear');
+      await waitMotion((m) => m.easing === 'linear', 'easing linear');
+      assert.equal(await lastLabel(a), 'Change easing');
+      assert.equal(await undoDepth(a), depth + 1);
+      await scrub(150);
+      const linear = await oracle(motionId, 'slide linear 600 ms');
+      assert.notEqual(linear.hash, easeInOut.hash, 'easing changes the frame at a quarter of the duration');
+
+      // ---- keyframe drag: the preset's end keyframe of to.x, with Alt (no snapping)
+      const g = await tlGeometry(page);
+      const d = 600;
+      depth = await undoDepth(a);
+      const endX = g.xOf(d, d);
+      const y0 = g.rowY(0);
+      await page.mouse.move(endX, y0);
+      await page.keyboard.down('Alt');
+      await page.mouse.down();
+      await page.mouse.move(g.xOf(453, d), y0, { steps: 15 });
+      await waitTlTime(page, 453, 1); // the playhead rides on the dragged keyframe
+      assert.equal(await undoDepth(a), depth, 'nothing is committed while the keyframe is being dragged');
+      const midDrag = await previewRgb(page);
+      await page.mouse.up();
+      await page.keyboard.up('Alt');
+      const moved = await waitMotion((m) => m.tracks.length > 0, 'keyframe drag committed');
+      assert.equal(moved.kind, 'custom', 'editing a preset converts it to keyframes');
+      assert.equal(await undoDepth(a), depth + 1, 'the whole drag is ONE undo step');
+      assert.equal(await lastLabel(a), 'Move keyframe');
+      const tx = moved.tracks.find((t) => t.target === 'to' && t.property === 'x');
+      assert.ok(tx, `to.x track (${JSON.stringify(moved.tracks)})`);
+      assert.deepEqual(tx.keyframes.map((k) => k.t), [0, 453], 'Alt-drag: the keyframe lands exactly under the pointer');
+      await oracle(motionId, 'after keyframe drag');
+      // what was shown mid-drag is the frame that was then committed
+      assert.equal(diffRgb(midDrag, await previewRgb(page)).mismatched, 0, 'mid-drag preview = committed result');
+
+      // a plain drag snaps (grid of rulerStep/5 ms within 5 px)
+      depth = await undoDepth(a);
+      await page.mouse.move(g.xOf(453, d), y0);
+      await page.mouse.down();
+      await page.mouse.move(g.xOf(503, d), y0, { steps: 10 });
+      await page.mouse.up();
+      const snapped = await waitMotion((m) => m.tracks[0].keyframes[1].t !== 453, 'second drag committed');
+      const st = snapped.tracks.find((t) => t.target === 'to' && t.property === 'x').keyframes[1].t;
+      assert.equal(st % 10, 0, `snapped to the 10 ms grid (${st})`);
+      assert.ok(Math.abs(st - 503) <= 5, `snapped near the pointer (${st})`);
+      assert.equal(await undoDepth(a), depth + 1);
+
+      // undo / redo with the keyboard: one drag at a time, then back to the preset
+      await page.keyboard.press('Control+z');
+      await waitMotion((m) => m.tracks[0]?.keyframes[1]?.t === 453, 'undo → Alt-drag position');
+      await page.keyboard.press('Control+z');
+      await waitMotion((m) => m.kind === 'slide' && m.tracks.length === 0, 'undo → the preset again');
+      await page.keyboard.press('Control+y');
+      await page.keyboard.press('Control+y');
+      await waitMotion((m) => m.tracks[0]?.keyframes[1]?.t === st, 'redo twice');
+
+      // ---- double-click on the track adds a keyframe with the current value: the picture does not change
+      await scrub(200);
+      const before = await previewRgb(page);
+      const n0 = (await motion()).tracks[0].keyframes.length;
+      depth = await undoDepth(a);
+      await page.mouse.dblclick(g.xOf(200, d), y0);
+      const added = await waitMotion((m) => m.tracks[0].keyframes.length === n0 + 1, 'keyframe added');
+      assert.equal(await lastLabel(a), 'Add keyframe');
+      assert.ok(await undoDepth(a) === depth + 1, 'adding is one undo step');
+      const k = added.tracks[0].keyframes.findIndex((x) => x.t === 200);
+      assert.ok(k > 0, `new keyframe at 200 ms (${JSON.stringify(added.tracks[0].keyframes)})`);
+      await waitTlTime(page, 200);
+      assert.equal(diffRgb(await previewRgb(page), before).mismatched, 0, 'a new keyframe takes the current value: no visual change');
+      // the key bar edits the selected keyframe
+      assert.equal(await kb('Keyframe time').inputValue(), '200');
+      await kb('Keyframe value').click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('30');
+      await page.keyboard.press('Enter');
+      await waitMotion((m) => m.tracks[0].keyframes[k].value === 30, 'keyframe value 30');
+      assert.equal(await lastLabel(a), 'Edit keyframe');
+      await kb('Keyframe easing').selectOption('easeOut');
+      await waitMotion((m) => m.tracks[0].keyframes[k].easing === 'easeOut', 'keyframe easing');
+      await scrub(120);
+      await oracle(motionId, 'edited keyframe value + easing');
+      await scrub(200);
+      await oracle(motionId, 'at the edited keyframe');
+      await a.shot('motion-timeline-keys');
+
+      // ---- Delete removes the selected keyframe (focus is on the track canvas after the click)
+      const kfX = g.xOf(200, d);
+      await page.mouse.click(kfX, y0); // selects the keyframe (hit radius 7 px)
+      assert.equal(await kb('Keyframe time').inputValue(), '200', 'clicking the keyframe selects it');
+      depth = await undoDepth(a);
+      await page.keyboard.press('Delete');
+      await waitMotion((m) => m.tracks[0].keyframes.length === n0, 'keyframe deleted');
+      assert.equal(await lastLabel(a), 'Delete keyframe');
+      assert.equal(await undoDepth(a), depth + 1);
+      assert.equal((await motion()).tracks[0].keyframes.some((x) => x.t === 200), false);
+      await scrub(200);
+      await oracle(motionId, 'after delete');
+
+      // ---- a new track from the key bar (layer opacity) also previews exactly
+      await kb('New track target').selectOption('from');
+      await kb('New track property').selectOption('opacity');
+      await page.locator(`${TL} .fm-motion-keybar button`, { hasText: 'Track' }).click();
+      await waitMotion((m) => m.tracks.some((t) => t.target === 'from' && t.property === 'opacity'), 'opacity track added');
+      const row = (await motion()).tracks.findIndex((t) => t.target === 'from' && t.property === 'opacity');
+      await kb('Keyframe value').click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('64');
+      await page.keyboard.press('Enter');
+      await waitMotion((m) => m.tracks[row].keyframes[0].value === 64, 'opacity start 64');
+      await scrub(90);
+      await oracle(motionId, 'with an opacity track');
+      await assertClean(a, errors);
+      return { metrics: { snappedTo: st, keyframesAfter: (await motion()).tracks.map((t) => `${t.target}.${t.property}:${t.keyframes.length}`).join(' ') } };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'cost badge: every preset classified like motion.cost; unsupported effects flagged with their reason; motion inspector offers the cheaper alternative'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      const [home, menu] = await setup(a, 'Motion Cost');
+      const edgeId = ok(await a.tool('flow.addTransition', { from: home, to: menu, trigger: { type: 'button', ref: 'button.PLAY', event: 'press' } }), 'flow.addTransition').edgeId;
+      const motionId = ok(await a.tool('motion.create', { preset: 'slide', durationMs: 300, assignToEdgeId: edgeId }), 'motion.create').motionId;
+      await selectEdge(a, edgeId);
+      await page.waitForSelector(`${TL}[data-motion="${motionId}"]`);
+      const tlBadge = page.locator(`${TL} .fm-motion-toolbar .fm-badge`, { hasText: 'est.' });
+      const tlProblems = page.locator(`${TL} .fm-motion-toolbar .fm-badge`, { hasText: /problem/ });
+      const insp = page.locator('[data-testid="inspector"] [data-inspector="flowEdge"]');
+      const inspBadge = insp.locator('.fm-badge', { hasText: 'est.' });
+      const waitBadge = (want) => page.waitForFunction(([sel, w]) => [...document.querySelectorAll(`${sel} .fm-motion-toolbar .fm-badge`)].some((b) => b.textContent === `${w} · est.`), [TL, want]);
+
+      // every preset (and direction): the badge says what the cost model says, its tooltip gives the reason
+      const classes = {};
+      for (const [kind, dirs] of [['none', [null]], ['slide', ['left', 'up']], ['scroll', ['left', 'up']], ['wipe', ['left', 'up']], ['fade', [null]]]) {
+        for (const dir of dirs) {
+          ok(await a.tool('motion.update', { motionId, kind, ...(dir ? { direction: dir } : {}) }), `motion.update ${kind}`);
+          const c = ok(await a.tool('motion.cost', { motionId }), 'motion.cost');
+          await waitBadge(c.classification);
+          assert.equal(await tlBadge.textContent(), `${c.classification} · est.`);
+          assert.equal(await inspBadge.textContent(), `${c.classification} · est.`, 'the transition inspector shows the same estimate');
+          const title = await tlBadge.getAttribute('title');
+          assert.ok(title.startsWith(c.reason ?? c.reasons?.[0] ?? ''), `tooltip starts with the reason (${title.slice(0, 120)} / ${JSON.stringify(c).slice(0, 200)})`);
+          assert.match(title, /Estimate \(inferred, not measured\)/, 'the tooltip says it is an estimate');
+          assert.equal(await tlProblems.count(), 0);
+          classes[`${kind}${dir ? `-${dir}` : ''}`] = c.classification;
+        }
+      }
+
+      // sprite preset without a sprite asset: unsupported, the problem is named, renderFrames refuses
+      await page.locator(`${TL} .fm-motion-toolbar select[aria-label="Preset"]`).selectOption('sprite');
+      await waitForProject(a, (p) => p.motions[motionId].kind === 'sprite', 'sprite preset');
+      await waitBadge('unsupported');
+      await tlProblems.waitFor();
+      assert.equal(await tlProblems.textContent(), '1 problem');
+      assert.match(await tlProblems.getAttribute('title'), /sprite asset/);
+      assert.match(await tlBadge.getAttribute('title'), /sprite asset/);
+      const spriteCost = ok(await a.tool('motion.cost', { motionId }), 'motion.cost sprite');
+      assert.equal(spriteCost.classification, 'unsupported');
+      assert.ok(spriteCost.findings.some((f) => f.code === 'sprite_missing'));
+      const refusedSprite = await a.tool('motion.renderFrames', { motionId });
+      assert.equal(refusedSprite.ok, false);
+      assert.equal(refusedSprite.error.code, 'motion_unsupported');
+      await a.shot('motion-cost-sprite-unsupported');
+
+      // a whole-layer scale (the device has no scaler) and a widget opacity track: both flagged
+      const widgetId = (await projectDoc(a)).screens[menu].widgets[0].id;
+      ok(await a.tool('motion.update', { motionId, tracks: [
+        { target: 'to', property: 'w', keyframes: [{ t: 0, value: 120 }, { t: 300, value: 240 }] },
+        { target: widgetId, property: 'opacity', keyframes: [{ t: 0, value: 0 }, { t: 300, value: 255 }] },
+      ] }), 'motion.update unsupported tracks');
+      await waitBadge('unsupported');
+      await page.waitForFunction((sel) => [...document.querySelectorAll(`${sel} .fm-motion-toolbar .fm-badge`)].some((b) => b.textContent === '2 problems'), TL);
+      const probTitle = await tlProblems.getAttribute('title');
+      assert.match(probTitle, /no scaler/, `layer scale flagged (${probTitle})`);
+      assert.match(probTitle, /widgets can only animate/, `widget opacity flagged (${probTitle})`);
+      const layerCost = ok(await a.tool('motion.cost', { motionId }), 'motion.cost layer scale');
+      assert.deepEqual(layerCost.findings.filter((f) => f.severity === 'error').map((f) => f.code).sort(), ['layer_scale_unsupported', 'widget_property_unsupported']);
+      // the motion inspector repeats the findings and the tooltip-free table of estimates
+      await insp.getByRole('button', { name: 'Edit motion' }).click();
+      const mi = page.locator('[data-testid="inspector"] [data-inspector="motion"]');
+      await mi.waitFor();
+      assert.equal(await page.getAttribute('[data-testid="inspector"]', 'data-focus'), 'motion');
+      assert.equal(await mi.locator('.fm-badge', { hasText: 'est.' }).first().textContent(), 'unsupported · est.');
+      assert.equal(await mi.locator('.fm-motion-error', { hasText: 'no scaler' }).count() >= 1, true);
+      assert.equal(await mi.locator('.fm-motion-error', { hasText: 'widgets can only animate' }).count() >= 1, true);
+      await a.shot('motion-cost-unsupported-tracks');
+      // every control of the timeline and the motion inspector carries a tooltip (documentation is generated from them)
+      await page.mouse.click((await tlGeometry(page)).xOf(0, 300), (await tlGeometry(page)).rowY(0)); // select a keyframe: key bar controls appear
+      await page.locator(`${TL} .fm-motion-keybar input[aria-label="Keyframe time"]`).waitFor();
+      assert.deepEqual(await untitledControls(page, `${TL}, [data-testid="inspector"] [data-inspector="motion"]`), [], 'controls without a tooltip');
+
+      // back to a preset from the motion inspector: fade; if it is not "ok", the inspector names a cheaper
+      // preset and one click applies it
+      await mi.locator('select[aria-label="Motion kind"]').selectOption('fade');
+      await waitForProject(a, (p) => p.motions[motionId].kind === 'fade' && p.motions[motionId].tracks.length === 0, 'fade from the inspector');
+      const fade = ok(await a.tool('motion.cost', { motionId }), 'motion.cost fade');
+      await page.waitForFunction((want) => document.querySelector('[data-inspector="motion"] .fm-badge')?.textContent === `${want} · est.`, fade.classification);
+      let alternative = null;
+      if (fade.classification !== 'ok') {
+        assert.ok(fade.alternative, `motion.cost suggests an alternative for ${fade.classification} (${JSON.stringify(fade).slice(0, 300)})`);
+        const use = mi.getByRole('button', { name: new RegExp(`^Use ${fade.alternative.kind}`) });
+        await use.click();
+        await waitForProject(a, (p) => p.motions[motionId].kind === fade.alternative.kind, 'alternative applied');
+        await page.waitForFunction(() => document.querySelector('[data-inspector="motion"] .fm-badge')?.textContent === 'ok · est.');
+        await waitBadge('ok');
+        alternative = `${fade.alternative.kind}${fade.alternative.direction ? `-${fade.alternative.direction}` : ''}`;
+      }
+      await assertClean(a, errors);
+      return { metrics: { classes: JSON.stringify(classes), fade: fade.classification, alternative } };
+    } finally { await a.cleanup(); }
+  },
+
+  async 'flow.emitC generates the tables of the flow drawn in the editor; the flow editor is also docked in the Screens workspace'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      const [home, menu, edit] = await setup(a, 'Flow EmitC');
+      // the flow is drawn with the mouse; triggers / guard / motion set in the inspector
+      const e1 = await connectByDrag(a, home, menu);
+      const e2 = await connectByDrag(a, menu, edit);
+      const e3 = await connectByDrag(a, edit, home);
+      const insp = page.locator('[data-testid="inspector"] [data-inspector="flowEdge"]');
+      await insp.locator('select[aria-label="Hardware control"]').selectOption('button.HOME');
+      await waitForProject(a, (p) => p.flow.edges.find((e) => e.id === e3).trigger.ref === 'button.HOME', 'e3 = HOME');
+      ok(await a.tool('flow.setVariable', { name: 'mode', initial: 0 }), 'flow.setVariable');
+      const cond = insp.locator('input[aria-label="Condition"]');
+      await cond.click();
+      await page.keyboard.type('mode != 2');
+      await page.keyboard.press('Enter');
+      await waitForProject(a, (p) => p.flow.edges.find((e) => e.id === e3).condition === 'mode != 2', 'guard on e3');
+      await selectEdge(a, e1);
+      await insp.getByRole('button', { name: 'New motion' }).click();
+      const p = await waitForProject(a, (x) => !!x.flow.edges.find((e) => e.id === e1).motionId, 'motion on e1');
+      await page.waitForFunction(() => document.querySelector('[data-panel="motion.flowEditor"] .fm-motion-toolbar .fm-badge')?.textContent === 'flow valid');
+
+      const out = ok(await a.tool('flow.emitC', {}), 'flow.emitC');
+      assert.deepEqual(out.files.map((f) => f.path).sort(), ['fm1box_flow.c', 'fm1box_flow.h', 'fm1box_flow_tables.c', 'fm1box_flow_tables.h']);
+      assert.equal(out.stats.states, 3, 'one state per screen');
+      assert.equal(out.stats.edges, p.flow.edges.length, 'one table row per transition');
+      assert.equal(out.stats.variables, 1);
+      assert.equal(out.stats.motions, 1, 'the one motion in use');
+      assert.ok(out.stats.guardBytes > 0, 'the guard is compiled to bytecode');
+      assert.equal(out.stats.confidence, 'inferred', 'sizes are estimates');
+      // read the whole tables file page by page and check that every screen and transition is in it
+      const meta = out.files.find((f) => f.path === 'fm1box_flow_tables.c');
+      let text = '';
+      for (let offset = 0; offset < meta.lines; offset += 400) {
+        const part = ok(await a.tool('flow.emitC', { file: 'fm1box_flow_tables.c', offset, limit: 400 }), 'flow.emitC page');
+        text += (offset ? '\n' : '') + part.preview.text;
+      }
+      assert.equal(text.split('\n').length, meta.lines, 'pagination returns every line');
+      for (const s of [home, menu, edit]) assert.ok(text.includes(s) || text.includes(p.screens[s].name), `screen ${p.screens[s].name} appears in the tables`);
+      assert.match(text, /mode/, 'the variable is named in the tables');
+      // an invalid flow is refused instead of emitting something arbitrary (ambiguous trigger)
+      const dup = ok(await a.tool('flow.addTransition', { from: home, to: edit, trigger: p.flow.edges.find((e) => e.id === e1).trigger }), 'duplicate trigger');
+      assert.equal((await a.tool('flow.emitC', {})).error.code, 'flow_invalid');
+      ok(await a.tool('flow.removeTransition', { edgeId: dup.edgeId }), 'flow.removeTransition');
+      assert.equal((await a.tool('flow.emitC', {})).ok, true);
+
+      // the same flow editor is docked at the bottom of the Screens workspace
+      await page.click('.fm-workspace-tabs [data-tab="screens"]');
+      await page.waitForSelector('[data-testid="dock"][data-workspace="screens"]');
+      const flowTab = page.locator('.dv-tab', { hasText: /^Flow$/ });
+      if (await flowTab.count()) await flowTab.first().click();
+      await page.waitForSelector('[data-panel="motion.flowEditor"] .react-flow__node', { timeout: 10000 });
+      assert.equal(await page.locator('[data-panel="motion.flowEditor"] .react-flow__node').count(), 3);
+      assert.equal(await page.locator('[data-panel="motion.flowEditor"] .fm-motion-edge-label').count(), 3);
+      await a.shot('motion-flow-in-screens-workspace');
+      await assertClean(a, errors);
+      return { metrics: { stats: JSON.stringify(out.stats).slice(0, 400), tablesLines: meta.lines, files: out.files.map((f) => `${f.path}:${f.bytes}`).join(' ') } };
     } finally { await a.cleanup(); }
   },
 };

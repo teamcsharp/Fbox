@@ -1,0 +1,19 @@
+{
+ "package": "@fm1box/composer",
+ "modules": [
+  {
+   "file": "packages/composer/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 1,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

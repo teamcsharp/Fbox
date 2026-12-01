@@ -119,11 +119,15 @@ describe('package purity and ownership', () => {
       expect([name, /\b(document|window|navigator)\./.test(src)]).toEqual([name, false]);
     }
   });
-  it('nothing in this package lives in the directory reserved for the native ROM helper wrapper', () => {
-    const reserved = resolve(__dirname, 'romhelper');
-    // The directory belongs to another workstream; this package neither creates nor imports it.
-    const mine = readdirSync(__dirname).filter((f) => /\.(ts|tsx)$/.test(f));
-    for (const f of mine) expect([f, /from '\.\/romhelper/.test(readFileSync(resolve(__dirname, f), 'utf8'))]).toEqual([f, false]);
-    expect(typeof existsSync(reserved)).toBe('boolean');
+  it('the pure entry never reaches the ROM helper\'s node or UI parts; node.ts uses only its pure modules', () => {
+    // romhelper/ is the TypeScript side of the native ROM helper (docs/device-io-design.md §4), owned by this package.
+    expect(existsSync(resolve(__dirname, 'romhelper'))).toBe(true);
+    const index = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+    expect(index).not.toMatch(/romhelper\/(node|ui|supervisor|loader-store)/);
+    const node = readFileSync(resolve(__dirname, 'node.ts'), 'utf8');
+    for (const m of node.matchAll(/from '\.\/romhelper\/([a-z-]+)'/g)) expect(['dumpmap', 'protocol', 'errors', 'consent', 'index']).toContain(m[1]);
+    for (const f of readdirSync(__dirname).filter((x) => /\.(ts|tsx)$/.test(x) && !/\.test\./.test(x))) {
+      expect([f, /from '\.\/romhelper\/(testkit|sim-transport)'/.test(readFileSync(resolve(__dirname, f), 'utf8'))]).toEqual([f, false]);
+    }
   });
 });

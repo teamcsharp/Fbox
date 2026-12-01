@@ -1,0 +1,265 @@
+{
+ "appVersion": "0.1.0",
+ "totals": {
+  "exports": 3158,
+  "documented": 1750,
+  "tools": 305,
+  "toolsDescribed": 305,
+  "controls": 494,
+  "controlsWithTooltip": 421
+ },
+ "packages": {
+  "@fm1box/agent": {
+   "exports": {
+    "total": 227,
+    "documented": 83
+   },
+   "tools": {
+    "total": 26,
+    "described": 26
+   },
+   "controls": {
+    "total": 36,
+    "withTooltip": 26
+   }
+  },
+  "@fm1box/anatomy": {
+   "exports": {
+    "total": 235,
+    "documented": 232
+   },
+   "tools": {
+    "total": 25,
+    "described": 25
+   },
+   "controls": {
+    "total": 14,
+    "withTooltip": 14
+   }
+  },
+  "@fm1box/blender": {
+   "exports": {
+    "total": 76,
+    "documented": 74
+   },
+   "tools": {
+    "total": 10,
+    "described": 10
+   },
+   "controls": {
+    "total": 9,
+    "withTooltip": 9
+   }
+  },
+  "@fm1box/bridge": {
+   "exports": {
+    "total": 333,
+    "documented": 197
+   },
+   "tools": {
+    "total": 26,
+    "described": 26
+   },
+   "controls": {
+    "total": 43,
+    "withTooltip": 43
+   }
+  },
+  "@fm1box/budget": {
+   "exports": {
+    "total": 35,
+    "documented": 32
+   },
+   "tools": {
+    "total": 9,
+    "described": 9
+   },
+   "controls": {
+    "total": 5,
+    "withTooltip": 5
+   }
+  },
+  "@fm1box/canvas": {
+   "exports": {
+    "total": 255,
+    "documented": 126
+   },
+   "tools": {
+    "total": 23,
+    "described": 23
+   },
+   "controls": {
+    "total": 69,
+    "withTooltip": 55
+   }
+  },
+  "@fm1box/composer": {
+   "exports": {
+    "total": 1,
+    "documented": 0
+   },
+   "tools": {
+    "total": 0,
+    "described": 0
+   },
+   "controls": {
+    "total": 0,
+    "withTooltip": 0
+   }
+  },
+  "@fm1box/docs": {
+   "exports": {
+    "total": 121,
+    "documented": 121
+   },
+   "tools": {
+    "total": 6,
+    "described": 6
+   },
+   "controls": {
+    "total": 23,
+    "withTooltip": 23
+   }
+  },
+  "@fm1box/editor": {
+   "exports": {
+    "total": 126,
+    "documented": 37
+   },
+   "tools": {
+    "total": 0,
+    "described": 0
+   },
+   "controls": {
+    "total": 12,
+    "withTooltip": 5
+   }
+  },
+  "@fm1box/hub": {
+   "exports": {
+    "total": 215,
+    "documented": 84
+   },
+   "tools": {
+    "total": 24,
+    "described": 24
+   },
+   "controls": {
+    "total": 44,
+    "withTooltip": 24
+   }
+  },
+  "@fm1box/instruments": {
+   "exports": {
+    "total": 202,
+    "documented": 79
+   },
+   "tools": {
+    "total": 23,
+    "described": 23
+   },
+   "controls": {
+    "total": 38,
+    "withTooltip": 31
+   }
+  },
+  "@fm1box/motion": {
+   "exports": {
+    "total": 200,
+    "documented": 106
+   },
+   "tools": {
+    "total": 15,
+    "described": 15
+   },
+   "controls": {
+    "total": 70,
+    "withTooltip": 70
+   }
+  },
+  "@fm1box/project-model": {
+   "exports": {
+    "total": 76,
+    "documented": 13
+   },
+   "tools": {
+    "total": 0,
+    "described": 0
+   },
+   "controls": {
+    "total": 0,
+    "withTooltip": 0
+   }
+  },
+  "@fm1box/runtime": {
+   "exports": {
+    "total": 333,
+    "documented": 101
+   },
+   "tools": {
+    "total": 26,
+    "described": 26
+   },
+   "controls": {
+    "total": 1,
+    "withTooltip": 0
+   }
+  },
+  "@fm1box/sdk": {
+   "exports": {
+    "total": 227,
+    "documented": 226
+   },
+   "tools": {
+    "total": 21,
+    "described": 21
+   },
+   "controls": {
+    "total": 4,
+    "withTooltip": 4
+   }
+  },
+  "@fm1box/tools": {
+   "exports": {
+    "total": 35,
+    "documented": 5
+   },
+   "tools": {
+    "total": 0,
+    "described": 0
+   },
+   "controls": {
+    "total": 0,
+    "withTooltip": 0
+   }
+  },
+  "@fm1box/twin": {
+   "exports": {
+    "total": 344,
+    "documented": 205
+   },
+   "tools": {
+    "total": 31,
+    "described": 31
+   },
+   "controls": {
+    "total": 65,
+    "withTooltip": 61
+   }
+  },
+  "@fm1box/desktop": {
+   "exports": {
+    "total": 117,
+    "documented": 29
+   },
+   "tools": {
+    "total": 40,
+    "described": 40
+   },
+   "controls": {
+    "total": 61,
+    "withTooltip": 51
+   }
+  }
+ }
+}

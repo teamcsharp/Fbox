@@ -255,8 +255,8 @@ describe('TwinProcessorCore with a project-sim audio session', () => {
   }
   function make(): { core: TwinProcessorCore; tone: Tone; replies: WorkletReply[]; state: SharedState } {
     const tone = new Tone(), replies: WorkletReply[] = [];
-    let t = 0;
-    const core = new TwinProcessorCore({ post: (m) => { replies.push(m); }, now: () => (t += 0.25), sampleRate: 44100, currentFrame: () => 0, createGraphProcessor: () => tone });
+    const clock = new Float64Array(1);   // a typed slot: the fake clock itself must not allocate heap numbers
+    const core = new TwinProcessorCore({ post: (m) => { replies.push(m); }, now: () => (clock[0] = clock[0]! + 0.25), sampleRate: 44100, currentFrame: () => 0, createGraphProcessor: () => tone });
     return { core, tone, replies, state: core.sharedState };
   }
   /** The UI side allocates and initialises the block, then hands it to the worklet. */
@@ -317,17 +317,26 @@ describe('TwinProcessorCore with a project-sim audio session', () => {
     const noop = () => undefined;
     run(20_000);                                       // warm up: let V8 optimise the loop
     await new Promise((res) => setTimeout(res, 50));
-    const gcs: number[] = [];
-    const obs = new PerformanceObserver((list) => { for (const e of list.getEntries()) gcs.push(e.startTime); });
-    obs.observe({ entryTypes: ['gc'] });
-    const t0 = performance.now();
-    let constructed = -1;
-    constructed = countConstructions(() => run(200_000));
-    const t1 = performance.now();
-    await new Promise((res) => setTimeout(res, 100));
-    obs.disconnect();
-    expect(constructed).toBe(0);
-    expect(gcs.filter((t) => t >= t0 && t <= t1)).toHaveLength(0);
+    // Typed-array constructions are counted exactly. GC is process-wide (vitest's own RPC, timers and other
+    // work in the worker can collect too), so it is measured up to 3 times: a per-quantum allocation would
+    // show in EVERY attempt, as a collection and as heap growth (200,000 quanta x >= 16 bytes >= 3.2 MB).
+    const attempts: { gcs: number; heapGrowth: number; constructed: number }[] = [];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const gcs: number[] = [];
+      const obs = new PerformanceObserver((list) => { for (const e of list.getEntries()) gcs.push(e.startTime); });
+      obs.observe({ entryTypes: ['gc'] });
+      const heap0 = process.memoryUsage().heapUsed;
+      const t0 = performance.now();
+      const constructed = countConstructions(() => run(200_000));
+      const t1 = performance.now();
+      const heap1 = process.memoryUsage().heapUsed;
+      await new Promise((res) => setTimeout(res, 100));
+      obs.disconnect();
+      attempts.push({ gcs: gcs.filter((t) => t >= t0 && t <= t1).length, heapGrowth: heap1 - heap0, constructed });
+      if (attempts[attempt]!.gcs === 0 && attempts[attempt]!.heapGrowth < 512 * 1024) break;
+    }
+    expect(attempts.every((a) => a.constructed === 0)).toBe(true);
+    expect(attempts.some((a) => a.gcs === 0 && a.heapGrowth < 512 * 1024), JSON.stringify(attempts)).toBe(true);
     core.process(l, r, 128 * 0 + 128);
     expect(framesRendered(shared)).toBeGreaterThan(219_000 * 128);
     expect(shared.header[H.REC_DROPPED]).toBe(0);

@@ -48,6 +48,7 @@ export class FakeHelper {
   private lists = 0;
   private session: string | null = null;
   private passes = 0;
+  private readonly stalled = new Set<number>();
   closed = false;
 
   constructor(readonly o: FakeHelperOptions = {}) {}
@@ -79,7 +80,7 @@ export class FakeHelper {
 
   private handle(req: { id: number; cmd: HelperCommand } & Record<string, unknown>): void {
     const { id, cmd } = req;
-    if (this.o.stall === cmd) return;
+    if (this.o.stall === cmd) { this.stalled.add(id); return; }
     const err = this.o.errors?.[cmd];
     if (err) { if (cmd === 'open') this.session = null; return this.error(id, err); }
     switch (cmd) {
@@ -100,7 +101,13 @@ export class FakeHelper {
       }
       case 'read': return this.read(req);
       case 'status': return this.reply(id, { session: this.session ? { id: this.session, instance: 'i', passes: this.passes, verified_full_sha256: null } : null, keepalive: { opcode: 'FC0A', sent: 0, failed: 0 }, cdb_counts: {}, role: 'direct' });
-      case 'cancel': return this.reply(id, { cancelled: false });
+      case 'cancel': {
+        // As the real helper (§3.5 #10): the target ends with E_CANCELLED.
+        const target = Number(req.target);
+        if (!this.stalled.delete(target)) return this.reply(id, { cancelled: false });
+        this.error(target, 'E_CANCELLED');
+        return this.reply(id, { cancelled: true });
+      }
       case 'close': this.session = null; return this.reply(id, { closed: true, note: 'power-cycle the FM-1 to leave download mode' });
       case 'quit': this.reply(id, {}); this.closed = true; return;
       case 'elevate': return this.reply(id, this.o.elevate ?? { launched: true, pid: 4242 });
@@ -183,15 +190,17 @@ export function testImage(seed = 7): Uint8Array {
 /** A fake elevation-pipe socket connected to a FakeHelper (the elevated worker). */
 export function fakeSocket(helper: FakeHelper): SocketLike & { destroyed: boolean } {
   let onData: ((c: unknown) => void) | null = null;
+  const pending: string[] = [];
   const closes: Array<() => void> = [];
   let buf = '';
   const sock = {
     destroyed: false,
-    on: ((ev: string, fn: (...a: never[]) => void) => { if (ev === 'data') onData = fn as never; if (ev === 'close') closes.push(fn as never); }) as SocketLike['on'],
+    // Like a real socket, data written before a 'data' listener exists is buffered, not lost.
+    on: ((ev: string, fn: (...a: never[]) => void) => { if (ev === 'data') { onData = fn as never; queueMicrotask(() => { for (const l of pending.splice(0)) onData!(l); }); } if (ev === 'close') closes.push(fn as never); }) as SocketLike['on'],
     write: (chunk: string) => { buf += chunk; let i; while ((i = buf.indexOf('\n')) >= 0) { const l = buf.slice(0, i); buf = buf.slice(i + 1); helper.receive(l); } return true; },
     destroy: () => { if (sock.destroyed) return; sock.destroyed = true; helper.closed = true; for (const c of closes) c(); },
   };
-  helper.attach((line) => onData?.(`${line}\n`));
+  helper.attach((line) => { if (onData) onData(`${line}\n`); else pending.push(`${line}\n`); });
   return sock;
 }
 

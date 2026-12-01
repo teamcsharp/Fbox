@@ -249,6 +249,7 @@ export const KNOWN_RELEASE_HASHES: ReadonlyArray<{ name: string; identity: strin
   { name: 'M-VAVE stock V16', identity: 'FM-1_016', what: 'package', sha256: 'd017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5' },
   { name: 'M-VAVE stock V16', identity: 'FM-1_016', what: 'boot-head', sha256: '8f5228c2d6ea2068838ef4916f946bea877d14b07e6cfca49e41957f4c7b234f' },
   { name: 'M-VAVE stock V16', identity: 'FM-1_016', what: 'firmware-0x4000-0xA8FFF', sha256: 'c47d8895963c070f9334efd6a617d7aae5daf8480ffcf3438ffb634c03de8ef7' },
+  { name: 'M-VAVE stock V16', identity: 'FM-1_016', what: 'firmware-0x4000-0x92FFF', sha256: '980ff51ae2d90004cf3887602ebd11cd31796977410eb77cc7faabad4023003c' },
 ];
 
 export interface ReleaseCandidate {

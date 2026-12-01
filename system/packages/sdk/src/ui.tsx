@@ -19,15 +19,19 @@ import {
 // Pure helpers (exported for tests)
 // ---------------------------------------------------------------------------------------------
 
+/** Bytes as "123 B" / "4.5 KiB" / "1.00 MiB"; "unknown" for null. */
 export function formatBytes(n: number | null | undefined): string {
   if (n === null || n === undefined) return 'unknown';
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10 * 1024 ? 2 : 1)} KiB`;
   return `${(n / 1048576).toFixed(2)} MiB`;
 }
+/** Flash address as upper-case hex padded to 5 digits (`0x04120`). */
 export const hexAddr = (n: number): string => '0x' + n.toString(16).toUpperCase().padStart(5, '0');
 
+/** A flash region as the flash.layout tool returns it (what the flash map draws). */
 export interface FlashRegionView { name: string; start: number; end: number; kind: string; protected: boolean; source: string; inImage: boolean; usedBytes: number | null; protectedWhy?: string; files?: Array<{ name: string; start: number; end: number; crcOk: boolean | null }> }
+/** A region placed on the to-scale flash bar: left offset and width in percent of the flash size. */
 export interface FlashSegment { region: FlashRegionView; leftPct: number; widthPct: number; className: string; label: string }
 
 /** Bar segments to scale over the physical flash. Returns [] when the physical size is not established. */
@@ -42,6 +46,7 @@ export function flashBarSegments(regions: readonly FlashRegionView[], flashBytes
   }));
 }
 
+/** Whether a Deployment action can run now, and why not. */
 export interface ActionState { enabled: boolean; reason: string | null }
 /** Which explorer actions can run, given the registered tool names and the build state. */
 export function actionAvailability(tools: ReadonlySet<string>, s: { projectOpen: boolean; hasPackage: boolean; building: boolean }): Record<'build' | 'inspect' | 'emulate' | 'validate' | 'backup' | 'deploy' | 'restore', ActionState> {
@@ -63,6 +68,7 @@ export function actionAvailability(tools: ReadonlySet<string>, s: { projectOpen:
   };
 }
 
+/** A build diagnostic as build.diagnostics returns it. */
 export interface DiagnosticView { severity: 'error' | 'warning' | 'note'; file: string | null; line: number | null; col: number | null; message: string; code: string | null; hint: string | null }
 /** `src/app.c:12:5` — the selection reference the editor opens. */
 export function diagnosticRef(d: Pick<DiagnosticView, 'file' | 'line' | 'col'>): string | null {
@@ -207,6 +213,7 @@ function ArtifactsView({ status, reloadKey }: { status: BuildStatus | undefined;
 interface FlashLayoutResult { image: string; identity: string | null; flashBytes: number | null; flashBytesConfidence: string; imageBytes: number; recognized: boolean; entryPoint: string | null; app: { range: string; slotBytes: number; usedBytes: number; freeBytes: number; crcOk: boolean | null } | null; regions: Array<FlashRegionView & { range: string; bytes: number }>; protectRecord: { range: string; meaning: string } | null; warnings: string[] }
 interface DiffResult { summary: string; identical: boolean; changedBytes: number; changedSectors: number; protectedChanges: string[]; regions: Array<{ name: string; range: string; status: string; changedBytes: number; sectors: number; protected?: boolean; note?: string }> }
 
+/** To-scale bar of the whole flash: one segment per region, protected and unknown regions marked, address range in the tooltip. */
 export function FlashBar({ regions, flashBytes }: { regions: readonly FlashRegionView[]; flashBytes: number | null }) {
   const segs = flashBarSegments(regions, flashBytes);
   if (!segs.length) return <div className="fm-sdk-msg">The physical flash size is unknown for this hardware profile, so the map cannot be drawn to scale.</div>;
@@ -302,6 +309,7 @@ function FlashView({ hasPackage, reloadKey }: { hasPackage: boolean; reloadKey: 
 
 type ViewId = 'source' | 'artifacts' | 'flash';
 
+/** Right-sidebar panel `sdk.deployment`: Source layout, Build artifacts and Flash map views with the Build / Inspect / Emulate / Validate / Backup / Deploy / Restore actions (disabled with the reason when the tool behind them is not available). */
 export function DeploymentExplorer() {
   const project = useProject();
   const tools = useRegisteredTools();
@@ -363,6 +371,7 @@ export function DeploymentExplorer() {
 
 interface DiagnosticsResult { ok: boolean; errors: number; warnings: number; total: number; diagnostics: DiagnosticView[] }
 
+/** List of build diagnostics as file:line:col, severity, message and hint; picking one reports its location. */
 export function DiagnosticList({ items, onPick }: { items: readonly DiagnosticView[]; onPick?: (ref: string, d: DiagnosticView) => void }) {
   if (!items.length) return <div className="fm-sdk-msg is-ok">No errors or warnings.</div>;
   return (
@@ -383,6 +392,7 @@ export function DiagnosticList({ items, onPick }: { items: readonly DiagnosticVi
   );
 }
 
+/** Bottom panel `sdk.buildLog`: status of the running / last build and its diagnostics. */
 export function BuildLogPanel() {
   const project = useProject();
   const [reloadKey, setReloadKey] = useState(0);
@@ -426,11 +436,13 @@ export function BuildLogPanel() {
 // Registration + styles
 // ---------------------------------------------------------------------------------------------
 
+/** Register the SDK panels (Deployment explorer on the right, Build Log at the bottom) in every workspace. */
 export function registerSdkUi(): void {
   registerPanel({ id: 'sdk.deployment', title: 'Deployment', component: DeploymentExplorer, location: 'right', workspaces: '*', order: 10 });
   registerPanel({ id: 'sdk.buildLog', title: 'Build Log', component: BuildLogPanel, location: 'bottom', workspaces: '*', order: 20 });
 }
 
+/** Styles of the SDK panels (scoped by `fm-sdk-` class names); injected once by the app shell. */
 export const sdkCss = `
 .fm-sdk-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; font: 12px/1.4 var(--fm-font, system-ui, sans-serif); color: inherit; }
 .fm-sdk-actions { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-bottom: 1px solid var(--fm-border); }

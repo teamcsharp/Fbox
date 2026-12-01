@@ -17,8 +17,10 @@ import { hashText } from './source.ts';
 // Target memory map (evidence: docs/discovery/hardware-and-toolchain.md §1.3)
 // ---------------------------------------------------------------------------------------------
 
+/** One block of the pi32v2 / JL710N address space, with how its extent is established. */
 export interface MemoryMapEntry { name: string; start: number; end: number; kind: 'peripheral' | 'ram' | 'flash-xip' | 'rom' | 'cache' | 'irq'; confidence: Confidence; evidence: string }
 
+/** Target constants of the FM-1 application image (entry address, XIP mapping), with their evidence. */
 export const FM1_TARGET = {
   flashXipBase: 0x02000000,
   /** Flash offset `off` reads at flashXipBase + off - appAreaFlashOffset. */
@@ -29,6 +31,7 @@ export const FM1_TARGET = {
   evidence: 'm-vave__fm1_open/sdk/Package.cs:12 (Area = 0x4000, AppData = 0x120, EntryPoint = 0x02000120); sdk/config/linker.ld.in:24-26',
 } as const;
 
+/** Known memory map of the FM-1 SoC (peripherals, RAM, flash XIP, ROM), each block with confidence and evidence. */
 export const FM1_MEMORY_MAP: readonly MemoryMapEntry[] = [
   { name: 'clock select', start: 0x10000, end: 0x10100, kind: 'peripheral', confidence: 'verified-source', evidence: 'm-vave__fm1_open/app/board/device.c:13-24' },
   { name: 'TIMER4 (24 MHz timebase)', start: 0x10800, end: 0x10900, kind: 'peripheral', confidence: 'verified-source', evidence: 'm-vave__fm1_open/app/board/device.c:12-24' },
@@ -48,18 +51,21 @@ export const FM1_MEMORY_MAP: readonly MemoryMapEntry[] = [
   { name: 'mask ROM', start: 0xffc00000, end: 0xffd00000, kind: 'rom', confidence: 'inferred', evidence: 'sbegueria__fm1-dev-wiki/docs/Memory-Map.md:36' },
 ];
 
+/** The memory-map block containing `addr`, or null. */
 export function memoryMapEntry(addr: number): MemoryMapEntry | null {
   const a = addr >>> 0;
   for (const e of FM1_MEMORY_MAP) if (a >= e.start && a < e.end) return e;
   return null;
 }
 
+/** CPU (XIP) address at which a flash offset of the application area is read, or null below the app area. */
 export const flashToCpu = (flashOffset: number): number | null => (flashOffset >= FM1_TARGET.appAreaFlashOffset ? (FM1_TARGET.flashXipBase + flashOffset - FM1_TARGET.appAreaFlashOffset) >>> 0 : null);
 
 // ---------------------------------------------------------------------------------------------
 // Package / region model (structural subset of @fm1box/hub's FwscPackage; passed in by the caller)
 // ---------------------------------------------------------------------------------------------
 
+/** The parts of a decoded flash layout (from @fm1box/hub) the binary analysis reads. */
 export interface LayoutLike {
   imageSize: number;
   recognized: boolean;
@@ -68,6 +74,7 @@ export interface LayoutLike {
   appImage: { start: number; end: number; crcOk: boolean | null } | null;
   regions: Array<{ name: string; start: number; end: number; kind: string; source: string; outsideImage: boolean }>;
 }
+/** The parts of a parsed .fwsc package (from @fm1box/hub) the binary analysis reads. */
 export interface PackageLike {
   size: number;
   identity: string;
@@ -79,6 +86,7 @@ export interface PackageLike {
   warnings: string[];
 }
 
+/** One region of the packaged flash image (boot head, directory, app area, storage) with flash and CPU ranges. */
 export interface RegionInfo {
   name: string;
   kind: string;
@@ -93,6 +101,7 @@ export interface RegionInfo {
   role: 'boot-head' | 'directory' | 'app' | 'storage' | 'config' | 'reserved' | 'file';
 }
 
+/** Region map of a flash image, read from the image's own directory records. */
 export function buildRegions(layout: LayoutLike): RegionInfo[] {
   const out: RegionInfo[] = [];
   const roleOf = (r: LayoutLike['regions'][number]): RegionInfo['role'] => {
@@ -117,8 +126,10 @@ export function buildRegions(layout: LayoutLike): RegionInfo[] {
 // Code analysis
 // ---------------------------------------------------------------------------------------------
 
+/** How a function start was found: the entry point, a direct call, a pointer to a prologue, or a prologue pattern. */
 export type FunctionOrigin = 'entry' | 'call' | 'prologue' | 'pointer';
 
+/** A function discovered in the image: address range, origin, calls, callers, strings and an optional name. */
 export interface BinFunction {
   /** CPU address of the first instruction (XIP address, even when the code runs from RAM). */
   addr: number;
@@ -149,6 +160,7 @@ export interface BinFunction {
   returns: boolean;
 }
 
+/** An ASCII string of the image with the number of constant loads and pointer-table entries that reference it. */
 export interface BinString {
   /** CPU address when the string lies in the XIP-mapped part, else the flash offset with `mapped` false. */
   addr: number;
@@ -162,8 +174,10 @@ export interface BinString {
   tableRefs: number;
 }
 
+/** A run of consecutive pointers to strings (usually a menu, page or value name table). */
 export interface StringTable { addr: number; count: number; strings: number[] }
 
+/** An asset candidate carved from the image by a named heuristic (always inferred). */
 export interface CarvedAsset {
   id: string;
   kind: 'image-rgb565' | 'font-1bpp' | 'wavetable' | 'pcm-sample' | 'lookup-table' | 'container';
@@ -183,6 +197,7 @@ export interface CarvedAsset {
   refs: number;
 }
 
+/** Result of the binary code analysis: functions, strings, tables, coverage, findings. */
 export interface CodeAnalysis {
   base: number;
   length: number;
@@ -222,6 +237,7 @@ export interface CodeAnalysis {
   origins: Record<FunctionOrigin, number>;
 }
 
+/** Options of {@link analyzeCode}. */
 export interface AnalyzeCodeOptions {
   entry?: number | null;
   /** Class names by index, for the histogram (from Disassembler.isaClasses()). */
@@ -234,6 +250,7 @@ export interface AnalyzeCodeOptions {
 
 const NOTABLE_CONSTANTS: Array<[number, string]> = [[44100, 'sample rate 44100 Hz'], [48000, 'sample rate 48000 Hz'], [44118, 'hardware I2S rate 44118 Hz'], [31250, 'MIDI baud rate 31250'], [0x4c4a, 'USB vendor id 0x4C4A'], [0x1209, 'USB vendor id 0x1209 (pid.codes)']];
 
+/** Recursive-descent function discovery from the entry point (0x02000120 on every known package), cross-references, strings and coverage. */
 export function analyzeCode(code: Uint8Array, sweep: SweepTable, opts: AnalyzeCodeOptions = {}): CodeAnalysis {
   const base = sweep.base >>> 0, len = code.length;
   const nOff = len >> 1;
@@ -570,6 +587,7 @@ export function functionAt(functions: readonly BinFunction[], addr: number): num
   return -1;
 }
 
+/** Display label of a binary function: its name, or fn_<address>. */
 export const fnLabel = (f: BinFunction): string => f.name ?? `fn_${f.addr.toString(16).padStart(8, '0')}`;
 
 // ---------------------------------------------------------------------------------------------
@@ -647,6 +665,7 @@ export function shapeOfLinear(sweep: SweepTable, from: number, to: number): { sh
 // Asset carving (heuristics; every hit is `inferred`)
 // ---------------------------------------------------------------------------------------------
 
+/** Options of {@link carveAssets}. */
 export interface CarveOptions {
   /** Byte ranges to skip (reached code, strings), as [start, end) flash offsets, sorted. */
   skip?: Array<[number, number]>;
@@ -657,6 +676,7 @@ const le16 = (b: Uint8Array, o: number): number => b[o]! | (b[o + 1]! << 8);
 const s16 = (b: Uint8Array, o: number): number => { const v = le16(b, o); return v & 0x8000 ? v - 0x10000 : v; };
 const le32 = (b: Uint8Array, o: number): number => (b[o]! | (b[o + 1]! << 8) | (b[o + 2]! << 16) | (b[o + 3]! << 24)) >>> 0;
 
+/** Carve asset candidates (RGB565 images, fonts, wavetables, samples, lookup tables) from a flash image by heuristics. */
 export function carveAssets(flash: Uint8Array, opts: CarveOptions = {}): CarvedAsset[] {
   const n = flash.length;
   const skipMask = new Uint8Array(n);
@@ -813,8 +833,10 @@ export function linkAssetRefs(assets: CarvedAsset[], constValues: ReadonlyMap<nu
 // Previews (raw RGBA; PNG encoding lives in png.ts)
 // ---------------------------------------------------------------------------------------------
 
+/** An RGBA raster (preview of a carved asset). */
 export interface RgbaImage { width: number; height: number; rgba: Uint8Array }
 
+/** Render an image-like carved asset as RGBA for a PNG preview, or null when it is not image-like. */
 export function previewAsset(flash: Uint8Array, a: CarvedAsset): RgbaImage | null {
   const px = (img: RgbaImage, x: number, y: number, r: number, g: number, b: number): void => {
     if (x < 0 || y < 0 || x >= img.width || y >= img.height) return;
@@ -866,10 +888,13 @@ export function previewAsset(flash: Uint8Array, a: CarvedAsset): RgbaImage | nul
 // Version diff
 // ---------------------------------------------------------------------------------------------
 
+/** One side of a binary comparison. */
 export interface BinaryDiffInput { label: string; code: CodeAnalysis; assets: CarvedAsset[]; regions: RegionInfo[]; appBytes: number; identity: string | null }
 
+/** A function matched between two images, with similarity and how it was matched. */
 export interface FunctionMatch { a: number; b: number; addrA: number; addrB: number; sizeA: number; sizeB: number; similarity: number; how: 'identical-shape' | 'strings' | 'call-position' | 'sketch'; name: string | null }
 
+/** Function-, string-, asset- and layout-level differences between two analysed images. */
 export interface BinaryDiff {
   a: string;
   b: string;
@@ -894,6 +919,7 @@ const jaccard = (a: readonly number[], b: readonly number[]): number => {
   return inter / (a.length + b.length - inter);
 };
 
+/** Compare two analysed images at function level (identical / changed / added / removed), plus strings, assets and layout. */
 export function diffBinaries(A: BinaryDiffInput, B: BinaryDiffInput, cap = 60): BinaryDiff {
   const fa = A.code.functions, fb = B.code.functions;
   const ma = new Int32Array(fa.length).fill(-1), mb = new Int32Array(fb.length).fill(-1);

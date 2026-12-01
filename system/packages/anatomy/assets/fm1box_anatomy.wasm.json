@@ -5,7 +5,7 @@
   "abi": 1,
   "crate": "system/native/fm1box-anatomy",
   "crateVersion": "0.1.0",
-  "sourceSha256": "74ea7a889453dd3b40df69af66e61f2eb3676cfe3ca12ae01eb9a04445dad2e8",
+  "sourceSha256": "944c84135ff2f4e620688447d9c8e5edf731c69e8e15e9c34d6de5ff7294281c",
   "dependsOn": [
     {
       "crate": "fm1-isa",
@@ -27,5 +27,5 @@
   "thirdPartyCrates": 0,
   "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
   "target": "wasm32-unknown-unknown",
-  "builtAt": "2026-12-01T14:12:30.003Z"
+  "builtAt": "2026-12-01T15:49:53.596Z"
 }

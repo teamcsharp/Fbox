@@ -4,7 +4,7 @@
  *   - The binary is looked for in exactly one place: <resourcesDir>/native/<platformKey>/fm1box-usb[.exe], with its
  *     provenance file beside it. Its SHA-256 must equal the provenance value immediately before EVERY start and again
  *     immediately before `elevate`.
- *   - It is spawned with the literal empty argv (no shell). This file has no code path that passes `--sim`.
+ *   - It is spawned with the literal empty argv (no shell). This file has no code path that passes the simulator switch.
  *   - The hello is checked independently of what the helper claims: no write support, no features, exactly the seven
  *     opcodes and exactly the one pinned loader hash; then `selftest` must pass before any device command.
  *   - One helper process at a time; a 15 s watchdog while a command runs; every stop is cancel -> quit -> kill tree.

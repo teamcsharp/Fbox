@@ -7,10 +7,10 @@
 // the UI; the attached FM-1 is never opened or written to.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 
 const DIALOG = '[data-testid="dialog-runtime.setup"]';
 const WIZARD = '[data-testid="setup-wizard"]';
@@ -401,6 +401,23 @@ export const tests = {
       }
       metrics.smoke = Object.fromEntries(rows.map((r) => [r.id, r.status]));
       metrics.smokeVerdict = report.verdict;
+      // the two required checks really ran against the operator's Ollama with the chosen model
+      const inf = report.results.find((x) => x.id === 'localInference');
+      const tc = report.results.find((x) => x.id === 'toolCall');
+      assert.equal(inf.status, 'pass', `local inference with ${reuse}: ${inf.detail}`);
+      assert.equal(inf.evidence.model, reuse);
+      assert.equal(inf.evidence.baseUrl, LOCAL_OLLAMA);
+      assert.ok(inf.evidence.reply.length > 0 && inf.evidence.latencyMs > 0, 'an answer was received and timed');
+      assert.equal(tc.status, 'pass', `tool call with ${reuse}: ${tc.detail}`);
+      assert.deepEqual(tc.evidence.toolCalls[0], { name: 'set_led_color', arguments: { color: 'green' } }, 'the model called the offered tool with the asked-for argument');
+      // the checks owned by other packages are not wired into this build: blocked, never passed
+      for (const id of ['firmwareBuild', 'emulatorLaunch', 'audioMidi', 'deviceDetection']) {
+        const r = report.results.find((x) => x.id === id);
+        if (/not available in this build/.test(r.detail)) assert.equal(r.status, 'blocked', `${id} was not run and says so`);
+      }
+      const chats = (await auditEntries(a)).filter((e) => e.purpose === 'inference' && e.decision === 'allow');
+      assert.ok(chats.length >= 2 && chats.every((e) => e.class === 'loopback' && e.url.endsWith('/api/chat')), 'both checks went to the local Ollama through the audited gateway');
+      Object.assign(metrics, { smokeInferenceMs: inf.durationMs, smokeToolCallMs: tc.durationMs, smokeTokensPerSecond: inf.evidence.tokensPerSecond, smokeReply: inf.evidence.reply });
       await a.shot('13-wizard-10-smoke');
       let state = await setupState(a);
       if (report.acceptable) {
@@ -462,7 +479,414 @@ export const tests = {
     } finally { await b.cleanup(); }
     return { metrics };
   },
+
+  async 'wizard: a failed smoke test shows diagnostics, Repair re-runs it, and fixing the cause in an earlier step makes it pass'({ launchApp }) {
+    const ollama = await localOllama();
+    if (!ollama) return { status: 'BLOCKED', reason: `the operator's Ollama does not answer at ${LOCAL_OLLAMA}; the repaired smoke test needs it` };
+    const reuse = ollama.models.includes('qwen3:4b') ? 'qwen3:4b' : ollama.models[0];
+    const a = await launchApp(FIRST_RUN);
+    const errors = watch(a.page);
+    const page = a.page;
+    const metrics = {};
+    try {
+      await page.waitForSelector(WIZARD, { timeout: 20000 });
+      Object.assign(metrics, await throughAutomaticSteps(a));
+      // a network profile, and the operator points the assistant at an endpoint where nothing runs
+      await click(page, `${WIZARD} [data-profile="private-network"]`);
+      await page.waitForSelector(`${WIZARD} [data-profile="private-network"][aria-checked="true"]`);
+      await click(page, '[data-testid="setup-continue"]');
+      await waitWizard(page, { step: 'lan-discovery' });
+      await type(page, `${WIZARD} input[aria-label="Endpoint address"]`, '127.0.0.1:9');
+      await click(page, page.locator(WIZARD).getByRole('button', { name: 'Test and add' }));
+      await page.waitForSelector('[data-testid="endpoint-table"] tr[data-endpoint$=":9"][data-state="offline"]', { timeout: 30000 });
+      await click(page, '[data-testid="setup-continue"]');
+      await waitWizard(page, { step: 'inference' });
+      await page.waitForSelector('[data-testid="inference-step"]', { timeout: 60000 });
+      await click(page, '[data-testid="inference-lan"]');
+      const lanSelect = page.locator('[data-testid="inference-lan-provider"]');
+      await lanSelect.focus();
+      await page.keyboard.press('ArrowDown'); // the only approved endpoint
+      assert.equal(await lanSelect.inputValue(), '127-0-0-1-9');
+      await type(page, '[data-testid="inference-lan-model"]', reuse);
+      await click(page, '[data-testid="inference-lan-use"]');
+      await waitWizard(page, { step: 'firmware-tooling' });
+      assert.deepEqual((await settingsOf(a)).modelRoles.coding, { providerId: '127-0-0-1-9', model: reuse, numCtx: null });
+      await click(page, '[data-testid="setup-continue"]');
+      await waitWizard(page, { step: 'configure' });
+      await page.waitForSelector(`${WIZARD} select`, { timeout: 60000 });
+      await click(page, page.locator(WIZARD).getByRole('button', { name: 'Save and continue' }));
+      await waitWizard(page, { step: 'smoke-test' });
+
+      // ---- attempt 1: fails, with the reason, the remediation and a Repair action ------------------
+      let t = Date.now();
+      await click(page, '[data-testid="smoke-run"]');
+      const failure = page.locator('[data-testid="step-failure"]');
+      await failure.waitFor({ state: 'visible', timeout: 180000 });
+      metrics.failedSmokeMs = Date.now() - t;
+      let state = await ok(a, 'setup.state');
+      const step = state.state.steps['smoke-test'];
+      assert.equal(step.status, 'failed');
+      const byId = (rep) => Object.fromEntries(rep.results.map((r) => [r.id, r]));
+      let res = byId(state.smokeReport);
+      assert.equal(res.localInference.status, 'fail', 'nothing answers at 127.0.0.1:9: inference fails');
+      assert.match(res.localInference.detail, /127\.0\.0\.1:9.*did not answer/);
+      assert.equal(res.toolCall.status, 'blocked', 'the tool call is not tried without inference');
+      assert.match(res.toolCall.detail, /Not run because "Local inference" did not pass/);
+      const failureText = await failure.innerText();
+      assert.ok(failureText.includes(step.error.message) && failureText.includes(step.error.remediation), 'message and remediation are shown');
+      assert.match(failureText, /Attempt 1/);
+      assert.equal(await page.locator('[data-testid="setup-steps"] li[data-step="smoke-test"]').getAttribute('data-status'), 'failed');
+      assert.equal(await page.locator('[data-testid="setup-steps"] li[data-step="ready"]').getAttribute('data-status'), 'pending', 'ready is not reached by a failed smoke test');
+      for (const r of await page.locator('[data-testid="smoke-results"] tbody tr').evaluateAll((rows) => rows.map((x) => ({ id: x.getAttribute('data-check'), status: x.getAttribute('data-status') })))) {
+        assert.equal(r.status, res[r.id].status, `${r.id}: the table shows the reported verdict`);
+        assert.notEqual(r.status, 'pass', `${r.id}: nothing passes against a dead endpoint or without its component`);
+      }
+      await a.shot('13-repair-01-failed');
+      // diagnostics from the failed step
+      await click(page, '[data-testid="setup-export"]');
+      await page.waitForSelector('[data-testid="setup-exported"]');
+      const bundle = JSON.parse(readFileSync((await page.innerText('[data-testid="setup-exported"] .fm-rt-mono')).trim(), 'utf8'));
+      assert.equal(bundle.format, 'fm1box-diagnostics');
+      assert.equal(bundle.wizard.steps['smoke-test'].status, 'failed', 'the diagnostics file carries the failed step');
+      assert.equal(bundle.smokeReport.results.find((r) => r.id === 'localInference').status, 'fail');
+
+      // ---- Repair without fixing anything: the same verdicts, attempt 2 ---------------------------
+      await click(page, '[data-testid="step-repair"]');
+      await page.waitForFunction(() => /Attempt 2/.test(document.querySelector('[data-testid="step-failure"]')?.textContent ?? ''), null, { timeout: 180000 });
+      state = await ok(a, 'setup.state');
+      assert.equal(state.state.steps['smoke-test'].attempts, 2, 'Repair ran the step again');
+      assert.equal(byId(state.smokeReport).localInference.status, 'fail', 'and it still fails, because nothing changed');
+
+      // ---- fix the cause: redo "Local AI" with a model on this computer -----------------------------
+      await click(page, page.locator('[data-testid="setup-steps"] li[data-step="inference"] button'));
+      await waitWizard(page, { step: 'inference' });
+      await page.waitForSelector('[data-testid="inference-step"]', { timeout: 60000 });
+      await page.locator('[data-testid="inference-model"]').focus();
+      await page.selectOption('[data-testid="inference-model"]', reuse);
+      await page.waitForSelector(`[data-testid="inference-step"][data-model="${reuse}"][data-ready="true"]`, { timeout: 60000 });
+      await page.waitForFunction(() => !document.querySelector('[data-testid="inference-continue"]')?.disabled);
+      await click(page, '[data-testid="inference-continue"]');
+      // firmware tooling and configure stay done; the repaired step is verified by the smoke test again
+      await waitWizard(page, { step: 'smoke-test' });
+      state = await ok(a, 'setup.state');
+      assert.deepEqual(['firmware-tooling', 'configure'].map((id) => state.state.steps[id].status), ['done', 'done']);
+      assert.equal(state.state.steps['smoke-test'].status, 'pending');
+      t = Date.now();
+      await click(page, '[data-testid="smoke-run"]');
+      await waitWizard(page, { step: 'ready' }, 240000);
+      metrics.repairedSmokeMs = Date.now() - t;
+      state = await ok(a, 'setup.state');
+      res = byId(state.smokeReport);
+      assert.equal(res.localInference.status, 'pass', `inference passes on ${reuse}: ${res.localInference.detail}`);
+      assert.equal(res.toolCall.status, 'pass', `the tool call passes: ${res.toolCall.detail}`);
+      assert.equal(state.state.steps['smoke-test'].attempts, 3, 'the third attempt passed');
+      assert.equal(state.view.degraded, false, 'repaired, not accepted with limitations');
+      assert.equal(await page.getAttribute('[data-testid="setup-ready"]', 'data-degraded'), 'false');
+      assert.match(await page.innerText('[data-testid="setup-ready"]'), /FM1box is ready/);
+      Object.assign(metrics, { inferenceDetail: res.localInference.detail, toolCallDetail: res.toolCall.detail, attempts: 3 });
+      await a.shot('13-repair-02-ready');
+      await click(page, '[data-testid="setup-finish"]');
+      await page.waitForSelector(DIALOG, { state: 'detached' });
+      await assertClean(a, errors);
+    } finally { await a.cleanup(); }
+    return { metrics };
+  },
+
+  async 'wizard: pause while a step runs, close and reopen; quit during a step and quit between steps, relaunch resumes where it was'({ launchApp }) {
+    const metrics = {};
+    // ---- launch 1: quit while detection runs ---------------------------------------------------------
+    const a = await launchApp({ ...FIRST_RUN, keep: true });
+    const errorsA = watch(a.page);
+    const stateFile = join(a.userData, 'setup-state.json');
+    try {
+      await waitWizard(a.page, { step: 'detect', working: 'true' }, 20000);
+      for (let i = 0; i < 50 && (await setupState(a)).steps.detect.status !== 'active'; i++) await a.page.waitForTimeout(100);
+      assert.equal((await setupState(a)).steps.detect.status, 'active', 'detection is running');
+      await assertClean(a, errorsA);
+    } finally { await a.app.close().catch(() => undefined); }
+    const saved = JSON.parse(readFileSync(stateFile, 'utf8'));
+    assert.equal(saved.steps.detect.status, 'active', 'the app was closed while detection ran');
+
+    // ---- launch 2: detection runs again; pause discovery; close; reopen; resume ------------------------
+    const b = await launchApp({ ...FIRST_RUN, userData: a.userData, workspace: a.workspace, keep: true });
+    const errorsB = watch(b.page);
+    const page = b.page;
+    let profileAt;
+    try {
+      await page.waitForSelector(DIALOG, { timeout: 20000 }); // opens by itself: setup is not complete
+      await waitWizard(page, { step: 'detect', working: 'false', status: 'done' });
+      let st = await setupState(b);
+      assert.equal(st.steps.detect.attempts, 2, 'the interrupted detection ran again (attempt 2)');
+      assert.equal(st.steps.detect.interrupted, false);
+      await click(page, '[data-testid="setup-continue"]');
+      await waitWizard(page, { step: 'discover', working: 'true' }, 20000);
+      await click(page, '[data-testid="setup-pause"]');
+      await page.waitForSelector('[data-testid="setup-paused"]');
+      assert.equal(await wizardAttr(page, 'paused'), 'true');
+      st = await setupState(b);
+      assert.equal(st.cancelled, true, 'setup is paused');
+      assert.deepEqual([st.steps.discover.status, st.steps.discover.interrupted], ['pending', true], 'the running step is marked interrupted');
+      assert.equal(await page.locator('[data-testid="setup-continue"]').isDisabled(), true, 'nothing can be continued while paused');
+      await b.shot('13-resume-01-paused');
+      // close the dialog with the keyboard; it does not come back by itself
+      await page.keyboard.press('Escape');
+      await page.waitForSelector(DIALOG, { state: 'detached' });
+      await page.waitForTimeout(12000); // longer than a discovery run: its late result must not un-pause setup
+      assert.equal(await page.locator(DIALOG).count(), 0, 'a closed wizard stays closed');
+      st = await setupState(b);
+      assert.equal(st.cancelled, true, 'still paused after the discovery that was running has finished');
+      assert.notEqual(st.steps.discover.status, 'done', 'the result of the paused run was discarded');
+      // reopen from the command palette
+      await openFromPalette(page, 'Setup wizard', DIALOG);
+      await page.waitForSelector('[data-testid="setup-paused"]');
+      assert.equal(await wizardAttr(page, 'current'), 'discover');
+      await click(page, '[data-testid="setup-paused-resume"]');
+      const t = Date.now();
+      await waitWizard(page, { step: 'discover', working: 'false', status: 'done' });
+      metrics.resumedDiscoverMs = Date.now() - t;
+      st = await setupState(b);
+      assert.equal(st.cancelled, false);
+      assert.equal(st.steps.discover.attempts, 2, 'discovery ran again after resume');
+      await click(page, '[data-testid="setup-continue"]');
+      await waitWizard(page, { step: 'profile' });
+      await click(page, `${WIZARD} [data-profile="developer"]`);
+      await page.waitForSelector(`${WIZARD} [data-profile="developer"][aria-checked="true"]`);
+      st = await setupState(b);
+      profileAt = { detect: st.steps.detect.finishedAt, discover: st.steps.discover.finishedAt };
+      await b.shot('13-resume-02-profile-before-quit');
+      await assertClean(b, errorsB);
+    } finally { await b.app.close().catch(() => undefined); }
+
+    // ---- launch 3: opens at the profile step with the choice kept; nothing finished runs again -------
+    const c = await launchApp({ ...FIRST_RUN, userData: a.userData, workspace: a.workspace });
+    const errorsC = watch(c.page);
+    try {
+      const t0 = Date.now();
+      await c.page.waitForSelector(DIALOG, { timeout: 20000 });
+      await waitWizard(c.page, { step: 'profile' }, 20000);
+      metrics.resumeVisibleMs = Date.now() - t0;
+      assert.equal(await c.page.getAttribute(`${WIZARD} [data-profile="developer"]`, 'aria-checked'), 'true', 'the chosen profile is still chosen');
+      assert.match(await c.page.innerText('[data-testid="setup-progress-text"]'), /Step 3 of 9 · 25%/);
+      await c.page.waitForTimeout(1500);
+      const st = await setupState(c);
+      assert.equal(st.current, 'profile');
+      assert.deepEqual({ detect: st.steps.detect.finishedAt, discover: st.steps.discover.finishedAt }, profileAt, 'detection and discovery were not run again');
+      assert.deepEqual([st.steps.detect.attempts, st.steps.discover.attempts], [2, 2]);
+      assert.equal((await settingsOf(c)).profile, 'developer');
+      await c.shot('13-resume-03-relaunched');
+      await assertClean(c, errorsC);
+    } finally { await c.cleanup(); }
+    return { metrics };
+  },
+
+  async 'settings: profile, strict offline, model roles, dependency repair, diagnostics without secrets, network log, uninstall plan; an API key only in OS credential storage'({ launchApp }) {
+    const plain = await startPlainServer();
+    const a = await launchApp({ keep: true });
+    const errors = watch(a.page);
+    const page = a.page;
+    const metrics = {};
+    const KEY = `sk-FM1BOX-E2E-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+    const tab = (id) => click(page, `${SETTINGS} [role="tab"][data-tab="${id}"]`);
+    try {
+      await page.waitForSelector('.fm-app[data-ready="true"]', { timeout: 30000 });
+      assert.equal(await page.locator(DIALOG).count(), 0, 'automated runs without FM1BOX_SKIP_SETUP=0 do not open the wizard');
+      // open Settings from the title bar (the Ctrl+, shortcut belongs to the shell; its result is only recorded)
+      await page.keyboard.press('Control+,');
+      metrics.ctrlCommaOpensSettings = await page.waitForSelector(SETTINGS, { timeout: 3000 }).then(() => true, () => false);
+      metrics.focusAtStartup = await page.evaluate(() => { const e = document.activeElement; return e ? `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}${e.getAttribute('data-testid') ? `[${e.getAttribute('data-testid')}]` : ''}${e.className && typeof e.className === 'string' ? `.${e.className.split(' ')[0]}` : ''}` : null; });
+      if (!metrics.ctrlCommaOpensSettings) await click(page, '[data-testid="tb-settings"]');
+      await page.waitForSelector(SETTINGS);
+      const tabs = await page.locator(`${SETTINGS} [role="tab"]`).evaluateAll((els) => els.map((e) => [e.getAttribute('data-tab'), !!e.getAttribute('title')]));
+      assert.deepEqual(tabs.map((x) => x[0]), ['general', 'ai', 'network', 'dependencies', 'diagnostics', 'audit']);
+      assert.ok(tabs.every((x) => x[1]), 'every tab has a tooltip');
+
+      // ---- profile ---------------------------------------------------------------------------------
+      const card = (id) => page.locator(`${SETTINGS} [data-testid="settings-profiles"] [data-profile="${id}"]`);
+      assert.equal(await card('standalone').getAttribute('aria-pressed'), 'true', 'standalone by default');
+      await click(page, card('private-network'));
+      await page.waitForSelector(`${SETTINGS} [data-profile="private-network"][aria-pressed="true"]`);
+      let s = await settingsOf(a);
+      assert.deepEqual([s.profile, s.lanEnabled], ['private-network', true]);
+      assert.equal(await page.locator('[data-testid="settings-lan"]').isChecked(), true, 'the LAN switch follows the profile');
+      await click(page, card('standalone'));
+      await page.waitForSelector(`${SETTINGS} [data-profile="standalone"][aria-pressed="true"]`);
+      s = await settingsOf(a);
+      assert.deepEqual([s.profile, s.lanEnabled], ['standalone', false]);
+
+      // ---- strict offline: network tools refused, loopback still works, refusals in the network log ---
+      const auditBefore = (await auditEntries(a)).length;
+      await click(page, '[data-testid="settings-offline"]');
+      await page.waitForFunction(() => document.querySelector('[data-testid="settings-offline"]')?.checked === true);
+      assert.equal((await settingsOf(a)).offline, true);
+      assert.equal((await ok(a, 'policy.get')).offline, true, 'the tool policy follows the setting');
+      assert.equal(await page.locator('[data-testid="settings-lan"]').isDisabled(), true, 'LAN cannot be turned on while offline');
+      for (const [tool, input] of [['provision.resolve', {}], ['lan.discover', { consent: true, subnetProbe: true }], ['provision.start', { consent: true }]]) {
+        const r = await a.tool(tool, input);
+        assert.equal(r.ok, false, `${tool} is refused in strict offline mode`);
+        assert.equal(r.error.code, 'denied');
+        assert.match(r.error.message, /strict offline mode is on/);
+      }
+      await tab('network');
+      await page.waitForSelector(`${SETTINGS} [data-testid="endpoint-manager"]`);
+      assert.match(await page.innerText(`${SETTINGS} [data-testid="endpoint-manager"]`), /Strict offline mode is on/);
+      await type(page, `${SETTINGS} input[aria-label="Endpoint address"]`, LAN_HOST);
+      await click(page, page.locator(SETTINGS).getByRole('button', { name: 'Test and add' }));
+      const refusal = page.locator(`${SETTINGS} [role="alert"]`);
+      await refusal.waitFor({ state: 'visible' });
+      assert.match(await refusal.innerText(), /strict offline mode is on/i, 'adding a LAN endpoint is refused with the reason');
+      assert.equal((await settingsOf(a)).providers.length, 0, 'and nothing was saved');
+      const offlineAudit = (await auditEntries(a)).slice(auditBefore);
+      const refused = offlineAudit.filter((e) => e.host === '10.89.1.246');
+      assert.ok(refused.length >= 1 && refused.every((e) => e.decision === 'deny' && e.code === 'offline' && e.method === 'CHECK'), `the refusal is in the network log and nothing was sent (${JSON.stringify(refused)})`);
+      assert.deepEqual(offlineAudit.filter((e) => e.decision === 'allow' && e.class !== 'loopback'), [], 'nothing but loopback was contacted while offline');
+      // the network log view shows the refusal
+      await tab('audit');
+      await page.waitForSelector(`${SETTINGS} [data-testid="audit-table"]`);
+      await click(page, '[data-testid="audit-denied-only"]');
+      await page.waitForSelector(`${SETTINGS} [data-testid="audit-table"][data-denied-only="true"]`);
+      const deniedRows = await page.locator(`${SETTINGS} [data-testid="audit-table"] tbody tr`).evaluateAll((rows) => rows.map((r) => ({ host: r.getAttribute('data-host'), decision: r.getAttribute('data-decision'), text: r.textContent })));
+      assert.ok(deniedRows.length > 0 && deniedRows.every((r) => r.decision === 'deny'), 'the filter shows refusals only');
+      assert.ok(deniedRows.some((r) => r.host === '10.89.1.246' && /refused/.test(r.text) && /strict offline/i.test(r.text)), 'the LAN refusal is listed with its reason');
+      await a.shot('13-settings-01-offline-audit');
+      await click(page, '[data-testid="audit-denied-only"]');
+      await page.waitForSelector(`${SETTINGS} [data-testid="audit-table"][data-denied-only="false"]`);
+      const allRows = await page.locator(`${SETTINGS} [data-testid="audit-table"] tbody tr`).count();
+      const logged = await ok(a, 'net.auditLog', { limit: 300 });
+      assert.equal(allRows, logged.count, 'the view lists every entry of the log (up to 300)');
+      metrics.auditRows = allRows;
+      await tab('general');
+      await click(page, '[data-testid="settings-offline"]');
+      await page.waitForFunction(() => document.querySelector('[data-testid="settings-offline"]')?.checked === false);
+      assert.equal((await settingsOf(a)).offline, false);
+
+      // ---- an endpoint with an API key: the key goes to OS credential storage only -------------------
+      await tab('network');
+      await type(page, `${SETTINGS} input[aria-label="Endpoint address"]`, `127.0.0.1:${plain.port}`);
+      await type(page, `${SETTINGS} input[aria-label="API key"]`, KEY);
+      await click(page, page.locator(SETTINGS).getByRole('button', { name: 'Test and add' }));
+      const row = page.locator(`${SETTINGS} [data-testid="endpoint-table"] tr[data-endpoint$=":${plain.port}"]`);
+      await row.waitFor({ state: 'visible', timeout: 30000 });
+      assert.equal(await row.getAttribute('data-state'), 'incompatible');
+      assert.match(await row.innerText(), /key stored/);
+      assert.equal(await page.inputValue(`${SETTINGS} input[aria-label="API key"]`), '', 'the key field is cleared');
+      assert.ok(plain.hits.some((h) => h.authorization === `Bearer ${KEY}`), 'the key was used for the request to that endpoint');
+      const view = await ok(a, 'settings.get');
+      const provider = view.settings.providers.find((p) => p.baseUrl.endsWith(`:${plain.port}`));
+      assert.equal(provider.secretRef, `provider:${provider.id}:apiKey`);
+      assert.ok(view.secrets.available && view.secrets.names.includes(provider.secretRef), 'the credential is listed by name');
+      assert.ok(!JSON.stringify(view).includes(KEY), 'settings.get never returns the key');
+      await a.shot('13-settings-02-endpoint-key');
+
+      // ---- model roles -------------------------------------------------------------------------------
+      await tab('ai');
+      const planning = page.locator(`${SETTINGS} [data-role="planning"]`);
+      await planning.waitFor();
+      const roleSelect = planning.locator('select');
+      await roleSelect.focus();
+      await page.keyboard.press('ArrowDown');
+      assert.equal(await roleSelect.inputValue(), provider.id);
+      await type(page, planning.locator('input'), 'plan-model:1b');
+      await click(page, planning.getByRole('button', { name: 'Apply' }));
+      for (let i = 0; i < 50 && !(await settingsOf(a)).modelRoles.planning; i++) await page.waitForTimeout(100);
+      await page.waitForFunction(() => document.querySelector('[data-role="planning"] button')?.disabled === true);
+      s = await settingsOf(a);
+      assert.deepEqual(s.modelRoles.planning, { providerId: provider.id, model: 'plan-model:1b', numCtx: null }, 'the planning role is stored');
+      assert.equal(s.modelRoles.coding, null, 'other roles are untouched');
+      assert.equal(await page.locator(`${SETTINGS} [data-role="planning"] input`).inputValue(), 'plan-model:1b', 'the editor shows the stored value');
+      await a.shot('13-settings-03-roles');
+
+      // ---- dependencies: scan again, repair offers need consent, a wrong import is rejected --------------
+      await tab('dependencies');
+      const checked = page.locator('[data-testid="deps-checked"]');
+      await page.waitForFunction(() => !!document.querySelector('[data-testid="deps-checked"]')?.getAttribute('data-at'), null, { timeout: 120000 });
+      const firstScan = await checked.getAttribute('data-at');
+      await page.waitForSelector(`${SETTINGS} [data-testid="dependency-table"]`, { timeout: 120000 });
+      let t = Date.now();
+      await click(page, '[data-testid="deps-rescan"]');
+      await page.waitForFunction((prev) => { const at = document.querySelector('[data-testid="deps-checked"]')?.getAttribute('data-at'); return !!at && at !== prev; }, firstScan, { timeout: 120000 });
+      metrics.rescanMs = Date.now() - t;
+      const live = Object.fromEntries((await ok(a, 'system.dependencies', {})).dependencies.map((d) => [d.id, d.state]));
+      for (const [id, state] of Object.entries(live)) assert.equal(await page.getAttribute(`${SETTINGS} [data-testid="dependency-table"] tr[data-dep="${id}"]`, 'data-state'), state, `${id} row shows ${state}`);
+      await page.waitForSelector(`${SETTINGS} [data-testid="provision-table"]`, { timeout: 120000 });
+      const repairSteps = await page.locator(`${SETTINGS} [data-testid="provision-table"] tbody tr`).evaluateAll((rows) => rows.map((r) => ({ id: r.getAttribute('data-plan-step'), kind: r.getAttribute('data-kind') })));
+      assert.ok(repairSteps.some((x) => x.id === 'ollama') && repairSteps.some((x) => x.id === 'zig'), `repair lists the tools FM1box manages (${JSON.stringify(repairSteps)})`);
+      if (await page.locator(`${SETTINGS} [data-testid="provision-consent"]`).count()) {
+        assert.equal(await page.locator(`${SETTINGS} [data-testid="provision-consent"]`).isChecked(), false);
+        assert.equal(await page.locator(`${SETTINGS} [data-testid="provision-start"]`).isDisabled(), true, 'repair downloads need consent');
+      }
+      assert.equal((await ok(a, 'provision.status')).job, null, 'nothing was downloaded');
+      const ghidra = page.locator(`${SETTINGS} .fm-rt-card`, { hasText: 'Ghidra' }).first();
+      await type(page, ghidra.locator('input'), join(a.workspace, 'not-ghidra'));
+      await click(page, ghidra.getByRole('button', { name: 'Check and import' }));
+      await ghidra.locator('.fm-rt-alert[data-tone="danger"]').waitFor({ state: 'visible' });
+      assert.match(await ghidra.innerText(), /Not usable:/);
+      assert.equal((await settingsOf(a)).toolchains.ghidraDir, null, 'a folder that is not Ghidra is not stored');
+      await a.shot('13-settings-04-dependencies');
+
+      // ---- diagnostics: setup step repair, export without secrets, uninstall plan --------------------
+      await tab('diagnostics');
+      const discoverRow = page.locator(`${SETTINGS} [data-testid="diag-setup"] tr[data-step="discover"]`);
+      await discoverRow.waitFor();
+      const attemptsBefore = Number(await discoverRow.getAttribute('data-attempts'));
+      t = Date.now();
+      await click(page, discoverRow.getByRole('button', { name: 'Run again' }));
+      await page.waitForSelector(`${SETTINGS} [data-testid="diag-setup"] tr[data-step="discover"][data-status="done"][data-attempts="${attemptsBefore + 1}"]`, { timeout: 120000 });
+      metrics.repairDiscoverMs = Date.now() - t;
+      await click(page, '[data-testid="diag-export-app"]');
+      await page.waitForSelector('[data-testid="diag-exported"]', { timeout: 60000 });
+      const diagPath = (await page.innerText('[data-testid="diag-exported"] .fm-rt-mono')).trim();
+      assert.ok(diagPath.startsWith(join(a.userData, 'diagnostics')), `written to the app folder (${diagPath})`);
+      const diagText = readFileSync(diagPath, 'utf8');
+      assert.equal(Number(await page.getAttribute('[data-testid="diag-exported"]', 'data-bytes')), Buffer.byteLength(diagText), 'the size shown is the size written');
+      const diag = JSON.parse(diagText);
+      for (const section of ['system', 'dependencies', 'settings', 'wizard', 'services', 'recentLogs', 'auditLog']) assert.ok(section in diag, `diagnostics has ${section}`);
+      assert.ok(diag.secretNames.includes(provider.secretRef), 'it names the stored credential');
+      assert.ok(!diagText.includes(KEY), 'but does not contain the key');
+      metrics.diagnosticsBytes = Buffer.byteLength(diagText);
+      const plan = await ok(a, 'app.uninstallPlan');
+      const workspace = (await settingsOf(a)).directories.workspace ?? (await ok(a, 'settings.get')).effective.workspace;
+      assert.ok(plan.preserves.some((p) => p.path === workspace && /projects/i.test(p.what)), `the workspace ${workspace} is preserved`);
+      const inside = (child, parent) => { const r = relative(parent, child); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
+      assert.ok(plan.removes.every((p) => !p.path || !inside(p.path, workspace) || p.path === a.userData), 'nothing that is removed lies inside the workspace');
+      assert.ok(plan.removes.some((p) => p.path === null && p.what.includes(provider.secretRef)), 'the stored credential is removed from OS storage on uninstall');
+      const kept = await page.locator('[data-testid="uninstall-plan"] ul[data-section="preserves"]').innerText();
+      assert.ok(kept.includes(workspace) && /Your projects/.test(kept), 'the plan shown says projects are kept');
+      await a.shot('13-settings-05-diagnostics-uninstall');
+      // Escape closes a modal only while the focus is inside it (shell behaviour); record what happened, then close it
+      metrics.focusBeforeEscape = await page.evaluate(() => { const e = document.activeElement; return e ? `${e.tagName.toLowerCase()}${e.getAttribute('data-testid') ? `[${e.getAttribute('data-testid')}]` : ''}` : null; });
+      await page.keyboard.press('Escape');
+      metrics.escapeClosesSettings = await page.waitForSelector(SETTINGS, { state: 'detached', timeout: 2000 }).then(() => true, () => false);
+      if (!metrics.escapeClosesSettings) await click(page, page.locator(SETTINGS).getByRole('button', { name: 'Close' }));
+      await page.waitForSelector(SETTINGS, { state: 'detached' });
+      await assertClean(a, errors);
+    } finally { await a.app.close().catch(() => undefined); await plain.close(); }
+
+    // ---- the key is nowhere on disk in plain text; the credential store holds it encrypted ------------
+    const files = listFiles(a.userData).concat(listFiles(a.workspace));
+    const leaks = files.filter((f) => readFileSync(f).includes(Buffer.from(KEY)));
+    assert.deepEqual(leaks, [], 'no file contains the API key in plain text');
+    const store = JSON.parse(readFileSync(join(a.userData, 'secrets.json'), 'utf8'));
+    const name = Object.keys(store).find((k) => /^provider:.*:apiKey$/.test(k));
+    assert.ok(name && store[name].length > KEY.length, 'the credential store has an encrypted entry for the endpoint');
+    assert.ok(!Buffer.from(store[name], 'base64').includes(Buffer.from(KEY)), 'the stored value is not the key itself');
+    const settingsFile = readFileSync(join(a.userData, 'settings.json'), 'utf8');
+    assert.ok(settingsFile.includes(name) && !settingsFile.includes(KEY), 'settings.json refers to the credential by name only');
+    metrics.filesScanned = files.length;
+    for (const d of [a.userData, a.workspace]) { try { rmSync(d, { recursive: true, force: true }); } catch { /* ignore */ } }
+    return { metrics };
+  },
 };
+
+/** Every regular file below `dir`. */
+function listFiles(dir) {
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) out.push(...listFiles(p));
+    else if (e.isFile() && statSync(p).size < 64 * 1024 * 1024) out.push(p);
+  }
+  return out;
+}
 
 function cmpVersion(a, b) {
   const x = a.split('.').map(Number), y = b.split('.').map(Number);
@@ -477,4 +901,4 @@ function fmtBytes(n) {
   while (v >= 1000 && i < units.length - 1) { v /= 1000; i++; }
   return `${v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)} ${units[i]}`;
 }
-void readdirSync; void statSync; void SETTINGS; void openFromPalette; void throughAutomaticSteps; void cells;
+void cells;

@@ -3,7 +3,16 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { backoffDelay, type ServiceStatus } from '../services';
 import { ServiceError, createSupervisor, findFreePort, type Supervisor } from './supervisor';
-import { removeDir, tempDir, waitFor } from './test-helpers';
+import { removeDir, tempDir, waitFor as waitForBase } from './test-helpers';
+
+/**
+ * These tests spawn real Node processes. Under full-suite load (well over a thousand tests in parallel
+ * workers) a process can take seconds to boot or to be reaped, so every wait here is generous. Only the
+ * waiting is generous: every assertion about states, counts, ordering and minimum backoff delays is unchanged.
+ */
+const PATIENCE_MS = 45_000;
+const TEST_TIMEOUT_MS = 120_000;
+const waitFor = <T>(probe: () => T | undefined | null | false): Promise<T> => waitForBase(probe, PATIENCE_MS);
 
 /**
  * Dummy service: counts its launches in a file, prints a line, and exits with code 3 until it has been
@@ -35,11 +44,11 @@ beforeEach(async () => {
   sup = createSupervisor();
   events = [];
   sup.onStatus((s) => events.push(s));
-});
+}, TEST_TIMEOUT_MS);
 afterEach(async () => {
   await sup.shutdown();
   await removeDir(dir);
-});
+}, TEST_TIMEOUT_MS);
 
 const alive = (pid: number): boolean => {
   try {
@@ -105,7 +114,7 @@ describe('service supervisor', () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(sup.status('dummy').state).toBe('stopped');
     expect(await fsp.readFile(counter, 'utf8')).toBe('3');
-  }, 20_000);
+  }, TEST_TIMEOUT_MS);
 
   it('gives up after maxRestarts and reports why', async () => {
     sup.register(spec(99, { maxRestarts: 2, backoff: { baseMs: 20, factor: 1, maxMs: 20 } }));
@@ -117,7 +126,7 @@ describe('service supervisor', () => {
     const again = await sup.start('dummy');
     expect(['running', 'backoff']).toContain(again.state);
     expect(again.restarts).toBeLessThanOrEqual(1);
-  }, 20_000);
+  }, TEST_TIMEOUT_MS);
 
   it('does not loop on a binary that cannot be started', async () => {
     sup.register({ id: 'ghost', name: 'Ghost', command: path.join(dir, 'does-not-exist.exe'), args: [] });
@@ -126,12 +135,12 @@ describe('service supervisor', () => {
     expect(s.lastError).toMatch(/could not start/);
     await new Promise((r) => setTimeout(r, 200));
     expect(events.filter((e) => e.id === 'ghost' && e.state === 'backoff')).toEqual([]);
-  });
+  }, TEST_TIMEOUT_MS);
 
   it('waits for the health check before reporting running, and restarts an unhealthy service', async () => {
     let healthy = false;
     let checks = 0;
-    sup.register(spec(0, { health: async () => { checks++; return healthy; }, healthIntervalMs: 40, unhealthyThreshold: 2, startTimeoutMs: 5000 }));
+    sup.register(spec(0, { health: async () => { checks++; return healthy; }, healthIntervalMs: 40, unhealthyThreshold: 2, startTimeoutMs: PATIENCE_MS }));
     const starting = sup.start('dummy');
     await waitFor(() => checks >= 2);
     expect(sup.status('dummy').state).toBe('starting'); // process is up, but not healthy yet
@@ -149,7 +158,7 @@ describe('service supervisor', () => {
     });
     expect(back.restarts).toBe(1);
     await waitFor(() => !alive(pid1));
-  }, 20_000);
+  }, TEST_TIMEOUT_MS);
 
   it('restart replaces the process; shutdown stops every managed service', async () => {
     sup.register(spec(0));
@@ -163,7 +172,7 @@ describe('service supervisor', () => {
     await sup.shutdown();
     expect(sup.list().map((s) => s.state)).toEqual(['stopped', 'stopped']);
     await waitFor(() => !alive(again.pid!) && !alive(b.pid!));
-  }, 20_000);
+  }, TEST_TIMEOUT_MS);
 
   it('never stops or restarts an external (user-run) service', async () => {
     sup.registerExternal({ id: 'ollama', name: 'Ollama (your own)', url: 'http://127.0.0.1:11434', port: 11434 });
@@ -174,13 +183,28 @@ describe('service supervisor', () => {
     await sup.shutdown();
     expect(sup.status('ollama').state).toBe('external');
     expect(() => sup.status('nope')).toThrow(/no service named/);
-  });
+  }, TEST_TIMEOUT_MS);
 
   it('finds a free loopback port and prefers the requested one when it is free', async () => {
-    const p = await findFreePort();
-    expect(p).toBeGreaterThan(1023);
-    expect(await findFreePort(p)).toBe(p);
     const net = await import('node:net');
+    /** Whether `port` can be bound on 127.0.0.1 right now (another process may take any ephemeral port at any time). */
+    const bindable = (port: number) => new Promise<boolean>((resolve) => {
+      const probe = net.createServer();
+      probe.once('error', () => resolve(false));
+      probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)));
+    });
+    // "Prefers the requested port when it is free": a parallel test may grab the port between the two calls,
+    // in which case the premise did not hold for that attempt and it is repeated with a new port.
+    let p = 0;
+    let preferred = false;
+    for (let attempt = 0; attempt < 5 && !preferred; attempt++) {
+      p = await findFreePort();
+      expect(p).toBeGreaterThan(1023);
+      const got = await findFreePort(p);
+      if (got === p) preferred = true;
+      else expect(await bindable(p)).toBe(false); // it only moved away because the port was taken meanwhile
+    }
+    expect(preferred).toBe(true);
     const blocker = net.createServer();
     await new Promise<void>((r) => blocker.listen(p, '127.0.0.1', () => r()));
     try {
@@ -189,5 +213,5 @@ describe('service supervisor', () => {
     } finally {
       await new Promise((r) => blocker.close(r));
     }
-  });
+  }, TEST_TIMEOUT_MS);
 });

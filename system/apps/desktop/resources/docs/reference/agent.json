@@ -1,0 +1,2153 @@
+{
+ "package": "@fm1box/agent",
+ "modules": [
+  {
+   "file": "packages/agent/src/domain.ts",
+   "symbols": [
+    {
+     "name": "FM1BOX_SYSTEM_PROMPT",
+     "kind": "const",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "const FM1BOX_SYSTEM_PROMPT",
+     "tags": []
+    },
+    {
+     "name": "FAMILY_KEYWORDS",
+     "kind": "const",
+     "line": 35,
+     "documented": true,
+     "summary": "Words (already stemmed like `keywords()` does) that point at a tool family. Multi-word entries are phrases.",
+     "signature": "const FAMILY_KEYWORDS: Readonly<Record<string, readonly string[]>> = { project: ['project', 'save', 'open', 'duplicate', 'export', 'import', 'undo', 'redo', 'history'], screen: ['screen', 'widget', 'layout', 'knob', 'fader', 'slider', 'mete",
+     "tags": []
+    },
+    {
+     "name": "routeDomainFamilies",
+     "kind": "function",
+     "line": 62,
+     "documented": true,
+     "summary": "Deterministic router: which tool families does this request need? Scores the product keyword table, restricted to the families that are actually registered. No model call.",
+     "signature": "function routeDomainFamilies(text: string, available: Iterable<string>, opts: { max?: number } = {}): string[]",
+     "tags": []
+    },
+    {
+     "name": "routeForSession",
+     "kind": "function",
+     "line": 84,
+     "documented": true,
+     "summary": "Router used by sessions: recipes first (the one-call fast path), then the product families, then — only if the product table found nothing — families whose own tool names/descriptions match the request.",
+     "signature": "function routeForSession(text: string, views: ToolView[], max: number, generic: (text: string, views: ToolView[], max: number) => string[]): string[]",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_RECIPE_BINDINGS",
+     "kind": "const",
+     "line": 105,
+     "documented": true,
+     "summary": "What a recipe needs, and the tool names that can provide it (first registered wins). The owning packages were not all registered when this was written; the inputs sent and results read are documented per entry, and every binding can be overridden through `registerRecipeTools(…, { bindings })`.",
+     "signature": "const DEFAULT_RECIPE_BINDINGS",
+     "tags": []
+    },
+    {
+     "name": "RecipeCapability",
+     "kind": "type",
+     "line": 128,
+     "documented": false,
+     "summary": "",
+     "signature": "type RecipeCapability",
+     "tags": []
+    },
+    {
+     "name": "RecipeBindings",
+     "kind": "type",
+     "line": 129,
+     "documented": false,
+     "summary": "",
+     "signature": "type RecipeBindings",
+     "tags": []
+    },
+    {
+     "name": "RecipeStep",
+     "kind": "interface",
+     "line": 131,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RecipeStep",
+     "tags": []
+    },
+    {
+     "name": "RecipeResult",
+     "kind": "interface",
+     "line": 138,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RecipeResult",
+     "tags": []
+    },
+    {
+     "name": "RecipeRegistry",
+     "kind": "interface",
+     "line": 150,
+     "documented": true,
+     "summary": "The slice of ToolRegistry a recipe uses.",
+     "signature": "interface RecipeRegistry",
+     "tags": []
+    },
+    {
+     "name": "RecipeRun",
+     "kind": "class",
+     "line": 161,
+     "documented": true,
+     "summary": "One recipe execution: resolves capabilities to registered tools, records every step, never throws.",
+     "signature": "class RecipeRun",
+     "tags": []
+    },
+    {
+     "name": "SYNTH_STYLES",
+     "kind": "const",
+     "line": 214,
+     "documented": false,
+     "summary": "",
+     "signature": "const SYNTH_STYLES",
+     "tags": []
+    },
+    {
+     "name": "SynthStyle",
+     "kind": "type",
+     "line": 215,
+     "documented": false,
+     "summary": "",
+     "signature": "type SynthStyle",
+     "tags": []
+    },
+    {
+     "name": "starterLayout",
+     "kind": "function",
+     "line": 229,
+     "documented": true,
+     "summary": "Deterministic starter screen for an instrument, as a layout spec in a 240×240 reference space (the canvas tool scales it to the real display, so no hardware size is assumed here): title, one visualiser, four knobs.",
+     "signature": "function starterLayout(name: string, style: SynthStyle):",
+     "tags": []
+    },
+    {
+     "name": "BuildDiagnostic",
+     "kind": "interface",
+     "line": 246,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BuildDiagnostic",
+     "tags": []
+    },
+    {
+     "name": "parseDiagnostics",
+     "kind": "function",
+     "line": 255,
+     "documented": true,
+     "summary": "Read diagnostics from a build tool result: a structured list when present, otherwise GCC/Clang/Zig-style text.",
+     "signature": "function parseDiagnostics(result: unknown): BuildDiagnostic[]",
+     "tags": []
+    },
+    {
+     "name": "PatchRequest",
+     "kind": "interface",
+     "line": 277,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PatchRequest",
+     "tags": []
+    },
+    {
+     "name": "PatchProposal",
+     "kind": "interface",
+     "line": 284,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PatchProposal",
+     "tags": []
+    },
+    {
+     "name": "deterministicFix",
+     "kind": "function",
+     "line": 297,
+     "documented": true,
+     "summary": "Fixes that need no model: the compiler already says exactly what is wrong. (missing semicolon; \"did you mean …\" for an undeclared identifier or function).",
+     "signature": "function deterministicFix(req: PatchRequest): PatchProposal | null",
+     "tags": []
+    },
+    {
+     "name": "RecipeDeps",
+     "kind": "interface",
+     "line": 340,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RecipeDeps",
+     "tags": []
+    },
+    {
+     "name": "fixBuildError",
+     "kind": "function",
+     "line": 352,
+     "documented": true,
+     "summary": "recipe.fixBuildError: build → read diagnostics → open the source at the line → patch (rule, else model) → rebuild → verify. Bounded: at most `maxIterations` patches, and it stops when the same error survives a patch.",
+     "signature": "async function fixBuildError(run: RecipeRun, deps: RecipeDeps, input: { maxIterations: number; target?: string }, signal: AbortSignal): Promise<RecipeResult>",
+     "tags": []
+    },
+    {
+     "name": "recipeTools",
+     "kind": "function",
+     "line": 442,
+     "documented": true,
+     "summary": "Build the recipe tools. Each one is a normal ToolDef in the `recipe` family.",
+     "signature": "function recipeTools(registry: RecipeRegistry, deps: RecipeDeps = {}): ToolDef[]",
+     "tags": []
+    },
+    {
+     "name": "proposePatchWithModel",
+     "kind": "function",
+     "line": 501,
+     "documented": true,
+     "summary": "Ask a chat model to fix ONE compile error by replacing a small line range of the shown excerpt. The reply is schema-constrained and validated (range inside the excerpt, bounded size); a wrong reply is repaired with the exact error at most `maxRepairs` times, then this throws.",
+     "signature": "async function proposePatchWithModel(p: { chat: (req: { messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>; format: 'json' | Record<string, unknown> }, signal: AbortSignal) => Promise<string>; request: PatchRequest;",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/http.ts",
+   "symbols": [
+    {
+     "name": "HostScope",
+     "kind": "type",
+     "line": 7,
+     "documented": false,
+     "summary": "",
+     "signature": "type HostScope",
+     "tags": []
+    },
+    {
+     "name": "classifyHost",
+     "kind": "function",
+     "line": 10,
+     "documented": true,
+     "summary": "Classify the destination of a URL. Decides which permission a call needs (none / lan / network).",
+     "signature": "function classifyHost(url: string): HostScope",
+     "tags": []
+    },
+    {
+     "name": "permissionForUrl",
+     "kind": "function",
+     "line": 45,
+     "documented": true,
+     "summary": "Permission a tool call needs to contact this URL: none for loopback, \"lan\" for private ranges, else \"network\".",
+     "signature": "function permissionForUrl(url: string): 'lan' | 'network' | null",
+     "tags": []
+    },
+    {
+     "name": "normalizeBaseUrl",
+     "kind": "function",
+     "line": 51,
+     "documented": true,
+     "summary": "Strip trailing slashes and a trailing /v1 so adapters can append their own paths.",
+     "signature": "function normalizeBaseUrl(url: string): string",
+     "tags": []
+    },
+    {
+     "name": "compareVersions",
+     "kind": "function",
+     "line": 59,
+     "documented": true,
+     "summary": "Compare dotted versions (\"0.22.1\" vs \"0.30.0\"). Pre-release suffixes are ignored.",
+     "signature": "function compareVersions(a: string, b: string): number",
+     "tags": []
+    },
+    {
+     "name": "isAbortError",
+     "kind": "function",
+     "line": 70,
+     "documented": false,
+     "summary": "",
+     "signature": "function isAbortError(err: unknown): boolean",
+     "tags": []
+    },
+    {
+     "name": "CallOptions",
+     "kind": "interface",
+     "line": 74,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CallOptions",
+     "tags": []
+    },
+    {
+     "name": "call",
+     "kind": "function",
+     "line": 84,
+     "documented": true,
+     "summary": "Perform one request through the injected fetch. Network failures become ProviderError(\"offline\"), caller cancellation becomes ProviderError(\"cancelled\"). HTTP status handling is left to the caller.",
+     "signature": "async function call(fetchFn: FetchLike, url: string, init: RequestInit & { duplex?: 'half' } = {}, opts: CallOptions = {}): Promise<Response>",
+     "tags": []
+    },
+    {
+     "name": "ndjson",
+     "kind": "function",
+     "line": 146,
+     "documented": true,
+     "summary": "Newline-delimited JSON (Ollama streaming). Lines that are not JSON are skipped.",
+     "signature": "async function* ndjson(res: Response, signal?: AbortSignal): AsyncGenerator<Record<string, unknown>> { let buffer = ''; for await (const text of textChunks(res, signal)) { buffer += text; let nl: number; while ((nl = buffer.indexOf('\\n')) >",
+     "tags": []
+    },
+    {
+     "name": "sse",
+     "kind": "function",
+     "line": 167,
+     "documented": true,
+     "summary": "Server-sent events (OpenAI-compatible streaming). Yields each `data:` payload; stops at [DONE].",
+     "signature": "async function* sse(res: Response, signal?: AbortSignal): AsyncGenerator<string>",
+     "tags": []
+    },
+    {
+     "name": "tryParseJson",
+     "kind": "function",
+     "line": 195,
+     "documented": false,
+     "summary": "",
+     "signature": "function tryParseJson(text: string): unknown",
+     "tags": []
+    },
+    {
+     "name": "errorText",
+     "kind": "function",
+     "line": 200,
+     "documented": true,
+     "summary": "Read an error body without throwing; returns the server's message when it has one.",
+     "signature": "async function errorText(res: Response): Promise<string>",
+     "tags": []
+    },
+    {
+     "name": "percentile",
+     "kind": "function",
+     "line": 213,
+     "documented": false,
+     "summary": "",
+     "signature": "function percentile(values: number[], p: number): number | null",
+     "tags": []
+    },
+    {
+     "name": "mapLimit",
+     "kind": "function",
+     "line": 223,
+     "documented": true,
+     "summary": "Run async jobs with bounded concurrency, preserving order.",
+     "signature": "async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/image-info.ts",
+   "symbols": [
+    {
+     "name": "ImageInfo",
+     "kind": "interface",
+     "line": 6,
+     "documented": true,
+     "summary": "Reference-image checks shared by the renderer (before upload) and the service (before storing): PNG and JPEG only, identified by their bytes, size-capped. Pure and dependency-free.",
+     "signature": "interface ImageInfo",
+     "tags": []
+    },
+    {
+     "name": "inspectImage",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "Identify a PNG or JPEG by its bytes (never by file name) and read its pixel size. Returns null for anything else.",
+     "signature": "function inspectImage(bytes: Uint8Array): ImageInfo | null",
+     "tags": []
+    },
+    {
+     "name": "MAX_IMAGE_BYTES",
+     "kind": "const",
+     "line": 38,
+     "documented": true,
+     "summary": "Largest reference image accepted (decoded bytes).",
+     "signature": "const MAX_IMAGE_BYTES",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 6,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/agent — embedded small-model agent harness (pure part). Providers, role routing, tool-call strategies, the plan → act → verify session loop and retrieval. No node:, DOM or Electron imports here; the main-process service lives in ./node."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/node-shared.ts",
+   "symbols": [
+    {
+     "name": "SAFE_ID",
+     "kind": "const",
+     "line": 8,
+     "documented": true,
+     "summary": "Ids that are safe to use as file and directory names.",
+     "signature": "const SAFE_ID",
+     "tags": []
+    },
+    {
+     "name": "toFailure",
+     "kind": "function",
+     "line": 11,
+     "documented": true,
+     "summary": "Re-throw any harness error as a ToolFailure that keeps its stable code and operator hint.",
+     "signature": "function toFailure(err: unknown): never",
+     "tags": []
+    },
+    {
+     "name": "isInside",
+     "kind": "function",
+     "line": 19,
+     "documented": true,
+     "summary": "True when `path` is `root` or lies beneath it.",
+     "signature": "function isInside(root: string, path: string): boolean",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/node-tools.ts",
+   "symbols": [
+    {
+     "name": "AgentToolOptions",
+     "kind": "interface",
+     "line": 43,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AgentToolOptions",
+     "tags": []
+    },
+    {
+     "name": "registerAgentTools",
+     "kind": "function",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerAgentTools(registry: ToolRegistry, service: AgentService, options: AgentToolOptions = {}): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/node.ts",
+   "symbols": [
+    {
+     "name": "AgentServiceSettings",
+     "kind": "interface",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AgentServiceSettings extends Partial<PolicySettings>",
+     "tags": []
+    },
+    {
+     "name": "AgentServiceEvent",
+     "kind": "type",
+     "line": 46,
+     "documented": false,
+     "summary": "",
+     "signature": "type AgentServiceEvent",
+     "tags": []
+    },
+    {
+     "name": "SecretStore",
+     "kind": "interface",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SecretStore",
+     "tags": []
+    },
+    {
+     "name": "AgentServiceOptions",
+     "kind": "interface",
+     "line": 60,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AgentServiceOptions",
+     "tags": []
+    },
+    {
+     "name": "ProviderConfig",
+     "kind": "interface",
+     "line": 74,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProviderConfig",
+     "tags": []
+    },
+    {
+     "name": "ProviderSummary",
+     "kind": "interface",
+     "line": 87,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProviderSummary",
+     "tags": []
+    },
+    {
+     "name": "PullRecord",
+     "kind": "interface",
+     "line": 101,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PullRecord",
+     "tags": []
+    },
+    {
+     "name": "TaskSummary",
+     "kind": "interface",
+     "line": 112,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TaskSummary",
+     "tags": []
+    },
+    {
+     "name": "AgentStatus",
+     "kind": "interface",
+     "line": 123,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AgentStatus",
+     "tags": []
+    },
+    {
+     "name": "ImageToLayoutInput",
+     "kind": "interface",
+     "line": 134,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ImageToLayoutInput",
+     "tags": []
+    },
+    {
+     "name": "ImageToLayoutResult",
+     "kind": "interface",
+     "line": 147,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ImageToLayoutResult",
+     "tags": []
+    },
+    {
+     "name": "AgentService",
+     "kind": "interface",
+     "line": 163,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AgentService",
+     "tags": []
+    },
+    {
+     "name": "createAgentService",
+     "kind": "function",
+     "line": 344,
+     "documented": false,
+     "summary": "",
+     "signature": "function createAgentService(options: AgentServiceOptions): AgentService",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/providers/ollama.ts",
+   "symbols": [
+    {
+     "name": "MIN_OLLAMA_VERSION",
+     "kind": "const",
+     "line": 21,
+     "documented": true,
+     "summary": "Oldest Ollama this harness drives. JSON-schema `format` (structured outputs) is the newest API feature the fallback strategy depends on; it appeared in the 0.5 line (from release history, not re-verified in discovery). Verified live against 0.22.1 and 0.35.1.",
+     "signature": "const MIN_OLLAMA_VERSION",
+     "tags": []
+    },
+    {
+     "name": "OllamaProviderOptions",
+     "kind": "interface",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OllamaProviderOptions",
+     "tags": []
+    },
+    {
+     "name": "OllamaProvider",
+     "kind": "class",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "class OllamaProvider implements Provider",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/providers/openai-compat.ts",
+   "symbols": [
+    {
+     "name": "DetectResult",
+     "kind": "interface",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DetectResult",
+     "tags": []
+    },
+    {
+     "name": "DetectOptions",
+     "kind": "interface",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DetectOptions",
+     "tags": []
+    },
+    {
+     "name": "detectServer",
+     "kind": "function",
+     "line": 42,
+     "documented": true,
+     "summary": "Identify the server behind a base URL. Order (discovery §4): Ollama (/api/version + \"Ollama is running\"), llama-server (Server header, /props, /health {\"status\":\"ok\"}), vLLM (/version + empty /health), then generic OpenAI-compatible (/v1/models list). The Authorization header is sent only when a key is configured.",
+     "signature": "async function detectServer(baseUrlRaw: string, fetchFn: FetchLike, opts: DetectOptions = {}): Promise<DetectResult>",
+     "tags": []
+    },
+    {
+     "name": "OpenAICompatProviderOptions",
+     "kind": "interface",
+     "line": 140,
+     "documented": false,
+     "summary": "",
+     "signature": "interface OpenAICompatProviderOptions",
+     "tags": []
+    },
+    {
+     "name": "OpenAICompatProvider",
+     "kind": "class",
+     "line": 148,
+     "documented": false,
+     "summary": "",
+     "signature": "class OpenAICompatProvider implements Provider",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/providers/probes.ts",
+   "symbols": [
+    {
+     "name": "TOOL_PROBE",
+     "kind": "const",
+     "line": 7,
+     "documented": false,
+     "summary": "",
+     "signature": "const TOOL_PROBE:",
+     "tags": []
+    },
+    {
+     "name": "RED_PNG_BASE64",
+     "kind": "const",
+     "line": 25,
+     "documented": true,
+     "summary": "64x64 solid red PNG.",
+     "signature": "const RED_PNG_BASE64",
+     "tags": []
+    },
+    {
+     "name": "VISION_PROBE",
+     "kind": "const",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "const VISION_PROBE:",
+     "tags": []
+    },
+    {
+     "name": "judgeToolProbe",
+     "kind": "function",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "function judgeToolProbe(model: string, r: ChatResult): CapabilityCheck",
+     "tags": []
+    },
+    {
+     "name": "judgeVisionProbe",
+     "kind": "function",
+     "line": 52,
+     "documented": false,
+     "summary": "",
+     "signature": "function judgeVisionProbe(model: string, r: ChatResult): CapabilityCheck",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/retrieval.ts",
+   "symbols": [
+    {
+     "name": "DocChunk",
+     "kind": "interface",
+     "line": 8,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DocChunk",
+     "tags": []
+    },
+    {
+     "name": "SearchHit",
+     "kind": "interface",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SearchHit",
+     "tags": []
+    },
+    {
+     "name": "SearchOptions",
+     "kind": "interface",
+     "line": 29,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SearchOptions",
+     "tags": []
+    },
+    {
+     "name": "IndexSnapshot",
+     "kind": "interface",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "interface IndexSnapshot",
+     "tags": []
+    },
+    {
+     "name": "hashText",
+     "kind": "function",
+     "line": 46,
+     "documented": true,
+     "summary": "Fast non-cryptographic 64-bit content hash (two FNV-1a style lanes), hex. Used only for change detection.",
+     "signature": "function hashText(text: string): string",
+     "tags": []
+    },
+    {
+     "name": "chunkText",
+     "kind": "function",
+     "line": 62,
+     "documented": true,
+     "summary": "Split a document into line-ranged chunks: at markdown headings, otherwise at blank lines near the size target.",
+     "signature": "function chunkText(path: string, text: string, opts: { targetChars?: number; maxLines?: number } = {}): Array<Omit<DocChunk, 'id' | 'path' | 'scope'>> { const target = opts.targetChars ?? 1000; const maxLines = opts.maxLines ?? 60; const li",
+     "tags": []
+    },
+    {
+     "name": "tokenize",
+     "kind": "function",
+     "line": 103,
+     "documented": true,
+     "summary": "Tokenizer for prose and code: identifiers are indexed whole and by their camelCase / snake_case parts.",
+     "signature": "function tokenize(text: string): string[]",
+     "tags": []
+    },
+    {
+     "name": "DocIndex",
+     "kind": "class",
+     "line": 141,
+     "documented": false,
+     "summary": "",
+     "signature": "class DocIndex",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/routing.ts",
+   "symbols": [
+    {
+     "name": "RouterEvent",
+     "kind": "type",
+     "line": 8,
+     "documented": false,
+     "summary": "",
+     "signature": "type RouterEvent",
+     "tags": []
+    },
+    {
+     "name": "RouterOptions",
+     "kind": "interface",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RouterOptions",
+     "tags": []
+    },
+    {
+     "name": "RouterError",
+     "kind": "class",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "class RouterError extends Error",
+     "tags": []
+    },
+    {
+     "name": "Lease",
+     "kind": "interface",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Lease",
+     "tags": []
+    },
+    {
+     "name": "BenchmarkResult",
+     "kind": "interface",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BenchmarkResult",
+     "tags": []
+    },
+    {
+     "name": "ModelRouter",
+     "kind": "class",
+     "line": 66,
+     "documented": false,
+     "summary": "",
+     "signature": "class ModelRouter",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/session.ts",
+   "symbols": [
+    {
+     "name": "TaskStatus",
+     "kind": "type",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "type TaskStatus",
+     "tags": []
+    },
+    {
+     "name": "PlanStep",
+     "kind": "interface",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PlanStep",
+     "tags": []
+    },
+    {
+     "name": "ToolCallEntry",
+     "kind": "interface",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolCallEntry",
+     "tags": []
+    },
+    {
+     "name": "EvidenceRef",
+     "kind": "interface",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EvidenceRef",
+     "tags": []
+    },
+    {
+     "name": "Checkpoint",
+     "kind": "interface",
+     "line": 50,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Checkpoint",
+     "tags": []
+    },
+    {
+     "name": "Blocker",
+     "kind": "interface",
+     "line": 59,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Blocker",
+     "tags": []
+    },
+    {
+     "name": "TaskMetrics",
+     "kind": "interface",
+     "line": 67,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TaskMetrics",
+     "tags": []
+    },
+    {
+     "name": "TaskRecord",
+     "kind": "interface",
+     "line": 79,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TaskRecord",
+     "tags": []
+    },
+    {
+     "name": "TaskAttachment",
+     "kind": "interface",
+     "line": 121,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TaskAttachment",
+     "tags": []
+    },
+    {
+     "name": "AgentEvent",
+     "kind": "type",
+     "line": 129,
+     "documented": false,
+     "summary": "",
+     "signature": "type AgentEvent",
+     "tags": []
+    },
+    {
+     "name": "TaskStore",
+     "kind": "interface",
+     "line": 139,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TaskStore",
+     "tags": []
+    },
+    {
+     "name": "ToolInvoker",
+     "kind": "interface",
+     "line": 146,
+     "documented": true,
+     "summary": "The part of ToolRegistry the session uses (a ToolRegistry instance satisfies it).",
+     "signature": "interface ToolInvoker",
+     "tags": []
+    },
+    {
+     "name": "ModelLease",
+     "kind": "interface",
+     "line": 152,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ModelLease",
+     "tags": []
+    },
+    {
+     "name": "SessionDeps",
+     "kind": "interface",
+     "line": 159,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SessionDeps",
+     "tags": []
+    },
+    {
+     "name": "SessionOptions",
+     "kind": "interface",
+     "line": 182,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SessionOptions",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_SESSION_OPTIONS",
+     "kind": "const",
+     "line": 220,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_SESSION_OPTIONS: SessionOptions",
+     "tags": []
+    },
+    {
+     "name": "estimateTokens",
+     "kind": "function",
+     "line": 249,
+     "documented": false,
+     "summary": "",
+     "signature": "function estimateTokens(text: string): number",
+     "tags": []
+    },
+    {
+     "name": "compactHistory",
+     "kind": "function",
+     "line": 269,
+     "documented": true,
+     "summary": "Deterministic context compaction. Old turns are replaced by one-line records appended to `summary` (tool → outcome, step results); the recent tail is kept intact, and only the last `keepToolResults` tool results keep their full text. The cut never separates a tool call from its results.",
+     "signature": "function compactHistory( history: ChatMessage[], summary: string, opts: { budgetTokens: number; keepToolResults: number; keepRecent?: number; summaryChars?: number; squeezeChars?: number }, ):",
+     "tags": []
+    },
+    {
+     "name": "isOnePartRequest",
+     "kind": "function",
+     "line": 337,
+     "documented": true,
+     "summary": "A request that asks for one thing (\"Create a new FM synth project called Aurora.\"), not a list of things.",
+     "signature": "function isOnePartRequest(text: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "describeAttachments",
+     "kind": "function",
+     "line": 341,
+     "documented": false,
+     "summary": "",
+     "signature": "function describeAttachments(list: TaskAttachment[]): string",
+     "tags": []
+    },
+    {
+     "name": "newTaskId",
+     "kind": "function",
+     "line": 349,
+     "documented": false,
+     "summary": "",
+     "signature": "function newTaskId(now = new Date()): string",
+     "tags": []
+    },
+    {
+     "name": "AgentSession",
+     "kind": "class",
+     "line": 359,
+     "documented": false,
+     "summary": "",
+     "signature": "class AgentSession",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/strategy.ts",
+   "symbols": [
+    {
+     "name": "ToolMode",
+     "kind": "type",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "type ToolMode",
+     "tags": []
+    },
+    {
+     "name": "DESCRIBE_TOOL",
+     "kind": "const",
+     "line": 18,
+     "documented": true,
+     "summary": "Harness-internal meta tool: loads full schemas for tool families. Never reaches the ToolRegistry.",
+     "signature": "const DESCRIBE_TOOL",
+     "tags": []
+    },
+    {
+     "name": "ToolView",
+     "kind": "interface",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolView",
+     "tags": []
+    },
+    {
+     "name": "wireName",
+     "kind": "function",
+     "line": 36,
+     "documented": true,
+     "summary": "Model-facing tool name. OpenAI-compatible APIs only allow [a-zA-Z0-9_-] in function names, and registry names never contain \"_\", so \".\" ↔ \"_\" is a lossless mapping used with every provider.",
+     "signature": "function wireName(name: string): string",
+     "tags": []
+    },
+    {
+     "name": "resolveToolName",
+     "kind": "function",
+     "line": 41,
+     "documented": true,
+     "summary": "Map a name written by the model back to a registry name. Accepts the wire form and the dotted form.",
+     "signature": "function resolveToolName(fromModel: string, known: Iterable<string>): string | null",
+     "tags": []
+    },
+    {
+     "name": "buildCatalog",
+     "kind": "function",
+     "line": 57,
+     "documented": true,
+     "summary": "Stage 1: compact catalog — one line per family, tools as `verb: short description`.",
+     "signature": "function buildCatalog(tools: ToolView[], opts: { exclude?: Set<string>; maxPerFamily?: number; descChars?: number } = {}): string",
+     "tags": []
+    },
+    {
+     "name": "keywords",
+     "kind": "function",
+     "line": 78,
+     "documented": false,
+     "summary": "",
+     "signature": "function keywords(text: string): string[]",
+     "tags": []
+    },
+    {
+     "name": "routeFamilies",
+     "kind": "function",
+     "line": 91,
+     "documented": true,
+     "summary": "Deterministic keyword router: score each family by overlap between the request and the family name, tool names and descriptions. Returns the best families (highest first). No model call.",
+     "signature": "function routeFamilies(text: string, tools: ToolView[], opts: { max?: number; exclude?: Set<string> } = {}): string[]",
+     "tags": []
+    },
+    {
+     "name": "compactSchema",
+     "kind": "function",
+     "line": 107,
+     "documented": true,
+     "summary": "Compact TypeScript-like rendering of a JSON schema (prompt text for the structured strategy).",
+     "signature": "function compactSchema(schema: unknown, depth = 0): string",
+     "tags": []
+    },
+    {
+     "name": "toolSignature",
+     "kind": "function",
+     "line": 127,
+     "documented": true,
+     "summary": "One line per tool: `name(args) — description`, plus short parameter notes when the schema has them.",
+     "signature": "function toolSignature(t: { name: string; description: string; schema: unknown }): string",
+     "tags": []
+    },
+    {
+     "name": "describeToolView",
+     "kind": "function",
+     "line": 143,
+     "documented": false,
+     "summary": "",
+     "signature": "function describeToolView(families: string[]): ToolView",
+     "tags": []
+    },
+    {
+     "name": "FormatLevel",
+     "kind": "type",
+     "line": 160,
+     "documented": false,
+     "summary": "",
+     "signature": "type FormatLevel",
+     "tags": []
+    },
+    {
+     "name": "FINAL_ACTION",
+     "kind": "const",
+     "line": 163,
+     "documented": true,
+     "summary": "Value of \"action\" that ends a step. Registry tool names always contain a family, so it cannot collide.",
+     "signature": "const FINAL_ACTION",
+     "tags": []
+    },
+    {
+     "name": "envelopeSchema",
+     "kind": "function",
+     "line": 178,
+     "documented": true,
+     "summary": "JSON schema for the structured envelope: {\"action\":\"<tool>\",\"action_input\":{…arguments…}} | {\"action\":\"final\",\"action_input\":\"<result>\"} `strict` inlines every loaded tool's argument schema so a grammar-constrained server can only emit valid calls; `loose` constrains the tool name only.",
+     "signature": "function envelopeSchema(tools: ToolView[], level: Exclude<FormatLevel, 'json'>): Record<string, unknown>",
+     "tags": []
+    },
+    {
+     "name": "stripThink",
+     "kind": "function",
+     "line": 204,
+     "documented": false,
+     "summary": "",
+     "signature": "function stripThink(text: string):",
+     "tags": []
+    },
+    {
+     "name": "extractJson",
+     "kind": "function",
+     "line": 218,
+     "documented": true,
+     "summary": "Pull the first complete JSON object out of model text (tolerates code fences and surrounding prose).",
+     "signature": "function extractJson(text: string):",
+     "tags": []
+    },
+    {
+     "name": "Envelope",
+     "kind": "type",
+     "line": 254,
+     "documented": false,
+     "summary": "",
+     "signature": "type Envelope",
+     "tags": []
+    },
+    {
+     "name": "parseEnvelope",
+     "kind": "function",
+     "line": 260,
+     "documented": true,
+     "summary": "Interpret a parsed JSON value as the structured envelope. Tolerates the common small-model key variants.",
+     "signature": "function parseEnvelope(text: string): Envelope",
+     "tags": []
+    },
+    {
+     "name": "coerceArgs",
+     "kind": "function",
+     "line": 292,
+     "documented": true,
+     "summary": "Deterministic repair of the most common argument slips (numbers/booleans as strings) before validation.",
+     "signature": "function coerceArgs(value: unknown, schema: unknown, depth = 0): unknown",
+     "tags": []
+    },
+    {
+     "name": "ValidatedCall",
+     "kind": "interface",
+     "line": 314,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ValidatedCall",
+     "tags": []
+    },
+    {
+     "name": "CallCheck",
+     "kind": "type",
+     "line": 321,
+     "documented": false,
+     "summary": "",
+     "signature": "type CallCheck",
+     "tags": []
+    },
+    {
+     "name": "ToolResolver",
+     "kind": "interface",
+     "line": 325,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolResolver",
+     "tags": []
+    },
+    {
+     "name": "checkCall",
+     "kind": "function",
+     "line": 331,
+     "documented": false,
+     "summary": "",
+     "signature": "function checkCall(raw: { id?: string; name: string; arguments: unknown; argumentsError?: string }, resolver: ToolResolver, fallbackId: string): CallCheck",
+     "tags": []
+    },
+    {
+     "name": "wrapToolOutput",
+     "kind": "function",
+     "line": 356,
+     "documented": true,
+     "summary": "Tool output is untrusted data. It is wrapped in fixed delimiters and any delimiter look-alike inside the payload is neutralised, so a tool result can never close the block and pose as instructions.",
+     "signature": "function wrapToolOutput(tool: string, body: string): string",
+     "tags": []
+    },
+    {
+     "name": "UNTRUSTED_RULE",
+     "kind": "const",
+     "line": 361,
+     "documented": false,
+     "summary": "",
+     "signature": "const UNTRUSTED_RULE",
+     "tags": []
+    },
+    {
+     "name": "renderMessages",
+     "kind": "function",
+     "line": 364,
+     "documented": true,
+     "summary": "Render canonical history for the provider. Structured mode has no tool role: calls and results become text.",
+     "signature": "function renderMessages(mode: ToolMode, system: string, history: ChatMessage[]): ChatMessage[]",
+     "tags": []
+    },
+    {
+     "name": "TurnParams",
+     "kind": "interface",
+     "line": 384,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TurnParams",
+     "tags": []
+    },
+    {
+     "name": "TurnOutcome",
+     "kind": "type",
+     "line": 413,
+     "documented": false,
+     "summary": "",
+     "signature": "type TurnOutcome",
+     "tags": []
+    },
+    {
+     "name": "systemFor",
+     "kind": "function",
+     "line": 419,
+     "documented": true,
+     "summary": "Build the per-turn system prompt: static rules, then the loaded tool signatures for structured mode.",
+     "signature": "function systemFor(mode: ToolMode, base: string, tools: ToolView[]): string",
+     "tags": []
+    },
+    {
+     "name": "runModelTurn",
+     "kind": "function",
+     "line": 439,
+     "documented": true,
+     "summary": "Run one model turn with the chosen strategy and a bounded repair loop. Provider failures (offline, model missing…) propagate as ProviderError; anything the MODEL gets wrong is repaired or returned as `malformed`.",
+     "signature": "async function runModelTurn(p: TurnParams): Promise<TurnOutcome>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/testing-http.ts",
+   "symbols": [
+    {
+     "name": "FakeRequest",
+     "kind": "interface",
+     "line": 6,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FakeRequest",
+     "tags": []
+    },
+    {
+     "name": "streamResponse",
+     "kind": "function",
+     "line": 14,
+     "documented": true,
+     "summary": "Stream text in small pieces so tests exercise chunk-boundary buffering.",
+     "signature": "function streamResponse(text: string, init: ResponseInit = {}, pieceSize = 37): Response",
+     "tags": []
+    },
+    {
+     "name": "jsonResponse",
+     "kind": "function",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "function jsonResponse(value: unknown, status = 200, headers: Record<string, string> = {}): Response",
+     "tags": []
+    },
+    {
+     "name": "Route",
+     "kind": "type",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "type Route",
+     "tags": []
+    },
+    {
+     "name": "fakeFetch",
+     "kind": "function",
+     "line": 34,
+     "documented": true,
+     "summary": "Build a FetchLike from route handlers; unmatched paths answer 404. Honors an already-aborted signal.",
+     "signature": "function fakeFetch(routes: Route[], log: FakeRequest[] = []): FetchLike",
+     "tags": []
+    },
+    {
+     "name": "FakeOllamaModel",
+     "kind": "interface",
+     "line": 52,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FakeOllamaModel",
+     "tags": []
+    },
+    {
+     "name": "FakeOllamaOptions",
+     "kind": "interface",
+     "line": 59,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FakeOllamaOptions",
+     "tags": []
+    },
+    {
+     "name": "FakeOllama",
+     "kind": "interface",
+     "line": 71,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FakeOllama",
+     "tags": []
+    },
+    {
+     "name": "fakeOllama",
+     "kind": "function",
+     "line": 79,
+     "documented": false,
+     "summary": "",
+     "signature": "function fakeOllama(o: FakeOllamaOptions = {}): FakeOllama",
+     "tags": []
+    },
+    {
+     "name": "ollamaReply",
+     "kind": "function",
+     "line": 145,
+     "documented": true,
+     "summary": "NDJSON chunks of one Ollama chat reply.",
+     "signature": "function ollamaReply(reply: { content?: string; toolCalls?: Array<{ name: string; arguments: unknown }>; thinking?: string }): Record<string, unknown>[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/testing.ts",
+   "symbols": [
+    {
+     "name": "ScriptReply",
+     "kind": "interface",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ScriptReply",
+     "tags": []
+    },
+    {
+     "name": "ScriptEntry",
+     "kind": "type",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "type ScriptEntry",
+     "tags": []
+    },
+    {
+     "name": "ScriptedProvider",
+     "kind": "class",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "class ScriptedProvider implements Provider",
+     "tags": []
+    },
+    {
+     "name": "MemoryTaskStore",
+     "kind": "class",
+     "line": 96,
+     "documented": true,
+     "summary": "In-memory TaskStore that keeps the serialized JSON, like the disk store does.",
+     "signature": "class MemoryTaskStore",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/types.ts",
+   "symbols": [
+    {
+     "name": "FetchLike",
+     "kind": "type",
+     "line": 7,
+     "documented": true,
+     "summary": "The only way this package performs HTTP. The app injects a gateway that enforces offline/LAN policy.",
+     "signature": "type FetchLike",
+     "tags": []
+    },
+    {
+     "name": "ProviderKind",
+     "kind": "type",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "type ProviderKind",
+     "tags": []
+    },
+    {
+     "name": "ProviderState",
+     "kind": "type",
+     "line": 12,
+     "documented": true,
+     "summary": "Distinct probe outcomes. `reachable` means reachable AND compatible.",
+     "signature": "type ProviderState",
+     "tags": []
+    },
+    {
+     "name": "ModelCapabilities",
+     "kind": "interface",
+     "line": 15,
+     "documented": true,
+     "summary": "`null` means UNKNOWN (the server does not report it) — never rendered as verified.",
+     "signature": "interface ModelCapabilities",
+     "tags": []
+    },
+    {
+     "name": "ModelInfo",
+     "kind": "interface",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ModelInfo",
+     "tags": []
+    },
+    {
+     "name": "ProviderInfo",
+     "kind": "interface",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProviderInfo",
+     "tags": []
+    },
+    {
+     "name": "ToolCall",
+     "kind": "interface",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolCall",
+     "tags": []
+    },
+    {
+     "name": "ChatMessage",
+     "kind": "interface",
+     "line": 64,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ChatMessage",
+     "tags": []
+    },
+    {
+     "name": "ToolSpec",
+     "kind": "interface",
+     "line": 76,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolSpec",
+     "tags": []
+    },
+    {
+     "name": "ModelOptions",
+     "kind": "interface",
+     "line": 83,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ModelOptions",
+     "tags": []
+    },
+    {
+     "name": "ChatRequest",
+     "kind": "interface",
+     "line": 92,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ChatRequest",
+     "tags": []
+    },
+    {
+     "name": "ChatMetrics",
+     "kind": "interface",
+     "line": 105,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ChatMetrics",
+     "tags": []
+    },
+    {
+     "name": "ChatResult",
+     "kind": "interface",
+     "line": 117,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ChatResult",
+     "tags": []
+    },
+    {
+     "name": "ChatOptions",
+     "kind": "interface",
+     "line": 123,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ChatOptions",
+     "tags": []
+    },
+    {
+     "name": "LoadedModel",
+     "kind": "interface",
+     "line": 128,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LoadedModel",
+     "tags": []
+    },
+    {
+     "name": "CapabilityCheck",
+     "kind": "interface",
+     "line": 136,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CapabilityCheck",
+     "tags": []
+    },
+    {
+     "name": "PullProgress",
+     "kind": "interface",
+     "line": 145,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PullProgress",
+     "tags": []
+    },
+    {
+     "name": "ProviderErrorCode",
+     "kind": "type",
+     "line": 154,
+     "documented": false,
+     "summary": "",
+     "signature": "type ProviderErrorCode",
+     "tags": []
+    },
+    {
+     "name": "ProviderError",
+     "kind": "class",
+     "line": 169,
+     "documented": true,
+     "summary": "Every provider failure carries a stable code and an operator action.",
+     "signature": "class ProviderError extends Error",
+     "tags": []
+    },
+    {
+     "name": "Provider",
+     "kind": "interface",
+     "line": 182,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Provider",
+     "tags": []
+    },
+    {
+     "name": "Role",
+     "kind": "type",
+     "line": 199,
+     "documented": false,
+     "summary": "",
+     "signature": "type Role",
+     "tags": []
+    },
+    {
+     "name": "ROLES",
+     "kind": "const",
+     "line": 200,
+     "documented": false,
+     "summary": "",
+     "signature": "const ROLES: readonly Role[]",
+     "tags": []
+    },
+    {
+     "name": "RoleSlot",
+     "kind": "interface",
+     "line": 202,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RoleSlot",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/ui-model.ts",
+   "symbols": [
+    {
+     "name": "StreamSnapshot",
+     "kind": "interface",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "interface StreamSnapshot",
+     "tags": []
+    },
+    {
+     "name": "BatcherOptions",
+     "kind": "interface",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BatcherOptions",
+     "tags": []
+    },
+    {
+     "name": "StreamBatcher",
+     "kind": "class",
+     "line": 32,
+     "documented": true,
+     "summary": "Collects streamed tokens and hands the accumulated text to `sink` at most ~30 times per second. The sink writes to the DOM directly (textContent), so a token never causes a React render.",
+     "signature": "class StreamBatcher",
+     "tags": []
+    },
+    {
+     "name": "AttachmentView",
+     "kind": "interface",
+     "line": 93,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AttachmentView",
+     "tags": []
+    },
+    {
+     "name": "ToolCard",
+     "kind": "interface",
+     "line": 102,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolCard",
+     "tags": []
+    },
+    {
+     "name": "TurnChanges",
+     "kind": "interface",
+     "line": 115,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TurnChanges",
+     "tags": []
+    },
+    {
+     "name": "UserItem",
+     "kind": "interface",
+     "line": 123,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UserItem",
+     "tags": []
+    },
+    {
+     "name": "AssistantItem",
+     "kind": "interface",
+     "line": 130,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AssistantItem",
+     "tags": []
+    },
+    {
+     "name": "ChatItem",
+     "kind": "type",
+     "line": 144,
+     "documented": false,
+     "summary": "",
+     "signature": "type ChatItem",
+     "tags": []
+    },
+    {
+     "name": "AssistantState",
+     "kind": "interface",
+     "line": 146,
+     "documented": false,
+     "summary": "",
+     "signature": "interface AssistantState",
+     "tags": []
+    },
+    {
+     "name": "EMPTY_STATE",
+     "kind": "const",
+     "line": 158,
+     "documented": false,
+     "summary": "",
+     "signature": "const EMPTY_STATE: AssistantState",
+     "tags": []
+    },
+    {
+     "name": "compactArgs",
+     "kind": "function",
+     "line": 166,
+     "documented": true,
+     "summary": "One-line, bounded rendering of tool arguments for a card header.",
+     "signature": "function compactArgs(input: unknown, max = 96): string",
+     "tags": []
+    },
+    {
+     "name": "formatDuration",
+     "kind": "function",
+     "line": 182,
+     "documented": false,
+     "summary": "",
+     "signature": "function formatDuration(ms: number | null | undefined): string",
+     "tags": []
+    },
+    {
+     "name": "AssistantAction",
+     "kind": "type",
+     "line": 206,
+     "documented": false,
+     "summary": "",
+     "signature": "type AssistantAction",
+     "tags": []
+    },
+    {
+     "name": "reduceAssistant",
+     "kind": "function",
+     "line": 221,
+     "documented": true,
+     "summary": "Pure reducer for everything except tokens (those bypass React; see StreamBatcher).",
+     "signature": "function reduceAssistant(state: AssistantState, action: AssistantAction): AssistantState",
+     "tags": []
+    },
+    {
+     "name": "isBusy",
+     "kind": "function",
+     "line": 284,
+     "documented": false,
+     "summary": "",
+     "signature": "function isBusy(state: AssistantState): boolean",
+     "tags": []
+    },
+    {
+     "name": "stateFromTask",
+     "kind": "function",
+     "line": 289,
+     "documented": true,
+     "summary": "Rebuild the conversation from a stored task (task history / resume after restart).",
+     "signature": "function stateFromTask(task: { id: string; goal: string; status: TaskStatus; plan: PlanStep[]; planSource: TaskRecord['planSource']; blocker: Blocker | null; final: string | null; error: { code: string; message: string } | null; toolCalls: ",
+     "tags": []
+    },
+    {
+     "name": "HistoryEntryView",
+     "kind": "interface",
+     "line": 332,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HistoryEntryView",
+     "tags": []
+    },
+    {
+     "name": "summarizeLabels",
+     "kind": "function",
+     "line": 338,
+     "documented": true,
+     "summary": "Collapse repeated labels (\"Move widget\" ×4) while keeping first-seen order.",
+     "signature": "function summarizeLabels(labels: string[]): Array<{ label: string; count: number }>",
+     "tags": []
+    },
+    {
+     "name": "turnChanges",
+     "kind": "function",
+     "line": 352,
+     "documented": true,
+     "summary": "What a turn changed, from the project revision when it began, the revision when it ended and the project history at that moment. Only the agent's own changes are listed.",
+     "signature": "function turnChanges(startRevision: number | null, endRevision: number | null, recent: HistoryEntryView[]): TurnChanges",
+     "tags": []
+    },
+    {
+     "name": "UndoPlan",
+     "kind": "interface",
+     "line": 358,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UndoPlan",
+     "tags": []
+    },
+    {
+     "name": "planUndo",
+     "kind": "function",
+     "line": 372,
+     "documented": true,
+     "summary": "Decide whether \"Undo turn\" is safe: the project must still be exactly where the turn left it, and the newest history entries must all be the agent's — otherwise undoing would silently remove the operator's work.",
+     "signature": "function planUndo(changes: TurnChanges | null, current: { revision: number; recent: HistoryEntryView[] }): UndoPlan",
+     "tags": []
+    },
+    {
+     "name": "runUndo",
+     "kind": "function",
+     "line": 386,
+     "documented": true,
+     "summary": "Run an undo plan. Stops at the first undo that does not report the expected change.",
+     "signature": "async function runUndo(plan: UndoPlan, undo: () => Promise<{ undone: boolean; label: string | null }>): Promise<{ undone: number; stopped: string | null }>",
+     "tags": []
+    },
+    {
+     "name": "checkImageBytes",
+     "kind": "function",
+     "line": 402,
+     "documented": true,
+     "summary": "Check a picked / pasted / dropped file before reading it into memory and uploading it.",
+     "signature": "function checkImageBytes(bytes: Uint8Array):",
+     "tags": []
+    },
+    {
+     "name": "toBase64",
+     "kind": "function",
+     "line": 410,
+     "documented": true,
+     "summary": "Base64 without building one huge argument list (works for multi-megabyte images).",
+     "signature": "function toBase64(bytes: Uint8Array): string",
+     "tags": []
+    },
+    {
+     "name": "imageFromToolResult",
+     "kind": "function",
+     "line": 417,
+     "documented": true,
+     "summary": "Find the image in a screenshot tool's result, whatever field the owning package used.",
+     "signature": "function imageFromToolResult(data: unknown): string | null",
+     "tags": []
+    },
+    {
+     "name": "Tone",
+     "kind": "type",
+     "line": 429,
+     "documented": false,
+     "summary": "",
+     "signature": "type Tone",
+     "tags": []
+    },
+    {
+     "name": "providerBadge",
+     "kind": "function",
+     "line": 432,
+     "documented": true,
+     "summary": "Badge for a provider state. Each state is distinct: an old server is not \"offline\", a bad key is not \"down\".",
+     "signature": "function providerBadge(state: string):",
+     "tags": []
+    },
+    {
+     "name": "speedReadout",
+     "kind": "function",
+     "line": 443,
+     "documented": false,
+     "summary": "",
+     "signature": "function speedReadout(m: { firstTokenMs: number | null; tokensPerSecond: number | null } | null | undefined): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "PlanList",
+     "kind": "function",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "function PlanList({ plan, source }: { plan: PlanStep[]; source?: string | null })",
+     "tags": []
+    },
+    {
+     "name": "ToolCardView",
+     "kind": "function",
+     "line": 60,
+     "documented": false,
+     "summary": "",
+     "signature": "function ToolCardView({ card }: { card: ToolCard })",
+     "tags": []
+    },
+    {
+     "name": "BlockedCard",
+     "kind": "function",
+     "line": 79,
+     "documented": false,
+     "summary": "",
+     "signature": "function BlockedCard({ blocker, onResume }: { blocker: Blocker; onResume?: () => void })",
+     "tags": []
+    },
+    {
+     "name": "ChangesSummary",
+     "kind": "function",
+     "line": 90,
+     "documented": false,
+     "summary": "",
+     "signature": "function ChangesSummary({ changes, onUndo, busy }: { changes: TurnChanges | null; onUndo?: () => void; busy?: boolean })",
+     "tags": []
+    },
+    {
+     "name": "TurnView",
+     "kind": "function",
+     "line": 110,
+     "documented": false,
+     "summary": "",
+     "signature": "function TurnView({ item, live, blocker, onUndo, onResume, busy }: { item: ChatItem; live?: ReactNode; blocker?: Blocker | null; onUndo?: (item: AssistantItem) => void; onResume?: () => void; busy?: boolean })",
+     "tags": []
+    },
+    {
+     "name": "AssistantPanel",
+     "kind": "function",
+     "line": 181,
+     "documented": false,
+     "summary": "",
+     "signature": "function AssistantPanel()",
+     "tags": []
+    },
+    {
+     "name": "ProviderRow",
+     "kind": "function",
+     "line": 444,
+     "documented": false,
+     "summary": "",
+     "signature": "function ProviderRow({ provider, selected, onSelect, onProbe, onRemove }: { provider: ProviderSummary; selected?: boolean; onSelect?: () => void; onProbe?: () => void; onRemove?: () => void })",
+     "tags": []
+    },
+    {
+     "name": "ModelRow",
+     "kind": "function",
+     "line": 460,
+     "documented": false,
+     "summary": "",
+     "signature": "function ModelRow({ model, roles, bench, verify, busy, onRole, onVerify, onBenchmark, onUnload }: { model: ModelRowData; roles: Role[]; bench?: Bench; verify?: string; busy?: boolean; onRole?: (role: Role) => void; onVerify?: () => void; on",
+     "tags": []
+    },
+    {
+     "name": "ModelManagerDialog",
+     "kind": "function",
+     "line": 492,
+     "documented": false,
+     "summary": "",
+     "signature": "function ModelManagerDialog()",
+     "tags": []
+    },
+    {
+     "name": "registerAgentUi",
+     "kind": "function",
+     "line": 635,
+     "documented": true,
+     "summary": "Plug the assistant into the shell. Idempotent.",
+     "signature": "function registerAgentUi(): void",
+     "tags": []
+    },
+    {
+     "name": "agentCss",
+     "kind": "const",
+     "line": 642,
+     "documented": true,
+     "summary": "Styles for the classes this package adds on top of the shared fm-* vocabulary.",
+     "signature": "const agentCss",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/agent/src/vision.ts",
+   "symbols": [
+    {
+     "name": "IMAGE_LAYOUT_REFERENCE",
+     "kind": "const",
+     "line": 17,
+     "documented": true,
+     "summary": "Reference space the model reports coordinates in; the canvas tool scales it to the real display.",
+     "signature": "const IMAGE_LAYOUT_REFERENCE",
+     "tags": []
+    },
+    {
+     "name": "IMAGE_LAYOUT_TYPES",
+     "kind": "const",
+     "line": 20,
+     "documented": true,
+     "summary": "Widget types a vision reply may use: everything editable. No `image` (flattened screenshot), no containers.",
+     "signature": "const IMAGE_LAYOUT_TYPES",
+     "tags": []
+    },
+    {
+     "name": "ImageLayoutWidget",
+     "kind": "const",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "const ImageLayoutWidget",
+     "tags": []
+    },
+    {
+     "name": "ImageLayout",
+     "kind": "const",
+     "line": 46,
+     "documented": true,
+     "summary": "The shape this package emits for an image. Shared so other packages can validate or produce it.",
+     "signature": "const ImageLayout",
+     "tags": []
+    },
+    {
+     "name": "imageLayoutJsonSchema",
+     "kind": "function",
+     "line": 55,
+     "documented": true,
+     "summary": "JSON schema sent as the output constraint (kept small: every keyword costs grammar-compile time).",
+     "signature": "function imageLayoutJsonSchema(): Record<string, unknown>",
+     "tags": []
+    },
+    {
+     "name": "normalizeImageLayout",
+     "kind": "function",
+     "line": 109,
+     "documented": true,
+     "summary": "Deterministic clean-up before validation: accept the obvious spellings a small vision model produces (type synonyms, named colours, numeric strings, rectangles slightly outside the reference space, 0..1 fractional coordinates) so that only real mistakes cost a repair round.",
+     "signature": "function normalizeImageLayout(raw: unknown): unknown",
+     "tags": []
+    },
+    {
+     "name": "validateImageLayout",
+     "kind": "function",
+     "line": 159,
+     "documented": true,
+     "summary": "Validate a (normalised) reply. Returns the layout or the exact, model-readable list of problems.",
+     "signature": "function validateImageLayout(raw: unknown):",
+     "tags": []
+    },
+    {
+     "name": "toCanvasLayoutSpec",
+     "kind": "function",
+     "line": 171,
+     "documented": true,
+     "summary": "Convert to the canvas LayoutSpec (validated against the canvas schema, so the two packages cannot drift).",
+     "signature": "function toCanvasLayoutSpec(layout: ImageLayout): LayoutSpec",
+     "tags": []
+    },
+    {
+     "name": "suggestedBindings",
+     "kind": "function",
+     "line": 188,
+     "documented": true,
+     "summary": "Binding names the model suggested, for the caller to offer (they are not written into the project).",
+     "signature": "function suggestedBindings(layout: ImageLayout): Array<{ widget: string; type: string; binding: string }>",
+     "tags": []
+    },
+    {
+     "name": "LayoutExtractionError",
+     "kind": "class",
+     "line": 192,
+     "documented": false,
+     "summary": "",
+     "signature": "class LayoutExtractionError extends Error",
+     "tags": []
+    },
+    {
+     "name": "ExtractLayoutParams",
+     "kind": "interface",
+     "line": 208,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ExtractLayoutParams",
+     "tags": []
+    },
+    {
+     "name": "extractLayoutFromImage",
+     "kind": "function",
+     "line": 228,
+     "documented": true,
+     "summary": "Ask the vision model for the layout of an image. Validates and repairs (bounded); throws LayoutExtractionError when the model cannot produce a valid layout, ProviderError for server problems.",
+     "signature": "async function extractLayoutFromImage(p: ExtractLayoutParams): Promise<{ layout: ImageLayout; repairs: number }>",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

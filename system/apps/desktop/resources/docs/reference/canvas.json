@@ -1,0 +1,2380 @@
+{
+ "package": "@fm1box/canvas",
+ "modules": [
+  {
+   "file": "packages/canvas/src/color.ts",
+   "symbols": [
+    {
+     "name": "rgb565",
+     "kind": "function",
+     "line": 6,
+     "documented": true,
+     "summary": "Pack 8-bit channels into RGB565 (truncating, as the device driver does).",
+     "signature": "function rgb565(r: number, g: number, b: number): number",
+     "tags": []
+    },
+    {
+     "name": "rgb565ToRgb888",
+     "kind": "function",
+     "line": 11,
+     "documented": true,
+     "summary": "Expand RGB565 to 8-bit channels with bit replication (0x1f -> 0xff).",
+     "signature": "function rgb565ToRgb888(c: number): [number, number, number]",
+     "tags": []
+    },
+    {
+     "name": "parseHexColor",
+     "kind": "function",
+     "line": 17,
+     "documented": true,
+     "summary": "Parse \"#RGB\" / \"#RRGGBB\" (leading # optional). Returns null for anything else.",
+     "signature": "function parseHexColor(hex: unknown):",
+     "tags": []
+    },
+    {
+     "name": "isNoColor",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "\"\" / \"none\" / \"transparent\" / undefined mean \"do not draw\".",
+     "signature": "function isNoColor(c: unknown): boolean",
+     "tags": []
+    },
+    {
+     "name": "hexToRgb565",
+     "kind": "function",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "function hexToRgb565(hex: unknown, fallback = 0): number",
+     "tags": []
+    },
+    {
+     "name": "rgb565ToHex",
+     "kind": "function",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "function rgb565ToHex(c: number): string",
+     "tags": []
+    },
+    {
+     "name": "quantizeHex",
+     "kind": "function",
+     "line": 43,
+     "documented": true,
+     "summary": "Round-trip a hex colour through the panel format: what the device will actually show.",
+     "signature": "function quantizeHex(hex: string): string",
+     "tags": []
+    },
+    {
+     "name": "PALETTE",
+     "kind": "const",
+     "line": 48,
+     "documented": true,
+     "summary": "A small UI palette that is exactly representable in RGB565.",
+     "signature": "const PALETTE: Record<string, string>",
+     "tags": []
+    },
+    {
+     "name": "toRGBA",
+     "kind": "function",
+     "line": 58,
+     "documented": true,
+     "summary": "Convert an RGB565 buffer to RGBA8888 (for canvas ImageData / PNG). `out` is reused when given.",
+     "signature": "function toRGBA(src: Uint16Array, out?: Uint8ClampedArray | Uint8Array): Uint8ClampedArray | Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "hashPixels",
+     "kind": "function",
+     "line": 81,
+     "documented": true,
+     "summary": "FNV-1a (two independent 32-bit lanes) over the pixel words; stable golden hash, 16 hex chars.",
+     "signature": "function hashPixels(buf: Uint16Array): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/compile.ts",
+   "symbols": [
+    {
+     "name": "DEFAULT_BAND_ROWS",
+     "kind": "const",
+     "line": 21,
+     "documented": true,
+     "summary": "Rows per band of the firmware's band renderer: 240 x 16 pixels (7,680 bytes), FM1_SCREEN_DMA_PIXELS. Evidence: m-vave/fm1_open app/screen.c:33-35,44 and sdk/include/fm1.h:131-139 (verified-source), see docs/discovery/hardware-and-toolchain.md §2.1. Override per project with settings[\"display.bandRows\"].",
+     "signature": "const DEFAULT_BAND_ROWS",
+     "tags": []
+    },
+    {
+     "name": "ScreenGeometry",
+     "kind": "interface",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ScreenGeometry",
+     "tags": []
+    },
+    {
+     "name": "screenGeometry",
+     "kind": "function",
+     "line": 26,
+     "documented": true,
+     "summary": "Display geometry from the project's hardware profile (throws when the profile does not establish it).",
+     "signature": "function screenGeometry(project: Pick<Project, 'hardwareProfileId' | 'settings'>): ScreenGeometry",
+     "tags": []
+    },
+    {
+     "name": "SourceValues",
+     "kind": "type",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "type SourceValues",
+     "tags": []
+    },
+    {
+     "name": "RenderEnv",
+     "kind": "interface",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RenderEnv",
+     "tags": []
+    },
+    {
+     "name": "sourceRange",
+     "kind": "function",
+     "line": 52,
+     "documented": true,
+     "summary": "Natural range of a binding source (used when the binding has no explicit map).",
+     "signature": "function sourceRange(b: Binding, project: Project): [number, number]",
+     "tags": []
+    },
+    {
+     "name": "hasNaturalRange",
+     "kind": "function",
+     "line": 69,
+     "documented": true,
+     "summary": "Whether a source has a natural range that is scaled onto the property range when the binding has no map. Parameters, MIDI and device state do; state variables, storage values and constants are used as the property value directly (identity) unless a map is given.",
+     "signature": "function hasNaturalRange(b: Binding, project: Project): boolean",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_READOUT_RANGE",
+     "kind": "const",
+     "line": 77,
+     "documented": true,
+     "summary": "Range assumed for a read-out bound to a source without a natural range and without a map.",
+     "signature": "const DEFAULT_READOUT_RANGE: [number, number]",
+     "tags": []
+    },
+    {
+     "name": "findParam",
+     "kind": "function",
+     "line": 79,
+     "documented": false,
+     "summary": "",
+     "signature": "function findParam(project: Project, ref: string):",
+     "tags": []
+    },
+    {
+     "name": "sourceDefault",
+     "kind": "function",
+     "line": 86,
+     "documented": true,
+     "summary": "Value a source has when nothing live is supplied.",
+     "signature": "function sourceDefault(b: Binding, project: Project): number",
+     "tags": []
+    },
+    {
+     "name": "deviceRefs",
+     "kind": "function",
+     "line": 96,
+     "documented": true,
+     "summary": "Refs a `device` binding may use: battery level plus the hardware profile's physical controls.",
+     "signature": "function deviceRefs(project: Pick<Project, 'hardwareProfileId'>): string[]",
+     "tags": []
+    },
+    {
+     "name": "checkBindingRef",
+     "kind": "function",
+     "line": 101,
+     "documented": true,
+     "summary": "Why a binding ref cannot be resolved, or null when it is fine.",
+     "signature": "function checkBindingRef(b: Binding, project: Project): string | null",
+     "tags": []
+    },
+    {
+     "name": "SlotDef",
+     "kind": "interface",
+     "line": 124,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SlotDef",
+     "tags": []
+    },
+    {
+     "name": "Patch",
+     "kind": "interface",
+     "line": 134,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Patch",
+     "tags": []
+    },
+    {
+     "name": "ArraySource",
+     "kind": "interface",
+     "line": 135,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ArraySource",
+     "tags": []
+    },
+    {
+     "name": "WidgetRange",
+     "kind": "interface",
+     "line": 142,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WidgetRange",
+     "tags": []
+    },
+    {
+     "name": "Diagnostic",
+     "kind": "interface",
+     "line": 143,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Diagnostic",
+     "tags": []
+    },
+    {
+     "name": "ScreenTemplate",
+     "kind": "interface",
+     "line": 145,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ScreenTemplate",
+     "tags": []
+    },
+    {
+     "name": "quantizeQ16",
+     "kind": "function",
+     "line": 164,
+     "documented": true,
+     "summary": "Quantise a Q16 slot value to `steps` equal steps exactly as the C runtime does.",
+     "signature": "function quantizeQ16(q: number, steps: number): number",
+     "tags": []
+    },
+    {
+     "name": "CompileOptions",
+     "kind": "interface",
+     "line": 338,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CompileOptions",
+     "tags": []
+    },
+    {
+     "name": "compileTemplate",
+     "kind": "function",
+     "line": 341,
+     "documented": true,
+     "summary": "Compile a screen to a template. Throws when the screen does not exist.",
+     "signature": "function compileTemplate(project: Project, screenId: string, opts: CompileOptions = {}): ScreenTemplate",
+     "tags": []
+    },
+    {
+     "name": "getTemplate",
+     "kind": "function",
+     "line": 356,
+     "documented": true,
+     "summary": "compileTemplate with a per-screen cache (valid while the screen, graphs and assets objects are unchanged).",
+     "signature": "function getTemplate(project: Project, screenId: string, opts: CompileOptions = {}): ScreenTemplate",
+     "tags": []
+    },
+    {
+     "name": "slotQ16",
+     "kind": "function",
+     "line": 374,
+     "documented": true,
+     "summary": "Slot value (Q16, 0..65536) for a raw source value.",
+     "signature": "function slotQ16(slot: Pick<SlotDef, 's0' | 's1' | 'steps'>, sourceValue: number): number",
+     "tags": []
+    },
+    {
+     "name": "slotValues",
+     "kind": "function",
+     "line": 381,
+     "documented": true,
+     "summary": "Evaluate every slot of a template against the environment.",
+     "signature": "function slotValues(t: ScreenTemplate, project: Project, env: RenderEnv = {}): Int32Array",
+     "tags": []
+    },
+    {
+     "name": "toSampleArray",
+     "kind": "function",
+     "line": 399,
+     "documented": true,
+     "summary": "Resample -1..1 float samples to `n` int8 samples.",
+     "signature": "function toSampleArray(src: ArrayLike<number>, n: number): Int8Array",
+     "tags": []
+    },
+    {
+     "name": "resolveArrays",
+     "kind": "function",
+     "line": 410,
+     "documented": true,
+     "summary": "Sample arrays for a template: live data from the environment where bound, static data otherwise.",
+     "signature": "function resolveArrays(t: ScreenTemplate, env: RenderEnv = {}): Int8Array[]",
+     "tags": []
+    },
+    {
+     "name": "resolveTemplate",
+     "kind": "function",
+     "line": 427,
+     "documented": true,
+     "summary": "Apply slot values to a template. `slots` are Q16 values in template slot order.",
+     "signature": "function resolveTemplate(t: ScreenTemplate, slots: ArrayLike<number> = [], arrays?: Int8Array[]): DisplayList",
+     "tags": []
+    },
+    {
+     "name": "compileScreen",
+     "kind": "function",
+     "line": 449,
+     "documented": true,
+     "summary": "Compile and resolve a screen in one step.",
+     "signature": "function compileScreen(project: Project, screenId: string, env: RenderEnv = {}): DisplayList",
+     "tags": []
+    },
+    {
+     "name": "imageRomBytes",
+     "kind": "function",
+     "line": 458,
+     "documented": false,
+     "summary": "",
+     "signature": "function imageRomBytes(img: RasterImage): number",
+     "tags": []
+    },
+    {
+     "name": "opDrawCost",
+     "kind": "function",
+     "line": 463,
+     "documented": true,
+     "summary": "Relative per-frame draw cost of one op: approximate pixels visited plus a fixed dispatch overhead.",
+     "signature": "function opDrawCost(op: Op, dl: Pick<DisplayList, 'images' | 'arrays'>): number",
+     "tags": []
+    },
+    {
+     "name": "WidgetCost",
+     "kind": "interface",
+     "line": 481,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WidgetCost",
+     "tags": []
+    },
+    {
+     "name": "ScreenCost",
+     "kind": "interface",
+     "line": 497,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ScreenCost",
+     "tags": []
+    },
+    {
+     "name": "estimateScreenCost",
+     "kind": "function",
+     "line": 510,
+     "documented": true,
+     "summary": "Estimate ROM/RAM/draw cost of a screen and of each widget on it (top-level widgets; groups include children).",
+     "signature": "function estimateScreenCost(project: Project, screenId: string, opts: CompileOptions & { bandRows?: number } = {}): ScreenCost",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/displaylist.ts",
+   "symbols": [
+    {
+     "name": "Op",
+     "kind": "type",
+     "line": 9,
+     "documented": true,
+     "summary": "Display-list IR shared by the TypeScript rasterizer, the editor preview and the C band renderer.",
+     "signature": "type Op",
+     "tags": []
+    },
+    {
+     "name": "OpKind",
+     "kind": "type",
+     "line": 38,
+     "documented": false,
+     "summary": "",
+     "signature": "type OpKind",
+     "tags": []
+    },
+    {
+     "name": "OP_FIELDS",
+     "kind": "const",
+     "line": 41,
+     "documented": true,
+     "summary": "Integer argument order per op. This is the wire/patch layout — append only, never reorder.",
+     "signature": "const OP_FIELDS",
+     "tags": []
+    },
+    {
+     "name": "OP_CODES",
+     "kind": "const",
+     "line": 56,
+     "documented": false,
+     "summary": "",
+     "signature": "const OP_CODES: Record<OpKind, number>",
+     "tags": []
+    },
+    {
+     "name": "OP_KINDS",
+     "kind": "const",
+     "line": 59,
+     "documented": false,
+     "summary": "",
+     "signature": "const OP_KINDS: OpKind[]",
+     "tags": []
+    },
+    {
+     "name": "MAX_POLY_POINTS",
+     "kind": "const",
+     "line": 63,
+     "documented": true,
+     "summary": "Longest polyline one op may carry (bounded so the C renderer can use a fixed argument buffer).",
+     "signature": "const MAX_POLY_POINTS",
+     "tags": []
+    },
+    {
+     "name": "TURN",
+     "kind": "const",
+     "line": 65,
+     "documented": true,
+     "summary": "Full turn in angle units.",
+     "signature": "const TURN",
+     "tags": []
+    },
+    {
+     "name": "RasterImage",
+     "kind": "interface",
+     "line": 67,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RasterImage",
+     "tags": []
+    },
+    {
+     "name": "DisplayList",
+     "kind": "interface",
+     "line": 79,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DisplayList",
+     "tags": []
+    },
+    {
+     "name": "opArgs",
+     "kind": "function",
+     "line": 89,
+     "documented": true,
+     "summary": "Logical integer arguments of an op (the patchable fields), in wire order.",
+     "signature": "function opArgs(op: Op): number[]",
+     "tags": []
+    },
+    {
+     "name": "withOpArg",
+     "kind": "function",
+     "line": 98,
+     "documented": true,
+     "summary": "Copy of `op` with logical argument `index` replaced.",
+     "signature": "function withOpArg(op: Op, index: number, value: number): Op",
+     "tags": []
+    },
+    {
+     "name": "SIN_Q14",
+     "kind": "const",
+     "line": 114,
+     "documented": true,
+     "summary": "sin(i * pi/128) * 16384 for i = 0..64.",
+     "signature": "const SIN_Q14: readonly number[]",
+     "tags": []
+    },
+    {
+     "name": "sinQ14",
+     "kind": "function",
+     "line": 127,
+     "documented": true,
+     "summary": "Sine of an angle in 1/4096 turns, Q14 (-16384..16384).",
+     "signature": "function sinQ14(a: number): number",
+     "tags": []
+    },
+    {
+     "name": "cosQ14",
+     "kind": "function",
+     "line": 137,
+     "documented": false,
+     "summary": "",
+     "signature": "function cosQ14(a: number): number",
+     "tags": []
+    },
+    {
+     "name": "mulQ14",
+     "kind": "function",
+     "line": 141,
+     "documented": true,
+     "summary": "r * q14 rounded half away from zero (identical in C; no reliance on arithmetic shifts of negatives).",
+     "signature": "function mulQ14(r: number, q: number): number",
+     "tags": []
+    },
+    {
+     "name": "scaleQ16",
+     "kind": "function",
+     "line": 146,
+     "documented": true,
+     "summary": "delta * q / 65536 rounded half away from zero; q is a Q16 slot value 0..65536.",
+     "signature": "function scaleQ16(delta: number, q: number): number",
+     "tags": []
+    },
+    {
+     "name": "EncodedOps",
+     "kind": "interface",
+     "line": 154,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EncodedOps",
+     "tags": []
+    },
+    {
+     "name": "encodeOps",
+     "kind": "function",
+     "line": 168,
+     "documented": false,
+     "summary": "",
+     "signature": "function encodeOps(ops: readonly Op[]): EncodedOps",
+     "tags": []
+    },
+    {
+     "name": "decodeOps",
+     "kind": "function",
+     "line": 201,
+     "documented": false,
+     "summary": "",
+     "signature": "function decodeOps(words: ArrayLike<number>, strings: readonly string[]): Op[]",
+     "tags": []
+    },
+    {
+     "name": "clampCoord",
+     "kind": "function",
+     "line": 229,
+     "documented": true,
+     "summary": "Clamp to the int16 coordinate range of the wire format.",
+     "signature": "function clampCoord(v: number): number",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/edit.ts",
+   "symbols": [
+    {
+     "name": "WidgetPatch",
+     "kind": "interface",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WidgetPatch",
+     "tags": []
+    },
+    {
+     "name": "canvasCmd",
+     "kind": "const",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "const canvasCmd",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/emitc.ts",
+   "symbols": [
+    {
+     "name": "EmitOptions",
+     "kind": "interface",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EmitOptions",
+     "tags": []
+    },
+    {
+     "name": "EmitScreenStats",
+     "kind": "interface",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EmitScreenStats",
+     "tags": []
+    },
+    {
+     "name": "EmitResult",
+     "kind": "interface",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EmitResult",
+     "tags": []
+    },
+    {
+     "name": "cString",
+     "kind": "function",
+     "line": 39,
+     "documented": true,
+     "summary": "C string literal for ASCII text (non-printables as octal; \"?\" escaped so no trigraph can form).",
+     "signature": "function cString(s: string): string",
+     "tags": []
+    },
+    {
+     "name": "emitScreenC",
+     "kind": "function",
+     "line": 71,
+     "documented": true,
+     "summary": "Emit C tables for the given screens. Throws when a screen does not exist.",
+     "signature": "function emitScreenC(project: Project, screenIds: readonly string[], opts: EmitOptions = {}): EmitResult",
+     "tags": []
+    },
+    {
+     "name": "ParsedScreen",
+     "kind": "interface",
+     "line": 198,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ParsedScreen",
+     "tags": []
+    },
+    {
+     "name": "parseCStrings",
+     "kind": "function",
+     "line": 216,
+     "documented": true,
+     "summary": "Read C string literals from the start of `src`; returns the decoded strings in order.",
+     "signature": "function parseCStrings(src: string): string[]",
+     "tags": []
+    },
+    {
+     "name": "parseEmittedC",
+     "kind": "function",
+     "line": 263,
+     "documented": true,
+     "summary": "Parse the screens out of a C file produced by emitScreenC().",
+     "signature": "function parseEmittedC(source: string, prefix = 'fm1box'): ParsedScreen[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/fonts.ts",
+   "symbols": [
+    {
+     "name": "BitmapFont",
+     "kind": "interface",
+     "line": 11,
+     "documented": true,
+     "summary": "Built-in bitmap fonts (data) and text layout. ASCII 32..126; anything else renders as \"?\".",
+     "signature": "interface BitmapFont",
+     "tags": []
+    },
+    {
+     "name": "FONTS",
+     "kind": "const",
+     "line": 161,
+     "documented": true,
+     "summary": "Order is the font index used in display lists and in the emitted C tables — append only.",
+     "signature": "const FONTS: readonly BitmapFont[]",
+     "tags": []
+    },
+    {
+     "name": "FONT_IDS",
+     "kind": "const",
+     "line": 162,
+     "documented": false,
+     "summary": "",
+     "signature": "const FONT_IDS",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_FONT",
+     "kind": "const",
+     "line": 163,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_FONT",
+     "tags": []
+    },
+    {
+     "name": "fontIndex",
+     "kind": "function",
+     "line": 165,
+     "documented": false,
+     "summary": "",
+     "signature": "function fontIndex(id: unknown): number",
+     "tags": []
+    },
+    {
+     "name": "getFont",
+     "kind": "function",
+     "line": 169,
+     "documented": false,
+     "summary": "",
+     "signature": "function getFont(idOrIndex: string | number): BitmapFont",
+     "tags": []
+    },
+    {
+     "name": "listFonts",
+     "kind": "function",
+     "line": 172,
+     "documented": false,
+     "summary": "",
+     "signature": "function listFonts():",
+     "tags": []
+    },
+    {
+     "name": "fontRomBytes",
+     "kind": "function",
+     "line": 176,
+     "documented": true,
+     "summary": "Flash cost of linking a font into the firmware (glyph rows + width table + descriptor).",
+     "signature": "function fontRomBytes(f: BitmapFont): number",
+     "tags": []
+    },
+    {
+     "name": "glyphIndex",
+     "kind": "function",
+     "line": 181,
+     "documented": true,
+     "summary": "Glyph index for a UTF-16 code unit; out-of-range characters map to \"?\".",
+     "signature": "function glyphIndex(font: BitmapFont, code: number): number",
+     "tags": []
+    },
+    {
+     "name": "glyphAdvance",
+     "kind": "function",
+     "line": 185,
+     "documented": false,
+     "summary": "",
+     "signature": "function glyphAdvance(font: BitmapFont, code: number): number",
+     "tags": []
+    },
+    {
+     "name": "measureText",
+     "kind": "function",
+     "line": 190,
+     "documented": true,
+     "summary": "Pixel width of a single line of text (no trailing spacing).",
+     "signature": "function measureText(text: string, font: BitmapFont, scale = 1): number",
+     "tags": []
+    },
+    {
+     "name": "HAlign",
+     "kind": "type",
+     "line": 198,
+     "documented": false,
+     "summary": "",
+     "signature": "type HAlign",
+     "tags": []
+    },
+    {
+     "name": "VAlign",
+     "kind": "type",
+     "line": 199,
+     "documented": false,
+     "summary": "",
+     "signature": "type VAlign",
+     "tags": []
+    },
+    {
+     "name": "TextLayoutOptions",
+     "kind": "interface",
+     "line": 201,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TextLayoutOptions",
+     "tags": []
+    },
+    {
+     "name": "TextLine",
+     "kind": "interface",
+     "line": 211,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TextLine",
+     "tags": []
+    },
+    {
+     "name": "TextLayout",
+     "kind": "interface",
+     "line": 212,
+     "documented": false,
+     "summary": "",
+     "signature": "interface TextLayout",
+     "tags": []
+    },
+    {
+     "name": "fitText",
+     "kind": "function",
+     "line": 217,
+     "documented": true,
+     "summary": "Longest prefix of `text` that fits in `maxWidth` (optionally leaving room for an ellipsis).",
+     "signature": "function fitText(text: string, font: BitmapFont, scale: number, maxWidth: number, ellipsis: boolean): string",
+     "tags": []
+    },
+    {
+     "name": "layoutText",
+     "kind": "function",
+     "line": 268,
+     "documented": true,
+     "summary": "Lay text out in a box. Line positions are relative to the box origin; all values are integers. Explicit \"\\n\" always breaks. With `wrap` words wrap at spaces (over-long words break by character); with `ellipsis` an over-long line (or the last visible line when lines were dropped) ends in \"...\".",
+     "signature": "function layoutText(text: string, font: BitmapFont, opts: TextLayoutOptions = {}): TextLayout",
+     "tags": []
+    },
+    {
+     "name": "NumberFormat",
+     "kind": "interface",
+     "line": 314,
+     "documented": true,
+     "summary": "Parse a printf-like numeric format: \"%d\", \"%.1f Hz\", \"Vol %+d\" ... Unknown formats fall back to \"%d\".",
+     "signature": "interface NumberFormat",
+     "tags": []
+    },
+    {
+     "name": "parseNumberFormat",
+     "kind": "function",
+     "line": 315,
+     "documented": false,
+     "summary": "",
+     "signature": "function parseNumberFormat(format: string | undefined, defaultDecimals = 0): NumberFormat",
+     "tags": []
+    },
+    {
+     "name": "formatScaledInt",
+     "kind": "function",
+     "line": 325,
+     "documented": true,
+     "summary": "Format a scaled integer (value * 10^decimals) exactly as the C runtime does.",
+     "signature": "function formatScaledInt(value: number, decimals: number, sign: boolean): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/geometry.ts",
+   "symbols": [
+    {
+     "name": "Point",
+     "kind": "interface",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Point",
+     "tags": []
+    },
+    {
+     "name": "rectOf",
+     "kind": "const",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "const rectOf",
+     "tags": []
+    },
+    {
+     "name": "unionRects",
+     "kind": "function",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "function unionRects(rects: readonly Rect[]): Rect | null",
+     "tags": []
+    },
+    {
+     "name": "rectsIntersect",
+     "kind": "const",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "const rectsIntersect",
+     "tags": []
+    },
+    {
+     "name": "rectContains",
+     "kind": "const",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "const rectContains",
+     "tags": []
+    },
+    {
+     "name": "pointInRect",
+     "kind": "const",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "const pointInRect",
+     "tags": []
+    },
+    {
+     "name": "normalizeRect",
+     "kind": "function",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "function normalizeRect(a: Point, b: Point): Rect",
+     "tags": []
+    },
+    {
+     "name": "intersectionArea",
+     "kind": "function",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "function intersectionArea(a: Rect, b: Rect): number",
+     "tags": []
+    },
+    {
+     "name": "FlatWidget",
+     "kind": "interface",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlatWidget",
+     "tags": []
+    },
+    {
+     "name": "flattenWidgets",
+     "kind": "function",
+     "line": 42,
+     "documented": true,
+     "summary": "All widgets in draw order (parents before children) with absolute rectangles.",
+     "signature": "function flattenWidgets(widgets: readonly Widget[]): FlatWidget[]",
+     "tags": []
+    },
+    {
+     "name": "findWidget",
+     "kind": "function",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "function findWidget(widgets: readonly Widget[], id: string): FlatWidget | null",
+     "tags": []
+    },
+    {
+     "name": "absoluteRect",
+     "kind": "function",
+     "line": 57,
+     "documented": false,
+     "summary": "",
+     "signature": "function absoluteRect(widgets: readonly Widget[], id: string): Rect | null",
+     "tags": []
+    },
+    {
+     "name": "selectionBounds",
+     "kind": "function",
+     "line": 61,
+     "documented": true,
+     "summary": "Union of the absolute rectangles of `ids`.",
+     "signature": "function selectionBounds(widgets: readonly Widget[], ids: readonly string[]): Rect | null",
+     "tags": []
+    },
+    {
+     "name": "HitOptions",
+     "kind": "interface",
+     "line": 70,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HitOptions",
+     "tags": []
+    },
+    {
+     "name": "hitTest",
+     "kind": "function",
+     "line": 76,
+     "documented": true,
+     "summary": "Topmost widget at (x, y). Groups are hit through their children (an empty group is hit by its box); by default the top-level ancestor is returned, with `deep` the innermost child.",
+     "signature": "function hitTest(widgets: readonly Widget[], x: number, y: number, opts: HitOptions = {}): string | null",
+     "tags": []
+    },
+    {
+     "name": "marqueeSelect",
+     "kind": "function",
+     "line": 100,
+     "documented": true,
+     "summary": "Top-level widgets touched by (or, with mode \"contain\", fully inside) a marquee rectangle.",
+     "signature": "function marqueeSelect(widgets: readonly Widget[], rect: Rect, mode: 'intersect' | 'contain' = 'intersect', opts: { includeLocked?: boolean; includeHidden?: boolean } = {}): string[]",
+     "tags": []
+    },
+    {
+     "name": "Handle",
+     "kind": "type",
+     "line": 117,
+     "documented": false,
+     "summary": "",
+     "signature": "type Handle",
+     "tags": []
+    },
+    {
+     "name": "HANDLES",
+     "kind": "const",
+     "line": 118,
+     "documented": false,
+     "summary": "",
+     "signature": "const HANDLES: readonly Handle[]",
+     "tags": []
+    },
+    {
+     "name": "HANDLE_CURSORS",
+     "kind": "const",
+     "line": 119,
+     "documented": false,
+     "summary": "",
+     "signature": "const HANDLE_CURSORS: Record<Handle, string>",
+     "tags": []
+    },
+    {
+     "name": "handlePoints",
+     "kind": "function",
+     "line": 121,
+     "documented": false,
+     "summary": "",
+     "signature": "function handlePoints(b: Rect): Record<Handle, Point>",
+     "tags": []
+    },
+    {
+     "name": "hitHandle",
+     "kind": "function",
+     "line": 126,
+     "documented": true,
+     "summary": "Handle under the pointer; corners win over edges. `tol` is in screen pixels (handle half-size / zoom).",
+     "signature": "function hitHandle(b: Rect, x: number, y: number, tol: number): Handle | null",
+     "tags": []
+    },
+    {
+     "name": "ResizeOptions",
+     "kind": "interface",
+     "line": 134,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ResizeOptions",
+     "tags": []
+    },
+    {
+     "name": "resizeRect",
+     "kind": "function",
+     "line": 137,
+     "documented": true,
+     "summary": "Resize `r` by dragging `handle` by (dx, dy). Result is integral and never smaller than the minimum size.",
+     "signature": "function resizeRect(r: Rect, handle: Handle, dx: number, dy: number, opts: ResizeOptions = {}): Rect",
+     "tags": []
+    },
+    {
+     "name": "scaleRects",
+     "kind": "function",
+     "line": 180,
+     "documented": true,
+     "summary": "Map rectangles proportionally from one bounding box to another (multi-selection / group resize).",
+     "signature": "function scaleRects(items: readonly { id: string; rect: Rect }[], from: Rect, to: Rect):",
+     "tags": []
+    },
+    {
+     "name": "scaleChildren",
+     "kind": "function",
+     "line": 190,
+     "documented": true,
+     "summary": "Child rectangles (relative coordinates, recursive) after a group is resized from `from` to `to` size.",
+     "signature": "function scaleChildren(group: Widget, toW: number, toH: number):",
+     "tags": []
+    },
+    {
+     "name": "Guide",
+     "kind": "interface",
+     "line": 205,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Guide",
+     "tags": []
+    },
+    {
+     "name": "SnapOptions",
+     "kind": "interface",
+     "line": 206,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SnapOptions",
+     "tags": []
+    },
+    {
+     "name": "snapMove",
+     "kind": "function",
+     "line": 253,
+     "documented": true,
+     "summary": "Snap a rectangle being moved. Returns the correction to add and the guide lines to show.",
+     "signature": "function snapMove(rect: Rect, opts: SnapOptions = {}):",
+     "tags": []
+    },
+    {
+     "name": "snapResize",
+     "kind": "function",
+     "line": 277,
+     "documented": true,
+     "summary": "Snap the edges moved by a resize handle.",
+     "signature": "function snapResize(rect: Rect, handle: Handle, opts: SnapOptions & { minW?: number; minH?: number } = {}):",
+     "tags": []
+    },
+    {
+     "name": "AlignMode",
+     "kind": "type",
+     "line": 303,
+     "documented": false,
+     "summary": "",
+     "signature": "type AlignMode",
+     "tags": []
+    },
+    {
+     "name": "ALIGN_MODES",
+     "kind": "const",
+     "line": 304,
+     "documented": false,
+     "summary": "",
+     "signature": "const ALIGN_MODES: readonly AlignMode[]",
+     "tags": []
+    },
+    {
+     "name": "RectItem",
+     "kind": "interface",
+     "line": 305,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RectItem",
+     "tags": []
+    },
+    {
+     "name": "Move",
+     "kind": "interface",
+     "line": 306,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Move",
+     "tags": []
+    },
+    {
+     "name": "alignRects",
+     "kind": "function",
+     "line": 309,
+     "documented": true,
+     "summary": "Align rectangles to their common bounds, or to `frame` (e.g. the screen) when given or when only one item is selected.",
+     "signature": "function alignRects(items: readonly RectItem[], mode: AlignMode, frame?: Rect): Move[]",
+     "tags": []
+    },
+    {
+     "name": "distributeRects",
+     "kind": "function",
+     "line": 327,
+     "documented": true,
+     "summary": "Equalise the gaps between rectangles along an axis; the outermost two stay put. Fewer than 3 items: no change.",
+     "signature": "function distributeRects(items: readonly RectItem[], axis: 'h' | 'v'): Move[]",
+     "tags": []
+    },
+    {
+     "name": "nudgeRects",
+     "kind": "function",
+     "line": 344,
+     "documented": false,
+     "summary": "",
+     "signature": "function nudgeRects(items: readonly RectItem[], dx: number, dy: number): Move[]",
+     "tags": []
+    },
+    {
+     "name": "ZOrderOp",
+     "kind": "type",
+     "line": 352,
+     "documented": false,
+     "summary": "",
+     "signature": "type ZOrderOp",
+     "tags": []
+    },
+    {
+     "name": "reorderIds",
+     "kind": "function",
+     "line": 355,
+     "documented": true,
+     "summary": "New back-to-front order after moving `ids` (relative order among the moved ids is preserved).",
+     "signature": "function reorderIds(order: readonly string[], ids: readonly string[], op: ZOrderOp): string[]",
+     "tags": []
+    },
+    {
+     "name": "IdGen",
+     "kind": "type",
+     "line": 374,
+     "documented": false,
+     "summary": "",
+     "signature": "type IdGen",
+     "tags": []
+    },
+    {
+     "name": "CloneOptions",
+     "kind": "interface",
+     "line": 376,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CloneOptions",
+     "tags": []
+    },
+    {
+     "name": "cloneWidgets",
+     "kind": "function",
+     "line": 379,
+     "documented": true,
+     "summary": "Deep-copy widgets with fresh ids (nested children included). Returns the old -> new id map.",
+     "signature": "function cloneWidgets(widgets: readonly Widget[], idGen: IdGen, opts: CloneOptions = {}):",
+     "tags": []
+    },
+    {
+     "name": "serializeClipboard",
+     "kind": "function",
+     "line": 404,
+     "documented": false,
+     "summary": "",
+     "signature": "function serializeClipboard(widgets: readonly Widget[]): string",
+     "tags": []
+    },
+    {
+     "name": "parseClipboard",
+     "kind": "function",
+     "line": 408,
+     "documented": true,
+     "summary": "Parse clipboard text; null when it is not an FM1box widget payload.",
+     "signature": "function parseClipboard(text: string): Widget[] | null",
+     "tags": []
+    },
+    {
+     "name": "groupWidgets",
+     "kind": "function",
+     "line": 416,
+     "documented": true,
+     "summary": "Replace the top-level widgets `ids` with one group (placed at the topmost member's layer).",
+     "signature": "function groupWidgets(widgets: readonly Widget[], ids: readonly string[], groupId: string, name = 'Group'):",
+     "tags": []
+    },
+    {
+     "name": "ungroupWidget",
+     "kind": "function",
+     "line": 432,
+     "documented": true,
+     "summary": "Replace a top-level group by its children (absolute coordinates, same layer position).",
+     "signature": "function ungroupWidget(widgets: readonly Widget[], groupId: string):",
+     "tags": []
+    },
+    {
+     "name": "isFocusable",
+     "kind": "function",
+     "line": 444,
+     "documented": false,
+     "summary": "",
+     "signature": "function isFocusable(w: Widget): boolean",
+     "tags": []
+    },
+    {
+     "name": "assignFocusOrder",
+     "kind": "function",
+     "line": 453,
+     "documented": true,
+     "summary": "Assign focus indices in reading order (rows top-to-bottom, left-to-right inside a row; or columns). Widgets whose centres are within `tolerance` pixels on the cross axis belong to the same row/column.",
+     "signature": "function assignFocusOrder(widgets: readonly Widget[], opts: { mode?: 'rows' | 'columns'; tolerance?: number; only?: (w: Widget) => boolean } = {}):",
+     "tags": []
+    },
+    {
+     "name": "focusOrder",
+     "kind": "function",
+     "line": 475,
+     "documented": true,
+     "summary": "Widget ids in traversal order (by focusIndex, ties by layer order).",
+     "signature": "function focusOrder(widgets: readonly Widget[]): string[]",
+     "tags": []
+    },
+    {
+     "name": "focusNext",
+     "kind": "function",
+     "line": 484,
+     "documented": true,
+     "summary": "Next / previous focus target for an encoder turn.",
+     "signature": "function focusNext(widgets: readonly Widget[], current: string | null, dir: 1 | -1, wrap = true): string | null",
+     "tags": []
+    },
+    {
+     "name": "focusDirectional",
+     "kind": "function",
+     "line": 495,
+     "documented": true,
+     "summary": "Nearest focus target in a direction (for up/down/left/right buttons); null when there is none.",
+     "signature": "function focusDirectional(widgets: readonly Widget[], current: string, dir: 'up' | 'down' | 'left' | 'right'): string | null",
+     "tags": []
+    },
+    {
+     "name": "Rect",
+     "kind": "const",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/canvas — pixel-accurate screen designer core (pure: no DOM, React or node APIs).  color        RGB565 colour utilities, toRGBA(), pixel hashing fonts        built-in bitmap fonts + text measuring / wrapping / ellipsis displaylist  display-list IR, integer trig, wire encoding raster       deterministic software rasterizer (full frame and device-style bands) widgets      widget library (prop schemas, inspector fields, bindable props, renderers) compile      screen -> template (ops + binding slots + patches) -> display list; cost estimates png          PNG decode/encode, RGBA -> RGB565 / 1-bit conversion geometry     editor geometry (hit-test, snap, align, distribute, resize, z-order, clipboard, groups, focus) interaction  pointer / keyboard state machine of the editor edit         command builders for screen edits layout       describe / validate / layout-spec -> widgets emitc        C table emission for the firmware band renderer (native/fm1box_gfx.c)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/interaction.ts",
+   "symbols": [
+    {
+     "name": "PointerInput",
+     "kind": "interface",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PointerInput",
+     "tags": []
+    },
+    {
+     "name": "InteractionContext",
+     "kind": "interface",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "interface InteractionContext",
+     "tags": []
+    },
+    {
+     "name": "InteractionState",
+     "kind": "type",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "type InteractionState",
+     "tags": []
+    },
+    {
+     "name": "Effect",
+     "kind": "type",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "type Effect",
+     "tags": []
+    },
+    {
+     "name": "Step",
+     "kind": "interface",
+     "line": 56,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Step",
+     "tags": []
+    },
+    {
+     "name": "IDLE",
+     "kind": "const",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "const IDLE: InteractionState",
+     "tags": []
+    },
+    {
+     "name": "DRAG_THRESHOLD",
+     "kind": "const",
+     "line": 60,
+     "documented": true,
+     "summary": "Pointer travel (device pixels) before a press becomes a drag.",
+     "signature": "const DRAG_THRESHOLD",
+     "tags": []
+    },
+    {
+     "name": "hoverCursor",
+     "kind": "function",
+     "line": 75,
+     "documented": true,
+     "summary": "Cursor to show while hovering (no button pressed).",
+     "signature": "function hoverCursor(ctx: InteractionContext, p: PointerInput): string",
+     "tags": []
+    },
+    {
+     "name": "pointerDown",
+     "kind": "function",
+     "line": 82,
+     "documented": false,
+     "summary": "",
+     "signature": "function pointerDown(state: InteractionState, ctx: InteractionContext, p: PointerInput, gesture: string): Step",
+     "tags": []
+    },
+    {
+     "name": "pointerMove",
+     "kind": "function",
+     "line": 153,
+     "documented": false,
+     "summary": "",
+     "signature": "function pointerMove(state: InteractionState, ctx: InteractionContext, p: PointerInput): Step",
+     "tags": []
+    },
+    {
+     "name": "pointerUp",
+     "kind": "function",
+     "line": 178,
+     "documented": false,
+     "summary": "",
+     "signature": "function pointerUp(state: InteractionState, ctx: InteractionContext, p: PointerInput): Step",
+     "tags": []
+    },
+    {
+     "name": "KeyInput",
+     "kind": "interface",
+     "line": 197,
+     "documented": false,
+     "summary": "",
+     "signature": "interface KeyInput",
+     "tags": []
+    },
+    {
+     "name": "KeyAction",
+     "kind": "type",
+     "line": 198,
+     "documented": false,
+     "summary": "",
+     "signature": "type KeyAction",
+     "tags": []
+    },
+    {
+     "name": "keyAction",
+     "kind": "function",
+     "line": 206,
+     "documented": true,
+     "summary": "Map a key press to an editor action (null = not handled; let the browser have it).",
+     "signature": "function keyAction(k: KeyInput): KeyAction | null",
+     "tags": []
+    },
+    {
+     "name": "View",
+     "kind": "interface",
+     "line": 246,
+     "documented": false,
+     "summary": "",
+     "signature": "interface View",
+     "tags": []
+    },
+    {
+     "name": "ZOOM_LEVELS",
+     "kind": "const",
+     "line": 247,
+     "documented": false,
+     "summary": "",
+     "signature": "const ZOOM_LEVELS: readonly number[]",
+     "tags": []
+    },
+    {
+     "name": "fitZoom",
+     "kind": "function",
+     "line": 250,
+     "documented": true,
+     "summary": "Largest integer zoom at which the screen fits the viewport (at least 1).",
+     "signature": "function fitZoom(viewW: number, viewH: number, screenW: number, screenH: number, margin = 16): number",
+     "tags": []
+    },
+    {
+     "name": "centerView",
+     "kind": "function",
+     "line": 255,
+     "documented": true,
+     "summary": "Centre the screen in the viewport at `zoom`.",
+     "signature": "function centerView(viewW: number, viewH: number, screenW: number, screenH: number, zoom: number): View",
+     "tags": []
+    },
+    {
+     "name": "zoomAt",
+     "kind": "function",
+     "line": 259,
+     "documented": true,
+     "summary": "Zoom one step in or out, keeping the screen point under (cx, cy) (viewport coordinates) fixed.",
+     "signature": "function zoomAt(view: View, dir: 1 | -1, cx: number, cy: number): View",
+     "tags": []
+    },
+    {
+     "name": "viewToScreen",
+     "kind": "function",
+     "line": 268,
+     "documented": true,
+     "summary": "Viewport (CSS px relative to the viewport element) -> screen pixel coordinates.",
+     "signature": "function viewToScreen(view: View, vx: number, vy: number): Point",
+     "tags": []
+    },
+    {
+     "name": "screenToView",
+     "kind": "function",
+     "line": 271,
+     "documented": false,
+     "summary": "",
+     "signature": "function screenToView(view: View, sx: number, sy: number): Point",
+     "tags": []
+    },
+    {
+     "name": "selectionBounds",
+     "kind": "const",
+     "line": 275,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/layout.ts",
+   "symbols": [
+    {
+     "name": "Finding",
+     "kind": "interface",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Finding",
+     "tags": []
+    },
+    {
+     "name": "ValidateOptions",
+     "kind": "interface",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ValidateOptions",
+     "tags": []
+    },
+    {
+     "name": "validateScreen",
+     "kind": "function",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "function validateScreen(project: Project, screenId: string, opts: ValidateOptions = {}): Finding[]",
+     "tags": []
+    },
+    {
+     "name": "summarizeWidget",
+     "kind": "function",
+     "line": 129,
+     "documented": true,
+     "summary": "One compact line per widget; used by `screen.get` and `screen.describe`.",
+     "signature": "function summarizeWidget(w: Widget, abs: Rect = rectOf(w)): string",
+     "tags": []
+    },
+    {
+     "name": "describeScreen",
+     "kind": "function",
+     "line": 136,
+     "documented": true,
+     "summary": "Plain-text description of a screen's layout for models that cannot look at the picture.",
+     "signature": "function describeScreen(project: Project, screenId: string, opts: ValidateOptions & { maxWidgets?: number } = {}): string",
+     "tags": []
+    },
+    {
+     "name": "LayoutItem",
+     "kind": "const",
+     "line": 167,
+     "documented": false,
+     "summary": "",
+     "signature": "const LayoutItem",
+     "tags": []
+    },
+    {
+     "name": "LayoutSpec",
+     "kind": "const",
+     "line": 188,
+     "documented": false,
+     "summary": "",
+     "signature": "const LayoutSpec",
+     "tags": []
+    },
+    {
+     "name": "LayoutResult",
+     "kind": "interface",
+     "line": 203,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LayoutResult",
+     "tags": []
+    },
+    {
+     "name": "fromLayoutSpec",
+     "kind": "function",
+     "line": 227,
+     "documented": true,
+     "summary": "Turn a rough layout into clean widgets: scale to the screen, apply library defaults, snap to the grid, align near-equal edges, equalise near-equal sizes per widget type, keep everything on screen, separate overlapping controls and assign hardware focus order. Deterministic for a given spec and id generator.",
+     "signature": "function fromLayoutSpec(specInput: LayoutSpec, geometry: Pick<ScreenGeometry, 'width' | 'height'>, idGen: IdGen): LayoutResult",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/node.ts",
+   "symbols": [
+    {
+     "name": "loadProjectAssets",
+     "kind": "function",
+     "line": 42,
+     "documented": true,
+     "summary": "Decode and convert the project's image assets (all, or only `ids`). Failures are returned, not thrown.",
+     "signature": "function loadProjectAssets(host: HostServices, project: Project, ids?: Iterable<string>):",
+     "tags": []
+    },
+    {
+     "name": "createCanvasTools",
+     "kind": "function",
+     "line": 79,
+     "documented": false,
+     "summary": "",
+     "signature": "function createCanvasTools(host: HostServices): ToolDef[]",
+     "tags": []
+    },
+    {
+     "name": "registerCanvasTools",
+     "kind": "function",
+     "line": 571,
+     "documented": true,
+     "summary": "Register the screen / component tools. Called once by the desktop main process.",
+     "signature": "function registerCanvasTools(registry: ToolRegistry, host: HostServices): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/png.ts",
+   "symbols": [
+    {
+     "name": "RgbaImage",
+     "kind": "interface",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RgbaImage",
+     "tags": []
+    },
+    {
+     "name": "crc32",
+     "kind": "function",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "function crc32(data: Uint8Array, crc = 0xffffffff): number",
+     "tags": []
+    },
+    {
+     "name": "decodePng",
+     "kind": "function",
+     "line": 29,
+     "documented": true,
+     "summary": "Decode a non-interlaced PNG of any colour type / bit depth to RGBA8. Throws on malformed input.",
+     "signature": "function decodePng(bytes: Uint8Array): RgbaImage",
+     "tags": []
+    },
+    {
+     "name": "encodePng",
+     "kind": "function",
+     "line": 133,
+     "documented": true,
+     "summary": "Encode RGBA8 as a PNG (8-bit RGB when fully opaque, RGBA otherwise). Output is deterministic.",
+     "signature": "function encodePng(width: number, height: number, rgba: Uint8Array | Uint8ClampedArray): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "frameToPng",
+     "kind": "function",
+     "line": 160,
+     "documented": true,
+     "summary": "Encode an RGB565 frame as PNG, optionally nearest-neighbour upscaled.",
+     "signature": "function frameToPng(frame: Uint16Array, width: number, height: number, scale = 1): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "ConvertOptions",
+     "kind": "interface",
+     "line": 175,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ConvertOptions",
+     "tags": []
+    },
+    {
+     "name": "convertImage",
+     "kind": "function",
+     "line": 192,
+     "documented": true,
+     "summary": "Convert an RGBA image to a panel-format raster image.",
+     "signature": "function convertImage(src: RgbaImage, opts: ConvertOptions = {}): RasterImage",
+     "tags": []
+    },
+    {
+     "name": "pngToRaster",
+     "kind": "function",
+     "line": 273,
+     "documented": true,
+     "summary": "Decode a PNG and convert it for the panel in one step.",
+     "signature": "function pngToRaster(bytes: Uint8Array, opts: ConvertOptions = {}): RasterImage",
+     "tags": []
+    },
+    {
+     "name": "rasterBytes",
+     "kind": "function",
+     "line": 278,
+     "documented": true,
+     "summary": "Flash bytes of a converted image (pixel data only).",
+     "signature": "function rasterBytes(img: RasterImage): number",
+     "tags": []
+    },
+    {
+     "name": "base64Encode",
+     "kind": "function",
+     "line": 289,
+     "documented": false,
+     "summary": "",
+     "signature": "function base64Encode(bytes: Uint8Array): string",
+     "tags": []
+    },
+    {
+     "name": "base64Decode",
+     "kind": "function",
+     "line": 297,
+     "documented": false,
+     "summary": "",
+     "signature": "function base64Decode(text: string): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "WireImage",
+     "kind": "interface",
+     "line": 312,
+     "documented": true,
+     "summary": "JSON-safe form of a RasterImage (rgb565 words are little-endian).",
+     "signature": "interface WireImage",
+     "tags": []
+    },
+    {
+     "name": "rasterToWire",
+     "kind": "function",
+     "line": 314,
+     "documented": false,
+     "summary": "",
+     "signature": "function rasterToWire(img: RasterImage): WireImage",
+     "tags": []
+    },
+    {
+     "name": "rasterFromWire",
+     "kind": "function",
+     "line": 322,
+     "documented": false,
+     "summary": "",
+     "signature": "function rasterFromWire(wire: WireImage): RasterImage",
+     "tags": []
+    },
+    {
+     "name": "ASSET_OPTIONS_SETTING",
+     "kind": "const",
+     "line": 335,
+     "documented": true,
+     "summary": "Project setting that stores per-asset conversion options: Record<assetId, ConvertOptions>.",
+     "signature": "const ASSET_OPTIONS_SETTING",
+     "tags": []
+    },
+    {
+     "name": "assetConvertOptions",
+     "kind": "function",
+     "line": 338,
+     "documented": true,
+     "summary": "Conversion options for an asset: explicit project setting, else by asset kind (icons are 1-bit).",
+     "signature": "function assetConvertOptions(project: { settings: Record<string, unknown>; assets: Record<string, { kind: string; frames?: number }> }, assetId: string): ConvertOptions",
+     "tags": []
+    },
+    {
+     "name": "rgb565",
+     "kind": "const",
+     "line": 282,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/raster.ts",
+   "symbols": [
+    {
+     "name": "RasterTarget",
+     "kind": "interface",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RasterTarget",
+     "tags": []
+    },
+    {
+     "name": "Rect",
+     "kind": "interface",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Rect",
+     "tags": []
+    },
+    {
+     "name": "MAX_RADIUS",
+     "kind": "const",
+     "line": 20,
+     "documented": true,
+     "summary": "Limits that keep every intermediate product inside 32 bits (64 for the ellipse test) in the C runtime.",
+     "signature": "const MAX_RADIUS",
+     "tags": []
+    },
+    {
+     "name": "MAX_ELLIPSE",
+     "kind": "const",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "const MAX_ELLIPSE",
+     "tags": []
+    },
+    {
+     "name": "MAX_ARC_RADIUS",
+     "kind": "const",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "const MAX_ARC_RADIUS",
+     "tags": []
+    },
+    {
+     "name": "createTarget",
+     "kind": "function",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "function createTarget(width: number, height: number): RasterTarget",
+     "tags": []
+    },
+    {
+     "name": "cornerInset",
+     "kind": "function",
+     "line": 29,
+     "documented": true,
+     "summary": "Corner inset of row `i` (0 = outermost) for corner radius `r`.",
+     "signature": "function cornerInset(r: number, i: number): number",
+     "tags": []
+    },
+    {
+     "name": "ellipseEdge",
+     "kind": "function",
+     "line": 42,
+     "documented": true,
+     "summary": "First column (0-based from the box's left edge) inside the ellipse on row `i`, or -1 if the row is empty.",
+     "signature": "function ellipseEdge(w: number, h: number, i: number): number",
+     "tags": []
+    },
+    {
+     "name": "rasterize",
+     "kind": "function",
+     "line": 316,
+     "documented": true,
+     "summary": "Render the whole display list into `target` (which must match the list's size).",
+     "signature": "function rasterize(dl: DisplayList, target: RasterTarget, opts: { clip?: Rect } = {}): void",
+     "tags": []
+    },
+    {
+     "name": "rasterizeBand",
+     "kind": "function",
+     "line": 327,
+     "documented": true,
+     "summary": "Render rows [y0, y0+rows) into `band` (dl.width * rows words, row 0 = screen row y0). Produces exactly the pixels `rasterize()` produces for those rows.",
+     "signature": "function rasterizeBand(dl: DisplayList, y0: number, rows: number, band: Uint16Array, opts: { clip?: Rect } = {}): void",
+     "tags": []
+    },
+    {
+     "name": "renderToBuffer",
+     "kind": "function",
+     "line": 333,
+     "documented": true,
+     "summary": "Convenience: full render to a fresh buffer.",
+     "signature": "function renderToBuffer(dl: DisplayList): Uint16Array",
+     "tags": []
+    },
+    {
+     "name": "renderBanded",
+     "kind": "function",
+     "line": 340,
+     "documented": true,
+     "summary": "Render by bands of `bandRows` (as the device does) and return the assembled frame.",
+     "signature": "function renderBanded(dl: DisplayList, bandRows: number): Uint16Array",
+     "tags": []
+    },
+    {
+     "name": "diffBands",
+     "kind": "function",
+     "line": 352,
+     "documented": true,
+     "summary": "Which bands differ between two frames (true = must be re-sent to the panel).",
+     "signature": "function diffBands(a: Uint16Array, b: Uint16Array, width: number, bandRows: number): boolean[]",
+     "tags": []
+    },
+    {
+     "name": "bandsForRect",
+     "kind": "function",
+     "line": 365,
+     "documented": true,
+     "summary": "Indices of the bands a rectangle touches.",
+     "signature": "function bandsForRect(r: Rect, bandRows: number, height: number): number[]",
+     "tags": []
+    },
+    {
+     "name": "countNonBackground",
+     "kind": "function",
+     "line": 374,
+     "documented": true,
+     "summary": "Count pixels that differ from `background`.",
+     "signature": "function countNonBackground(buf: Uint16Array, background: number): number",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "WIDGET_MIME",
+     "kind": "const",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "const WIDGET_MIME",
+     "tags": []
+    },
+    {
+     "name": "dirtyRectFor",
+     "kind": "function",
+     "line": 49,
+     "documented": true,
+     "summary": "Screen-pixel rectangle that must be re-rasterized to go from `prev` to `next`: the union of the old and new bounds of every top-level widget that changed (plus a small margin), the whole screen when the background or the layer order changed, or null when nothing visible changed.",
+     "signature": "function dirtyRectFor(prev: Screen | null | undefined, next: Screen, size: { width: number; height: number }, margin = 2): Rect | null",
+     "tags": []
+    },
+    {
+     "name": "handleBoxes",
+     "kind": "function",
+     "line": 74,
+     "documented": true,
+     "summary": "Resize-handle squares (viewport CSS pixels) for selection bounds given in screen pixels.",
+     "signature": "function handleBoxes(bounds: Rect, view: View, size = 7):",
+     "tags": []
+    },
+    {
+     "name": "bandLines",
+     "kind": "function",
+     "line": 83,
+     "documented": true,
+     "summary": "Screen rows where a new band starts (excluding row 0).",
+     "signature": "function bandLines(height: number, bandRows: number): number[]",
+     "tags": []
+    },
+    {
+     "name": "LayerRow",
+     "kind": "interface",
+     "line": 90,
+     "documented": false,
+     "summary": "",
+     "signature": "interface LayerRow",
+     "tags": []
+    },
+    {
+     "name": "layerRows",
+     "kind": "function",
+     "line": 93,
+     "documented": true,
+     "summary": "Layer list rows, top-most layer first; group children follow their group, indented.",
+     "signature": "function layerRows(widgets: readonly Widget[]): LayerRow[]",
+     "tags": []
+    },
+    {
+     "name": "layerSignature",
+     "kind": "function",
+     "line": 107,
+     "documented": true,
+     "summary": "String that changes only when something the layer list shows changes (not on moves / prop edits).",
+     "signature": "function layerSignature(widgets: readonly Widget[]): string",
+     "tags": []
+    },
+    {
+     "name": "paramRefOptions",
+     "kind": "function",
+     "line": 112,
+     "documented": true,
+     "summary": "Every graph parameter as a binding ref, labelled with the instrument that uses the graph.",
+     "signature": "function paramRefOptions(project: Project): SelectOption[]",
+     "tags": []
+    },
+    {
+     "name": "midiRefOptions",
+     "kind": "function",
+     "line": 121,
+     "documented": false,
+     "summary": "",
+     "signature": "function midiRefOptions(): SelectOption[]",
+     "tags": []
+    },
+    {
+     "name": "parseDropPayload",
+     "kind": "function",
+     "line": 128,
+     "documented": true,
+     "summary": "Decode a library drag payload; null when it is not one of ours.",
+     "signature": "function parseDropPayload(text: string):",
+     "tags": []
+    },
+    {
+     "name": "dropPosition",
+     "kind": "function",
+     "line": 138,
+     "documented": true,
+     "summary": "Top-left position that centres a w x h box on `point`, snapped to the grid and kept on screen.",
+     "signature": "function dropPosition(size: { w: number; h: number }, point: { x: number; y: number }, grid: number, screen: { width: number; height: number }):",
+     "tags": []
+    },
+    {
+     "name": "CanvasUiState",
+     "kind": "interface",
+     "line": 180,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CanvasUiState",
+     "tags": []
+    },
+    {
+     "name": "getCanvasUi",
+     "kind": "function",
+     "line": 183,
+     "documented": false,
+     "summary": "",
+     "signature": "function getCanvasUi(): CanvasUiState",
+     "tags": []
+    },
+    {
+     "name": "setCanvasUi",
+     "kind": "function",
+     "line": 184,
+     "documented": false,
+     "summary": "",
+     "signature": "function setCanvasUi(patch: Partial<CanvasUiState>): void",
+     "tags": []
+    },
+    {
+     "name": "isCanvasGestureActive",
+     "kind": "function",
+     "line": 208,
+     "documented": true,
+     "summary": "True while a canvas drag is moving or resizing widgets (panels may defer their updates until it ends).",
+     "signature": "function isCanvasGestureActive(): boolean",
+     "tags": []
+    },
+    {
+     "name": "canvasActions",
+     "kind": "const",
+     "line": 315,
+     "documented": true,
+     "summary": "Editing actions of the screen editor (toolbar, context menu, keyboard and layer list call these). Each one acts on the current screen and widget selection and applies one undoable command.",
+     "signature": "const canvasActions",
+     "tags": []
+    },
+    {
+     "name": "ScreenEditor",
+     "kind": "function",
+     "line": 1047,
+     "documented": true,
+     "summary": "Centre panel: screen tabs, toolbar and the pixel-accurate canvas of the selected screen.",
+     "signature": "function ScreenEditor()",
+     "tags": []
+    },
+    {
+     "name": "WidgetLibrary",
+     "kind": "function",
+     "line": 1122,
+     "documented": true,
+     "summary": "Left panel: draggable widget types, saved components and image import.",
+     "signature": "function WidgetLibrary()",
+     "tags": []
+    },
+    {
+     "name": "LayersPanel",
+     "kind": "function",
+     "line": 1179,
+     "documented": true,
+     "summary": "Left panel: layers of the current screen, top-most first. Does not re-render on pure moves.",
+     "signature": "function LayersPanel()",
+     "tags": []
+    },
+    {
+     "name": "WidgetInspector",
+     "kind": "function",
+     "line": 1459,
+     "documented": true,
+     "summary": "Inspector for the selected widget(s): geometry, generated property fields, bindings and cost.",
+     "signature": "function WidgetInspector()",
+     "tags": []
+    },
+    {
+     "name": "ScreenInspector",
+     "kind": "function",
+     "line": 1580,
+     "documented": true,
+     "summary": "Inspector for the current screen: settings, cost, validation findings, focus order and display facts.",
+     "signature": "function ScreenInspector()",
+     "tags": []
+    },
+    {
+     "name": "registerCanvasUi",
+     "kind": "function",
+     "line": 1658,
+     "documented": true,
+     "summary": "Register the canvas panels and inspectors with the shell. Safe to call more than once.",
+     "signature": "function registerCanvasUi(): void",
+     "tags": []
+    },
+    {
+     "name": "canvasCss",
+     "kind": "const",
+     "line": 1669,
+     "documented": true,
+     "summary": "Extra styles for the canvas panels (the shell injects this once).",
+     "signature": "const canvasCss",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/canvas/src/widgets.ts",
+   "symbols": [
+    {
+     "name": "FieldType",
+     "kind": "type",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "type FieldType",
+     "tags": []
+    },
+    {
+     "name": "FieldDesc",
+     "kind": "interface",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FieldDesc",
+     "tags": []
+    },
+    {
+     "name": "DynProp",
+     "kind": "interface",
+     "line": 38,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DynProp",
+     "tags": []
+    },
+    {
+     "name": "WidgetRenderCtx",
+     "kind": "interface",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WidgetRenderCtx",
+     "tags": []
+    },
+    {
+     "name": "WidgetDef",
+     "kind": "interface",
+     "line": 66,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WidgetDef",
+     "tags": []
+    },
+    {
+     "name": "coerceProps",
+     "kind": "function",
+     "line": 106,
+     "documented": true,
+     "summary": "Fill in defaults and coerce invalid values without throwing (rendering must never fail on bad props).",
+     "signature": "function coerceProps(def: WidgetDef, raw: Record<string, unknown> | undefined): Record<string, any>",
+     "tags": []
+    },
+    {
+     "name": "BUILTIN_ICONS",
+     "kind": "const",
+     "line": 168,
+     "documented": false,
+     "summary": "",
+     "signature": "const BUILTIN_ICONS: readonly string[]",
+     "tags": []
+    },
+    {
+     "name": "builtinIcon",
+     "kind": "function",
+     "line": 170,
+     "documented": false,
+     "summary": "",
+     "signature": "function builtinIcon(name: string): RasterImage | undefined",
+     "tags": []
+    },
+    {
+     "name": "pushPolyline",
+     "kind": "function",
+     "line": 203,
+     "documented": true,
+     "summary": "Push a polyline, splitting it so no op exceeds MAX_POLY_POINTS.",
+     "signature": "function pushPolyline(ops: Op[], pts: number[], color: number, closed: boolean): void",
+     "tags": []
+    },
+    {
+     "name": "waveShape",
+     "kind": "function",
+     "line": 224,
+     "documented": true,
+     "summary": "Deterministic integer wave shapes for static previews (-127..127).",
+     "signature": "function waveShape(shape: string, n: number, cycles = 1): Int8Array",
+     "tags": []
+    },
+    {
+     "name": "CustomDrawOp",
+     "kind": "const",
+     "line": 249,
+     "documented": false,
+     "summary": "",
+     "signature": "const CustomDrawOp",
+     "tags": []
+    },
+    {
+     "name": "WIDGET_TYPES",
+     "kind": "const",
+     "line": 848,
+     "documented": false,
+     "summary": "",
+     "signature": "const WIDGET_TYPES: readonly WidgetType[]",
+     "tags": []
+    },
+    {
+     "name": "getWidgetDef",
+     "kind": "function",
+     "line": 849,
+     "documented": false,
+     "summary": "",
+     "signature": "function getWidgetDef(type: string): WidgetDef",
+     "tags": []
+    },
+    {
+     "name": "listWidgetDefs",
+     "kind": "function",
+     "line": 854,
+     "documented": false,
+     "summary": "",
+     "signature": "function listWidgetDefs(): WidgetDef[]",
+     "tags": []
+    },
+    {
+     "name": "bindableProps",
+     "kind": "function",
+     "line": 858,
+     "documented": true,
+     "summary": "Props a prop key may be bound through, with the kind of binding it accepts.",
+     "signature": "function bindableProps(type: string):",
+     "tags": []
+    },
+    {
+     "name": "defaultProps",
+     "kind": "function",
+     "line": 861,
+     "documented": false,
+     "summary": "",
+     "signature": "function defaultProps(type: string): Record<string, unknown>",
+     "tags": []
+    },
+    {
+     "name": "validateProps",
+     "kind": "function",
+     "line": 867,
+     "documented": true,
+     "summary": "Validate props strictly (tools / inspector); returns human-readable issues.",
+     "signature": "function validateProps(type: string, props: Record<string, unknown>): string[]",
+     "tags": []
+    },
+    {
+     "name": "createWidget",
+     "kind": "function",
+     "line": 873,
+     "documented": true,
+     "summary": "Create a widget of `type` with library defaults.",
+     "signature": "function createWidget( type: WidgetType, init: { id: string; x?: number; y?: number; w?: number; h?: number; name?: string; props?: Record<string, unknown>; bindings?: Record<string, Binding>; focusIndex?: number }, ): Widget",
+     "tags": []
+    },
+    {
+     "name": "KNOB_A0",
+     "kind": "const",
+     "line": 410,
+     "documented": false,
+     "summary": "",
+     "signature": "const KNOB_A0",
+     "tags": []
+    },
+    {
+     "name": "KNOB_SWEEP",
+     "kind": "const",
+     "line": 890,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

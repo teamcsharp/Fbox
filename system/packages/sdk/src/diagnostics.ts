@@ -8,6 +8,7 @@
 
 export type Severity = 'error' | 'warning' | 'note';
 
+/** One compiler / linker / packer finding in structured form: severity, file:line:col, message, a stable code and a hint for the common cases. */
 export interface Diagnostic {
   severity: Severity;
   /** Path as the tool printed it, normalised to forward slashes (relative to the build root when the tool was given a relative path). */
@@ -140,7 +141,9 @@ export function parseLinkerOutput(text: string): Diagnostic[] {
   return out;
 }
 
+/** Error and warning counts of a diagnostic list, and the first error. */
 export interface DiagnosticSummary { errors: number; warnings: number; first: Diagnostic | null }
+/** Count errors and warnings and pick the first error (what a build summary shows). */
 export function summarizeDiagnostics(list: readonly Diagnostic[]): DiagnosticSummary {
   let errors = 0, warnings = 0;
   let first: Diagnostic | null = null;

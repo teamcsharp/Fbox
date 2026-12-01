@@ -190,6 +190,23 @@ function useCanvasUi(): CanvasUiState {
   return useSyncExternalStore(subscribeUi, getCanvasUi, getCanvasUi);
 }
 
+// ---------------------------------------------------------------------------------------------
+// Canvas gesture flag: while a drag is moving / resizing widgets every animation frame commits an edit.
+// Panels that mirror the edited screen (the inspector) hold their snapshot until the gesture ends, so a
+// drag costs no React render per pointer move; they render once when it starts and once when it ends.
+// ---------------------------------------------------------------------------------------------
+
+let gestureActive = false;
+const gestureListeners = new Set<() => void>();
+function setGestureActive(on: boolean): void {
+  if (gestureActive === on) return;
+  gestureActive = on;
+  for (const l of gestureListeners) l();
+}
+const subscribeGesture = (cb: () => void): (() => void) => { gestureListeners.add(cb); return () => gestureListeners.delete(cb); };
+/** True while a canvas drag is moving or resizing widgets (panels may defer their updates until it ends). */
+export function isCanvasGestureActive(): boolean { return gestureActive; }
+
 /** Selection hook whose server snapshot is the live state (zustand's default SSR snapshot is the initial state). */
 function useSel<T>(selector: (s: SelectionState) => T): T {
   return useSyncExternalStore(useSelection.subscribe, () => selector(useSelection.getState()), () => selector(useSelection.getState()));
@@ -291,6 +308,10 @@ function run(label: string, fn: () => void): void {
 }
 const select = (ids: string[]): void => useSelection.getState().selectWidgets(ids);
 
+/**
+ * Editing actions of the screen editor (toolbar, context menu, keyboard and layer list call these). Each one
+ * acts on the current screen and widget selection and applies one undoable command.
+ */
 export const canvasActions = {
   deleteSelection(): void {
     const c = actionCtx();
@@ -359,9 +380,11 @@ export const canvasActions = {
     const c = actionCtx();
     if (c && c.topIds.length >= 3) run('Distribute', () => commit(canvasCmd.distribute(c.p, c.sid, c.topIds, axis)));
   },
+  /** Move the selected widgets by (dx, dy) pixels; calls sharing a coalesce key form one undo step (a held arrow key). */
   nudge(dx: number, dy: number, coalesceKey?: string): void {
     const c = actionCtx();
-    if (c && c.topIds.length) run('Nudge', () => commit(canvasCmd.nudge(c.p, c.sid, c.topIds, dx, dy, coalesceKey)));
+    // nested selections (a widget entered inside a group) nudge too, relative to their group
+    if (c && c.ids.length) run('Nudge', () => commit(canvasCmd.nudge(c.p, c.sid, c.ids, dx, dy, coalesceKey)));
   },
   setFlag(flag: 'visible' | 'locked', value?: boolean): void {
     const c = actionCtx();
@@ -529,6 +552,7 @@ class EditorController {
   }
 
   dispose(): void {
+    if (this.busy()) setGestureActive(false);
     for (const c of this.cleanup) c();
     this.cleanup = [];
     if (this.raf) cancelAnimationFrame(this.raf);
@@ -626,8 +650,10 @@ class EditorController {
     this.paintedAssets = this.opts.assets;
     this.paintedGraphs = p.graphs;
     if (!dirty) return;
+    // Simulated time of this frame (whole milliseconds, so screen.render(simulateAtMs) can reproduce it exactly).
+    const timeMs = this.opts.simulate ? Math.round(performance.now()) : 0;
     try {
-      const dl = compileScreen(p, this.screenId, { assets: this.opts.assets, simulate: this.opts.simulate, timeMs: this.opts.simulate ? performance.now() : 0 });
+      const dl = compileScreen(p, this.screenId, { assets: this.opts.assets, simulate: this.opts.simulate, timeMs });
       if (dl.width !== W || dl.height !== g.height) return; // hardware profile changed; the panel remounts
       rasterize(dl, { data: this.frame, width: W, height: g.height }, { clip: dirty });
     } catch (err) {
@@ -637,6 +663,10 @@ class EditorController {
     const y0 = dirty.y, y1 = dirty.y + dirty.h;
     toRGBA(this.frame.subarray(y0 * W, y1 * W), this.image.data.subarray(y0 * W * 4, y1 * W * 4));
     this.pctx.putImageData(this.image, 0, 0, dirty.x, dirty.y, dirty.w, dirty.h);
+    // Mirror the simulated time of the frame on screen onto the viewport (like data-selection: an attribute
+    // write, no React render), so the frame can be reproduced with screen.render({ simulateAtMs }).
+    if (this.opts.simulate) this.host.setAttribute('data-sim-ms', String(timeMs));
+    else if (this.host.hasAttribute('data-sim-ms')) this.host.removeAttribute('data-sim-ms');
   }
 
   drawOverlay(): void {
@@ -737,6 +767,7 @@ class EditorController {
   }
   private apply(step: Step): void {
     this.state = step.state;
+    setGestureActive(this.busy());
     for (const e of step.effects) {
       switch (e.type) {
         case 'select': if (!sameIds(e.ids, useSelection.getState().widgetIds)) select(e.ids); break;
@@ -1428,7 +1459,10 @@ function MultiInspector({ project, screenId, screen, ids }: { project: Project; 
 export function WidgetInspector() {
   const screenId = useCurrentScreenId();
   const ids = useSel((s) => s.widgetIds);
-  const screen = useProjectSelector((p) => (screenId ? p.screens[screenId] : undefined), undefined as Screen | undefined);
+  // during a canvas drag the screen snapshot is held (one render at the start and one at the end of the gesture)
+  const gesture = useSyncExternalStore(subscribeGesture, isCanvasGestureActive, isCanvasGestureActive);
+  const held = useRef<Screen | undefined>(undefined);
+  const screen = useProjectSelector((p) => (gesture && held.current ? held.current : (held.current = screenId ? p.screens[screenId] : undefined)), undefined as Screen | undefined);
   // graphs / flow / assets feed the binding pickers
   useProjectSelector((p) => p.graphs, undefined as unknown);
   useProjectSelector((p) => p.assets, undefined as unknown);

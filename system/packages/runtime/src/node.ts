@@ -18,3 +18,4 @@ export * from './node/provision';
 export * from './node/supervisor';
 export * from './node/service';
 export * from './node/tools';
+export * from './node/smoke';

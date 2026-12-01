@@ -26,6 +26,7 @@ import type { RuntimeObservation, UnitCache } from './semantic.ts';
 import { SOURCE_FACTS_VERSION, analyzeSourceTree, callGraphCaveats, callersOf } from './source.ts';
 import type { FactStore, FileFacts, SourceFileInput, SourceModel } from './source.ts';
 
+/** Configuration of the analysis engine (cache root, WASM path). */
 export interface EngineConfig {
   /** Root of the anatomy cache (host.cacheDir('anatomy')). */
   cacheDir: string;
@@ -33,6 +34,7 @@ export interface EngineConfig {
   wasmPath: string | null;
 }
 
+/** Options of {@link AnatomyEngine.analyze}. */
 export interface AnalyzeOptions {
   /** Re-run even when a cached analysis with the same content hash exists. */
   force?: boolean;
@@ -41,8 +43,10 @@ export interface AnalyzeOptions {
   cancelled?: () => boolean;
 }
 
+/** Result of one analysis: summary, whether it came from the cache, incremental statistics. */
 export interface AnalyzeResult { summary: AnalysisSummary; cached: boolean; incremental: { scanned: number; reused: number; reextractedUnits: number; reusedUnits: number; scannedPaths: string[] } | null }
 
+/** Actionable engine error with a code and a hint (turned into a tool failure). */
 export class EngineError extends Error {
   readonly code: string;
   readonly hint?: string;
@@ -75,6 +79,7 @@ interface Loaded {
   ui?: UiStudy | null;
 }
 
+/** The persisted binary side of an analysis (package entries, regions, code analysis, assets). */
 export interface StoredBinary {
   identity: string | null;
   packageKind: 'fwsc' | 'flash' | 'app-raw';
@@ -88,8 +93,10 @@ export interface StoredBinary {
   warnings: string[];
 }
 
+/** One analysis in the cache index. */
 export interface IndexEntry { key: string; firmwareId: string; name: string; version: string; family: string | null; analyzedAt: string; world: ApiWorld; hasSource: boolean; hasBinary: boolean; entities: number; capabilityClass: string; sourceRoot: string | null; packagePath: string | null }
 
+/** Synchronous analysis engine (runs in the worker thread): ingestion, analysis, cache and every query. */
 export class AnatomyEngine {
   private dis: Disassembler | null = null;
   private disFor: string | null = null;
@@ -372,7 +379,7 @@ export class AnatomyEngine {
       world, worldEvidence, license: licence, licenseEvidence: licenceEvidence, origin: target.origin ?? null, revision: target.revision ?? null, hasSource: !!sourceModel, hasBinary: !!stored,
       capabilities, capabilityClass: capabilityClassOf(capabilities, world), source: sourceModel?.stats ?? null, binary: binStats,
       entities: { total: entities.length, byKind: countBy(entities, (e) => e.kind), byConfidence: countBy(entities, (e) => e.confidence) },
-      ui: ui ? { primitives: ui.totals.primitives, screens: ui.totals.screens, elements: ui.totals.elements, withGeometry: ui.totals.withGeometry, convertible: ui.totals.convertible, source: ui.elements.some((e) => e.primitive === 'string-table') ? 'binary' : 'source' } : null,
+      ui: ui ? { primitives: ui.totals.primitives, screens: ui.totals.screens, elements: ui.totals.elements, withGeometry: ui.totals.withGeometry, convertible: ui.totals.convertible, source: ui.from } : null,
       cards: 0, findings, blockers, nextSteps,
     };
     progress(0.9, 'writing cards');

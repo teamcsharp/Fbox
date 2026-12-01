@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "test": "tests/e2e/22-bridge-hardware.e2e.mjs",
-  "ranAt": "2026-12-01T15:46:14.398Z",
+  "ranAt": "2026-12-01T16:02:15.245Z",
   "host": {
     "platform": "win32",
     "arch": "x64",
@@ -88,7 +88,7 @@
           "summary": "identity len=0"
         },
         {
-          "t": 12,
+          "t": 11,
           "dir": "rx",
           "hex": "f0 00 32 45 58 01 00 00 23 4d 5a 44 79 75 46 4c 1b 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 03 f7",
           "summary": "identity \"FM-1_727\""
@@ -100,7 +100,7 @@
           "summary": "identity len=1"
         }
       ],
-      "realtimeBytesIgnored": 55,
+      "realtimeBytesIgnored": 56,
       "fullIdentityQueryAnswered": false
     }
   ],

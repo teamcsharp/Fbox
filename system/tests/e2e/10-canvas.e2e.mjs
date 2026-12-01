@@ -1,7 +1,9 @@
 // Screen editor (package canvas) in the running app: real pointer + keyboard input against the Screens workspace.
 // Requirements exercised: R6.1, R6.2, R6.6, R8.1, R8.3, R8.4, R8.5, R17.1 (see the individual tests).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 
 // ---------------------------------------------------------------------------------------------
@@ -190,6 +192,58 @@ function nonBackground(px, width, r, bg = [0, 0, 0]) {
     if (px[i] !== bg[0] || px[i + 1] !== bg[1] || px[i + 2] !== bg[2]) n++;
   }
   return n;
+}
+/**
+ * Arm a probe that times one keyboard edit to the canvas: on the next `key` keydown it records whether the device
+ * canvas already shows the change when the event has been handled (`sync`), how many animation frames passed
+ * before the change was on the canvas (`frames`, 0 = inside the event) and the time since the event (`ms`).
+ * The change is watched at one device pixel (sx, sy) or, with opts.region, as any change inside a rectangle.
+ */
+async function armPixelProbe(page, key, sx, sy, opts = {}) {
+  await page.evaluate(([sel, key, sx, sy, region]) => {
+    const c = document.querySelector(`${sel} canvas.fmc-pixels`);
+    const ctx = c.getContext('2d');
+    const r = region ?? { x: sx, y: sy, w: 1, h: 1 };
+    const read = () => { const d = ctx.getImageData(r.x, r.y, r.w, r.h).data; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return region ? String(h) : `${d[0]},${d[1]},${d[2]}`; };
+    const before = read();
+    window.__probe = { before, done: false };
+    let t0 = 0;
+    const onCapture = (e) => { if (e.key === key) t0 = e.timeStamp; };
+    const onBubble = (e) => {
+      if (e.key !== key) return;
+      window.removeEventListener('keydown', onCapture, true);
+      window.removeEventListener('keydown', onBubble, false);
+      const now = read();
+      if (now !== before) { window.__probe = { before, after: now, sync: true, frames: 0, ms: performance.now() - t0, done: true }; return; }
+      let frames = 0;
+      const tick = () => {
+        frames++;
+        const cur = read();
+        if (cur !== before) window.__probe = { before, after: cur, sync: false, frames, ms: performance.now() - t0, done: true };
+        else if (frames < 120) requestAnimationFrame(tick);
+        else window.__probe = { before, after: cur, sync: false, frames, ms: performance.now() - t0, done: true, timeout: true };
+      };
+      requestAnimationFrame(tick);
+    };
+    window.addEventListener('keydown', onCapture, true);
+    window.addEventListener('keydown', onBubble, false);
+  }, [VIEWPORT, key, sx, sy, opts.region ?? null]);
+}
+/** The device canvas and the simulated time it shows, read together (between two animation frames). */
+async function simFrame(page) {
+  const r = await page.evaluate((sel) => {
+    const host = document.querySelector(sel);
+    const c = host.querySelector('canvas.fmc-pixels');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let s = '';
+    for (let i = 0; i < d.length; i += 8192) s += String.fromCharCode(...d.subarray(i, i + 8192));
+    return { ms: Number(host.getAttribute('data-sim-ms')), b64: btoa(s) };
+  }, VIEWPORT);
+  return { ms: r.ms, px: new Uint8Array(Buffer.from(r.b64, 'base64')) };
+}
+async function readPixelProbe(page) {
+  await page.waitForFunction(() => window.__probe?.done === true, null, { timeout: 5000 });
+  return page.evaluate(() => window.__probe);
 }
 const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))];
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -808,7 +862,8 @@ export const tests = {
     await openScreens(a, 'Canvas Zoom');
     const { sid, ids: [A, T] } = await seed(a, [
       { type: 'rect', x: 100, y: 100, w: 40, h: 30, name: 'A', props: { fill: '#FF8800' } },
-      { type: 'text', x: 20, y: 20, w: 120, h: 20, name: 'T', props: { text: 'Pixel 123' } },
+      // the text sits near the vertical centre: at 4x only ~130 device rows around the centre fit the panel
+      { type: 'text', x: 20, y: 140, w: 120, h: 20, name: 'T', props: { text: 'Pixel 123' } },
     ]);
     const zoomValue = () => page.inputValue('.fmc-toolbar select[aria-label="Zoom"]');
     let v = await view(page);
@@ -836,7 +891,7 @@ export const tests = {
     await page.keyboard.press('Escape');
     await settle(page);
     const px = await canvasPixels(page);
-    const clipDev = { x: 20, y: 20, w: 60, h: 16 };
+    const clipDev = { x: 20, y: 140, w: 60, h: 16 };
     const clip = { x: v.left + clipDev.x * 4, y: v.top + clipDev.y * 4, width: clipDev.w * 4, height: clipDev.h * 4 };
     assert.ok(clip.x >= v.host.left && clip.y >= v.host.top && clip.x + clip.width <= v.host.left + v.host.width && clip.y + clip.height <= v.host.top + v.host.height, 'the compared region is inside the viewport');
     const shotFile = `${a.workspace}/magnified.png`;
@@ -956,4 +1011,688 @@ export const tests = {
     assert.deepEqual(await bandRowsOn(), [], 'the band overlay toggles off');
     return { metrics: { fitZoom, devicePixelRatio: dpr, magnifiedMismatchPixels: blurry } };
   }),
+
+  // R8.3, R6.6: every widget type in the library is dropped with the real mouse and painted, pixel-identical to screen.render (1x).
+  'every widget type: dropped from the library, painted non-empty, identical to screen.render at 1x': scenario('types', async (a, page) => {
+    await openScreens(a, 'Canvas Types');
+    const sid = await addScreenViaUi(a);
+    await showLibrary(page);
+    const types = await page.locator('[data-testid="widget-library"] [data-widget-type]').evaluateAll((els) => els.map((e) => e.getAttribute('data-widget-type')));
+    // R8.3: text, fonts, shapes, images, icons, knobs, faders, meters, waveform/oscilloscope, envelope, tracker, piano roll, sequencer, custom
+    for (const t of ['text', 'rect', 'line', 'ellipse', 'image', 'icon', 'knob', 'fader', 'meter', 'waveform', 'scope', 'envelope', 'tracker', 'pianoroll', 'sequencer', 'list', 'custom']) {
+      assert.ok(types.includes(t), `the library offers "${t}" (offered: ${types.join(', ')})`);
+    }
+    const painted = {};
+    for (const type of types) {
+      const w = await dropFromLibrary(a, sid, tile(type), 120, 120);
+      assert.equal(w.type, type);
+      await waitSelection(page, [w.id], `the dropped ${type} is selected`);
+      await settle(page);
+      const d = await diffAgainstRender(a, sid, `e2e-type-${type}.png`);
+      assert.equal(d.diff, 0, `${type}: canvas equals screen.render at 1x (first difference: ${JSON.stringify(d.first)})`);
+      const n = nonBackground(d.px, 240, rect(w));
+      painted[type] = n;
+      if (type === 'group') assert.equal(n, 0, 'an empty group is a container and draws nothing of its own');
+      else assert.ok(n > 0, `${type} paints pixels inside its box (${n})`);
+      assert.equal(nonBackground(d.px, 240, { x: 0, y: 0, w: 240, h: 240 }), n, `${type} draws nothing outside its box`);
+      if (type === 'pianoroll' || type === 'knob' || type === 'custom') await a.shot(`canvas-07-type-${type}`);
+      // Delete with the keyboard: the screen is empty again
+      await page.keyboard.press('Delete');
+      await waitForProject(a, (q) => widgetsOf(q, sid).length === 0, `${type} deleted`);
+    }
+    // everything at once (non-overlapping grid of drops), still pixel-identical
+    const placed = [];
+    const cells = types.filter((t) => t !== 'group');
+    for (let i = 0; i < cells.length; i++) placed.push(await ok(a, 'screen.addWidget', { screenId: sid, type: cells[i], x: (i % 4) * 60, y: Math.floor(i / 4) * 48, w: 56, h: 44 }));
+    await settle(page);
+    const all = await diffAgainstRender(a, sid, 'e2e-types-all.png');
+    assert.equal(all.diff, 0, `all ${cells.length} types together: canvas equals screen.render (first difference: ${JSON.stringify(all.first)})`);
+    await a.shot('canvas-07-all-types');
+    return { metrics: { widgetTypes: types.length, paintedPixelsByType: painted } };
+  }),
+
+  // R6.1 (property inspector), R17.1 (editor feedback): inspector edits repaint the canvas in the same frame; undo/redo.
+  'inspector property editing: same-frame pixel feedback, scrub is one undo step, undo / redo': scenario('inspector', async (a, page) => {
+    await openScreens(a, 'Canvas Inspector');
+    const { sid, ids: [A, T] } = await seed(a, [
+      { type: 'rect', x: 40, y: 40, w: 60, h: 40, name: 'A', props: { fill: '#FF0000' } },
+      { type: 'text', x: 20, y: 150, w: 160, h: 20, name: 'T', props: { text: 'Hello' } },
+    ]);
+    const v = await view(page);
+    await clickAt(page, v, 70, 60);
+    await waitSelection(page, [A]);
+    const insp = '[data-testid="widget-inspector"]';
+    await page.waitForSelector(`${insp}[data-widget="${A}"]`);
+    const latencies = [];
+    const depth0 = (await history(a)).recent.length;
+
+    // fill colour: type a hex value + Enter → pixels change before the next frame is drawn
+    const fillHex = page.locator(`${insp} [data-prop="fill"] input[aria-label="Fill hex"]`);
+    await fillHex.click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('#00FF00');
+    await armPixelProbe(page, 'Enter', 70, 60);
+    await page.keyboard.press('Enter');
+    let probe = await readPixelProbe(page);
+    assert.equal(probe.after, '0,255,0', `the rectangle turns green on the canvas (${JSON.stringify(probe)})`);
+    assert.ok(probe.frames <= 1, `the new colour is on the canvas before the first frame after the key press (frames waited: ${probe.frames}, painted inside the event: ${probe.sync})`);
+    latencies.push(probe.ms);
+    let p = await waitForProject(a, (q) => byId(q, sid, A).props.fill === '#00FF00', 'fill committed');
+    assert.equal((await history(a)).recent.length, depth0 + 1, 'one edit, one undo step');
+
+    // X: type a number + Enter
+    const xInput = page.locator(`${insp} input[aria-label="X"]`);
+    await xInput.click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('120');
+    await armPixelProbe(page, 'Enter', 150, 60);
+    await page.keyboard.press('Enter');
+    probe = await readPixelProbe(page);
+    assert.equal(probe.after, '0,255,0', 'the rectangle is painted at its new x');
+    assert.ok(probe.frames <= 1, `x edit: same-frame feedback (frames: ${probe.frames})`);
+    latencies.push(probe.ms);
+    await waitForProject(a, (q) => byId(q, sid, A).x === 120, 'x committed');
+    // Arrow Up steps the focused field by one
+    await page.keyboard.press('ArrowUp'); // still in X → 121
+    await waitForProject(a, (q) => byId(q, sid, A).x === 121, 'ArrowUp in the X field steps by 1');
+    // H via ArrowUp: the bottom row 80 becomes painted
+    const hInput = page.locator(`${insp} input[aria-label="H"]`);
+    await hInput.click();
+    await armPixelProbe(page, 'ArrowUp', 130, 80);
+    await page.keyboard.press('ArrowUp');
+    probe = await readPixelProbe(page);
+    assert.equal(probe.after, '0,255,0', 'the rectangle grows by one row');
+    assert.ok(probe.frames <= 1, `h step: same-frame feedback (frames: ${probe.frames})`);
+    latencies.push(probe.ms);
+    await waitForProject(a, (q) => byId(q, sid, A).h === 41, 'h stepped');
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-inspector.png')).diff, 0, 'canvas equals screen.render after inspector edits');
+
+    // scrub W with the mouse (drag across the field): many intermediate values, one undo step
+    const depthScrub = (await history(a)).recent.length;
+    await page.keyboard.press('Escape');
+    const wBox = await page.locator(`${insp} input[aria-label="W"]`).boundingBox();
+    await drag(page, { x: wBox.x + 10, y: wBox.y + wBox.height / 2 }, { x: wBox.x + 10 + 40, y: wBox.y + wBox.height / 2 }, { steps: 20 });
+    p = await waitForProject(a, (q) => byId(q, sid, A).w === 70, 'scrubbing W by 40 px (4 px per step) adds 10');
+    assert.equal((await history(a)).recent.length, depthScrub + 1, 'a scrub gesture is one undo step');
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-inspector.png')).diff, 0, 'canvas equals screen.render after the scrub');
+
+    // text content of the text widget (multi-line field, Ctrl+Enter commits)
+    await clickAt(page, v, 30, 155);
+    await waitSelection(page, [T]);
+    await page.waitForSelector(`${insp}[data-widget="${T}"]`);
+    const before = nonBackground(await canvasPixels(page), 240, { x: 20, y: 150, w: 160, h: 20 });
+    await page.locator(`${insp} [data-prop="text"] textarea`).click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('Hello FM-1 world');
+    await armPixelProbe(page, 'Enter', 0, 0, { region: { x: 20, y: 150, w: 160, h: 20 } });
+    await page.keyboard.press('Control+Enter');
+    probe = await readPixelProbe(page);
+    assert.ok(probe.frames <= 1, `text edit: same-frame feedback (frames: ${probe.frames})`);
+    latencies.push(probe.ms);
+    await waitForProject(a, (q) => byId(q, sid, T).props.text === 'Hello FM-1 world', 'text committed');
+    const after = nonBackground(await canvasPixels(page), 240, { x: 20, y: 150, w: 160, h: 20 });
+    assert.ok(after > before, `the longer text paints more pixels (${before} → ${after})`);
+    // an enum (font) and a bool (wrap) from the generated fields
+    const fontSel = page.locator(`${insp} [data-prop="font"] select`);
+    const fonts = await fontSel.locator('option').evaluateAll((els) => els.map((e) => e.value));
+    assert.ok(fonts.length >= 2, `several fonts are offered (${fonts.join(', ')})`);
+    const curFont = await fontSel.inputValue();
+    const newFont = fonts.find((f) => f !== curFont);
+    await fontSel.selectOption(newFont);
+    await waitForProject(a, (q) => byId(q, sid, T).props.font === newFont, `font changed ${curFont} → ${newFont}`);
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-inspector.png')).diff, 0, 'canvas equals screen.render after the font change');
+    await a.shot('canvas-08-inspector');
+
+    // undo everything with the keyboard (focus back on the canvas), then redo
+    await page.locator(VIEWPORT).focus();
+    const steps = (await history(a)).recent.length - depth0;
+    for (let i = 0; i < steps; i++) await page.keyboard.press('Control+z');
+    p = await waitForProject(a, (q) => byId(q, sid, A).props.fill === '#FF0000' && byId(q, sid, A).x === 40 && byId(q, sid, A).w === 60 && byId(q, sid, T).props.text === 'Hello', `undo x${steps}`);
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-inspector.png')).diff, 0, 'canvas equals screen.render after undoing every inspector edit');
+    for (let i = 0; i < steps; i++) await page.keyboard.press('Control+Shift+z');
+    await waitForProject(a, (q) => byId(q, sid, A).props.fill === '#00FF00' && byId(q, sid, A).w === 70 && byId(q, sid, T).props.text === 'Hello FM-1 world', 'redo all');
+    const sorted = [...latencies].sort((x, y) => x - y);
+    return { metrics: { editToPixelsMs: latencies.map(round1), editToPixelsP50Ms: round1(pct(sorted, 50)), editToPixelsMaxMs: round1(sorted.at(-1)), undoSteps: steps } };
+  }),
+
+  // R8.4: the binding editor binds widget properties to data sources; "Simulate values" animates them on the canvas,
+  // and every simulated frame is reproduced pixel-for-pixel by screen.render({ simulateAtMs }).
+  'binding editor: bind, map, format, unbind; simulated values match screen.render(simulateAtMs)': scenario('binding', async (a, page) => {
+    await openScreens(a, 'Canvas Binding');
+    const { sid, ids: [K, F, T] } = await seed(a, [
+      { type: 'knob', x: 20, y: 20, w: 48, h: 56, name: 'Cutoff', props: { value: 0.25 } },
+      { type: 'fader', x: 100, y: 20, w: 16, h: 80, name: 'Level', props: { value: 0.5 } },
+      { type: 'text', x: 20, y: 120, w: 140, h: 12, name: 'Readout', props: { text: '---' } },
+    ]);
+    const v = await view(page);
+    const insp = '[data-testid="widget-inspector"]';
+    const depth0 = (await history(a)).recent.length;
+
+    // knob value → MIDI CC 74, through the binding editor
+    await clickAt(page, v, 44, 40);
+    await waitSelection(page, [K]);
+    const kv = `${insp}[data-widget="${K}"] [data-prop="value"]`;
+    await page.waitForSelector(kv);
+    await page.locator(`${kv} button`, { hasText: 'Bind' }).click();
+    let p = await waitForProject(a, (q) => !!byId(q, sid, K).bindings?.value, 'Bind creates a binding');
+    await page.locator(`${kv} select[aria-label="Binding source"]`).selectOption('midi');
+    await waitForProject(a, (q) => byId(q, sid, K).bindings.value.source === 'midi', 'source → MIDI');
+    await page.locator(`${kv} select[aria-label="Binding reference"]`).selectOption('cc:74');
+    p = await waitForProject(a, (q) => byId(q, sid, K).bindings.value.ref === 'cc:74', 'ref → CC 74');
+    assert.match(await page.textContent(kv), /bound/, 'the bound property shows "bound" instead of its static control');
+    // map the CC range 0..127 onto the knob range
+    await page.locator(`${kv} label`, { hasText: 'Map range' }).locator('input').check();
+    await waitForProject(a, (q) => !!byId(q, sid, K).bindings.value.map, 'Map range adds a map');
+    const srcMax = page.locator(`${kv} input[aria-label="Source max"]`);
+    await srcMax.click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('127');
+    await page.keyboard.press('Enter');
+    p = await waitForProject(a, (q) => byId(q, sid, K).bindings.value.map?.inMax === 127, 'source max 127');
+    assert.deepEqual(byId(p, sid, K).bindings.value, { source: 'midi', ref: 'cc:74', map: { inMin: 0, inMax: 127, outMin: 0, outMax: 1 } });
+    // the binding is real: the deterministic renderer follows the CC value
+    const r0 = await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:74': 0 } }, fileName: 'e2e-bind-0.png' });
+    const r1 = await ok(a, 'screen.render', { screenId: sid, values: { midi: { 'cc:74': 127 } }, fileName: 'e2e-bind-127.png' });
+    assert.notEqual(r0.sha256, r1.sha256, 'CC 74 = 0 and = 127 render different knobs');
+
+    // text → constant 440 with a printf format
+    await clickAt(page, v, 30, 125);
+    await waitSelection(page, [T]);
+    const tv = `${insp}[data-widget="${T}"] [data-prop="text"]`;
+    await page.waitForSelector(tv);
+    const beforeText = nonBackground(await canvasPixels(page), 240, { x: 20, y: 120, w: 140, h: 12 });
+    await page.locator(`${tv} button`, { hasText: 'Bind' }).click();
+    await waitForProject(a, (q) => !!byId(q, sid, T).bindings?.text, 'bind text');
+    await page.locator(`${tv} select[aria-label="Binding source"]`).selectOption('const');
+    await waitForProject(a, (q) => byId(q, sid, T).bindings.text.source === 'const', 'source → constant');
+    const ref = page.locator(`${tv} input[aria-label="Binding reference"]`);
+    await ref.click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('440');
+    await page.keyboard.press('Enter');
+    await waitForProject(a, (q) => byId(q, sid, T).bindings.text.ref === '440', 'constant 440');
+    const fmt = page.locator(`${tv} input[aria-label="Number format"]`);
+    await fmt.click();
+    await page.keyboard.type('%d Hz');
+    await page.keyboard.press('Enter');
+    p = await waitForProject(a, (q) => byId(q, sid, T).bindings.text.format === '%d Hz', 'format "%d Hz"');
+    await settle(page);
+    let d = await diffAgainstRender(a, sid, 'e2e-bind.png');
+    assert.equal(d.diff, 0, `canvas equals screen.render with the bindings (first difference: ${JSON.stringify(d.first)})`);
+    const afterText = nonBackground(d.px, 240, { x: 20, y: 120, w: 140, h: 12 });
+    assert.notEqual(afterText, beforeText, `the read-out now shows the formatted number (${beforeText} → ${afterText} lit pixels)`);
+    const desc = await ok(a, 'screen.get', { screenId: sid });
+    assert.match(JSON.stringify(desc), /cc:74/, 'screen.get reports the MIDI binding');
+    await a.shot('canvas-09-bindings');
+
+    // Simulate values: the bound knob animates; each frame equals screen.render at the frame's simulated time
+    const sim = page.locator('.fmc-toolbar button', { hasText: 'Simulate values' });
+    await sim.click();
+    assert.equal(await sim.getAttribute('aria-pressed'), 'true');
+    await page.waitForFunction((sel) => document.querySelector(sel)?.hasAttribute('data-sim-ms'), VIEWPORT);
+    const knobHashes = new Set();
+    let faderStatic = true;
+    const faderRef = nonBackground(d.px, 240, { x: 100, y: 20, w: 16, h: 80 });
+    for (let i = 0; i < 5; i++) {
+      await page.waitForTimeout(170);
+      const f = await simFrame(page);
+      const r = await ok(a, 'screen.render', { screenId: sid, simulateAtMs: f.ms, fileName: 'e2e-sim.png' });
+      const png = decodePng(r.absolutePath);
+      let diff = 0;
+      for (let j = 0; j < f.px.length; j += 4) if (f.px[j] !== png.rgba[j] || f.px[j + 1] !== png.rgba[j + 1] || f.px[j + 2] !== png.rgba[j + 2]) diff++;
+      assert.equal(diff, 0, `simulated frame at t=${f.ms} ms equals screen.render({ simulateAtMs: ${f.ms} })`);
+      let h = 0;
+      for (let y = 20; y < 76; y++) for (let x = 20; x < 68; x++) { const j = (y * 240 + x) * 4; h = (h * 31 + f.px[j] * 7 + f.px[j + 1] * 3 + f.px[j + 2]) | 0; }
+      knobHashes.add(h);
+      if (nonBackground(f.px, 240, { x: 100, y: 20, w: 16, h: 80 }) !== faderRef) faderStatic = false;
+    }
+    assert.ok(knobHashes.size >= 3, `the bound knob animates while simulating (${knobHashes.size} distinct looks in 5 samples)`);
+    assert.ok(faderStatic, 'the unbound fader does not move while simulating');
+    await a.shot('canvas-09-simulating');
+    await sim.click();
+    await page.waitForFunction((sel) => !document.querySelector(sel)?.hasAttribute('data-sim-ms'), VIEWPORT);
+    await settle(page);
+    d = await diffAgainstRender(a, sid, 'e2e-bind.png');
+    assert.equal(d.diff, 0, 'after simulation the canvas shows the static values again');
+
+    // unbind, then undo everything back to the unbound screen
+    await clickAt(page, v, 44, 40);
+    await waitSelection(page, [K]);
+    await page.locator(`${kv} [aria-label="Remove binding"]`).click();
+    await waitForProject(a, (q) => !byId(q, sid, K).bindings?.value, 'Remove binding');
+    await page.locator(VIEWPORT).focus();
+    const steps = (await history(a)).recent.length - depth0;
+    for (let i = 0; i < steps; i++) await page.keyboard.press('Control+z');
+    p = await waitForProject(a, (q) => !byId(q, sid, K).bindings?.value && !byId(q, sid, T).bindings?.text, `undo x${steps}`);
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-bind.png')).diff, 0, 'canvas equals screen.render after undoing the bindings');
+    assert.equal(byId(p, sid, F).bindings?.value, undefined);
+    return { metrics: { bindingEditSteps: steps, simulatedFramesCompared: 5, distinctKnobFrames: knobHashes.size } };
+  }),
+
+  // R6.1 (reusable components), R8.1: save a selection as a component, place instances by dragging from the library.
+  'components: save selection, drag an instance from the library, instances are editable copies, undo': scenario('components', async (a, page) => {
+    await openScreens(a, 'Canvas Components');
+    const { sid, ids: [A, B] } = await seed(a, [
+      { type: 'rect', x: 20, y: 20, w: 40, h: 30, name: 'Pad', props: { fill: '#FF0000' } },
+      { type: 'knob', x: 70, y: 16, w: 30, h: 36, name: 'Knob' },
+    ]);
+    const v = await view(page);
+    const depth0 = (await history(a)).recent.length;
+    await drag(page, at(v, 10, 10), at(v, 110, 60), { steps: 8 });
+    await waitSelection(page, [A, B], 'marquee selects both');
+    await page.mouse.click(at(v, 40, 35).x, at(v, 40, 35).y, { button: 'right' });
+    await page.waitForSelector('.fm-menu');
+    await waitSelection(page, [A, B], 'right-click on a selected widget keeps the selection');
+    await page.locator('.fm-menu .fm-menu-item', { hasText: 'Save as component' }).click();
+    let p = await waitForProject(a, (q) => Object.keys(q.components).length === 1, 'component saved');
+    const comp = Object.values(p.components)[0];
+    assert.equal(comp.root.type, 'group', 'two widgets are saved as a group');
+    assert.deepEqual(comp.root.children.map((c) => [c.type, c.name, c.x, c.y, c.w, c.h]), [['rect', 'Pad', 0, 4, 40, 30], ['knob', 'Knob', 50, 0, 30, 36]], 'children keep their layout, relative to the component');
+    assert.equal((await history(a)).recent.length, depth0 + 1, 'saving a component is one undo step');
+    const listed = await ok(a, 'component.list', {});
+    assert.deepEqual(listed.components.map((c) => [c.id, c.name, c.widgets]), [[comp.id, comp.name, 3]], 'component.list reports it');
+    await showLibrary(page);
+    const item = `[data-testid="widget-library"] [data-component="${comp.id}"]`;
+    await page.waitForSelector(item);
+    assert.match(await page.textContent(item), /80x36/, 'the library shows the component size');
+
+    // drag it from the library to a pixel: an editable instance with new ids
+    const inst = await dropFromLibrary(a, sid, item, 160, 150);
+    assert.equal(inst.type, 'group');
+    assert.equal(inst.componentId, comp.id, 'the instance remembers its component');
+    assert.deepEqual({ x: inst.x, y: inst.y }, { x: 120, y: 132 }, 'centred on the drop pixel (80x36 → top-left 120,132 on the 2 px grid)');
+    const kidIds = inst.children.map((c) => c.id);
+    assert.ok(!kidIds.includes(A) && !kidIds.includes(B) && !kidIds.includes(comp.root.children[0].id), 'instances get fresh ids');
+    await waitSelection(page, [inst.id]);
+    assert.match(await page.textContent('[data-testid="widget-inspector"]'), /Instance of component/);
+    await settle(page);
+    let d = await diffAgainstRender(a, sid, 'e2e-components.png');
+    assert.equal(d.diff, 0, 'canvas equals screen.render with the instance');
+    assert.ok(nonBackground(d.px, 240, { x: 120, y: 136, w: 40, h: 30 }) > 0, 'the instance is painted');
+
+    // edit the instance's child: the component and the original stay as they were
+    await page.mouse.dblclick(at(v, 140, 150).x, at(v, 140, 150).y);
+    const child = inst.children[0].id;
+    await waitSelection(page, [child], 'double-click enters the instance');
+    const fill = page.locator(`[data-testid="widget-inspector"][data-widget="${child}"] input[aria-label="Fill hex"]`);
+    await fill.click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('#0000FF');
+    await page.keyboard.press('Enter');
+    p = await waitForProject(a, (q) => byId(q, sid, inst.id).children[0].props.fill === '#0000FF', 'instance child recoloured');
+    assert.equal(p.components[comp.id].root.children[0].props.fill, '#FF0000', 'the saved component is unchanged');
+    assert.equal(byId(p, sid, A).props.fill, '#FF0000', 'the original widget is unchanged');
+    // a second instance with a double-click on the library entry (screen centre)
+    await page.locator(item).dblclick();
+    p = await waitForProject(a, (q) => widgetsOf(q, sid).filter((w) => w.componentId === comp.id).length === 2, 'double-click places a second instance');
+    const inst2 = widgetsOf(p, sid).filter((w) => w.componentId === comp.id)[1];
+    assert.equal(inst2.children[0].props.fill, '#FF0000', 'a new instance comes from the component, not from the edited instance');
+    assert.notEqual(inst2.name, inst.name, 'instances get unique names');
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-components.png')).diff, 0);
+    await a.shot('canvas-10-components');
+
+    // the same through the tools (R6.2): instantiate gives the same structure
+    const viaTool = await ok(a, 'component.instantiate', { screenId: sid, componentId: comp.id, x: 0, y: 200 });
+    p = await projectDoc(a);
+    const shape = (w) => [w.type, w.w, w.h, w.componentId, (w.children ?? []).map((c) => [c.type, c.x, c.y, c.w, c.h, c.props.fill ?? null])];
+    assert.deepEqual(shape(byId(p, sid, viaTool.widgetId ?? viaTool.id)), shape(inst2), 'component.instantiate and the library drop place the same thing');
+
+    // undo all, including the save
+    await page.locator(VIEWPORT).focus();
+    const steps = (await history(a)).recent.length - depth0;
+    for (let i = 0; i < steps; i++) await page.keyboard.press('Control+z');
+    p = await waitForProject(a, (q) => Object.keys(q.components).length === 0 && widgetsOf(q, sid).length === 2, `undo x${steps}`);
+    await page.waitForSelector(item, { state: 'detached' });
+    for (let i = 0; i < steps; i++) await page.keyboard.press('Control+Shift+z');
+    await waitForProject(a, (q) => Object.keys(q.components).length === 1 && widgetsOf(q, sid).length === 5, 'redo all');
+    return { metrics: { componentUndoSteps: steps } };
+  }),
+
+  // R6.2: every manual edit has a structured tool; doing the same edits by hand and through screen.* / component.*
+  // tools produces the same screen (structure and pixels).
+  'tool parity: the same edits by hand and through screen.* / component.* tools give identical screens': scenario('parity', async (a, page) => {
+    await openScreens(a, 'Canvas Parity');
+    const seedWidgets = [
+      { type: 'rect', x: 20, y: 20, w: 40, h: 30, name: 'A', props: { fill: '#FF0000' } },
+      { type: 'rect', x: 80, y: 50, w: 40, h: 30, name: 'B', props: { fill: '#00FF00' } },
+      { type: 'rect', x: 150, y: 150, w: 40, h: 30, name: 'C', props: { fill: '#0000FF' } },
+      { type: 'knob', x: 150, y: 20, w: 40, h: 50, name: 'K' },
+    ];
+    const ui = await seed(a, seedWidgets, 'By hand');
+    const tl = { sid: (await ok(a, 'screen.add', { name: 'By tools' })).screenId, ids: [] };
+    for (const w of seedWidgets) tl.ids.push((await ok(a, 'screen.addWidget', { screenId: tl.sid, ...w })).widgetId);
+    await page.waitForSelector(`.fmc-screen-tabs [data-screen="${ui.sid}"]`);
+    await page.click(`.fmc-screen-tabs [data-screen="${ui.sid}"]`);
+    await page.waitForSelector(`${VIEWPORT}[data-screen="${ui.sid}"]`);
+    const v = await view(page);
+    const [A, B, C, K] = ui.ids, [tA, tB, tC, tK] = tl.ids;
+    const insp = '[data-testid="widget-inspector"]';
+    const typeInto = async (locator, text) => { await locator.click(); await page.keyboard.press('Control+a'); await page.keyboard.type(text); await page.keyboard.press('Enter'); };
+    const ops = [];
+
+    // 1. move A by (+10, +6) with snapping off
+    await page.click(toolbar('Snap to grid'));
+    await drag(page, at(v, 40, 35), at(v, 50, 41), { steps: 8 });
+    await waitForProject(a, (q) => byId(q, ui.sid, A).x === 30 && byId(q, ui.sid, A).y === 26, 'hand: move A');
+    await ok(a, 'screen.updateWidget', { screenId: tl.sid, widgetId: tA, x: 30, y: 26 });
+    ops.push('move');
+    // 2. resize B with the inspector
+    await clickAt(page, v, 100, 65);
+    await waitSelection(page, [B]);
+    await typeInto(page.locator(`${insp}[data-widget="${B}"] input[aria-label="W"]`), '52');
+    await waitForProject(a, (q) => byId(q, ui.sid, B).w === 52, 'hand: resize B');
+    await ok(a, 'screen.updateWidget', { screenId: tl.sid, widgetId: tB, w: 52 });
+    ops.push('resize');
+    // 3. recolour B
+    await typeInto(page.locator(`${insp}[data-widget="${B}"] input[aria-label="Fill hex"]`), '#FFFF00');
+    await waitForProject(a, (q) => byId(q, ui.sid, B).props.fill === '#FFFF00', 'hand: recolour B');
+    await ok(a, 'screen.updateWidget', { screenId: tl.sid, widgetId: tB, props: { fill: '#FFFF00' } });
+    ops.push('prop');
+    // 4. align A and B top (toolbar)
+    await page.locator(VIEWPORT).focus();
+    await clickAt(page, v, 40, 35);
+    await clickAt(page, v, 100, 65, { modifiers: ['Shift'] });
+    await waitSelection(page, [A, B]);
+    await page.click(toolbar('Align top'));
+    await waitForProject(a, (q) => byId(q, ui.sid, B).y === 26, 'hand: align top');
+    await ok(a, 'screen.align', { screenId: tl.sid, widgetIds: [tA, tB], mode: 'top' });
+    ops.push('align');
+    // 5. bring A to front (keyboard)
+    await clickAt(page, v, 40, 35);
+    await waitSelection(page, [A]);
+    await page.keyboard.press('Control+]');
+    await waitForProject(a, (q) => widgetsOf(q, ui.sid).at(-1).id === A, 'hand: bring A to front');
+    await ok(a, 'screen.reorder', { screenId: tl.sid, widgetIds: [tA], op: 'front' });
+    ops.push('z-order');
+    // 6. hide C and lock K, rename K (layers panel)
+    await showLayers(page);
+    const row = (id) => page.locator(`[data-testid="layers-panel"] [data-layer="${id}"]`);
+    await row(C).locator('[aria-label="Hide"]').click();
+    await row(K).locator('[aria-label="Lock"]').click();
+    await row(K).locator('.fmc-ellipsis').dblclick();
+    await page.waitForSelector('[data-testid="layers-panel"] input[aria-label="Layer name"]');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('Cutoff');
+    await page.keyboard.press('Enter');
+    await waitForProject(a, (q) => byId(q, ui.sid, C).visible === false && byId(q, ui.sid, K).locked === true && byId(q, ui.sid, K).name === 'Cutoff', 'hand: hide, lock, rename');
+    await ok(a, 'screen.updateWidget', { screenId: tl.sid, widgetId: tC, visible: false });
+    await ok(a, 'screen.updateWidget', { screenId: tl.sid, widgetId: tK, locked: true, name: 'Cutoff' });
+    ops.push('visibility', 'lock', 'rename');
+    // 7. bind the knob value to MIDI CC 74 (binding editor)
+    await row(K).locator('.fmc-ellipsis').click();
+    await waitSelection(page, [K]);
+    const kv = `${insp}[data-widget="${K}"] [data-prop="value"]`;
+    await page.locator(`${kv} button`, { hasText: 'Bind' }).click();
+    await waitForProject(a, (q) => !!byId(q, ui.sid, K).bindings?.value, 'hand: bind');
+    await page.locator(`${kv} select[aria-label="Binding source"]`).selectOption('midi');
+    await page.locator(`${kv} select[aria-label="Binding reference"]`).selectOption('cc:74');
+    await waitForProject(a, (q) => byId(q, ui.sid, K).bindings.value.ref === 'cc:74', 'hand: bind CC 74');
+    await ok(a, 'screen.bindWidget', { screenId: tl.sid, widgetId: tK, prop: 'value', binding: { source: 'midi', ref: 'cc:74' } });
+    ops.push('bind');
+    // 8. group A + B (Ctrl+G)
+    await page.locator(VIEWPORT).focus();
+    await clickAt(page, v, 40, 35);
+    await clickAt(page, v, 100, 40, { modifiers: ['Shift'] });
+    await waitSelection(page, [A, B]);
+    await page.keyboard.press('Control+g');
+    let p = await waitForProject(a, (q) => widgetsOf(q, ui.sid).some((w) => w.type === 'group'), 'hand: group');
+    const G = widgetsOf(p, ui.sid).find((w) => w.type === 'group');
+    await ok(a, 'screen.group', { screenId: tl.sid, widgetIds: [tA, tB], name: G.name });
+    ops.push('group');
+    // 9. save the group as a component, then place an instance with the library (hand) / component.instantiate (tool)
+    await waitSelection(page, [G.id]);
+    await page.mouse.click(at(v, 40, 35).x, at(v, 40, 35).y, { button: 'right' });
+    await page.locator('.fm-menu .fm-menu-item', { hasText: 'Save as component' }).click();
+    p = await waitForProject(a, (q) => Object.keys(q.components).length === 1, 'hand: save component');
+    const comp = Object.values(p.components)[0];
+    const inst = await dropFromLibrary(a, ui.sid, `[data-testid="widget-library"] [data-component="${comp.id}"]`, 120, 200);
+    const tGroup = widgetsOf(await projectDoc(a), tl.sid).find((w) => w.type === 'group');
+    const saved = await ok(a, 'component.save', { screenId: tl.sid, widgetIds: [tGroup.id], name: comp.name });
+    await ok(a, 'component.instantiate', { screenId: tl.sid, componentId: saved.componentId, x: inst.x, y: inst.y });
+    ops.push('component.save', 'component.instantiate');
+
+    // compare: same structure (ids aside) and identical pixels
+    p = await projectDoc(a);
+    const norm = (list) => list.map((w) => ({
+      type: w.type, name: w.name, x: w.x, y: w.y, w: w.w, h: w.h, visible: w.visible !== false, locked: !!w.locked,
+      props: w.props ?? {}, bindings: w.bindings ?? {}, focusIndex: w.focusIndex ?? null, component: w.componentId ? p.components[w.componentId].name : null,
+      children: w.children ? norm(w.children) : null,
+    }));
+    assert.deepEqual(norm(widgetsOf(p, ui.sid)), norm(widgetsOf(p, tl.sid)), 'the screen edited by hand and the screen edited by tools have the same widgets');
+    const ru = await ok(a, 'screen.render', { screenId: ui.sid, fileName: 'e2e-parity-hand.png' });
+    const rt = await ok(a, 'screen.render', { screenId: tl.sid, fileName: 'e2e-parity-tools.png' });
+    assert.equal(ru.sha256, rt.sha256, 'and render to identical pixels');
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, ui.sid, 'e2e-parity-hand.png')).diff, 0, 'the canvas shows exactly that');
+    await a.shot('canvas-11-parity');
+    return { metrics: { parityOperations: ops.length, operations: ops } };
+  }),
+
+  // R8.10 (layout → editable widgets), R8.5 (hardware focus order, no touchscreen).
+  'layout spec becomes editable widgets; hardware focus order: auto, overlay, inspector': scenario('layout', async (a, page) => {
+    await openScreens(a, 'Canvas Layout');
+    const r = await ok(a, 'screen.fromLayoutSpec', { spec: {
+      name: 'From reference', reference: { width: 480, height: 480 },
+      items: [
+        { type: 'text', x: 16, y: 8, w: 300, h: 24, text: 'FM BASS' },
+        { type: 'knob', x: 20, y: 80, w: 90, h: 110, label: 'Cut' },
+        { type: 'knob', x: 140, y: 80, w: 90, h: 110, label: 'Res' },
+        { type: 'fader', x: 300, y: 60, w: 30, h: 200 },
+        { type: 'list', x: 20, y: 300, w: 420, h: 150, items: ['Init', 'Bass', 'Lead'] },
+      ],
+    } });
+    assert.equal(r.created, 5);
+    await page.click(`.fmc-screen-tabs [data-screen="${r.screenId}"]`);
+    await page.waitForSelector(`${VIEWPORT}[data-screen="${r.screenId}"]`);
+    await settle(page);
+    const sid = r.screenId;
+    let p = await projectDoc(a);
+    const ws = widgetsOf(p, sid);
+    assert.deepEqual(ws.map((w) => w.type), ['text', 'knob', 'knob', 'fader', 'list'], 'real typed widgets, not a flattened image');
+    const knob = ws[1];
+    assert.ok(Math.abs(knob.x - 10) <= 2 && Math.abs(knob.y - 40) <= 2, `reference pixels are scaled to the screen (knob at ${knob.x},${knob.y})`);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-layout.png')).diff, 0, 'canvas equals screen.render');
+    // the generated widgets are editable with the mouse like any other
+    await showLayers(page);
+    assert.equal(await page.locator('[data-testid="layers-panel"] [data-layer]').count(), 5);
+    const v = await view(page);
+    await page.click(toolbar('Snap to grid'));
+    const cx = knob.x + Math.floor(knob.w / 2), cy = knob.y + Math.floor(knob.h / 2);
+    await drag(page, at(v, cx, cy), at(v, cx + 7, cy + 5), { steps: 8 });
+    p = await waitForProject(a, (q) => byId(q, sid, knob.id).x === knob.x + 7 && byId(q, sid, knob.id).y === knob.y + 5, 'a generated knob is dragged like any widget');
+    await page.keyboard.press('Control+z');
+    await waitForProject(a, (q) => byId(q, sid, knob.id).x === knob.x, 'undo');
+
+    // focus order: generated widgets are reachable by hardware navigation
+    const focusables = ws.filter((w) => w.focusIndex != null);
+    assert.ok(focusables.length >= 4, `knobs, fader and list get a focus index (${focusables.map((w) => `${w.type}:${w.focusIndex}`).join(', ')})`);
+    // show the order on the canvas: one numbered badge per focusable widget on the overlay
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const off = await overlayCount(page, 'any');
+    await page.click(toolbar('Show hardware focus order'));
+    await settle(page);
+    const on = await overlayCount(page, 'any');
+    assert.ok(on - off > focusables.length * 40, `focus badges are drawn (${off} → ${on} warning-colour overlay pixels)`);
+    await a.shot('canvas-12-focus-order');
+    // reorder: put the list first in the inspector, then let Auto focus restore reading order
+    const list = ws[4];
+    await clickAt(page, v, list.x + 5, list.y + 5);
+    await waitSelection(page, [list.id]);
+    const fi = page.locator(`[data-testid="widget-inspector"][data-widget="${list.id}"] input[aria-label="Focus index"]`);
+    await fi.click();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('0');
+    await page.keyboard.press('Enter');
+    await waitForProject(a, (q) => byId(q, sid, list.id).focusIndex === 0, 'focus index edited in the inspector');
+    await page.keyboard.press('Escape');
+    await page.locator('.fmc-toolbar button', { hasText: 'Auto focus' }).click();
+    p = await waitForProject(a, (q) => byId(q, sid, list.id).focusIndex !== 0, 'Auto focus reassigns the order');
+    const order = widgetsOf(p, sid).filter((w) => w.focusIndex != null).sort((x, y) => x.focusIndex - y.focusIndex);
+    for (let i = 1; i < order.length; i++) {
+      const prev = order[i - 1], cur = order[i];
+      assert.ok(prev.y <= cur.y + cur.h / 2, `reading order: ${prev.name} (${prev.x},${prev.y}) before ${cur.name} (${cur.x},${cur.y})`);
+    }
+    assert.equal(order.at(-1).id, list.id, 'the list (bottom of the screen) is reached last');
+    const val = await ok(a, 'screen.validate', { screenId: sid });
+    assert.ok(!JSON.stringify(val).includes('overlapping_focusables'), 'no overlapping focusable widgets');
+    return { metrics: { layoutWidgets: r.created, focusable: order.length } };
+  }),
+
+  // OP-10: a screen studied in another firmware (the official open FM-1 app source, GPL-3.0-only per its LICENSE.md)
+  // is copied into the project as a component of real canvas widgets, placed from the library and edited by hand.
+  'OP-10: a screen studied in another firmware becomes an editable component on the canvas': scenario('op10', async (a, page) => {
+    const src = fileURLToPath(new URL('../../../vendor/upstream/m-vave__fm1_open', import.meta.url));
+    if (!existsSync(join(src, 'app'))) return { status: 'BLOCKED', reason: `firmware source tree not present at ${src}` };
+    await openScreens(a, 'Canvas OP-10');
+    const sid = await addScreenViaUi(a);
+    const t0 = Date.now();
+    const an = await a.tool('anatomy.analyze', { firmwareId: 'local:fm1_open-e2e', name: 'fm1_open', version: 'e2e', sourceDir: src, license: 'GPL-3.0-only', sourceAvailability: 'open' });
+    assert.equal(an.ok, true, `anatomy.analyze: ${JSON.stringify(an.error ?? '').slice(0, 400)}`);
+    const analyseMs = Date.now() - t0;
+    const list = await ok(a, 'anatomy.widgets', { firmwareId: 'local:fm1_open-e2e', limit: 300 });
+    assert.ok(list.totals.screens > 0 && list.totals.convertible > 0, `the widget study found screens (${JSON.stringify(list.totals)})`);
+    // the studied screen with the most convertible elements that all have constant geometry
+    const pick = [...list.screens].sort((x, y) => y.convertible - x.convertible).find((s) => s.convertible >= 2);
+    assert.ok(pick, 'a studied screen with at least two convertible elements');
+    const r = await ok(a, 'anatomy.widgetToComponent', { firmwareId: 'local:fm1_open-e2e', screenId: pick.id, name: `fm1_open ${pick.name}`.slice(0, 80) });
+    assert.equal(r.applied, true);
+    let p = await waitForProject(a, (q) => !!q.components[r.componentId], 'the component is in the project');
+    const comp = p.components[r.componentId];
+    assert.equal(comp.provenance?.license, 'GPL-3.0-only', 'the original licence travels with the component');
+    assert.equal(comp.provenance?.confidence, 'inferred', 'the widget mapping is labelled inferred, not verified');
+    const kinds = (comp.root.children ?? [comp.root]).map((c) => c.type);
+    assert.ok(!kinds.includes('image'), `real widgets, not a flattened bitmap (${kinds.join(', ')})`);
+
+    // the library lists it; drag it onto the screen with the mouse
+    await showLibrary(page);
+    const item = `[data-testid="widget-library"] [data-component="${comp.id}"]`;
+    await page.waitForSelector(item);
+    const inst = await dropFromLibrary(a, sid, item, 120, 120);
+    assert.equal(inst.componentId, comp.id);
+    await settle(page);
+    let d = await diffAgainstRender(a, sid, 'e2e-op10.png');
+    assert.equal(d.diff, 0, `canvas equals screen.render with the copied firmware widgets (first difference: ${JSON.stringify(d.first)})`);
+    const lit = nonBackground(d.px, 240, { x: 0, y: 0, w: 240, h: 240 });
+    assert.ok(lit > 0, `the copied widgets are painted (${lit} pixels)`);
+    await a.shot('canvas-13-op10-component');
+    // edit one copied widget by hand: enter the instance with a double-click on one of its children and recolour / move it
+    const child = (inst.children ?? []).find((c) => ['rect', 'text', 'line', 'ellipse'].includes(c.type) && c.w >= 2 && c.h >= 2);
+    if (child) {
+      const v = await view(page);
+      const cx = inst.x + child.x + Math.floor(child.w / 2), cy = inst.y + child.y + Math.floor(child.h / 2);
+      await page.mouse.dblclick(at(v, cx, cy).x, at(v, cx, cy).y);
+      await page.waitForFunction(([sel]) => (document.querySelector(sel)?.getAttribute('data-selection') ?? '').length > 0, [VIEWPORT]);
+      const selected = (await selection(page))[0];
+      assert.ok(inst.children.some((c) => c.id === selected), 'double-click selects a copied widget inside the instance');
+      await page.keyboard.press('ArrowRight');
+      p = await waitForProject(a, (q) => byId(q, sid, inst.id).children.find((c) => c.id === selected).x === inst.children.find((c) => c.id === selected).x + 1, 'the copied widget is nudged like any widget');
+      assert.deepEqual(p.components[comp.id], comp, 'the component itself is unchanged by editing an instance');
+    }
+    await page.locator(VIEWPORT).focus();
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+z');
+    await waitForProject(a, (q) => widgetsOf(q, sid).length === 0, 'undo the edit and the placement');
+    return { metrics: { analyseMs, studiedScreens: list.totals.screens, convertibleElements: list.totals.convertible, copiedScreen: pick.name, copiedWidgets: r.widgets, positioned: r.positioned, stacked: r.stacked, paintedPixels: lit } };
+  }),
+
+  // R17.1: editor feedback 16–33 ms. A drag over a busy screen: per-frame work, input-to-canvas latency, frame
+  // intervals, and no DOM work outside the canvas while dragging.
+  'performance: drag frame time p50 / p95 on a 48-widget screen; edit-to-pixels latency': scenario('perf', async (a, page) => {
+    await openScreens(a, 'Canvas Perf');
+    const types = ['knob', 'fader', 'meter', 'text', 'rect', 'ellipse', 'waveform', 'scope', 'envelope', 'sequencer', 'list', 'icon'];
+    const widgets = [];
+    for (let i = 0; i < 48; i++) {
+      const type = types[i % types.length];
+      widgets.push({ type, x: (i % 8) * 30, y: Math.floor(i / 8) * 40, w: 28, h: 38, name: `${type} ${i}` });
+    }
+    const { sid, ids } = await seed(a, widgets);
+    const v = await view(page);
+    await page.click(toolbar('Snap to grid'));
+    const target = ids[9]; // fader at (30,40)
+    const start = at(v, 44, 58);
+    // instrumentation (test side only): frame intervals, per-frame canvas work, input → painted latency, DOM mutations
+    await page.evaluate((sel) => {
+      const host = document.querySelector(sel);
+      const OWN = ['screen-editor', 'widget-inspector', 'layers-panel', 'widget-library', 'screen-inspector'];
+      const rec = { intervals: [], work: [], latency: [], mutations: 0, mutatedOutside: new Set(), samples: [], ownBursts: 0, ownLast: -1e9 };
+      let last = 0, running = true, firstInput = null, armed = false, t0 = 0;
+      const loop = (ts) => { if (last) rec.intervals.push(ts - last); last = ts; if (running) requestAnimationFrame(loop); };
+      requestAnimationFrame(loop);
+      // capture phase: runs before the editor's own pointermove handler, so this frame callback runs before the editor's
+      const before = (e) => { if (e.target !== host && !host.contains(e.target)) return; if (firstInput == null) firstInput = e.timeStamp; if (!armed) { armed = true; requestAnimationFrame(() => { t0 = performance.now(); }); } };
+      // bubble phase on window: runs after the editor's handler, so this frame callback runs after the editor painted
+      const after = () => { if (!armed || rec._afterArmed) return; rec._afterArmed = true; requestAnimationFrame(() => { const t1 = performance.now(); rec.work.push(t1 - t0); rec.latency.push(t1 - firstInput); firstInput = null; armed = false; rec._afterArmed = false; }); };
+      window.addEventListener('pointermove', before, true);
+      window.addEventListener('pointermove', after, false);
+      const mo = new MutationObserver((list) => { for (const m of list) { if (host.contains(m.target)) continue; rec.mutations++; const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; const owner = el?.closest('[data-testid]')?.getAttribute('data-testid') ?? el?.className ?? '?'; rec.mutatedOutside.add(owner); if (OWN.includes(owner)) { const now = performance.now(); if (now - rec.ownLast > 8) rec.ownBursts++; rec.ownLast = now; } if (rec.samples.length < 12) rec.samples.push(`${owner}: ${m.type} ${m.attributeName ?? ''} on ${el?.tagName}.${String(el?.className ?? '').slice(0, 40)} ${el?.getAttribute?.('aria-label') ?? ''} @${Math.round(performance.now())}`); } });
+      mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+      window.__perf = { rec, stop: () => { running = false; mo.disconnect(); window.removeEventListener('pointermove', before, true); window.removeEventListener('pointermove', after, false); } };
+    }, VIEWPORT);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 4, start.y + 4, { steps: 2 });
+    // reset after the first moves (selection change re-renders the inspector once, by design)
+    await settle(page);
+    await page.evaluate(() => { const r = window.__perf.rec; r.intervals.length = 0; r.work.length = 0; r.latency.length = 0; r.mutations = 0; r.mutatedOutside.clear(); r.samples.length = 0; r.ownBursts = 0; });
+    const path = [];
+    for (let i = 1; i <= 90; i++) path.push({ x: start.x + 4 + Math.round(Math.sin(i / 14) * 60 * v.zoom / 2), y: start.y + 4 + Math.round(i * 0.9 * v.zoom / 2) });
+    for (const pt of path) await page.mouse.move(pt.x, pt.y);
+    await settle(page);
+    const rec = await page.evaluate(() => { const r = window.__perf.rec; window.__perf.stop(); return { intervals: r.intervals, work: r.work, latency: r.latency, mutations: r.mutations, outside: [...r.mutatedOutside], samples: r.samples, ownBursts: r.ownBursts }; });
+    await page.mouse.up();
+    const last = path.at(-1);
+    const dx = Math.round((last.x - start.x) / v.zoom), dy = Math.round((last.y - start.y) / v.zoom);
+    const p = await waitForProject(a, (q) => byId(q, sid, target).x !== 30 || byId(q, sid, target).y !== 40, 'the drag moved the fader');
+    assert.ok(Math.abs(byId(p, sid, target).x - (30 + dx)) <= 1 && Math.abs(byId(p, sid, target).y - (40 + dy)) <= 1, `the fader followed the pointer (${byId(p, sid, target).x},${byId(p, sid, target).y} vs ${30 + dx},${40 + dy})`);
+    await settle(page);
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-perf.png')).diff, 0, 'canvas equals screen.render after the drag');
+    const s = (arr) => [...arr].sort((x, y) => x - y);
+    const work = s(rec.work), lat = s(rec.latency), iv = s(rec.intervals);
+    assert.ok(work.length >= 20, `enough drag frames measured (${work.length})`);
+    const m = {
+      widgets: ids.length, dragFrames: work.length,
+      dragFrameWorkP50Ms: round1(pct(work, 50)), dragFrameWorkP95Ms: round1(pct(work, 95)), dragFrameWorkMaxMs: round1(work.at(-1)),
+      inputToCanvasP50Ms: round1(pct(lat, 50)), inputToCanvasP95Ms: round1(pct(lat, 95)),
+      frameIntervalP50Ms: round1(pct(iv, 50)), frameIntervalP95Ms: round1(pct(iv, 95)),
+      domMutationsOutsideCanvasDuringDrag: rec.mutations, mutatedOutside: rec.outside,
+    };
+    assert.ok(m.dragFrameWorkP95Ms <= 16, `per-frame editor work during the drag fits a 60 Hz frame (p95 ${m.dragFrameWorkP95Ms} ms)`);
+    assert.ok(m.inputToCanvasP95Ms <= 33, `input to canvas p95 within the 16–33 ms target (${m.inputToCanvasP95Ms} ms)`);
+    // the screen editor's own panels (toolbar, tabs, layers, library, inspector) do no DOM work per pointer move: at
+    // most one update burst during the whole drag (the inspector's debounced cost estimate, 200 ms after the start);
+    // other packages' panels that mirror the project (resource bar, flow thumbnails) are reported in the metrics
+    m.editorPanelUpdateBurstsDuringDrag = rec.ownBursts;
+    m.pointerMovesDuringDrag = path.length;
+    assert.ok(rec.ownBursts <= 1, `no React render of the screen editor panels per pointer move (${rec.ownBursts} update bursts over ${path.length} moves; samples: ${rec.samples.join(' | ')})`);
+
+    // edit-to-pixels: a property edit in the inspector on the same busy screen (rect #4 at 120,0 28x38)
+    const R = ids[4];
+    await clickAt(page, v, 134, 19);
+    await waitSelection(page, [R]);
+    const fill = page.locator(`[data-testid="widget-inspector"][data-widget="${R}"] input[aria-label="Fill hex"]`);
+    const edits = [];
+    for (const colour of ['#00FFFF', '#FF00FF', '#FFFF00']) {
+      await fill.click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type(colour);
+      await armPixelProbe(page, 'Enter', 134, 19);
+      await page.keyboard.press('Enter');
+      const probe = await readPixelProbe(page);
+      assert.ok(!probe.timeout && probe.frames <= 1, `${colour}: on the canvas by the next frame (${JSON.stringify(probe)})`);
+      edits.push(probe.ms);
+    }
+    m.editToPixelsMs = edits.map(round1);
+    assert.ok(Math.max(...edits) <= 33, `edit-to-pixels within 33 ms (${m.editToPixelsMs.join(', ')})`);
+    return { metrics: m };
+  }),
 };
+
+// Development convenience: E2E_ONLY=<substring> runs only the tests whose name contains it.
+if (process.env.E2E_ONLY) for (const k of Object.keys(tests)) if (!k.includes(process.env.E2E_ONLY)) delete tests[k];

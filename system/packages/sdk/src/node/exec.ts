@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 
+/** Options of `runProcess`. `timeoutMs` and `signal` kill the child; no timeout is applied when omitted. */
 export interface ExecOptions {
   cwd: string;
   env?: NodeJS.ProcessEnv;
@@ -16,6 +17,7 @@ export interface ExecOptions {
   stdin?: string | Uint8Array;
 }
 
+/** Outcome of `runProcess`: exit code, captured output (UTF-8) and how the process ended. */
 export interface ExecResult {
   file: string;
   args: string[];
@@ -32,6 +34,10 @@ export interface ExecResult {
   timedOut: boolean;
 }
 
+/**
+ * Runs `file` with an explicit argument array (no shell, hidden window) and collects its output.
+ * Never rejects: spawn failures, cancellation and timeouts are reported in the `ExecResult`.
+ */
 export function runProcess(file: string, args: readonly string[], opts: ExecOptions): Promise<ExecResult> {
   const started = Date.now();
   const max = opts.maxOutput ?? 2 * 1024 * 1024;
@@ -68,10 +74,12 @@ export function runProcess(file: string, args: readonly string[], opts: ExecOpti
   });
 }
 
+/** sha256 of bytes or a string (UTF-8), lower-case hex. */
 export function sha256Hex(data: Uint8Array | string): string {
   return createHash('sha256').update(data).digest('hex');
 }
 
+/** sha256 of a file, streamed, lower-case hex. Rejects with the read stream's error. */
 export function sha256File(path: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const h = createHash('sha256');

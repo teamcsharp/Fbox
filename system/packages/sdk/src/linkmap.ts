@@ -8,10 +8,13 @@
  */
 import { elfSizes, type ElfFile } from './elf';
 
+/** One MEMORY region of the link map ("Memory Configuration"): name, origin, length in bytes, attribute letters. */
 export interface MapMemoryRegion { name: string; origin: number; length: number; attrs: string }
 
+/** A symbol the map lists inside an input section, with its address. */
 export interface MapSymbol { name: string; address: number }
 
+/** One input section placed into an output section (from an object or an archive member), with its address, size and listed symbols. */
 export interface MapInput {
   /** Input section name (`.text.foo`, `*fill*`, `COMMON`). */
   name: string;
@@ -26,6 +29,7 @@ export interface MapInput {
   symbols: MapSymbol[];
 }
 
+/** One output section of the link map: address, size, load address when it differs (data copied from flash), and its input sections. */
 export interface MapOutput {
   name: string;
   address: number;
@@ -34,6 +38,7 @@ export interface MapOutput {
   inputs: MapInput[];
 }
 
+/** A parsed GNU ld (or ld.lld) link map: memory regions, output sections with inputs and symbols, discarded sections and symbol assignments. */
 export interface LinkMap {
   format: 'gnu-ld' | 'lld';
   memory: MapMemoryRegion[];
@@ -43,6 +48,7 @@ export interface LinkMap {
   assignments: Array<{ name: string; value: number }>;
 }
 
+/** The text is not a link map this parser understands; thrown by parseLinkMap(). */
 export class LinkMapError extends Error {
   constructor(message: string) { super(message); this.name = 'LinkMapError'; }
 }
@@ -55,6 +61,7 @@ function splitFile(file: string): { archive: string | null; object: string } {
   return { archive: null, object: file.replace(/\\/g, '/') };
 }
 
+/** Parse the `-Map=` output of GNU ld (pi32v2-ld 2.26) or ld.lld into sections, inputs, symbols, memory regions and assignments. Throws LinkMapError for other text. */
 export function parseLinkMap(text: string): LinkMap {
   if (/^\s*VMA\s+LMA\s+Size\s+Align\s+Out\s+In\s+Symbol/m.test(text)) return parseLld(text);
   if (!/Linker script and memory map/.test(text)) throw new LinkMapError('Not a GNU ld or ld.lld link map (no "Linker script and memory map" section and no VMA/LMA header).');
@@ -188,14 +195,17 @@ function parseLld(text: string): LinkMap {
 // Attribution
 // ---------------------------------------------------------------------------------------------
 
+/** What a byte of the firmware is for; the budget groups flash and RAM by these. */
 export type SizeCategory = 'app-code' | 'app-rodata' | 'engine-lib' | 'libc' | 'runtime-lib' | 'platform' | 'graphics' | 'fonts' | 'dsp-tables' | 'data' | 'bss' | 'fill' | 'other';
 
+/** Human-readable label of each size category (also the key used in budget.recordBuild). */
 export const CATEGORY_LABEL: Record<SizeCategory, string> = {
   'app-code': 'Application code', 'app-rodata': 'Application constants', 'engine-lib': 'Engine library (closed)', libc: 'C library',
   'runtime-lib': 'Compiler runtime', platform: 'Platform / board support', graphics: 'Graphics assets', fonts: 'Fonts',
   'dsp-tables': 'DSP tables', data: 'Initialised data (.data)', bss: 'Zero-initialised RAM (.bss)', fill: 'Alignment fill', other: 'Other',
 };
 
+/** Rule assigning a category: every given pattern (object path, input section name, symbol name) must match. */
 export interface CategoryRule { category: SizeCategory; object?: RegExp; section?: RegExp; symbol?: RegExp }
 
 /** Evaluated in order; the first rule whose given patterns all match wins. Callers may prepend project rules. */
@@ -213,9 +223,12 @@ export const DEFAULT_CATEGORY_RULES: CategoryRule[] = [
   { category: 'platform', object: /crt0|fm1_vec|fm1_isr|startup|fm1box_hal|(^|\/)(usb|ota|libc|lcd|plat)[^/]*\.o/ },
 ];
 
+/** Flash and RAM bytes attributed to one key (category, object or section). */
 export interface SizeRow { key: string; flash: number; ram: number; category?: SizeCategory }
+/** One symbol with its size, where it lives (section, object), its category and whether it occupies flash or RAM. */
 export interface SymbolRow { name: string; size: number; address: number; section: string; object: string; category: SizeCategory; region: 'flash' | 'ram' }
 
+/** Every byte of a link attributed by category, object, section and symbol, plus memory-region use and stack / heap ranges. */
 export interface SizeBreakdown {
   /** Bytes stored in flash (code, constants, initial values of .data) and bytes of RAM occupied (.data + .bss + RAM-resident code). */
   totals: { flash: number; ram: number };
@@ -248,6 +261,7 @@ function categorise(inp: MapInput, out: MapOutput, zero: boolean, ram: boolean, 
   return 'other';
 }
 
+/** Attribute every byte of a link map to categories, objects, sections and symbols. With the ELF, NOBITS sections and exact symbol sizes come from it and data inputs are split per symbol (so tables in one .rodata are categorised one by one); without it, sizes come from the map alone. */
 export function sizeBreakdown(map: LinkMap, opts: { elf?: ElfFile; rules?: CategoryRule[]; maxSymbols?: number } = {}): SizeBreakdown {
   const rules = [...(opts.rules ?? []), ...DEFAULT_CATEGORY_RULES];
   const nobits = new Map<string, boolean>();

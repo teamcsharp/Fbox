@@ -107,12 +107,12 @@ describe('HelperClient (T-R1)', () => {
     const y = client({ stall: 'read' });
     await y.c.hello();
     const ctl = new AbortController();
-    const r = y.c.request('read', { session: 's1', offset: 0, length: 512, chunk: 512, emit: true }, { signal: ctl.signal, timeoutMs: 500 });
+    const r = y.c.request('read', { session: 's1', offset: 0, length: 512, chunk: 512, emit: true }, { signal: ctl.signal, timeoutMs: 500 }).catch((e: unknown) => e);
     await new Promise((res) => setTimeout(res, 5));
     ctl.abort();
     await new Promise((res) => setTimeout(res, 5));
     expect(y.helper.requests.find((q) => q.cmd === 'cancel')).toMatchObject({ target: 1 });
-    await expect(r).rejects.toBeInstanceOf(RomHelperError);
+    expect(await r).toMatchObject({ code: 'rom_cancelled' });
     const z = client({ stall: 'open' });
     await z.c.hello();
     const o = z.c.request('open', { loader_b64: 'AA==', expect_instance: null });

@@ -1,0 +1,174 @@
+{
+  "ranAt": "2026-12-01T16:12:45.779Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "bar in every workspace: eight categories labelled estimate/measured/unknown, app-flash limit is usable flash (~443 KiB), unknown never drawn as zero",
+      "status": "PASS",
+      "durationMs": 13050,
+      "metrics": {
+        "appFlashLimitBytes": 453921,
+        "physicalFlashBytes": 1048576,
+        "unknownCategories": [
+          "dynamicRam",
+          "stack",
+          "dspCpu"
+        ],
+        "workspacesChecked": 7,
+        "bar": {
+          "appFlash": "8.7 KiB / 443 KiB [estimate]",
+          "staticRam": "936 B / 511 KiB [estimate]",
+          "dynamicRam": "unknown [unknown]",
+          "stack": "unknown [unknown]",
+          "audioBuffers": "7.1 KiB / 511 KiB [estimate]",
+          "graphics": "0 B / 511 KiB [estimate]",
+          "storage": "0 B / 443 KiB [estimate]",
+          "dspCpu": "unknown · 658 ops/frame [unknown]"
+        },
+        "verdict": "Estimates only — not built"
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "estimates follow tool and UI edits: change-to-bar latency and cached recompute time (R14.2, R17.1)",
+      "status": "PASS",
+      "durationMs": 10153,
+      "metrics": {
+        "design": "12 screens × 30 widgets + 1 instrument + 1 motion",
+        "edits": 15,
+        "changeToBarMs": {
+          "p50": 30.8,
+          "p95": 78.4,
+          "max": 78.4
+        },
+        "recomputeMs": {
+          "p50": 1.3,
+          "p95": 6.1,
+          "max": 6.1
+        },
+        "bulkEditChangeMs": 154.4,
+        "pointerToBarMs": 53.2,
+        "samples": [
+          "add text widget 0: 36 ms (compute 1.6 ms) appFlash 27.4 KiB / 443 KiB (28100 B) → 27.5 KiB / 443 KiB (28155 B)",
+          "add text widget 1: 31.8 ms (compute 1.8 ms) appFlash 27.5 KiB / 443 KiB (28155 B) → 27.5 KiB / 443 KiB (28210 B)",
+          "add text widget 2: 28.3 ms (compute 1.2 ms) appFlash 27.5 KiB / 443 KiB (28210 B) → 27.6 KiB / 443 KiB (28265 B)",
+          "add text widget 3: 29.6 ms (compute 1.3 ms) appFlash 27.6 KiB / 443 KiB (28265 B) → 27.7 KiB / 443 KiB (28320 B)",
+          "add text widget 4: 30.8 ms (compute 1.3 ms) appFlash 27.7 KiB / 443 KiB (28320 B) → 27.7 KiB / 443 KiB (28375 B)",
+          "add text widget 5: 29.2 ms (compute 0.9 ms) appFlash 27.7 KiB / 443 KiB (28375 B) → 27.8 KiB / 443 KiB (28430 B)",
+          "edit widget text 0: 29.3 ms (compute 1.1 ms) appFlash 27.8 KiB / 443 KiB (28430 B) → 27.8 KiB / 443 KiB (28441 B)",
+          "edit widget text 1: 26.6 ms (compute 1.3 ms) appFlash 27.8 KiB / 443 KiB (28441 B) → 27.8 KiB / 443 KiB (28446 B)",
+          "edit widget text 2: 29.8 ms (compute 1.2 ms) appFlash 27.8 KiB / 443 KiB (28446 B) → 27.8 KiB / 443 KiB (28451 B)",
+          "edit widget text 3: 27.3 ms (compute 1 ms) appFlash 27.8 KiB / 443 KiB (28451 B) → 27.8 KiB / 443 KiB (28456 B)",
+          "add FM Keys instrument: 78.4 ms (compute 2.3 ms) appFlash 27.8 KiB / 443 KiB (28456 B) → 38.0 KiB / 443 KiB (38900 B)",
+          "polyphony 8 → 4: 43.8 ms (compute 1.7 ms) staticRam 1.2 KiB / 511 KiB (1240 B) → 664 B / 511 KiB (664 B)",
+          "polyphony 4 → 12: 45 ms (compute 1.3 ms) audioBuffers 15.0 KiB / 511 KiB (15396 B) → 23.0 KiB / 511 KiB (23524 B)",
+          "undo polyphony: 39.8 ms (compute 1.3 ms) staticRam 1.8 KiB / 511 KiB (1816 B) → 1.2 KiB / 511 KiB (1240 B)",
+          "add slide motion: 38.6 ms (compute 6.1 ms) graphics 7.5 KiB / 511 KiB (7680 B) → 15.0 KiB / 511 KiB (15360 B)"
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "segment click opens the breakdown (drawer or Budget panel); row click selects the entity and the inspector follows (R14.3)",
+      "status": "PASS",
+      "durationMs": 11745,
+      "metrics": {
+        "drawerTopLevelRows": 5,
+        "focusesReached": [
+          "screen",
+          "widget",
+          "instrument",
+          "node"
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "budget.recordBuild switches the bar to measured; a later design change shows \"rebuild needed\" and blocks deployment",
+      "status": "PASS",
+      "durationMs": 10180,
+      "metrics": {
+        "fingerprint": "fp1-6f115c0bd12c11c223964cc73ea07943",
+        "measuredAppFlash": "201000 B",
+        "staleReason": "The measured build does not match the current design: rebuild before deploying."
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "over budget (N3): red segment, verdict \"Over budget\", budget.verdict blocks with a reason, suggestions listed without changing the project (R14.5)",
+      "status": "PASS",
+      "durationMs": 12604,
+      "metrics": {
+        "estimateOverReason": "App flash is over budget: 453922 of 453921 bytes.",
+        "sampleBytes": 480044,
+        "suggestionsEstimate": [
+          "Large flash user: Sample \"Long pad\" (slot 0) (480044 B estimated)",
+          "Large flash user: Instrument \"Sampler\" — DSP code (3720 B estimated)",
+          "Large flash user: DSP lookup tables (512 B estimated)"
+        ],
+        "suggestionsMeasured": [
+          "Largest measured symbol: render_voice (4096 B)",
+          "Large RAM user: Output block buffer (1024 B estimated)"
+        ],
+        "sampler": "Sampler"
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "budget.recordRuntime from the emulator: CPU measured with the emulation caveat; stale after a design change",
+      "status": "PASS",
+      "durationMs": 11607,
+      "metrics": {
+        "cpuBar": "38% · 62% headroom",
+        "cpuLabel": "measured · emulator",
+        "staleLabel": "re-run needed"
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "DSP graph contributions match compileGraph; shared kernels, fonts and images are counted once; samples (R14.4)",
+      "status": "PASS",
+      "durationMs": 9571,
+      "metrics": {
+        "FM Bell": {
+          "ramBytes": 7176,
+          "opsPerFrame": 658,
+          "staticRam": 936,
+          "audio": 6240
+        },
+        "FM Keys": {
+          "ramBytes": 19676,
+          "opsPerFrame": 1336.4,
+          "staticRam": 1240,
+          "audio": 18436
+        },
+        "polyphonyState": {
+          "voices8": 1240,
+          "voices16": 2392
+        },
+        "sharedImage": {
+          "romBytes": 4096,
+          "rows": 1
+        },
+        "sharedFont": {
+          "bytes": 1536,
+          "rows": 1
+        },
+        "samples": {
+          "playedBytes": 22094,
+          "sampler": "Sampler",
+          "unknownRow": "unknown"
+        }
+      },
+      "error": null
+    }
+  ]
+}

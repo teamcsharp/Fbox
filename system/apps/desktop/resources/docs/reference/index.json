@@ -1,0 +1,113 @@
+{
+ "appVersion": "0.1.0",
+ "packages": [
+  {
+   "package": "@fm1box/agent",
+   "file": "agent.json",
+   "exports": 227,
+   "documented": 83
+  },
+  {
+   "package": "@fm1box/anatomy",
+   "file": "anatomy.json",
+   "exports": 235,
+   "documented": 232
+  },
+  {
+   "package": "@fm1box/blender",
+   "file": "blender.json",
+   "exports": 76,
+   "documented": 74
+  },
+  {
+   "package": "@fm1box/bridge",
+   "file": "bridge.json",
+   "exports": 333,
+   "documented": 197
+  },
+  {
+   "package": "@fm1box/budget",
+   "file": "budget.json",
+   "exports": 35,
+   "documented": 32
+  },
+  {
+   "package": "@fm1box/canvas",
+   "file": "canvas.json",
+   "exports": 255,
+   "documented": 126
+  },
+  {
+   "package": "@fm1box/composer",
+   "file": "composer.json",
+   "exports": 1,
+   "documented": 0
+  },
+  {
+   "package": "@fm1box/docs",
+   "file": "docs.json",
+   "exports": 121,
+   "documented": 121
+  },
+  {
+   "package": "@fm1box/editor",
+   "file": "editor.json",
+   "exports": 126,
+   "documented": 37
+  },
+  {
+   "package": "@fm1box/hub",
+   "file": "hub.json",
+   "exports": 215,
+   "documented": 84
+  },
+  {
+   "package": "@fm1box/instruments",
+   "file": "instruments.json",
+   "exports": 202,
+   "documented": 79
+  },
+  {
+   "package": "@fm1box/motion",
+   "file": "motion.json",
+   "exports": 200,
+   "documented": 106
+  },
+  {
+   "package": "@fm1box/project-model",
+   "file": "project-model.json",
+   "exports": 76,
+   "documented": 13
+  },
+  {
+   "package": "@fm1box/runtime",
+   "file": "runtime.json",
+   "exports": 333,
+   "documented": 101
+  },
+  {
+   "package": "@fm1box/sdk",
+   "file": "sdk.json",
+   "exports": 227,
+   "documented": 226
+  },
+  {
+   "package": "@fm1box/tools",
+   "file": "tools.json",
+   "exports": 35,
+   "documented": 5
+  },
+  {
+   "package": "@fm1box/twin",
+   "file": "twin.json",
+   "exports": 344,
+   "documented": 205
+  },
+  {
+   "package": "@fm1box/desktop",
+   "file": "desktop.json",
+   "exports": 117,
+   "documented": 29
+  }
+ ]
+}

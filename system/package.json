@@ -7,12 +7,13 @@
   "description": "FM1box — local AI firmware creation studio for the M-VAVE FM-1",
   "scripts": {
     "dev": "pnpm --filter @fm1box/desktop dev",
-    "build": "pnpm --filter @fm1box/desktop build",
+    "build": "node scripts/gen-resources.mjs && pnpm --filter @fm1box/desktop build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "node scripts/e2e.mjs",
     "dist:win": "pnpm --filter @fm1box/desktop dist:win",
-    "dist:linux-arm64": "pnpm --filter @fm1box/desktop dist:linux-arm64"
+    "dist:linux-arm64": "pnpm --filter @fm1box/desktop dist:linux-arm64",
+    "resources": "node scripts/gen-resources.mjs"
   },
   "devDependencies": {
     "@fm1box/agent": "workspace:*",

@@ -22,8 +22,10 @@ import {
 import { extractInnoSetup } from '../innosetup';
 import { runProcess, sha256File, sha256Hex } from './exec';
 
+/** The subset of `fetch` the manager uses; injected so downloads go through the host's network gateway. */
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
+/** Construction options of `ToolchainManager`. `platform` / `arch` default to the running process. */
 export interface ToolchainManagerOptions {
   /** Directories searched for managed installations, in order. The first is where provisioning installs. */
   managedRoots: string[];
@@ -36,6 +38,7 @@ export interface ToolchainManagerOptions {
   log?: (level: 'debug' | 'info' | 'warn' | 'error', message: string) => void;
 }
 
+/** Options of `ToolchainManager.provision`; `onProgress` receives a fraction in [0, 1] and a message. */
 export interface ProvisionOptions {
   signal?: AbortSignal;
   onProgress?: (fraction: number, message: string) => void;
@@ -43,6 +46,7 @@ export interface ProvisionOptions {
   force?: boolean;
 }
 
+/** Result of `provision` / `harvestPackResources`: install root, verified status, logged steps and download facts. */
 export interface ProvisionResult {
   id: string;
   root: string;
@@ -72,6 +76,7 @@ interface InstallLock {
 // Download (resumable)
 // ---------------------------------------------------------------------------------------------
 
+/** Options of `downloadResumable`. `sha256` null skips the hash check. */
 export interface DownloadOptions {
   url: string;
   dest: string;
@@ -144,6 +149,7 @@ export async function downloadResumable(o: DownloadOptions): Promise<{ bytes: nu
 // Extraction
 // ---------------------------------------------------------------------------------------------
 
+/** Files unpacked by an extractor: relative path (forward slashes) -> sha256, plus the total size in bytes. */
 export interface ExtractResult { files: Record<string, string>; totalBytes: number }
 
 const MAX_FILES = 200_000;
@@ -258,6 +264,11 @@ function treeDigest(files: Record<string, string>): string {
 
 interface Located { root: string; origin: ToolchainOrigin }
 
+/**
+ * Locates, verifies and provisions the toolchains of `TOOLCHAINS` on this host. Lookup order is the
+ * setPath setting, then the toolchain's env var, then the managed roots. Failures are raised with `fail`
+ * from `@fm1box/tools` (codes such as `unknown_toolchain`, `toolchain_missing`, `toolchain_hash_mismatch`).
+ */
 export class ToolchainManager {
   private readonly env: NodeJS.ProcessEnv;
   readonly host: string;

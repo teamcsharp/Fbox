@@ -4,7 +4,7 @@ import { compileScreen } from './compile';
 import { cosQ14, decodeOps, encodeOps, mulQ14, scaleQ16, sinQ14, type DisplayList, type Op } from './displaylist';
 import { bandsForRect, cornerInset, countNonBackground, createTarget, diffBands, ellipseEdge, rasterize, rasterizeBand, renderBanded, renderToBuffer } from './raster';
 import { addScreen, allTypesScreen, emptyProject, fixtureAssets, randomWidgets, rng, sampleWidget } from './test-fixtures';
-import { WIDGET_TYPES } from './widgets';
+import { createWidget, WIDGET_TYPES } from './widgets';
 
 const W = 0xffff;
 function dl(ops: Op[], width = 16, height = 12): DisplayList {
@@ -272,19 +272,19 @@ describe('determinism and golden hashes', () => {
     ellipse: 'af8de385e207ccf2',
     image: '233f0e458d0f2232',
     icon: '027d9cbbcefa3595',
-    knob: '170f46164d8ec58a',
+    knob: 'f0af8c0cef491ba0',
     fader: 'ca34f4058ad1f9ae',
     meter: '9d561a5505ed0661',
     waveform: 'd89415d9b5639d3f',
     scope: 'b208169fb1e06fb1',
-    envelope: '388fdf2e97efeff8',
+    envelope: 'a526571e76cc9758',
     tracker: 'b645639dbe50b264',
     pianoroll: '0eb14692b81c97b7',
     sequencer: '039e2c6593325642',
     list: 'd8a01066f1589ea5',
     group: '114cbf61915470b4',
     custom: 'f99b819625569621',
-    all: '035b76025fd93537',
+    all: '3aa50886344946bc',
   };
   for (const type of WIDGET_TYPES) {
     it(`renders ${type} identically twice and matches its golden hash`, () => {
@@ -303,6 +303,39 @@ describe('determinism and golden hashes', () => {
     const p = emptyProject();
     allTypesScreen(p);
     expect(hashPixels(renderToBuffer(compileScreen(p, 'all', { assets })))).toBe(GOLDEN.all);
+  });
+});
+
+describe('widgets stay inside their box', () => {
+  // The editor repaints dirty rectangles and the cost model maps widget boxes to bands: a widget that
+  // draws outside its own box leaves stale pixels and under-counts bands. Default library sizes, and the
+  // sample props, at both ends of every stage value.
+  for (const type of WIDGET_TYPES) {
+    it(`${type} draws only inside its box`, () => {
+      const box = { x: 100, y: 100 };
+      for (const w of [createWidget(type, { id: 'w', ...box }), sampleWidget(type, 'w', box.x, box.y)]) {
+        const p = emptyProject();
+        addScreen(p, 's', [w]);
+        const frame = renderToBuffer(compileScreen(p, 's', { assets: fixtureAssets() }));
+        const outside: string[] = [];
+        for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) {
+          if (frame[y * 240 + x] === 0) continue;
+          if (x < w.x || y < w.y || x >= w.x + w.w || y >= w.y + w.h) outside.push(`${x},${y}`);
+        }
+        expect(outside.slice(0, 8), `${type} ${w.w}x${w.h} draws outside its box`).toEqual([]);
+      }
+    });
+  }
+  it('the envelope keeps its markers inside the box at every stage extreme', () => {
+    for (const v of [0, 1]) {
+      const w = createWidget('envelope', { id: 'e', x: 50, y: 50, props: { attack: v, decay: v, sustain: v, release: v } });
+      const p = emptyProject();
+      addScreen(p, 's', [w]);
+      const frame = renderToBuffer(compileScreen(p, 's'));
+      let outside = 0;
+      for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) if (frame[y * 240 + x] !== 0 && (x < 50 || y < 50 || x >= 50 + w.w || y >= 50 + w.h)) outside++;
+      expect(outside, `stage values ${v}`).toBe(0);
+    }
   });
 });
 

@@ -25,11 +25,12 @@ import { registerInstrumentsUi, instrumentsCss } from '@fm1box/instruments/ui';
 import { registerHubUi, hubCss } from '@fm1box/hub/ui';
 import { registerAgentUi, agentCss } from '@fm1box/agent/ui';
 // import { registerTwinUi, twinCss } from '@fm1box/twin/ui';
-// import { registerSdkUi, sdkCss } from '@fm1box/sdk/ui';
-// import { registerAnatomyUi, anatomyCss } from '@fm1box/anatomy/ui';
+import { registerSdkUi, sdkCss } from '@fm1box/sdk/ui';
+import { registerAnatomyUi, anatomyCss } from '@fm1box/anatomy/ui';
 // import { registerComposerUi } from '@fm1box/composer/ui';
-// import { registerBridgeUi, bridgeCss } from '@fm1box/bridge/ui';
+import { registerBridgeUi, bridgeCss } from '@fm1box/bridge/ui';
 import { registerBlenderUi, blenderCss } from '@fm1box/blender/ui';
+import { registerDocsUi, docsCss } from '@fm1box/docs/ui';
 
 export type FeatureEntry = readonly [name: string, register: () => void, css?: string];
 
@@ -45,11 +46,12 @@ export const FEATURE_UI: readonly FeatureEntry[] = [
   ['hub', registerHubUi, hubCss],
   ['agent', registerAgentUi, agentCss],
   // ['twin', registerTwinUi, twinCss],
-  // ['sdk', registerSdkUi, sdkCss],
-  // ['anatomy', registerAnatomyUi, anatomyCss],
+  ['sdk', registerSdkUi, sdkCss],
+  ['anatomy', registerAnatomyUi, anatomyCss],
   // ['composer', registerComposerUi],
-  // ['bridge', registerBridgeUi, bridgeCss],
+  ['bridge', registerBridgeUi, bridgeCss],
   ['blender', registerBlenderUi, blenderCss],
+  ['docs', registerDocsUi, docsCss],
 ];
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 

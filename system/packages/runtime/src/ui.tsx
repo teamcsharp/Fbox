@@ -415,7 +415,7 @@ function EndpointManager({ settings, onChanged, lanProgress }: { settings: Setti
                   <td>
                     <div className="fm-rt-row" style={{ margin: 0 }}>
                       <Btn disabled={act.busy} title="Contact this endpoint again" onClick={() => void add(p.baseUrl, p.source === 'discovered' ? 'discovered' : 'manual')}>Test</Btn>
-                      <Btn disabled={act.busy} onClick={() => void act.run(async () => { await call('lan.removeEndpoint', { id: p.id }); onChanged(); })}>Remove</Btn>
+                      <Btn disabled={act.busy} title="Forget this endpoint, its stored API key and any model role that uses it" onClick={() => void act.run(async () => { await call('lan.removeEndpoint', { id: p.id }); onChanged(); })}>Remove</Btn>
                     </div>
                   </td>
                 </tr>
@@ -426,20 +426,20 @@ function EndpointManager({ settings, onChanged, lanProgress }: { settings: Setti
       )}
       <h3>Add by address</h3>
       <div className="fm-rt-row">
-        <input className="fm-rt-input fm-rt-grow" aria-label="Endpoint address" placeholder="host, host:port or http(s)://… (e.g. 192.168.1.20:11434)" value={url} onChange={(e) => setUrl(e.target.value)}
+        <input className="fm-rt-input fm-rt-grow" aria-label="Endpoint address" title="Address of an inference server: host, host:port or http(s) URL. Only this address is contacted." placeholder="host, host:port or http(s)://… (e.g. 192.168.1.20:11434)" value={url} onChange={(e) => setUrl(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && url.trim() && !act.busy) void add(url.trim(), 'manual', apiKey || undefined); }} />
-        <input className="fm-rt-input" style={{ width: 190 }} type="password" autoComplete="off" aria-label="API key" placeholder="API key (optional)" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
-        <Btn kind="primary" disabled={!url.trim() || act.busy} onClick={() => void add(url.trim(), 'manual', apiKey || undefined)}>Test and add</Btn>
+        <input className="fm-rt-input" style={{ width: 190 }} type="password" autoComplete="off" aria-label="API key" title="Optional API key; stored in the operating system's credential storage, never in settings or project files" placeholder="API key (optional)" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+        <Btn kind="primary" disabled={!url.trim() || act.busy} title="Contact this address once, identify the server and save it as an approved endpoint" onClick={() => void add(url.trim(), 'manual', apiKey || undefined)}>Test and add</Btn>
       </div>
       <p className="fm-rt-muted">Only the address you type is contacted. An API key is stored in the operating system's credential storage, never in settings or project files.</p>
       <ErrorBox error={act.error} />
       <h3>Find servers on my network</h3>
-      <div className="fm-rt-row"><Btn disabled={act.busy || settings.providers.length === 0} onClick={() => void discover(false)}>Check saved endpoints</Btn></div>
+      <div className="fm-rt-row"><Btn disabled={act.busy || settings.providers.length === 0} title="Contact the saved endpoints again and show their current state" onClick={() => void discover(false)}>Check saved endpoints</Btn></div>
       <label className="fm-rt-check">
-        <input type="checkbox" checked={consent} disabled={!lanReady} onChange={(e) => setConsent(e.target.checked)} />
+        <input type="checkbox" checked={consent} disabled={!lanReady} title="Your consent for a bounded search of your own private network" onChange={(e) => setConsent(e.target.checked)} />
         <span>Allow FM1box to look for inference servers on the private network this computer is directly attached to: an mDNS query and a connection attempt to ports {LAN_PROBE_LIMITS.ports.join(', ')} on at most {LAN_PROBE_LIMITS.maxHosts} addresses. Public addresses are never contacted.</span>
       </label>
-      <div className="fm-rt-row"><Btn disabled={!consent || !lanReady || act.busy} onClick={() => void discover(true)}>Search my network</Btn>{act.busy && lanProgress ? <span className="fm-rt-muted">{lanProgress.phase}: {lanProgress.done} / {lanProgress.total}</span> : null}</div>
+      <div className="fm-rt-row"><Btn disabled={!consent || !lanReady || act.busy} title="Look for inference servers on your private network (needs the consent above)" onClick={() => void discover(true)}>Search my network</Btn>{act.busy && lanProgress ? <span className="fm-rt-muted">{lanProgress.phase}: {lanProgress.done} / {lanProgress.total}</span> : null}</div>
       {result ? (
         <div>
           <p className="fm-rt-muted">{result.subnet.ran ? `${result.subnet.reason} (${result.subnet.subnets.join(', ')}). ` : ''}{result.mdns.ran ? `mDNS: ${result.mdns.reason}. ` : ''}Took {(result.durationMs / 1000).toFixed(1)} s.</p>
@@ -637,7 +637,7 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
       <p className="fm-rt-muted">{rec.basis}</p>
       <div className="fm-rt-field">
         <label>Assistant model</label>
-        <select aria-label="Assistant model" data-testid="inference-model" value={model ?? ''} onChange={(e) => setSelected(e.target.value || null)}>
+        <select aria-label="Assistant model" data-testid="inference-model" title="Model the assistant uses; already downloaded models need no download" value={model ?? ''} onChange={(e) => setSelected(e.target.value || null)}>
           {options.map((t) => <option key={t} value={t}>{t}{installed.includes(t) ? ' (already downloaded)' : ''}</option>)}
         </select>
       </div>
@@ -645,16 +645,16 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
       <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'ollama' || s.dependency === 'model'} selectedModel={selected} reload={plan.reload} />
       <ErrorBox error={act.error} />
       <div className="fm-rt-row">
-        <Btn kind="primary" data-testid="inference-continue" disabled={!ready || plan.loading || act.busy || busy || job?.state === 'running'} onClick={() => void useLocal()}>Use {model ?? 'this model'} and continue</Btn>
+        <Btn kind="primary" data-testid="inference-continue" title="Use this model for the assistant and continue" disabled={!ready || plan.loading || act.busy || busy || job?.state === 'running'} onClick={() => void useLocal()}>Use {model ?? 'this model'} and continue</Btn>
         {!ready ? <span className="fm-rt-muted" data-testid="inference-blocked">Nothing is downloaded without your agreement. Agree and download the items above first, or choose a model that is already downloaded.</span> : null}
       </div>
       {lanProviders.length ? (
         <details>
-          <summary>Use a server on my private network instead</summary>
+          <summary data-testid="inference-lan" title="Use a model on an approved server instead of the local Ollama">Use a server on my private network instead</summary>
           <div className="fm-rt-row" style={{ marginTop: 8 }}>
-            <select value={lanProvider} onChange={(e) => setLanProvider(e.target.value)}><option value="">Choose an endpoint…</option>{lanProviders.map((p) => <option key={p.id} value={p.id}>{p.label || p.id}</option>)}</select>
-            <input className="fm-rt-input fm-rt-grow" placeholder="model name on that server" value={lanModel} onChange={(e) => setLanModel(e.target.value)} />
-            <Btn disabled={!lanProvider || !lanModel.trim() || act.busy} onClick={() => void useLan()}>Use and continue</Btn>
+            <select value={lanProvider} data-testid="inference-lan-provider" aria-label="Endpoint" title="An approved endpoint on your private network" onChange={(e) => setLanProvider(e.target.value)}><option value="">Choose an endpoint…</option>{lanProviders.map((p) => <option key={p.id} value={p.id}>{p.label || p.id}</option>)}</select>
+            <input className="fm-rt-input fm-rt-grow" data-testid="inference-lan-model" aria-label="Model on that server" title="Model name as that server lists it" placeholder="model name on that server" value={lanModel} onChange={(e) => setLanModel(e.target.value)} />
+            <Btn disabled={!lanProvider || !lanModel.trim() || act.busy} data-testid="inference-lan-use" title="Use this model on that endpoint for the assistant and continue" onClick={() => void useLan()}>Use and continue</Btn>
           </div>
         </details>
       ) : null}
@@ -774,7 +774,8 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
   useEffect(() => {
     if (!view || !current || !step || view.state.cancelled || act.busy || auto.busy) return;
     if (!AUTO_STEPS.includes(current) || step.status !== 'pending') return;
-    const key = `${current}:${step.attempts}`;
+    // A run that was interrupted (setup paused or the app closed while it ran) keeps its attempt count: run it again.
+    const key = `${current}:${step.attempts}:${step.interrupted}`;
     if (autoRan.current.has(key)) return;
     autoRan.current.add(key);
     void auto.run(async () => {
@@ -816,7 +817,7 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
 
   let panel: ReactNode;
   if (cancelled) {
-    panel = <div className="fm-rt-alert" data-testid="setup-paused">Setup is paused. Nothing is running. Your progress is saved; resume when you are ready.<div style={{ marginTop: 8 }}><Btn kind="primary" onClick={() => void advance({ action: 'resume' })}>Resume setup</Btn></div></div>;
+    panel = <div className="fm-rt-alert" data-testid="setup-paused">Setup is paused. A running smoke test was stopped; a detection that was still running is discarded and runs again on resume. Your progress is saved, also across a restart; resume when you are ready.<div style={{ marginTop: 8 }}><Btn kind="primary" data-testid="setup-paused-resume" title="Continue setup where it was paused" onClick={() => void advance({ action: 'resume' })}>Resume setup</Btn></div></div>;
   } else if (viewing === 'detect') {
     const summary = vstep.data as SystemSummary | undefined;
     panel = working ? <><p>Looking at this computer{events.phase ? ` (${events.phase})` : ''}…</p><Bar value={null} max={null} /></>
@@ -861,8 +862,8 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
         {view.smokeReport && !working && step.status !== 'pending' ? <SmokeResults report={view.smokeReport} /> : null}
         {!working ? (
           <div className="fm-rt-row">
-            {step.status !== 'failed' ? <Btn kind="primary" data-testid="smoke-run" onClick={() => void advance({ action: 'run' })}>Run the checks</Btn> : null}
-            {step.status === 'failed' ? <Btn data-testid="smoke-accept" onClick={() => void advance({ action: 'accept-degraded' })}>Continue with limitations</Btn> : null}
+            {step.status !== 'failed' ? <Btn kind="primary" data-testid="smoke-run" title="Run the six checks; a check that cannot run is reported as blocked, never as passed" onClick={() => void advance({ action: 'run' })}>Run the checks</Btn> : null}
+            {step.status === 'failed' ? <Btn data-testid="smoke-accept" title="Finish setup although not every check passed; the failed checks stay listed" onClick={() => void advance({ action: 'accept-degraded' })}>Continue with limitations</Btn> : null}
           </div>
         ) : null}
       </div>
@@ -875,7 +876,7 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
         <h1>{view.view.degraded ? 'FM1box is ready, with limitations' : 'FM1box is ready'}</h1>
         <p className="fm-rt-muted">{view.view.degraded ? 'Some checks did not pass. The affected features are listed below; you can repair them any time in Settings.' : 'Setup is complete. Everything below runs on this computer.'}</p>
         {smoke ? <div style={{ textAlign: 'left', maxWidth: 760, margin: '16px auto' }}><SmokeResults report={smoke} /></div> : null}
-        <Btn kind="primary" data-testid="setup-finish" onClick={finish}>Start using FM1box</Btn>
+        <Btn kind="primary" data-testid="setup-finish" title="Close setup and start using FM1box" onClick={finish}>Start using FM1box</Btn>
       </div>
     );
   }
@@ -894,8 +895,8 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
             <span className="fm-rt-muted" data-testid="setup-progress-text">Step {position} of {WIZARD_STEPS.length} · {percent}%</span>
           </div>
         </div>
-        <Btn disabled={act.busy} data-testid="setup-export" onClick={() => void act.run(async () => setExported((await call<{ path: string }>('settings.exportDiagnostics', {})).path))}>Export diagnostics</Btn>
-        {current !== 'ready' ? (cancelled ? <Btn kind="primary" onClick={() => void advance({ action: 'resume' })}>Resume</Btn> : <Btn data-testid="setup-pause" onClick={() => void advance({ action: 'cancel' })}>Pause setup</Btn>) : null}
+        <Btn disabled={act.busy} data-testid="setup-export" title="Write everything FM1box knows about this setup to one JSON file (no secrets)" onClick={() => void act.run(async () => setExported((await call<{ path: string }>('settings.exportDiagnostics', {})).path))}>Export diagnostics</Btn>
+        {current !== 'ready' ? (cancelled ? <Btn kind="primary" data-testid="setup-resume" title="Continue setup where it was paused" onClick={() => void advance({ action: 'resume' })}>Resume</Btn> : <Btn data-testid="setup-pause" title="Stop what is running and keep the progress; resume any time (also after a restart)" onClick={() => void advance({ action: 'cancel' })}>Pause setup</Btn>) : null}
       </div>
       <div className="fm-rt-body">
         <ol className="fm-rt-nav" data-testid="setup-steps">
@@ -928,7 +929,7 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
               <strong>{vstep.error.message}</strong>
               {vstep.error.remediation ? <div>{vstep.error.remediation}</div> : null}
               <div className="fm-rt-muted">Attempt {vstep.attempts}{vstep.finishedAt ? `, ${new Date(vstep.finishedAt).toLocaleTimeString()}` : ''}. “Export diagnostics” writes everything FM1box knows about this failure to a file.</div>
-              <div style={{ marginTop: 6 }}><Btn kind="primary" data-testid="step-repair" onClick={() => void repair(viewing)}>{viewing === 'smoke-test' ? 'Repair: run the checks again' : 'Repair: run this step again'}</Btn></div>
+              <div style={{ marginTop: 6 }}><Btn kind="primary" data-testid="step-repair" title="Run this step again" onClick={() => void repair(viewing)}>{viewing === 'smoke-test' ? 'Repair: run the checks again' : 'Repair: run this step again'}</Btn></div>
             </div>
           ) : null}
           <ErrorBox error={act.error ?? auto.error} />
@@ -938,10 +939,10 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
       </div>
       {current !== 'ready' ? (
         <div className="fm-rt-footer">
-          <Btn disabled={!canGoBack} data-testid="setup-back" onClick={goBack}>Back</Btn>
+          <Btn disabled={!canGoBack} data-testid="setup-back" title="Go to the previous step" onClick={goBack}>Back</Btn>
           <span className="fm-rt-grow" />
-          {view.view.canSkip && !reviewing ? <Btn disabled={working} data-testid="setup-skip" onClick={() => void advance({ action: 'skip' })}>Skip</Btn> : null}
-          {hasContinue ? <Btn kind="primary" disabled={!canContinue} data-testid="setup-continue" onClick={() => (reviewing ? leaveReview() : void continueStep())}>Continue</Btn> : null}
+          {view.view.canSkip && !reviewing ? <Btn disabled={working} data-testid="setup-skip" title="This step is optional: skip it for now (Settings can do it later)" onClick={() => void advance({ action: 'skip' })}>Skip</Btn> : null}
+          {hasContinue ? <Btn kind="primary" disabled={!canContinue} data-testid="setup-continue" title="Accept this step and go to the next one" onClick={() => (reviewing ? leaveReview() : void continueStep())}>Continue</Btn> : null}
         </div>
       ) : null}
     </div>
@@ -970,15 +971,19 @@ export interface SettingsDialogProps {
   onModelRoleChange?: (role: ModelRoleId, value: { providerId: string; model: string } | null) => void;
 }
 export type SettingsTab = 'general' | 'ai' | 'network' | 'dependencies' | 'diagnostics' | 'audit';
-const TABS: { id: SettingsTab; title: string }[] = [
-  { id: 'general', title: 'General' }, { id: 'ai', title: 'Local AI' }, { id: 'network', title: 'Network' }, { id: 'dependencies', title: 'Dependencies' },
-  { id: 'diagnostics', title: 'Diagnostics' }, { id: 'audit', title: 'Network log' },
+const TABS: { id: SettingsTab; title: string; help: string }[] = [
+  { id: 'general', title: 'General', help: 'Profile, strict offline mode, folders, device profile, audio and MIDI' },
+  { id: 'ai', title: 'Local AI', help: 'Models per role, recommended models, model downloads and the Ollama service' },
+  { id: 'network', title: 'Network', help: 'Approved inference endpoints on this computer or your private network' },
+  { id: 'dependencies', title: 'Dependencies', help: 'Installed tools, repair of managed tools, and tools you provide' },
+  { id: 'diagnostics', title: 'Diagnostics', help: 'Diagnostics export, setup steps, and what uninstalling keeps or removes' },
+  { id: 'audit', title: 'Network log', help: 'Every network destination FM1box contacted or refused' },
 ];
 
-function Toggle({ label, help, checked, onChange, disabled }: { label: string; help: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+function Toggle({ label, help, checked, onChange, disabled, testId }: { label: string; help: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; testId?: string }) {
   return (
-    <label className="fm-rt-check">
-      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    <label className="fm-rt-check" title={help}>
+      <input type="checkbox" role="switch" data-testid={testId} title={help} checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span><strong>{label}</strong><div className="fm-rt-muted">{help}</div></span>
     </label>
   );
@@ -993,17 +998,17 @@ function GeneralTab({ view, reload, deviceProfiles }: { view: SettingsView; relo
     <div>
       {view.load?.outcome === 'recovered' ? <div className="fm-rt-alert" data-tone="danger">The settings file could not be used ({view.load.problem}). Defaults are in effect; the original was kept at <span className="fm-rt-mono">{view.load.backupFile}</span>.</div> : null}
       <h3>Profile</h3>
-      <div className="fm-rt-cards">
+      <div className="fm-rt-cards" data-testid="settings-profiles">
         {PROFILES.map((p) => (
-          <button key={p.id} type="button" className="fm-rt-card" data-selected={s.profile === p.id} aria-pressed={s.profile === p.id} disabled={act.busy} onClick={() => void set({ profile: p.id })}>
+          <button key={p.id} type="button" className="fm-rt-card" data-profile={p.id} data-selected={s.profile === p.id} aria-pressed={s.profile === p.id} title={`Use the ${p.title.toLowerCase()} profile: ${p.text}`} disabled={act.busy} onClick={() => void set({ profile: p.id })}>
             <strong>{p.title}</strong><div className="fm-rt-muted">{p.text}</div>
           </button>
         ))}
       </div>
       <h3>Network</h3>
-      <Toggle label="Strict offline mode" checked={s.offline} disabled={act.busy} onChange={(v) => void set({ offline: v })}
+      <Toggle label="Strict offline mode" testId="settings-offline" checked={s.offline} disabled={act.busy} onChange={(v) => void set({ offline: v })}
         help="Nothing leaves this computer: no downloads, no private network servers, no name lookups. Only services on 127.0.0.1 are reachable. Everything that is already installed keeps working." />
-      <Toggle label="Private network services" checked={s.lanEnabled} disabled={act.busy || s.offline} onChange={(v) => void set({ lanEnabled: v })}
+      <Toggle label="Private network services" testId="settings-lan" checked={s.lanEnabled} disabled={act.busy || s.offline} onChange={(v) => void set({ lanEnabled: v })}
         help={s.offline ? 'Has no effect while strict offline mode is on.' : 'Allow FM1box to contact the endpoints you approved on your own network. Unapproved addresses stay blocked.'} />
       <ErrorBox error={act.error} />
       <ConfigureForm key={JSON.stringify([s.directories, s.deviceProfile, s.audio, s.midi])} view={view} system={system.data ?? null} deviceProfiles={deviceProfiles} saveLabel="Save" onSaved={reload} />
@@ -1070,9 +1075,9 @@ function AiTab({ view, reload, job, onModelRoleChange }: { view: SettingsView; r
       {MODEL_ROLE_IDS.map((role) => {
         const cur = s.modelRoles[role];
         return (
-          <div key={`${role}:${cur?.providerId ?? ''}:${cur?.model ?? ''}`} className="fm-rt-field">
-            <label>{role === 'coding' ? 'Assistant / coding' : role === 'vision' ? 'Images' : role === 'planning' ? 'Planning' : 'Document search'}</label>
-            <RoleEditor providers={s.providers} current={cur} disabled={act.busy} onSave={(p, m) => void setRole(role, p, m)} />
+          <div key={`${role}:${cur?.providerId ?? ''}:${cur?.model ?? ''}`} className="fm-rt-field" data-role={role}>
+            <label>{ROLE_LABELS[role]}</label>
+            <RoleEditor label={ROLE_LABELS[role]} providers={s.providers} current={cur} disabled={act.busy} onSave={(p, m) => void setRole(role, p, m)} />
           </div>
         );
       })}
@@ -1095,15 +1100,17 @@ function AiTab({ view, reload, job, onModelRoleChange }: { view: SettingsView; r
   );
 }
 
-function RoleEditor({ providers, current, disabled, onSave }: { providers: Settings['providers']; current: { providerId: string; model: string } | null; disabled: boolean; onSave: (providerId: string, model: string) => void }) {
+const ROLE_LABELS: Record<ModelRoleId, string> = { coding: 'Assistant / coding', vision: 'Images', planning: 'Planning', embedding: 'Document search' };
+
+function RoleEditor({ label, providers, current, disabled, onSave }: { label: string; providers: Settings['providers']; current: { providerId: string; model: string } | null; disabled: boolean; onSave: (providerId: string, model: string) => void }) {
   const [provider, setProvider] = useState(current?.providerId ?? '');
   const [model, setModel] = useState(current?.model ?? '');
   const dirty = provider !== (current?.providerId ?? '') || model !== (current?.model ?? '');
   return (
     <div className="fm-rt-row" style={{ margin: 0 }}>
-      <select value={provider} onChange={(e) => setProvider(e.target.value)}><option value="">Not set</option>{providers.map((p) => <option key={p.id} value={p.id}>{p.label || p.id}</option>)}</select>
-      <input className="fm-rt-input fm-rt-grow" list="fm-rt-models" placeholder="model" value={model} onChange={(e) => setModel(e.target.value)} />
-      <Btn disabled={disabled || !dirty} onClick={() => onSave(provider, model)}>Apply</Btn>
+      <select value={provider} aria-label={`${label}: endpoint`} title={`Endpoint that serves the ${label.toLowerCase()} model`} onChange={(e) => setProvider(e.target.value)}><option value="">Not set</option>{providers.map((p) => <option key={p.id} value={p.id}>{p.label || p.id}</option>)}</select>
+      <input className="fm-rt-input fm-rt-grow" list="fm-rt-models" placeholder="model" aria-label={`${label}: model`} title="Model name on that endpoint (for example qwen3:4b)" value={model} onChange={(e) => setModel(e.target.value)} />
+      <Btn disabled={disabled || !dirty} title={`Use this model for ${label.toLowerCase()} from the next request on`} onClick={() => onSave(provider, model)}>Apply</Btn>
     </div>
   );
 }
@@ -1114,10 +1121,10 @@ function DependenciesTab({ job }: { job: ProvisionJobStatus | null }) {
   const plan = useTool<ProvisionPlan>('provision.plan', {}, [deps.data?.discoveredAt]);
   return (
     <div>
-      <div className="fm-rt-row"><span className="fm-rt-grow fm-rt-muted">{deps.data ? `Checked ${new Date(deps.data.discoveredAt).toLocaleString()}` : 'Checking…'}</span><Btn disabled={deps.loading} onClick={() => { setRefresh(true); deps.reload(); }}>Scan again</Btn></div>
+      <div className="fm-rt-row"><span className="fm-rt-grow fm-rt-muted" data-testid="deps-checked" data-at={deps.data?.discoveredAt ?? ''}>{deps.data ? `Checked ${new Date(deps.data.discoveredAt).toLocaleString()}` : 'Checking…'}</span><Btn disabled={deps.loading} data-testid="deps-rescan" title="Look for installed tools again (existing installs are never modified)" onClick={() => { setRefresh(true); deps.reload(); }}>Scan again</Btn></div>
       {deps.error ? <ErrorBox error={deps.error} onRetry={deps.reload} /> : deps.data ? <DependencyTable items={deps.data.dependencies} /> : <Bar value={null} max={null} />}
       <h3>Repair</h3>
-      <p className="fm-rt-muted">Download again what FM1box manages itself. Existing installs of your own are never modified.</p>
+      <p className="fm-rt-muted" data-testid="deps-repair">Download again what FM1box manages itself. Existing installs of your own are never modified.</p>
       {plan.data ? <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'ollama' || s.dependency === 'zig'} reload={() => { plan.reload(); deps.reload(); }} /> : null}
       <h3>You provide</h3>
       {plan.data ? <ImportsPanel plan={plan.data} reload={() => { plan.reload(); deps.reload(); }} /> : null}
@@ -1137,38 +1144,38 @@ function DiagnosticsTab() {
       <h3>Diagnostics export</h3>
       <p>One JSON file with system information, dependency states, settings, service states, recent logs and the network log. It contains no API keys, project contents or conversations.</p>
       <div className="fm-rt-row">
-        <Btn kind="primary" disabled={act.busy} onClick={() => void act.run(async () => setExported(await call<{ path: string; bytes: number }>('settings.exportDiagnostics', { pick: true })))}>Export diagnostics…</Btn>
-        <Btn disabled={act.busy} onClick={() => void act.run(async () => setExported(await call<{ path: string; bytes: number }>('settings.exportDiagnostics', {})))}>Export to the app folder</Btn>
+        <Btn kind="primary" disabled={act.busy} data-testid="diag-export-pick" title="Choose where to save the diagnostics file" onClick={() => void act.run(async () => setExported(await call<{ path: string; bytes: number }>('settings.exportDiagnostics', { pick: true })))}>Export diagnostics…</Btn>
+        <Btn disabled={act.busy} data-testid="diag-export-app" title="Save the diagnostics file in the app's diagnostics folder" onClick={() => void act.run(async () => setExported(await call<{ path: string; bytes: number }>('settings.exportDiagnostics', {})))}>Export to the app folder</Btn>
       </div>
-      {exported ? <div className="fm-rt-alert" data-tone="ok">Written {fmtBytes(exported.bytes)} to <span className="fm-rt-mono">{exported.path}</span></div> : null}
+      {exported ? <div className="fm-rt-alert" data-tone="ok" data-testid="diag-exported" data-bytes={exported.bytes}>Written {fmtBytes(exported.bytes)} to <span className="fm-rt-mono">{exported.path}</span></div> : null}
       <ErrorBox error={act.error} />
       <h3>Setup</h3>
       {setup.data ? (
         <>
-          <table className="fm-rt-table"><tbody>
+          <table className="fm-rt-table" data-testid="diag-setup"><tbody>
             {WIZARD_STEPS.filter((id) => id !== 'ready').map((id) => {
               const st = setup.data!.state.steps[id];
               return (
-                <tr key={id}>
+                <tr key={id} data-step={id} data-status={st.status} data-attempts={st.attempts}>
                   <td>{setup.data!.steps.find((x) => x.id === id)?.title ?? id}</td><td><Badge state={st.status} /></td>
                   <td className="fm-rt-muted">{st.error?.message ?? st.summary ?? ''}{st.error?.remediation ? <div>{st.error.remediation}</div> : null}</td>
-                  <td><Btn disabled={act.busy} onClick={() => void repair(id)}>Run again</Btn></td>
+                  <td><Btn disabled={act.busy} title="Do this setup step again; the smoke test is verified again afterwards" onClick={() => void repair(id)}>Run again</Btn></td>
                 </tr>
               );
             })}
           </tbody></table>
           {setup.data.smokeReport ? <SmokeResults report={setup.data.smokeReport} /> : null}
-          <Btn onClick={() => dialog.show('runtime.setup')}>Open the setup wizard</Btn>
+          <Btn title="Open the first-run setup wizard at its current step" onClick={() => dialog.show('runtime.setup')}>Open the setup wizard</Btn>
         </>
       ) : <ErrorBox error={setup.error} onRetry={setup.reload} />}
       <h3>Uninstalling FM1box</h3>
       {uninstall.data ? (
-        <div className="fm-rt-card">
+        <div className="fm-rt-card" data-testid="uninstall-plan">
           <strong>Always kept</strong>
-          <ul>{uninstall.data.preserves.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{p.path ? <> — <span className="fm-rt-mono">{p.path}</span></> : null}<div className="fm-rt-muted">{p.why}</div></li>)}</ul>
+          <ul data-section="preserves">{uninstall.data.preserves.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{p.path ? <> — <span className="fm-rt-mono">{p.path}</span></> : null}<div className="fm-rt-muted">{p.why}</div></li>)}</ul>
           <strong>Removed</strong>
-          <ul>{uninstall.data.removes.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{p.path ? <> — <span className="fm-rt-mono">{p.path}</span></> : null}</li>)}</ul>
-          {uninstall.data.optional.length ? <><strong>Your choice</strong><ul>{uninstall.data.optional.map((p) => <li key={`${p.what}${p.path}`}>{p.what} — <span className="fm-rt-mono">{p.path}</span><div className="fm-rt-muted">{p.why}</div></li>)}</ul></> : null}
+          <ul data-section="removes">{uninstall.data.removes.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{p.path ? <> — <span className="fm-rt-mono">{p.path}</span></> : null}</li>)}</ul>
+          {uninstall.data.optional.length ? <><strong>Your choice</strong><ul data-section="optional">{uninstall.data.optional.map((p) => <li key={`${p.what}${p.path}`}>{p.what} — <span className="fm-rt-mono">{p.path}</span><div className="fm-rt-muted">{p.why}</div></li>)}</ul></> : null}
           {uninstall.data.notes.map((n) => <p key={n} className="fm-rt-muted">{n}</p>)}
         </div>
       ) : <ErrorBox error={uninstall.error} onRetry={uninstall.reload} />}
@@ -1184,15 +1191,15 @@ function AuditTab() {
     <div>
       <p>Every network destination FM1box contacted or refused. {log.data?.file ? <>The full log is the file <span className="fm-rt-mono">{log.data.file}</span>; it is also part of the diagnostics export.</> : null}</p>
       <div className="fm-rt-row">
-        <label className="fm-rt-check" style={{ margin: 0 }}><input type="checkbox" checked={deniedOnly} onChange={(e) => setDeniedOnly(e.target.checked)} /><span>Refused only</span></label>
-        <span className="fm-rt-grow" /><Btn disabled={log.loading} onClick={log.reload}>Refresh</Btn>
+        <label className="fm-rt-check" style={{ margin: 0 }} title="Show only destinations FM1box refused to contact"><input type="checkbox" data-testid="audit-denied-only" title="Show only destinations FM1box refused to contact" checked={deniedOnly} onChange={(e) => setDeniedOnly(e.target.checked)} /><span>Refused only</span></label>
+        <span className="fm-rt-grow" /><Btn disabled={log.loading} data-testid="audit-refresh" title="Read the network log again" onClick={log.reload}>Refresh</Btn>
       </div>
       {log.error ? <ErrorBox error={log.error} onRetry={log.reload} /> : entries.length === 0 ? <p className="fm-rt-muted">{log.loading ? 'Loading…' : 'Nothing recorded.'}</p> : (
-        <table className="fm-rt-table">
+        <table className="fm-rt-table" data-testid="audit-table" data-denied-only={deniedOnly}>
           <thead><tr><th>Time</th><th>Destination</th><th>Kind</th><th>Purpose</th><th>Decision</th></tr></thead>
           <tbody>
             {entries.map((e, i) => (
-              <tr key={`${e.at}${i}`}>
+              <tr key={`${e.at}${i}`} data-host={e.host} data-decision={e.decision} data-purpose={e.purpose}>
                 <td className="fm-rt-num">{e.at.replace('T', ' ').slice(0, 19)}</td>
                 <td><span className="fm-rt-mono">{e.method} {e.url}</span>{e.redirectedFrom ? <div className="fm-rt-muted">redirected from {e.redirectedFrom}</div> : null}{e.note ? <div className="fm-rt-muted">{e.note}</div> : null}</td>
                 <td>{e.class}</td><td>{e.purpose}</td>
@@ -1213,7 +1220,7 @@ export function SettingsDialog({ props }: { props?: SettingsDialogProps }) {
   return (
     <div className="fm-rt fm-rt-settings">
       <div className="fm-rt-tabs" role="tablist">
-        {TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.title}</button>)}
+        {TABS.map((t) => <button key={t.id} type="button" role="tab" data-tab={t.id} aria-selected={tab === t.id} title={t.help} onClick={() => setTab(t.id)}>{t.title}</button>)}
       </div>
       <div className="fm-rt-main" role="tabpanel">
         {!view.data ? (view.error ? <ErrorBox error={view.error} onRetry={view.reload} /> : <p className="fm-rt-muted">Loading settings…</p>)

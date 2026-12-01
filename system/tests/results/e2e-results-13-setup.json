@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T15:04:26.475Z",
+  "ranAt": "2026-12-01T16:07:54.684Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,7 +7,7 @@
       "file": "13-setup.e2e.mjs",
       "name": "wizard: opens on first run and walks detect → discover → profile → LAN → inference → tooling → configure → smoke test → ready with real results",
       "status": "PASS",
-      "durationMs": 64751,
+      "durationMs": 92749,
       "metrics": {
         "ollamaVersion": "0.22.1",
         "ollamaModels": [
@@ -16,8 +16,8 @@
           "deepseek-r1:8b",
           "deepseek-r1:14b"
         ],
-        "wizardVisibleMs": 520,
-        "detectMs": 14850,
+        "wizardVisibleMs": 574,
+        "detectMs": 19339,
         "system": {
           "os": "Windows 11 Pro (10.0.22621)",
           "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
@@ -40,8 +40,8 @@
           "usbDevices": 37,
           "disks": 4
         },
-        "stepSwitchMs": 233,
-        "discoverMs": 8487,
+        "stepSwitchMs": 286,
+        "discoverMs": 10533,
         "dependencies": {
           "ollama": "outdated 0.22.1",
           "blender": "found 5.4.0",
@@ -54,10 +54,10 @@
           "docker": "found 27.4.0",
           "jieli-toolchain": "missing"
         },
-        "probeOfflineMs": 264,
-        "probeIncompatibleMs": 210,
-        "probeReachableMs": 1067,
-        "lanLatency": "9 ms",
+        "probeOfflineMs": 403,
+        "probeIncompatibleMs": 466,
+        "probeReachableMs": 1102,
+        "lanLatency": "7 ms",
         "lanModels": 6,
         "lanToolCalling": "yes",
         "badgeColours": [
@@ -66,19 +66,57 @@
           "reachable: rgb(63, 185, 122)"
         ],
         "assistantModel": "qwen3:4b",
-        "smokeMs": 371,
+        "smokeMs": 13791,
         "smoke": {
-          "localInference": "blocked",
-          "toolCall": "blocked",
+          "localInference": "pass",
+          "toolCall": "pass",
           "firmwareBuild": "blocked",
           "emulatorLaunch": "blocked",
           "audioMidi": "blocked",
           "deviceDetection": "blocked"
         },
         "smokeVerdict": "incomplete",
-        "smokeFailure": "Smoke test did not pass: Local inference — blocked; Model tool call — blocked"
+        "smokeInferenceMs": 8666,
+        "smokeToolCallMs": 4711,
+        "smokeTokensPerSecond": 76.8,
+        "smokeReply": "ready"
       },
       "error": null
+    },
+    {
+      "file": "13-setup.e2e.mjs",
+      "name": "wizard: a failed smoke test shows diagnostics, Repair re-runs it, and fixing the cause in an earlier step makes it pass",
+      "status": "PASS",
+      "durationMs": 59383,
+      "metrics": {
+        "detectMs": 12911,
+        "discoverMs": 6534,
+        "failedSmokeMs": 355,
+        "repairedSmokeMs": 7419,
+        "inferenceDetail": "qwen3:4b on Local Ollama (http://127.0.0.1:11434) answered \"ready\" in 1.9 s, 78 tokens/s.",
+        "toolCallDetail": "qwen3:4b on Local Ollama (http://127.0.0.1:11434) called set_led_color({\"color\":\"green\"}) in 4.6 s.",
+        "attempts": 3
+      },
+      "error": null
+    },
+    {
+      "file": "13-setup.e2e.mjs",
+      "name": "wizard: pause while a step runs, close and reopen; quit during a step and quit between steps, relaunch resumes where it was",
+      "status": "PASS",
+      "durationMs": 75246,
+      "metrics": {
+        "resumedDiscoverMs": 18028,
+        "resumeVisibleMs": 514
+      },
+      "error": null
+    },
+    {
+      "file": "13-setup.e2e.mjs",
+      "name": "settings: profile, strict offline, model roles, dependency repair, diagnostics without secrets, network log, uninstall plan; an API key only in OS credential storage",
+      "status": "FAIL",
+      "durationMs": 46064,
+      "metrics": {},
+      "error": "page.waitForSelector: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"dialog-runtime.settings\"]') to be visible\u001b[22m\n\n    at settings: profile, strict offline, model roles, dependency repair, diagnostics without secrets, network log, uninstall plan; an API key only in OS credential storage (C:\\_tools\\Fbox\\system\\tests\\e2e\\13-setup.e2e.mjs:695:18)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     }
   ]
 }

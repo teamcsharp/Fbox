@@ -5,11 +5,15 @@
  * module is early-stage, so decompiler output must be treated as approximate.
  */
 export const GHIDRA_LANGUAGE = 'pi32v2:LE:32:default';
+/** File name of the Ghidra post-script FM1box writes before a headless run. */
 export const GHIDRA_EXPORT_SCRIPT = 'Fm1boxExport.java';
+/** Schema version of the JSON the post-script writes. */
 export const GHIDRA_EXPORT_SCHEMA = 1;
 
+/** A detected Ghidra installation (headless launcher, JDK, version, pi32v2 module present). */
 export interface GhidraInstall { home: string; analyzeHeadless: string; javaHome: string | null; version: string | null; hasPi32v2: boolean }
 
+/** Command line, environment and output path of one analyzeHeadless run. */
 export interface GhidraRunPlan {
   command: string;
   args: string[];
@@ -38,9 +42,12 @@ export function planGhidraRun(install: GhidraInstall, o: { imagePath: string; ba
   return { command: install.analyzeHeadless, args, projectDir: o.workDir, projectName, outputJson, scriptDir: o.scriptDir, env: install.javaHome ? { JAVA_HOME: install.javaHome } : {} };
 }
 
+/** One function of the Ghidra export (decompiled C when it succeeded). */
 export interface GhidraFunction { address: number; name: string; size: number; callers: number[]; callees: number[]; decompiled: string | null; decompileError: string | null }
+/** Parsed Ghidra export. */
 export interface GhidraExport { schema: number; program: string; language: string; imageBase: number; functions: GhidraFunction[]; warnings: string[] }
 
+/** Raised when the export file is malformed or of another schema. */
 export class GhidraOutputError extends Error {
   constructor(message: string) { super(message); this.name = 'GhidraOutputError'; }
 }
@@ -142,4 +149,5 @@ public class Fm1boxExport extends GhidraScript {
 }
 `;
 
+/** What to install for decompilation (Ghidra, a JDK, the pi32v2 language module). */
 export const GHIDRA_REMEDIATION = 'Ghidra is optional and not bundled. Install Ghidra (https://github.com/NationalSecurityAgency/ghidra/releases) and a JDK 21, add the JieLi language module (https://github.com/kagaimiq/ghidra-jieli, language id pi32v2:LE:32:default) to Ghidra/Processors, then set GHIDRA_INSTALL_DIR (and JAVA_HOME) or pass the paths in settings. Without it, FM1box\'s own disassembly remains the binary path.';

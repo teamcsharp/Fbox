@@ -6,15 +6,20 @@
  * the offset is recorded, the module is re-instantiated and the sweep continues after it.
  */
 
+/** Control-flow class of a decoded pi32v2 instruction (from the WASM module's sweep table). */
 export const InsnKind = {
   Invalid: 0, Plain: 1, Call: 2, CallIndirect: 3, Jump: 4, JumpIndirect: 5, Cond: 6, Return: 7, PushRets: 8, Const: 9,
   IfBlock: 10, Rep: 11, Trap: 12, Table: 13, PopPc: 14, Fpu: 15, IrqReturn: 16, Load: 17, Store: 18,
 } as const;
+/** Names of the {@link InsnKind} values, by index. */
 export const INSN_KIND_NAMES = ['invalid', 'plain', 'call', 'call-indirect', 'jump', 'jump-indirect', 'cond-branch', 'return', 'push-rets', 'const', 'if-block', 'rep', 'trap', 'table-branch', 'pop-pc', 'fpu', 'irq-return', 'load', 'store'] as const;
 
+/** Class index the module uses for internal pseudo-instructions. */
 export const CLASS_INTERNAL = 0xffff;
+/** ABI version of fm1box_anatomy.wasm this binding expects. */
 export const ANATOMY_WASM_ABI = 1;
 
+/** One instruction class of the pi32v2 ISA table (fm1-isa). */
 export interface IsaClass { index: number; name: string; syntax: string; group: string; len: number; slots: number }
 
 /** One 8-byte record per even offset: len, kind, class (u16), operand (u32). */
@@ -36,6 +41,7 @@ export class SweepTable {
   get offsets(): number { return this.rec.length / 8; }
 }
 
+/** One line of a disassembly listing. */
 export interface ListingLine {
   offset: number;
   address: number;
@@ -61,11 +67,13 @@ interface Exports {
   anat_listing(code: number, len: number, base: number, from: number, max: number, out: number, cap: number): number;
 }
 
+/** Raised when the WASM module is missing, has another ABI, or traps. */
 export class DisassemblerError extends Error {
   readonly code: 'wasm_invalid' | 'abi_mismatch' | 'no_image';
   constructor(code: 'wasm_invalid' | 'abi_mismatch' | 'no_image', message: string) { super(message); this.code = code; this.name = 'DisassemblerError'; }
 }
 
+/** Binding of fm1box_anatomy.wasm: load an image, sweep it, list instructions. */
 export class Disassembler {
   private x!: Exports;
   private codePtr = 0;

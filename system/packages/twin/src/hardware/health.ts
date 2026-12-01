@@ -15,7 +15,7 @@ export interface CaptureHealth {
   clipRuns: number;
   /** Every sample exactly 0: the stream is open but mute. */
   digitalSilence: boolean;
-  /** Runs of exact zeros (both channels) of >= 64 frames between non-zero samples; first 32. */
+  /** Runs of exact zeros (both channels) of >= 64 frames that cut a loud signal off abruptly; first 32. */
   dropouts: Array<{ atFrame: number; frames: number }>;
   channelsIdentical: boolean;
   /** Every sample * 32768 is an integer: an indicator (never proof) of an untouched 16-bit stream. */
@@ -25,6 +25,14 @@ export interface CaptureHealth {
 
 /** Zero runs at least this long inside a signal are listed as dropouts. */
 export const DROPOUT_MIN_FRAMES = 64;
+
+/** Level (max |sample|) next to a zero run that makes it an abrupt cut rather than a decay: -40 dBFS. */
+export const EDGE_LEVEL = 0.01;
+function edgeLevel(l: Float32Array, r: Float32Array | null, from: number, to: number): number {
+  let m = 0;
+  for (let i = Math.max(0, from); i < Math.min(l.length, to); i++) { const a = Math.abs(l[i]!), b = r ? Math.abs(r[i]!) : 0; if (a > m) m = a; if (b > m) m = b; }
+  return m;
+}
 
 function channelStats(x: Float32Array): { dc: number; peak: number; rms: number; clipRuns: number } {
   let sum = 0, sq = 0, peak = 0, run = 0, runs = 0;
@@ -54,7 +62,9 @@ export function analyzeHealth(l: Float32Array, r: Float32Array | null, sampleRat
     const zero = x === 0 && y === 0;
     if (zero) { if (zeroStart < 0) zeroStart = i; }
     else {
-      if (zeroStart >= 0 && seenSignal && i - zeroStart >= DROPOUT_MIN_FRAMES) {
+      // a dropout cuts a signal off abruptly: loud right before the zeros and right after them (a note that
+      // decays to exact zero, or a firmware gating its output between notes, is not a dropout)
+      if (zeroStart >= 0 && seenSignal && i - zeroStart >= DROPOUT_MIN_FRAMES && edgeLevel(l, r, zeroStart - 32, zeroStart) > EDGE_LEVEL && edgeLevel(l, r, i, i + 32) > EDGE_LEVEL) {
         dropoutCount++;
         if (dropouts.length < 32) dropouts.push({ atFrame: zeroStart, frames: i - zeroStart });
       }

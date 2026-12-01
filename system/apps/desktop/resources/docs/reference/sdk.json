@@ -1,0 +1,2183 @@
+{
+ "package": "@fm1box/sdk",
+ "modules": [
+  {
+   "file": "packages/sdk/src/cli.ts",
+   "symbols": [
+    {
+     "name": "SYSTEM_DIR",
+     "kind": "const",
+     "line": 22,
+     "documented": true,
+     "summary": "Absolute path of the monorepo's `system` directory (three levels above this file).",
+     "signature": "const SYSTEM_DIR",
+     "tags": []
+    },
+    {
+     "name": "DEV_TOOLCHAINS",
+     "kind": "const",
+     "line": 24,
+     "documented": true,
+     "summary": "Managed toolchain root for development: `system/.cache/toolchains` (git-ignored).",
+     "signature": "const DEV_TOOLCHAINS",
+     "tags": []
+    },
+    {
+     "name": "RESULTS_DIR",
+     "kind": "const",
+     "line": 26,
+     "documented": true,
+     "summary": "Where evidence files are written: `system/tests/results`.",
+     "signature": "const RESULTS_DIR",
+     "tags": []
+    },
+    {
+     "name": "devManager",
+     "kind": "function",
+     "line": 32,
+     "documented": true,
+     "summary": "A `ToolchainManager` for the developer CLI: managed root and settings.json under `DEV_TOOLCHAINS`, the global `fetch`, and log lines printed to the console.",
+     "signature": "function devManager(): ToolchainManager",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/diagnostics.ts",
+   "symbols": [
+    {
+     "name": "Severity",
+     "kind": "type",
+     "line": 9,
+     "documented": true,
+     "summary": "Structured diagnostics from compiler and linker output (pure).",
+     "signature": "type Severity",
+     "tags": []
+    },
+    {
+     "name": "Diagnostic",
+     "kind": "interface",
+     "line": 12,
+     "documented": true,
+     "summary": "One compiler / linker / packer finding in structured form: severity, file:line:col, message, a stable code and a hint for the common cases.",
+     "signature": "interface Diagnostic",
+     "tags": []
+    },
+    {
+     "name": "parseCompilerOutput",
+     "kind": "function",
+     "line": 76,
+     "documented": true,
+     "summary": "Parse clang's stderr. Notes are kept (they carry \"previous definition is here\" locations).",
+     "signature": "function parseCompilerOutput(text: string): Diagnostic[]",
+     "tags": []
+    },
+    {
+     "name": "parseLinkerOutput",
+     "kind": "function",
+     "line": 105,
+     "documented": true,
+     "summary": "Parse GNU ld / ld.lld stderr.",
+     "signature": "function parseLinkerOutput(text: string): Diagnostic[]",
+     "tags": []
+    },
+    {
+     "name": "DiagnosticSummary",
+     "kind": "interface",
+     "line": 145,
+     "documented": true,
+     "summary": "Error and warning counts of a diagnostic list, and the first error.",
+     "signature": "interface DiagnosticSummary",
+     "tags": []
+    },
+    {
+     "name": "summarizeDiagnostics",
+     "kind": "function",
+     "line": 147,
+     "documented": true,
+     "summary": "Count errors and warnings and pick the first error (what a build summary shows).",
+     "signature": "function summarizeDiagnostics(list: readonly Diagnostic[]): DiagnosticSummary",
+     "tags": []
+    },
+    {
+     "name": "formatDiagnostic",
+     "kind": "function",
+     "line": 157,
+     "documented": true,
+     "summary": "One line per diagnostic, the way a compiler prints it: for logs and compact tool results.",
+     "signature": "function formatDiagnostic(d: Diagnostic): string",
+     "tags": []
+    },
+    {
+     "name": "parseDepFile",
+     "kind": "function",
+     "line": 166,
+     "documented": true,
+     "summary": "Parse a Makefile-style dependency file written by `clang -MD -MF`. Returns the prerequisites (the source first, then every header), with `\\ ` unescaped and Windows drive letters kept intact.",
+     "signature": "function parseDepFile(text: string): string[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/elf.ts",
+   "symbols": [
+    {
+     "name": "EM_PI32V2",
+     "kind": "const",
+     "line": 10,
+     "documented": true,
+     "summary": "`e_machine` value of JieLi pi32v2 objects and executables.",
+     "signature": "const EM_PI32V2",
+     "tags": []
+    },
+    {
+     "name": "ElfError",
+     "kind": "class",
+     "line": 17,
+     "documented": true,
+     "summary": "Thrown by `parseElf32` when the input cannot be read. `code` is `not_elf` (bad magic / too short), `unsupported` (not ELF32, big-endian, or wrong machine), `truncated` (a table or section lies outside the file) or `bad_table` (malformed header table or string-table link).",
+     "signature": "class ElfError extends Error",
+     "tags": []
+    },
+    {
+     "name": "SHT",
+     "kind": "const",
+     "line": 25,
+     "documented": true,
+     "summary": "Standard ELF section header types (`sh_type`) used by this reader.",
+     "signature": "const SHT",
+     "tags": []
+    },
+    {
+     "name": "SHF",
+     "kind": "const",
+     "line": 27,
+     "documented": true,
+     "summary": "Standard ELF section header flag bits (`sh_flags`).",
+     "signature": "const SHF",
+     "tags": []
+    },
+    {
+     "name": "ElfSection",
+     "kind": "interface",
+     "line": 33,
+     "documented": true,
+     "summary": "One section header, with its name resolved from the section name table and the common `sh_flags` / `sh_type` bits decoded into booleans. Addresses, offsets and sizes are in bytes as stored in the file.",
+     "signature": "interface ElfSection",
+     "tags": []
+    },
+    {
+     "name": "ElfSymbolType",
+     "kind": "type",
+     "line": 54,
+     "documented": true,
+     "summary": "Symbol type decoded from the low nibble of `st_info`; values beyond STT_TLS map to `other`.",
+     "signature": "type ElfSymbolType",
+     "tags": []
+    },
+    {
+     "name": "ElfSymbolBind",
+     "kind": "type",
+     "line": 56,
+     "documented": true,
+     "summary": "Symbol binding decoded from the high nibble of `st_info`; values beyond STB_WEAK map to `other`.",
+     "signature": "type ElfSymbolBind",
+     "tags": []
+    },
+    {
+     "name": "ElfSymbol",
+     "kind": "interface",
+     "line": 59,
+     "documented": true,
+     "summary": "One entry of a SYMTAB section (the leading null symbol is skipped), with its name resolved.",
+     "signature": "interface ElfSymbol",
+     "tags": []
+    },
+    {
+     "name": "ElfSegment",
+     "kind": "interface",
+     "line": 72,
+     "documented": true,
+     "summary": "One program header (segment) entry, fields as stored in the file (`p_type`, `p_offset`, `p_vaddr`, ...).",
+     "signature": "interface ElfSegment",
+     "tags": []
+    },
+    {
+     "name": "ElfFile",
+     "kind": "interface",
+     "line": 84,
+     "documented": true,
+     "summary": "A parsed ELF32 little-endian file: header fields plus all sections, segments and symbols.",
+     "signature": "interface ElfFile",
+     "tags": []
+    },
+    {
+     "name": "isElf",
+     "kind": "function",
+     "line": 101,
+     "documented": true,
+     "summary": "True when `bytes` starts with the `\\x7fELF` magic and is at least as long as an ELF32 header (52 bytes).",
+     "signature": "function isElf(bytes: Uint8Array): boolean",
+     "tags": []
+    },
+    {
+     "name": "parseElf32",
+     "kind": "function",
+     "line": 110,
+     "documented": true,
+     "summary": "Parses an ELF32 little-endian file: header, program headers, section headers and every SYMTAB. Pass `requireMachine` (e.g. `EM_PI32V2`) to reject other architectures. Every table is bounds-checked; failures throw `ElfError` (`not_elf`, `unsupported`, `truncated` or `bad_table`). The result references `bytes`.",
+     "signature": "function parseElf32(bytes: Uint8Array, opts: { requireMachine?: number } = {}): ElfFile",
+     "tags": []
+    },
+    {
+     "name": "elfSection",
+     "kind": "function",
+     "line": 186,
+     "documented": true,
+     "summary": "First section with this exact name, or `undefined`.",
+     "signature": "function elfSection(elf: ElfFile, name: string): ElfSection | undefined",
+     "tags": []
+    },
+    {
+     "name": "elfSectionData",
+     "kind": "function",
+     "line": 191,
+     "documented": true,
+     "summary": "Bytes of a section as stored in the file (empty for NOBITS or a missing section).",
+     "signature": "function elfSectionData(elf: ElfFile, name: string): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "elfSymbol",
+     "kind": "function",
+     "line": 198,
+     "documented": true,
+     "summary": "First defined symbol with this name (globals before locals).",
+     "signature": "function elfSymbol(elf: ElfFile, name: string): ElfSymbol | undefined",
+     "tags": []
+    },
+    {
+     "name": "ElfSizeRow",
+     "kind": "interface",
+     "line": 209,
+     "documented": true,
+     "summary": "One allocated section in an `elfSizes` report: name, load address, size in bytes and its classification.",
+     "signature": "interface ElfSizeRow",
+     "tags": []
+    },
+    {
+     "name": "ElfSizes",
+     "kind": "interface",
+     "line": 211,
+     "documented": true,
+     "summary": "Size breakdown of an ELF's allocated sections, as returned by `elfSizes`. All values are in bytes.",
+     "signature": "interface ElfSizes",
+     "tags": []
+    },
+    {
+     "name": "elfSizes",
+     "kind": "function",
+     "line": 224,
+     "documented": true,
+     "summary": "Sizes of every allocated section, the same quantities `size -A` prints.",
+     "signature": "function elfSizes(elf: ElfFile): ElfSizes",
+     "tags": []
+    },
+    {
+     "name": "elfLargestSymbols",
+     "kind": "function",
+     "line": 240,
+     "documented": true,
+     "summary": "Symbols with a size, largest first (functions and objects only).",
+     "signature": "function elfLargestSymbols(elf: ElfFile, limit = 50): ElfSymbol[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/flashlayout.ts",
+   "symbols": [
+    {
+     "name": "FlashRegionKind",
+     "kind": "type",
+     "line": 13,
+     "documented": true,
+     "summary": "Classification of a flash map region; `unknown` marks ranges no source describes.",
+     "signature": "type FlashRegionKind",
+     "tags": []
+    },
+    {
+     "name": "FlashMapFile",
+     "kind": "interface",
+     "line": 16,
+     "documented": true,
+     "summary": "A file the image directory places in a region: flash offsets `[start, end)` and its CRC result (null when not checked).",
+     "signature": "interface FlashMapFile",
+     "tags": []
+    },
+    {
+     "name": "FlashMapRegion",
+     "kind": "interface",
+     "line": 19,
+     "documented": true,
+     "summary": "One contiguous range of the flash map, flash offsets `[start, end)` in bytes.",
+     "signature": "interface FlashMapRegion",
+     "tags": []
+    },
+    {
+     "name": "FlashMap",
+     "kind": "interface",
+     "line": 41,
+     "documented": true,
+     "summary": "Physical flash map of one image, as built by `buildFlashMap`: every range from offset 0 to the flash size (or the image end), gaps reported as `unknown`, plus the app slot and any warnings found on the way.",
+     "signature": "interface FlashMap",
+     "tags": []
+    },
+    {
+     "name": "FlashSource",
+     "kind": "interface",
+     "line": 60,
+     "documented": true,
+     "summary": "A deciphered flash image and its decoded layout, ready for `buildFlashMap` or `diffImages`.",
+     "signature": "interface FlashSource",
+     "tags": []
+    },
+    {
+     "name": "flashSourceFromPackage",
+     "kind": "function",
+     "line": 70,
+     "documented": true,
+     "summary": "Wraps a parsed `.fwsc` package as a `FlashSource`; `label` defaults to the package identity.",
+     "signature": "function flashSourceFromPackage(pkg: FwscPackage, label = pkg.identity): FlashSource",
+     "tags": []
+    },
+    {
+     "name": "flashSourceFromBytes",
+     "kind": "function",
+     "line": 75,
+     "documented": true,
+     "summary": "Accepts a `.fwsc` package or a raw flash dump (a device backup read from offset 0).",
+     "signature": "function flashSourceFromBytes(bytes: Uint8Array, label: string): FlashSource",
+     "tags": []
+    },
+    {
+     "name": "buildFlashMap",
+     "kind": "function",
+     "line": 105,
+     "documented": true,
+     "summary": "Builds the flash map of an image from its own directory (boot head, app area, declared regions), fills gaps with `unknown` ranges up to the profile's physical flash size, and marks ranges the hardware profile protects. Never throws for odd images: overlaps, overruns and unrecognised headers become `warnings`.",
+     "signature": "function buildFlashMap(src: FlashSource, profile?: HardwareProfile): FlashMap",
+     "tags": []
+    },
+    {
+     "name": "RegionDiff",
+     "kind": "interface",
+     "line": 185,
+     "documented": true,
+     "summary": "Comparison of one named region (or `region / file`) between image A and image B.",
+     "signature": "interface RegionDiff",
+     "tags": []
+    },
+    {
+     "name": "ImageDiff",
+     "kind": "interface",
+     "line": 201,
+     "documented": true,
+     "summary": "Result of `diffImages`: whole-image totals, per-region rows, protected-range changes and a one-line summary.",
+     "signature": "interface ImageDiff",
+     "tags": []
+    },
+    {
+     "name": "diffImages",
+     "kind": "function",
+     "line": 231,
+     "documented": true,
+     "summary": "What changes between two images, by region. `a` is the reference (installed firmware or a device backup), `b` the candidate (a build output). Both are compared deciphered, from flash offset 0.",
+     "signature": "function diffImages(a: FlashSource, b: FlashSource, profile?: HardwareProfile): ImageDiff",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/fwpack.ts",
+   "symbols": [
+    {
+     "name": "PackError",
+     "kind": "class",
+     "line": 24,
+     "documented": true,
+     "summary": "Thrown when an image cannot be built. `code` is a stable machine-readable reason (e.g. `bad_entry`, `app_too_large`, `bad_lz4`, `bad_resource`); `hint`, when present, suggests a fix.",
+     "signature": "class PackError extends Error",
+     "tags": []
+    },
+    {
+     "name": "FM1",
+     "kind": "const",
+     "line": 32,
+     "documented": true,
+     "summary": "FM-1 flash and memory constants shared by both layouts. Addresses and offsets in bytes.",
+     "signature": "const FM1",
+     "tags": []
+    },
+    {
+     "name": "jlfsRecord",
+     "kind": "function",
+     "line": 66,
+     "documented": true,
+     "summary": "One 32-byte JLFS directory record: crc16(body) | dataCrc u16 | address u32 | size u32 | attributes u16 | index u16 | name[16]. `name` as a string is 0-terminated and padded with 0xFF; as bytes it is the 16 raw bytes (name + packer fields).",
+     "signature": "function jlfsRecord(dataCrc: number, address: number, size: number, attributes: number, index: number, name: string | Uint8Array, pad = 0xff): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "chipKeyBlob",
+     "kind": "function",
+     "line": 83,
+     "documented": true,
+     "summary": "The 32-byte isd_config blob (+ CRC) that decodes to `key` (fm1pkg.py `key_blob`; Package.cs:79-83).",
+     "signature": "function chipKeyBlob(key: number): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "XipImage",
+     "kind": "interface",
+     "line": 104,
+     "documented": true,
+     "summary": "An app image built from an ELF, plus where each contributing section was placed in it.",
+     "signature": "interface XipImage",
+     "tags": []
+    },
+    {
+     "name": "assembleXipImage",
+     "kind": "function",
+     "line": 115,
+     "documented": true,
+     "summary": "app.bin of a community-platform firmware: `.text` first, then `.ram_text` at `_rt_load` and `.data` at `_data_load` (crt0 copies both to RAM), gaps and the tail padded with 0xFF to a word boundary. Same checks as the upstream scripts: `_start` at the XIP entry, word-aligned load addresses, no overlap.",
+     "signature": "function assembleXipImage(elf: ElfFile, xipBase: number = FM1.APP_XIP): XipImage",
+     "tags": []
+    },
+    {
+     "name": "concatSections",
+     "kind": "function",
+     "line": 144,
+     "documented": true,
+     "summary": "Sections concatenated in the given order (official SDK packaging). Missing sections contribute nothing.",
+     "signature": "function concatSections(elf: ElfFile, names: readonly string[]): XipImage",
+     "tags": []
+    },
+    {
+     "name": "lz4BlockCompress",
+     "kind": "function",
+     "line": 173,
+     "documented": true,
+     "summary": "Minimal LZ4 block compressor, bit-compatible with fm1-base `tools/lz4blk.py` (greedy, one candidate per 4-byte key, min match 4, last 5 bytes literal, last match starts >= 12 bytes before the end), so a loader packed here is byte-identical to one packed by the upstream build.",
+     "signature": "function lz4BlockCompress(src: Uint8Array): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "lz4BlockDecompress",
+     "kind": "function",
+     "line": 208,
+     "documented": true,
+     "summary": "Decodes one raw LZ4 block (no frame header). Used to verify `lz4BlockCompress` output round-trips. Throws `PackError` `bad_lz4` on a zero or out-of-range match offset.",
+     "signature": "function lz4BlockDecompress(blk: Uint8Array): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "wrapLoader",
+     "kind": "function",
+     "line": 240,
+     "documented": true,
+     "summary": "ota.bin = outer JLFS head + inner head (load address) + blocks `[clen u32][dlen u32][LZ4 block]`, 4096 input bytes per block. The boot loader looks for the name `usb_hid_ota.bin`.",
+     "signature": "function wrapLoader(image: Uint8Array, loadAddress: number = FM1.LOADER_LOAD, name: string = FM1.LOADER_NAME): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "PackResources",
+     "kind": "interface",
+     "line": 264,
+     "documented": true,
+     "summary": "Vendor binaries stored verbatim in a community-layout flash image (`buildCommunityFlash`).",
+     "signature": "interface PackResources",
+     "tags": []
+    },
+    {
+     "name": "CommunityLayout",
+     "kind": "interface",
+     "line": 272,
+     "documented": true,
+     "summary": "Sizes and keys that parameterise the community (Felucca-family) flash layout. Sizes in bytes.",
+     "signature": "interface CommunityLayout",
+     "tags": []
+    },
+    {
+     "name": "COMMUNITY_FM1",
+     "kind": "const",
+     "line": 282,
+     "documented": true,
+     "summary": "FM-1 layout of felucca-bsp tools/fm1pkg.py:30-32 (identical to the stock V15 app slot).",
+     "signature": "const COMMUNITY_FM1: CommunityLayout",
+     "tags": []
+    },
+    {
+     "name": "FlashBuild",
+     "kind": "interface",
+     "line": 285,
+     "documented": true,
+     "summary": "A built flash.bin plus the region map it declares and how much of the app slot is used.",
+     "signature": "interface FlashBuild",
+     "tags": []
+    },
+    {
+     "name": "buildCommunityFlash",
+     "kind": "function",
+     "line": 299,
+     "documented": true,
+     "summary": "Builds flash.bin in the Felucca-family layout (port of felucca-bsp tools/fm1pkg.py): encrypted boot head with uboot.boot and isd_config.ini, then the SFC-encrypted app area (app.bin padded to `appSlot`, cfg_tool.bin, cfg). Throws `PackError` (`empty_app`, `app_too_large`, `head_overflow`, `area_overflow`).",
+     "signature": "function buildCommunityFlash(app: Uint8Array, res: PackResources, layout: CommunityLayout = COMMUNITY_FM1): FlashBuild",
+     "tags": []
+    },
+    {
+     "name": "OFFICIAL",
+     "kind": "const",
+     "line": 369,
+     "documented": true,
+     "summary": "Constants of the official FM1 Open layout (m-vave/fm1_open sdk/Package.cs): flash limit, USER/BTIF sizes, minimum VM size and the exact byte lengths required of the vendor resources.",
+     "signature": "const OFFICIAL",
+     "tags": []
+    },
+    {
+     "name": "OFFICIAL_MAX_APP",
+     "kind": "const",
+     "line": 371,
+     "documented": true,
+     "summary": "Largest app image Package.cs accepts (line 141).",
+     "signature": "const OFFICIAL_MAX_APP",
+     "tags": []
+    },
+    {
+     "name": "OfficialResources",
+     "kind": "interface",
+     "line": 374,
+     "documented": true,
+     "summary": "Vendor binaries for the official layout; their sizes must match `OFFICIAL.*_BYTES`.",
+     "signature": "interface OfficialResources",
+     "tags": []
+    },
+    {
+     "name": "OfficialFlashBuild",
+     "kind": "interface",
+     "line": 376,
+     "documented": true,
+     "summary": "`FlashBuild` of the official layout, with the report values Package.cs prints.",
+     "signature": "interface OfficialFlashBuild extends FlashBuild",
+     "tags": []
+    },
+    {
+     "name": "buildOfficialFlash",
+     "kind": "function",
+     "line": 411,
+     "documented": true,
+     "summary": "Builds flash.bin in the FM1 Open layout (port of m-vave/fm1_open sdk/Package.cs): boot head, encoded uboot.boot, isd_config.ini, then the SFC-encrypted app area, rounded up to 4096 bytes. VM space is whatever remains below BTIF/USER. Throws `PackError` (`bad_resource`, `app_too_large`, `no_vm_space`, `bad_boot`).",
+     "signature": "function buildOfficialFlash(app: Uint8Array, res: OfficialResources): OfficialFlashBuild",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/sdk — toolchains, reproducible firmware builds, packaging, binary inspection (pure entry: no node:, DOM or React).  toolchains    declarative toolchain manifest, hash contracts, status / remediation, archive path guard lzma          raw LZMA1 decoder, sha1, crc32          (used to unpack the vendor installer without running it) innosetup     Inno Setup 5.5.7 payload reader elf           ELF32 reader (pi32v2, e_machine 241) linkmap       GNU ld / ld.lld map parser, size attribution by category / object / symbol fwpack        ELF -> app image, update-loader wrapper, flash images (community and official layouts) flashlayout   physical flash map from an image directory + hardware profile, image diff by region diagnostics   clang / ld output -> structured diagnostics with hints, -MD dependency files plan          explicit build plans (reference firmwares and FM1box projects) project       FM1box project -> generated sources (editors' emitters + bindings) -> build plan (felucca-bsp, MPL-2.0) measure       measured sizes of a build in the shape of budget.recordBuild  `./node` runs toolchains and builds and registers the tools; `./ui` has the Deployment Explorer and Build Log."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/innosetup.ts",
+   "symbols": [
+    {
+     "name": "InnoErrorCode",
+     "kind": "type",
+     "line": 36,
+     "documented": true,
+     "summary": "Reason an installer could not be read: `not_inno` (no loader offset table), `unsupported_version` (not 5.5.7 unicode, slices or encryption) or `corrupt` (a CRC, SHA-1 or structure check failed).",
+     "signature": "type InnoErrorCode",
+     "tags": []
+    },
+    {
+     "name": "InnoError",
+     "kind": "class",
+     "line": 39,
+     "documented": true,
+     "summary": "Thrown by `readInnoSetup` and `extractInnoSetup`; `code` says why.",
+     "signature": "class InnoError extends Error",
+     "tags": []
+    },
+    {
+     "name": "InnoFile",
+     "kind": "interface",
+     "line": 50,
+     "documented": true,
+     "summary": "One `[Files]` entry of the installer script.",
+     "signature": "interface InnoFile",
+     "tags": []
+    },
+    {
+     "name": "InnoDataEntry",
+     "kind": "interface",
+     "line": 58,
+     "documented": true,
+     "summary": "Where one payload file lives.",
+     "signature": "interface InnoDataEntry",
+     "tags": []
+    },
+    {
+     "name": "InnoSetupInfo",
+     "kind": "interface",
+     "line": 74,
+     "documented": true,
+     "summary": "Parsed headers of an Inno Setup 5.5.7 (unicode) installer, as returned by `readInnoSetup`.",
+     "signature": "interface InnoSetupInfo",
+     "tags": []
+    },
+    {
+     "name": "INNO_FLAG_CALL_OPTIMIZED",
+     "kind": "const",
+     "line": 90,
+     "documented": true,
+     "summary": "The file went through the x86 call-instruction filter before compression.",
+     "signature": "const INNO_FLAG_CALL_OPTIMIZED",
+     "tags": []
+    },
+    {
+     "name": "INNO_FLAG_CHUNK_ENCRYPTED",
+     "kind": "const",
+     "line": 92,
+     "documented": true,
+     "summary": "The chunk is encrypted (not supported).",
+     "signature": "const INNO_FLAG_CHUNK_ENCRYPTED",
+     "tags": []
+    },
+    {
+     "name": "INNO_FLAG_CHUNK_COMPRESSED",
+     "kind": "const",
+     "line": 94,
+     "documented": true,
+     "summary": "The chunk is LZMA compressed (otherwise stored).",
+     "signature": "const INNO_FLAG_CHUNK_COMPRESSED",
+     "tags": []
+    },
+    {
+     "name": "readInnoSetup",
+     "kind": "function",
+     "line": 287,
+     "documented": true,
+     "summary": "Parse the headers of an Inno Setup 5.5.7 (unicode) installer held in memory. Verifies every CRC-32 on the way (offset table, block headers, block data).",
+     "signature": "function readInnoSetup(installer: Uint8Array): InnoSetupInfo",
+     "tags": [
+      {
+       "tag": "throws",
+       "text": "InnoError `not_inno` when there is no loader offset table, `unsupported_version` when the setup data is not exactly 5.5.7 unicode (or uses a feature this reader does not implement: multi-file \"slices\", encryption), `corrupt` for everything else that does not add up."
+      }
+     ]
+    },
+    {
+     "name": "InnoExtractOptions",
+     "kind": "interface",
+     "line": 401,
+     "documented": true,
+     "summary": "Callbacks for `extractInnoSetup`: which files to deliver, where, and progress reporting.",
+     "signature": "interface InnoExtractOptions",
+     "tags": []
+    },
+    {
+     "name": "InnoExtractResult",
+     "kind": "interface",
+     "line": 422,
+     "documented": true,
+     "summary": "Totals of an `extractInnoSetup` run.",
+     "signature": "interface InnoExtractResult",
+     "tags": []
+    },
+    {
+     "name": "extractInnoSetup",
+     "kind": "function",
+     "line": 453,
+     "documented": true,
+     "summary": "Extract the payload of an Inno Setup 5.5.7 (unicode) installer held in memory. Nothing is executed and nothing is written: files are handed to `onFile`.",
+     "signature": "function extractInnoSetup(installer: Uint8Array, opts: InnoExtractOptions): InnoExtractResult",
+     "tags": [
+      {
+       "tag": "throws",
+       "text": "InnoError as `readInnoSetup`, plus `corrupt` naming the destination when a file fails its SHA-1 check or its chunk cannot be decoded."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/linkmap.ts",
+   "symbols": [
+    {
+     "name": "MapMemoryRegion",
+     "kind": "interface",
+     "line": 12,
+     "documented": true,
+     "summary": "One MEMORY region of the link map (\"Memory Configuration\"): name, origin, length in bytes, attribute letters.",
+     "signature": "interface MapMemoryRegion",
+     "tags": []
+    },
+    {
+     "name": "MapSymbol",
+     "kind": "interface",
+     "line": 15,
+     "documented": true,
+     "summary": "A symbol the map lists inside an input section, with its address.",
+     "signature": "interface MapSymbol",
+     "tags": []
+    },
+    {
+     "name": "MapInput",
+     "kind": "interface",
+     "line": 18,
+     "documented": true,
+     "summary": "One input section placed into an output section (from an object or an archive member), with its address, size and listed symbols.",
+     "signature": "interface MapInput",
+     "tags": []
+    },
+    {
+     "name": "MapOutput",
+     "kind": "interface",
+     "line": 33,
+     "documented": true,
+     "summary": "One output section of the link map: address, size, load address when it differs (data copied from flash), and its input sections.",
+     "signature": "interface MapOutput",
+     "tags": []
+    },
+    {
+     "name": "LinkMap",
+     "kind": "interface",
+     "line": 42,
+     "documented": true,
+     "summary": "A parsed GNU ld (or ld.lld) link map: memory regions, output sections with inputs and symbols, discarded sections and symbol assignments.",
+     "signature": "interface LinkMap",
+     "tags": []
+    },
+    {
+     "name": "LinkMapError",
+     "kind": "class",
+     "line": 52,
+     "documented": true,
+     "summary": "The text is not a link map this parser understands; thrown by parseLinkMap().",
+     "signature": "class LinkMapError extends Error",
+     "tags": []
+    },
+    {
+     "name": "parseLinkMap",
+     "kind": "function",
+     "line": 65,
+     "documented": true,
+     "summary": "Parse the `-Map=` output of GNU ld (pi32v2-ld 2.26) or ld.lld into sections, inputs, symbols, memory regions and assignments. Throws LinkMapError for other text.",
+     "signature": "function parseLinkMap(text: string): LinkMap",
+     "tags": []
+    },
+    {
+     "name": "SizeCategory",
+     "kind": "type",
+     "line": 199,
+     "documented": true,
+     "summary": "What a byte of the firmware is for; the budget groups flash and RAM by these.",
+     "signature": "type SizeCategory",
+     "tags": []
+    },
+    {
+     "name": "CATEGORY_LABEL",
+     "kind": "const",
+     "line": 202,
+     "documented": true,
+     "summary": "Human-readable label of each size category (also the key used in budget.recordBuild).",
+     "signature": "const CATEGORY_LABEL: Record<SizeCategory, string>",
+     "tags": []
+    },
+    {
+     "name": "CategoryRule",
+     "kind": "interface",
+     "line": 209,
+     "documented": true,
+     "summary": "Rule assigning a category: every given pattern (object path, input section name, symbol name) must match.",
+     "signature": "interface CategoryRule",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_CATEGORY_RULES",
+     "kind": "const",
+     "line": 212,
+     "documented": true,
+     "summary": "Evaluated in order; the first rule whose given patterns all match wins. Callers may prepend project rules.",
+     "signature": "const DEFAULT_CATEGORY_RULES: CategoryRule[]",
+     "tags": []
+    },
+    {
+     "name": "SizeRow",
+     "kind": "interface",
+     "line": 227,
+     "documented": true,
+     "summary": "Flash and RAM bytes attributed to one key (category, object or section).",
+     "signature": "interface SizeRow",
+     "tags": []
+    },
+    {
+     "name": "SymbolRow",
+     "kind": "interface",
+     "line": 229,
+     "documented": true,
+     "summary": "One symbol with its size, where it lives (section, object), its category and whether it occupies flash or RAM.",
+     "signature": "interface SymbolRow",
+     "tags": []
+    },
+    {
+     "name": "SizeBreakdown",
+     "kind": "interface",
+     "line": 232,
+     "documented": true,
+     "summary": "Every byte of a link attributed by category, object, section and symbol, plus memory-region use and stack / heap ranges.",
+     "signature": "interface SizeBreakdown",
+     "tags": []
+    },
+    {
+     "name": "sizeBreakdown",
+     "kind": "function",
+     "line": 265,
+     "documented": true,
+     "summary": "Attribute every byte of a link map to categories, objects, sections and symbols. With the ELF, NOBITS sections and exact symbol sizes come from it and data inputs are split per symbol (so tables in one .rodata are categorised one by one); without it, sizes come from the map alone.",
+     "signature": "function sizeBreakdown(map: LinkMap, opts: { elf?: ElfFile; rules?: CategoryRule[]; maxSymbols?: number } = {}): SizeBreakdown",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/lzma.ts",
+   "symbols": [
+    {
+     "name": "LzmaErrorCode",
+     "kind": "type",
+     "line": 17,
+     "documented": true,
+     "summary": "Reason a decode failed: `bad_props` (invalid properties byte, dictionary size or size limits), `truncated` (input ended early), `corrupt` (the stream does not decode) or `too_large` (output over the limit or unallocatable).",
+     "signature": "type LzmaErrorCode",
+     "tags": []
+    },
+    {
+     "name": "LzmaError",
+     "kind": "class",
+     "line": 20,
+     "documented": true,
+     "summary": "Thrown by `lzmaDecodeRaw`; `code` says why.",
+     "signature": "class LzmaError extends Error",
+     "tags": []
+    },
+    {
+     "name": "LzmaDecodeOptions",
+     "kind": "interface",
+     "line": 31,
+     "documented": true,
+     "summary": "Stream parameters and limits for `lzmaDecodeRaw`.",
+     "signature": "interface LzmaDecodeOptions",
+     "tags": []
+    },
+    {
+     "name": "lzmaDecodeRaw",
+     "kind": "function",
+     "line": 92,
+     "documented": true,
+     "summary": "Decode a raw LZMA1 stream.",
+     "signature": "function lzmaDecodeRaw(input: Uint8Array, opts: LzmaDecodeOptions): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "crc32",
+     "kind": "function",
+     "line": 626,
+     "documented": true,
+     "summary": "CRC-32 of `bytes[start, end)` as an unsigned 32-bit number.",
+     "signature": "function crc32(bytes: Uint8Array, start = 0, end = bytes.length): number",
+     "tags": []
+    },
+    {
+     "name": "sha1",
+     "kind": "function",
+     "line": 724,
+     "documented": true,
+     "summary": "SHA-1 digest (20 bytes) of `bytes`. Used for integrity checks only, never for security.",
+     "signature": "function sha1(bytes: Uint8Array): Uint8Array",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/measure.ts",
+   "symbols": [
+    {
+     "name": "BuildMeasurement",
+     "kind": "interface",
+     "line": 8,
+     "documented": true,
+     "summary": "Input of the `budget.recordBuild` tool (@fm1box/budget node.ts BuildMeasurementSchema).",
+     "signature": "interface BuildMeasurement",
+     "tags": []
+    },
+    {
+     "name": "buildMeasurement",
+     "kind": "function",
+     "line": 31,
+     "documented": true,
+     "summary": "Build the measurement record of one build. - appImageBytes: bytes of app.bin in the package (what occupies the app slot) - staticRamBytes: every statically allocated RAM byte (.data, .bss, pool, noinit, RAM-resident code) - stackBytes: sum of the stack ranges the linker script assigns (`*_lo` .. `*_top`) Categories are keyed by their label (e.g. \"DSP tables\") so the budget bar can show them as they are.",
+     "signature": "function buildMeasurement(o: { target: string; appImageBytes: number; packageSha256?: string; breakdown: SizeBreakdown; at?: string; designFingerprint?: string; projectRevision?: number | null; topN?: number; }): BuildMeasurement",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node/emucheck.ts",
+   "symbols": [
+    {
+     "name": "EmuCheckOptions",
+     "kind": "interface",
+     "line": 21,
+     "documented": true,
+     "summary": "What emuCheck() boots and measures: the emulator WASM, the package, boot time, MIDI note, panel key, optional navigation step and screenshots.",
+     "signature": "interface EmuCheckOptions",
+     "tags": []
+    },
+    {
+     "name": "LcdCapture",
+     "kind": "interface",
+     "line": 42,
+     "documented": true,
+     "summary": "One captured LCD frame.",
+     "signature": "interface LcdCapture",
+     "tags": []
+    },
+    {
+     "name": "AudioMeasure",
+     "kind": "interface",
+     "line": 45,
+     "documented": true,
+     "summary": "Level of a stretch of emulator audio (left channel, DC removed): RMS, peak and an estimated fundamental.",
+     "signature": "interface AudioMeasure",
+     "tags": []
+    },
+    {
+     "name": "EmuCheckResult",
+     "kind": "interface",
+     "line": 48,
+     "documented": true,
+     "summary": "Outcome of emuCheck(): boot / halt state, LCD statistics, audio before, during and after a MIDI note, optional key and navigation results.",
+     "signature": "interface EmuCheckResult",
+     "tags": []
+    },
+    {
+     "name": "measureAudio",
+     "kind": "function",
+     "line": 122,
+     "documented": true,
+     "summary": "RMS, peak and zero-crossing frequency estimate of mono samples (the estimate is the fundamental only for simple waveforms).",
+     "signature": "function measureAudio(samples: Float32Array, sampleRate = 44100): AudioMeasure",
+     "tags": []
+    },
+    {
+     "name": "lcdToBmp",
+     "kind": "function",
+     "line": 144,
+     "documented": true,
+     "summary": "24-bit BMP of the 240x240 RGB565 LCD.",
+     "signature": "function lcdToBmp(lcd: Uint16Array, w = 240, h = 240): Buffer",
+     "tags": []
+    },
+    {
+     "name": "emuCheck",
+     "kind": "function",
+     "line": 157,
+     "documented": true,
+     "summary": "Boot a .fwsc in the fm1-emu instruction emulator and measure it: LCD after boot, silence, a MIDI note held and released, optionally a panel key and a navigation (button press with mid / settled LCD captures).",
+     "signature": "async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node/engine.ts",
+   "symbols": [
+    {
+     "name": "FileRef",
+     "kind": "interface",
+     "line": 25,
+     "documented": true,
+     "summary": "A file produced or read by a build: path as given in the plan, size in bytes and sha256 (hex).",
+     "signature": "interface FileRef",
+     "tags": []
+    },
+    {
+     "name": "StepRecord",
+     "kind": "interface",
+     "line": 28,
+     "documented": true,
+     "summary": "One executed (or cache-satisfied) step of a build, with its command, outputs and diagnostics.",
+     "signature": "interface StepRecord",
+     "tags": []
+    },
+    {
+     "name": "ImageResult",
+     "kind": "interface",
+     "line": 46,
+     "documented": true,
+     "summary": "What one image of the plan produced: objects, ELF summary, map, binary image and (for the loader) ota.bin. Null until that step succeeds.",
+     "signature": "interface ImageResult",
+     "tags": []
+    },
+    {
+     "name": "BuildManifest",
+     "kind": "interface",
+     "line": 59,
+     "documented": true,
+     "summary": "Complete record of a build run, returned by `BuildEngine.run` and written to `<outDir>/build-manifest.json`. `ok` is true only when no step failed, the run was not cancelled and a verified package was written.",
+     "signature": "interface BuildManifest",
+     "tags": []
+    },
+    {
+     "name": "EngineOptions",
+     "kind": "interface",
+     "line": 78,
+     "documented": true,
+     "summary": "Construction options of `BuildEngine`.",
+     "signature": "interface EngineOptions",
+     "tags": []
+    },
+    {
+     "name": "RunOptions",
+     "kind": "interface",
+     "line": 87,
+     "documented": true,
+     "summary": "Per-run options of `BuildEngine.run`: cancellation, step progress callback and cache bypass.",
+     "signature": "interface RunOptions",
+     "tags": []
+    },
+    {
+     "name": "BuildEngine",
+     "kind": "class",
+     "line": 103,
+     "documented": true,
+     "summary": "Executes a `BuildPlan` (generate, compile, link, image, package) with the content-addressed cache described above. `run` fails (via `ToolchainManager.require`) when the plan's toolchain does not verify; after that it compiles units in parallel, stops at the first failed step and reports it in the returned `BuildManifest`.",
+     "signature": "class BuildEngine",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node/exec.ts",
+   "symbols": [
+    {
+     "name": "ExecOptions",
+     "kind": "interface",
+     "line": 10,
+     "documented": true,
+     "summary": "Options of `runProcess`. `timeoutMs` and `signal` kill the child; no timeout is applied when omitted.",
+     "signature": "interface ExecOptions",
+     "tags": []
+    },
+    {
+     "name": "ExecResult",
+     "kind": "interface",
+     "line": 21,
+     "documented": true,
+     "summary": "Outcome of `runProcess`: exit code, captured output (UTF-8) and how the process ended.",
+     "signature": "interface ExecResult",
+     "tags": []
+    },
+    {
+     "name": "runProcess",
+     "kind": "function",
+     "line": 41,
+     "documented": true,
+     "summary": "Runs `file` with an explicit argument array (no shell, hidden window) and collects its output. Never rejects: spawn failures, cancellation and timeouts are reported in the `ExecResult`.",
+     "signature": "function runProcess(file: string, args: readonly string[], opts: ExecOptions): Promise<ExecResult>",
+     "tags": []
+    },
+    {
+     "name": "sha256Hex",
+     "kind": "function",
+     "line": 78,
+     "documented": true,
+     "summary": "sha256 of bytes or a string (UTF-8), lower-case hex.",
+     "signature": "function sha256Hex(data: Uint8Array | string): string",
+     "tags": []
+    },
+    {
+     "name": "sha256File",
+     "kind": "function",
+     "line": 83,
+     "documented": true,
+     "summary": "sha256 of a file, streamed, lower-case hex. Rejects with the read stream's error.",
+     "signature": "function sha256File(path: string): Promise<string>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node/project-build.ts",
+   "symbols": [
+    {
+     "name": "DEV_NATIVE_DIR",
+     "kind": "const",
+     "line": 17,
+     "documented": true,
+     "summary": "packages/sdk/native when running from source.",
+     "signature": "const DEV_NATIVE_DIR",
+     "tags": []
+    },
+    {
+     "name": "DEV_CANVAS_NATIVE_DIR",
+     "kind": "const",
+     "line": 19,
+     "documented": true,
+     "summary": "packages/canvas/native (the band renderer fm1box_gfx.c) when running from source.",
+     "signature": "const DEV_CANVAS_NATIVE_DIR",
+     "tags": []
+    },
+    {
+     "name": "FELUCCA_BSP_DIGEST",
+     "kind": "const",
+     "line": 25,
+     "documented": true,
+     "summary": "sha256 over \"path:sha256(content without CR)\" of every file under chip/, boards/fm1/ and loader/ of felucca-bsp at FELUCCA_BSP_COMMIT. A tree with another digest is another revision and is refused.",
+     "signature": "const FELUCCA_BSP_DIGEST",
+     "tags": []
+    },
+    {
+     "name": "bspDigest",
+     "kind": "function",
+     "line": 40,
+     "documented": true,
+     "summary": "Digest identifying a felucca-bsp tree (see FELUCCA_BSP_DIGEST) and the number of files it covers.",
+     "signature": "function bspDigest(dir: string):",
+     "tags": []
+    },
+    {
+     "name": "PlatformLocation",
+     "kind": "interface",
+     "line": 47,
+     "documented": true,
+     "summary": "A located, digest-verified felucca-bsp tree and where it was found.",
+     "signature": "interface PlatformLocation",
+     "tags": []
+    },
+    {
+     "name": "locatePlatform",
+     "kind": "function",
+     "line": 50,
+     "documented": true,
+     "summary": "Find the pinned felucca-bsp tree: bundled resource, FM1BOX_FELUCCA_BSP, or the development checkouts.",
+     "signature": "function locatePlatform(o: { resourcesDir?: string; env?: NodeJS.ProcessEnv; extra?: string[] }): PlatformLocation",
+     "tags": []
+    },
+    {
+     "name": "BuildProjectOptions",
+     "kind": "interface",
+     "line": 84,
+     "documented": true,
+     "summary": "Inputs of buildProject(): project directory, toolchain manager, shared object cache, platform tree and native source directories, plus cancellation / step callbacks.",
+     "signature": "interface BuildProjectOptions extends RunOptions",
+     "tags": []
+    },
+    {
+     "name": "ProjectBuildResult",
+     "kind": "interface",
+     "line": 98,
+     "documented": true,
+     "summary": "Result of buildProject(): the manifest plus what was generated and scaffolded.",
+     "signature": "interface ProjectBuildResult",
+     "tags": []
+    },
+    {
+     "name": "scaffoldProject",
+     "kind": "function",
+     "line": 108,
+     "documented": true,
+     "summary": "Copy the template application into a project that has no sources. Never overwrites.",
+     "signature": "function scaffoldProject(projectDir: string, nativeDir: string = DEV_NATIVE_DIR): string[]",
+     "tags": []
+    },
+    {
+     "name": "buildProject",
+     "kind": "function",
+     "line": 126,
+     "documented": true,
+     "summary": "Build an FM1box project: generate (tables; for a designed project the screens, flow and instrument emitters and the bindings) -> compile -> link -> map -> image -> package -> manifest, through the content-addressed cache. A template project (no screens, no graphs) gets src/app.c scaffolded on its first build.",
+     "signature": "async function buildProject(project: Project, o: BuildProjectOptions): Promise<ProjectBuildResult>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node/project-cli.ts",
+   "symbols": [
+    {
+     "name": "designedDemoProject",
+     "kind": "function",
+     "line": 29,
+     "documented": true,
+     "summary": "The demonstration project: two screens with widgets, a slide transition on HOME, the FM Bell instrument.",
+     "signature": "function designedDemoProject(): Project",
+     "tags": []
+    },
+    {
+     "name": "referenceScreen",
+     "kind": "function",
+     "line": 66,
+     "documented": true,
+     "summary": "TypeScript reference image of a screen with every binding slot at 0 (what the firmware shows before live bindings).",
+     "signature": "function referenceScreen(project: Project, screenId: string): Uint16Array",
+     "tags": []
+    },
+    {
+     "name": "run",
+     "kind": "function",
+     "line": 79,
+     "documented": true,
+     "summary": "CLI entry (`cli.ts project`): build the designed demo project, prove the incremental cache and reproducibility, measure it and boot it in the emulator; writes system/tests/results/build-project.json. Exit code 0 only when every check passes.",
+     "signature": "async function run(_rest: string[], manager: ToolchainManager): Promise<number>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node/reference-cli.ts",
+   "symbols": [
+    {
+     "name": "referenceContext",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "The `ReferenceContext` of this repository: sources from `vendor/upstream`, builds under `system/.cache/build`, the twin's emulator wasm, screenshots in `system/tests/results/screenshots`, and the Dinghy 0.6.1 release to compare with.",
+     "signature": "function referenceContext(manager: ToolchainManager): ReferenceContext",
+     "tags": []
+    },
+    {
+     "name": "run",
+     "kind": "function",
+     "line": 42,
+     "documented": true,
+     "summary": "Entry point for `cli.ts reference <name|all>` (and `template`, delegated to template-cli). Builds the named references, merges their records into build-reference.json with repository-relative paths, and returns the process exit code: 0 when every build succeeded, 1 otherwise.",
+     "signature": "async function run(cmd: string, rest: string[], manager: ToolchainManager): Promise<number>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node/reference.ts",
+   "symbols": [
+    {
+     "name": "ReferenceName",
+     "kind": "type",
+     "line": 16,
+     "documented": true,
+     "summary": "The upstream reference firmwares: zvenson/dinghy, the felucca-bsp hardware test and m-vave/fm1_open.",
+     "signature": "type ReferenceName",
+     "tags": []
+    },
+    {
+     "name": "ReferenceContext",
+     "kind": "interface",
+     "line": 19,
+     "documented": true,
+     "summary": "Where reference builds read sources from and write to, plus the emulator assets used to boot the result.",
+     "signature": "interface ReferenceContext",
+     "tags": []
+    },
+    {
+     "name": "ReferenceRecord",
+     "kind": "interface",
+     "line": 36,
+     "documented": true,
+     "summary": "Evidence of one reference build: commands run, outputs, and the reproducibility, no-change rebuild, upstream-release comparison and emulator checks. Checks that did not run are null.",
+     "signature": "interface ReferenceRecord",
+     "tags": []
+    },
+    {
+     "name": "gitHead",
+     "kind": "function",
+     "line": 64,
+     "documented": true,
+     "summary": "Commit hash of HEAD in the git checkout `dir`. Throws `Error` when `git rev-parse` fails.",
+     "signature": "async function gitHead(dir: string): Promise<string>",
+     "tags": []
+    },
+    {
+     "name": "copySource",
+     "kind": "function",
+     "line": 71,
+     "documented": true,
+     "summary": "Copy a source tree without its .git directory and without build outputs.",
+     "signature": "function copySource(from: string, to: string): void",
+     "tags": []
+    },
+    {
+     "name": "buildReference",
+     "kind": "function",
+     "line": 137,
+     "documented": true,
+     "summary": "Builds one reference firmware from a fresh copy of its vendored source: a clean build, a second clean build (reproducibility), a no-change rebuild (incremental cache), an optional comparison with the upstream release and an emulator boot. If the exact hwtest link line fails, it retries with `--gc-sections -e _start` and keeps the failed attempt in `upstreamExactAttempt`.",
+     "signature": "async function buildReference(name: ReferenceName, ctx: ReferenceContext, variant = 0): Promise<ReferenceRecord>",
+     "tags": []
+    },
+    {
+     "name": "directorySize",
+     "kind": "function",
+     "line": 228,
+     "documented": true,
+     "summary": "Total size in bytes of all regular files under `dir`, recursively.",
+     "signature": "function directorySize(dir: string): number",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node/template-cli.ts",
+   "symbols": [
+    {
+     "name": "run",
+     "kind": "function",
+     "line": 22,
+     "documented": true,
+     "summary": "Entry point for `cli.ts template`: runs the evidence sequence described above on a fresh template project and writes build-template.json. Returns 0 when the final build succeeds and the emulator did not halt, else 1.",
+     "signature": "async function run(_rest: string[], manager: ToolchainManager): Promise<number>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node/toolchain.ts",
+   "symbols": [
+    {
+     "name": "FetchLike",
+     "kind": "type",
+     "line": 26,
+     "documented": true,
+     "summary": "The subset of `fetch` the manager uses; injected so downloads go through the host's network gateway.",
+     "signature": "type FetchLike",
+     "tags": []
+    },
+    {
+     "name": "ToolchainManagerOptions",
+     "kind": "interface",
+     "line": 29,
+     "documented": true,
+     "summary": "Construction options of `ToolchainManager`. `platform` / `arch` default to the running process.",
+     "signature": "interface ToolchainManagerOptions",
+     "tags": []
+    },
+    {
+     "name": "ProvisionOptions",
+     "kind": "interface",
+     "line": 42,
+     "documented": true,
+     "summary": "Options of `ToolchainManager.provision`; `onProgress` receives a fraction in [0, 1] and a message.",
+     "signature": "interface ProvisionOptions",
+     "tags": []
+    },
+    {
+     "name": "ProvisionResult",
+     "kind": "interface",
+     "line": 50,
+     "documented": true,
+     "summary": "Result of `provision` / `harvestPackResources`: install root, verified status, logged steps and download facts.",
+     "signature": "interface ProvisionResult",
+     "tags": []
+    },
+    {
+     "name": "DownloadOptions",
+     "kind": "interface",
+     "line": 80,
+     "documented": true,
+     "summary": "Options of `downloadResumable`. `sha256` null skips the hash check.",
+     "signature": "interface DownloadOptions",
+     "tags": []
+    },
+    {
+     "name": "downloadResumable",
+     "kind": "function",
+     "line": 95,
+     "documented": true,
+     "summary": "Download to `dest` via `dest.part`, resuming a partial file with an HTTP Range request. The finished file is hashed in full; a mismatch deletes it and fails with code \"hash_mismatch\".",
+     "signature": "async function downloadResumable(o: DownloadOptions): Promise<{ bytes: number; sha256: string; resumedFrom: number }>",
+     "tags": []
+    },
+    {
+     "name": "ExtractResult",
+     "kind": "interface",
+     "line": 153,
+     "documented": true,
+     "summary": "Files unpacked by an extractor: relative path (forward slashes) -> sha256, plus the total size in bytes.",
+     "signature": "interface ExtractResult",
+     "tags": []
+    },
+    {
+     "name": "extractZip",
+     "kind": "function",
+     "line": 159,
+     "documented": true,
+     "summary": "Unpack a zip into `destRoot`. Every entry name goes through `safeArchivePath`; nothing can be written outside the root.",
+     "signature": "async function extractZip(zipPath: string, destRoot: string, opts: { stripPrefix?: string; signal?: AbortSignal; onProgress?: (bytes: number) => void } = {}): Promise<ExtractResult>",
+     "tags": []
+    },
+    {
+     "name": "extractTarXz",
+     "kind": "function",
+     "line": 206,
+     "documented": true,
+     "summary": "Unpack a .tar.xz with the system `tar` after checking every listed name with `safeArchivePath`.",
+     "signature": "async function extractTarXz(tarPath: string, destRoot: string, opts: { stripPrefix?: string; signal?: AbortSignal } = {}): Promise<ExtractResult>",
+     "tags": []
+    },
+    {
+     "name": "ToolchainManager",
+     "kind": "class",
+     "line": 272,
+     "documented": true,
+     "summary": "Locates, verifies and provisions the toolchains of `TOOLCHAINS` on this host. Lookup order is the setPath setting, then the toolchain's env var, then the managed roots. Failures are raised with `fail` from `@fm1box/tools` (codes such as `unknown_toolchain`, `toolchain_missing`, `toolchain_hash_mismatch`).",
+     "signature": "class ToolchainManager",
+     "tags": []
+    },
+    {
+     "name": "insideAny",
+     "kind": "function",
+     "line": 566,
+     "documented": true,
+     "summary": "True when `p` lies inside one of the manager's roots (used by build.clean to refuse deleting elsewhere).",
+     "signature": "function insideAny(roots: string[], p: string): boolean",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/node.ts",
+   "symbols": [
+    {
+     "name": "SdkOptions",
+     "kind": "interface",
+     "line": 34,
+     "documented": true,
+     "summary": "Options of registerSdkTools(): extra toolchain roots, native source directories, the git executable and the environment.",
+     "signature": "interface SdkOptions",
+     "tags": []
+    },
+    {
+     "name": "SdkService",
+     "kind": "interface",
+     "line": 47,
+     "documented": true,
+     "summary": "What registerSdkTools() returns to the main process: the toolchain manager and the last build of the open project.",
+     "signature": "interface SdkService",
+     "tags": []
+    },
+    {
+     "name": "registerSdkTools",
+     "kind": "function",
+     "line": 85,
+     "documented": true,
+     "summary": "Register the SDK tools: toolchain.status|provision|setPath, build.run|status|diagnostics|clean|manifest|artifacts|map, package.inspect|diff, flash.layout, source.tree|read|search|write (path-scoped to the project) and git.status|commit|log|diff. build.run hands measured sizes to budget.recordBuild when the budget service is registered.",
+     "signature": "function registerSdkTools(registry: ToolRegistry, host: HostServices, opts: SdkOptions = {}): SdkService",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/plan.ts",
+   "symbols": [
+    {
+     "name": "CompileUnit",
+     "kind": "interface",
+     "line": 15,
+     "documented": true,
+     "summary": "One compiler invocation of a plan: source, object and the exact flags.",
+     "signature": "interface CompileUnit",
+     "tags": []
+    },
+    {
+     "name": "LinkPlan",
+     "kind": "interface",
+     "line": 27,
+     "documented": true,
+     "summary": "The link step of an image: full linker arguments, cache inputs and the ELF / map it produces.",
+     "signature": "interface LinkPlan",
+     "tags": []
+    },
+    {
+     "name": "ImageKind",
+     "kind": "type",
+     "line": 37,
+     "documented": true,
+     "summary": "How the binary image is cut from the linked ELF; `maxBytes` is the size limit the image must fit.",
+     "signature": "type ImageKind",
+     "tags": []
+    },
+    {
+     "name": "ImagePlan",
+     "kind": "interface",
+     "line": 46,
+     "documented": true,
+     "summary": "Everything needed to produce one image (the app or the update loader): compile units, link and image cut.",
+     "signature": "interface ImagePlan",
+     "tags": []
+    },
+    {
+     "name": "PackagePlan",
+     "kind": "interface",
+     "line": 56,
+     "documented": true,
+     "summary": "How the images are packaged into a `.fwsc`: flash layout, identity marker, output path, loader and resources.",
+     "signature": "interface PackagePlan",
+     "tags": []
+    },
+    {
+     "name": "BuildPlan",
+     "kind": "interface",
+     "line": 70,
+     "documented": true,
+     "summary": "A complete firmware build: generated files, every image, packaging, and provenance (`meta`: licence, upstream source, file:line evidence and declared deviations from the upstream build).",
+     "signature": "interface BuildPlan",
+     "tags": []
+    },
+    {
+     "name": "COMMUNITY_CFLAGS",
+     "kind": "const",
+     "line": 97,
+     "documented": true,
+     "summary": "CFLAGS of the Felucca family (dinghy tools/build.py:46; felucca-bsp examples/hwtest/build.sh:19; fm1-base tools/build.py:445).",
+     "signature": "const COMMUNITY_CFLAGS",
+     "tags": []
+    },
+    {
+     "name": "DinghyOptions",
+     "kind": "interface",
+     "line": 104,
+     "documented": true,
+     "summary": "Inputs of `dinghyPlan`: the Dinghy checkout, its commit, optional release version and AC79 resource paths.",
+     "signature": "interface DinghyOptions",
+     "tags": []
+    },
+    {
+     "name": "dinghyPlan",
+     "kind": "function",
+     "line": 117,
+     "documented": true,
+     "summary": "Build plan for zvenson/dinghy, replicating tools/build.py: update loader + XIP app, packaged in the community FM-1 layout. Throws `Error` when `release` is not X.Y, X.Y.Z or X.Y-suffix (one digit each).",
+     "signature": "function dinghyPlan(o: DinghyOptions): BuildPlan",
+     "tags": []
+    },
+    {
+     "name": "BspOptions",
+     "kind": "interface",
+     "line": 197,
+     "documented": true,
+     "summary": "Inputs of `hwtestPlan`: the felucca-bsp checkout, its commit and AC79 resource paths.",
+     "signature": "interface BspOptions",
+     "tags": []
+    },
+    {
+     "name": "bspLoaderImage",
+     "kind": "function",
+     "line": 210,
+     "documented": true,
+     "summary": "The update loader of felucca-bsp, built the way fm1-base builds it (tools/build.py:928-945). Paths relative to the bsp root.",
+     "signature": "function bspLoaderImage(bsp: string, out: string, extraFlags: string[] = []): ImagePlan",
+     "tags": []
+    },
+    {
+     "name": "hwtestPlan",
+     "kind": "function",
+     "line": 231,
+     "documented": true,
+     "summary": "Build plan for the felucca-bsp hardware test (examples/hwtest/build.sh), with the loader built per fm1-base, packaged in the community FM-1 layout as identity FM-1_1200.",
+     "signature": "function hwtestPlan(o: BspOptions): BuildPlan",
+     "tags": []
+    },
+    {
+     "name": "OfficialOptions",
+     "kind": "interface",
+     "line": 281,
+     "documented": true,
+     "summary": "Inputs of `officialPlan`, gathered from an m-vave/fm1_open checkout.",
+     "signature": "interface OfficialOptions",
+     "tags": []
+    },
+    {
+     "name": "OFFICIAL_FLAGS",
+     "kind": "const",
+     "line": 299,
+     "documented": true,
+     "summary": "Flags of Build.ps1:358-362.",
+     "signature": "const OFFICIAL_FLAGS",
+     "tags": []
+    },
+    {
+     "name": "officialPlan",
+     "kind": "function",
+     "line": 310,
+     "documented": true,
+     "summary": "Build plan for the official FM1 Open firmware, replicating m-vave/fm1_open sdk/Build.ps1: per-file flags, generated build identity and linker script, LTO link, section-concatenated image and the official layout with the SDK's prebuilt ota.bin.",
+     "signature": "function officialPlan(o: OfficialOptions): BuildPlan",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/project.ts",
+   "symbols": [
+    {
+     "name": "FELUCCA_BSP_COMMIT",
+     "kind": "const",
+     "line": 28,
+     "documented": true,
+     "summary": "felucca-bsp revision the adapter is written against (the commit proven in the reference build).",
+     "signature": "const FELUCCA_BSP_COMMIT",
+     "tags": []
+    },
+    {
+     "name": "ProjectBuildSettings",
+     "kind": "interface",
+     "line": 31,
+     "documented": true,
+     "summary": "Build settings of a project (from `project.settings` keys `sdk.*`): package identity, USB product name, template colours.",
+     "signature": "interface ProjectBuildSettings",
+     "tags": []
+    },
+    {
+     "name": "ProjectBuildError",
+     "kind": "class",
+     "line": 40,
+     "documented": true,
+     "summary": "A project cannot be turned into firmware sources or a plan; `code` is stable, `hint` says how to fix it. The node layer turns it into a tool failure.",
+     "signature": "class ProjectBuildError extends Error",
+     "tags": []
+    },
+    {
+     "name": "projectBuildSettings",
+     "kind": "function",
+     "line": 50,
+     "documented": true,
+     "summary": "Build settings live in `project.settings` under `sdk.*`; absent values get defaults.",
+     "signature": "function projectBuildSettings(project: Project): ProjectBuildSettings",
+     "tags": []
+    },
+    {
+     "name": "GeneratedFile",
+     "kind": "interface",
+     "line": 106,
+     "documented": true,
+     "summary": "A file written before compiling: `path` relative to the project directory (always under build/gen/), `content` its exact text.",
+     "signature": "interface GeneratedFile",
+     "tags": []
+    },
+    {
+     "name": "generateProjectSources",
+     "kind": "function",
+     "line": 112,
+     "documented": true,
+     "summary": "Sources generated from the project document. Deterministic: the same project and hardware profile give byte-identical files (they are inputs of a reproducible build).",
+     "signature": "function generateProjectSources(project: Project, profile: HardwareProfile): GeneratedFile[]",
+     "tags": []
+    },
+    {
+     "name": "FirmwareKind",
+     "kind": "type",
+     "line": 185,
+     "documented": true,
+     "summary": "How a project becomes firmware: `designed` (screens / instrument from the editors) or `template` (src/app.c).",
+     "signature": "type FirmwareKind",
+     "tags": []
+    },
+    {
+     "name": "FirmwareParts",
+     "kind": "interface",
+     "line": 188,
+     "documented": true,
+     "summary": "What a designed firmware contains, for manifests, the deployment explorer and the budget.",
+     "signature": "interface FirmwareParts",
+     "tags": []
+    },
+    {
+     "name": "FirmwareUnit",
+     "kind": "interface",
+     "line": 203,
+     "documented": true,
+     "summary": "A generated or runtime C file the plan compiles, with what it is.",
+     "signature": "interface FirmwareUnit",
+     "tags": []
+    },
+    {
+     "name": "FirmwareSources",
+     "kind": "interface",
+     "line": 213,
+     "documented": true,
+     "summary": "Everything generateFirmwareSources() produced.",
+     "signature": "interface FirmwareSources",
+     "tags": []
+    },
+    {
+     "name": "DSP_CFLAGS",
+     "kind": "const",
+     "line": 225,
+     "documented": true,
+     "summary": "Flags for the generated DSP units (float32 kernels). Hardware single-precision float, no FMA contraction, wrapping integer overflow and strict float semantics, as the official FM1 Open build compiles its engine (m-vave/fm1_open sdk/Build.ps1:358 `-mcpu=r3 -mfprev1`, :380 `-fwrapv -fno-fast-math -ffp-contract=off`); `-ffp-contract=off` is also what @fm1box/instruments requires for host/target equivalence.",
+     "signature": "const DSP_CFLAGS",
+     "tags": []
+    },
+    {
+     "name": "firmwareKind",
+     "kind": "function",
+     "line": 228,
+     "documented": true,
+     "summary": "Firmware kind of a project: any screen or DSP graph makes it `designed`.",
+     "signature": "function firmwareKind(project: Project): FirmwareKind",
+     "tags": []
+    },
+    {
+     "name": "cssToRgb565",
+     "kind": "function",
+     "line": 233,
+     "documented": true,
+     "summary": "'#rrggbb' / '#rgb' -> RGB565 (other forms: black).",
+     "signature": "function cssToRgb565(css: string | undefined): number",
+     "tags": []
+    },
+    {
+     "name": "firmwareGraph",
+     "kind": "function",
+     "line": 243,
+     "documented": true,
+     "summary": "The graph a firmware plays: settings `sdk.instrument`, else the first graph instrument, else the first graph.",
+     "signature": "function firmwareGraph(project: Project):",
+     "tags": []
+    },
+    {
+     "name": "generateFirmwareSources",
+     "kind": "function",
+     "line": 264,
+     "documented": true,
+     "summary": "Sources of a project's firmware: the base files (generateProjectSources) plus, for a designed project, the emitters' output (@fm1box/canvas emitScreenC, @fm1box/motion emitFlowC, @fm1box/instruments emitProjectGraphC) and the SDK's bindings (flow state -> screen, panel controls -> flow control numbers). Deterministic. Throws ProjectBuildError with the emitter's findings when a part cannot be generated.",
+     "signature": "function generateFirmwareSources(project: Project, profile: HardwareProfile): FirmwareSources",
+     "tags": []
+    },
+    {
+     "name": "ProjectPlanOptions",
+     "kind": "interface",
+     "line": 384,
+     "documented": true,
+     "summary": "Inputs of projectPlan(): where the project, platform tree and native sources are, which user sources exist, and the packaging resources.",
+     "signature": "interface ProjectPlanOptions",
+     "tags": []
+    },
+    {
+     "name": "objectNameFor",
+     "kind": "function",
+     "line": 406,
+     "documented": true,
+     "summary": "Object file of a user source: `src/dsp/osc.c` -> `build/obj/dsp_osc.c.o` (unsafe characters replaced; unique per source path).",
+     "signature": "function objectNameFor(source: string): string",
+     "tags": []
+    },
+    {
+     "name": "projectPlan",
+     "kind": "function",
+     "line": 414,
+     "documented": true,
+     "summary": "The complete build plan of an FM1box project on the felucca-bsp platform: platform units, generated units, the application (FM1box glue for a designed project, src/ for a template project), loader, link, package.",
+     "signature": "function projectPlan(o: ProjectPlanOptions): BuildPlan",
+     "tags": []
+    },
+    {
+     "name": "PROJECT_SCAFFOLD",
+     "kind": "const",
+     "line": 494,
+     "documented": true,
+     "summary": "What a new template project's src/ starts with: destination (relative to the project) <- file in packages/sdk/native. Designed projects get no scaffold: fm1box_main.c is their application.",
+     "signature": "const PROJECT_SCAFFOLD: ReadonlyArray<{ to: string; from: string }>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/toolchains.ts",
+   "symbols": [
+    {
+     "name": "HostKey",
+     "kind": "type",
+     "line": 13,
+     "documented": true,
+     "summary": "A host platform as `${process.platform}-${process.arch}`, limited to the hosts toolchains are published for.",
+     "signature": "type HostKey",
+     "tags": []
+    },
+    {
+     "name": "ALL_HOSTS",
+     "kind": "const",
+     "line": 15,
+     "documented": true,
+     "summary": "Every `HostKey`.",
+     "signature": "const ALL_HOSTS: readonly HostKey[]",
+     "tags": []
+    },
+    {
+     "name": "hostKey",
+     "kind": "function",
+     "line": 18,
+     "documented": true,
+     "summary": "The `HostKey` for a platform/arch pair (e.g. `process.platform`, `process.arch`), or null when it is not a known host.",
+     "signature": "function hostKey(platform: string, arch: string): HostKey | null",
+     "tags": []
+    },
+    {
+     "name": "ArchiveKind",
+     "kind": "type",
+     "line": 24,
+     "documented": true,
+     "summary": "Container format of a toolchain download; `inno-setup` installers are unpacked without being run.",
+     "signature": "type ArchiveKind",
+     "tags": []
+    },
+    {
+     "name": "ToolchainArchive",
+     "kind": "interface",
+     "line": 27,
+     "documented": true,
+     "summary": "One downloadable archive of a toolchain for one host.",
+     "signature": "interface ToolchainArchive",
+     "tags": []
+    },
+    {
+     "name": "ToolchainRole",
+     "kind": "type",
+     "line": 41,
+     "documented": true,
+     "summary": "What a toolchain is for: compiling firmware for pi32v2, compiling for the host, or vendor files used when packing images.",
+     "signature": "type ToolchainRole",
+     "tags": []
+    },
+    {
+     "name": "ToolchainFlavor",
+     "kind": "type",
+     "line": 43,
+     "documented": true,
+     "summary": "How a build drives the tools of this toolchain (see `toolInvocation`).",
+     "signature": "type ToolchainFlavor",
+     "tags": []
+    },
+    {
+     "name": "ToolchainDef",
+     "kind": "interface",
+     "line": 49,
+     "documented": true,
+     "summary": "Manifest entry of one toolchain: origin, supported hosts, licence, download archives, the sha256 file contract that identifies a valid installation, logical tool paths and provisioning/consent text.",
+     "signature": "interface ToolchainDef",
+     "tags": []
+    },
+    {
+     "name": "JIELI_253_CONTRACT",
+     "kind": "const",
+     "line": 82,
+     "documented": true,
+     "summary": "The 22-file contract of `m-vave/fm1_open` `sdk/manifest.json` -> `external_toolchain.files` (commit 4c7496da).",
+     "signature": "const JIELI_253_CONTRACT: Record<string, string>",
+     "tags": []
+    },
+    {
+     "name": "AC79_PACK_CONTRACT",
+     "kind": "const",
+     "line": 108,
+     "documented": true,
+     "summary": "The three JieLi AC79 SDK files every Felucca-family package carries (dinghy `tools/build.py:51-55`, fm1-base `tools/build.py` SDK_SHA256).",
+     "signature": "const AC79_PACK_CONTRACT: Record<string, string>",
+     "tags": []
+    },
+    {
+     "name": "TOOLCHAINS",
+     "kind": "const",
+     "line": 124,
+     "documented": true,
+     "summary": "Every toolchain FM1box knows: JieLi Windows 2.5.3 (target), Zig (host C compiler), pi32v2-llvm (experimental open target compiler) and the AC79 SDK packaging files. Evidence for each pin is inline.",
+     "signature": "const TOOLCHAINS: readonly ToolchainDef[]",
+     "tags": []
+    },
+    {
+     "name": "getToolchainDef",
+     "kind": "function",
+     "line": 249,
+     "documented": true,
+     "summary": "The `TOOLCHAINS` entry with this id, or `undefined`.",
+     "signature": "function getToolchainDef(id: string): ToolchainDef | undefined",
+     "tags": []
+    },
+    {
+     "name": "ToolchainState",
+     "kind": "type",
+     "line": 258,
+     "documented": true,
+     "summary": "Outcome of locating and verifying a toolchain on this host.",
+     "signature": "type ToolchainState",
+     "tags": []
+    },
+    {
+     "name": "ToolchainOrigin",
+     "kind": "type",
+     "line": 260,
+     "documented": true,
+     "summary": "Where the resolved installation came from: a configured path, the toolchain's env var, or the managed cache.",
+     "signature": "type ToolchainOrigin",
+     "tags": []
+    },
+    {
+     "name": "ToolchainFileCheck",
+     "kind": "interface",
+     "line": 263,
+     "documented": true,
+     "summary": "One contracted file that is absent (`actual` null) or whose sha256 differs from `expected`.",
+     "signature": "interface ToolchainFileCheck",
+     "tags": []
+    },
+    {
+     "name": "ToolchainStatus",
+     "kind": "interface",
+     "line": 266,
+     "documented": true,
+     "summary": "Result of checking one toolchain on this host, with counts, mismatches and the next step for the user.",
+     "signature": "interface ToolchainStatus",
+     "tags": []
+    },
+    {
+     "name": "checkContract",
+     "kind": "function",
+     "line": 291,
+     "documented": true,
+     "summary": "Compare measured hashes with a contract. `actual` maps contract path -> sha256, or null when the file is absent.",
+     "signature": "function checkContract(contract: Record<string, string>, actual: Record<string, string | null | undefined>): ToolchainFileCheck[]",
+     "tags": []
+    },
+    {
+     "name": "contractIdentityText",
+     "kind": "function",
+     "line": 301,
+     "documented": true,
+     "summary": "Stable text whose hash identifies a verified installation.",
+     "signature": "function contractIdentityText(id: string, files: Record<string, string>): string",
+     "tags": []
+    },
+    {
+     "name": "remediationFor",
+     "kind": "function",
+     "line": 309,
+     "documented": true,
+     "summary": "User-facing next step for a toolchain in `state` on `host`: provision it, point the env var or `toolchain.setPath` at an installation, or (for an unsupported host) the alternatives. Null when `found`.",
+     "signature": "function remediationFor(def: ToolchainDef, state: ToolchainState, host: string, mismatches: ToolchainFileCheck[] = []): string | null",
+     "tags": []
+    },
+    {
+     "name": "UnsafeArchivePathError",
+     "kind": "class",
+     "line": 334,
+     "documented": true,
+     "summary": "Thrown by `safeArchivePath` for an entry name that could escape the extraction root; `entry` is the offending name.",
+     "signature": "class UnsafeArchivePathError extends Error",
+     "tags": []
+    },
+    {
+     "name": "safeArchivePath",
+     "kind": "function",
+     "line": 348,
+     "documented": true,
+     "summary": "Validate an archive entry name and return it as a clean, forward-slash, relative path that cannot leave the extraction root. Throws UnsafeArchivePathError for absolute paths, drive letters, UNC paths, `..` segments, NUL bytes, Windows device names, trailing dots/spaces and alternate data streams. `stripPrefix` removes a leading directory; entries outside it return null (skipped, not an error).",
+     "signature": "function safeArchivePath(entry: string, stripPrefix?: string): string | null",
+     "tags": []
+    },
+    {
+     "name": "isInsideRoot",
+     "kind": "function",
+     "line": 375,
+     "documented": true,
+     "summary": "True when `candidate` (already normalised, forward or back slashes) is `root` or lies inside it.",
+     "signature": "function isInsideRoot(root: string, candidate: string, caseInsensitive = false): boolean",
+     "tags": []
+    },
+    {
+     "name": "LogicalTool",
+     "kind": "type",
+     "line": 390,
+     "documented": true,
+     "summary": "Tool names a build asks for; `ToolchainDef.tools` maps them to paths.",
+     "signature": "type LogicalTool",
+     "tags": []
+    },
+    {
+     "name": "toolInvocation",
+     "kind": "function",
+     "line": 397,
+     "documented": true,
+     "summary": "Translate a logical compiler/linker call written for JieLi's toolchain into what a flavor needs. Mirrors charlesvestal/fm1-base tools/build.py `open_tool` (lines 594-620) for the open toolchain. Returns the tool's path relative to the toolchain root and the final argument array.",
+     "signature": "function toolInvocation(def: ToolchainDef, tool: LogicalTool, args: readonly string[]):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/sdk/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "formatBytes",
+     "kind": "function",
+     "line": 23,
+     "documented": true,
+     "summary": "Bytes as \"123 B\" / \"4.5 KiB\" / \"1.00 MiB\"; \"unknown\" for null.",
+     "signature": "function formatBytes(n: number | null | undefined): string",
+     "tags": []
+    },
+    {
+     "name": "hexAddr",
+     "kind": "const",
+     "line": 30,
+     "documented": true,
+     "summary": "Flash address as upper-case hex padded to 5 digits (`0x04120`).",
+     "signature": "const hexAddr",
+     "tags": []
+    },
+    {
+     "name": "FlashRegionView",
+     "kind": "interface",
+     "line": 33,
+     "documented": true,
+     "summary": "A flash region as the flash.layout tool returns it (what the flash map draws).",
+     "signature": "interface FlashRegionView",
+     "tags": []
+    },
+    {
+     "name": "FlashSegment",
+     "kind": "interface",
+     "line": 35,
+     "documented": true,
+     "summary": "A region placed on the to-scale flash bar: left offset and width in percent of the flash size.",
+     "signature": "interface FlashSegment",
+     "tags": []
+    },
+    {
+     "name": "flashBarSegments",
+     "kind": "function",
+     "line": 38,
+     "documented": true,
+     "summary": "Bar segments to scale over the physical flash. Returns [] when the physical size is not established.",
+     "signature": "function flashBarSegments(regions: readonly FlashRegionView[], flashBytes: number | null): FlashSegment[]",
+     "tags": []
+    },
+    {
+     "name": "ActionState",
+     "kind": "interface",
+     "line": 50,
+     "documented": true,
+     "summary": "Whether a Deployment action can run now, and why not.",
+     "signature": "interface ActionState",
+     "tags": []
+    },
+    {
+     "name": "actionAvailability",
+     "kind": "function",
+     "line": 52,
+     "documented": true,
+     "summary": "Which explorer actions can run, given the registered tool names and the build state.",
+     "signature": "function actionAvailability(tools: ReadonlySet<string>, s: { projectOpen: boolean; hasPackage: boolean; building: boolean }): Record<'build' | 'inspect' | 'emulate' | 'validate' | 'backup' | 'deploy' | 'restore', ActionState>",
+     "tags": []
+    },
+    {
+     "name": "DiagnosticView",
+     "kind": "interface",
+     "line": 72,
+     "documented": true,
+     "summary": "A build diagnostic as build.diagnostics returns it.",
+     "signature": "interface DiagnosticView",
+     "tags": []
+    },
+    {
+     "name": "diagnosticRef",
+     "kind": "function",
+     "line": 74,
+     "documented": true,
+     "summary": "`src/app.c:12:5` — the selection reference the editor opens.",
+     "signature": "function diagnosticRef(d: Pick<DiagnosticView, 'file' | 'line' | 'col'>): string | null",
+     "tags": []
+    },
+    {
+     "name": "FlashBar",
+     "kind": "function",
+     "line": 217,
+     "documented": true,
+     "summary": "To-scale bar of the whole flash: one segment per region, protected and unknown regions marked, address range in the tooltip.",
+     "signature": "function FlashBar({ regions, flashBytes }: { regions: readonly FlashRegionView[]; flashBytes: number | null })",
+     "tags": []
+    },
+    {
+     "name": "DeploymentExplorer",
+     "kind": "function",
+     "line": 313,
+     "documented": true,
+     "summary": "Right-sidebar panel `sdk.deployment`: Source layout, Build artifacts and Flash map views with the Build / Inspect / Emulate / Validate / Backup / Deploy / Restore actions (disabled with the reason when the tool behind them is not available).",
+     "signature": "function DeploymentExplorer()",
+     "tags": []
+    },
+    {
+     "name": "DiagnosticList",
+     "kind": "function",
+     "line": 375,
+     "documented": true,
+     "summary": "List of build diagnostics as file:line:col, severity, message and hint; picking one reports its location.",
+     "signature": "function DiagnosticList({ items, onPick }: { items: readonly DiagnosticView[]; onPick?: (ref: string, d: DiagnosticView) => void })",
+     "tags": []
+    },
+    {
+     "name": "BuildLogPanel",
+     "kind": "function",
+     "line": 396,
+     "documented": true,
+     "summary": "Bottom panel `sdk.buildLog`: status of the running / last build and its diagnostics.",
+     "signature": "function BuildLogPanel()",
+     "tags": []
+    },
+    {
+     "name": "registerSdkUi",
+     "kind": "function",
+     "line": 440,
+     "documented": true,
+     "summary": "Register the SDK panels (Deployment explorer on the right, Build Log at the bottom) in every workspace.",
+     "signature": "function registerSdkUi(): void",
+     "tags": []
+    },
+    {
+     "name": "sdkCss",
+     "kind": "const",
+     "line": 446,
+     "documented": true,
+     "summary": "Styles of the SDK panels (scoped by `fm-sdk-` class names); injected once by the app shell.",
+     "signature": "const sdkCss",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

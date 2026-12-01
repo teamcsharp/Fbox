@@ -1,0 +1,335 @@
+{
+ "package": "@fm1box/budget",
+ "modules": [
+  {
+   "file": "packages/budget/src/index.ts",
+   "symbols": [
+    {
+     "name": "BudgetCategory",
+     "kind": "type",
+     "line": 22,
+     "documented": true,
+     "summary": "The eight budget lines of the resource bar, in display order.",
+     "signature": "type BudgetCategory",
+     "tags": []
+    },
+    {
+     "name": "BudgetSource",
+     "kind": "type",
+     "line": 24,
+     "documented": true,
+     "summary": "Where a figure comes from: derived from the design, measured (build / runtime test), or not known.",
+     "signature": "type BudgetSource",
+     "tags": []
+    },
+    {
+     "name": "BudgetStatus",
+     "kind": "type",
+     "line": 26,
+     "documented": true,
+     "summary": "ok below WARN_FRACTION, warn from it, over above the limit, unknown when used or limit is unknown.",
+     "signature": "type BudgetStatus",
+     "tags": []
+    },
+    {
+     "name": "BudgetGroup",
+     "kind": "type",
+     "line": 28,
+     "documented": true,
+     "summary": "Sections of a breakdown. Measured rows (linker map) and design estimates are never mixed in one list.",
+     "signature": "type BudgetGroup",
+     "tags": []
+    },
+    {
+     "name": "GROUP_TITLES",
+     "kind": "const",
+     "line": 31,
+     "documented": true,
+     "summary": "Section headings of the breakdown, per group.",
+     "signature": "const GROUP_TITLES: Record<BudgetGroup, string>",
+     "tags": []
+    },
+    {
+     "name": "BudgetEntity",
+     "kind": "type",
+     "line": 41,
+     "documented": true,
+     "summary": "Project entity a breakdown row or suggestion points at (selected when it is clicked).",
+     "signature": "type BudgetEntity",
+     "tags": []
+    },
+    {
+     "name": "BudgetItem",
+     "kind": "interface",
+     "line": 44,
+     "documented": true,
+     "summary": "One row of a breakdown (an instrument, screen, widget, asset, function, library, linker-map section ...).",
+     "signature": "interface BudgetItem",
+     "tags": []
+    },
+    {
+     "name": "BudgetLine",
+     "kind": "interface",
+     "line": 60,
+     "documented": true,
+     "summary": "One budget category: its figure against its limit, where both come from, and its breakdown.",
+     "signature": "interface BudgetLine",
+     "tags": []
+    },
+    {
+     "name": "BuildMeasurement",
+     "kind": "interface",
+     "line": 89,
+     "documented": true,
+     "summary": "Measured after a build (linker map + package) — recorded by the SDK package.",
+     "signature": "interface BuildMeasurement",
+     "tags": []
+    },
+    {
+     "name": "RuntimeMeasurement",
+     "kind": "interface",
+     "line": 111,
+     "documented": true,
+     "summary": "Measured while running (emulator or device) — recorded by the Twin / bridge packages.",
+     "signature": "interface RuntimeMeasurement",
+     "tags": []
+    },
+    {
+     "name": "Measurements",
+     "kind": "interface",
+     "line": 126,
+     "documented": true,
+     "summary": "The measurements recorded for a project (.fm1box/measurements.json).",
+     "signature": "interface Measurements",
+     "tags": []
+    },
+    {
+     "name": "VerdictState",
+     "kind": "type",
+     "line": 132,
+     "documented": true,
+     "summary": "Overall budget state; see BudgetVerdict.state.",
+     "signature": "type VerdictState",
+     "tags": []
+    },
+    {
+     "name": "BudgetVerdict",
+     "kind": "interface",
+     "line": 135,
+     "documented": true,
+     "summary": "Whether the design may be deployed, and why not. Used as the deploy safety gate.",
+     "signature": "interface BudgetVerdict",
+     "tags": []
+    },
+    {
+     "name": "BudgetSuggestion",
+     "kind": "interface",
+     "line": 147,
+     "documented": true,
+     "summary": "An optimization hint. Suggestions are only offered, never applied.",
+     "signature": "interface BudgetSuggestion",
+     "tags": []
+    },
+    {
+     "name": "BudgetReport",
+     "kind": "interface",
+     "line": 157,
+     "documented": true,
+     "summary": "Everything computeBudget() derives for one project and hardware profile.",
+     "signature": "interface BudgetReport",
+     "tags": []
+    },
+    {
+     "name": "WARN_FRACTION",
+     "kind": "const",
+     "line": 176,
+     "documented": true,
+     "summary": "Share of a limit from which a line is shown as near its limit (warn).",
+     "signature": "const WARN_FRACTION",
+     "tags": []
+    },
+    {
+     "name": "designFingerprint",
+     "kind": "function",
+     "line": 226,
+     "documented": true,
+     "summary": "Content hash of everything in the project except its modification time. Two projects with the same fingerprint describe the same firmware design, whatever session or revision counter produced them. (Not cryptographic: it guards against stale measurements, not against forgery.)",
+     "signature": "function designFingerprint(project: Project): string",
+     "tags": []
+    },
+    {
+     "name": "ComputeOptions",
+     "kind": "interface",
+     "line": 298,
+     "documented": true,
+     "summary": "Inputs of computeBudget() besides the project and profile.",
+     "signature": "interface ComputeOptions",
+     "tags": []
+    },
+    {
+     "name": "computeBudget",
+     "kind": "function",
+     "line": 311,
+     "documented": true,
+     "summary": "Compute the hardware budget of a project against a hardware profile: estimates from the design, combined with the recorded build / runtime measurements when they were taken on this design (matched by designFingerprint). Pure and cached per entity, so it can run on every edit. Unknown values stay null; nothing is guessed.",
+     "signature": "function computeBudget(project: Project, profile: HardwareProfile, opts: ComputeOptions = {}): BudgetReport",
+     "tags": []
+    },
+    {
+     "name": "formatBytes",
+     "kind": "function",
+     "line": 764,
+     "documented": true,
+     "summary": "Human-readable byte count: \"512 B\", \"27.3 KiB\" (one decimal below 100 KiB, so typical edits stay visible), \"443 KiB\", \"1.00 MiB\"; null reads \"unknown\", never zero.",
+     "signature": "function formatBytes(n: number | null): string",
+     "tags": []
+    },
+    {
+     "name": "formatItemValue",
+     "kind": "function",
+     "line": 772,
+     "documented": true,
+     "summary": "An item value in the unit of its line; unknown reads \"unknown\".",
+     "signature": "function formatItemValue(line: Pick<BudgetLine, 'itemUnit'>, item: Pick<BudgetItem, 'value' | 'group' | 'kind'>): string",
+     "tags": []
+    },
+    {
+     "name": "formatLineValue",
+     "kind": "function",
+     "line": 779,
+     "documented": true,
+     "summary": "The headline figure of a line, e.g. \"1.3 KiB / 443 KiB\", \"42%\", \"unknown\".",
+     "signature": "function formatLineValue(l: Pick<BudgetLine, 'used' | 'limit' | 'unit'>): string",
+     "tags": []
+    },
+    {
+     "name": "findBudgetItem",
+     "kind": "function",
+     "line": 786,
+     "documented": true,
+     "summary": "Find an item anywhere in a line's breakdown tree.",
+     "signature": "function findBudgetItem(items: BudgetItem[], id: string): BudgetItem | undefined",
+     "tags": []
+    },
+    {
+     "name": "summarizeBudget",
+     "kind": "function",
+     "line": 796,
+     "documented": true,
+     "summary": "Compact, model-friendly summary of a report.",
+     "signature": "function summarizeBudget(report: BudgetReport)",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/budget/src/node.ts",
+   "symbols": [
+    {
+     "name": "BudgetService",
+     "kind": "interface",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BudgetService",
+     "tags": []
+    },
+    {
+     "name": "createBudgetService",
+     "kind": "function",
+     "line": 59,
+     "documented": false,
+     "summary": "",
+     "signature": "function createBudgetService(host: HostServices): BudgetService",
+     "tags": []
+    },
+    {
+     "name": "registerBudgetTools",
+     "kind": "function",
+     "line": 118,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerBudgetTools(registry: ToolRegistry, service: BudgetService): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/budget/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "budgetCss",
+     "kind": "const",
+     "line": 24,
+     "documented": true,
+     "summary": "Stylesheet of the resource bar, drawer and breakdown panel (injected once by the shell).",
+     "signature": "const budgetCss",
+     "tags": []
+    },
+    {
+     "name": "useBudgetReport",
+     "kind": "function",
+     "line": 109,
+     "documented": true,
+     "summary": "Live report for the open project (null when none is open). Computed once, by the resource bar.",
+     "signature": "function useBudgetReport(): BudgetReport | null",
+     "tags": []
+    },
+    {
+     "name": "showBudgetCategory",
+     "kind": "function",
+     "line": 114,
+     "documented": true,
+     "summary": "Show a category's breakdown: in the dock panel when it is visible, otherwise in the drawer.",
+     "signature": "function showBudgetCategory(category: BudgetCategory, opts: { toggle?: boolean } = {}): void",
+     "tags": []
+    },
+    {
+     "name": "sourceLabel",
+     "kind": "function",
+     "line": 181,
+     "documented": true,
+     "summary": "\"estimate\" / \"measured\" / \"unknown\", or what must be redone when a measurement is of an older design.",
+     "signature": "function sourceLabel(l: Pick<BudgetLine, 'source' | 'stale' | 'category' | 'caveat'>): string",
+     "tags": []
+    },
+    {
+     "name": "selectBudgetEntity",
+     "kind": "function",
+     "line": 265,
+     "documented": true,
+     "summary": "Select a project entity so the editors and the inspector follow.",
+     "signature": "function selectBudgetEntity(e: BudgetEntity | undefined): void",
+     "tags": []
+    },
+    {
+     "name": "BudgetPanel",
+     "kind": "function",
+     "line": 412,
+     "documented": true,
+     "summary": "Dock panel \"Budget\": the breakdown of the category chosen in the bar (or in its own selector).",
+     "signature": "function BudgetPanel()",
+     "tags": []
+    },
+    {
+     "name": "ResourceBar",
+     "kind": "function",
+     "line": 433,
+     "documented": true,
+     "summary": "Persistent bottom bar (registered with registerResourceBar), with the breakdown drawer above it.",
+     "signature": "function ResourceBar()",
+     "tags": []
+    },
+    {
+     "name": "registerBudgetUi",
+     "kind": "function",
+     "line": 447,
+     "documented": true,
+     "summary": "Register the resource bar and the Budget dock panel with the shell.",
+     "signature": "function registerBudgetUi(): void",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

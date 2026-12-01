@@ -12,8 +12,10 @@ import { emuCheck, type EmuCheckResult } from './emucheck';
 import { runProcess, sha256Hex } from './exec';
 import type { ToolchainManager } from './toolchain';
 
+/** The upstream reference firmwares: zvenson/dinghy, the felucca-bsp hardware test and m-vave/fm1_open. */
 export type ReferenceName = 'dinghy' | 'hwtest' | 'fm1-open';
 
+/** Where reference builds read sources from and write to, plus the emulator assets used to boot the result. */
 export interface ReferenceContext {
   manager: ToolchainManager;
   /** vendor/upstream */
@@ -27,6 +29,10 @@ export interface ReferenceContext {
   log?: (line: string) => void;
 }
 
+/**
+ * Evidence of one reference build: commands run, outputs, and the reproducibility, no-change rebuild,
+ * upstream-release comparison and emulator checks. Checks that did not run are null.
+ */
 export interface ReferenceRecord {
   name: ReferenceName;
   ok: boolean;
@@ -54,6 +60,7 @@ export interface ReferenceRecord {
   upstreamExactAttempt?: { ok: false; step: string; command: { tool: string; args: string[]; cwd: string } | null; stderr: string | null; suspectedCause: string; fix: string };
 }
 
+/** Commit hash of HEAD in the git checkout `dir`. Throws `Error` when `git rev-parse` fails. */
 export async function gitHead(dir: string): Promise<string> {
   const r = await runProcess('git', ['-C', dir, 'rev-parse', 'HEAD'], { cwd: dir, timeoutMs: 20_000 });
   if (r.code !== 0) throw new Error(`git rev-parse failed in ${dir}: ${r.spawnError ?? r.stderr}`);
@@ -121,6 +128,12 @@ function diffBytes(a: Uint8Array, b: Uint8Array): { identical: boolean; differin
   return { identical: diff === 0, differingBytes: diff, firstDifference: first };
 }
 
+/**
+ * Builds one reference firmware from a fresh copy of its vendored source: a clean build, a second clean build
+ * (reproducibility), a no-change rebuild (incremental cache), an optional comparison with the upstream release
+ * and an emulator boot. If the exact hwtest link line fails, it retries with `--gc-sections -e _start` and keeps
+ * the failed attempt in `upstreamExactAttempt`.
+ */
 export async function buildReference(name: ReferenceName, ctx: ReferenceContext, variant = 0): Promise<ReferenceRecord> {
   const log = ctx.log ?? (() => undefined);
   const { plan, copy } = await planFor(name, ctx, variant);
@@ -211,6 +224,7 @@ export async function buildReference(name: ReferenceName, ctx: ReferenceContext,
   return rec;
 }
 
+/** Total size in bytes of all regular files under `dir`, recursively. */
 export function directorySize(dir: string): number {
   let n = 0;
   for (const f of listFiles(dir)) n += statSync(join(dir, f)).size;

@@ -29,8 +29,13 @@
 
 import { crc32, lzmaDecodeRaw, LzmaError, sha1 } from './lzma';
 
+/**
+ * Reason an installer could not be read: `not_inno` (no loader offset table), `unsupported_version`
+ * (not 5.5.7 unicode, slices or encryption) or `corrupt` (a CRC, SHA-1 or structure check failed).
+ */
 export type InnoErrorCode = 'not_inno' | 'unsupported_version' | 'corrupt';
 
+/** Thrown by `readInnoSetup` and `extractInnoSetup`; `code` says why. */
 export class InnoError extends Error {
   readonly code: InnoErrorCode;
 
@@ -65,6 +70,7 @@ export interface InnoDataEntry {
   flags: number;
 }
 
+/** Parsed headers of an Inno Setup 5.5.7 (unicode) installer, as returned by `readInnoSetup`. */
 export interface InnoSetupInfo {
   /** Always `5.5.7 (u)`; other versions are rejected. */
   dataVersion: string;
@@ -391,6 +397,7 @@ function undoCallInstructionFilter(a: Uint8Array): void {
   }
 }
 
+/** Callbacks for `extractInnoSetup`: which files to deliver, where, and progress reporting. */
 export interface InnoExtractOptions {
   /**
    * Map a destination as stored in the installer (e.g. `C:\JL\pi32\bin\clang.exe`,
@@ -411,6 +418,7 @@ export interface InnoExtractOptions {
   onProgress?: (fraction: number) => void;
 }
 
+/** Totals of an `extractInnoSetup` run. */
 export interface InnoExtractResult {
   /** Number of `onFile` calls. */
   files: number;

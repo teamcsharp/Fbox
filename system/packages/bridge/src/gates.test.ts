@@ -219,3 +219,21 @@ describe('package facts', () => {
     expect(open.declaredRegions.find((r) => r.name === 'USER')).toMatchObject({ start: 0x7c000 });
   });
 });
+
+describe('findings of 2026-12-01 (real-hardware identity, read-only ROM helper)', () => {
+  it('a read-only ROM helper never satisfies the recovery-path gate on its own', () => {
+    const checks = preflightChecks(good({ romFallbackAcknowledged: false, romTransportAvailable: true, simulated: false, backup: backup({ simulated: false }) }));
+    expect(byId(checks, 'recovery.path')).toMatchObject({ status: 'unknown' });
+    expect(byId(checks, 'recovery.path').detail).not.toMatch(/can read and restore/);
+    expect(byId(checks, 'recovery.path').detail).toMatch(/read-only ROM helper can make a full dump first/);
+    expect(preflightVerdict(checks).allowed).toBe(false);
+  });
+  it('the identity read from the attached unit (FM-1_727 on port "Felucca") is Optimist, family unknown: the target gate refuses', () => {
+    const d = device('FM-1_727', 'Felucca');
+    expect(d).toMatchObject({ product: 'FM-1', firmwareFamily: 'unknown', firmwareName: 'Optimist (own firmware)', loaderState: 'app', confidence: 'high', version: '727' });
+    const checks = preflightChecks(good({ device: d, simulated: false, backup: backup({ simulated: false, identity: 'FM-1_727' }) }));
+    expect(byId(checks, 'package.target')).toMatchObject({ status: 'unknown' });
+    expect(byId(checks, 'package.target').detail).toMatch(/not in the reference table/);
+    expect(preflightVerdict(checks).allowed).toBe(false);
+  });
+});

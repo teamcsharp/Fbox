@@ -18,10 +18,17 @@ import { TOOLCHAINS } from './toolchains';
 import { ToolchainManager } from './node/toolchain';
 
 const here = dirname(fileURLToPath(import.meta.url));
+/** Absolute path of the monorepo's `system` directory (three levels above this file). */
 export const SYSTEM_DIR = resolve(here, '../../..');
+/** Managed toolchain root for development: `system/.cache/toolchains` (git-ignored). */
 export const DEV_TOOLCHAINS = resolve(SYSTEM_DIR, '.cache/toolchains');
+/** Where evidence files are written: `system/tests/results`. */
 export const RESULTS_DIR = resolve(SYSTEM_DIR, 'tests/results');
 
+/**
+ * A `ToolchainManager` for the developer CLI: managed root and settings.json under `DEV_TOOLCHAINS`,
+ * the global `fetch`, and log lines printed to the console.
+ */
 export function devManager(): ToolchainManager {
   return new ToolchainManager({
     managedRoots: [DEV_TOOLCHAINS],

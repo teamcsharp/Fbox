@@ -13,3 +13,10 @@ system/distribution/artifacts/
 system/tests/results/tmp/
 target/
 *.tsbuildinfo
+system/apps/desktop/resources/platforms/
+system/apps/desktop/resources/native/
+system/apps/desktop/resources/sdk/
+system/apps/desktop/resources/canvas/
+system/apps/desktop/resources/motion/
+system/apps/desktop/resources/instruments/
+system/apps/desktop/resources/anatomy/

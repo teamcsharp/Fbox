@@ -9,16 +9,21 @@
  * `null` and the UI must show it as unknown.
  */
 
+/** A host platform as `${process.platform}-${process.arch}`, limited to the hosts toolchains are published for. */
 export type HostKey = 'win32-x64' | 'linux-x64' | 'linux-arm64' | 'darwin-x64' | 'darwin-arm64';
+/** Every `HostKey`. */
 export const ALL_HOSTS: readonly HostKey[] = ['win32-x64', 'linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64'];
 
+/** The `HostKey` for a platform/arch pair (e.g. `process.platform`, `process.arch`), or null when it is not a known host. */
 export function hostKey(platform: string, arch: string): HostKey | null {
   const k = `${platform}-${arch}`;
   return (ALL_HOSTS as readonly string[]).includes(k) ? (k as HostKey) : null;
 }
 
+/** Container format of a toolchain download; `inno-setup` installers are unpacked without being run. */
 export type ArchiveKind = 'zip' | 'tar.xz' | 'inno-setup';
 
+/** One downloadable archive of a toolchain for one host. */
 export interface ToolchainArchive {
   host: HostKey;
   url: string;
@@ -32,10 +37,15 @@ export interface ToolchainArchive {
   stripPrefix?: string;
 }
 
+/** What a toolchain is for: compiling firmware for pi32v2, compiling for the host, or vendor files used when packing images. */
 export type ToolchainRole = 'target-compiler' | 'host-compiler' | 'pack-resources';
 /** How a build drives the tools of this toolchain (see `toolInvocation`). */
 export type ToolchainFlavor = 'jieli-windows' | 'jieli-linux' | 'open-llvm' | 'zig' | 'none';
 
+/**
+ * Manifest entry of one toolchain: origin, supported hosts, licence, download archives, the sha256 file
+ * contract that identifies a valid installation, logical tool paths and provisioning/consent text.
+ */
 export interface ToolchainDef {
   id: string;
   name: string;
@@ -107,6 +117,10 @@ const zigArchive = (host: HostKey, triple: string, ext: 'zip' | 'tar.xz', sha256
   stripPrefix: `zig-${triple}-${ZIG}`,
 });
 
+/**
+ * Every toolchain FM1box knows: JieLi Windows 2.5.3 (target), Zig (host C compiler), pi32v2-llvm
+ * (experimental open target compiler) and the AC79 SDK packaging files. Evidence for each pin is inline.
+ */
 export const TOOLCHAINS: readonly ToolchainDef[] = [
   {
     id: 'jieli-pi32v2-2.5.3',
@@ -231,6 +245,7 @@ export const TOOLCHAINS: readonly ToolchainDef[] = [
   },
 ];
 
+/** The `TOOLCHAINS` entry with this id, or `undefined`. */
 export function getToolchainDef(id: string): ToolchainDef | undefined {
   return TOOLCHAINS.find((t) => t.id === id);
 }
@@ -239,11 +254,15 @@ export function getToolchainDef(id: string): ToolchainDef | undefined {
 // Status
 // ---------------------------------------------------------------------------------------------
 
+/** Outcome of locating and verifying a toolchain on this host. */
 export type ToolchainState = 'found' | 'missing' | 'hash-mismatch' | 'unsupported-host';
+/** Where the resolved installation came from: a configured path, the toolchain's env var, or the managed cache. */
 export type ToolchainOrigin = 'settings' | 'env' | 'managed';
 
+/** One contracted file that is absent (`actual` null) or whose sha256 differs from `expected`. */
 export interface ToolchainFileCheck { path: string; expected: string; actual: string | null }
 
+/** Result of checking one toolchain on this host, with counts, mismatches and the next step for the user. */
 export interface ToolchainStatus {
   id: string;
   name: string;
@@ -283,6 +302,10 @@ export function contractIdentityText(id: string, files: Record<string, string>):
   return [id, ...Object.keys(files).sort().map((p) => `${p}:${files[p].toLowerCase()}`)].join('\n');
 }
 
+/**
+ * User-facing next step for a toolchain in `state` on `host`: provision it, point the env var or
+ * `toolchain.setPath` at an installation, or (for an unsupported host) the alternatives. Null when `found`.
+ */
 export function remediationFor(def: ToolchainDef, state: ToolchainState, host: string, mismatches: ToolchainFileCheck[] = []): string | null {
   if (state === 'found') return null;
   if (state === 'unsupported-host') {
@@ -307,6 +330,7 @@ export function remediationFor(def: ToolchainDef, state: ToolchainState, host: s
 // Archive path safety (zip-slip guard)
 // ---------------------------------------------------------------------------------------------
 
+/** Thrown by `safeArchivePath` for an entry name that could escape the extraction root; `entry` is the offending name. */
 export class UnsafeArchivePathError extends Error {
   readonly code = 'unsafe_archive_path';
   constructor(readonly entry: string, reason: string) {
@@ -362,7 +386,8 @@ export function isInsideRoot(root: string, candidate: string, caseInsensitive = 
 // Tool invocation per flavor
 // ---------------------------------------------------------------------------------------------
 
-export type LogicalTool = 'cc' | 'ld' | 'objcopy' | 'objdump' | 'nm' | 'ar';
+/** Tool names a build asks for; `ToolchainDef.tools` maps them to paths. */
+export type LogicalTool ='cc' | 'ld' | 'objcopy' | 'objdump' | 'nm' | 'ar';
 
 /**
  * Translate a logical compiler/linker call written for JieLi's toolchain into what a flavor needs.

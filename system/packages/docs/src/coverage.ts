@@ -58,7 +58,7 @@ export function tokenize(src: string): Token[] {
   while (i < n) {
     const c = src[i]!;
     if (c === '\n') { line++; i++; continue; }
-    if (c === ' ' || c === '\t' || c === '\r' || c === '\f' || c === '\v' || c === '﻿') { i++; continue; }
+    if (c === ' ' || c === '\t' || c === '\r' || c === '\f' || c === '\v' || c === '\ufeff') { i++; continue; }
     // comments
     if (c === '/' && src[i + 1] === '/') { let k = src.indexOf('\n', i); if (k < 0) k = n; push('comment', i, k); i = k; continue; }
     if (c === '/' && src[i + 1] === '*') {
@@ -173,7 +173,7 @@ export function extractApi(src: string): ApiSymbol[] {
   const code = tokens.filter((t) => t.type !== 'comment');
   const symbols: ApiSymbol[] = [];
   const local = new Map<string, { kind: ApiSymbol['kind']; doc: DocComment | null; line: number; signature: string }>();
-  const exportedLocal: { name: string; line: number }[] = [];
+  const exportedLocal: { name: string; local: string; line: number }[] = [];
   const docBefore = (k: number): DocComment | null => {
     const prev = code[k - 1];
     return prev?.type === 'doc' ? parseDocComment(prev.value) : null;
@@ -204,12 +204,12 @@ export function extractApi(src: string): ApiSymbol[] {
       if (next.type === 'punct' && next.value === '{' || (next.value === 'type' && code[j + 1]?.value === '{')) {
         // export { a, b as c } [from '…']
         let m = next.value === 'type' ? j + 2 : j + 1;
-        const names: { name: string; line: number }[] = [];
+        const names: { name: string; local: string; line: number }[] = [];
         for (; m < code.length && code[m]!.value !== '}'; m++) {
           const a = code[m]!;
           if (a.type !== 'ident' || a.value === 'type') continue;
           const as = code[m + 1]?.value === 'as' ? code[m + 2] : null;
-          names.push({ name: a.value, line: a.line });
+          names.push({ name: as?.value ?? a.value, local: a.value, line: a.line });
           if (as) m += 2;
         }
         const from = code[m + 1]?.value === 'from';
@@ -250,7 +250,7 @@ export function extractApi(src: string): ApiSymbol[] {
   }
   for (const e of exportedLocal) {
     if (symbols.some((s) => s.name === e.name)) continue;
-    const l = local.get(e.name);
+    const l = local.get(e.local);
     symbols.push({ name: e.name, kind: l?.kind ?? 'const', line: l?.line ?? e.line, documented: !!l?.doc?.summary, summary: l?.doc?.summary ?? '', doc: l?.doc ?? null, signature: l?.signature ?? '' });
   }
   // an overloaded function is one symbol; it is documented when any declaration is
@@ -312,7 +312,9 @@ const CONTROL_TAGS = /<(button|input|select|textarea|Button|IconButton|Select|Te
 /** JSX controls in a TSX source (inside code only; matches in strings and comments are ignored). */
 export function extractControls(src: string): ControlSource[] {
   const tokens = tokenize(src);
-  const masked = tokens.filter((t) => t.type === 'comment' || t.type === 'doc' || t.type === 'template' || t.type === 'regex').map((t) => [t.start, t.end] as const);
+  // terminated string literals are masked; an unterminated "string" is JSX text with an apostrophe
+  const masked = tokens.filter((t) => t.type === 'comment' || t.type === 'doc' || t.type === 'template' || t.type === 'regex' || (t.type === 'string' && t.value.length >= 2 && t.value.endsWith(t.value[0]!)))
+    .map((t) => [t.start, t.end] as const);
   const inMasked = (pos: number) => masked.some(([a, b]) => pos >= a && pos < b);
   const out: ControlSource[] = [];
   CONTROL_TAGS.lastIndex = 0;

@@ -17,6 +17,7 @@ interface Emu {
   fm1_key(id: number, down: number): void;
 }
 
+/** What emuCheck() boots and measures: the emulator WASM, the package, boot time, MIDI note, panel key, optional navigation step and screenshots. */
 export interface EmuCheckOptions {
   wasmPath: string;
   fwsc: Uint8Array;
@@ -40,8 +41,10 @@ export interface EmuCheckOptions {
 /** One captured LCD frame. */
 export interface LcdCapture { litPixels: number; distinctColours: number; sha256: string; screenshot: string | null }
 
+/** Level of a stretch of emulator audio (left channel, DC removed): RMS, peak and an estimated fundamental. */
 export interface AudioMeasure { rms: number; peak: number; /** Fundamental estimated from positive-going zero crossings; null when silent. */ hz: number | null }
 
+/** Outcome of emuCheck(): boot / halt state, LCD statistics, audio before, during and after a MIDI note, optional key and navigation results. */
 export interface EmuCheckResult {
   booted: boolean;
   halted: boolean;
@@ -115,6 +118,7 @@ function render(x: Emu, seconds: number, deadline: number): { frames: number; sa
   return { frames, samples, starved: frames === 0 };
 }
 
+/** RMS, peak and zero-crossing frequency estimate of mono samples (the estimate is the fundamental only for simple waveforms). */
 export function measureAudio(samples: Float32Array, sampleRate = 44100): AudioMeasure {
   let sum = 0, peak = 0, mean = 0;
   for (let i = 0; i < samples.length; i++) mean += samples[i];
@@ -149,6 +153,7 @@ export function lcdToBmp(lcd: Uint16Array, w = 240, h = 240): Buffer {
   return b;
 }
 
+/** Boot a .fwsc in the fm1-emu instruction emulator and measure it: LCD after boot, silence, a MIDI note held and released, optionally a panel key and a navigation (button press with mid / settled LCD captures). */
 export async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult> {
   const t0 = performance.now();
   const x = await boot(o);

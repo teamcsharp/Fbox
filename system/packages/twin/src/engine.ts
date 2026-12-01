@@ -27,6 +27,7 @@ import { SEQ_STEPS, packMidi, type ScriptEvent } from './scheduler.ts';
 import { EV_MIDI, ProjectSimSession, controlEvent, type ControlAction, type SessionStatus, type SimProject } from './session.ts';
 import { FLAG, H, M, OUT_SRC, allocateSharedBuffer, drainOut, drainRecording, framesRendered, mapSharedState, pushCommand, readLcd, readScope, sharedArrayBufferAvailable, type SharedState } from './shared.ts';
 import { projectSimDeps } from './sim-deps.ts';
+import { getCaptureController } from './hardware/services.ts';
 import { TIER_INFO, type FidelityTier, type TierInfo } from './tiers.ts';
 
 export type TwinSourceRef =
@@ -355,7 +356,11 @@ export class TwinEngine {
     const now = performance.now();
     this.logMidi('in', port, bytes, now);
     if (useTwin.getState().recordingMidi) this.midiRecorder.push(bytes, now + delayMs);
-    if (useTwin.getState().device.mirror && this.device) this.device.midi(bytes);
+    if (useTwin.getState().device.mirror) {
+      // the running device capture (Device tab) or a session opened with openDevice()
+      const target = getCaptureController()?.activeSession() ?? this.device;
+      target?.midi(bytes);
+    }
     // locally generated notes (virtual / computer keyboard, scripts) also go to the enabled external outputs;
     // MIDI that came in from a port is never echoed back out (no feedback loops through a loopback port)
     if (LOCAL_PORTS.has(port)) this.sendToOutputs(Array.from(bytes as ArrayLike<number>), false);

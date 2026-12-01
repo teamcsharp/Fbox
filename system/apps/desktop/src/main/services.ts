@@ -20,7 +20,12 @@ import { registerCanvasTools } from '@fm1box/canvas/node';
 import { registerMotionTools } from '@fm1box/motion/node';
 import { registerInstrumentsTools } from '@fm1box/instruments/node';
 import { createBlenderService, registerBlenderTools } from '@fm1box/blender/node';
+import { registerSdkTools } from '@fm1box/sdk/node';
+import { createAnatomyService, registerAnatomyTools, targetFromHubRecord } from '@fm1box/anatomy/node';
 import { createAgentService, registerAgentTools } from '@fm1box/agent/node';
+import { registerDocsTools as registerDocsPackageTools } from '@fm1box/docs/node';
+import { registerBridgeTools } from '@fm1box/bridge/node';
+import { registerRomHelperTools } from '@fm1box/bridge/romhelper/node';
 
 export interface ServiceContext {
   registry: ToolRegistry;
@@ -90,7 +95,7 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
         electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node,
         packaged: app.isPackaged, userData: ctx.userData,
         // Automated runs can suppress the first-run wizard; never set in normal launches.
-        skipFirstRunSetup: process.env.FM1BOX_SKIP_SETUP === '1',
+        skipFirstRunSetup: process.env.FM1BOX_SKIP_SETUP === '1' || process.argv.some((a) => a.startsWith('--self-test')) || !!process.env.FM1BOX_SELF_TEST,
       }),
     }),
     defineTool({
@@ -203,6 +208,7 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
   await wire(ctx, 'canvas', () => { registerCanvasTools(registry, host); });
   await wire(ctx, 'motion', () => { registerMotionTools(registry, host); });
   await wire(ctx, 'instruments', () => { registerInstrumentsTools(registry, host); });
+  await wire(ctx, 'sdk', () => { registerSdkTools(registry, host); });
   await wire(ctx, 'blender', () => {
     const b = createBlenderService(host, {
       appVersion: app.getVersion(),
@@ -213,8 +219,21 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
     ctx.onBeforeQuit(async () => { await b.dispose(); });
   });
 
+  let hubService: ReturnType<typeof createHubService> | null = null;
   await wire(ctx, 'hub', () => {
-    registerHubTools(registry, createHubService(host, { appVersion: app.getVersion() }));
+    hubService = createHubService(host, { appVersion: app.getVersion() });
+    registerHubTools(registry, hubService);
+  });
+  await wire(ctx, 'anatomy', () => {
+    const a = createAnatomyService(host, {
+      workerEntry: join(__dirname, 'anatomy-worker.js'),
+      resolveFirmware: (id, v) => {
+        if (!hubService) return null;
+        try { return targetFromHubRecord(hubService.get(id), hubService.lib.root, v); } catch { return null; }
+      },
+    });
+    registerAnatomyTools(registry, a);
+    ctx.onBeforeQuit(async () => { await a.dispose(); });
   });
   registerTestingTools(registry, host, { appVersion: app.getVersion() });
 
@@ -232,6 +251,12 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
     await agent.ready;
   });
   await wire(ctx, 'budget', () => { registerBudgetTools(registry, createBudgetService(host)); });
+  await wire(ctx, 'docs', () => { registerDocsPackageTools(registry, host); });
+  await wire(ctx, 'bridge', () => {
+    const rom = registerRomHelperTools(registry, host);
+    registerBridgeTools(registry, host, { romTransport: rom.transport });
+    ctx.onBeforeQuit(async () => { await rom.dispose(); });
+  });
 
   return host;
 }

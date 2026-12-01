@@ -269,6 +269,9 @@ pub fn run(backend: Box<dyn Backend>, input: Box<dyn Read + Send>, output: Box<d
     };
     let hello = s.hello_value();
     s.write(&hello);
+    if s.out_failed && matches!(s.role, Role::ElevatedWorker { .. }) {
+        return 4; // the worker could not present its token
+    }
     s.main_loop()
 }
 
@@ -523,11 +526,11 @@ impl Server {
     }
 
     fn single_candidate(&mut self) -> Result<Candidate, HelperError> {
-        let d = self.backend.list()?;
+        let mut d = self.backend.list()?;
         match d.candidates.len() {
             0 => Err(HelperError::new("E_NO_DEVICE", "no USB 4C4A:8057 disk is attached")
                 .hint("put the FM-1 into download mode and connect it directly")),
-            1 => Ok(d.candidates.into_iter().next().unwrap_or_else(|| unreachable_candidate())),
+            1 => Ok(d.candidates.remove(0)),
             n => Err(HelperError::new("E_AMBIGUOUS_DEVICE", format!("{} USB 4C4A:8057 disks are attached; refusing to guess", n))
                 .hint("unplug every other JieLi device in download mode")
                 .details(obj(vec![("count", n.into())]))),
@@ -930,18 +933,6 @@ impl Server {
             self.clock.set_ms(target);
         }
         Ok(obj(vec![("now_ms", self.clock.now_ms().into())]))
-    }
-}
-
-fn unreachable_candidate() -> Candidate {
-    Candidate {
-        path: String::new(),
-        instance: String::new(),
-        vid: 0,
-        pid: 0,
-        os_vendor: String::new(),
-        os_product: String::new(),
-        source: "none",
     }
 }
 

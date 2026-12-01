@@ -20,6 +20,7 @@ import {
   type BudgetCategory, type BudgetEntity, type BudgetGroup, type BudgetItem, type BudgetLine, type BudgetReport, type Measurements,
 } from './index';
 
+/** Stylesheet of the resource bar, drawer and breakdown panel (injected once by the shell). */
 export const budgetCss = `
 .fm-budget-root { display: flex; flex-direction: column; min-width: 0; white-space: normal; font: 11px/1.2 var(--fm-font, system-ui); color: var(--fm-text); }
 .fm-budget-bar { display: flex; align-items: stretch; gap: 1px; height: 38px; padding: 0 4px; background: var(--fm-panel); border-top: 1px solid var(--fm-border); user-select: none; overflow: hidden; }
@@ -36,6 +37,7 @@ export const budgetCss = `
 .fm-budget-seg-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--fm-text-strong); }
 .fm-budget-seg-value.is-unknown { color: var(--fm-muted); font-style: italic; }
 .fm-budget-seg-value .fm-budget-sub { color: var(--fm-muted); }
+.fm-budget-seg-value .fm-budget-partial { font-style: italic; }
 .fm-budget-seg.is-over .fm-budget-seg-value { color: var(--fm-danger); font-weight: 600; }
 .fm-budget-seg.is-warn .fm-budget-seg-value { color: var(--fm-warn); }
 .fm-budget-track { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 3px; border-radius: 2px; background: rgba(127,127,127,.25); overflow: hidden; }
@@ -69,7 +71,9 @@ export const budgetCss = `
 .fm-budget-row.is-unknown .num { color: var(--fm-muted); font-style: italic; }
 .fm-budget-name { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .fm-budget-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fm-budget-twisty { flex: none; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; color: var(--fm-muted); }
+.fm-budget-twisty { flex: none; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; color: var(--fm-muted); border-radius: 2px; }
+.fm-budget-twisty.is-clickable { cursor: pointer; }
+.fm-budget-twisty.is-clickable:hover { color: var(--fm-text-strong); background: rgba(255,255,255,.08); }
 .fm-budget-kind { flex: none; color: var(--fm-faint); font-size: 10px; }
 .fm-budget-note { padding: 3px 8px; color: var(--fm-muted); font-size: 11px; }
 .fm-budget-blocker { padding: 3px 8px; color: var(--fm-danger); }
@@ -186,7 +190,7 @@ const Segment = memo(function Segment({ line, active }: { line: BudgetLine; acti
   const src = sourceLabel(line);
   const headroom = line.unit === 'fraction' && line.used != null ? ` · ${Math.max(0, Math.round((1 - line.used) * 100))}% headroom` : '';
   const title = [
-    `${line.label}: ${formatLineValue(line)}${headroom} — ${src}`,
+    `${line.label}: ${formatLineValue(line)}${line.partial ? ' + parts of unknown size' : ''}${headroom} — ${src}`,
     line.limit != null ? `limit ${line.limitConfidence}` : 'limit unknown',
     ...line.notes, 'Click for the breakdown.',
   ].join('\n');
@@ -195,6 +199,7 @@ const Segment = memo(function Segment({ line, active }: { line: BudgetLine; acti
       type="button" className={`fm-budget-seg is-${line.status}${active ? ' is-active' : ''}`} title={title} aria-pressed={active}
       onClick={() => showBudgetCategory(line.category, { toggle: true })}
       data-budget-category={line.category} data-budget-status={line.status} data-budget-source={line.source} data-budget-stale={line.stale ? 'true' : 'false'}
+      data-budget-partial={line.partial ? 'true' : 'false'} data-budget-used={line.used ?? 'unknown'}
     >
       <span className="fm-budget-seg-top">
         <span className="fm-budget-seg-label">{line.label}</span>
@@ -202,6 +207,8 @@ const Segment = memo(function Segment({ line, active }: { line: BudgetLine; acti
       </span>
       <span className={`fm-budget-seg-value${line.used == null ? ' is-unknown' : ''}`} data-budget-value>
         {formatLineValue(line)}
+        {/* Unknown contributions are left out of an estimate: say so instead of letting them read as zero. */}
+        {line.partial ? <span className="fm-budget-sub fm-budget-partial"> + unknown</span> : null}
         {line.unit === 'fraction' && line.used != null ? <span className="fm-budget-sub">{headroom}</span> : null}
         {line.used == null && line.secondary ? <span className="fm-budget-sub"> · {line.secondary}</span> : null}
       </span>
@@ -287,8 +294,10 @@ const Row = memo(function Row({ item, line, depth, share }: { item: BudgetItem; 
   const selected = useSelection((s) => isSelected(item.entity, s));
   const hasChildren = !!item.children?.length;
   const clickable = hasChildren || !!item.entity;
+  // A row that selects something only ever EXPANDS on click: collapsing under the pointer would move the rows
+  // below it (and break a double-click). The twisty and ArrowLeft collapse it; a pure group row toggles.
   const activate = (): void => {
-    if (hasChildren) toggleExpanded(item.id);
+    if (hasChildren) toggleExpanded(item.id, item.entity ? true : undefined);
     selectBudgetEntity(item.entity);
   };
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>): void => {
@@ -300,14 +309,23 @@ const Row = memo(function Row({ item, line, depth, share }: { item: BudgetItem; 
     <>
       <div
         className={`fm-budget-row${clickable ? ' is-clickable' : ''}${selected ? ' is-selected' : ''}${item.value == null ? ' is-unknown' : ''}`}
-        role="row" tabIndex={clickable ? 0 : -1} title={item.detail} aria-expanded={hasChildren ? open : undefined} aria-selected={selected}
+        role="row" tabIndex={clickable ? 0 : -1}
+        title={[item.detail, item.entity ? 'Click to select it, double-click to open its workspace.' : hasChildren ? 'Click to expand.' : undefined].filter(Boolean).join('\n') || undefined}
+        aria-expanded={hasChildren ? open : undefined} aria-selected={selected}
         data-budget-item={item.id} data-budget-kind={item.kind} data-budget-group={item.group} data-budget-depth={depth} data-budget-bytes={item.value ?? 'unknown'}
         data-entity-type={item.entity?.type} data-entity-id={item.entity?.id}
         onClick={clickable ? activate : undefined} onKeyDown={clickable ? onKeyDown : undefined}
         onDoubleClick={item.entity ? () => { runCommand(`shell.workspace.${WORKSPACE_OF[item.entity!.type]}`); } : undefined}
       >
         <span className="fm-budget-name" style={{ paddingLeft: depth * 14 }}>
-          <span className="fm-budget-twisty">{hasChildren ? (open ? <ChevronDown size={12} /> : <ChevronRight size={12} />) : null}</span>
+          {hasChildren ? (
+            <span
+              className="fm-budget-twisty is-clickable" title={open ? 'Collapse' : 'Expand'} data-budget-twisty
+              onClick={(e) => { e.stopPropagation(); toggleExpanded(item.id); }} onDoubleClick={(e) => e.stopPropagation()}
+            >
+              {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+            </span>
+          ) : <span className="fm-budget-twisty" />}
           <span>{item.label}</span>
           {depth === 0 ? <span className="fm-budget-kind">{item.kind}</span> : null}
         </span>
@@ -342,10 +360,12 @@ function BreakdownView({ onClose }: { onClose?: () => void }) {
   return (
     <div className="fm-budget-panel" data-testid="budget-breakdown" data-budget-category={line.category}>
       <div className="fm-toolbar fm-budget-head">
-        <select className="fm-select" value={line.category} onChange={(e) => useBudgetUi.setState({ category: e.target.value as BudgetCategory })} aria-label="Budget category">
+        <select className="fm-select" value={line.category} onChange={(e) => useBudgetUi.setState({ category: e.target.value as BudgetCategory })} aria-label="Budget category" title="Budget category to break down">
           {report.lines.map((l) => <option key={l.category} value={l.category}>{l.label}</option>)}
         </select>
-        <span className="fm-budget-head-value" data-testid="budget-head-value">{formatLineValue(line)}</span>
+        <span className="fm-budget-head-value" data-testid="budget-head-value" title={line.partial ? 'Contributions of unknown size are not included in this estimate' : undefined}>
+          {formatLineValue(line)}{line.partial ? ' + unknown' : ''}
+        </span>
         <span className={`fm-badge ${STATUS_BADGE[line.status]}`} data-testid="budget-head-status">{STATUS_TEXT[line.status]}</span>
         <span className={`fm-badge ${line.stale ? 'fm-badge-warn' : line.source === 'measured' ? 'fm-badge-ok' : 'fm-badge-muted'}`} data-testid="budget-head-source">{src}</span>
         {line.limit != null && line.unit === 'bytes' ? <span className="fm-budget-note" style={{ padding: 0 }}>limit</span> : null}
@@ -376,7 +396,7 @@ function BreakdownView({ onClose }: { onClose?: () => void }) {
         {report.suggestions.length > 0 ? <div className="fm-budget-group" data-testid="budget-suggestions">Suggestions — nothing is changed automatically</div> : null}
         {report.suggestions.map((s) => (
           <button
-            key={s.title} type="button" className={`fm-budget-suggestion${s.entity ? ' is-clickable' : ''}`} data-budget-suggestion={s.category} title={s.entity ? 'Select it in the editor' : undefined}
+            key={s.title} type="button" className={`fm-budget-suggestion${s.entity ? ' is-clickable' : ''}`} data-budget-suggestion={s.category} title={s.entity ? 'Select it in the editor (nothing is changed)' : 'A suggestion only: nothing is changed automatically'}
             onClick={s.entity ? () => selectBudgetEntity(s.entity) : undefined}
           >
             <strong>{s.title}</strong> <span>— {s.detail}{s.saving ? ` (saves about ${formatBytes(s.saving)})` : ''}</span>
@@ -423,6 +443,7 @@ export function ResourceBar() {
   );
 }
 
+/** Register the resource bar and the Budget dock panel with the shell. */
 export function registerBudgetUi(): void {
   registerResourceBar(ResourceBar);
   registerPanels([{ id: 'budget.breakdown', title: 'Budget', component: BudgetPanel, location: 'bottom', workspaces: ['deployment', 'testing', 'instruments', 'screens', 'dsp', 'motion'], order: 60 }]);

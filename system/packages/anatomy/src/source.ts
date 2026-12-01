@@ -10,6 +10,7 @@ import { CSCAN_VERSION, evalConstExpr, scanC, sizeofFields, sizeofType } from '.
 import type { CFunction, CGlobal, CMacro, CScanResult, CType, ConstEnv } from './cscan.ts';
 import type { SourceStats } from './model.ts';
 
+/** Version of the per-file source facts; part of the fact-cache key. */
 export const SOURCE_FACTS_VERSION = `s3.c${CSCAN_VERSION}`;
 
 // ---------------------------------------------------------------------------------------------
@@ -37,9 +38,11 @@ export function hashText(...parts: string[]): string {
 // Inventory: language and role
 // ---------------------------------------------------------------------------------------------
 
+/** Language of a file, by extension. */
 export type Language = 'c' | 'c-header' | 'cpp' | 'cpp-header' | 'c-include' | 'asm' | 'linker-script' | 'python' | 'javascript' | 'typescript' | 'shell' | 'powershell' | 'batch' | 'csharp' | 'rust'
   | 'make' | 'cmake' | 'json' | 'toml' | 'yaml' | 'markdown' | 'text' | 'html' | 'css' | 'firmware-package' | 'binary' | 'image' | 'audio' | 'font' | 'archive' | 'other';
 
+/** Role of a file in the tree (app, engine, ui, driver, test, …). */
 export type FileRole = 'app' | 'engine' | 'ui' | 'driver' | 'platform' | 'loader' | 'third-party' | 'host-sim' | 'web' | 'test' | 'tool' | 'build' | 'doc' | 'licence' | 'asset' | 'firmware-image' | 'generated' | 'config' | 'other';
 
 const EXT_LANG: Record<string, Language> = {
@@ -53,8 +56,10 @@ const EXT_LANG: Record<string, Language> = {
   zip: 'archive', gz: 'archive', tgz: 'archive', '7z': 'archive', xz: 'archive', pdf: 'binary',
 };
 const TEXT_LANGS = new Set<Language>(['c', 'c-header', 'cpp', 'cpp-header', 'c-include', 'asm', 'linker-script', 'python', 'javascript', 'typescript', 'shell', 'powershell', 'batch', 'csharp', 'rust', 'make', 'cmake', 'json', 'toml', 'yaml', 'markdown', 'text', 'html', 'css', 'other']);
+/** Languages the C scanner reads. */
 export const C_FAMILY = new Set<Language>(['c', 'c-header', 'cpp', 'cpp-header', 'c-include']);
 
+/** Language of a path, by extension. */
 export function languageOf(path: string): Language {
   const base = path.slice(path.lastIndexOf('/') + 1);
   const lower = base.toLowerCase();
@@ -68,8 +73,10 @@ export function languageOf(path: string): Language {
   if (ext === 's' || ext === 'S') return 'asm';
   return EXT_LANG[ext] ?? 'other';
 }
+/** True for languages whose files are read as text. */
 export const isTextLanguage = (l: Language): boolean => TEXT_LANGS.has(l);
 
+/** Role of a file, from its path and language. */
 export function roleOf(path: string, lang: Language): FileRole {
   const p = '/' + path.toLowerCase();
   const base = p.slice(p.lastIndexOf('/') + 1);
@@ -99,6 +106,7 @@ export function roleOf(path: string, lang: Language): FileRole {
 // Per-file facts
 // ---------------------------------------------------------------------------------------------
 
+/** Facts from a build file (Makefile, CMake, linker script, fm1.toml). */
 export interface BuildFacts {
   kind: 'make' | 'cmake' | 'script' | 'linker-script' | 'manifest';
   flags: string[];
@@ -112,6 +120,7 @@ export interface BuildFacts {
   sections: string[];
 }
 
+/** Cached facts of one file (scan result, licence header, build facts). */
 export interface FileFacts {
   v: string;
   lines: number;
@@ -122,10 +131,12 @@ export interface FileFacts {
   build: BuildFacts | null;
 }
 
+/** Storage of per-file facts keyed by content hash. */
 export interface FactStore {
   get(hash: string): FileFacts | undefined;
   set(hash: string, facts: FileFacts): void;
 }
+/** In-memory fact store. */
 export class MemoryFactStore implements FactStore {
   readonly map = new Map<string, FileFacts>();
   get(hash: string): FileFacts | undefined { const f = this.map.get(hash); return f && f.v === SOURCE_FACTS_VERSION ? f : undefined; }
@@ -146,6 +157,7 @@ const LICENCE_HINTS: Array<[RegExp, string]> = [
   [/all rights reserved/i, 'all rights reserved (text)'],
 ];
 
+/** SPDX tag, licence hint and copyright line from the head of a file. */
 export function licenceHeader(text: string): { spdx: string | null; licenseHint: string | null; copyright: string | null } {
   const head = text.slice(0, 3000);
   const m = SPDX_RE.exec(head);
@@ -160,6 +172,7 @@ const FLAG_RE = /(?<![\w-])-(?:target[ =][\w.-]+|m(?:cpu|arch|fpu|float-abi|tune
 const DEFINE_RE = /(?<![\w-])-D\s?([A-Za-z_][A-Za-z0-9_]*(?:=[^\s"',)\]]+)?)/g;
 const TOOLCHAIN_RE = /\b(pi32v2[\w-]*|clang(?:\+\+)?|gcc|g\+\+|emcc|em\+\+|zig|arm-none-eabi-[a-z+]+|llvm-objcopy|objcopy|lto-wrapper|ld\.lld|wasm-ld|wasi-sdk|cc)\b/g;
 
+/** Build facts of one build file, or null when it is not one. */
 export function buildFacts(path: string, text: string, lang: Language): BuildFacts | null {
   const base = path.slice(path.lastIndexOf('/') + 1).toLowerCase();
   const kind: BuildFacts['kind'] | null = lang === 'make' ? 'make' : lang === 'cmake' ? 'cmake' : lang === 'linker-script' ? 'linker-script'
@@ -193,6 +206,7 @@ export function buildFacts(path: string, text: string, lang: Language): BuildFac
   return b;
 }
 
+/** All facts of one file. */
 export function fileFacts(path: string, text: string, lang: Language): FileFacts {
   const lic = licenceHeader(text);
   let lines = 1;
@@ -208,6 +222,7 @@ export function fileFacts(path: string, text: string, lang: Language): FileFacts
 // Tree model
 // ---------------------------------------------------------------------------------------------
 
+/** One file of a tree to analyse. */
 export interface SourceFileInput {
   /** Path relative to the tree root, forward slashes. */
   path: string;
@@ -218,6 +233,7 @@ export interface SourceFileInput {
   read(): string;
 }
 
+/** Inventory record of one file. */
 export interface FileRecord {
   path: string;
   bytes: number;
@@ -240,6 +256,7 @@ export interface FileRecord {
   scanned: boolean;
 }
 
+/** A function definition in the tree-level model, with resolved callees. */
 export interface FnRecord {
   id: number;
   name: string;
@@ -264,12 +281,16 @@ export interface FnRecord {
   attrs: string[];
 }
 
+/** A symbol of the tree (function, prototype, macro, type, global, enum constant). */
 export interface SymbolRecord { name: string; kind: 'function' | 'prototype' | 'macro' | 'struct' | 'union' | 'enum' | 'typedef' | 'class' | 'global' | 'enum-const'; file: number; line: number; endLine: number; detail?: string }
 
+/** A global variable with its computed size when the scanner can compute it. */
 export interface GlobalRecord { name: string; file: number; line: number; endLine: number; type: string; dims: string[]; sizeBytes: number | null; isConst: boolean; isStatic: boolean; section: string | null; initCount: number | null; numericTable: boolean }
 
+/** A vendored third-party component recognised in the tree. */
 export interface ComponentRecord { name: string; licence: string | null; files: number; paths: string[]; evidence: string }
 
+/** Build facts of the whole tree. */
 export interface BuildSummary {
   files: Array<{ path: string; kind: BuildFacts['kind'] }>;
   flags: string[];
@@ -284,6 +305,7 @@ export interface BuildSummary {
   outputs: string[];
 }
 
+/** The persisted source model of an analysis. */
 export interface SourceModel {
   files: FileRecord[];
   functions: FnRecord[];
@@ -332,6 +354,7 @@ function componentOf(path: string): { name: string; licence: string | null; evid
   return null;
 }
 
+/** Options of {@link analyzeSourceTree}. */
 export interface AnalyzeSourceOptions {
   store?: FactStore;
   onProgress?: (done: number, total: number, path: string) => void;
@@ -341,6 +364,7 @@ export interface AnalyzeSourceOptions {
   maxScanBytes?: number;
 }
 
+/** Inventory, scan (incremental by content hash), include graph and name-based call graph of a source tree. */
 export function analyzeSourceTree(inputs: readonly SourceFileInput[], opts: AnalyzeSourceOptions = {}): SourceContext {
   const store = opts.store ?? new MemoryFactStore();
   const maxScan = opts.maxScanBytes ?? 3 * 1024 * 1024;
@@ -612,12 +636,14 @@ function buildKindOf(path: string, lang: Language): boolean {
 // Queries over a (persisted) model
 // ---------------------------------------------------------------------------------------------
 
+/** Functions that call function `fnId` (name-based edges). */
 export function callersOf(model: SourceModel, fnId: number): number[] {
   const out: number[] = [];
   for (const f of model.functions) if (f.callees.includes(fnId)) out.push(f.id);
   return out;
 }
 
+/** Function definitions with a given name. */
 export function findFunctions(model: SourceModel, name: string): FnRecord[] {
   return model.functions.filter((f) => f.name === name);
 }

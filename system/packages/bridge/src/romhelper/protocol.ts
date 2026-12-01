@@ -115,23 +115,32 @@ const CandidateSchema: z.ZodType<HelperCandidate> = z.object({
 });
 
 /** Result schemas per command (§3.5). Unknown extra fields are dropped. */
+/** `list`: download-mode disks from OS metadata only. */
 export const ListResultSchema = z.object({ devices: z.array(CandidateSchema).max(64), other_disks_skipped: u32, scsi_commands_sent: u32, handles_opened: u32 });
+/** `identify`: one standard INQUIRY to the single candidate. */
 export const IdentifyResultSchema = z.object({ path: z.string().max(1024), instance: z.string().max(1024), vendor: z.string().max(16), product: z.string().max(32), revision: z.string().max(16), match: z.boolean() });
+/** `open`: session after INQUIRY, loader upload and start, chip key and flash id checks. */
 export const OpenResultSchema = z.object({
   session: z.string().max(32), path: z.string().max(1024), instance: z.string().max(1024), vendor: z.string().max(16), product: z.string().max(32), revision: z.string().max(16),
   chip_key: z.string().max(16), flash: z.object({ type: u32, jedec: z.string().max(16), bytes: u32 }), io_max: u32,
   loader: z.object({ sha256: hex64, bytes: u32, blocks: u32 }), keepalive: z.object({ opcode: z.string().max(8), interval_ms: u32 }),
 });
+/** `read`: one pass over a range, with the helper's SHA-256 and the comparison with the previous pass. */
 export const ReadResultSchema = z.object({
   offset: u32, length: u32, sha256: hex64, cdbs: u32, elapsed_ms: u32, pass: u32, matches_previous_pass: z.boolean().nullable(), mismatch_blocks: z.array(u32).max(256),
 });
+/** `verify`: re-read and compare (not used by the default extraction flow). */
 export const VerifyResultSchema = z.object({ match: z.boolean(), sha256: hex64, diff_bytes: u32, first_diff: u32.nullable(), mismatch_blocks: z.array(u32).max(256) });
+/** `status`: session, keepalive and CDB counters. */
 export const StatusResultSchema = z.object({
   session: z.object({ id: z.string().max(32), instance: z.string().max(1024), passes: u32, verified_full_sha256: hex64.nullable() }).nullable(),
   keepalive: z.object({ opcode: z.string().max(8), sent: u32, failed: u32 }), cdb_counts: z.record(z.string(), u32), role: z.enum(['direct', 'elevated-worker']),
 });
+/** `elevate`: UAC relaunch of the helper (Windows). */
 export const ElevateResultSchema = z.object({ launched: z.boolean(), pid: u32.optional(), already_elevated: z.boolean().optional() });
+/** `selftest`: the helper's own vectors (CRC, SHA-256, base64, cipher, CDBs, layouts). */
 export const SelftestResultSchema = z.object({ ok: z.boolean(), checks: z.array(z.object({ name: z.string().max(64), ok: z.boolean() })).max(64) });
+/** `describe`: the helper's command, error-code and opcode tables. */
 export const DescribeResultSchema = z.object({ proto: z.number().int(), commands: z.array(z.string().max(32)).max(64), error_codes: z.array(z.string().max(64)).max(128), opcodes: z.array(z.string().max(8)).max(64) });
 const EmptySchema = z.object({});
 const CancelResultSchema = z.object({ cancelled: z.boolean() });

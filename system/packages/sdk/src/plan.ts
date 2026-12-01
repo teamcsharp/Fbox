@@ -11,6 +11,7 @@
  */
 import { FM1 } from './fwpack';
 
+/** One compiler invocation of a plan: source, object and the exact flags. */
 export interface CompileUnit {
   /** Source file. */
   src: string;
@@ -22,6 +23,7 @@ export interface CompileUnit {
   role?: string;
 }
 
+/** The link step of an image: full linker arguments, cache inputs and the ELF / map it produces. */
 export interface LinkPlan {
   /** Complete linker arguments (objects, libraries, script, output, map). */
   args: string[];
@@ -31,6 +33,7 @@ export interface LinkPlan {
   map: string;
 }
 
+/** How the binary image is cut from the linked ELF; `maxBytes` is the size limit the image must fit. */
 export type ImageKind =
   /** .text, then .ram_text / .data at their load addresses (community platform). */
   | { kind: 'xip'; out: string; maxBytes: number }
@@ -39,6 +42,7 @@ export type ImageKind =
   /** RAM-resident update loader: .text, LZ4-packed into ota.bin. */
   | { kind: 'loader'; out: string; ota: string; loadAddress: number; maxBytes: number };
 
+/** Everything needed to produce one image (the app or the update loader): compile units, link and image cut. */
 export interface ImagePlan {
   name: 'app' | 'loader';
   units: CompileUnit[];
@@ -48,6 +52,7 @@ export interface ImagePlan {
   entry: number;
 }
 
+/** How the images are packaged into a `.fwsc`: flash layout, identity marker, output path, loader and resources. */
 export interface PackagePlan {
   layout: 'community-fm1' | 'official';
   identity: string;
@@ -58,6 +63,10 @@ export interface PackagePlan {
   resources: Record<string, string>;
 }
 
+/**
+ * A complete firmware build: generated files, every image, packaging, and provenance (`meta`: licence,
+ * upstream source, file:line evidence and declared deviations from the upstream build).
+ */
 export interface BuildPlan {
   id: string;
   title: string;
@@ -91,6 +100,7 @@ export const COMMUNITY_CFLAGS = ['-Os', '-ffunction-sections', '-fno-builtin', '
 // zvenson/dinghy (GPL-3.0-only) — tools/build.py
 // ---------------------------------------------------------------------------------------------
 
+/** Inputs of `dinghyPlan`: the Dinghy checkout, its commit, optional release version and AC79 resource paths. */
 export interface DinghyOptions {
   root: string;
   commit: string;
@@ -100,6 +110,10 @@ export interface DinghyOptions {
   resources: { uboot: string; cfgTool: string; eqCfg: string };
 }
 
+/**
+ * Build plan for zvenson/dinghy, replicating tools/build.py: update loader + XIP app, packaged in the
+ * community FM-1 layout. Throws `Error` when `release` is not X.Y, X.Y.Z or X.Y-suffix (one digit each).
+ */
 export function dinghyPlan(o: DinghyOptions): BuildPlan {
   let product = 'FM-1_990';
   let version = '0.0';
@@ -179,6 +193,7 @@ export function dinghyPlan(o: DinghyOptions): BuildPlan {
 // hugelton/felucca-bsp examples/hwtest (MPL-2.0) — examples/hwtest/build.sh; loader per fm1-base tools/build.py:928-945
 // ---------------------------------------------------------------------------------------------
 
+/** Inputs of `hwtestPlan`: the felucca-bsp checkout, its commit and AC79 resource paths. */
 export interface BspOptions {
   root: string;
   commit: string;
@@ -209,6 +224,10 @@ export function bspLoaderImage(bsp: string, out: string, extraFlags: string[] = 
   };
 }
 
+/**
+ * Build plan for the felucca-bsp hardware test (examples/hwtest/build.sh), with the loader built per fm1-base,
+ * packaged in the community FM-1 layout as identity FM-1_1200.
+ */
 export function hwtestPlan(o: BspOptions): BuildPlan {
   const out = 'build-fm1box';
   const objs = [`${out}/crt0.o`, `${out}/vec.o`, `${out}/isr.o`, `${out}/hwtest.o`];
@@ -258,6 +277,7 @@ export function hwtestPlan(o: BspOptions): BuildPlan {
 // m-vave/fm1_open (GPL-3.0-only WITH linking exception + closed engine) — sdk/Build.ps1
 // ---------------------------------------------------------------------------------------------
 
+/** Inputs of `officialPlan`, gathered from an m-vave/fm1_open checkout. */
 export interface OfficialOptions {
   /** Absolute path of the source copy, with the platform's separators (Build.ps1 passes absolute paths to clang). */
   root: string;
@@ -282,6 +302,11 @@ export const OFFICIAL_FLAGS = ['-target', 'pi32v2', '-integrated-as', '-mcpu=r3'
   '-fno-unwind-tables', '-ffunction-sections', '-fdata-sections', '-fmessage-length=0',
   '-cl-single-precision-constant', '-mllvm', '-pi32v2-large-program=true', '-D__GCC_PI32V2__', '-O2'];
 
+/**
+ * Build plan for the official FM1 Open firmware, replicating m-vave/fm1_open sdk/Build.ps1: per-file flags,
+ * generated build identity and linker script, LTO link, section-concatenated image and the official layout
+ * with the SDK's prebuilt ota.bin.
+ */
 export function officialPlan(o: OfficialOptions): BuildPlan {
   const abs = (rel: string): string => o.root + o.sep + rel.split('/').join(o.sep);
   const flags = [...OFFICIAL_FLAGS, ...['sdk/include', 'sdk/include/libc', 'app/synth', 'sdk/config', 'app', 'app/board'].map((d) => '-I' + abs(d))];

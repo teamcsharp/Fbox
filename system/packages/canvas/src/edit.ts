@@ -83,8 +83,16 @@ export const canvasCmd = {
     const items = topLevel(screenOf(project, screenId), ids).filter((w) => !w.locked).map((w) => ({ id: w.id, rect: rectOf(w) }));
     return cmd.setWidgetRects(project, screenId, distributeRects(items, axis), axis === 'h' ? 'Distribute horizontally' : 'Distribute vertically');
   },
+  /**
+   * Move widgets by (dx, dy). Widgets inside groups (selected by entering the group) move relative to their
+   * group; a widget whose group is also in `ids` moves with the group only. Locked widgets do not move.
+   */
   nudge: (project: Project, screenId: string, ids: readonly string[], dx: number, dy: number, coalesceKey?: string): Command => {
-    const items = topLevel(screenOf(project, screenId), ids).filter((w) => !w.locked);
+    const sel = new Set(ids);
+    const flat = flattenWidgets(screenOf(project, screenId).widgets);
+    const parentOf = new Map(flat.map((f) => [f.widget.id, f.parentId]));
+    const ancestorSelected = (id: string): boolean => { for (let p = parentOf.get(id); p; p = parentOf.get(p)) if (sel.has(p)) return true; return false; };
+    const items = flat.filter((f) => sel.has(f.widget.id) && !f.widget.locked && !ancestorSelected(f.widget.id)).map((f) => f.widget);
     return cmd.setWidgetRects(project, screenId, items.map((w) => ({ id: w.id, x: w.x + dx, y: w.y + dy })), 'Nudge', coalesceKey);
   },
 

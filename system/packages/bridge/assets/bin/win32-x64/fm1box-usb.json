@@ -1,0 +1,28 @@
+{
+  "file": "fm1box-usb.exe",
+  "bytes": 374784,
+  "sha256": "44d61c205270e5daca4463e40f3f7cde8e0c8ba3813110d5a7cd8ca36cc0f255",
+  "crate": "system/native/fm1box-usb",
+  "crateVersion": "0.1.0",
+  "proto": 1,
+  "features": [],
+  "thirdPartyCrates": 0,
+  "sourceSha256": "377bd8bd5a1258fb2bc3f45da0f7d6668306e8a325b1fd00013c827917dc1a8d",
+  "sourceFiles": 30,
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+  "target": "x86_64-pc-windows-msvc",
+  "builtAt": "2026-12-01T15:55:29.180Z",
+  "platformKey": "win32-x64",
+  "backends": {
+    "win32-x64": "built",
+    "linux-x64": "not-built",
+    "linux-arm64": "not-built",
+    "darwin": "unsupported"
+  },
+  "selftest": {
+    "ok": true,
+    "checks": 11
+  },
+  "validatedOnHardware": false,
+  "note": "Read-only helper. Not validated against a physical FM-1. Simulator tests show conformance to third-party mocks only."
+}

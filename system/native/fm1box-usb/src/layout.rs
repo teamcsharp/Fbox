@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Plain `#[repr(C)]` copies of the two OS pass-through structures and the IOCTL arithmetic.
 //! Compiled on every OS and feature set so `selftest` and T-H4 can check them anywhere.
-//! Pointer fields are `usize` (same size and alignment as a pointer), so no `unsafe` is needed here.
+//! Pointer fields are `usize` (same size and alignment as a pointer), so this file needs no raw-pointer code.
 //!
 //! Written from `ntddscsi.h` (SCSI_PASS_THROUGH_DIRECT) and `scsi/sg.h` (sg_io_hdr) as recalled;
 //! the sizes asserted (56 and 88 on 64-bit targets) are the documented x64 / LP64 sizes.

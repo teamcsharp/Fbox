@@ -1,0 +1,1164 @@
+{
+ "package": "@fm1box/docs",
+ "modules": [
+  {
+   "file": "packages/docs/src/app-docs.ts",
+   "symbols": [
+    {
+     "name": "AppToolInfo",
+     "kind": "interface",
+     "line": 9,
+     "documented": true,
+     "summary": "What the generator needs to know about one tool (a subset of ToolManifest).",
+     "signature": "interface AppToolInfo",
+     "tags": []
+    },
+    {
+     "name": "AppUiInfo",
+     "kind": "interface",
+     "line": 11,
+     "documented": true,
+     "summary": "Renderer registrations (only the renderer knows them; the agent path may omit them).",
+     "signature": "interface AppUiInfo",
+     "tags": []
+    },
+    {
+     "name": "SchemaRow",
+     "kind": "interface",
+     "line": 24,
+     "documented": true,
+     "summary": "One row of an input table derived from a JSON schema property.",
+     "signature": "interface SchemaRow",
+     "tags": []
+    },
+    {
+     "name": "schemaRows",
+     "kind": "function",
+     "line": 44,
+     "documented": true,
+     "summary": "Rows of an object JSON schema's properties (top level only).",
+     "signature": "function schemaRows(schema: unknown): SchemaRow[]",
+     "tags": []
+    },
+    {
+     "name": "generateAppReference",
+     "kind": "function",
+     "line": 56,
+     "documented": true,
+     "summary": "Application tool reference: one section per family, one entry per tool with its input table.",
+     "signature": "function generateAppReference(input: { tools: readonly AppToolInfo[]; ui?: AppUiInfo; appVersion?: string }): string",
+     "tags": []
+    },
+    {
+     "name": "generateAppHotkeys",
+     "kind": "function",
+     "line": 97,
+     "documented": true,
+     "summary": "Keyboard shortcuts of the app, one section per command group (rendered best in the hotkeys style).",
+     "signature": "function generateAppHotkeys(input: { commands: AppUiInfo['commands']; appVersion?: string }): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/blocks.tsx",
+   "symbols": [
+    {
+     "name": "RenderMode",
+     "kind": "type",
+     "line": 10,
+     "documented": true,
+     "summary": "How a style is being shown: interactive inside the app, or static markup for export / print.",
+     "signature": "type RenderMode",
+     "tags": []
+    },
+    {
+     "name": "DocRenderEnv",
+     "kind": "interface",
+     "line": 13,
+     "documented": true,
+     "summary": "Rendering environment shared by every block of one document.",
+     "signature": "interface DocRenderEnv",
+     "tags": []
+    },
+    {
+     "name": "DocEnvContext",
+     "kind": "const",
+     "line": 22,
+     "documented": true,
+     "summary": "Context carrying the DocRenderEnv down to nested blocks.",
+     "signature": "const DocEnvContext",
+     "tags": []
+    },
+    {
+     "name": "useDocEnv",
+     "kind": "const",
+     "line": 25,
+     "documented": true,
+     "summary": "Read the current DocRenderEnv.",
+     "signature": "const useDocEnv",
+     "tags": []
+    },
+    {
+     "name": "DocLink",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "Inline link that never navigates the app window.",
+     "signature": "function DocLink({ href, children, className, title }: { href: string; children: ReactNode; className?: string; title?: string })",
+     "tags": []
+    },
+    {
+     "name": "DocImage",
+     "kind": "function",
+     "line": 47,
+     "documented": true,
+     "summary": "Image resolved through the environment; unresolvable images show their alt text.",
+     "signature": "function DocImage({ src, alt, className }: { src: string; alt: string; className?: string })",
+     "tags": []
+    },
+    {
+     "name": "Inlines",
+     "kind": "function",
+     "line": 55,
+     "documented": true,
+     "summary": "Render inline nodes.",
+     "signature": "function Inlines({ nodes }: { nodes: readonly Inline[] })",
+     "tags": []
+    },
+    {
+     "name": "Blocks",
+     "kind": "function",
+     "line": 71,
+     "documented": true,
+     "summary": "Render blocks. `number` can prefix heading text (e.g. \"2.3\") by heading id.",
+     "signature": "function Blocks({ blocks, number, headingOffset = 0 }: { blocks: readonly Block[]; number?: (id: string) => string | undefined; headingOffset?: number })",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/coverage.ts",
+   "symbols": [
+    {
+     "name": "Token",
+     "kind": "interface",
+     "line": 14,
+     "documented": true,
+     "summary": "A lexical token.",
+     "signature": "interface Token",
+     "tags": []
+    },
+    {
+     "name": "tokenize",
+     "kind": "function",
+     "line": 30,
+     "documented": true,
+     "summary": "Tokenize TypeScript / TSX source. Never throws: unterminated constructs end at end of line / file.",
+     "signature": "function tokenize(src: string): Token[]",
+     "tags": []
+    },
+    {
+     "name": "DocComment",
+     "kind": "interface",
+     "line": 121,
+     "documented": true,
+     "summary": "Parsed JSDoc / TSDoc comment.",
+     "signature": "interface DocComment",
+     "tags": []
+    },
+    {
+     "name": "parseDocComment",
+     "kind": "function",
+     "line": 124,
+     "documented": true,
+     "summary": "Parse a `/** … *\\/` comment into summary, full text and tags.",
+     "signature": "function parseDocComment(raw: string): DocComment",
+     "tags": []
+    },
+    {
+     "name": "ApiSymbol",
+     "kind": "interface",
+     "line": 142,
+     "documented": true,
+     "summary": "An exported symbol of a module.",
+     "signature": "interface ApiSymbol",
+     "tags": []
+    },
+    {
+     "name": "extractApi",
+     "kind": "function",
+     "line": 171,
+     "documented": true,
+     "summary": "Exported symbols of a TypeScript module with their doc comments. Re-exports (`export … from`) are skipped.",
+     "signature": "function extractApi(src: string): ApiSymbol[]",
+     "tags": []
+    },
+    {
+     "name": "ToolSource",
+     "kind": "interface",
+     "line": 267,
+     "documented": true,
+     "summary": "A tool definition found in source.",
+     "signature": "interface ToolSource",
+     "tags": []
+    },
+    {
+     "name": "extractTools",
+     "kind": "function",
+     "line": 273,
+     "documented": true,
+     "summary": "Tool definitions: object literals with `name: 'family.verb'` and a `family:` key.",
+     "signature": "function extractTools(src: string): ToolSource[]",
+     "tags": []
+    },
+    {
+     "name": "ControlSource",
+     "kind": "interface",
+     "line": 308,
+     "documented": true,
+     "summary": "A JSX control and whether it carries a tooltip / accessible name.",
+     "signature": "interface ControlSource",
+     "tags": []
+    },
+    {
+     "name": "extractControls",
+     "kind": "function",
+     "line": 313,
+     "documented": true,
+     "summary": "JSX controls in a TSX source (inside code only; matches in strings and comments are ignored).",
+     "signature": "function extractControls(src: string): ControlSource[]",
+     "tags": []
+    },
+    {
+     "name": "apiDocsToMarkdown",
+     "kind": "function",
+     "line": 350,
+     "documented": true,
+     "summary": "Render API docs of one package as markdown (used for the bundled reference).",
+     "signature": "function apiDocsToMarkdown(pkg: string, modules: { file: string; symbols: ApiSymbol[] }[]): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/export.tsx",
+   "symbols": [
+    {
+     "name": "ExportOptions",
+     "kind": "interface",
+     "line": 12,
+     "documented": true,
+     "summary": "Options for {@link renderDocHtml}.",
+     "signature": "interface ExportOptions",
+     "tags": []
+    },
+    {
+     "name": "renderDocMarkup",
+     "kind": "function",
+     "line": 20,
+     "documented": true,
+     "summary": "Render only the style's markup (no page wrapper). Throws when the style id is unknown.",
+     "signature": "function renderDocMarkup(doc: DocModel, styleId: string, opts: ExportOptions = {}): string",
+     "tags": []
+    },
+    {
+     "name": "renderDocHtml",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "A complete, self-contained HTML page for the document in the given style (default: the kind's default).",
+     "signature": "function renderDocHtml(doc: DocModel, styleId: string = defaultStyleFor(doc.kind), opts: ExportOptions = {}): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/howto.ts",
+   "symbols": [
+    {
+     "name": "NavStep",
+     "kind": "interface",
+     "line": 12,
+     "documented": true,
+     "summary": "One navigation step along a flow edge.",
+     "signature": "interface NavStep",
+     "tags": []
+    },
+    {
+     "name": "HowTo",
+     "kind": "interface",
+     "line": 15,
+     "documented": true,
+     "summary": "A derived how-to guide.",
+     "signature": "interface HowTo",
+     "tags": []
+    },
+    {
+     "name": "controlName",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "Human name of a hardware control: its label, plus \"encoder N\" for encoders (1-based).",
+     "signature": "function controlName(profile: HardwareProfile | null, id: string): string",
+     "tags": []
+    },
+    {
+     "name": "describeTrigger",
+     "kind": "function",
+     "line": 36,
+     "documented": true,
+     "summary": "Imperative phrase for a trigger (\"press EDIT\", \"turn KNOB1 (encoder 3) clockwise\", \"wait 2 s\").",
+     "signature": "function describeTrigger(t: Trigger, profile: HardwareProfile | null): string",
+     "tags": []
+    },
+    {
+     "name": "shortestPaths",
+     "kind": "function",
+     "line": 62,
+     "documented": true,
+     "summary": "Shortest navigation path from the flow's initial screen to every reachable screen.",
+     "signature": "function shortestPaths(project: Project, profile: HardwareProfile | null): Map<string, NavStep[]>",
+     "tags": []
+    },
+    {
+     "name": "describeMapping",
+     "kind": "function",
+     "line": 85,
+     "documented": true,
+     "summary": "Action wording of a control mapping (\"change Cutoff\", \"open the Filter page\").",
+     "signature": "function describeMapping(m: ControlMapping, project: Project): string",
+     "tags": []
+    },
+    {
+     "name": "mappingGesture",
+     "kind": "function",
+     "line": 105,
+     "documented": true,
+     "summary": "Gesture for a mapping's control and event (\"turn KNOB2 (encoder 4)\", \"press PLAY\").",
+     "signature": "function mappingGesture(m: ControlMapping, profile: HardwareProfile | null): string",
+     "tags": []
+    },
+    {
+     "name": "deriveHowTos",
+     "kind": "function",
+     "line": 117,
+     "documented": true,
+     "summary": "Derive every how-to guide: one per screen (how to reach it) and one per control mapping.",
+     "signature": "function deriveHowTos(project: Project, profile: HardwareProfile | null): HowTo[]",
+     "tags": []
+    },
+    {
+     "name": "navigationRows",
+     "kind": "function",
+     "line": 154,
+     "documented": true,
+     "summary": "Flow edges as navigation-map rows (from, gesture, to, condition), in project order.",
+     "signature": "function navigationRows(project: Project, profile: HardwareProfile | null):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 9,
+     "documented": true,
+     "summary": "Package id.",
+     "signature": "const PACKAGE",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/markdown.ts",
+   "symbols": [
+    {
+     "name": "Inline",
+     "kind": "type",
+     "line": 14,
+     "documented": true,
+     "summary": "Inline node of the markdown AST.",
+     "signature": "type Inline",
+     "tags": []
+    },
+    {
+     "name": "ListItem",
+     "kind": "interface",
+     "line": 24,
+     "documented": true,
+     "summary": "One item of a list: its own blocks plus an optional task checkbox state.",
+     "signature": "interface ListItem",
+     "tags": []
+    },
+    {
+     "name": "Block",
+     "kind": "type",
+     "line": 27,
+     "documented": true,
+     "summary": "Block node of the markdown AST.",
+     "signature": "type Block",
+     "tags": []
+    },
+    {
+     "name": "MdDocument",
+     "kind": "interface",
+     "line": 37,
+     "documented": true,
+     "summary": "A parsed markdown document.",
+     "signature": "interface MdDocument",
+     "tags": []
+    },
+    {
+     "name": "safeLinkHref",
+     "kind": "function",
+     "line": 53,
+     "documented": true,
+     "summary": "Returns the link target when it is allowed (https:, fm1box:, or a same-document #anchor), else null. Control and zero-width characters are removed before the scheme check so `java\\tscript:` cannot slip through.",
+     "signature": "function safeLinkHref(raw: string): string | null",
+     "tags": []
+    },
+    {
+     "name": "safeImageSrc",
+     "kind": "function",
+     "line": 66,
+     "documented": true,
+     "summary": "Returns the image source when it is local: a relative path inside the document's folder (no scheme, no leading slash, no `..`) or an inline raster data URI. Remote images are never loaded.",
+     "signature": "function safeImageSrc(raw: string): string | null",
+     "tags": []
+    },
+    {
+     "name": "decodeEntities",
+     "kind": "function",
+     "line": 81,
+     "documented": true,
+     "summary": "Decode the common named and all numeric character references (used for text and before URL checks).",
+     "signature": "function decodeEntities(s: string): string",
+     "tags": []
+    },
+    {
+     "name": "escapeHtml",
+     "kind": "function",
+     "line": 94,
+     "documented": true,
+     "summary": "Escape text for HTML element content and attribute values.",
+     "signature": "function escapeHtml(s: string): string",
+     "tags": []
+    },
+    {
+     "name": "slugify",
+     "kind": "function",
+     "line": 99,
+     "documented": true,
+     "summary": "GitHub-style slug: lower case, punctuation removed, spaces to dashes. Never empty.",
+     "signature": "function slugify(text: string): string",
+     "tags": []
+    },
+    {
+     "name": "parseInlines",
+     "kind": "function",
+     "line": 159,
+     "documented": true,
+     "summary": "Parse inline markdown into an inline AST. Never throws; malformed markup stays literal text.",
+     "signature": "function parseInlines(src: string, depth = 0): Inline[]",
+     "tags": []
+    },
+    {
+     "name": "inlineText",
+     "kind": "function",
+     "line": 268,
+     "documented": true,
+     "summary": "Plain text of inline nodes (markup removed).",
+     "signature": "function inlineText(nodes: readonly Inline[]): string",
+     "tags": []
+    },
+    {
+     "name": "splitFrontMatter",
+     "kind": "function",
+     "line": 518,
+     "documented": true,
+     "summary": "Split a leading `---` front-matter block (simple `key: value` lines) from the body.",
+     "signature": "function splitFrontMatter(markdown: string):",
+     "tags": []
+    },
+    {
+     "name": "parseMarkdown",
+     "kind": "function",
+     "line": 533,
+     "documented": true,
+     "summary": "Parse markdown into front-matter + block AST. Pure and total: it never throws on any input.",
+     "signature": "function parseMarkdown(markdown: string): MdDocument",
+     "tags": []
+    },
+    {
+     "name": "outlineOf",
+     "kind": "function",
+     "line": 542,
+     "documented": true,
+     "summary": "Headings of a block list (document outline), depth-first, including headings nested in quotes.",
+     "signature": "function outlineOf(blocks: readonly Block[], maxLevel = 3):",
+     "tags": []
+    },
+    {
+     "name": "blocksText",
+     "kind": "function",
+     "line": 549,
+     "documented": true,
+     "summary": "Plain text of blocks (for search indexes and summaries).",
+     "signature": "function blocksText(blocks: readonly Block[]): string",
+     "tags": []
+    },
+    {
+     "name": "HtmlOptions",
+     "kind": "interface",
+     "line": 569,
+     "documented": true,
+     "summary": "Options for the HTML string renderer.",
+     "signature": "interface HtmlOptions",
+     "tags": []
+    },
+    {
+     "name": "inlinesToHtml",
+     "kind": "function",
+     "line": 577,
+     "documented": true,
+     "summary": "Render inline nodes to an escaped HTML string.",
+     "signature": "function inlinesToHtml(nodes: readonly Inline[], opts: HtmlOptions = {}): string",
+     "tags": []
+    },
+    {
+     "name": "resolveImageSrc",
+     "kind": "function",
+     "line": 602,
+     "documented": true,
+     "summary": "Resolve an image source for output: inline data URIs pass, relative paths go through the resolver.",
+     "signature": "function resolveImageSrc(src: string, resolve?: (src: string) => string | null): string | null",
+     "tags": []
+    },
+    {
+     "name": "blocksToHtml",
+     "kind": "function",
+     "line": 609,
+     "documented": true,
+     "summary": "Render blocks to an escaped HTML string.",
+     "signature": "function blocksToHtml(blocks: readonly Block[], opts: HtmlOptions = {}): string",
+     "tags": []
+    },
+    {
+     "name": "markdownToHtml",
+     "kind": "function",
+     "line": 646,
+     "documented": true,
+     "summary": "Convenience: markdown → escaped HTML fragment.",
+     "signature": "function markdownToHtml(markdown: string, opts: HtmlOptions = {}): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/mdutil.ts",
+   "symbols": [
+    {
+     "name": "mdEsc",
+     "kind": "function",
+     "line": 4,
+     "documented": true,
+     "summary": "Escape text so it renders literally inside markdown (and inside a table cell).",
+     "signature": "function mdEsc(text: unknown): string",
+     "tags": []
+    },
+    {
+     "name": "mdCode",
+     "kind": "function",
+     "line": 9,
+     "documented": true,
+     "summary": "Inline code span that survives backticks in the content.",
+     "signature": "function mdCode(text: unknown): string",
+     "tags": []
+    },
+    {
+     "name": "mdTable",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "A GFM table. Cells are already-formatted markdown (escape data with mdEsc first).",
+     "signature": "function mdTable(head: readonly string[], rows: readonly (readonly string[])[]): string",
+     "tags": []
+    },
+    {
+     "name": "frontMatter",
+     "kind": "function",
+     "line": 23,
+     "documented": true,
+     "summary": "Front-matter block from defined values only.",
+     "signature": "function frontMatter(fields: Record<string, string | number | undefined | null>): string",
+     "tags": []
+    },
+    {
+     "name": "dotDate",
+     "kind": "function",
+     "line": 29,
+     "documented": true,
+     "summary": "\"YYYY.MM.DD\" from an ISO timestamp (UTC date; deterministic), or '' when unparseable.",
+     "signature": "function dotDate(iso: string | undefined | null): string",
+     "tags": []
+    },
+    {
+     "name": "mdJoin",
+     "kind": "function",
+     "line": 35,
+     "documented": true,
+     "summary": "Join markdown parts with blank lines, dropping empty ones.",
+     "signature": "function mdJoin(parts: readonly (string | null | undefined | false)[]): string",
+     "tags": []
+    },
+    {
+     "name": "fileSlug",
+     "kind": "function",
+     "line": 40,
+     "documented": true,
+     "summary": "Lower-case kebab slug for file names.",
+     "signature": "function fileSlug(text: string): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/model.ts",
+   "symbols": [
+    {
+     "name": "DocKind",
+     "kind": "type",
+     "line": 16,
+     "documented": true,
+     "summary": "Kinds of document the generators produce and the styles declare support for.",
+     "signature": "type DocKind",
+     "tags": []
+    },
+    {
+     "name": "DOC_KINDS",
+     "kind": "const",
+     "line": 18,
+     "documented": true,
+     "summary": "Every document kind, in menu order.",
+     "signature": "const DOC_KINDS: readonly DocKind[]",
+     "tags": []
+    },
+    {
+     "name": "DocItem",
+     "kind": "interface",
+     "line": 21,
+     "documented": true,
+     "summary": "One feature / change / entry row.",
+     "signature": "interface DocItem",
+     "tags": []
+    },
+    {
+     "name": "DocGroup",
+     "kind": "interface",
+     "line": 41,
+     "documented": true,
+     "summary": "An H2 section (or a changelog area).",
+     "signature": "interface DocGroup",
+     "tags": []
+    },
+    {
+     "name": "DocRelease",
+     "kind": "interface",
+     "line": 56,
+     "documented": true,
+     "summary": "A changelog release in the document model.",
+     "signature": "interface DocRelease",
+     "tags": []
+    },
+    {
+     "name": "DocModel",
+     "kind": "interface",
+     "line": 66,
+     "documented": true,
+     "summary": "The style-independent document.",
+     "signature": "interface DocModel",
+     "tags": []
+    },
+    {
+     "name": "firstSentence",
+     "kind": "function",
+     "line": 93,
+     "documented": true,
+     "summary": "First sentence (or the whole string when short), at most `max` characters, never mid-word.",
+     "signature": "function firstSentence(text: string, max = 72): string",
+     "tags": []
+    },
+    {
+     "name": "splitEntry",
+     "kind": "function",
+     "line": 104,
+     "documented": true,
+     "summary": "Split an entry into a name and a description: \"**Name** — desc\", \"Name: desc\", \"Name — desc\".",
+     "signature": "function splitEntry(inline: readonly Inline[]):",
+     "tags": []
+    },
+    {
+     "name": "shortName",
+     "kind": "function",
+     "line": 118,
+     "documented": true,
+     "summary": "A short name for a free-text entry: the phrase before the first clause break (2–7 words), else its first words.",
+     "signature": "function shortName(text: string): string",
+     "tags": []
+    },
+    {
+     "name": "summaryRest",
+     "kind": "function",
+     "line": 130,
+     "documented": true,
+     "summary": "The part of a summary that the title does not already say (for one-line row descriptions).",
+     "signature": "function summaryRest(item: { title: string; summary: string }): string",
+     "tags": []
+    },
+    {
+     "name": "buildDocModel",
+     "kind": "function",
+     "line": 199,
+     "documented": true,
+     "summary": "Build the model from a product / generated markdown document.",
+     "signature": "function buildDocModel(markdown: string, opts: { id?: string; kind?: DocKind; title?: string } = {}): DocModel",
+     "tags": []
+    },
+    {
+     "name": "inferKind",
+     "kind": "function",
+     "line": 244,
+     "documented": true,
+     "summary": "Kind from front-matter `kind:`, the document id, or the presence of changelog release headings.",
+     "signature": "function inferKind(markdown: string, id?: string): DocKind",
+     "tags": []
+    },
+    {
+     "name": "areaTitle",
+     "kind": "function",
+     "line": 259,
+     "documented": true,
+     "summary": "Human title for a changelog area prefix.",
+     "signature": "function areaTitle(area: string): string",
+     "tags": []
+    },
+    {
+     "name": "buildChangelogModel",
+     "kind": "function",
+     "line": 264,
+     "documented": true,
+     "summary": "Build the model of a changelog (docs/changelog.md conventions, see @fm1box/editor changelog.ts).",
+     "signature": "function buildChangelogModel(markdown: string, opts: { id?: string; title?: string } = {}): DocModel",
+     "tags": []
+    },
+    {
+     "name": "DocFilter",
+     "kind": "interface",
+     "line": 306,
+     "documented": true,
+     "summary": "Filter options shared by every viewer.",
+     "signature": "interface DocFilter",
+     "tags": []
+    },
+    {
+     "name": "itemMatches",
+     "kind": "function",
+     "line": 316,
+     "documented": true,
+     "summary": "True when an item matches every term of the query.",
+     "signature": "function itemMatches(item: DocItem, terms: readonly string[]): boolean",
+     "tags": []
+    },
+    {
+     "name": "queryTerms",
+     "kind": "const",
+     "line": 323,
+     "documented": true,
+     "summary": "Split a search query into lower-case terms.",
+     "signature": "const queryTerms",
+     "tags": []
+    },
+    {
+     "name": "filterDoc",
+     "kind": "function",
+     "line": 329,
+     "documented": true,
+     "summary": "Narrow a model (search, version, group). The result is still a complete model, so every style shows the same filtered content. Groups without matching items are dropped only when a filter is active.",
+     "signature": "function filterDoc(doc: DocModel, f: DocFilter): DocModel",
+     "tags": []
+    },
+    {
+     "name": "docCounts",
+     "kind": "function",
+     "line": 349,
+     "documented": true,
+     "summary": "Counts used by headers (\"140 FEATURES IN 14 GROUPS\").",
+     "signature": "function docCounts(doc: DocModel):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/node.ts",
+   "symbols": [
+    {
+     "name": "DocsToolOptions",
+     "kind": "interface",
+     "line": 53,
+     "documented": true,
+     "summary": "Options for registerDocsTools (tests inject fakes).",
+     "signature": "interface DocsToolOptions",
+     "tags": []
+    },
+    {
+     "name": "registerDocsTools",
+     "kind": "function",
+     "line": 59,
+     "documented": true,
+     "summary": "Register the documentation tools.",
+     "signature": "function registerDocsTools(registry: ToolRegistry, host: HostServices, opts: DocsToolOptions = {}): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/paths.ts",
+   "symbols": [
+    {
+     "name": "normalizePath",
+     "kind": "function",
+     "line": 8,
+     "documented": true,
+     "summary": "Normalise separators, collapse `.` / `..` segments; returns null when `..` escapes the root of the path.",
+     "signature": "function normalizePath(p: string): string | null",
+     "tags": []
+    },
+    {
+     "name": "isAbsolutePath",
+     "kind": "function",
+     "line": 24,
+     "documented": true,
+     "summary": "True for an absolute Windows (`C:\\…`, `\\\\server\\…`) or POSIX (`/…`) path.",
+     "signature": "function isAbsolutePath(p: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "isInsideRoot",
+     "kind": "function",
+     "line": 29,
+     "documented": true,
+     "summary": "True when `child` is `root` itself or inside it (case-insensitive for Windows drive paths).",
+     "signature": "function isInsideRoot(child: string, root: string): boolean",
+     "tags": []
+    },
+    {
+     "name": "safeExportName",
+     "kind": "function",
+     "line": 40,
+     "documented": true,
+     "summary": "Safe file name for an export: letters, digits, dot, dash, underscore and space only.",
+     "signature": "function safeExportName(name: string, ext: 'html' | 'md' | 'pdf'): string",
+     "tags": []
+    },
+    {
+     "name": "validateExportPath",
+     "kind": "function",
+     "line": 49,
+     "documented": true,
+     "summary": "Validate a requested export path: absolute, with the expected extension, no traversal, inside one of the approved roots. Returns the normalised path or an error message.",
+     "signature": "function validateExportPath(path: string, roots: readonly string[], ext: 'html' | 'md' | 'pdf'):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/project.ts",
+   "symbols": [
+    {
+     "name": "ProjectDocKind",
+     "kind": "type",
+     "line": 13,
+     "documented": true,
+     "summary": "Kinds of project document the generator can produce.",
+     "signature": "type ProjectDocKind",
+     "tags": []
+    },
+    {
+     "name": "PROJECT_DOC_KINDS",
+     "kind": "const",
+     "line": 15,
+     "documented": true,
+     "summary": "All project document kinds, in UI order.",
+     "signature": "const PROJECT_DOC_KINDS: readonly ProjectDocKind[]",
+     "tags": []
+    },
+    {
+     "name": "HistoryEntry",
+     "kind": "interface",
+     "line": 18,
+     "documented": true,
+     "summary": "One line of `.fm1box/history.jsonl`.",
+     "signature": "interface HistoryEntry",
+     "tags": []
+    },
+    {
+     "name": "BudgetSummaryLike",
+     "kind": "interface",
+     "line": 21,
+     "documented": true,
+     "summary": "Compact budget as returned by the `budget.report` tool (fields used here only).",
+     "signature": "interface BudgetSummaryLike",
+     "tags": []
+    },
+    {
+     "name": "ProjectDocInput",
+     "kind": "interface",
+     "line": 30,
+     "documented": true,
+     "summary": "Everything the generators read.",
+     "signature": "interface ProjectDocInput",
+     "tags": []
+    },
+    {
+     "name": "GeneratedDoc",
+     "kind": "interface",
+     "line": 41,
+     "documented": true,
+     "summary": "A generated document.",
+     "signature": "interface GeneratedDoc",
+     "tags": []
+    },
+    {
+     "name": "taglineOf",
+     "kind": "function",
+     "line": 60,
+     "documented": true,
+     "summary": "First sentence of the description, or a factual default tagline.",
+     "signature": "function taglineOf(p: Project): string",
+     "tags": []
+    },
+    {
+     "name": "HeadlineFeature",
+     "kind": "interface",
+     "line": 71,
+     "documented": true,
+     "summary": "A headline feature candidate for the pitch / firmware page.",
+     "signature": "interface HeadlineFeature",
+     "tags": []
+    },
+    {
+     "name": "headlineFeatures",
+     "kind": "function",
+     "line": 77,
+     "documented": true,
+     "summary": "Rank the project's headline features deterministically (score descending, then title) and keep 3–6. Scores reward what a player notices first: playable instruments, screens, hands-on control, motion.",
+     "signature": "function headlineFeatures(p: Project, budget?: BudgetSummaryLike | null): HeadlineFeature[]",
+     "tags": []
+    },
+    {
+     "name": "historySessions",
+     "kind": "function",
+     "line": 211,
+     "documented": true,
+     "summary": "Group history entries into sessions (a gap of more than 30 minutes starts a new session).",
+     "signature": "function historySessions(history: readonly HistoryEntry[]):",
+     "tags": []
+    },
+    {
+     "name": "generateProjectDoc",
+     "kind": "function",
+     "line": 247,
+     "documented": true,
+     "summary": "Generate one project document.",
+     "signature": "function generateProjectDoc(kind: ProjectDocKind, input: ProjectDocInput): GeneratedDoc",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/styles.tsx",
+   "symbols": [
+    {
+     "name": "DocStyleProps",
+     "kind": "interface",
+     "line": 16,
+     "documented": true,
+     "summary": "Props every style component receives.",
+     "signature": "interface DocStyleProps",
+     "tags": []
+    },
+    {
+     "name": "DocStyle",
+     "kind": "interface",
+     "line": 24,
+     "documented": true,
+     "summary": "A registered documentation style.",
+     "signature": "interface DocStyle",
+     "tags": []
+    },
+    {
+     "name": "registerDocStyle",
+     "kind": "function",
+     "line": 40,
+     "documented": true,
+     "summary": "Register (or replace) a documentation style.",
+     "signature": "function registerDocStyle(style: DocStyle): void",
+     "tags": []
+    },
+    {
+     "name": "listDocStyles",
+     "kind": "function",
+     "line": 45,
+     "documented": true,
+     "summary": "All registered styles in registration order.",
+     "signature": "function listDocStyles(): DocStyle[]",
+     "tags": []
+    },
+    {
+     "name": "getDocStyle",
+     "kind": "function",
+     "line": 49,
+     "documented": true,
+     "summary": "One style by id.",
+     "signature": "function getDocStyle(id: string): DocStyle | undefined",
+     "tags": []
+    },
+    {
+     "name": "defaultStyleFor",
+     "kind": "function",
+     "line": 53,
+     "documented": true,
+     "summary": "The style a document kind opens in by default (the changelog opens in the ledger, OP-11).",
+     "signature": "function defaultStyleFor(kind: DocKind): string",
+     "tags": []
+    },
+    {
+     "name": "BASE_CSS",
+     "kind": "const",
+     "line": 78,
+     "documented": true,
+     "summary": "Shared base stylesheet (every exported page includes it).",
+     "signature": "const BASE_CSS",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "DocSource",
+     "kind": "interface",
+     "line": 29,
+     "documented": true,
+     "summary": "Source of a document for the docs.* tools (mirrors the zod schema in node.ts).",
+     "signature": "interface DocSource",
+     "tags": []
+    },
+    {
+     "name": "uiInfo",
+     "kind": "function",
+     "line": 51,
+     "documented": true,
+     "summary": "Renderer registrations for the app reference (only the renderer knows them).",
+     "signature": "function uiInfo()",
+     "tags": []
+    },
+    {
+     "name": "openDocLink",
+     "kind": "function",
+     "line": 60,
+     "documented": true,
+     "summary": "Handle a link clicked inside a document: https → system browser, fm1box: → an app action.",
+     "signature": "function openDocLink(href: string): void",
+     "tags": []
+    },
+    {
+     "name": "DocViewProps",
+     "kind": "interface",
+     "line": 86,
+     "documented": true,
+     "summary": "Props of DocView.",
+     "signature": "interface DocViewProps",
+     "tags": []
+    },
+    {
+     "name": "DocView",
+     "kind": "function",
+     "line": 102,
+     "documented": true,
+     "summary": "Interactive viewer: style switcher, search, version filter, outline, copy and export.",
+     "signature": "function DocView({ doc, source, images, toolbarStart, toolbarEnd, status, testId, outline = true }: DocViewProps)",
+     "tags": []
+    },
+    {
+     "name": "ChangelogViewer",
+     "kind": "function",
+     "line": 198,
+     "documented": true,
+     "summary": "The product changelog, ledger style by default; refreshes when docs/changelog.md changes.",
+     "signature": "function ChangelogViewer()",
+     "tags": []
+    },
+    {
+     "name": "DocsBrowser",
+     "kind": "function",
+     "line": 233,
+     "documented": true,
+     "summary": "Every product document plus the generated app reference / hotkeys / API reference, in any style.",
+     "signature": "function DocsBrowser({ props }: { props?: { doc?: string } })",
+     "tags": []
+    },
+    {
+     "name": "DocsPanel",
+     "kind": "function",
+     "line": 293,
+     "documented": true,
+     "summary": "Dock panel \"docs.viewer\": the documentation browser, loaded only while its tab is visible.",
+     "signature": "function DocsPanel()",
+     "tags": []
+    },
+    {
+     "name": "lineDiff",
+     "kind": "function",
+     "line": 307,
+     "documented": true,
+     "summary": "Line diff (LCS) for the polish preview.",
+     "signature": "function lineDiff(a: string, b: string):",
+     "tags": []
+    },
+    {
+     "name": "ProjectDocsPanel",
+     "kind": "function",
+     "line": 350,
+     "documented": true,
+     "summary": "Dock panel \"docs.project\": the open project's generated documentation.",
+     "signature": "function ProjectDocsPanel()",
+     "tags": []
+    },
+    {
+     "name": "registerDocsUi",
+     "kind": "function",
+     "line": 423,
+     "documented": true,
+     "summary": "Register the docs dialogs, panels and commands.",
+     "signature": "function registerDocsUi(): void",
+     "tags": []
+    },
+    {
+     "name": "docsCss",
+     "kind": "const",
+     "line": 442,
+     "documented": true,
+     "summary": "Stylesheet of the docs package: every style's CSS plus the viewer chrome.",
+     "signature": "const docsCss",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

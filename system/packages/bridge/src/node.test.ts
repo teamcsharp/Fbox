@@ -143,6 +143,25 @@ describe('scan / identify / status (hardware code path over a fake MIDI device)'
     expect(status).toMatchObject({ stability: { attempts: 3, replies: 3, identical: true }, backups: { count: 0, newest: null }, romTransportAvailable: false });
     expect(status.hardwareValidation).toMatch(/NOT validated on hardware/);
   });
+
+  it('sends only command 0x11 to firmware that is not FM1 Open, and returns the wire log as evidence', async () => {
+    const id = await rig.ok('device.identify');
+    expect(rig.access.sent.length).toBeGreaterThan(0);
+    for (const b of rig.access.sent) expect(describeMessage(b)).toMatchObject({ kind: 'frame', commandName: 'identity' });
+    const tx = id.wire.filter((w: { dir: string }) => w.dir === 'tx');
+    expect(tx.length).toBe(rig.access.sent.length);
+    expect(tx.every((w: { summary: string }) => /^identity/.test(w.summary))).toBe(true);
+    expect(id.wire.some((w: { dir: string; summary: string }) => w.dir === 'rx' && /FM-1_918/.test(w.summary))).toBe(true);
+  });
+
+  it('FM1 Open (and only FM1 Open) is also asked for its capability block', async () => {
+    const open = makeRig({ variant: 'fm1-open', installed: fakeFirmware('FM-1_8000014', 14), buildId: '14'.repeat(32), knownFirmware: [] });
+    try {
+      const id = await open.ok('device.identify');
+      expect(id.firmwareFamily).toBe('fm1-open');
+      expect(open.access.sent.map((b) => describeMessage(b).commandName)).toContain('capability');
+    } finally { open.stop(); }
+  });
 });
 
 describe('backups', () => {
@@ -536,8 +555,8 @@ describe('device.extract / device.examine (firmware read-back)', () => {
       expect((await r.ok('device.listBackups')).backups[0]).toMatchObject({ kind: 'full-flash-dump', source: 'rom-extract' });
 
       const ex = await r.ok('device.examine', { backupId: x.backupId, compareWith: [r.write('a.fwsc', FW918), r.write('b.fwsc', FW919)] });
-      expect(ex.bestMatch).toMatchObject({ identity: 'FM-1_918', match: 'exact-firmware', similarity: 1, bootHeadEqual: true });
-      expect(ex.verdict).toMatch(/exact-firmware: a\.fwsc \(FM-1_918\)/);
+      expect(ex.bestMatch).toMatchObject({ identity: 'FM-1_918', match: 'exact-app-area', similarity: 1, bootHeadEqual: true });
+      expect(ex.verdict).toMatch(/exact-app-area: a\.fwsc \(FM-1_918\)/);
       expect(ex.handoff.map((h: { tool: string; registered: boolean }) => [h.tool, h.registered])).toEqual([['hub.importLocal', false], ['anatomy.analyze', false]]);
       // a full image cannot be restored over MIDI
       const restore = await r.call('device.restore', { backupId: x.backupId, expectDeviceIdentity: 'FM-1_918', acknowledge: ACK });
@@ -570,7 +589,7 @@ describe('device.extract / device.examine (firmware read-back)', () => {
     const x = await rig.ok('device.extract', { sim: made.sim });
     expect(x).toMatchObject({ simulated: true, size: 1048576 });
     const ex = await rig.ok('device.examine', { backupId: x.backupId, compareWith: [made.packages.installed.path] });
-    expect(ex).toMatchObject({ simulated: true, bestMatch: { identity: 'FM-1_SIM015', match: 'exact-firmware' } });
+    expect(ex).toMatchObject({ simulated: true, bestMatch: { identity: 'FM-1_SIM015', match: 'exact-app-area' } });
     const pkg = await rig.ok('device.examine', { path: made.packages.update.path, compareWith: [made.packages.installed.path] });
     expect(pkg.kind).toMatch(/package/);
     expect(pkg.handoff[0]).toMatchObject({ tool: 'hub.inspectPackage', registered: false });

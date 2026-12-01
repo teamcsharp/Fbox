@@ -1,0 +1,3162 @@
+{
+ "package": "@fm1box/bridge",
+ "modules": [
+  {
+   "file": "packages/bridge/src/backup.ts",
+   "symbols": [
+    {
+     "name": "BACKUP_SCHEMA",
+     "kind": "const",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "const BACKUP_SCHEMA",
+     "tags": []
+    },
+    {
+     "name": "FULL_DUMP_BYTES",
+     "kind": "const",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "const FULL_DUMP_BYTES",
+     "tags": []
+    },
+    {
+     "name": "BackupRecord",
+     "kind": "interface",
+     "line": 22,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BackupRecord",
+     "tags": []
+    },
+    {
+     "name": "PRESERVES",
+     "kind": "const",
+     "line": 44,
+     "documented": false,
+     "summary": "",
+     "signature": "const PRESERVES: Record<BackupRecord['kind'], { preserves: string[]; doesNotPreserve: string[] }>",
+     "tags": []
+    },
+    {
+     "name": "BackupPayloadCheck",
+     "kind": "type",
+     "line": 59,
+     "documented": false,
+     "summary": "",
+     "signature": "type BackupPayloadCheck",
+     "tags": []
+    },
+    {
+     "name": "inspectBackupPayload",
+     "kind": "function",
+     "line": 64,
+     "documented": true,
+     "summary": "Decide what a file is and whether it is usable as a backup. Strict: a package must pass every CRC.",
+     "signature": "function inspectBackupPayload(bytes: Uint8Array): BackupPayloadCheck",
+     "tags": []
+    },
+    {
+     "name": "verifyBackup",
+     "kind": "function",
+     "line": 79,
+     "documented": true,
+     "summary": "Re-verify a stored backup: the bytes must still hash to the recorded value and still parse.",
+     "signature": "function verifyBackup(record: BackupRecord, bytes: Uint8Array | null): BackupFacts",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/engine.ts",
+   "symbols": [
+    {
+     "name": "FailureKind",
+     "kind": "type",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "type FailureKind",
+     "tags": []
+    },
+    {
+     "name": "EnginePhase",
+     "kind": "type",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "type EnginePhase",
+     "tags": []
+    },
+    {
+     "name": "LikelyDeviceState",
+     "kind": "type",
+     "line": 43,
+     "documented": true,
+     "summary": "What the device most likely looks like after the engine stopped. Derived from how far the protocol got.",
+     "signature": "type LikelyDeviceState",
+     "tags": []
+    },
+    {
+     "name": "UpdateTiming",
+     "kind": "interface",
+     "line": 57,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UpdateTiming",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_TIMING",
+     "kind": "const",
+     "line": 77,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_TIMING: UpdateTiming",
+     "tags": []
+    },
+    {
+     "name": "EnginePort",
+     "kind": "interface",
+     "line": 81,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EnginePort",
+     "tags": []
+    },
+    {
+     "name": "UpdateEngineOptions",
+     "kind": "interface",
+     "line": 86,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UpdateEngineOptions",
+     "tags": []
+    },
+    {
+     "name": "StageStats",
+     "kind": "interface",
+     "line": 117,
+     "documented": false,
+     "summary": "",
+     "signature": "interface StageStats",
+     "tags": []
+    },
+    {
+     "name": "UpdateProgress",
+     "kind": "interface",
+     "line": 130,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UpdateProgress",
+     "tags": []
+    },
+    {
+     "name": "EngineLogEntry",
+     "kind": "interface",
+     "line": 141,
+     "documented": false,
+     "summary": "",
+     "signature": "interface EngineLogEntry",
+     "tags": []
+    },
+    {
+     "name": "UpdateFailure",
+     "kind": "interface",
+     "line": 147,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UpdateFailure",
+     "tags": []
+    },
+    {
+     "name": "UpdateResult",
+     "kind": "interface",
+     "line": 158,
+     "documented": false,
+     "summary": "",
+     "signature": "interface UpdateResult",
+     "tags": []
+    },
+    {
+     "name": "EngineEffect",
+     "kind": "type",
+     "line": 180,
+     "documented": false,
+     "summary": "",
+     "signature": "type EngineEffect",
+     "tags": []
+    },
+    {
+     "name": "UpdateEngine",
+     "kind": "class",
+     "line": 199,
+     "documented": false,
+     "summary": "",
+     "signature": "class UpdateEngine",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/extract.ts",
+   "symbols": [
+    {
+     "name": "ReadbackPath",
+     "kind": "interface",
+     "line": 21,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ReadbackPath",
+     "tags": []
+    },
+    {
+     "name": "READBACK_PATHS",
+     "kind": "const",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "const READBACK_PATHS: readonly ReadbackPath[]",
+     "tags": []
+    },
+    {
+     "name": "RomIdentity",
+     "kind": "interface",
+     "line": 91,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RomIdentity",
+     "tags": []
+    },
+    {
+     "name": "RomTransport",
+     "kind": "interface",
+     "line": 100,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RomTransport",
+     "tags": []
+    },
+    {
+     "name": "ROM_EXPECTED",
+     "kind": "const",
+     "line": 108,
+     "documented": false,
+     "summary": "",
+     "signature": "const ROM_EXPECTED",
+     "tags": []
+    },
+    {
+     "name": "ExtractError",
+     "kind": "class",
+     "line": 110,
+     "documented": false,
+     "summary": "",
+     "signature": "class ExtractError extends Error",
+     "tags": []
+    },
+    {
+     "name": "ImageRegionSummary",
+     "kind": "interface",
+     "line": 117,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ImageRegionSummary",
+     "tags": []
+    },
+    {
+     "name": "ImageAnalysis",
+     "kind": "interface",
+     "line": 126,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ImageAnalysis",
+     "tags": []
+    },
+    {
+     "name": "ExtractedImage",
+     "kind": "interface",
+     "line": 141,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ExtractedImage",
+     "tags": []
+    },
+    {
+     "name": "analyzeImage",
+     "kind": "function",
+     "line": 161,
+     "documented": true,
+     "summary": "Structure and hashes of a raw flash image (a dump or a package's flash.bin). Never throws.",
+     "signature": "function analyzeImage(image: Uint8Array, bootHeadEnd = 0x4000): ImageAnalysis",
+     "tags": []
+    },
+    {
+     "name": "extractViaRom",
+     "kind": "function",
+     "line": 206,
+     "documented": true,
+     "summary": "Read the whole flash through a mask-ROM transport, the way the reference tool does: check the INQUIRY strings and the flash id, read everything twice, refuse on any difference [fm1_unbrick.py:1251-1262]. Read-only.",
+     "signature": "async function extractViaRom(transport: RomTransport | null | undefined, opts: { flashBytes?: number; allowUnknownFlashPart?: boolean; onProgress?: (fraction: number, message: string) => void } = {}): Promise<ExtractedImage>",
+     "tags": []
+    },
+    {
+     "name": "KNOWN_RELEASE_HASHES",
+     "kind": "const",
+     "line": 245,
+     "documented": true,
+     "summary": "Region hashes published by the reference recovery tool [fm1_unbrick.py:116-131].",
+     "signature": "const KNOWN_RELEASE_HASHES: ReadonlyArray<{ name: string; identity: string; what: 'boot-head' | 'firmware-0x4000-0x92FFF' | 'firmware-0x4000-0xA8FFF' | 'package'; sha256: string }>",
+     "tags": []
+    },
+    {
+     "name": "ReleaseCandidate",
+     "kind": "interface",
+     "line": 255,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ReleaseCandidate",
+     "tags": []
+    },
+    {
+     "name": "ReleaseMatch",
+     "kind": "interface",
+     "line": 263,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ReleaseMatch",
+     "tags": []
+    },
+    {
+     "name": "examineImage",
+     "kind": "function",
+     "line": 280,
+     "documented": true,
+     "summary": "Compare an image with known releases: published region hashes first, then sector-by-sector against candidates.",
+     "signature": "function examineImage(image: Uint8Array, candidates: readonly ReleaseCandidate[] = [], bootHeadEnd = 0x4000):",
+     "tags": []
+    },
+    {
+     "name": "releaseCandidate",
+     "kind": "function",
+     "line": 330,
+     "documented": true,
+     "summary": "Candidate from parsed package facts + its raw flash image.",
+     "signature": "function releaseCandidate(name: string, pkg: Pick<PackageFacts, 'identity' | 'sha256'>, flashRaw: Uint8Array): ReleaseCandidate",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/gates.ts",
+   "symbols": [
+    {
+     "name": "CheckStatus",
+     "kind": "type",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "type CheckStatus",
+     "tags": []
+    },
+    {
+     "name": "Check",
+     "kind": "interface",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Check",
+     "tags": []
+    },
+    {
+     "name": "FlashMode",
+     "kind": "type",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "type FlashMode",
+     "tags": []
+    },
+    {
+     "name": "fullRestorePhrase",
+     "kind": "function",
+     "line": 27,
+     "documented": true,
+     "summary": "The phrase the operator must type for a full restore; it names the device so it cannot be reused blindly.",
+     "signature": "function fullRestorePhrase(deviceIdentity: string | null): string",
+     "tags": []
+    },
+    {
+     "name": "BackupFacts",
+     "kind": "interface",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BackupFacts",
+     "tags": []
+    },
+    {
+     "name": "StabilityFacts",
+     "kind": "interface",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "interface StabilityFacts",
+     "tags": []
+    },
+    {
+     "name": "PreflightContext",
+     "kind": "interface",
+     "line": 55,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PreflightContext",
+     "tags": []
+    },
+    {
+     "name": "preflightChecks",
+     "kind": "function",
+     "line": 159,
+     "documented": true,
+     "summary": "The gate table. Order is the order shown to the operator. Every check is blocking unless noted.",
+     "signature": "function preflightChecks(ctx: PreflightContext): Check[]",
+     "tags": []
+    },
+    {
+     "name": "RefusalCode",
+     "kind": "type",
+     "line": 310,
+     "documented": false,
+     "summary": "",
+     "signature": "type RefusalCode",
+     "tags": []
+    },
+    {
+     "name": "PreflightVerdict",
+     "kind": "interface",
+     "line": 314,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PreflightVerdict",
+     "tags": []
+    },
+    {
+     "name": "preflightVerdict",
+     "kind": "function",
+     "line": 322,
+     "documented": true,
+     "summary": "Flashing is allowed only when every blocking check passed. The refusal names the most specific cause.",
+     "signature": "function preflightVerdict(checks: Check[]): PreflightVerdict",
+     "tags": []
+    },
+    {
+     "name": "engineEntry",
+     "kind": "function",
+     "line": 352,
+     "documented": true,
+     "summary": "Which engine entry a device/package pair needs; only meaningful when the target gate passed.",
+     "signature": "function engineEntry(device: DeviceIdentity, pkg: PackageFacts): 'legacy' | 'tagged' | 'loader'",
+     "tags": []
+    },
+    {
+     "name": "PRODUCT_FM1",
+     "kind": "const",
+     "line": 357,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/identity.ts",
+   "symbols": [
+    {
+     "name": "FirmwareFamily",
+     "kind": "type",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "type FirmwareFamily",
+     "tags": []
+    },
+    {
+     "name": "LoaderState",
+     "kind": "type",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "type LoaderState",
+     "tags": []
+    },
+    {
+     "name": "IdentityConfidence",
+     "kind": "type",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "type IdentityConfidence",
+     "tags": []
+    },
+    {
+     "name": "DeviceIdentity",
+     "kind": "interface",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DeviceIdentity",
+     "tags": []
+    },
+    {
+     "name": "PRODUCT_FM1",
+     "kind": "const",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "const PRODUCT_FM1",
+     "tags": []
+    },
+    {
+     "name": "PORT_NAME_APP",
+     "kind": "const",
+     "line": 39,
+     "documented": true,
+     "summary": "Port-name filters of the official updater [WU:227-228].",
+     "signature": "const PORT_NAME_APP",
+     "tags": []
+    },
+    {
+     "name": "PORT_NAME_LOADER",
+     "kind": "const",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "const PORT_NAME_LOADER",
+     "tags": []
+    },
+    {
+     "name": "portNameMatches",
+     "kind": "function",
+     "line": 42,
+     "documented": false,
+     "summary": "",
+     "signature": "function portNameMatches(name: string | null | undefined, mode: 'app' | 'loader' | 'any' = 'any'): boolean",
+     "tags": []
+    },
+    {
+     "name": "MidiPortInfo",
+     "kind": "interface",
+     "line": 48,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MidiPortInfo",
+     "tags": []
+    },
+    {
+     "name": "PortPair",
+     "kind": "interface",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PortPair",
+     "tags": []
+    },
+    {
+     "name": "pairPorts",
+     "kind": "function",
+     "line": 63,
+     "documented": true,
+     "summary": "Pair inputs with outputs the way the official updater does [WU:229-238]: same name (and manufacturer when that disambiguates); a lone input/output pair is accepted when names differ. Ambiguous inputs are dropped.",
+     "signature": "function pairPorts(inputs: readonly MidiPortInfo[], outputs: readonly MidiPortInfo[], opts: { mode?: 'app' | 'loader' | 'any'; all?: boolean } = {}): PortPair[]",
+     "tags": []
+    },
+    {
+     "name": "IdentityTextInfo",
+     "kind": "interface",
+     "line": 114,
+     "documented": false,
+     "summary": "",
+     "signature": "interface IdentityTextInfo",
+     "tags": []
+    },
+    {
+     "name": "classifyIdentityText",
+     "kind": "function",
+     "line": 126,
+     "documented": true,
+     "summary": "Split \"ota-<product>_<version>\" and classify the firmware family. Pure string logic; never throws.",
+     "signature": "function classifyIdentityText(text: string): IdentityTextInfo",
+     "tags": []
+    },
+    {
+     "name": "KNOWN_FLASH_PARTS",
+     "kind": "const",
+     "line": 174,
+     "documented": true,
+     "summary": "Flash parts observed on FM-1 units [Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:96-98].",
+     "signature": "const KNOWN_FLASH_PARTS: Readonly<Record<number, string>> = { 0x856014: 'Puya P25Q80 (1 MiB) — units up to 2026', 0xb36014: 'UC25HQ80 (1 MiB) — units since about autumn 2026', }; export const formatJedec = (id: number): string => `0x${id.to",
+     "tags": []
+    },
+    {
+     "name": "formatJedec",
+     "kind": "const",
+     "line": 178,
+     "documented": false,
+     "summary": "",
+     "signature": "const formatJedec",
+     "tags": []
+    },
+    {
+     "name": "ROM_MODE_USB",
+     "kind": "const",
+     "line": 181,
+     "documented": true,
+     "summary": "Mask-ROM download mode USB id; a mass-storage device with no MIDI port [fm1_unbrick.py:110-112].",
+     "signature": "const ROM_MODE_USB",
+     "tags": []
+    },
+    {
+     "name": "IdentityObservation",
+     "kind": "interface",
+     "line": 183,
+     "documented": false,
+     "summary": "",
+     "signature": "interface IdentityObservation",
+     "tags": []
+    },
+    {
+     "name": "readDeviceIdentity",
+     "kind": "function",
+     "line": 197,
+     "documented": true,
+     "summary": "Build a DeviceIdentity from what was observed. No observation -> everything unknown, confidence none.",
+     "signature": "function readDeviceIdentity(obs: IdentityObservation): DeviceIdentity",
+     "tags": []
+    },
+    {
+     "name": "deviceKey",
+     "kind": "function",
+     "line": 256,
+     "documented": true,
+     "summary": "Stable, filesystem-safe key for a device identity. NOT a per-unit serial: none is readable over MIDI.",
+     "signature": "function deviceKey(id: Pick<DeviceIdentity, 'product' | 'firmwareFamily' | 'identityText'>): string",
+     "tags": []
+    },
+    {
+     "name": "expectedLoaderIdentity",
+     "kind": "function",
+     "line": 266,
+     "documented": true,
+     "summary": "The identity an update loader launched from `pkg` will answer with [WU:148-149]: the M-VAVE vendor loader always says ota-FM-1_015; FM1 Open's own loader says ota-FM1C_<build id prefix>. Returns null when it cannot be predicted (any `ota-…` answer must then be judged by the caller).",
+     "signature": "function expectedLoaderIdentity(pkg: { loaderKind: 'vendor' | 'felucca-family' | 'unknown'; identity: string; buildId?: string | null; loaderIdentityHint?: string | null }): string | null",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/index.ts",
+   "symbols": [
+    {
+     "name": "PACKAGE",
+     "kind": "const",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "const PACKAGE",
+     "tags": [
+      {
+       "tag": "fm1box",
+       "text": "/bridge — physical-device bridge and flashing-safety layer (pure entry: no node:, no DOM, no React).  protocol   SysEx framing (7-bit packing, checksum) and every documented update command, with citations identity   port name + identity reply -> DeviceIdentity (product, firmware family, loader state, confidence) package    what a `.fwsc` will write (loader kind, write span, regions) + gate-relevant hardware facts engine     the update engine: a single-use, clock-injected state machine; classifies every failure; never retries gates      preflightChecks(ctx) -> Check[]; flashing only when every blocking check passes recovery   state-based recovery decision tree (docs/recovery.md as data) extract    device read-back paths, RomTransport interface, image analysis and release matching backup     backup record format and verification simdevice  simulated FM-1 (device side of the protocol, 1 MiB flash, fault injection) + simulate harness synthetic  synthetic `.fwsc` packages for the simulator (never flashable to hardware)  Main-process tools are in ./node, the Device panel and Web MIDI services in ./ui."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/node.ts",
+   "symbols": [
+    {
+     "name": "BridgeDeps",
+     "kind": "interface",
+     "line": 41,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BridgeDeps",
+     "tags": []
+    },
+    {
+     "name": "BridgeService",
+     "kind": "class",
+     "line": 108,
+     "documented": false,
+     "summary": "",
+     "signature": "class BridgeService",
+     "tags": []
+    },
+    {
+     "name": "registerBridgeTools",
+     "kind": "function",
+     "line": 630,
+     "documented": true,
+     "summary": "Register the `device.*` tools. Returns the service (the desktop shell may inject a ROM transport through `deps`).",
+     "signature": "function registerBridgeTools(registry: ToolRegistry, host: HostServices, deps: BridgeDeps = {}): BridgeService",
+     "tags": []
+    },
+    {
+     "name": "analyzeImage",
+     "kind": "const",
+     "line": 998,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/package.ts",
+   "symbols": [
+    {
+     "name": "ProtectedRegion",
+     "kind": "interface",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProtectedRegion",
+     "tags": []
+    },
+    {
+     "name": "BridgeHardwareFacts",
+     "kind": "interface",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BridgeHardwareFacts",
+     "tags": []
+    },
+    {
+     "name": "hardwareFacts",
+     "kind": "function",
+     "line": 47,
+     "documented": true,
+     "summary": "Read the gate-relevant facts from a HardwareProfile. Unknown values stay null — a null flash size makes the layout gate `unknown`, which blocks flashing.",
+     "signature": "function hardwareFacts(profile: HardwareProfile): BridgeHardwareFacts",
+     "tags": []
+    },
+    {
+     "name": "VENDOR_LOADER_SHA256",
+     "kind": "const",
+     "line": 84,
+     "documented": true,
+     "summary": "SHA-256 of M-VAVE's update loader, byte-identical in every official package [WebUpdate.js:148].",
+     "signature": "const VENDOR_LOADER_SHA256",
+     "tags": []
+    },
+    {
+     "name": "FELUCCA_LOADER_MARK",
+     "kind": "const",
+     "line": 86,
+     "documented": true,
+     "summary": "Felucca-family loaders carry this mark among their first literals [felucca-bsp/chip/ota.c:404] [fm1_install.py:35].",
+     "signature": "const FELUCCA_LOADER_MARK",
+     "tags": []
+    },
+    {
+     "name": "STOCK_V15_SHA256",
+     "kind": "const",
+     "line": 88,
+     "documented": true,
+     "summary": "Stock V15 package, hash-pinned by the official SDK [WebUpdate.js:140] [m-vave__fm1_open/sdk/Build.ps1:438].",
+     "signature": "const STOCK_V15_SHA256",
+     "tags": []
+    },
+    {
+     "name": "LoaderKind",
+     "kind": "type",
+     "line": 90,
+     "documented": false,
+     "summary": "",
+     "signature": "type LoaderKind",
+     "tags": []
+    },
+    {
+     "name": "WriteSpan",
+     "kind": "interface",
+     "line": 92,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WriteSpan",
+     "tags": []
+    },
+    {
+     "name": "PackageRegion",
+     "kind": "interface",
+     "line": 100,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PackageRegion",
+     "tags": []
+    },
+    {
+     "name": "PackageFacts",
+     "kind": "interface",
+     "line": 106,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PackageFacts",
+     "tags": []
+    },
+    {
+     "name": "PackageFailure",
+     "kind": "interface",
+     "line": 135,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PackageFailure",
+     "tags": []
+    },
+    {
+     "name": "PackageAnalysis",
+     "kind": "type",
+     "line": 143,
+     "documented": false,
+     "summary": "",
+     "signature": "type PackageAnalysis",
+     "tags": []
+    },
+    {
+     "name": "classifyLoader",
+     "kind": "function",
+     "line": 154,
+     "documented": false,
+     "summary": "",
+     "signature": "function classifyLoader(ota: Uint8Array):",
+     "tags": []
+    },
+    {
+     "name": "loaderIdentityFromBinary",
+     "kind": "function",
+     "line": 163,
+     "documented": true,
+     "summary": "The identity an update loader will answer with, when it is readable in the binary: exactly one distinct \"ota-…\" string.",
+     "signature": "function loaderIdentityFromBinary(ota: Uint8Array): string | null",
+     "tags": []
+    },
+    {
+     "name": "analyzePackage",
+     "kind": "function",
+     "line": 176,
+     "documented": true,
+     "summary": "Parse (strict: every CRC must hold) and describe a package. Never throws.",
+     "signature": "function analyzePackage(bytes: Uint8Array, bootHeadEnd = 0x4000): PackageAnalysis &",
+     "tags": []
+    },
+    {
+     "name": "packageFactsJson",
+     "kind": "function",
+     "line": 237,
+     "documented": true,
+     "summary": "Drop the parsed package so the facts are plain JSON.",
+     "signature": "function packageFactsJson(a: PackageAnalysis & { parsed?: FwscPackage }): PackageAnalysis",
+     "tags": []
+    },
+    {
+     "name": "describeOverwrite",
+     "kind": "function",
+     "line": 243,
+     "documented": true,
+     "summary": "Human summary of what a flash of this package overwrites and does not preserve.",
+     "signature": "function describeOverwrite(pkg: PackageFacts, hw: BridgeHardwareFacts):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/protocol.ts",
+   "symbols": [
+    {
+     "name": "SYSEX_START",
+     "kind": "const",
+     "line": 22,
+     "documented": true,
+     "summary": "FM-1 firmware update protocol — wire format (pure TypeScript, no node:/DOM).",
+     "signature": "const SYSEX_START",
+     "tags": []
+    },
+    {
+     "name": "SYSEX_END",
+     "kind": "const",
+     "line": 23,
+     "documented": false,
+     "summary": "",
+     "signature": "const SYSEX_END",
+     "tags": []
+    },
+    {
+     "name": "FRAME_PREFIX",
+     "kind": "const",
+     "line": 26,
+     "documented": true,
+     "summary": "\"Fixed device protocol: 00 59, 7-bit SysEx packing, USB MIDI only.\" [WU:3]",
+     "signature": "const FRAME_PREFIX",
+     "tags": []
+    },
+    {
+     "name": "PROTOCOL",
+     "kind": "const",
+     "line": 28,
+     "documented": false,
+     "summary": "",
+     "signature": "const PROTOCOL",
+     "tags": []
+    },
+    {
+     "name": "CMD",
+     "kind": "const",
+     "line": 48,
+     "documented": true,
+     "summary": "Commands with a documented meaning. Anything else decodes as `unknown`.",
+     "signature": "const CMD",
+     "tags": []
+    },
+    {
+     "name": "FORBIDDEN_HOST_COMMANDS",
+     "kind": "const",
+     "line": 65,
+     "documented": true,
+     "summary": "Documented commands this package refuses to build, with the reason. They exist so that a decoder can name them; there is intentionally no encoder.",
+     "signature": "const FORBIDDEN_HOST_COMMANDS: Readonly<Record<number, string>> = { 0x12: 'm-bootloader \"who is answering\" probe [WIKI Update-Protocol:234-237]; reply layout is in m-bootloader SPEC §11.6, which is not vendored — not implemented.', 0x21: 'S",
+     "tags": []
+    },
+    {
+     "name": "commandName",
+     "kind": "function",
+     "line": 88,
+     "documented": true,
+     "summary": "Name of a command byte; `unknown(0xNN)` for anything not documented.",
+     "signature": "function commandName(command: number): string",
+     "tags": []
+    },
+    {
+     "name": "ENTER_UPDATE",
+     "kind": "const",
+     "line": 99,
+     "documented": true,
+     "summary": "Raw (unframed) messages. ENTER_UPDATE \"Upgrade command (host->device, same bytes for step 1 and step 2)\" [RE:38-39] [WU:427,432] SOFT_KEY_ROM running stock/Felucca firmware enters the mask-ROM download mode [WIKI MIDI-and-USB:128] [Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:2043]. FM1box never sends it automatically: it takes the device off MIDI and into a mode only an external tool can use.",
+     "signature": "const ENTER_UPDATE: Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "SOFT_KEY_ROM",
+     "kind": "const",
+     "line": 100,
+     "documented": false,
+     "summary": "",
+     "signature": "const SOFT_KEY_ROM: Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "SUCCESS_PAYLOAD",
+     "kind": "const",
+     "line": 103,
+     "documented": true,
+     "summary": "ASCII \"success\\0\" — the host's answer to a stage-finished request [WU:352].",
+     "signature": "const SUCCESS_PAYLOAD: Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "pack7",
+     "kind": "function",
+     "line": 110,
+     "documented": true,
+     "summary": "8-to-7 bit packing, least significant bit first [WU:154-158] [OTA:93-108].",
+     "signature": "function pack7(bytes: ArrayLike<number>): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "unpack7",
+     "kind": "function",
+     "line": 132,
+     "documented": true,
+     "summary": "Inverse of pack7. Returns null when a byte has bit 7 set or the padding bits are not zero — the same strictness as the official parser [WU:166-172].",
+     "signature": "function unpack7(bytes: ArrayLike<number>): Uint8Array | null",
+     "tags": []
+    },
+    {
+     "name": "frameChecksum",
+     "kind": "function",
+     "line": 153,
+     "documented": true,
+     "summary": "8-bit inverted sum over the payload [WU:161-162] [OTA:142-146]. The command byte is NOT covered.",
+     "signature": "function frameChecksum(payload: ArrayLike<number>): number",
+     "tags": []
+    },
+    {
+     "name": "ProtocolError",
+     "kind": "class",
+     "line": 163,
+     "documented": false,
+     "summary": "",
+     "signature": "class ProtocolError extends Error",
+     "tags": []
+    },
+    {
+     "name": "encodeFrame",
+     "kind": "function",
+     "line": 175,
+     "documented": true,
+     "summary": "`F0 pack7(00 59 cmd len24 payload ~sum) F7` [WU:159-163] [RE:52-60]. The 24-bit length is the exact payload length: \"The device requires body_length + 7 == decoded_packet_length\" [RE:62-63]; a 481-byte block therefore declares 489, not 488 [RE:65-69].",
+     "signature": "function encodeFrame(command: number, payload: ArrayLike<number> = []): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "FrameRejection",
+     "kind": "type",
+     "line": 196,
+     "documented": false,
+     "summary": "",
+     "signature": "type FrameRejection",
+     "tags": []
+    },
+    {
+     "name": "Frame",
+     "kind": "interface",
+     "line": 198,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Frame",
+     "tags": []
+    },
+    {
+     "name": "FrameDecode",
+     "kind": "type",
+     "line": 202,
+     "documented": false,
+     "summary": "",
+     "signature": "type FrameDecode",
+     "tags": []
+    },
+    {
+     "name": "decodeFrameDetailed",
+     "kind": "function",
+     "line": 205,
+     "documented": true,
+     "summary": "Decode one complete SysEx message. Mirrors the official parser [WU:164-175], but says why a frame was rejected.",
+     "signature": "function decodeFrameDetailed(bytes: ArrayLike<number> | null | undefined, opts: { maxWire?: number } = {}): FrameDecode",
+     "tags": []
+    },
+    {
+     "name": "decodeFrame",
+     "kind": "function",
+     "line": 218,
+     "documented": false,
+     "summary": "",
+     "signature": "function decodeFrame(bytes: ArrayLike<number> | null | undefined, opts?: { maxWire?: number }): Frame | null",
+     "tags": []
+    },
+    {
+     "name": "le",
+     "kind": "function",
+     "line": 227,
+     "documented": false,
+     "summary": "",
+     "signature": "function le(bytes: ArrayLike<number>, at: number, n: number): number",
+     "tags": []
+    },
+    {
+     "name": "bytesToHex",
+     "kind": "function",
+     "line": 239,
+     "documented": false,
+     "summary": "",
+     "signature": "function bytesToHex(bytes: ArrayLike<number>): string",
+     "tags": []
+    },
+    {
+     "name": "hexToBytes",
+     "kind": "function",
+     "line": 244,
+     "documented": false,
+     "summary": "",
+     "signature": "function hexToBytes(hex: string): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "encodeIdentityQuery",
+     "kind": "function",
+     "line": 265,
+     "documented": true,
+     "summary": "Identity query. The plain query is `F0 00 32 45 00 00 00 40 7F F7` on the wire [RE:33] [WIKI MIDI-and-USB:130]. `full`: one-byte body 01 — felucca-bsp firmwares answer their whole identity only to this form; stock firmware and update loaders do not answer it [OTA:5-14] [WIKI Update-Protocol:204-211].",
+     "signature": "function encodeIdentityQuery(full = false): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "IdentityReply",
+     "kind": "interface",
+     "line": 269,
+     "documented": false,
+     "summary": "",
+     "signature": "interface IdentityReply",
+     "tags": []
+    },
+    {
+     "name": "decodeIdentityReply",
+     "kind": "function",
+     "line": 281,
+     "documented": true,
+     "summary": "Decode a 0x11 reply payload: exactly 27 bytes, printable ASCII then zeros [WU:255].",
+     "signature": "function decodeIdentityReply(payload: ArrayLike<number>): IdentityReply | null",
+     "tags": []
+    },
+    {
+     "name": "encodeIdentityReply",
+     "kind": "function",
+     "line": 296,
+     "documented": true,
+     "summary": "Device side (simulator): build a 27-byte identity payload.",
+     "signature": "function encodeIdentityReply(text: string, flashJedecId: number | null = null): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "encodeCapabilityQuery",
+     "kind": "function",
+     "line": 312,
+     "documented": false,
+     "summary": "",
+     "signature": "function encodeCapabilityQuery(): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "Capability",
+     "kind": "interface",
+     "line": 316,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Capability",
+     "tags": []
+    },
+    {
+     "name": "decodeCapability",
+     "kind": "function",
+     "line": 332,
+     "documented": true,
+     "summary": "47 bytes: \"FMC1\", version 1, family, state, loader flag, block size, flash size, build hash, error [WU:219-223].",
+     "signature": "function decodeCapability(payload: ArrayLike<number>): Capability | null",
+     "tags": []
+    },
+    {
+     "name": "encodeCapabilityReply",
+     "kind": "function",
+     "line": 346,
+     "documented": true,
+     "summary": "Device side (simulator).",
+     "signature": "function encodeCapabilityReply(c: { family: number; state: number; build: string; error?: number; loaderKnown?: boolean; blockSize?: number; flashSize?: number }): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "encodeArm",
+     "kind": "function",
+     "line": 357,
+     "documented": true,
+     "summary": "Arm an FM1 Open device for one specific package: `[1, family, imageLength LE32, 32-byte build id]` [WU:423-424].",
+     "signature": "function encodeArm(a: { family: number; imageLength: number; buildId: string }): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "decodeArmAck",
+     "kind": "function",
+     "line": 368,
+     "documented": true,
+     "summary": "Arm acknowledgement: one byte, 0 = accepted; anything else = \"device refuses this package\" [WU:425].",
+     "signature": "function decodeArmAck(payload: ArrayLike<number>):",
+     "tags": []
+    },
+    {
+     "name": "BlockRequest",
+     "kind": "interface",
+     "line": 377,
+     "documented": false,
+     "summary": "",
+     "signature": "interface BlockRequest",
+     "tags": []
+    },
+    {
+     "name": "decodeBlockRequest",
+     "kind": "function",
+     "line": 387,
+     "documented": true,
+     "summary": "8 bytes: `[tag, address LE32, length LE24]` [WU:347-348] [RE:56-58].",
+     "signature": "function decodeBlockRequest(payload: ArrayLike<number>): BlockRequest | null",
+     "tags": []
+    },
+    {
+     "name": "encodeBlockRequest",
+     "kind": "function",
+     "line": 395,
+     "documented": true,
+     "summary": "Device side (simulator).",
+     "signature": "function encodeBlockRequest(address: number, length: number, tag = 0): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "encodeBlockResponse",
+     "kind": "function",
+     "line": 407,
+     "documented": true,
+     "summary": "Host answer: the 8 request bytes echoed, then exactly `length` data bytes [WU:367] [OTA:254-259]. The device drops an answer whose declared length is wrong and the install stalls [WIKI Update-Protocol:34-39].",
+     "signature": "function encodeBlockResponse(req: Pick<BlockRequest, 'tag' | 'address' | 'length'>, data: ArrayLike<number>): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "encodeStageAck",
+     "kind": "function",
+     "line": 418,
+     "documented": true,
+     "summary": "Host answer to a stage-finished request: the request echoed + \"success\\0\" [WU:352].",
+     "signature": "function encodeStageAck(req: Pick<BlockRequest, 'tag' | 'address' | 'length'>): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "decodeBlockResponse",
+     "kind": "function",
+     "line": 422,
+     "documented": true,
+     "summary": "Device side (simulator): decode a host answer.",
+     "signature": "function decodeBlockResponse(payload: ArrayLike<number>):",
+     "tags": []
+    },
+    {
+     "name": "MessageDescription",
+     "kind": "interface",
+     "line": 433,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MessageDescription",
+     "tags": []
+    },
+    {
+     "name": "describeMessage",
+     "kind": "function",
+     "line": 449,
+     "documented": true,
+     "summary": "One-line, JSON-safe description of any MIDI message for evidence logs. Never throws.",
+     "signature": "function describeMessage(bytes: ArrayLike<number>): MessageDescription",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/recovery.ts",
+   "symbols": [
+    {
+     "name": "ObservedState",
+     "kind": "type",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "type ObservedState",
+     "tags": []
+    },
+    {
+     "name": "RecoveryStep",
+     "kind": "interface",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RecoveryStep",
+     "tags": []
+    },
+    {
+     "name": "VALIDATION_STATEMENT",
+     "kind": "const",
+     "line": 49,
+     "documented": false,
+     "summary": "",
+     "signature": "const VALIDATION_STATEMENT",
+     "tags": []
+    },
+    {
+     "name": "ObservationInput",
+     "kind": "interface",
+     "line": 52,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ObservationInput",
+     "tags": []
+    },
+    {
+     "name": "observeState",
+     "kind": "function",
+     "line": 63,
+     "documented": false,
+     "summary": "",
+     "signature": "function observeState(o: ObservationInput): ObservedState",
+     "tags": []
+    },
+    {
+     "name": "RECOVERY_TREE",
+     "kind": "const",
+     "line": 77,
+     "documented": false,
+     "summary": "",
+     "signature": "const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = { 'app-running': { state: 'app-running', title: 'The firmware runs and answers', meaning: 'The device answers the identity query with a firmware identity. Nothing needs re",
+     "tags": []
+    },
+    {
+     "name": "recoveryGuide",
+     "kind": "function",
+     "line": 207,
+     "documented": false,
+     "summary": "",
+     "signature": "function recoveryGuide(state: ObservedState): RecoveryStep &",
+     "tags": []
+    },
+    {
+     "name": "recoveryAfterFailure",
+     "kind": "function",
+     "line": 212,
+     "documented": true,
+     "summary": "The recovery step a failed update leads to, from what the engine knows.",
+     "signature": "function recoveryAfterFailure(failure: UpdateFailure):",
+     "tags": []
+    },
+    {
+     "name": "ROM_RECOVERY_FEASIBILITY",
+     "kind": "const",
+     "line": 230,
+     "documented": true,
+     "summary": "Honest feasibility statement for mask-ROM recovery inside the app.",
+     "signature": "const ROM_RECOVERY_FEASIBILITY",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/renderer.ts",
+   "symbols": [
+    {
+     "name": "RendererDeps",
+     "kind": "interface",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RendererDeps",
+     "tags": []
+    },
+    {
+     "name": "RendererHandlers",
+     "kind": "type",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "type RendererHandlers",
+     "tags": []
+    },
+    {
+     "name": "createBridgeRendererServices",
+     "kind": "function",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "function createBridgeRendererServices(deps: RendererDeps): RendererHandlers",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/client.ts",
+   "symbols": [
+    {
+     "name": "LineChannel",
+     "kind": "interface",
+     "line": 16,
+     "documented": true,
+     "summary": "A bidirectional line transport. `send` gets one line without the terminating LF.",
+     "signature": "interface LineChannel",
+     "tags": []
+    },
+    {
+     "name": "TimersLike",
+     "kind": "interface",
+     "line": 23,
+     "documented": true,
+     "summary": "Injectable timers (tests use a virtual clock).",
+     "signature": "interface TimersLike",
+     "tags": []
+    },
+    {
+     "name": "AbortLike",
+     "kind": "interface",
+     "line": 25,
+     "documented": true,
+     "summary": "The part of AbortSignal the client uses.",
+     "signature": "interface AbortLike",
+     "tags": []
+    },
+    {
+     "name": "RequestOptions",
+     "kind": "interface",
+     "line": 27,
+     "documented": true,
+     "summary": "Per-request options.",
+     "signature": "interface RequestOptions",
+     "tags": []
+    },
+    {
+     "name": "HelperClientOptions",
+     "kind": "interface",
+     "line": 34,
+     "documented": true,
+     "summary": "Client construction options.",
+     "signature": "interface HelperClientOptions",
+     "tags": []
+    },
+    {
+     "name": "HelperConnection",
+     "kind": "interface",
+     "line": 45,
+     "documented": true,
+     "summary": "A started, verified helper (from `HelperSupervisor.start()` / `startElevated()`).",
+     "signature": "interface HelperConnection",
+     "tags": []
+    },
+    {
+     "name": "HelperClient",
+     "kind": "class",
+     "line": 68,
+     "documented": true,
+     "summary": "Correlates requests with replies on one helper channel. One instance per helper process.",
+     "signature": "class HelperClient",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/consent.ts",
+   "symbols": [
+    {
+     "name": "RomConsent",
+     "kind": "interface",
+     "line": 9,
+     "documented": true,
+     "summary": "One armed consent.",
+     "signature": "interface RomConsent",
+     "tags": []
+    },
+    {
+     "name": "CONSENT_TTL",
+     "kind": "const",
+     "line": 22,
+     "documented": true,
+     "summary": "Ticket lifetime bounds in ms (§4.6).",
+     "signature": "const CONSENT_TTL",
+     "tags": []
+    },
+    {
+     "name": "ROM_CONSENT_TEXT",
+     "kind": "const",
+     "line": 25,
+     "documented": true,
+     "summary": "The fixed consent texts (§4.6). Shown verbatim in the dialog, each with its own unchecked box.",
+     "signature": "const ROM_CONSENT_TEXT",
+     "tags": []
+    },
+    {
+     "name": "ConsentLedger",
+     "kind": "class",
+     "line": 33,
+     "documented": true,
+     "summary": "Holds at most one ticket. Issuing replaces the previous one; consuming makes it unusable.",
+     "signature": "class ConsentLedger",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/dumpmap.ts",
+   "symbols": [
+    {
+     "name": "DumpRegion",
+     "kind": "interface",
+     "line": 10,
+     "documented": true,
+     "summary": "One region of a dump and where its description comes from.",
+     "signature": "interface DumpRegion",
+     "tags": []
+    },
+    {
+     "name": "THIRD_PARTY_STOCK_LAYOUT",
+     "kind": "const",
+     "line": 25,
+     "documented": true,
+     "summary": "Factory-fresh stock dump as the unbricker describes it (§5 table). A description, not a guarantee.",
+     "signature": "const THIRD_PARTY_STOCK_LAYOUT: readonly DumpRegion[]",
+     "tags": []
+    },
+    {
+     "name": "classifyDump",
+     "kind": "function",
+     "line": 62,
+     "documented": true,
+     "summary": "Regions of a dump with their hashes. Protected regions come from the hardware profile first; the third-party table fills the ranges the profile does not cover. The firmware end follows the decoded app area when the layout was recognised.",
+     "signature": "function classifyDump(image: Uint8Array, hw: BridgeHardwareFacts, analysis: ImageAnalysis): Array<DumpRegion & { sha256: string; erased: number }>",
+     "tags": []
+    },
+    {
+     "name": "SectorDiff",
+     "kind": "interface",
+     "line": 90,
+     "documented": true,
+     "summary": "Sector-by-sector comparison over the common length.",
+     "signature": "interface SectorDiff",
+     "tags": []
+    },
+    {
+     "name": "sectorDiffMap",
+     "kind": "function",
+     "line": 99,
+     "documented": true,
+     "summary": "Compare a dump with a package's flash image over their common length (a 0x100000 dump vs a 0xFF000 flashRaw compares 0xFF000).",
+     "signature": "function sectorDiffMap(image: Uint8Array, flashRaw: Uint8Array, sectorBytes = 4096): SectorDiff",
+     "tags": []
+    },
+    {
+     "name": "redactForReport",
+     "kind": "function",
+     "line": 114,
+     "documented": true,
+     "summary": "For reports: per-unit regions keep only name, range and hash.",
+     "signature": "function redactForReport<T extends { perUnit: boolean; sha256: string }>(regions: T[]): T[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/errors.ts",
+   "symbols": [
+    {
+     "name": "RomHelperErrorCode",
+     "kind": "type",
+     "line": 7,
+     "documented": true,
+     "summary": "Stable error codes of the TypeScript side; they leave tools unchanged as `ToolFailure` codes.",
+     "signature": "type RomHelperErrorCode",
+     "tags": []
+    },
+    {
+     "name": "ROM_HELPER_ERROR_CODES",
+     "kind": "const",
+     "line": 19,
+     "documented": true,
+     "summary": "Every {@link RomHelperErrorCode}, for exhaustive tests.",
+     "signature": "const ROM_HELPER_ERROR_CODES: readonly RomHelperErrorCode[]",
+     "tags": []
+    },
+    {
+     "name": "RomHelperError",
+     "kind": "class",
+     "line": 28,
+     "documented": true,
+     "summary": "Error raised anywhere on the helper path. `node.ts` turns it into a `ToolFailure` with the same fields.",
+     "signature": "class RomHelperError extends Error",
+     "tags": []
+    },
+    {
+     "name": "EXTERNAL_DUMP_ROUTE",
+     "kind": "const",
+     "line": 43,
+     "documented": true,
+     "summary": "The route that works whenever the helper, the loader, a privilege or the OS is unavailable (§2 row 11).",
+     "signature": "const EXTERNAL_DUMP_ROUTE",
+     "tags": []
+    },
+    {
+     "name": "POWER_CYCLE_HINT",
+     "kind": "const",
+     "line": 45,
+     "documented": true,
+     "summary": "Appended to every error after a successful loader start (§3.10).",
+     "signature": "const POWER_CYCLE_HINT",
+     "tags": []
+    },
+    {
+     "name": "fromHelperError",
+     "kind": "function",
+     "line": 61,
+     "documented": true,
+     "summary": "Map a helper error object (untrusted) to a {@link RomHelperError}. Unknown codes become `rom_protocol`.",
+     "signature": "function fromHelperError(e: { code: string; message: string; hint?: string; retryable?: boolean; details?: unknown }): RomHelperError",
+     "tags": []
+    },
+    {
+     "name": "GuidanceOs",
+     "kind": "type",
+     "line": 71,
+     "documented": true,
+     "summary": "The OS families guidance is written for.",
+     "signature": "type GuidanceOs",
+     "tags": []
+    },
+    {
+     "name": "guidanceFor",
+     "kind": "function",
+     "line": 129,
+     "documented": true,
+     "summary": "Operator guidance for an error on an OS. Ends with {@link EXTERNAL_DUMP_ROUTE} wherever the external route is the way on.",
+     "signature": "function guidanceFor(code: RomHelperErrorCode, os: GuidanceOs): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/loader-store.ts",
+   "symbols": [
+    {
+     "name": "LoaderRecord",
+     "kind": "interface",
+     "line": 14,
+     "documented": true,
+     "summary": "What is recorded about the installed loader (never its bytes).",
+     "signature": "interface LoaderRecord",
+     "tags": []
+    },
+    {
+     "name": "LoaderStore",
+     "kind": "class",
+     "line": 21,
+     "documented": true,
+     "summary": "The loader store in `host.cacheDir('rom-loader')`.",
+     "signature": "class LoaderStore",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/node.ts",
+   "symbols": [
+    {
+     "name": "RomHelperOptions",
+     "kind": "interface",
+     "line": 26,
+     "documented": true,
+     "summary": "Injection points (tests, and the desktop if it wants its own supervisor).",
+     "signature": "interface RomHelperOptions",
+     "tags": []
+    },
+    {
+     "name": "RomHelper",
+     "kind": "interface",
+     "line": 37,
+     "documented": true,
+     "summary": "What `createRomHelper` returns.",
+     "signature": "interface RomHelper",
+     "tags": []
+    },
+    {
+     "name": "createRomHelper",
+     "kind": "function",
+     "line": 49,
+     "documented": true,
+     "summary": "Build the helper wiring for one app instance. Never starts the helper by itself.",
+     "signature": "function createRomHelper(host: HostServices, options: RomHelperOptions = {}): RomHelper",
+     "tags": []
+    },
+    {
+     "name": "registerRomHelperTools",
+     "kind": "function",
+     "line": 227,
+     "documented": true,
+     "summary": "Register the `device.rom.*` tools (origin 'bridge.romhelper') and return the helper for `BridgeDeps.romTransport`.",
+     "signature": "function registerRomHelperTools(registry: ToolRegistry, host: HostServices, options: RomHelperOptions = {}): RomHelper",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/protocol.ts",
+   "symbols": [
+    {
+     "name": "HELPER_PROTO",
+     "kind": "const",
+     "line": 11,
+     "documented": true,
+     "summary": "Protocol version this client speaks (§3.4 `proto`).",
+     "signature": "const HELPER_PROTO",
+     "tags": []
+    },
+    {
+     "name": "HELPER_NAME",
+     "kind": "const",
+     "line": 13,
+     "documented": true,
+     "summary": "The helper's name in its hello (§3.4).",
+     "signature": "const HELPER_NAME",
+     "tags": []
+    },
+    {
+     "name": "HELPER_LIMITS",
+     "kind": "const",
+     "line": 15,
+     "documented": true,
+     "summary": "Size limits of the protocol and the device (§3.3, §3.5, §3.6).",
+     "signature": "const HELPER_LIMITS",
+     "tags": []
+    },
+    {
+     "name": "REFERENCE_LOADER",
+     "kind": "const",
+     "line": 23,
+     "documented": true,
+     "summary": "The only RAM loader accepted: JieLi's wl82loader.bin as pinned by both reference tools (`fm1_rescue.py:48-50`, `fm1_unbrick.py:141-145`). The operator supplies the file; FM1box never ships it.",
+     "signature": "const REFERENCE_LOADER",
+     "tags": []
+    },
+    {
+     "name": "HELPER_OPCODES",
+     "kind": "const",
+     "line": 27,
+     "documented": true,
+     "summary": "The seven opcodes the helper can construct (§3.6). Anything else has no constructor.",
+     "signature": "const HELPER_OPCODES",
+     "tags": []
+    },
+    {
+     "name": "HELPER_EXPECT",
+     "kind": "const",
+     "line": 29,
+     "documented": true,
+     "summary": "USB id and INQUIRY strings of the JieLi chip family in download mode (§2.1: the family, not the FM-1).",
+     "signature": "const HELPER_EXPECT",
+     "tags": []
+    },
+    {
+     "name": "HELPER_FLASH_IDS",
+     "kind": "const",
+     "line": 31,
+     "documented": true,
+     "summary": "Flash JEDEC ids known on FM-1 units and the FM-1 chip key (§3.4).",
+     "signature": "const HELPER_FLASH_IDS",
+     "tags": []
+    },
+    {
+     "name": "HELPER_CHIP_KEY",
+     "kind": "const",
+     "line": 32,
+     "documented": false,
+     "summary": "",
+     "signature": "const HELPER_CHIP_KEY",
+     "tags": []
+    },
+    {
+     "name": "HELPER_ERROR_CODES",
+     "kind": "const",
+     "line": 35,
+     "documented": true,
+     "summary": "The 40 error codes of §3.10, in the same order.",
+     "signature": "const HELPER_ERROR_CODES",
+     "tags": []
+    },
+    {
+     "name": "HelperErrorCode",
+     "kind": "type",
+     "line": 44,
+     "documented": true,
+     "summary": "One of the helper's error codes.",
+     "signature": "type HelperErrorCode",
+     "tags": []
+    },
+    {
+     "name": "HELPER_RETRYABLE",
+     "kind": "const",
+     "line": 46,
+     "documented": true,
+     "summary": "Error codes the helper marks retryable (§3.10).",
+     "signature": "const HELPER_RETRYABLE: readonly HelperErrorCode[]",
+     "tags": []
+    },
+    {
+     "name": "HELPER_COMMANDS",
+     "kind": "const",
+     "line": 49,
+     "documented": true,
+     "summary": "The 13 commands of §3.5. There is no write or erase command.",
+     "signature": "const HELPER_COMMANDS",
+     "tags": []
+    },
+    {
+     "name": "HelperCommand",
+     "kind": "type",
+     "line": 51,
+     "documented": true,
+     "summary": "One of the helper's commands.",
+     "signature": "type HelperCommand",
+     "tags": []
+    },
+    {
+     "name": "HelperHello",
+     "kind": "interface",
+     "line": 57,
+     "documented": true,
+     "summary": "The helper's first line (§3.4). Strict: unknown keys are rejected.",
+     "signature": "interface HelperHello",
+     "tags": []
+    },
+    {
+     "name": "HelloSchema",
+     "kind": "const",
+     "line": 66,
+     "documented": true,
+     "summary": "Schema of {@link HelperHello}.",
+     "signature": "const HelloSchema: z.ZodType<HelperHello>",
+     "tags": []
+    },
+    {
+     "name": "HelperErrorBody",
+     "kind": "interface",
+     "line": 77,
+     "documented": true,
+     "summary": "Error object of a failed reply (§3.3).",
+     "signature": "interface HelperErrorBody",
+     "tags": []
+    },
+    {
+     "name": "HelperReply",
+     "kind": "type",
+     "line": 85,
+     "documented": true,
+     "summary": "A terminal reply: `{id, ok:true, result}` or `{id, ok:false, error}` (§3.3).",
+     "signature": "type HelperReply",
+     "tags": []
+    },
+    {
+     "name": "ReplySchema",
+     "kind": "const",
+     "line": 87,
+     "documented": true,
+     "summary": "Schema of {@link HelperReply}.",
+     "signature": "const ReplySchema: z.ZodType<HelperReply>",
+     "tags": []
+    },
+    {
+     "name": "HelperProgress",
+     "kind": "interface",
+     "line": 92,
+     "documented": true,
+     "summary": "Progress event of a running command (§3.3).",
+     "signature": "interface HelperProgress",
+     "tags": []
+    },
+    {
+     "name": "ProgressEventSchema",
+     "kind": "const",
+     "line": 94,
+     "documented": true,
+     "summary": "Schema of {@link HelperProgress}.",
+     "signature": "const ProgressEventSchema: z.ZodType<HelperProgress>",
+     "tags": []
+    },
+    {
+     "name": "HelperDataEvent",
+     "kind": "interface",
+     "line": 96,
+     "documented": true,
+     "summary": "Data event of a running `read` (§3.3): contiguous, ascending, at most 24,576 bytes.",
+     "signature": "interface HelperDataEvent",
+     "tags": []
+    },
+    {
+     "name": "DataEventSchema",
+     "kind": "const",
+     "line": 98,
+     "documented": true,
+     "summary": "Schema of {@link HelperDataEvent}.",
+     "signature": "const DataEventSchema: z.ZodType<HelperDataEvent>",
+     "tags": []
+    },
+    {
+     "name": "HelperUnsolicited",
+     "kind": "type",
+     "line": 100,
+     "documented": true,
+     "summary": "Unsolicited events (§3.3).",
+     "signature": "type HelperUnsolicited",
+     "tags": []
+    },
+    {
+     "name": "HelperCandidate",
+     "kind": "interface",
+     "line": 111,
+     "documented": true,
+     "summary": "A discovered download-mode disk (§3.5 `list`). Metadata only.",
+     "signature": "interface HelperCandidate",
+     "tags": []
+    },
+    {
+     "name": "ListResultSchema",
+     "kind": "const",
+     "line": 119,
+     "documented": true,
+     "summary": "`list`: download-mode disks from OS metadata only.",
+     "signature": "const ListResultSchema",
+     "tags": []
+    },
+    {
+     "name": "IdentifyResultSchema",
+     "kind": "const",
+     "line": 121,
+     "documented": true,
+     "summary": "`identify`: one standard INQUIRY to the single candidate.",
+     "signature": "const IdentifyResultSchema",
+     "tags": []
+    },
+    {
+     "name": "OpenResultSchema",
+     "kind": "const",
+     "line": 123,
+     "documented": true,
+     "summary": "`open`: session after INQUIRY, loader upload and start, chip key and flash id checks.",
+     "signature": "const OpenResultSchema",
+     "tags": []
+    },
+    {
+     "name": "ReadResultSchema",
+     "kind": "const",
+     "line": 129,
+     "documented": true,
+     "summary": "`read`: one pass over a range, with the helper's SHA-256 and the comparison with the previous pass.",
+     "signature": "const ReadResultSchema",
+     "tags": []
+    },
+    {
+     "name": "VerifyResultSchema",
+     "kind": "const",
+     "line": 133,
+     "documented": true,
+     "summary": "`verify`: re-read and compare (not used by the default extraction flow).",
+     "signature": "const VerifyResultSchema",
+     "tags": []
+    },
+    {
+     "name": "StatusResultSchema",
+     "kind": "const",
+     "line": 135,
+     "documented": true,
+     "summary": "`status`: session, keepalive and CDB counters.",
+     "signature": "const StatusResultSchema",
+     "tags": []
+    },
+    {
+     "name": "ElevateResultSchema",
+     "kind": "const",
+     "line": 140,
+     "documented": true,
+     "summary": "`elevate`: UAC relaunch of the helper (Windows).",
+     "signature": "const ElevateResultSchema",
+     "tags": []
+    },
+    {
+     "name": "SelftestResultSchema",
+     "kind": "const",
+     "line": 142,
+     "documented": true,
+     "summary": "`selftest`: the helper's own vectors (CRC, SHA-256, base64, cipher, CDBs, layouts).",
+     "signature": "const SelftestResultSchema",
+     "tags": []
+    },
+    {
+     "name": "DescribeResultSchema",
+     "kind": "const",
+     "line": 144,
+     "documented": true,
+     "summary": "`describe`: the helper's command, error-code and opcode tables.",
+     "signature": "const DescribeResultSchema",
+     "tags": []
+    },
+    {
+     "name": "HelperArgs",
+     "kind": "interface",
+     "line": 150,
+     "documented": true,
+     "summary": "Request fields per command, exactly as §3.5.",
+     "signature": "interface HelperArgs",
+     "tags": []
+    },
+    {
+     "name": "HelperResults",
+     "kind": "interface",
+     "line": 166,
+     "documented": true,
+     "summary": "Result type per command, exactly as §3.5.",
+     "signature": "interface HelperResults",
+     "tags": []
+    },
+    {
+     "name": "RESULT_SCHEMAS",
+     "kind": "const",
+     "line": 182,
+     "documented": true,
+     "summary": "Result schema for each command.",
+     "signature": "const RESULT_SCHEMAS:",
+     "tags": []
+    },
+    {
+     "name": "HELPER_TIMEOUTS",
+     "kind": "const",
+     "line": 189,
+     "documented": true,
+     "summary": "Default client timeouts per command in ms (§4.3).",
+     "signature": "const HELPER_TIMEOUTS:",
+     "tags": []
+    },
+    {
+     "name": "HelperLine",
+     "kind": "type",
+     "line": 195,
+     "documented": true,
+     "summary": "One parsed helper line.",
+     "signature": "type HelperLine",
+     "tags": []
+    },
+    {
+     "name": "HelperProtocolError",
+     "kind": "class",
+     "line": 203,
+     "documented": true,
+     "summary": "Thrown by {@link parseHelperLine}: the line violates the protocol.",
+     "signature": "class HelperProtocolError extends Error",
+     "tags": []
+    },
+    {
+     "name": "utf8Length",
+     "kind": "function",
+     "line": 211,
+     "documented": true,
+     "summary": "Byte length of a string as UTF-8, without TextEncoder allocation for ASCII.",
+     "signature": "function utf8Length(s: string): number",
+     "tags": []
+    },
+    {
+     "name": "parseHelperLine",
+     "kind": "function",
+     "line": 223,
+     "documented": true,
+     "summary": "Validate one line of helper output. Throws {@link HelperProtocolError} for anything that is not exactly §3.3.",
+     "signature": "function parseHelperLine(line: string): HelperLine",
+     "tags": []
+    },
+    {
+     "name": "fromBase64",
+     "kind": "function",
+     "line": 243,
+     "documented": true,
+     "summary": "Base64 to bytes (pure; uses the global `atob` present in browsers and Node >= 16).",
+     "signature": "function fromBase64(b64: string): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "toBase64",
+     "kind": "function",
+     "line": 251,
+     "documented": true,
+     "summary": "Bytes to base64 (pure).",
+     "signature": "function toBase64(bytes: Uint8Array): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/sim-transport.ts",
+   "symbols": [
+    {
+     "name": "SimRomFaults",
+     "kind": "interface",
+     "line": 9,
+     "documented": true,
+     "summary": "Faults for the next reads (pass numbers count from 1).",
+     "signature": "interface SimRomFaults",
+     "tags": []
+    },
+    {
+     "name": "SimRomTransport",
+     "kind": "class",
+     "line": 21,
+     "documented": true,
+     "summary": "In-memory mask-ROM reader.",
+     "signature": "class SimRomTransport implements RomTransport",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/supervisor.ts",
+   "symbols": [
+    {
+     "name": "HelperLocation",
+     "kind": "interface",
+     "line": 24,
+     "documented": true,
+     "summary": "Where the helper and its provenance are.",
+     "signature": "interface HelperLocation",
+     "tags": []
+    },
+    {
+     "name": "ChildLike",
+     "kind": "interface",
+     "line": 27,
+     "documented": true,
+     "summary": "The parts of a child process the supervisor uses (a real ChildProcess satisfies it; tests inject fakes).",
+     "signature": "interface ChildLike",
+     "tags": []
+    },
+    {
+     "name": "SpawnLike",
+     "kind": "type",
+     "line": 37,
+     "documented": true,
+     "summary": "spawn as the supervisor calls it.",
+     "signature": "type SpawnLike",
+     "tags": []
+    },
+    {
+     "name": "SocketLike",
+     "kind": "interface",
+     "line": 39,
+     "documented": true,
+     "summary": "The parts of a net socket the elevation pipe uses.",
+     "signature": "interface SocketLike",
+     "tags": []
+    },
+    {
+     "name": "PipeServerLike",
+     "kind": "interface",
+     "line": 47,
+     "documented": true,
+     "summary": "The parts of a net server the elevation pipe uses.",
+     "signature": "interface PipeServerLike",
+     "tags": []
+    },
+    {
+     "name": "SupervisorOptions",
+     "kind": "interface",
+     "line": 56,
+     "documented": true,
+     "summary": "Supervisor options; everything except `resourcesDir` is injectable for tests.",
+     "signature": "interface SupervisorOptions",
+     "tags": []
+    },
+    {
+     "name": "childChannel",
+     "kind": "function",
+     "line": 92,
+     "documented": true,
+     "summary": "A LineChannel over a child's stdio.",
+     "signature": "function childChannel(child: ChildLike): LineChannel",
+     "tags": []
+    },
+    {
+     "name": "socketChannel",
+     "kind": "function",
+     "line": 109,
+     "documented": true,
+     "summary": "A LineChannel over the elevation pipe.",
+     "signature": "function socketChannel(socket: SocketLike): LineChannel",
+     "tags": []
+    },
+    {
+     "name": "HelperSupervisor",
+     "kind": "class",
+     "line": 136,
+     "documented": true,
+     "summary": "Starts and stops the helper process. One process (or one elevated worker) at a time.",
+     "signature": "class HelperSupervisor",
+     "tags": []
+    },
+    {
+     "name": "checkHello",
+     "kind": "function",
+     "line": 288,
+     "documented": true,
+     "summary": "Independent acceptance of a hello (§4.4): the supervisor does not rely on `write_compiled`, but still refuses it.",
+     "signature": "function checkHello(h: HelperHello, role: 'direct' | 'elevated-worker', token: string | null): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/testkit.ts",
+   "symbols": [
+    {
+     "name": "goodHello",
+     "kind": "function",
+     "line": 12,
+     "documented": true,
+     "summary": "A hello the supervisor accepts.",
+     "signature": "function goodHello(over: Partial<HelperHello> = {}): HelperHello",
+     "tags": []
+    },
+    {
+     "name": "FakeHelperOptions",
+     "kind": "interface",
+     "line": 22,
+     "documented": true,
+     "summary": "Behaviour of the fake helper.",
+     "signature": "interface FakeHelperOptions",
+     "tags": []
+    },
+    {
+     "name": "FakeHelper",
+     "kind": "class",
+     "line": 45,
+     "documented": true,
+     "summary": "In-process fake helper. `requests` records every request line it received (parsed).",
+     "signature": "class FakeHelper",
+     "tags": []
+    },
+    {
+     "name": "fakeChannel",
+     "kind": "function",
+     "line": 145,
+     "documented": true,
+     "summary": "A LineChannel connected to a FakeHelper.",
+     "signature": "function fakeChannel(helper: FakeHelper): LineChannel &",
+     "tags": []
+    },
+    {
+     "name": "fakeSpawn",
+     "kind": "function",
+     "line": 159,
+     "documented": true,
+     "summary": "A spawn() that starts FakeHelpers and records exactly how it was called.",
+     "signature": "function fakeSpawn(make: () => FakeHelper):",
+     "tags": []
+    },
+    {
+     "name": "testImage",
+     "kind": "function",
+     "line": 183,
+     "documented": true,
+     "summary": "A deterministic 1 MiB test image (not firmware).",
+     "signature": "function testImage(seed = 7): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "fakeSocket",
+     "kind": "function",
+     "line": 191,
+     "documented": true,
+     "summary": "A fake elevation-pipe socket connected to a FakeHelper (the elevated worker).",
+     "signature": "function fakeSocket(helper: FakeHelper): SocketLike &",
+     "tags": []
+    },
+    {
+     "name": "fakePipeServer",
+     "kind": "function",
+     "line": 208,
+     "documented": true,
+     "summary": "A fake named-pipe server; `connect(socket)` simulates the elevated worker connecting.",
+     "signature": "function fakePipeServer(): PipeServerLike &",
+     "tags": []
+    },
+    {
+     "name": "sha256Hex",
+     "kind": "const",
+     "line": 222,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/transport.ts",
+   "symbols": [
+    {
+     "name": "RomTransportState",
+     "kind": "type",
+     "line": 18,
+     "documented": true,
+     "summary": "Lifecycle of one transport session.",
+     "signature": "type RomTransportState",
+     "tags": []
+    },
+    {
+     "name": "RomTransportEvent",
+     "kind": "type",
+     "line": 20,
+     "documented": true,
+     "summary": "Events for the UI and evidence.",
+     "signature": "type RomTransportEvent",
+     "tags": []
+    },
+    {
+     "name": "HelperRomTransportOptions",
+     "kind": "interface",
+     "line": 28,
+     "documented": true,
+     "summary": "Construction options (§4.7).",
+     "signature": "interface HelperRomTransportOptions",
+     "tags": []
+    },
+    {
+     "name": "HelperRomTransport",
+     "kind": "class",
+     "line": 54,
+     "documented": true,
+     "summary": "Mask-ROM read transport over the helper. One session per `identify()`.",
+     "signature": "class HelperRomTransport implements RomTransport",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/romhelper/ui.tsx",
+   "symbols": [
+    {
+     "name": "ROM_EXTRACT_DIALOG",
+     "kind": "const",
+     "line": 15,
+     "documented": true,
+     "summary": "Dialog id for `useDialog.getState().show(ROM_EXTRACT_DIALOG)`.",
+     "signature": "const ROM_EXTRACT_DIALOG",
+     "tags": []
+    },
+    {
+     "name": "romHelperCss",
+     "kind": "const",
+     "line": 18,
+     "documented": true,
+     "summary": "Stylesheet of the dialog.",
+     "signature": "const romHelperCss",
+     "tags": []
+    },
+    {
+     "name": "RomAcks",
+     "kind": "interface",
+     "line": 29,
+     "documented": true,
+     "summary": "The three acknowledgements.",
+     "signature": "interface RomAcks",
+     "tags": []
+    },
+    {
+     "name": "armEnabled",
+     "kind": "function",
+     "line": 31,
+     "documented": true,
+     "summary": "Arm only with all three checked and nothing running.",
+     "signature": "function armEnabled(acks: RomAcks, busy: boolean): boolean",
+     "tags": []
+    },
+    {
+     "name": "RomExtractDialog",
+     "kind": "function",
+     "line": 50,
+     "documented": true,
+     "summary": "The extraction dialog. Every open starts with all three boxes unchecked.",
+     "signature": "function RomExtractDialog(props: { onClose(): void })",
+     "tags": []
+    },
+    {
+     "name": "registerRomHelperUi",
+     "kind": "function",
+     "line": 143,
+     "documented": true,
+     "summary": "Register the dialog (id `bridge.romExtract`).",
+     "signature": "function registerRomHelperUi(): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/services.ts",
+   "symbols": [
+    {
+     "name": "BRIDGE_SERVICES",
+     "kind": "const",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "const BRIDGE_SERVICES",
+     "tags": []
+    },
+    {
+     "name": "MidiPortRef",
+     "kind": "interface",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "interface MidiPortRef",
+     "tags": []
+    },
+    {
+     "name": "ScanServiceResult",
+     "kind": "interface",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ScanServiceResult",
+     "tags": []
+    },
+    {
+     "name": "IdentifyServiceRequest",
+     "kind": "interface",
+     "line": 34,
+     "documented": false,
+     "summary": "",
+     "signature": "interface IdentifyServiceRequest",
+     "tags": []
+    },
+    {
+     "name": "WireRecord",
+     "kind": "interface",
+     "line": 39,
+     "documented": true,
+     "summary": "One message of an identity exchange, as recorded on the wire (see webmidi.ts `WireEntry`).",
+     "signature": "interface WireRecord",
+     "tags": []
+    },
+    {
+     "name": "IdentifyServiceResult",
+     "kind": "interface",
+     "line": 45,
+     "documented": false,
+     "summary": "",
+     "signature": "interface IdentifyServiceResult",
+     "tags": []
+    },
+    {
+     "name": "StabilityServiceRequest",
+     "kind": "interface",
+     "line": 51,
+     "documented": false,
+     "summary": "",
+     "signature": "interface StabilityServiceRequest",
+     "tags": []
+    },
+    {
+     "name": "StabilityServiceResult",
+     "kind": "type",
+     "line": 55,
+     "documented": false,
+     "summary": "",
+     "signature": "type StabilityServiceResult",
+     "tags": []
+    },
+    {
+     "name": "FlashServiceRequest",
+     "kind": "interface",
+     "line": 57,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FlashServiceRequest",
+     "tags": []
+    },
+    {
+     "name": "FlashServiceResult",
+     "kind": "type",
+     "line": 64,
+     "documented": false,
+     "summary": "",
+     "signature": "type FlashServiceResult",
+     "tags": []
+    },
+    {
+     "name": "ProbeServiceRequest",
+     "kind": "interface",
+     "line": 66,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProbeServiceRequest",
+     "tags": []
+    },
+    {
+     "name": "DeviceEvent",
+     "kind": "type",
+     "line": 71,
+     "documented": true,
+     "summary": "Payload of the `device:event` bridge channel.",
+     "signature": "type DeviceEvent",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/sha256.ts",
+   "symbols": [
+    {
+     "name": "sha256Bytes",
+     "kind": "function",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "function sha256Bytes(data: Uint8Array): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "sha256Hex",
+     "kind": "function",
+     "line": 52,
+     "documented": false,
+     "summary": "",
+     "signature": "function sha256Hex(data: Uint8Array): string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/simdevice.ts",
+   "symbols": [
+    {
+     "name": "SIM_MODEL_ASSUMPTIONS",
+     "kind": "const",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "const SIM_MODEL_ASSUMPTIONS: readonly string[]",
+     "tags": []
+    },
+    {
+     "name": "SimMode",
+     "kind": "type",
+     "line": 35,
+     "documented": false,
+     "summary": "",
+     "signature": "type SimMode",
+     "tags": []
+    },
+    {
+     "name": "SimVariant",
+     "kind": "type",
+     "line": 36,
+     "documented": false,
+     "summary": "",
+     "signature": "type SimVariant",
+     "tags": []
+    },
+    {
+     "name": "SimFaults",
+     "kind": "interface",
+     "line": 38,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SimFaults",
+     "tags": []
+    },
+    {
+     "name": "SimFirmwareInfo",
+     "kind": "interface",
+     "line": 62,
+     "documented": true,
+     "summary": "A firmware the simulator knows how to \"run\": identity markers never reach the device, so it needs this table.",
+     "signature": "interface SimFirmwareInfo",
+     "tags": []
+    },
+    {
+     "name": "SimulatedFm1Options",
+     "kind": "interface",
+     "line": 69,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SimulatedFm1Options",
+     "tags": []
+    },
+    {
+     "name": "SimState",
+     "kind": "interface",
+     "line": 92,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SimState",
+     "tags": []
+    },
+    {
+     "name": "SimulatedFm1",
+     "kind": "class",
+     "line": 136,
+     "documented": false,
+     "summary": "",
+     "signature": "class SimulatedFm1",
+     "tags": []
+    },
+    {
+     "name": "FirmwareFamily",
+     "kind": "const",
+     "line": 657,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/simulate.ts",
+   "symbols": [
+    {
+     "name": "SimClock",
+     "kind": "interface",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SimClock",
+     "tags": []
+    },
+    {
+     "name": "SimScan",
+     "kind": "interface",
+     "line": 14,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SimScan",
+     "tags": []
+    },
+    {
+     "name": "simScan",
+     "kind": "function",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "function simScan(sim: SimulatedFm1): SimScan",
+     "tags": []
+    },
+    {
+     "name": "simIdentify",
+     "kind": "function",
+     "line": 40,
+     "documented": true,
+     "summary": "Identity (and FM1 Open capability) of the simulated device, read the way the hardware path reads it.",
+     "signature": "function simIdentify(sim: SimulatedFm1, clock: SimClock):",
+     "tags": []
+    },
+    {
+     "name": "StabilityResult",
+     "kind": "interface",
+     "line": 60,
+     "documented": false,
+     "summary": "",
+     "signature": "interface StabilityResult",
+     "tags": []
+    },
+    {
+     "name": "simStability",
+     "kind": "function",
+     "line": 68,
+     "documented": true,
+     "summary": "N identity round trips; every one must be answered with the same text.",
+     "signature": "function simStability(sim: SimulatedFm1, clock: SimClock, attempts = 5): StabilityResult",
+     "tags": []
+    },
+    {
+     "name": "SimRunOptions",
+     "kind": "interface",
+     "line": 79,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SimRunOptions",
+     "tags": []
+    },
+    {
+     "name": "runSimulatedUpdate",
+     "kind": "function",
+     "line": 95,
+     "documented": true,
+     "summary": "Run one update attempt to its end. Returns the engine's result; the engine is single-use, so a second attempt needs a second call (and, through the tool layer, a second approval).",
+     "signature": "function runSimulatedUpdate(options: UpdateEngineOptions, sim: SimulatedFm1, clock: SimClock, run: SimRunOptions = {}): UpdateResult",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/synthetic.ts",
+   "symbols": [
+    {
+     "name": "SyntheticLayout",
+     "kind": "type",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "type SyntheticLayout",
+     "tags": []
+    },
+    {
+     "name": "SyntheticLoader",
+     "kind": "type",
+     "line": 13,
+     "documented": false,
+     "summary": "",
+     "signature": "type SyntheticLoader",
+     "tags": []
+    },
+    {
+     "name": "SyntheticFirmwareOptions",
+     "kind": "interface",
+     "line": 15,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SyntheticFirmwareOptions",
+     "tags": []
+    },
+    {
+     "name": "SYNTHETIC_MARK",
+     "kind": "const",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "const SYNTHETIC_MARK",
+     "tags": []
+    },
+    {
+     "name": "isSyntheticIdentity",
+     "kind": "function",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "function isSyntheticIdentity(identity: string | null | undefined): boolean",
+     "tags": []
+    },
+    {
+     "name": "chipKeyBlob",
+     "kind": "function",
+     "line": 63,
+     "documented": true,
+     "summary": "A 32-byte isd_config blob that `deriveChipKey` (hub codec) turns into `key`.",
+     "signature": "function chipKeyBlob(key: number): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "buildSyntheticFlash",
+     "kind": "function",
+     "line": 73,
+     "documented": true,
+     "summary": "The plaintext flash image (boot head + app area) of a synthetic firmware.",
+     "signature": "function buildSyntheticFlash(o: SyntheticFirmwareOptions): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "buildSyntheticLoader",
+     "kind": "function",
+     "line": 140,
+     "documented": true,
+     "summary": "A stand-in update loader: filler bytes, with the Felucca loader mark when asked for.",
+     "signature": "function buildSyntheticLoader(kind: SyntheticLoader, seed = 3): Uint8Array",
+     "tags": []
+    },
+    {
+     "name": "SyntheticFirmware",
+     "kind": "interface",
+     "line": 150,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SyntheticFirmware",
+     "tags": []
+    },
+    {
+     "name": "buildSyntheticFirmware",
+     "kind": "function",
+     "line": 160,
+     "documented": true,
+     "summary": "Build a complete synthetic `.fwsc`.",
+     "signature": "function buildSyntheticFirmware(o: SyntheticFirmwareOptions): SyntheticFirmware",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/testkit.ts",
+   "symbols": [
+    {
+     "name": "RehearsalSet",
+     "kind": "interface",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RehearsalSet",
+     "tags": []
+    },
+    {
+     "name": "rehearsalSet",
+     "kind": "function",
+     "line": 22,
+     "documented": true,
+     "summary": "Deterministic synthetic firmware for rehearsal and tests.",
+     "signature": "function rehearsalSet(flashBytes = 0x10000): RehearsalSet",
+     "tags": []
+    },
+    {
+     "name": "engineOptionsFor",
+     "kind": "function",
+     "line": 31,
+     "documented": true,
+     "summary": "Engine options for flashing `fwsc` onto a device that identified as `device`. Throws when the package is invalid.",
+     "signature": "function engineOptionsFor(fwsc: Uint8Array, device: DeviceIdentity, extra: { buildId?: string | null; timing?: UpdateEngineOptions['timing'] } = {}):",
+     "tags": []
+    },
+    {
+     "name": "SimMidiAccess",
+     "kind": "interface",
+     "line": 56,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SimMidiAccess extends WebMidiAccessLike",
+     "tags": []
+    },
+    {
+     "name": "simMidiAccess",
+     "kind": "function",
+     "line": 62,
+     "documented": false,
+     "summary": "",
+     "signature": "function simMidiAccess(sim: SimulatedFm1, tickMs = 5): SimMidiAccess",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "bridgeCss",
+     "kind": "const",
+     "line": 29,
+     "documented": true,
+     "summary": "Stylesheet of the Device panel, the Deploy tab and the extraction dialog.",
+     "signature": "const bridgeCss",
+     "tags": []
+    },
+    {
+     "name": "DeviceInfo",
+     "kind": "interface",
+     "line": 57,
+     "documented": true,
+     "summary": "What the panel shows about the identified device (from `device.identify`).",
+     "signature": "interface DeviceInfo",
+     "tags": []
+    },
+    {
+     "name": "BackupRow",
+     "kind": "interface",
+     "line": 73,
+     "documented": true,
+     "summary": "One row of the backups list.",
+     "signature": "interface BackupRow",
+     "tags": []
+    },
+    {
+     "name": "GateView",
+     "kind": "interface",
+     "line": 77,
+     "documented": true,
+     "summary": "`device.preflight` result as the panel uses it.",
+     "signature": "interface GateView",
+     "tags": []
+    },
+    {
+     "name": "FlashOutcome",
+     "kind": "interface",
+     "line": 89,
+     "documented": true,
+     "summary": "`device.flash` / `device.simulate.flash` result as the panel uses it.",
+     "signature": "interface FlashOutcome",
+     "tags": []
+    },
+    {
+     "name": "SimInfo",
+     "kind": "interface",
+     "line": 95,
+     "documented": true,
+     "summary": "A simulated device created for rehearsal.",
+     "signature": "interface SimInfo",
+     "tags": []
+    },
+    {
+     "name": "BridgeTab",
+     "kind": "type",
+     "line": 98,
+     "documented": true,
+     "summary": "Panel tabs.",
+     "signature": "type BridgeTab",
+     "tags": []
+    },
+    {
+     "name": "BridgeUiState",
+     "kind": "interface",
+     "line": 101,
+     "documented": true,
+     "summary": "The panel's state (zustand).",
+     "signature": "interface BridgeUiState",
+     "tags": []
+    },
+    {
+     "name": "EMPTY_FORM",
+     "kind": "const",
+     "line": 122,
+     "documented": true,
+     "summary": "A blank flash form.",
+     "signature": "const EMPTY_FORM: BridgeUiState['form']",
+     "tags": []
+    },
+    {
+     "name": "useBridgeUi",
+     "kind": "const",
+     "line": 125,
+     "documented": true,
+     "summary": "The panel's store.",
+     "signature": "const useBridgeUi",
+     "tags": []
+    },
+    {
+     "name": "bridgeActions",
+     "kind": "const",
+     "line": 161,
+     "documented": true,
+     "summary": "Panel actions; each one is one or more tool calls.",
+     "signature": "const bridgeActions",
+     "tags": []
+    },
+    {
+     "name": "DeviceCard",
+     "kind": "function",
+     "line": 251,
+     "documented": true,
+     "summary": "Identity card: what the device said and how sure FM1box is.",
+     "signature": "function DeviceCard({ device }: { device: DeviceInfo | null })",
+     "tags": []
+    },
+    {
+     "name": "GateTable",
+     "kind": "function",
+     "line": 269,
+     "documented": true,
+     "summary": "The live gate table of `device.preflight`.",
+     "signature": "function GateTable({ gates }: { gates: GateView | null })",
+     "tags": []
+    },
+    {
+     "name": "RecoveryStepView",
+     "kind": "function",
+     "line": 325,
+     "documented": true,
+     "summary": "One step of the recovery decision tree.",
+     "signature": "function RecoveryStepView({ step }: { step: RecoveryStep })",
+     "tags": []
+    },
+    {
+     "name": "RecoveryDocView",
+     "kind": "function",
+     "line": 342,
+     "documented": true,
+     "summary": "docs/recovery.md, rendered as text (never as HTML).",
+     "signature": "function RecoveryDocView({ doc }: { doc: BridgeUiState['recoveryDoc'] })",
+     "tags": []
+    },
+    {
+     "name": "DevicePanel",
+     "kind": "function",
+     "line": 506,
+     "documented": true,
+     "summary": "The Device panel (id `bridge.device`, deployment workspace).",
+     "signature": "function DevicePanel()",
+     "tags": []
+    },
+    {
+     "name": "libraryBlobPath",
+     "kind": "function",
+     "line": 547,
+     "documented": true,
+     "summary": "Path of a library blob from the library root (the renderer has no `node:path`).",
+     "signature": "function libraryBlobPath(root: string, sha256: string): string",
+     "tags": []
+    },
+    {
+     "name": "DeployTab",
+     "kind": "function",
+     "line": 553,
+     "documented": true,
+     "summary": "Workbench tab: pick a library package of this firmware, check it against the connected device, hand it to the Device panel.",
+     "signature": "function DeployTab({ firmwareId }: { firmwareId: string })",
+     "tags": []
+    },
+    {
+     "name": "registerBridgeUi",
+     "kind": "function",
+     "line": 603,
+     "documented": true,
+     "summary": "Register the Device panel, the Deploy workbench tab, the extraction dialog and the Web MIDI renderer services.",
+     "signature": "function registerBridgeUi(): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/webmidi.ts",
+   "symbols": [
+    {
+     "name": "WebMidiPortLike",
+     "kind": "interface",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WebMidiPortLike",
+     "tags": []
+    },
+    {
+     "name": "WebMidiInputLike",
+     "kind": "interface",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WebMidiInputLike extends WebMidiPortLike",
+     "tags": []
+    },
+    {
+     "name": "WebMidiOutputLike",
+     "kind": "interface",
+     "line": 24,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WebMidiOutputLike extends WebMidiPortLike",
+     "tags": []
+    },
+    {
+     "name": "WebMidiAccessLike",
+     "kind": "interface",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "interface WebMidiAccessLike",
+     "tags": []
+    },
+    {
+     "name": "MidiError",
+     "kind": "class",
+     "line": 33,
+     "documented": false,
+     "summary": "",
+     "signature": "class MidiError extends Error",
+     "tags": []
+    },
+    {
+     "name": "WireEntry",
+     "kind": "interface",
+     "line": 41,
+     "documented": true,
+     "summary": "One message on the wire during an identity exchange (evidence: exactly what was sent and received).",
+     "signature": "interface WireEntry",
+     "tags": []
+    },
+    {
+     "name": "listMidi",
+     "kind": "function",
+     "line": 53,
+     "documented": false,
+     "summary": "",
+     "signature": "function listMidi(access: WebMidiAccessLike):",
+     "tags": []
+    },
+    {
+     "name": "MidiLink",
+     "kind": "class",
+     "line": 58,
+     "documented": true,
+     "summary": "An opened input/output pair.",
+     "signature": "class MidiLink",
+     "tags": []
+    },
+    {
+     "name": "IdentifiedDevice",
+     "kind": "interface",
+     "line": 139,
+     "documented": false,
+     "summary": "",
+     "signature": "interface IdentifiedDevice",
+     "tags": []
+    },
+    {
+     "name": "MidiTimeouts",
+     "kind": "interface",
+     "line": 148,
+     "documented": true,
+     "summary": "Query timeouts. The defaults are the official updater's (WebUpdate.js:208,252); tests shorten them.",
+     "signature": "interface MidiTimeouts",
+     "tags": []
+    },
+    {
+     "name": "IdentifyOutcome",
+     "kind": "interface",
+     "line": 176,
+     "documented": false,
+     "summary": "",
+     "signature": "interface IdentifyOutcome",
+     "tags": []
+    },
+    {
+     "name": "identifyOverMidi",
+     "kind": "function",
+     "line": 189,
+     "documented": true,
+     "summary": "Ask every candidate port for its identity (only ports whose name the official updater would match, unless one is named explicitly — SysEx is never sent to unrelated gear).",
+     "signature": "async function identifyOverMidi(access: WebMidiAccessLike, opts: { inputId?: string; outputId?: string; timeouts?: MidiTimeouts } = {}): Promise<IdentifyOutcome>",
+     "tags": []
+    },
+    {
+     "name": "stabilityOverMidi",
+     "kind": "function",
+     "line": 220,
+     "documented": false,
+     "summary": "",
+     "signature": "async function stabilityOverMidi(access: WebMidiAccessLike, port: { inputId: string; outputId: string }, attempts = 5, to: MidiTimeouts = {}): Promise<StabilityFacts & { identities: string[] }>",
+     "tags": []
+    },
+    {
+     "name": "RunUpdateOptions",
+     "kind": "interface",
+     "line": 235,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RunUpdateOptions",
+     "tags": []
+    },
+    {
+     "name": "runUpdateOverMidi",
+     "kind": "function",
+     "line": 249,
+     "documented": true,
+     "summary": "Run ONE update attempt over Web MIDI. Resolves with the engine's result; never rejects after the engine has started and never starts a second attempt.",
+     "signature": "async function runUpdateOverMidi(access: WebMidiAccessLike, options: UpdateEngineOptions, run: RunUpdateOptions): Promise<UpdateResult>",
+     "tags": []
+    },
+    {
+     "name": "ProbeResult",
+     "kind": "interface",
+     "line": 326,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ProbeResult",
+     "tags": []
+    },
+    {
+     "name": "probeNoteEcho",
+     "kind": "function",
+     "line": 337,
+     "documented": true,
+     "summary": "Optional functional probe: play one quiet note and listen. Silence is NOT a failure.",
+     "signature": "async function probeNoteEcho(access: WebMidiAccessLike, port: { inputId: string; outputId: string }, windowMs = 400): Promise<ProbeResult>",
+     "tags": []
+    },
+    {
+     "name": "matchAudioInput",
+     "kind": "function",
+     "line": 355,
+     "documented": true,
+     "summary": "Pick the audio input that belongs to a MIDI port, by label. null when labels are hidden or nothing matches.",
+     "signature": "function matchAudioInput(portName: string | null, devices: ReadonlyArray<{ kind: string; label: string; deviceId: string }>):",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

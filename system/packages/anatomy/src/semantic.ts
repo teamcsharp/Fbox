@@ -21,12 +21,14 @@ import type { FnRecord, SourceContext } from './source.ts';
 import { fnLabel } from './binary.ts';
 import type { BinFunction, CarvedAsset, CodeAnalysis, RegionInfo } from './binary.ts';
 
+/** Version of the semantic extractors; part of the cache keys. */
 export const SEMANTIC_VERSION = 'sem5';
 
 // ---------------------------------------------------------------------------------------------
 // API worlds
 // ---------------------------------------------------------------------------------------------
 
+/** Which API world a source tree is written against, with the evidence. */
 export function detectWorld(ctx: SourceContext): { world: ApiWorld; evidence: string[] } {
   const m = ctx.model;
   const score: Record<string, number> = {};
@@ -62,6 +64,7 @@ const R = (name: string, kind: EntityKind, role: string, doc: string): WorldRule
 const OFFICIAL_DOC = 'm-vave/fm1_open sdk/include/*.h';
 const BASE_DOC = 'charlesvestal/fm1-base template/app.h:29-35, include/plat.h';
 const FEL_DOC = 'Felucca-lineage platform contract (zvenson/dinghy docs/API.md; firmware/src/platform.c)';
+/** Symbols whose role a platform contract fixes, per API world, with where the contract is written. */
 export const WORLD_RULES: Record<string, WorldRule[]> = {
   'official-sdk': [
     R('fm1_engine_render', 'routing', 'Audio block callback: fills 128 stereo frames of signed Q23 output, called once per block from the I2S/DMA interrupt', 'sdk/include/fm1_engine_control.h:5-10'),
@@ -222,8 +225,10 @@ function parseParamRows(initText: string, env: (n: string) => number | null, for
 // Per-file extraction (cached by file content + include closure)
 // ---------------------------------------------------------------------------------------------
 
+/** Cache of per-file extraction results keyed by file content and include closure. */
 export interface UnitCache { get(key: string): Entity[] | undefined; set(key: string, entities: Entity[]): void }
 
+/** Cache key of one file's extraction (content, include closure, world, extractor version). */
 export function unitKey(ctx: SourceContext, file: number, world: ApiWorld): string {
   const f = ctx.model.files[file]!;
   return hashText(SEMANTIC_VERSION, world, f.path, f.hash, ...ctx.closure(file).map((k) => ctx.model.files[k]!.hash));
@@ -441,8 +446,10 @@ function extractUnit(ctx: SourceContext, file: number, world: ApiWorld): Entity[
 // Tree-level extraction
 // ---------------------------------------------------------------------------------------------
 
+/** Result of the source extractors. */
 export interface SourceSemantics { world: ApiWorld; worldEvidence: string[]; entities: Entity[]; reextracted: string[]; reusedUnits: number }
 
+/** Deterministic source extractors per API world plus generic ones; incremental per file. */
 export function extractSourceEntities(ctx: SourceContext, opts: { cache?: UnitCache; world?: ApiWorld } = {}): SourceSemantics {
   const det = opts.world ? { world: opts.world, evidence: ['given by the caller'] } : detectWorld(ctx);
   const world = det.world;
@@ -619,6 +626,7 @@ const STRING_BUCKETS: Array<{ kind: EntityKind; re: RegExp }> = [
   { kind: 'screen', re: /menu|\bpage|global|globe|setting|\bedit|\bhome|pitchenvel|\blfo\b|envelope|attack|decay|sustain|release/i },
 ];
 
+/** Facts the binary extractors read. */
 export interface BinarySemanticInput {
   code: CodeAnalysis | null;
   assets: CarvedAsset[];
@@ -631,6 +639,7 @@ export interface BinarySemanticInput {
   world: ApiWorld;
 }
 
+/** Entities established from a binary (directory, entry, peripherals, strings, assets, coverage) plus explicit unknowns. */
 export function extractBinaryEntities(b: BinarySemanticInput): Entity[] {
   const sink = new Sink();
   const world = b.world;
@@ -813,6 +822,7 @@ function addUnknowns(sink: Sink, world: ApiWorld, fromSource: boolean, binaryOnl
 // Runtime observation (input from the Twin / emulator)
 // ---------------------------------------------------------------------------------------------
 
+/** Runtime observations from the emulator (PC samples, profile, per-event activity). */
 export interface RuntimeObservation {
   /** Id of the trace / tool call the numbers come from. */
   traceId: string;

@@ -15,7 +15,7 @@
 import { create } from 'zustand';
 import { callTool as editorCallTool, getBridge, registerRendererService } from '@fm1box/editor/ui';
 import { decodeWav } from '../audio.ts';
-import { HardwareSession, openHardwareSession, setHardwareIo, type HardwareIoDevice, type HardwareOpenOptions } from '../device.ts';
+import { HARDWARE_UNAVAILABLE, HardwareSession, openHardwareSession, setHardwareIo, type HardwareIoDevice, type HardwareOpenOptions } from '../device.ts';
 import type { ScriptEvent } from '../scheduler.ts';
 import { analyzeActivity, notesFromMessages, type ActivitySummary } from './activity.ts';
 import { CAPTURE_WORKLET_URL } from './assets.ts';
@@ -116,6 +116,9 @@ export class CaptureController {
   }
   private setTimer(fn: () => void, ms: number): unknown { return (this.deps.setTimeout ?? ((f: () => void, m: number) => globalThis.setTimeout(f, m)))(fn, ms); }
   private clearTimer(h: unknown): void { (this.deps.clearTimeout ?? ((x: unknown) => globalThis.clearTimeout(x as never)))(h); }
+
+  /** The hardware session of the running capture (meters, scope, mirroring), or null. */
+  activeSession(): HardwareSession | null { return this.active?.session ?? null; }
 
   /** Devices + pairing (re-enumerates). */
   async list(): Promise<Record<string, unknown>> {
@@ -302,19 +305,26 @@ export function registerHardwareCapture(deps: HardwareCaptureDeps = {}): { io: W
   };
   const io = new WebHardwareIo(ioDeps);
   const controller = new CaptureController(io, { ...deps, now: ioDeps.now });
-  setHardwareIo(io);
-  useCapture.setState({ available: !!mediaDevices });
+  // Only a window that can capture installs the hardware tier; elsewhere (tests, no Web Audio) the services
+  // answer "unavailable" with the reason instead of pretending.
+  const capable = !!mediaDevices && (!!deps.createAudioContext || !!AC);
+  if (capable) setHardwareIo(io);
+  useCapture.setState({ available: capable });
+  const guard = <T>(fn: () => T | Promise<T>) => async (): Promise<T> => {
+    if (!capable) throw Object.assign(new Error(`${HARDWARE_UNAVAILABLE}: this window has no ${mediaDevices ? 'Web Audio' : 'media devices'} (getUserMedia)`), { code: 'no_device_bridge' });
+    return await fn();
+  };
 
-  registerRendererService('twin.hardware.devices', () => controller.list());
-  registerRendererService('twin.hw.list', () => controller.list());
-  registerRendererService('twin.hw.start', (p) => controller.start((p ?? {}) as CaptureStartInput));
-  registerRendererService('twin.hw.stop', (p) => controller.stop((p ?? {}) as { inline?: boolean }));
-  registerRendererService('twin.hw.status', () => controller.status());
-  registerRendererService('twin.hardware.capture', async (p) => {
+  registerRendererService('twin.hardware.devices', () => (capable ? controller.list() : { available: false, via: null, reason: `${HARDWARE_UNAVAILABLE}: no media devices in this window`, devices: [], simulated: false, validatedOnHardware: false }));
+  registerRendererService('twin.hw.list', () => guard(() => controller.list())());
+  registerRendererService('twin.hw.start', (p) => guard(() => controller.start((p ?? {}) as CaptureStartInput))());
+  registerRendererService('twin.hw.stop', (p) => guard(() => controller.stop((p ?? {}) as { inline?: boolean }))());
+  registerRendererService('twin.hw.status', () => guard(() => controller.status())());
+  registerRendererService('twin.hardware.capture', (p) => guard(async () => {
     const input = (p ?? {}) as CaptureStartInput & { durationMs?: number };
     const r = await controller.captureFor({ ...input, durationMs: input.durationMs ?? 1000 });
-    return { ...r, delivered: r.sent, health: r.health, manifest: r.manifest };
-  });
+    return { ...r, delivered: r.sent };
+  })());
 
   let unsubscribe: () => void = () => undefined;
   const subscribe = deps.onBridgeEvent ?? ((handler: (payload: unknown) => void) => { try { return getBridge().on('device:event', handler); } catch { return () => undefined; } });
@@ -327,7 +337,7 @@ export function registerHardwareCapture(deps: HardwareCaptureDeps = {}): { io: W
 
   current = {
     io, controller,
-    dispose: () => { unsubscribe(); io.dispose(); setHardwareIo(null); current = null; },
+    dispose: () => { unsubscribe(); io.dispose(); if (capable) setHardwareIo(null); current = null; },
   };
   return current;
 }

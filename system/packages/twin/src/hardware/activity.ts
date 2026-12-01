@@ -72,8 +72,9 @@ export function analyzeActivity(mono: Float32Array, sampleRate: number, notes: r
   const guard = Math.round(((opts.releaseGuardMs ?? 150) * sampleRate) / 1000);
   const sorted = [...notes].sort((a, b) => a.onFrame - b.onFrame);
   const acts: NoteActivity[] = sorted.map((n) => {
-    const from = Math.max(0, Math.floor(n.onFrame - 0.005 * sampleRate));
-    const o = detectOnset(mono, sampleRate, { fromFrame: from, toFrame: Math.min(mono.length, n.onFrame + maxLat), thresholdDb: opts.thresholdDb ?? -50, minMs: 3 });
+    // window starts 30 ms before the note: its first 25 ms are the floor the onset must rise 20 dB above
+    const from = Math.max(0, Math.floor(n.onFrame - 0.03 * sampleRate));
+    const o = detectOnset(mono, sampleRate, { fromFrame: from, toFrame: Math.min(mono.length, n.onFrame + maxLat), thresholdDb: opts.thresholdDb ?? -50, minMs: 3, leadMs: Math.min(25, Math.round(((n.onFrame - from) * 1000) / sampleRate) - 2) });
     const onset = o && o.atFrame >= n.onFrame - 0.002 * sampleRate ? o.atFrame : null;
     return { ...n, onsetFrame: onset, latencyMs: onset === null ? null : +(((onset - n.onFrame) * 1000) / sampleRate).toFixed(2), rmsOn: null, rmsOnDb: null };
   });

@@ -8,6 +8,7 @@ import type { Command, ControlMapping, Instrument, Op, Project, Provenance, Scre
 import { evidenceLabel, slugify } from './model.ts';
 import type { AnalysisSummary, Entity } from './model.ts';
 
+/** Options of {@link planImport}. */
 export interface ImportOptions {
   /** Hardware controls of the project's profile (id, type, label). */
   controls: ReadonlyArray<{ id: string; type: string; label: string }>;
@@ -19,6 +20,7 @@ export interface ImportOptions {
   role?: 'base' | 'donor';
 }
 
+/** What an import mapped, what it could not map and why, with the licence note. */
 export interface ImportReport {
   firmwareId: string;
   version: string;
@@ -53,6 +55,7 @@ export function mapControlConstant(name: string, controls: ImportOptions['contro
   return hit ? { id: hit.id, via: viaAlias ? `alias ${m[2]} = ${key}` : 'name match' } : null;
 }
 
+/** Plan the editable reconstruction of a source-available firmware in a project (instruments, screen stubs, control mappings) as one command. */
 export function planImport(summary: AnalysisSummary, entities: readonly Entity[], project: Project, opts: ImportOptions): { command: Command | null; report: ImportReport } {
   const report: ImportReport = { firmwareId: summary.firmwareId, version: summary.version, allowed: false, refusal: null, instruments: [], screens: [], controlMappings: [], firmwareRefAdded: false, licence: summary.license, licenceNote: null, unmapped: [], notes: [] };
   if (!summary.hasSource || summary.capabilityClass === 'binary-only' || summary.capabilityClass === 'docs-only') {

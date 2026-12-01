@@ -9,6 +9,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const SYSTEM = resolve(here, '../../../..');
 const RESULTS = resolve(SYSTEM, 'tests/results');
 
+/**
+ * The `ReferenceContext` of this repository: sources from `vendor/upstream`, builds under `system/.cache/build`,
+ * the twin's emulator wasm, screenshots in `system/tests/results/screenshots`, and the Dinghy 0.6.1 release to compare with.
+ */
 export function referenceContext(manager: ToolchainManager): ReferenceContext {
   return {
     manager,
@@ -30,6 +34,11 @@ function portable<T>(v: T): T {
   return JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'string' ? fix(x) : x))) as T;
 }
 
+/**
+ * Entry point for `cli.ts reference <name|all>` (and `template`, delegated to template-cli). Builds the named
+ * references, merges their records into build-reference.json with repository-relative paths, and returns the
+ * process exit code: 0 when every build succeeded, 1 otherwise.
+ */
 export async function run(cmd: string, rest: string[], manager: ToolchainManager): Promise<number> {
   if (cmd === 'template') {
     const mod = await import('./template-cli');

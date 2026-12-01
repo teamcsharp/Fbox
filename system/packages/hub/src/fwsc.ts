@@ -1025,6 +1025,25 @@ export function formatFwscSummary(s: FwscSummary): string {
   return lines.join('\n');
 }
 
+/**
+ * Whether a protected region of the hardware profile applies to one package's flash layout.
+ *
+ * Regions the profile gives for one firmware family only (their name says "… layout", e.g. the per-unit BTIF
+ * sector of the stock layout at 0xE9000 versus FM1 Open V14 at 0x7B000) apply when the package's own flash
+ * directory declares a region starting at the same address; when the package declares none at that address, they
+ * do not apply. Regions without a layout qualifier (boot head, key_mac) always apply. Returns null when the flash
+ * layout was not recognised, so nothing can be said.
+ *
+ * @param name  Profile region name, e.g. "BTIF (per-unit Bluetooth data), stock layout".
+ * @param start Profile region start address in flash.
+ * @param flash The package's flash summary (describeFwsc(pkg).flash).
+ */
+export function protectionApplies(name: string, start: number, flash: Pick<FwscSummary['flash'], 'recognized' | 'regions'>): boolean | null {
+  if (!/\blayout\b/i.test(name)) return true;
+  if (!flash.recognized) return null;
+  return flash.regions.some((r) => r.start === start);
+}
+
 /** Hex dump rows for a byte range (UI hex preview). */
 export function hexDump(bytes: Uint8Array, start = 0, length = 256, base = 0): Array<{ offset: number; hex: string; ascii: string }> {
   const rows: Array<{ offset: number; hex: string; ascii: string }> = [];

@@ -101,7 +101,7 @@ const TEXT: Record<RomHelperErrorCode, string> = {
   rom_device_lost: 'The unit left download mode or the USB connection was lost.',
   rom_io: 'A USB read failed. No retry is made.',
   rom_busy: 'The helper or the disk is busy.',
-  rom_cancelled: 'Cancelled.',
+  rom_cancelled: 'The operation was cancelled before it finished; FM1box never writes in mask-ROM mode, so the flash is unchanged.',
 };
 
 const OS_TEXT: Record<GuidanceOs, Partial<Record<RomHelperErrorCode, string>>> = {

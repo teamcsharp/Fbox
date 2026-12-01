@@ -29,6 +29,7 @@ import { createNetGateway, type NetGateway } from './gateway';
 import { createBasicEndpointProbe, createOllamaPullModel, discoverLan, type LanContext } from './lan-node';
 import { createProvisionEngine, type ProvisionEngine } from './provision';
 import { createSettingsStore, type SettingsStore } from './settings-store';
+import { createInferenceSmokeChecks } from './smoke';
 import { createSupervisor, findFreePort, type ServiceLogLine, type Supervisor } from './supervisor';
 
 // ---------------------------------------------------------------------------------------------
@@ -79,7 +80,11 @@ export interface RuntimeDeps {
   probeEndpoint?: ProbeEndpoint;
   /** @fm1box/agent: model pull. Without it the built-in Ollama /api/pull client is used. */
   pullModel?: PullModel;
-  /** Smoke-test checks from agent / sdk / twin / bridge. A missing check is reported as BLOCKED. */
+  /**
+   * Smoke-test checks from agent / sdk / twin / bridge. A missing check is reported as BLOCKED. The
+   * runtime has its own `localInference` and `toolCall` checks against the assistant's endpoint; an
+   * injected check with the same id replaces it.
+   */
   smokeChecks?: SmokeChecks;
   /** USB identities to label in the device list (from the hardware profile; nothing is hardcoded here). */
   knownUsbDevices?: KnownUsbDevice[];
@@ -226,6 +231,8 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
   let zigIndex: unknown;
   let lastJob: ProvisionJobStatus | null = null;
   let persistChain: Promise<unknown> = Promise.resolve();
+  /** The automatic step that is running right now (pausing setup aborts it). */
+  let activeRun: AbortController | null = null;
 
   const effectiveDirs = () => {
     const s = store.get();
@@ -589,17 +596,25 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     wizard = wizardReducer(wizard, event);
     if (event.type === 'set-profile') await updateSettings({ profile: event.profile }, 'user');
     if (event.type === 'reset') smokeReport = null;
+    // Pausing setup stops a smoke test that is running; detection / discovery finish but their result is discarded.
+    if (event.type === 'cancel') activeRun?.abort();
     await persistWizard();
     return setupView();
   }
 
+  const builtinSmoke = createInferenceSmokeChecks({
+    getSettings: () => store.get(), fetch: gateway.fetch, localProviderId: LOCAL_PROVIDER_ID,
+    getSecret: async (name) => (host.secrets.isAvailable() ? host.secrets.get(name) : null),
+    ensureLocalOllama: (model) => ensureOllama(model),
+  });
+
   async function runSmoke(opts: { only?: SmokeCheckId[]; signal?: AbortSignal } = {}): Promise<SmokeReport> {
-    const report = await runSmokeTest(deps.smokeChecks ?? {}, {
+    const report = await runSmokeTest({ ...builtinSmoke, ...(deps.smokeChecks ?? {}) }, {
       only: opts.only, signal: opts.signal,
       onProgress: (done, total, last, running) => progress({ kind: 'smoke', done, total, running, last: last ? { id: last.id, status: last.status } : null }),
     });
-    // A partial run does not replace the verdict of the last full run in the wizard.
-    if (!opts.only) {
+    // A partial or cancelled run does not replace the verdict of the last full run in the wizard.
+    if (!opts.only && !opts.signal?.aborted) {
       smokeReport = report;
       await writeFileAtomic(paths.smokeFile, JSON.stringify(report, null, 2)).catch(() => undefined);
     }
@@ -615,6 +630,10 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     }
     wizard = wizardReducer(wizard, { type: 'start', step });
     await persistWizard();
+    const run = new AbortController();
+    const onAbort = () => run.abort();
+    signal?.addEventListener('abort', onAbort, { once: true });
+    activeRun = run;
     try {
       if (step === 'detect') {
         const info = await detect({ refresh: true });
@@ -626,7 +645,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
         const found = sum.filter((x) => x.state === 'found').length;
         wizard = wizardReducer(wizard, { type: 'complete', step, summary: `${found} of ${sum.length} tools found; ${sum.filter((x) => x.state !== 'found' && x.need === 'required').map((x) => `${x.name} ${x.state}`).join(', ') || 'nothing required is missing'}.`, data: sum });
       } else {
-        const report = await runSmoke({ signal });
+        const report = await runSmoke({ signal: run.signal });
         const brief = report.results.map((r) => ({ id: r.id, title: r.title, status: r.status, detail: r.detail, remediation: r.remediation }));
         if (report.acceptable) {
           wizard = wizardReducer(wizard, { type: 'complete', step, summary: `${report.counts.pass} passed, ${report.counts.blocked} blocked, ${report.counts.skipped} skipped.`, data: brief });
@@ -639,6 +658,9 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
       if (wizard.current === step && wizard.steps[step].status === 'active') {
         wizard = wizardReducer(wizard, { type: 'fail', step, error: errMessage(err), remediation: (err as { hint?: string }).hint ?? 'Export diagnostics (Settings → Diagnostics) and try the step again.' });
       } else throw err;
+    } finally {
+      signal?.removeEventListener('abort', onAbort);
+      if (activeRun === run) activeRun = null;
     }
     await persistWizard();
     return setupView();

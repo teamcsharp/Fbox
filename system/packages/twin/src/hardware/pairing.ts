@@ -99,9 +99,10 @@ export function scorePairing(input: PairingInput): PairingResult {
 
 /**
  * First onset in a mono signal: the first point where the 1 ms RMS envelope rises above
- * max(thresholdDb, noise floor + 20 dB) and stays there for `minMs`. Null when there is none.
+ * max(thresholdDb, noise floor + 20 dB) and stays there for `minMs`. The noise floor is the median envelope of
+ * the window's first blocks, so the window must start before the stimulus. Null when there is none.
  */
-export function detectOnset(mono: Float32Array, sampleRate: number, opts: { thresholdDb?: number; minMs?: number; fromFrame?: number; toFrame?: number } = {}): { atFrame: number } | null {
+export function detectOnset(mono: Float32Array, sampleRate: number, opts: { thresholdDb?: number; minMs?: number; fromFrame?: number; toFrame?: number; leadMs?: number } = {}): { atFrame: number } | null {
   const hop = Math.max(1, Math.round(sampleRate / 1000));
   const from = Math.max(0, Math.floor(opts.fromFrame ?? 0)), to = Math.min(mono.length, Math.floor(opts.toFrame ?? mono.length));
   const blocks = Math.floor((to - from) / hop);
@@ -113,9 +114,10 @@ export function detectOnset(mono: Float32Array, sampleRate: number, opts: { thre
     for (let i = 0; i < hop; i++) { const v = mono[o + i]!; s += v * v; }
     env[b] = Math.sqrt(s / hop);
   }
-  // noise floor: the 10th percentile of the envelope over the window
-  const sorted = Array.from(env).sort((a, b) => a - b);
-  const floor = sorted[Math.floor(sorted.length * 0.1)]!;
+  // noise floor: the median envelope of the window's lead-in (callers start the window before the stimulus)
+  const lead = Math.max(3, Math.min(blocks - 1, opts.leadMs !== undefined ? Math.round(opts.leadMs) : Math.min(50, Math.floor(blocks / 10))));
+  const sorted = Array.from(env.subarray(0, lead)).sort((a, b) => a - b);
+  const floor = sorted[Math.floor(sorted.length / 2)]!;
   const floorDb = floor > 1e-9 ? 20 * Math.log10(floor) : -180;
   const thrDb = Math.max(opts.thresholdDb ?? -50, floorDb + 20);
   const thr = Math.pow(10, thrDb / 20);

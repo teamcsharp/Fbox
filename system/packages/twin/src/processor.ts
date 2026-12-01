@@ -92,6 +92,8 @@ export interface ProcessorHost {
 }
 
 const TIER_CODE: Record<FidelityTier, number> = { 'project-sim': 1, 'binary-emu': 2, hardware: 3 };
+/** The audio-thread load is timed on 1 quantum in this many (a power of two); overloads count sampled quanta. */
+export const LOAD_SAMPLE_EVERY = 16;
 
 export class TwinProcessorCore {
   private readonly host: ProcessorHost;
@@ -280,7 +282,10 @@ export class TwinProcessorCore {
       return;
     }
     const host = this.host;
-    const t0 = host.now();
+    // Timing is sampled on 1 quantum in LOAD_SAMPLE_EVERY: performance.now() returns a boxed double (a heap
+    // number) unless the engine inlines it, so timing every quantum would allocate in the audio callback.
+    const timed = (this.quanta & (LOAD_SAMPLE_EVERY - 1)) === 0;
+    const t0 = timed ? host.now() : 0;
     const state = this.state;
     this.quantumStartFrame = runner.frame;
     drainCommands(state, this);
@@ -304,20 +309,23 @@ export class TwinProcessorCore {
     pushScope(state, outL, right, frames);
     if (this.recording) pushRecording(state, outL, right, frames);
 
-    // statistics and the load guard
-    const dt = host.now() - t0;
-    const quantumMs = (frames * 1000) / host.sampleRate;
-    this.busyMs += dt;
-    if (dt > this.worstMs) this.worstMs = dt;
-    if (dt > quantumMs) this.overloads++;
-    const load = dt / quantumMs;
-    this.loadEma += (load - this.loadEma) * 0.05;
-    if (this.loadGuard && session.setRealtimeScale) {
+    // statistics and the load guard (on the sampled quanta)
+    if (timed) {
+      const dt = host.now() - t0;
+      const quantumMs = (frames * 1000) / host.sampleRate;
+      this.busyMs += dt * LOAD_SAMPLE_EVERY;                  // estimate over all quanta
+      if (dt > this.worstMs) this.worstMs = dt;
+      if (dt > quantumMs) this.overloads++;
+      const load = dt / quantumMs;
+      this.loadEma += (load - this.loadEma) * 0.5;
+    }
+    if (timed && this.loadGuard && session.setRealtimeScale) {
       // only step in when the callback is about to overrun its quantum; give the budget back once there is headroom
-      if (this.loadEma > 0.95) this.budgetScale = Math.max(0.1, this.budgetScale * 0.97);
-      else if (this.budgetScale < 1 && this.loadEma < 0.75) this.budgetScale = Math.min(1, this.budgetScale * 1.01);
+      // per sampled quantum: 0.97^16 and 1.01^16 of the per-quantum steps this replaces
+      if (this.loadEma > 0.95) this.budgetScale = Math.max(0.1, this.budgetScale * 0.61);
+      else if (this.budgetScale < 1 && this.loadEma < 0.75) this.budgetScale = Math.min(1, this.budgetScale * 1.17);
       session.setRealtimeScale(this.budgetScale);
-      if (this.budgetScale < 1) this.throttled++;
+      if (this.budgetScale < 1) this.throttled += LOAD_SAMPLE_EVERY;
     }
     this.quanta++;
     this.frames += frames;

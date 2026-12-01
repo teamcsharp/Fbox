@@ -1,0 +1,340 @@
+{
+ "package": "@fm1box/tools",
+ "modules": [
+  {
+   "file": "packages/tools/src/host.ts",
+   "symbols": [
+    {
+     "name": "NetPurpose",
+     "kind": "type",
+     "line": 9,
+     "documented": false,
+     "summary": "",
+     "signature": "type NetPurpose",
+     "tags": []
+    },
+    {
+     "name": "HostServices",
+     "kind": "interface",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "interface HostServices",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/tools/src/mcp.ts",
+   "symbols": [
+    {
+     "name": "MCP_PROTOCOL_VERSION",
+     "kind": "const",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "const MCP_PROTOCOL_VERSION",
+     "tags": []
+    },
+    {
+     "name": "SUPPORTED_PROTOCOL_VERSIONS",
+     "kind": "const",
+     "line": 17,
+     "documented": false,
+     "summary": "",
+     "signature": "const SUPPORTED_PROTOCOL_VERSIONS",
+     "tags": []
+    },
+    {
+     "name": "JsonRpcRequest",
+     "kind": "interface",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "interface JsonRpcRequest",
+     "tags": []
+    },
+    {
+     "name": "JsonRpcResponse",
+     "kind": "interface",
+     "line": 20,
+     "documented": false,
+     "summary": "",
+     "signature": "interface JsonRpcResponse",
+     "tags": []
+    },
+    {
+     "name": "toMcpName",
+     "kind": "function",
+     "line": 30,
+     "documented": true,
+     "summary": "MCP tool names allow [A-Za-z0-9_-]; registry names are dotted. `screen.addWidget` ⇄ `screen__addWidget`.",
+     "signature": "function toMcpName(name: string): string",
+     "tags": []
+    },
+    {
+     "name": "fromMcpName",
+     "kind": "function",
+     "line": 31,
+     "documented": false,
+     "summary": "",
+     "signature": "function fromMcpName(name: string): string",
+     "tags": []
+    },
+    {
+     "name": "McpServerOptions",
+     "kind": "interface",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "interface McpServerOptions",
+     "tags": []
+    },
+    {
+     "name": "McpServer",
+     "kind": "class",
+     "line": 47,
+     "documented": false,
+     "summary": "",
+     "signature": "class McpServer",
+     "tags": []
+    },
+    {
+     "name": "McpTransport",
+     "kind": "interface",
+     "line": 134,
+     "documented": false,
+     "summary": "",
+     "signature": "interface McpTransport",
+     "tags": []
+    },
+    {
+     "name": "McpClient",
+     "kind": "class",
+     "line": 152,
+     "documented": false,
+     "summary": "",
+     "signature": "class McpClient",
+     "tags": []
+    },
+    {
+     "name": "ExtensionManifest",
+     "kind": "const",
+     "line": 222,
+     "documented": false,
+     "summary": "",
+     "signature": "const ExtensionManifest",
+     "tags": []
+    },
+    {
+     "name": "registerMcpTools",
+     "kind": "function",
+     "line": 244,
+     "documented": true,
+     "summary": "Register an extension's tools in the registry under origin `mcp:<id>` as `<id>.<tool>`. Their output is untrusted data: it is returned as text/structured data and never interpreted.",
+     "signature": "async function registerMcpTools(registry: ToolRegistry, client: McpClient, manifest: Pick<ExtensionManifest, 'id' | 'version' | 'permissions' | 'timeoutMs'>): Promise<string[]>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/tools/src/policy.ts",
+   "symbols": [
+    {
+     "name": "PolicySettings",
+     "kind": "interface",
+     "line": 7,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PolicySettings",
+     "tags": []
+    },
+    {
+     "name": "DEFAULT_POLICY_SETTINGS",
+     "kind": "const",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_POLICY_SETTINGS: PolicySettings",
+     "tags": []
+    },
+    {
+     "name": "DefaultPolicy",
+     "kind": "class",
+     "line": 30,
+     "documented": false,
+     "summary": "",
+     "signature": "class DefaultPolicy implements Policy",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/tools/src/registry.ts",
+   "symbols": [
+    {
+     "name": "Permission",
+     "kind": "type",
+     "line": 11,
+     "documented": false,
+     "summary": "",
+     "signature": "type Permission",
+     "tags": []
+    },
+    {
+     "name": "ToolSource",
+     "kind": "type",
+     "line": 25,
+     "documented": false,
+     "summary": "",
+     "signature": "type ToolSource",
+     "tags": []
+    },
+    {
+     "name": "ToolError",
+     "kind": "interface",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolError",
+     "tags": []
+    },
+    {
+     "name": "ToolResult",
+     "kind": "type",
+     "line": 37,
+     "documented": false,
+     "summary": "",
+     "signature": "type ToolResult<T = unknown>",
+     "tags": []
+    },
+    {
+     "name": "ToolFailure",
+     "kind": "class",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "class ToolFailure extends Error",
+     "tags": []
+    },
+    {
+     "name": "fail",
+     "kind": "function",
+     "line": 46,
+     "documented": true,
+     "summary": "Throw from a handler to return an actionable error.",
+     "signature": "function fail(code: string, message: string, extra: Omit<ToolError, 'code' | 'message'> = {}): never",
+     "tags": []
+    },
+    {
+     "name": "ApprovalRequest",
+     "kind": "interface",
+     "line": 50,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ApprovalRequest",
+     "tags": []
+    },
+    {
+     "name": "ToolContext",
+     "kind": "interface",
+     "line": 58,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolContext",
+     "tags": []
+    },
+    {
+     "name": "ToolDef",
+     "kind": "interface",
+     "line": 68,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolDef<I = any, O = any>",
+     "tags": []
+    },
+    {
+     "name": "ToolManifest",
+     "kind": "interface",
+     "line": 89,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolManifest",
+     "tags": []
+    },
+    {
+     "name": "PolicyDecision",
+     "kind": "interface",
+     "line": 101,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PolicyDecision",
+     "tags": []
+    },
+    {
+     "name": "Policy",
+     "kind": "interface",
+     "line": 106,
+     "documented": false,
+     "summary": "",
+     "signature": "interface Policy",
+     "tags": []
+    },
+    {
+     "name": "ToolCallRecord",
+     "kind": "interface",
+     "line": 110,
+     "documented": false,
+     "summary": "",
+     "signature": "interface ToolCallRecord",
+     "tags": []
+    },
+    {
+     "name": "InvokeOptions",
+     "kind": "interface",
+     "line": 125,
+     "documented": false,
+     "summary": "",
+     "signature": "interface InvokeOptions",
+     "tags": []
+    },
+    {
+     "name": "RegistryOptions",
+     "kind": "interface",
+     "line": 133,
+     "documented": false,
+     "summary": "",
+     "signature": "interface RegistryOptions",
+     "tags": []
+    },
+    {
+     "name": "ToolRegistry",
+     "kind": "class",
+     "line": 144,
+     "documented": false,
+     "summary": "",
+     "signature": "class ToolRegistry",
+     "tags": []
+    },
+    {
+     "name": "toJsonSchema",
+     "kind": "function",
+     "line": 288,
+     "documented": true,
+     "summary": "JSON Schema for a tool input (used for native tool calling, structured output and MCP).",
+     "signature": "function toJsonSchema(schema: z.ZodType): unknown",
+     "tags": []
+    },
+    {
+     "name": "defineTool",
+     "kind": "function",
+     "line": 299,
+     "documented": true,
+     "summary": "Helper for defining a tool with full type inference.",
+     "signature": "function defineTool<S extends z.ZodType, O>(def: Omit<ToolDef<z.infer<S>, O>, 'input'> & { input: S }): ToolDef<z.infer<S>, O>",
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

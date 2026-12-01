@@ -295,6 +295,18 @@ describe('edit commands', () => {
     store.undo(); // both nudges coalesce into one step
     expect(store.project.screens.s!.widgets[0]!.x).toBe(10);
   });
+  it('nudge moves a widget inside a group relative to the group, and a selected group carries its children once', () => {
+    const store = setup();
+    store.apply(canvasCmd.group(store.project, 's', ['a', 'c'], 'grp'));
+    const grp = () => store.project.screens.s!.widgets.find((w) => w.id === 'grp')!;
+    const before = { g: rectOf(grp()), kids: grp().children!.map(rectOf) };
+    store.apply(canvasCmd.nudge(store.project, 's', ['a'], 3, 2));
+    expect(rectOf(grp())).toEqual(before.g);
+    expect(rectOf(grp().children![0]!)).toEqual({ ...before.kids[0]!, x: before.kids[0]!.x + 3, y: before.kids[0]!.y + 2 });
+    store.apply(canvasCmd.nudge(store.project, 's', ['grp', 'a'], 1, 0));
+    expect(grp().x).toBe(before.g.x + 1);
+    expect(grp().children![0]!.x).toBe(before.kids[0]!.x + 3);
+  });
   it('patches geometry, flags, focus and props together', () => {
     const store = setup();
     store.apply(canvasCmd.patchWidget(store.project, 's', 'k', { x: 1, name: 'Vol', focusIndex: null, props: { value: 0.9, label: null } }));

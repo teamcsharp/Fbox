@@ -12,6 +12,7 @@ function crc32(bytes: Uint8Array, start: number, end: number): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+/** Encode RGBA pixels as a PNG file (no dependencies). */
 export function encodePng(width: number, height: number, rgba: Uint8Array): Uint8Array {
   if (width <= 0 || height <= 0 || rgba.length < width * height * 4) throw new Error('encodePng: bad dimensions');
   const raw = new Uint8Array(height * (width * 4 + 1));

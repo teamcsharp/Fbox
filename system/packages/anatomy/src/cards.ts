@@ -8,9 +8,11 @@ import { CAPABILITY_LABEL, ENTITY_KINDS, evidenceLabel } from './model.ts';
 import type { AnalysisSummary, Entity, KnowledgeCard } from './model.ts';
 import type { UiElement, UiStudy } from './uistudy.ts';
 
+/** Maximum words of one knowledge card. */
 export const CARD_WORD_LIMIT = 120;
 const KIND_LABEL = new Map<string, string>(ENTITY_KINDS.map((k) => [k.id, k.label]));
 
+/** Number of whitespace-separated words in `text`. */
 export function wordCount(text: string): number {
   const m = text.match(/\S+/g);
   return m ? m.length : 0;
@@ -29,6 +31,7 @@ function card(summary: Pick<AnalysisSummary, 'key' | 'firmwareId' | 'name' | 've
   return { id: `${summary.key}#${id}`, title, text, source: `anatomy:${summary.key}${where ? ' ' + where : ''}`, lineRange, confidence, kind, entityId, firmwareId: summary.firmwareId, version: summary.version };
 }
 
+/** The knowledge card of one entity: what it is, where, how well established, and its id. */
 export function entityCard(summary: Pick<AnalysisSummary, 'key' | 'firmwareId' | 'name' | 'version'>, e: Entity): KnowledgeCard {
   const first = e.evidence[0];
   const where = e.evidence.slice(0, 3).map(evidenceLabel).join('; ');
@@ -39,6 +42,7 @@ export function entityCard(summary: Pick<AnalysisSummary, 'key' | 'firmwareId' |
   return card(summary, e.id, `${KIND_LABEL.get(e.kind) ?? e.kind}: ${e.name}`, `${e.summary}${params}${next}${obs}`, tail, e.confidence, e.kind, e.id, first ? evidenceLabel(first) : '', first && first.type === 'source' ? [first.line, first.endLine] : null);
 }
 
+/** Every knowledge card of an analysis: overview, capabilities, findings and one per entity. */
 export function buildCards(summary: AnalysisSummary, entities: readonly Entity[]): KnowledgeCard[] {
   const out: KnowledgeCard[] = [];
   const fw = `Firmware: ${summary.name} ${summary.version}.`;
@@ -93,6 +97,7 @@ const INDEX_OPTIONS = {
   tokenize: (s: string): string[] => s.toLowerCase().split(/[^a-z0-9_]+/).flatMap((t) => (t.includes('_') ? [t, ...t.split('_')] : [t])).filter((t) => t.length > 1),
 };
 
+/** MiniSearch index over the knowledge cards of one analysis (prefix + fuzzy, AND then OR). */
 export class CardIndex {
   private mini: MiniSearch<IndexDoc>;
   private byId = new Map<string, KnowledgeCard>();

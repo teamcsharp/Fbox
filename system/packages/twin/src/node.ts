@@ -18,12 +18,15 @@ import { Worker } from 'node:worker_threads';
 import { z } from 'zod';
 import { defineTool, fail, type HostServices, type ToolContext, type ToolDef, type ToolRegistry } from '@fm1box/tools';
 import type { BenchResult, CompatRecord, LcdInfo, OpenRequest, OpenResult } from './headless.ts';
-import type { AudioAnalysis } from './audio.ts';
+import { decodeWav, type AudioAnalysis } from './audio.ts';
+import { PROVISIONAL_HIL_TOLERANCES, type HilResult, type HilTolerances } from './hardware/hil.ts';
+import type { PairingConfidence } from './hardware/pairing.ts';
 import type { SessionStatus } from './session.ts';
 import { decodeSnapshotMeta } from './png.ts';
 import { HARDWARE_UNAVAILABLE, captureFromDevice, getHardwareIo, openHardwareSession, type HardwareIo } from './device.ts';
 import { SNAPSHOT_LIMITS, TIER_INFO, type FidelityTier } from './tiers.ts';
 import { DEFAULT_MHZ } from './emulator.ts';
+import BUNDLED_PROVENANCE from '../assets/fm1_web.wasm.json';
 
 export interface TwinToolOptions {
   /** Absolute path of fm1_web.wasm. Default: <resourcesDir>/twin/fm1_web.wasm, then the package's assets/ folder. */
@@ -166,7 +169,11 @@ export class TwinService {
     if (!path) { this.wasmCache = null; return null; }
     let provenance: Record<string, unknown> | null = null;
     try { provenance = JSON.parse(readFileSync(`${path}.json`, 'utf8')) as Record<string, unknown>; } catch { provenance = null; }
-    this.wasmCache = { path, bytes: new Uint8Array(readFileSync(path)), provenance };
+    const bytes = new Uint8Array(readFileSync(path));
+    // a bundled build copies the core under a hashed name without its .json: use the package's own record
+    // when (and only when) the hashes agree
+    if (!provenance && (BUNDLED_PROVENANCE as { sha256?: string }).sha256 === sha256(bytes)) provenance = { ...BUNDLED_PROVENANCE };
+    this.wasmCache = { path, bytes, provenance };
     return this.wasmCache;
   }
 
@@ -382,6 +389,104 @@ export class TwinService {
     };
     writeFileSync(full.evidence.record, JSON.stringify(full, null, 2));
     return full;
+  }
+
+  // ---- device captures -----------------------------------------------------------------------------------------
+
+  /** `<project>/reports/captures` (or the app cache when no project is open). */
+  captureDir(): string {
+    const project = this.projectDirOrNull();
+    const dir = project ? join(project, 'reports', 'captures') : join(this.host.cacheDir('twin'), 'captures');
+    mkdirSync(dir, { recursive: true });
+    return dir;
+  }
+
+  /** Write a finished capture (renderer outcome) as WAV + MID + JSON with authoritative sha256s. */
+  saveCapture(r: Record<string, unknown> & { name: string; wavBase64?: string; smfBase64?: string; wavPath?: string; smfPath?: string; manifest: { files: { wav: { sha256: string } } } }): Record<string, unknown> {
+    const dir = this.captureDir();
+    const stem = safeName(r.name);
+    const wavPath = join(dir, `${stem}.wav`), midPath = join(dir, `${stem}.mid`), jsonPath = join(dir, `${stem}.json`);
+    const { wavBase64, smfBase64, wavPath: writtenWav, smfPath: writtenMid, ...outcome } = r;
+    if (wavBase64 !== undefined) writeFileSync(wavPath, Buffer.from(wavBase64, 'base64'));
+    else if (writtenWav && resolve(writtenWav) !== resolve(wavPath)) writeFileSync(wavPath, readFileSync(writtenWav));
+    if (smfBase64 !== undefined) writeFileSync(midPath, Buffer.from(smfBase64, 'base64'));
+    else if (writtenMid && resolve(writtenMid) !== resolve(midPath)) writeFileSync(midPath, readFileSync(writtenMid));
+    const wav = new Uint8Array(readFileSync(wavPath)), mid = new Uint8Array(readFileSync(midPath));
+    const files = { wav: { path: wavPath, sha256: sha256(wav), bytes: wav.length }, mid: { path: midPath, sha256: sha256(mid), bytes: mid.length }, manifest: { path: jsonPath } };
+    const notes = [...((outcome.notes as string[] | undefined) ?? [])];
+    if (files.wav.sha256 !== r.manifest.files.wav.sha256) notes.push(`The WAV hash computed by the window (${r.manifest.files.wav.sha256.slice(0, 12)}…) differs from the file on disk (${files.wav.sha256.slice(0, 12)}…).`);
+    const record = { schema: 'fm1box.twin.capture/1', savedAt: new Date().toISOString(), ...outcome, notes, files, claims: TIER_INFO.hardware.proves, doesNotProve: TIER_INFO.hardware.doesNotProve };
+    writeFileSync(jsonPath, JSON.stringify(record, null, 2));
+    const act = outcome.activity as { latencyMs: unknown; rmsOnMedianDb: number | null; rmsOffMedianDb: number | null; onOffContrastDb: number | null; floorDb: number | null } | undefined;
+    const health = outcome.health as { digitalSilence: boolean; clipRuns: number; dropouts: unknown[]; sixteenBitGrid: boolean; channelsIdentical: boolean } | undefined;
+    return {
+      tier: 'hardware', simulated: false, validatedOnHardware: false, name: stem, files,
+      seconds: outcome.seconds, sampleRate: outcome.sampleRate, analysis: outcome.analysis,
+      latencyMs: act?.latencyMs ?? null, rmsOnMedianDb: act?.rmsOnMedianDb ?? null, rmsOffMedianDb: act?.rmsOffMedianDb ?? null, onOffContrastDb: act?.onOffContrastDb ?? null, floorDb: act?.floorDb ?? null,
+      health: health ? { digitalSilence: health.digitalSilence, clipRuns: health.clipRuns, dropouts: health.dropouts.length, sixteenBitGrid: health.sixteenBitGrid, channelsIdentical: health.channelsIdentical } : null,
+      drift: outcome.drift, midi: { sent: outcome.sent, refused: outcome.refused, received: outcome.received }, device: outcome.device,
+      pairing: (outcome.manifest as { pairing?: unknown } | undefined)?.pairing ?? null,
+      warnings: ((outcome.warnings as { code: string; message: string }[] | undefined) ?? []).map((w) => `${w.code}: ${w.message}`).slice(0, 12),
+      notes: notes.slice(0, 12),
+    };
+  }
+
+  /** Resolve a capture reference (manifest path or name) to its JSON record. */
+  readCapture(ref: string): { path: string; record: Record<string, unknown> & { files: { wav: { path: string; sha256: string } }; sentEvents: { atMs: number; bytes: number[] }[]; seconds: number; sampleRate: number; manifest?: { pairing?: { confidence?: string } } } } {
+    let path: string;
+    if (/\.json$/i.test(ref) || /[\\/]/.test(ref)) path = isAbsolute(ref) ? resolve(ref) : this.host.resolveInProject(ref);
+    else path = join(this.captureDir(), `${safeName(ref)}.json`);
+    if (!existsSync(path)) fail('not_found', `Capture record not found: ${path}`, { hint: 'Pass the .json written by twin.capture.stop, or its name.' });
+    const record = JSON.parse(readFileSync(path, 'utf8'));
+    if (record?.schema !== 'fm1box.twin.capture/1') fail('invalid_input', `${path} is not a capture record (schema ${record?.schema ?? 'missing'}).`);
+    return { path, record };
+  }
+
+  /** twin.capture.compare: emulator render of the capture's MIDI, then runHil in the worker. */
+  async compareCapture(i: { capture: string; firmwareId?: string; version?: string; path?: string; source?: string; mhz?: number; bootMs: number; maxLagMs: number; tolerances?: Partial<HilTolerances> }, ctx: ToolContext): Promise<Record<string, unknown>> {
+    if (!this.wasm()) fail('no_core', 'The emulator core (fm1_web.wasm) was not found.');
+    const { path: capPath, record } = this.readCapture(i.capture);
+    const wavBytes = new Uint8Array(readFileSync(record.files.wav.path));
+    if (sha256(wavBytes) !== record.files.wav.sha256) fail('capture_changed', `The capture WAV no longer matches its recorded sha256: ${record.files.wav.path}`);
+    const cap = decodeWav(wavBytes);
+    const script = record.sentEvents.filter((e) => e.atMs >= 0).map((e) => ({ atMs: e.atMs, midi: e.bytes }));
+    const durationMs = Math.max(100, Math.round((cap.channels[0]!.length / cap.sampleRate) * 1000));
+    const opened = await this.open({ firmwareId: i.firmwareId, version: i.version, path: i.path, source: i.source === 'project-build' ? 'project-build' : undefined, mhz: i.mhz, bootMs: i.bootMs }, ctx);
+    const id = opened.sessionId as string;
+    let refWav: Uint8Array;
+    try {
+      const r = await this.call<{ wav: Uint8Array }>('renderAudio', [id, { script, durationMs, format: 'float32' }], ctx);
+      refWav = r.wav;
+    } finally { await this.call('close', [id]).catch(() => undefined); this.sessions.delete(id); }
+    const ref = decodeWav(refWav);
+    let refL: Float32Array = ref.channels[0]!, refR: Float32Array | null = ref.channels[1] ?? null;
+    if (ref.sampleRate !== cap.sampleRate) {
+      const rs = await this.call<{ l: Float32Array; r: Float32Array | null }>('resample', [{ l: refL, r: refR, ratio: cap.sampleRate / ref.sampleRate }], ctx);
+      refL = rs.l; refR = rs.r;
+    }
+    const tolerances = { ...PROVISIONAL_HIL_TOLERANCES, ...(i.tolerances ?? {}), provisional: true as const };
+    const pairing = (record.manifest?.pairing?.confidence ?? 'unknown') as PairingConfidence;
+    const hil = await this.call<HilResult>('hil', [{ capture: { l: cap.channels[0]!, r: cap.channels[1] ?? null, sampleRate: cap.sampleRate }, reference: { l: refL, r: refR, sampleRate: cap.sampleRate }, simulated: false, pairingConfidence: pairing, tolerances, maxLagMs: i.maxLagMs }], ctx);
+    const stem = basename(capPath).replace(/\.json$/i, '');
+    const fwStem = safeName(String((opened.source as { label?: string }).label ?? i.firmwareId ?? 'firmware'));
+    const refPath = join(dirname(capPath), `${stem}.reference-${fwStem}.wav`);
+    writeFileSync(refPath, refWav);
+    const reportPath = join(dirname(capPath), `${stem}.compare-${fwStem}.json`);
+    const a = hil.align;
+    const report = {
+      schema: 'fm1box.twin.hil/1', ranAt: new Date().toISOString(), capture: { path: capPath, wav: record.files.wav }, reference: { path: refPath, sha256: sha256(refWav), firmware: opened.source, tier: 'binary-emu', bootMs: i.bootMs, emulator: this.wasm()?.provenance ?? null },
+      script: { events: script.length, durationMs }, ...hil,
+    };
+    writeFileSync(reportPath, JSON.stringify(report, null, 2));
+    return {
+      hil: hil.hil, pass: hil.pass, reasons: hil.reasons, validatedOnHardware: false, scope: hil.scope, reportPath, referencePath: refPath,
+      firmware: opened.source, pairingConfidence: hil.pairingConfidence, tolerances: hil.tolerances,
+      measured: {
+        lagMs: +((a.lagFrames * 1000) / cap.sampleRate).toFixed(2), gainDb: a.gainDb, correlation: a.comparison.correlation === null ? null : +a.comparison.correlation.toFixed(4), globalXcorr: a.correlation,
+        residualDb: a.comparison.residualDb === null ? null : +a.comparison.residualDb.toFixed(2), spectralMeanAbsDiffDb: a.spectrum.meanAbsDiffDb, spectralMaxAbsDiffDb: a.spectrum.maxAbsDiffDb,
+        driftPpm: a.driftPpm, discontinuities: a.discontinuities.length, onsets: a.onsets, resampleRatio: a.resampleRatio,
+      },
+    };
   }
 }
 
@@ -819,6 +924,57 @@ export function twinTools(service: TwinService): ToolDef[] {
         writeFileSync(wavPath, wav); writeFileSync(midPath, smf);
         return { tier: 'hardware', wav: { path: wavPath, sha256: sha256(wav), bytes: wav.length }, midi: { path: midPath, sha256: sha256(smf), bytes: smf.length }, ...rest, claims: TIER_INFO.hardware.proves };
       },
+    }),
+    // ---- device capture (renderer WebHardwareIo; files under reports/captures/) ----------------------------
+    defineTool({
+      name: 'twin.capture.devices', family: 'twin', version: '1.0.0', readOnly: true, permissions: ['device.read'],
+      description: 'Audio inputs and MIDI ports the app window can capture from, with the FM-1 pairing ranking (heuristic: unknown < named < co-arrived < probed) and its evidence. Every real input is listed.',
+      input: z.object({}),
+      handler: async (_i, ctx) => {
+        try { return await s.host.callRenderer<Record<string, unknown>>('twin.hw.list', {}, { timeoutMs: 15_000, signal: ctx.signal }); }
+        catch (err) { const e = err as { code?: string; message?: string }; return fail(e.code === 'renderer_service_unavailable' ? 'no_device_bridge' : e.code ?? 'twin_error', `${HARDWARE_UNAVAILABLE}: ${e.message ?? String(err)}`, { hint: 'The capture path lives in the app window (registerTwinUi).' }); }
+      },
+    }),
+    defineTool({
+      name: 'twin.capture.start', family: 'twin', version: '1.0.0', permissions: ['device.read', 'device.write'], timeoutMs: 60_000,
+      description: 'Start recording an attached FM-1: its USB audio (processing disabled, no monitoring) and its MIDI, on one timeline. An optional MIDI script ({atMs, midi}) is played to the device; only single channel-voice messages can be sent (no SysEx, no system messages). Returns at once; stop with twin.capture.stop.',
+      input: z.object({
+        audioInputId: z.string().max(400).optional().describe('Audio input deviceId (twin.capture.devices). Default: the best pairing match.'),
+        midiInId: z.string().max(400).optional(), midiOutId: z.string().max(400).optional(),
+        script: Script.default([]).describe('MIDI to play to the device during the recording (control events are undeliverable to a physical device).'),
+        name: z.string().max(80).optional().describe('File name stem under reports/captures/.'),
+        maxMs: z.number().min(100).max(600_000).default(60_000).describe('Stop automatically after this long.'),
+      }),
+      summarize: (i) => `Record the attached FM-1${i.script.length ? ` while sending it ${i.script.length} MIDI event(s)` : ''}`,
+      handler: (i, ctx) => s.host.callRenderer<Record<string, unknown>>('twin.hw.start', i, { timeoutMs: 45_000, signal: ctx.signal }),
+    }),
+    defineTool({
+      name: 'twin.capture.status', family: 'twin', version: '1.0.0', readOnly: true, permissions: ['device.read'],
+      description: 'State of the device capture: state machine (armed/recording/…), warnings (stalls, overruns, refused MIDI, device lost), live level and drift.',
+      input: z.object({}),
+      handler: (_i, ctx) => s.host.callRenderer<Record<string, unknown>>('twin.hw.status', {}, { timeoutMs: 10_000, signal: ctx.signal }),
+    }),
+    defineTool({
+      name: 'twin.capture.stop', family: 'twin', version: '1.0.0', permissions: ['device.read', 'fs.write'], timeoutMs: 180_000,
+      description: 'Stop the device capture and save it under reports/captures/: <name>.wav, <name>.mid and <name>.json (manifest + analysis: health, per-note MIDI-to-audio latency, RMS on notes vs between notes, drift, timeline fit), each with sha256. Results describe this one recording and are never validation of anything else.',
+      input: z.object({}),
+      handler: async (_i, ctx) => {
+        const r = await s.host.callRenderer<Record<string, unknown> & { name: string; wavBase64?: string; smfBase64?: string; wavPath?: string; smfPath?: string; manifest: { files: { wav: { sha256: string } } } }>('twin.hw.stop', {}, { timeoutMs: 170_000, signal: ctx.signal });
+        return s.saveCapture(r);
+      },
+    }),
+    defineTool({
+      name: 'twin.capture.compare', family: 'twin', version: '1.0.0', permissions: ['fs.read', 'fs.write'], timeoutMs: 600_000,
+      description: 'Hardware-in-the-loop comparison: render the MIDI that a device capture sent with a firmware in the emulator (binary-emu), align the two (bounded cross-correlation, drift, resampling) and compare level, spectrum and onsets against explicit provisional tolerances. The verdict covers this capture against this render only (validatedOnHardware: false).',
+      input: z.object({
+        capture: z.string().min(1).max(1024).describe('The capture: its .json manifest path, or its name under reports/captures/.'),
+        ...SourceInput,
+        mhz: z.number().int().min(10).max(480).optional(), bootMs: z.number().min(0).max(60_000).default(2500),
+        maxLagMs: z.number().min(10).max(5000).default(500),
+        tolerances: z.object({ minCorrelation: z.number().min(-1).max(1), maxResidualDb: z.number(), maxSpectralDeltaDb: z.number().min(0), maxDiscontinuities: z.number().int().min(0), maxOnsetErrorMs: z.number().min(0), maxLevelDb: z.number().min(0) }).partial().optional(),
+      }),
+      summarize: (i) => `Compare capture ${basename(i.capture)} with ${i.firmwareId ?? i.path ?? 'a firmware'} in the emulator`,
+      handler: (i, ctx) => s.compareCapture(i, ctx),
     }),
     // ---- live (renderer) -------------------------------------------------------------------------------
     defineTool({
