@@ -124,7 +124,7 @@ export function sampleProject(): Project {
         id: 'scr_main', name: 'Main', kind: 'screen', background: '#000000',
         widgets: [
           w('w_panel', 'rect', 0, 0, 240, 32, { name: 'Header panel', props: { fill: '#101820', stroke: '#FFA200', strokeWidth: 1, radius: 4 } }),
-          w('w_title', 'text', 8, 8, 120, 16, { name: 'Title', props: { text: 'FM1box', color: '#FFFFFF', scale: 2, align: 'left' }, bindings: { text: { source: 'state', ref: 'patchName', format: '%s' } } }),
+          w('w_title', 'text', 8, 8, 120, 16, { name: 'Title', props: { text: 'fBox', color: '#FFFFFF', scale: 2, align: 'left' }, bindings: { text: { source: 'state', ref: 'patchName', format: '%s' } } }),
           w('w_cutoff', 'knob', 16, 48, 48, 48, { name: 'Cutoff', focusIndex: 0, props: { value: 0.5, min: 0, max: 1, color: '#FFA200', label: 'CUT' }, bindings: { value: { source: 'param', ref: 'g_main.cutoff', map: { inMin: 20, inMax: 20000, outMin: 0, outMax: 1 } } } }),
           w('w_volume', 'fader', 80, 48, 16, 96, { name: 'Volume', focusIndex: 1, props: { value: 0.8 }, bindings: { value: { source: 'midi', ref: 'cc:7', map: { inMin: 0, inMax: 127, outMin: 0, outMax: 1 } } } }),
           w('w_level', 'meter', 104, 48, 8, 96, { name: 'Level', props: { value: 0.25, color: '#00FF00' }, bindings: { value: { source: 'audio', ref: 'g_main.out' } } }),

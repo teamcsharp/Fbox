@@ -72,13 +72,13 @@ export interface SourceContext {
   host: Pick<HostServices, 'fetch' | 'isOffline' | 'log'>;
   kv: KvStore;
   now(): number;
-  /** `FM1box/<version> (firmware browser)` — identifies the app, carries no personal data. */
+  /** `fBox/<version> (firmware browser)` — identifies the app, carries no personal data. */
   userAgent: string;
   github: GithubClient;
 }
 
 export function userAgentFor(version: string): string {
-  return `FM1box/${String(version).replace(/[^0-9A-Za-z.+-]/g, '') || '0'} (firmware browser)`;
+  return `fBox/${String(version).replace(/[^0-9A-Za-z.+-]/g, '') || '0'} (firmware browser)`;
 }
 
 /** Guarded fetch used by every adapter: refuses forbidden URLs (hub mirrors, denied hosts) before any I/O. */
@@ -360,7 +360,7 @@ export async function resolveRoute(ctx: SourceContext, entry: CatalogEntry, vers
     const byName = version.expected.fileName ? assets.find((a) => a.name === version.expected.fileName && /\.fwsc$/i.test(a.name)) : undefined;
     const hit = byHash ?? byName ?? pickFwscAsset(assets, pattern);
     if (!hit) {
-      throw new HubError('link_only', `${what}: the release has no single FM-1 .fwsc asset FM1box can identify.`, {
+      throw new HubError('link_only', `${what}: the release has no single FM-1 .fwsc asset fBox can identify.`, {
         hint: 'Open the release page, download the package yourself and import the file.', retryable: false, details: { openUrl: version.releaseUrl ?? entry.links.release ?? entry.links.site },
       });
     }
@@ -545,7 +545,7 @@ export const firmwareHubSource: FirmwareSource = {
   id: 'firmware-hub',
   label: 'The Firmware Hub',
   rules: {
-    summary: 'FM1box reads only catalog.json, at most once every 24 hours, with an identifying User-Agent. Pages, pictures and the hub\'s package and source mirrors are never requested.',
+    summary: 'fBox reads only catalog.json, at most once every 24 hours, with an identifying User-Agent. Pages, pictures and the hub\'s package and source mirrors are never requested.',
     minRefreshIntervalMs: DAY,
     downloads: 'Packages are downloaded from each maker\'s GitHub release and must match the SHA-256 pinned in the catalogue. Older versions come from GitHub and are not checked by the hub.',
     attribution: { ...HUB_ATTRIBUTION },
@@ -586,7 +586,7 @@ export const fm1EditorSource: FirmwareSource = {
   id: 'fm1-editor',
   label: 'fm1-editor.com',
   rules: {
-    summary: 'A static index page (robots.txt allows all; no terms page). It hosts no firmware: every entry links to its project. FM1box reads the page at most once every 6 hours.',
+    summary: 'A static index page (robots.txt allows all; no terms page). It hosts no firmware: every entry links to its project. fBox reads the page at most once every 6 hours.',
     minRefreshIntervalMs: SIX_HOURS,
     downloads: 'Packages are resolved from each project\'s latest GitHub release and verified against the SHA-256 digest GitHub publishes. Entries hosted elsewhere are manual downloads.',
     attribution: null,
@@ -618,9 +618,9 @@ export const mvaveSource: FirmwareSource = {
   id: 'm-vave',
   label: 'M-VAVE official',
   rules: {
-    summary: 'm-vave.com/download is generated from a data script (no robots.txt, no terms on automated access). It lists one FM-1 firmware at an unversioned URL that always serves the current build. FM1box reads it at most once every 6 hours.',
+    summary: 'm-vave.com/download is generated from a data script (no robots.txt, no terms on automated access). It lists one FM-1 firmware at an unversioned URL that always serves the current build. fBox reads it at most once every 6 hours.',
     minRefreshIntervalMs: SIX_HOURS,
-    downloads: 'No licence is stated for the downloads: files are cached locally and never redistributed. The site publishes no SHA-256; known official builds are checked against hashes recorded by FM1box, new ones against the storage MD5 plus the package\'s own CRCs. Older versions must be provided by the user.',
+    downloads: 'No licence is stated for the downloads: files are cached locally and never redistributed. The site publishes no SHA-256; known official builds are checked against hashes recorded by fBox, new ones against the storage MD5 plus the package\'s own CRCs. Older versions must be provided by the user.',
     attribution: null,
   },
   async refreshCatalog(ctx, opts = {}) {
@@ -746,7 +746,7 @@ export const localSource: FirmwareSource = {
   rules: {
     summary: 'Files and folders you import: .fwsc packages, zip archives, raw binaries, ELF files, source directories, git checkouts and authorised hardware backups. Types are detected from content, not from the file name.',
     minRefreshIntervalMs: 0,
-    downloads: 'Nothing is downloaded. The SHA-256 of every imported file is recorded; a file matching a hash FM1box already knows is marked verified.',
+    downloads: 'Nothing is downloaded. The SHA-256 of every imported file is recorded; a file matching a hash fBox already knows is marked verified.',
     attribution: null,
   },
   async refreshCatalog() {

@@ -1,8 +1,8 @@
-# FM1box Scene IR
+# fBox Scene IR
 
 Version **1** (`irVersion: 1`, `format: "fm1box-scene-ir"`).
 
-The Scene IR is the file-based exchange format between the FM1box project model and the Blender add-on. It is
+The Scene IR is the file-based exchange format between the fBox project model and the Blender add-on. It is
 *semantic*: a widget stays a widget — with its type, pixel rectangle, props, data bindings and focus order —
 through any number of round trips. A picture rendered from 3D becomes an **image asset shown by an `image`
 widget**, and only for objects the artist explicitly marked "render as asset". Nothing is ever flattened to a
@@ -18,21 +18,21 @@ screenshot.
 
 | File | Written by | Read by |
 | --- | --- | --- |
-| `fm1box.ir.json` | FM1box (`blender.exportScene`) | add-on: *Import from FM1box*, live link |
-| `blender.ir.json` | add-on: *Export to FM1box*, live link | FM1box (`blender.importScene`, `blender.watch`) |
+| `fm1box.ir.json` | fBox (`blender.exportScene`) | add-on: *Import from fBox*, live link |
+| `blender.ir.json` | add-on: *Export to fBox*, live link | fBox (`blender.importScene`, `blender.watch`) |
 | `assets/**` | both (same relative paths as in the project) | both |
-| `assets/blender/<assetId>.png` | add-on (rendered assets) | FM1box |
+| `assets/blender/<assetId>.png` | add-on (rendered assets) | fBox |
 | `preview/<assetId>.rgb565.png` | add-on (what the display can reproduce) | humans |
-| `blender.report.json`, `blender.log` | headless Blender runs | FM1box |
-| `fm1box_open.py` | FM1box (`blender.openInBlender`) | Blender (`--python`) |
+| `blender.report.json`, `blender.log` | headless Blender runs | fBox |
+| `fm1box_open.py` | fBox (`blender.openInBlender`) | Blender (`--python`) |
 
 Each side only ever reads the other side's IR file, so a write never triggers the writer's own watcher.
 
 ## Versioning
 
 - `irVersion` is an integer. Readers accept `IR_MIN_VERSION … IR_VERSION` (both `1` today) and reject anything
-  else **before reading the rest of the document** (`unsupported_version`, with a hint to update FM1box or
-  reinstall the add-on). Both sides ship in the same FM1box build, so reinstalling the add-on always realigns them.
+  else **before reading the rest of the document** (`unsupported_version`, with a hint to update fBox or
+  reinstall the add-on). Both sides ship in the same fBox build, so reinstalling the add-on always realigns them.
 - Adding an optional field does not bump the version. Renaming, removing or changing the meaning of a field does.
 - Unknown extra keys inside `blender` blocks and `props` are preserved; unknown top-level keys are dropped.
 
@@ -53,7 +53,7 @@ In Blender 1 unit = 1 pixel and pixel `(x, y)` is Blender `(x, −y)`; see "Blen
   "generator": { "tool": "fm1box" | "fm1box-blender-addon", "version": "0.1.0", "blenderVersion": "4.0.2" },
   "project":  { "id": "prj_…", "name": "…" },
   "display":  { "width": 240, "height": 240, "colorFormat": "rgb565" },
-  "limits":   { "assetByteBudget": 65536, "bandHeight": 16 },   // budgets FM1box hands to Validate
+  "limits":   { "assetByteBudget": 65536, "bandHeight": 16 },   // budgets fBox hands to Validate
   "screens":    [ Screen ],
   "components": [ Component ],
   "assets":     [ Asset ],
@@ -92,7 +92,7 @@ authoritative on import; a mismatch is reported (`focus_order_mismatch`).
 }
 ```
 
-`type` is a string so that a newer exporter can send a type this FM1box does not know: it is imported as an
+`type` is a string so that a newer exporter can send a type this fBox does not know: it is imported as an
 editable `custom` widget with the original name in `props.irType` (warning `unknown_widget_type`) and exported
 again under its original type.
 
@@ -121,7 +121,7 @@ Binding `source` is one of `param audio midi device storage state const` (projec
 Paths are untrusted. They must be relative, use `/`, and contain no `..`, drive letters, colons, control
 characters or device names. Provenance paths follow the *path rule*: an absolute local path (drive letter, UNC
 share, leading `/` or `~`) in `provenance.blendFile` or in an asset's / component's `provenance.path` is reduced
-to its file name — by the add-on when it writes the IR and again by FM1box when it parses / imports it
+to its file name — by the add-on when it writes the IR and again by fBox when it parses / imports it
 (`localPathToFileName`, `scrubProvenance`) — so user and directory names never enter a project or archive. An import only **creates or moves** files under `assets/`; an asset the project
 already keeps elsewhere may be mentioned unchanged. Rendered files must match `sha256`, be regular files inside
 the exchange directory (no symlinks) and stay under the size caps (16 MiB each, 128 MiB in total).
@@ -143,9 +143,9 @@ Project-model vocabulary, unchanged:
 
 ### `blender` extension blocks
 
-Opaque to FM1box: stored verbatim in `project.settings.blender` (`scene`, `screens[id]`, `widgets[id]`,
+Opaque to fBox: stored verbatim in `project.settings.blender` (`scene`, `screens[id]`, `widgets[id]`,
 `assets[id]`) and sent back on the next export, so Blender-side state (object names, materials, rotation, camera,
-extra custom properties, which widgets are render-marked) survives edits made in FM1box. `diffIr` ignores these
+extra custom properties, which widgets are render-marked) survives edits made in fBox. `diffIr` ignores these
 blocks unless `includeBlender` is set.
 
 ## Importing into the project (`irToProjectCommands`)
@@ -186,7 +186,7 @@ Animation channels ↔ motion properties (60 fps, frame 1 = 0 ms):
 | `["fm1box_<p>"]` | `clipX clipY clipW clipH frame scrollX scrollY` | |
 | rotation, `location[2]`, `scale[2]`, anything else | — | reported as `unsupported_channel` |
 
-| FM1box easing | Blender interpolation / easing |
+| fBox easing | Blender interpolation / easing |
 | --- | --- |
 | `linear` / `step` | `LINEAR` / `CONSTANT` |
 | `easeIn` / `easeOut` / `easeInOut` | `QUAD` + `EASE_IN` / `EASE_OUT` / `EASE_IN_OUT` |
@@ -196,7 +196,7 @@ Animation channels ↔ motion properties (60 fps, frame 1 = 0 ms):
 
 The rest rectangle of an animated widget is kept in `fm1box_rest` so the exported `rect` never depends on where
 the playhead is. (The first motion of a widget is its active Action, so in the viewport an animated widget shows
-its animated pose; edit `fm1box_rest` in the FM1box panel to move its design position.)
+its animated pose; edit `fm1box_rest` in the fBox panel to move its design position.)
 
 Measuring. Rectangles are computed from each object's own location / rotation / scale and its parents', not
 from Blender's dependency graph — objects disabled in the viewport are not evaluated by Blender and would
@@ -219,7 +219,7 @@ stable across runs). For the same reason `provenance.blendFile` and an asset's `
 `focus_order_mismatch`, `missing_asset`, `asset_over_budget`, `assets_over_budget`, `keyframe_out_of_range`,
 `non_integer_keyframe`, `unsupported_channel`, `duplicate_channel`, `easing_approximated`, `keyframe_collision`,
 `keyframe_before_start`, `motion_extended`, `invalid_props`, `invalid_binding`, `asset_not_rendered`,
-`render_failed`. None of them blocks an import; they are shown in Blender's FM1box panel and in FM1box.
+`render_failed`. None of them blocks an import; they are shown in Blender's fBox panel and in fBox.
 
 ## What is not preserved bit for bit
 
@@ -230,7 +230,7 @@ See `KNOWN_LOSSY` in `src/index.ts`; measured results are in `system/tests/resul
 - `z` is renumbered `0…n−1` per sibling list (the order is preserved); `focusOrder` is recomputed.
 - `generator`, `provenance.exportedAt` and `diagnostics` are rewritten by each exporter.
 - Easing authored in Blender with curves the device does not have is approximated (and reported).
-- Channels with no FM1box equivalent are not exported (and reported).
+- Channels with no fBox equivalent are not exported (and reported).
 - Components are carried, not editable in Blender.
 - 3D source geometry of rendered assets lives only in the `.blend`.
 - Absolute local provenance paths are reduced to file names (the path rule above).

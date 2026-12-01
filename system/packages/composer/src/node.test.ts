@@ -106,7 +106,7 @@ describe('composer tools', () => {
     expect((await t('composer.analyze')).conflicts.some((x: { kind: string }) => x.kind === 'app-entry')).toBe(false);
   });
 
-  it('reimplement: an FM1box DSP graph with provenance that says no code was copied', async () => {
+  it('reimplement: an fBox DSP graph with provenance that says no code was copied', async () => {
     const { t, host } = world();
     await t('composer.add', { key: 'synth@1', entityId: 'instrument:synth', id: 'synth' });
     const r = await t('composer.reimplement', { elementId: 'synth' });

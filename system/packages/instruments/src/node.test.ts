@@ -93,7 +93,7 @@ describe('registration', () => {
 });
 
 describe('catalogue', () => {
-  it('searches compactly and keeps official, community and FM1box entries apart', async () => {
+  it('searches compactly and keeps official, community and fBox entries apart', async () => {
     const f = setup();
     const all = await ok(f, 'instrument.catalog', { limit: 100 });
     expect(all.total).toBeGreaterThanOrEqual(8 + 6 + 6 + 47);
@@ -103,7 +103,7 @@ describe('catalogue', () => {
     for (const e of official.entries) expect(e).toMatchObject({ kind: 'engine', tier: 'official', device: 'proprietary-on-device' });
     const fm = await ok(f, 'instrument.catalog', { query: 'fm', kind: 'instrument' });
     expect(fm.entries.map((e: { id: string }) => e.id).sort()).toEqual(['fm1box.fmBell', 'fm1box.fmKeys']);
-    for (const e of fm.entries) expect(e.tier).toBe('fm1box-builtin'); // an FM1box instrument is never labelled official
+    for (const e of fm.entries) expect(e.tier).toBe('fm1box-builtin'); // an fBox instrument is never labelled official
     const felucca = await ok(f, 'instrument.catalog', { tier: 'community' });
     expect(felucca.entries).toHaveLength(6);
     expect(felucca.entries[0]).toMatchObject({ license: 'MIT', device: 'not-on-official-firmware' });
@@ -175,7 +175,7 @@ describe('instruments', () => {
     expect(f.store.project.graphs[graph.id]!.nodes.length).toBe(added.nodes);
   });
 
-  it('adds official and community engines only as source references, never as FM1box graphs', async () => {
+  it('adds official and community engines only as source references, never as fBox graphs', async () => {
     const f = setup();
     const dx = await ok(f, 'instrument.add', { catalogId: 'official.dx7' });
     expect(dx).toMatchObject({ kind: 'source', tier: 'official', graphId: null, firmwareRefAdded: 'upstream-m-vave-fm1_open' });

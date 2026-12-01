@@ -191,7 +191,7 @@ describe('fm1-editor.com and m-vave.com', () => {
     expect(stock.docs.map((d) => d.kind)).toContain('changelog');
     expect(s.mvave.filter((r) => r.tags.includes('tool')).every((r) => r.linkOnly && r.capability === 'docs-only')).toBe(true);
 
-    // Where each hash came from: only hashes someone else publishes are "published"; the rest are FM1box's own record.
+    // Where each hash came from: only hashes someone else publishes are "published"; the rest are fBox's own record.
     expect(stock.versions[0].expected.origin).toMatchObject({ kind: 'recorded', source: expect.stringMatching(/OSS download URL/) });
     expect(stock.versions[1].expected.origin).toMatchObject({ kind: 'maker-published', source: expect.stringMatching(/sdk\/manifest\.json/) });
     expect(stock.versions[2].expected.origin).toMatchObject({ kind: 'recorded', source: expect.stringMatching(/carved .* M-UPGRADE-FM1\.exe/) });
@@ -207,10 +207,10 @@ describe('fm1-editor.com and m-vave.com', () => {
 
   it('hash-match wording follows who stands behind the hash', () => {
     const o = { kind: 'recorded' as const, source: 'carved from X', at: '2026-12-01' };
-    expect(hashMatchMessage('Stock V14', 'recorded-hash', o)).toBe('Matches the SHA-256 FM1box recorded for Stock V14 (carved from X, 2026-12-01). Nobody publishes a hash for this file, so this shows it is the same file FM1box examined, not that its maker vouches for it. Filed there.');
+    expect(hashMatchMessage('Stock V14', 'recorded-hash', o)).toBe('Matches the SHA-256 fBox recorded for Stock V14 (carved from X, 2026-12-01). Nobody publishes a hash for this file, so this shows it is the same file fBox examined, not that its maker vouches for it. Filed there.');
     expect(hashMatchMessage('A 1', 'hub-catalog', null)).toBe('Matches the SHA-256 published by The Firmware Hub catalogue for A 1: verified and filed there.');
     expect(hashMatchMessage('A 1', 'known-hash', null)).toMatch(/^Matches the SHA-256 the maker publishes for A 1/);
-    // no recorded origin (e.g. a catalogue cached before origins were kept): treated as FM1box's own record
+    // no recorded origin (e.g. a catalogue cached before origins were kept): treated as fBox's own record
     const v = emptyVersion('1');
     v.expected.sha256 = 'a'.repeat(64);
     expect(verificationFor('fm1-editor', v)).toBe('recorded-hash');
@@ -274,7 +274,7 @@ window.alert("never run");`;
     expect(recs[0].versions.map((v) => v.version)).toEqual(['V16', 'V15', 'V14', 'V13', 'V09']);
     expect(recs[0].versions[0]).toMatchObject({ date: '2026-10-21', identity: 'FM-1_016', route: { kind: 'url' }, expected: { sha256: KNOWN_OFFICIAL_PACKAGES['FM-1_016'].sha256 } });
     expect(recs[0].docs.map((d) => d.title)).toEqual(['Release note', 'MIDI CONTROL EN ]']);
-    // a build FM1box has no record of: no hash is invented
+    // a build fBox has no record of: no hash is invented
     const next = normalizeMvaveDownloads({ firmware: [{ ...data.firmware[1], version: 'V17', date: '2027_01_05' }], software: [] }, 'x');
     expect(next[0].versions[0]).toMatchObject({ version: 'V17', identity: null, expected: { sha256: null, size: null } });
     expect(next[0].versions.map((v) => v.version)).toEqual(['V17', 'V16', 'V15', 'V14', 'V13', 'V09']);
@@ -386,7 +386,7 @@ describe('refresh limiter and GitHub client', () => {
     expect(r1.entries!.map((e) => e.id)).toContain('hub:one');
     expect(ctx.calls.length).toBe(1);
     expect(ctx.calls[0].url).toBe('https://thefirmwarehub.com/catalog.json');
-    expect(ctx.calls[0].headers['user-agent']).toBe('FM1box/1.2.3 (firmware browser)');
+    expect(ctx.calls[0].headers['user-agent']).toBe('fBox/1.2.3 (firmware browser)');
     expect(ctx.calls[0].headers['if-none-match']).toBeUndefined();
 
     // inside the window: no request at all, however often it is asked

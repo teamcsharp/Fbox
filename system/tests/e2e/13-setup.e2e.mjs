@@ -73,7 +73,7 @@ const wizardAttr = (page, name) => page.getAttribute(WIZARD, `data-${name}`);
 const mainText = (page) => page.locator('[data-testid="setup-main"]').innerText();
 const cells = (row) => row.locator('td').allInnerTexts();
 
-/** What this machine reports about itself outside FM1box (independent evidence for "nothing invented"). */
+/** What this machine reports about itself outside fBox (independent evidence for "nothing invented"). */
 function independentFacts() {
   const facts = { cpu: os.cpus()[0]?.model.trim() ?? null, ramGiB: Math.round((os.totalmem() / 1024 ** 3) * 10) / 10, arch: os.arch(), gpu: null };
   try {
@@ -211,7 +211,7 @@ export const tests = {
       } else assert.equal(await dep('ollama').getAttribute('data-state'), 'found');
       assert.equal(await dep('blender').getAttribute('data-state'), 'found', 'Blender is found');
       assert.match(await dep('blender').innerText(), /\d+\.\d+/, 'with its version');
-      const missing = { ghidra: /Download Ghidra from .* point FM1box at the folder/, java: /Install a JDK/, zig: /FM1box can download the official zig toolchain from ziglang\.org/, 'jieli-toolchain': /import its `pi32` folder .* FM1box does not redistribute it/ };
+      const missing = { ghidra: /Download Ghidra from .* point fBox at the folder/, java: /Install a JDK/, zig: /fBox can download the official zig toolchain from ziglang\.org/, 'jieli-toolchain': /import its `pi32` folder .* fBox does not redistribute it/ };
       const live = Object.fromEntries((await ok(a, 'system.dependencies', {})).dependencies.map((d) => [d.id, d]));
       for (const [id, remediation] of Object.entries(missing)) {
         assert.equal(await dep(id).getAttribute('data-state'), live[id].state, `${id}: the row shows the discovered state`);
@@ -348,7 +348,7 @@ export const tests = {
       assert.equal((await localOllama())?.version, ollama.version, 'the operator\'s Ollama is still the same process version and still answers');
       metrics.assistantModel = reuse;
 
-      // ---- firmware tooling: what FM1box downloads, what the operator provides --------------------
+      // ---- firmware tooling: what fBox downloads, what the operator provides --------------------
       await page.waitForSelector('[data-plan-step="zig"]', { timeout: 60000 });
       const toolingText = await mainText(page);
       assert.match(await page.locator('[data-plan-step="zig"]').innerText(), /Install zig/);
@@ -440,7 +440,7 @@ export const tests = {
       assert.equal(await ready.getAttribute('data-verified'), String(notRun.length === 0), 'verified only when every check ran and passed');
       assert.equal(await ready.getAttribute('data-state'), notRun.length ? 'unverified' : 'verified');
       if (notRun.length) {
-        assert.match(readyText, /FM1box is ready, not fully verified/, 'the headline says the setup is not fully verified');
+        assert.match(readyText, /fBox is ready, not fully verified/, 'the headline says the setup is not fully verified');
         assert.ok(readyText.includes(`${notRun.length} of ${report.results.length} smoke checks could not run`), 'it says how many checks did not run');
         for (const r of notRun) {
           assert.ok(readyText.includes(r.title), `"${r.title}" is named as not run`);
@@ -449,7 +449,7 @@ export const tests = {
         assert.equal(await ready.locator('.fm-rt-mark').innerText(), '!', 'no green check mark');
         assert.equal(await page.getAttribute('[data-testid="setup-steps"] li[data-step="smoke-test"]', 'data-tone'), 'warn', 'the smoke-test step is not shown green while checks did not run');
       } else {
-        assert.match(readyText, /FM1box is ready/);
+        assert.match(readyText, /fBox is ready/);
         assert.doesNotMatch(readyText, /not fully verified|with limitations/);
       }
       assert.doesNotMatch(readyText, /Everything below runs on this computer/, 'no claim beyond what the checks showed');
@@ -598,7 +598,7 @@ export const tests = {
       assert.equal(await page.getAttribute('[data-testid="setup-ready"]', 'data-degraded'), 'false');
       const notRun = state.smokeReport.results.filter((r) => r.status === 'blocked' || r.status === 'skipped');
       assert.equal(await page.getAttribute('[data-testid="setup-ready"]', 'data-state'), notRun.length ? 'unverified' : 'verified');
-      assert.match(await page.innerText('[data-testid="setup-ready"]'), notRun.length ? /FM1box is ready, not fully verified/ : /FM1box is ready/);
+      assert.match(await page.innerText('[data-testid="setup-ready"]'), notRun.length ? /fBox is ready, not fully verified/ : /fBox is ready/);
       Object.assign(metrics, { inferenceDetail: res.localInference.detail, toolCallDetail: res.toolCall.detail, attempts: 3 });
       await a.shot('13-repair-02-ready');
       await click(page, '[data-testid="setup-finish"]');
@@ -876,7 +876,7 @@ export const tests = {
       for (const [id, state] of Object.entries(live)) assert.equal(await page.getAttribute(`${SETTINGS} [data-testid="dependency-table"] tr[data-dep="${id}"]`, 'data-state'), state, `${id} row shows ${state}`);
       await page.waitForSelector(`${SETTINGS} [data-testid="provision-table"]`, { timeout: 120000 });
       const repairSteps = await page.locator(`${SETTINGS} [data-testid="provision-table"] tbody tr`).evaluateAll((rows) => rows.map((r) => ({ id: r.getAttribute('data-plan-step'), kind: r.getAttribute('data-kind') })));
-      assert.ok(repairSteps.some((x) => x.id === 'ollama') && repairSteps.some((x) => x.id === 'zig'), `repair lists the tools FM1box manages (${JSON.stringify(repairSteps)})`);
+      assert.ok(repairSteps.some((x) => x.id === 'ollama') && repairSteps.some((x) => x.id === 'zig'), `repair lists the tools fBox manages (${JSON.stringify(repairSteps)})`);
       // whether a download is offered follows from the plan of this machine; either way it is asserted
       const repairPlan = await ok(a, 'provision.plan', {});
       const offered = repairPlan.steps.filter((s) => (s.dependency === 'ollama' || s.dependency === 'zig') && (s.kind === 'download-extract' || s.kind === 'model-pull') && !s.blocked && s.selectedByDefault);
@@ -920,7 +920,7 @@ export const tests = {
       assert.ok(plan.preserves.some((p) => p.path === workspace && /projects/i.test(p.what)), `the workspace ${workspace} is preserved`);
       const inside = (child, parent) => { const r = relative(parent, child); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
       assert.ok(plan.removes.every((p) => !p.path || p.files || (!inside(p.path, workspace) && !inside(workspace, p.path))), 'nothing that is deleted lies inside the workspace or contains it');
-      assert.ok(plan.removes.some((p) => p.id === 'credentials' && p.what.includes(provider.secretRef)), 'the stored credential is in what "Remove FM1box data" deletes');
+      assert.ok(plan.removes.some((p) => p.id === 'credentials' && p.what.includes(provider.secretRef)), 'the stored credential is in what "Remove fBox data" deletes');
       const kept = await page.locator('[data-testid="uninstall-plan"] ul[data-section="preserves"]').innerText();
       assert.ok(kept.includes(workspace) && /Your projects/.test(kept), 'the plan shown says projects are kept');
       // what the program uninstaller does is stated as the build knows it, never assumed
@@ -975,7 +975,7 @@ export const tests = {
     return { metrics };
   },
 
-  async 'remove FM1box data: credentials, managed tools, logs, diagnostics and setup state are deleted after confirmation, the projects stay, and the next start is a first run'({ launchApp }) {
+  async 'remove fBox data: credentials, managed tools, logs, diagnostics and setup state are deleted after confirmation, the projects stay, and the next start is a first run'({ launchApp }) {
     const plain = await startPlainServer();
     const a = await launchApp({ keep: true });
     const errors = watch(a.page);

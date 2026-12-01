@@ -613,7 +613,7 @@
      "kind": "const",
      "line": 90,
      "documented": true,
-     "summary": "The top-left FM1box icon button (with the wordmark) and its overlays.",
+     "summary": "The top-left fBox icon button (with the wordmark) and its overlays.",
      "signature": "const AppMenu",
      "tags": []
     }
@@ -742,7 +742,7 @@
      "kind": "function",
      "line": 10,
      "documented": true,
-     "summary": "The FM1box mark: a stylised FM-1 (screen, encoders, keys).",
+     "summary": "The fBox mark: a stylised FM-1 (screen, encoders, keys).",
      "signature": "function FmLogo({ size = 18, title }: { size?: number; title?: string })",
      "tags": []
     },

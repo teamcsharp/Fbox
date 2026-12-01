@@ -74,12 +74,12 @@ Status values: **implementable now** (no native code, no hardware needed to buil
 | 1 | Stock firmware running (USB 4C4A:C755, V13-V16) | USB-MIDI SysEx `00 59` frame through the bridge's existing `webmidi.ts` | Identity only (cmd 0x11, 27-byte reply such as `FM-1_015`). No firmware bytes, no build hash. | `V:m-vave__fm1_open\sdk\WebUpdate.js:339-375` (device pulls, host only answers 0x30), `:377-402` ("Stock reads expose the current edit buffer"), `:436-440` (no build hash); `V:AL-255__FM-1-RE\docs\io\11-ota-protocol.md:105-140`; `V:fm1-dev__wiki\docs\Update-Protocol-and-Installers.md:239-241` (0x21 erases a sector unchecked, one bit from 0x23). *verified-source / inferred* | **no read path exists.** Alternative: enter ROM mode (row 7). Whether V16 answers the soft key is *unknown*. |
 | 2 | Stock update loader (USB 4D4A:4155, `ota-FM-1_015`) | USB-MIDI SysEx | Identity only; the loader only issues its own 0x30 pulls. | `V:AL-255__FM-1-RE\docs\io\12-v15-reflash-proof.md:34-49`; `analysis\device\ota-loader\finish-gates.md:108-121`. *inferred*; full dispatch table not found | **no read path exists.** Power-cycle back to the app first. |
 | 3 | FM1 Open running (`FM-1_8xxxxxx`) | USB-MIDI SysEx: `00 59` frame and the `F0 7D 'F' 'M' 02` project protocol | Identity (0x11) and a 47-byte capability block with a 32-byte build hash (0x31): a fingerprint, not firmware. User data only (project, voices, banks, up to 466,944 B of samples). | `WebUpdate.js:219-223,302-317,417-445`; `V:m-vave__fm1_open\app\transfer.c:9-15,95-233`; `app\samples.c:236-241`; `sdk\include\fm1.h:141-167`. *verified-source* | **no read path exists** for firmware. User-data export is not in this workstream. Soft-key support in FM1 Open is *unknown* (closed `libfm1_engine.a`). |
-| 4 | Felucca-family app (Felucca, SLOOP, Dinghy, fm1-base, RemoteFM1; USB 1209:0001) | USB-MIDI SysEx (`00 59`; `F0 7D 46 4C`; `F0 7D 52 46`). A CDC console exists but FM1box cannot reach it (no native serial module; `S:apps\desktop\src\main\security.ts:83-93` refuses device grants). | Identity (0x11; body 01 = full). User objects only. Console `flr` covers 0x93000-0xFFFFF only, 256 B per call; not used. | `V:hugelton__felucca-bsp\chip\ota.c:153-181,231-263`; `V:hugelton__Felucca\firmware\src\editor_backup.c:3-11`; `firmware\src\console.c:109-167`; `V:charlesvestal__fm1-base\device\backup.c:3-24`; `V:Quixotic7__RemoteFM1\docs\PROTOCOL.md:427-472`. *verified-source* | **no read path exists** over MIDI. Alternative: OCT- and OCT+ held 5 s (`V:fm1-dev__wiki\docs\Recovery.md:42-47`, *observed*), then row 7. |
+| 4 | Felucca-family app (Felucca, SLOOP, Dinghy, fm1-base, RemoteFM1; USB 1209:0001) | USB-MIDI SysEx (`00 59`; `F0 7D 46 4C`; `F0 7D 52 46`). A CDC console exists but fBox cannot reach it (no native serial module; `S:apps\desktop\src\main\security.ts:83-93` refuses device grants). | Identity (0x11; body 01 = full). User objects only. Console `flr` covers 0x93000-0xFFFFF only, 256 B per call; not used. | `V:hugelton__felucca-bsp\chip\ota.c:153-181,231-263`; `V:hugelton__Felucca\firmware\src\editor_backup.c:3-11`; `firmware\src\console.c:109-167`; `V:charlesvestal__fm1-base\device\backup.c:3-24`; `V:Quixotic7__RemoteFM1\docs\PROTOCOL.md:427-472`. *verified-source* | **no read path exists** over MIDI. Alternative: OCT- and OCT+ held 5 s (`V:fm1-dev__wiki\docs\Recovery.md:42-47`, *observed*), then row 7. |
 | 5 | Felucca-family update loader (USB 1209:0002, `ota-FM-1_900`) | USB-MIDI SysEx | Identity only. It reads flash internally and exposes nothing. | `V:hugelton__felucca-bsp\loader\ldr_core.c:3-41,553-583,649-686`; `loader\loader.c:133-161`. *verified-source* | **no read path exists.** |
-| 6 | m-bootloader MIDI mode or RAM stage (answers 0x12 `MBOOT`) | USB-MIDI SysEx `00 59` commands 0x12 / 0x23 / 0x24 | Whole flash in reads of up to 512 B, as reported by its author. | `V:fm1-dev__wiki\docs\Update-Protocol-and-Installers.md:232-241`; `Recovery.md:26-30`. *inferred*, secondary source only; layouts (SPEC 11.6) are not vendored | **no read path exists in FM1box.** Not implemented and kept in `FORBIDDEN_HOST_COMMANDS`: 0x23 is one bit from stock's 0x21 erase and the checksum does not cover the command byte; on a unit without m-bootloader the RAM stage needs a staging write. |
+| 6 | m-bootloader MIDI mode or RAM stage (answers 0x12 `MBOOT`) | USB-MIDI SysEx `00 59` commands 0x12 / 0x23 / 0x24 | Whole flash in reads of up to 512 B, as reported by its author. | `V:fm1-dev__wiki\docs\Update-Protocol-and-Installers.md:232-241`; `Recovery.md:26-30`. *inferred*, secondary source only; layouts (SPEC 11.6) are not vendored | **no read path exists in fBox.** Not implemented and kept in `FORBIDDEN_HOST_COMMANDS`: 0x23 is one bit from stock's 0x21 erase and the checksum does not cover the command byte; on a unit without m-bootloader the RAM stage needs a staging write. |
 | 7 | Mask-ROM download mode on Windows (USB 4C4A:8057, mass storage, INQUIRY `WL82` / `UBOOT1.00`) | `fm1box-usb` helper: SCSI pass-through, RAM loader uploaded with 0xFB06 to 0x01C02000 and started with 0xFB08 arg 1, then READ_FLASH 0xFD05 | The whole 1 MiB flash 0x000000-0x0FFFFF in 512-byte CDBs, 2048 per pass, two passes compared. Also flash JEDEC id (0xFC0A) and chip key (0xFC09). | `fm1_rescue.py:45-64,222-263,285-294` (read here: opcodes, `cdb_for`, `write_block`, `start_loader`, `chip`, `read`); `V:Quixotic7__MvaveFM1Unbricker\fm1_unbrick.py:603-622,981-1019,1111-1137,1251-1271`; `tests\test_unbrick.py:1210-1284`. *verified-source*. OS pass-through details are *observed* (summarising fetch of jl-uboot-tool). | **needs helper.** The only supported extraction path. Unavailable until the helper is packaged (CR-D1). |
 | 8 | Mask-ROM download mode on Linux x64 / ARM64 | Same helper, `/dev/sgN` with `SG_IO` | Same as row 7. | `fm1_unbrick.py:455,497-526,1162-1164`; README `:164-165` (needs `modprobe sg`, run with sudo). *verified-source* for the reference; the helper backend is **not built** on this host | **needs helper**, and a helper the operator has privileged by hand (section 3.9). Until compiled and tested on a Linux host the backend is reported as not built. |
-| 9 | Mask-ROM download mode on macOS | None in v1. The reference detaches the kernel driver and speaks Bulk-Only Transport through libusb as root. | Nothing through FM1box. | `V:Quixotic7__MvaveFM1Unbricker\fm1_macusb.py:6-17,85-95,146-190,226-284`; README `:170-188`. *verified-source* | **no read path exists in FM1box** (`E_UNSUPPORTED_OS`). Alternative: row 11. |
+| 9 | Mask-ROM download mode on macOS | None in v1. The reference detaches the kernel driver and speaks Bulk-Only Transport through libusb as root. | Nothing through fBox. | `V:Quixotic7__MvaveFM1Unbricker\fm1_macusb.py:6-17,85-95,146-190,226-284`; README `:170-188`. *verified-source* | **no read path exists in fBox** (`E_UNSUPPORTED_OS`). Alternative: row 11. |
 | 10 | Unit shows no USB device (interrupted update, damaged boot head) | None | Nothing. Automatic fallback to ROM mode on a bad boot head is not established: a documented brick showed no USB and needed a USB_KEY dongle. | `V:Quixotic7__MvaveFM1Unbricker\README.md:62-68,385-392`; `Recovery.md:103-104,145-148`. *unknown* (sources conflict) | **no read path exists.** Reported through the bridge recovery guide. |
 | 11 | Any state, dump already made by an external tool | File import, no device I/O: `device.backup` then `device.examine` | A 1,048,576-byte raw image, checked by `inspectBackupPayload` (size, flash header, hash). | `S:packages\bridge\src\backup.ts:64-76`; `extract.ts:76-84`; `node.ts:672-686,838-877`. *verified-source* | **implementable now** (already implemented by the bridge). The default route whenever helper, loader, privilege or OS is unavailable. |
 
@@ -488,7 +488,7 @@ host.
   vendor opcodes FBxx / FCxx / FDxx (recollection, unverified). A udev `uaccess` rule is therefore **not** a
   remedy. `EACCES` on open is `E_PRIVILEGE`; `EPERM` from the ioctl is `E_PRIVILEGE_RAWIO`. Both carry exactly
   this message: "Linux extraction requires a helper that the operator has privileged by hand (root, or
-  CAP_SYS_RAWIO plus read/write access to the sg node). FM1box never runs sudo or pkexec. Use the external
+  CAP_SYS_RAWIO plus read/write access to the sg node). fBox never runs sudo or pkexec. Use the external
   unbricker and import the dump with device.backup, or see docs/device-io-design.md section 3.9."
 - The app never installs a udev rule, never calls `sudo`, `pkexec` or `setcap`. What an operator may do by hand
   (unverified): grant `cap_sys_rawio` to the helper file and give their user access to the node with a
@@ -769,8 +769,8 @@ export const ROM_CONSENT_TEXT: { summary: string; ramLoader: string; chipFamilyI
 `consume` throws `rom_consent_required` (none), `rom_consent_expired`, or `rom_candidate_changed` (bound instance
 differs). `ttlMs` is 30,000 to 300,000, default 120,000. `ROM_CONSENT_TEXT` is fixed:
 
-- `ramLoader`: "FM1box will upload a JieLi program (wl82loader.bin, SHA-256 d41da612...) into the device's RAM
-  and run it. Flash is not written. This has not been validated on hardware by FM1box."
+- `ramLoader`: "fBox will upload a JieLi program (wl82loader.bin, SHA-256 d41da612...) into the device's RAM
+  and run it. Flash is not written. This has not been validated on hardware by fBox."
 - `chipFamilyIdentity`: "The check 'USB 4C4A:8057, WL82 UBOOT1.00' identifies the JieLi chip family, not the
   FM-1. The loader runs before the FM-1 chip key can be checked. I confirm the only such device attached is my
   FM-1."
@@ -957,7 +957,7 @@ of the dump (settings, per-unit areas) never affects the match.
 `KNOWN_RELEASE_HASHES` (`extract.ts:235-242`) was compared by reading with
 `fm1_unbrick.py:116-128` on 2026-12-01: the V15 head, V15 firmware region, V16 head, V16 firmware and V16 file
 hashes are textually equal, and `STOCK_V15_SHA256` (`package.ts:88`) equals `V15_FILE_SHA256`; the two file
-hashes also appear at `fm1_rescue.py:46-47`. These are third-party values: FM1box has not derived them from a
+hashes also appear at `fm1_rescue.py:46-47`. These are third-party values: fBox has not derived them from a
 device. A hash-table match is reported as "equals a value published by a third party"; the byte comparison
 against a library package is the authoritative match. Test T-R14 pins the equality.
 
@@ -1343,7 +1343,7 @@ export function registerHardwareCapture(deps?: HardwareCaptureDeps): { io: WebHa
   `createAudioContext({ sampleRate: 44100, latencyHint: 'interactive' })`; `audioWorklet.addModule(workletUrl)`;
   source node -> worklet node -> gain node with gain 0 -> destination. The zero gain keeps the graph pulled and
   means **no monitoring**: FM1 Open mixes host playback into its capture stream
-  (`V:m-vave__fm1_open\app\audio_output.c:27-47`), so FM1box does not play to the FM-1 while capturing.
+  (`V:m-vave__fm1_open\app\audio_output.c:27-47`), so fBox does not play to the FM-1 while capturing.
   `track.getSettings()` is recorded; a channel count other than 2 or a rate other than 44,100 adds
   `format_mismatch`. Error mapping: `NotAllowedError` -> `permission_denied`; `NotFoundError`,
   `OverconstrainedError` -> `device_not_found`; `NotReadableError` -> `device_busy`. Each rejection is an `Error`
@@ -1558,7 +1558,7 @@ Until each lands, the stated fallback applies and nothing here assumes it.
 
 | Id | Question |
 | --- | --- |
-| Q-1 | Loader licence: may FM1box ever redistribute or download `wl82loader.bin`? Three upstream projects deliberately do not (`V:Quixotic7__MvaveFM1Unbricker\README.md:451-453,462-464`; `V:hugelton__felucca-bsp\LICENSING.md:57-64`). v1 requires the operator's own file. **Blocker for usability, not for the build.** |
+| Q-1 | Loader licence: may fBox ever redistribute or download `wl82loader.bin`? Three upstream projects deliberately do not (`V:Quixotic7__MvaveFM1Unbricker\README.md:451-453,462-464`; `V:hugelton__felucca-bsp\LICENSING.md:57-64`). v1 requires the operator's own file. **Blocker for usability, not for the build.** |
 | Q-2 | Are the two loader builds protocol-identical for FD05 / FC0A / FC09? |
 | Q-3 | Does a damaged boot head enter ROM USB mode automatically? Sources conflict; bears on RK-01. |
 | Q-4 | Does stock V16 (and FM1 Open) answer the soft key? |

@@ -1,5 +1,5 @@
 /**
- * FM1box authoritative project model (schema v1).
+ * fBox authoritative project model (schema v1).
  *
  * One document type is shared by manual editing, agent tools, the compiler, the emulator and the
  * budget engine. Nothing in here is hardware-specific: device facts come from a HardwareProfile whose
@@ -175,12 +175,12 @@ export type DspGraph = z.infer<typeof DspGraph>;
 export const Preset = z.object({ id: z.string(), name: z.string(), values: z.record(z.string(), z.number()) });
 export type Preset = z.infer<typeof Preset>;
 
-/** A playable instrument: either an FM1box DSP graph (`kind: 'graph'`, `graphId`) or code from an imported firmware (`kind: 'source'`, `sourceRef`), plus its presets and the screens that belong to it. */
+/** A playable instrument: either an fBox DSP graph (`kind: 'graph'`, `graphId`) or code from an imported firmware (`kind: 'source'`, `sourceRef`), plus its presets and the screens that belong to it. */
 export const Instrument = z.object({
   id: z.string(),
   name: z.string(),
   category: z.string().default('custom'),
-  /** `graph`: FM1box DSP graph. `source`: imported firmware/SDK code referenced by `sourceRef`. */
+  /** `graph`: fBox DSP graph. `source`: imported firmware/SDK code referenced by `sourceRef`. */
   kind: z.enum(['graph', 'source']).default('graph'),
   graphId: z.string().optional(),
   sourceRef: z.object({ firmwareId: z.string(), symbol: z.string().optional(), files: z.array(z.string()) }).optional(),

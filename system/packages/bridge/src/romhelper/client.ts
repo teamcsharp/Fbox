@@ -83,7 +83,7 @@ export class HelperClient {
   constructor(private readonly channel: LineChannel, private readonly opts: HelperClientOptions = {}) {
     this.timers = opts.timers ?? DEFAULT_TIMERS;
     this.offs.push(channel.onLine((line) => this.onLine(line)));
-    this.offs.push(channel.onClose((info) => this.fail(new RomHelperError('rom_helper_crashed', `The ROM helper closed its channel (${info.code === null ? 'no exit code' : `exit code ${info.code}`}: ${info.reason}).`, 'Nothing is written in mask-ROM mode by FM1box. Power-cycle the FM-1 if it was in download mode.'), false)));
+    this.offs.push(channel.onClose((info) => this.fail(new RomHelperError('rom_helper_crashed', `The ROM helper closed its channel (${info.code === null ? 'no exit code' : `exit code ${info.code}`}: ${info.reason}).`, 'Nothing is written in mask-ROM mode by fBox. Power-cycle the FM-1 if it was in download mode.'), false)));
   }
 
   /** True once the channel failed or was closed. */

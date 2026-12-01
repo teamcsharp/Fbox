@@ -1,6 +1,6 @@
-# FM1box — persistent backlog and checkpoint state
+# fBox — persistent backlog and checkpoint state
 
-Authoritative spec: [FM1box_PM_Implementation_Mandate.md](FM1box_PM_Implementation_Mandate.md).
+Authoritative spec: [fBox_PM_Implementation_Mandate.md](fBox_PM_Implementation_Mandate.md).
 Traceability: [requirements-traceability.md](requirements-traceability.md) (validated by `system/scripts/check-traceability.mjs`).
 Architecture and the standing engineering brief: [architecture.md](architecture.md).
 This file is the PM's checkpoint: update it whenever a task changes state. Status: TODO / DOING / DONE / BLOCKED.
@@ -21,7 +21,10 @@ This file is the PM's checkpoint: update it whenever a task changes state. Statu
 | OP-11 | 2026-12-01 | A changelog reachable from an icon in the app's top-left corner (which also opens the splash and welcome screens); every change recorded and kept current; markdown-powered so several rendering styles are possible; first style modelled on the operator's reference image (version / date / features ledger). |
 | OP-12 | 2026-12-01 | The release log must also be viewable in the "groove" format (second reference image), and the changelog and the tool's documentation must be displayable in many styles that emulate the documentation of the various firmwares. |
 | OP-13 | 2026-12-01 | Docstrings on functions and modules and tooltips in the UI, so the application generates documentation automatically — for the app itself and for created firmware — in the styles of the manuals FM-1 firmware makers use (references: groove-os.com/manual/seq-and-drums, the BeatLab PDF manual, thefirmwarehub.com/cs/sloop/, jakehandy.com/h1#hotkeys); auto-generated how-to guides and a pitch showing how the product works. |
-| OP-14 | 2026-12-01 | FM1box must flash ANY FM-1 firmware onto the device regardless of the firmware currently on it (stock ↔ Felucca-family ↔ any other), like thefirmwarehub.com's flasher: go back to stock, update the existing firmware, or push any other firmware. |
+| OP-14 | 2026-12-01 | fBox must flash ANY FM-1 firmware onto the device regardless of the firmware currently on it (stock ↔ Felucca-family ↔ any other), like thefirmwarehub.com's flasher: go back to stock, update the existing firmware, or push any other firmware. |
+| OP-15 | 2026-12-01 | Name and brand the program / project as fBox. (Internal identifiers — `@fm1box/*`, `FM1BOX_*`, `.fm1box`, `fm1box://` — keep their names for compatibility.) |
+| OP-16 | 2026-12-01 | Show each firmware's imagery, logos and maker style (thumbnails, advertising text) — fetched from the makers' own sources, credited, never redistributed. |
+| OP-17 | 2026-12-01 | The window reopens on the monitor / position where it was left. |
 | OP-10 | 2026-12-01 | Use any element from any extracted firmware to expand or make custom firmware: analyze and study widgets, copy them into custom projects, and build firmware from amalgamated functions, features, options and behaviours of favourite firmwares. |
 
 ## Operator decisions (2026-12-01)
@@ -33,7 +36,7 @@ This file is the PM's checkpoint: update it whenever a task changes state. Statu
 | Attached FM-1 (detected 2026-12-01: USB 4C4A:C755, "FM-1 Midi", "FM-1 Audio") | **Play + capture approved**: record its USB audio and MIDI output, send note on/off and CC, send the documented read-only identity query. No update-mode commands without a flash approval. |
 | Flashing the attached FM-1 | **Approved in principle, when ready**: only after the bridge's safety gates pass adversarial review; first real test is a re-flash of official stock firmware; every flash is approved by the operator in the app dialog (typed confirmation). The PM must show the review results before the first flash. |
 | Firmware extraction from the attached FM-1 | **Ask first**: finish design + review, explain exactly what the read path does and needs (mask-ROM mode, admin rights), then the operator decides. |
-| v1 decisions (2026-12-01, later) | Flashing: cross-firmware flashing required (OP-14); the first real flash goes back to stock (the operator originally chose route A). Extraction: not in v1 (read-only helper ships simulation-tested; real read-back BLOCKED). Ollama: the operator updates the system Ollama themselves, then FM1box pulls `qwen3.5:4b-q4_K_M`. Licence: FM1box is MIT. Linux sandbox: the launcher detects the Ubuntu restriction and prints the sudo fix; no silent `--no-sandbox`. |
+| v1 decisions (2026-12-01, later) | Flashing: cross-firmware flashing required (OP-14); the first real flash goes back to stock (the operator originally chose route A). Extraction: not in v1 (read-only helper ships simulation-tested; real read-back BLOCKED). Ollama: the operator updates the system Ollama themselves, then fBox pulls `qwen3.5:4b-q4_K_M`. Licence: fBox is MIT. Linux sandbox: the launcher detects the Ubuntu restriction and prints the sudo fix; no silent `--no-sandbox`. |
 | Compilers | Approved: download Zig (official) and the JieLi pi32v2 Windows toolchain 2.5.3 (hash-pinned by the official SDK) into `system/.cache/toolchains` (git-ignored). The JieLi toolchain is never committed or bundled. |
 
 ## Repository layout

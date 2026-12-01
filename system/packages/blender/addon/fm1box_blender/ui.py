@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box Blender add-on -- N-panel, operators and the file-based live link (bpy layer).
-"""Sidebar (N-panel) tab "FM1box".
+# fBox Blender add-on -- N-panel, operators and the file-based live link (bpy layer).
+"""Sidebar (N-panel) tab "fBox".
 
-Everything here talks to FM1box through files in the exchange directory only:
-    fm1box.ir.json    written by FM1box, read by "Import from FM1box" / the live link
-    blender.ir.json   written by "Export to FM1box" / the live link, read by FM1box
+Everything here talks to fBox through files in the exchange directory only:
+    fm1box.ir.json    written by fBox, read by "Import from fBox" / the live link
+    blender.ir.json   written by "Export to fBox" / the live link, read by fBox
 No sockets, no network, no subprocesses.
 """
 import json
@@ -41,13 +41,13 @@ def _on_live_toggle(self, context):
 
 
 class FM1BoxSettings(bpy.types.PropertyGroup):
-    """Per-scene FM1box settings (exchange folder, live link, asset rendering, guides)."""
+    """Per-scene fBox settings (exchange folder, live link, asset rendering, guides)."""
     exchange_dir: StringProperty(
         name="Exchange folder", subtype="DIR_PATH",
-        description="The FM1box project's blender/exchange folder (FM1box shows the path in its Blender panel)")
+        description="The fBox project's blender/exchange folder (fBox shows the path in its Blender panel)")
     live_link: BoolProperty(
         name="Live link", default=False, update=_on_live_toggle,
-        description="Re-import when FM1box rewrites fm1box.ir.json and export shortly after the scene changes")
+        description="Re-import when fBox rewrites fm1box.ir.json and export shortly after the scene changes")
     render_on_export: BoolProperty(name="Render marked objects", default=True, description="Render objects marked 'render as asset' to PNG when exporting")
     render_engine: EnumProperty(name="Engine", items=[
         ("BLENDER_WORKBENCH", "Workbench", "Flat, fast, exact edges"), ("CYCLES", "Cycles", "Path traced (uses your lights)"), ("EEVEE", "EEVEE", "Real-time engine")],
@@ -55,7 +55,7 @@ class FM1BoxSettings(bpy.types.PropertyGroup):
     antialias: BoolProperty(name="Anti-aliasing", default=False, description="Off: one unfiltered sample per pixel (hard edges, best for RGB565)")
     nearest: BoolProperty(name="Nearest filtering", default=True, description="Image textures of rendered objects are sampled without interpolation")
     quantize_preview: BoolProperty(name="RGB565 preview", default=True, description="Also write preview/<asset>.rgb565.png showing the colours the display can reproduce")
-    asset_byte_budget: IntProperty(name="Asset budget (bytes)", default=0, min=0, description="0 = use the budget FM1box sent with the last import")
+    asset_byte_budget: IntProperty(name="Asset budget (bytes)", default=0, min=0, description="0 = use the budget fBox sent with the last import")
     band_height: IntProperty(name="Band rows", default=16, min=1, max=240,
                              description="Height in pixels of the firmware's drawing bands, shown as guide lines")
     safe_margin: IntProperty(name="Safe margin", default=8, min=0, max=64,
@@ -95,7 +95,7 @@ def do_import(scene, prune=False):
     settings = scene.fm1box
     path = _in_path(settings)
     if not path or not os.path.isfile(path):
-        raise IR.IrError("not_found", "No %s in the exchange folder. Use Export in FM1box's Blender panel first." % IR.FILE_FROM_FM1BOX)
+        raise IR.IrError("not_found", "No %s in the exchange folder. Use Export in fBox's Blender panel first." % IR.FILE_FROM_FM1BOX)
     doc = IR.load_ir(path)
     _live["busy"] = True
     try:
@@ -133,7 +133,7 @@ def do_export(scene, render=None, force=True):
 # ---------------------------------------------------------------------------------------------
 
 def _live_tick():
-    """Live-link timer: import when FM1box rewrote its IR, export once scene edits have settled. Returns the next interval."""
+    """Live-link timer: import when fBox rewrote its IR, export once scene edits have settled. Returns the next interval."""
     scene = bpy.context.scene
     settings = getattr(scene, "fm1box", None) if scene is not None else None
     if settings is None or not settings.live_link:
@@ -196,7 +196,7 @@ class FM1BOX_OT_setup_scene(bpy.types.Operator):
         S.setup_scene(scene, display["width"], display["height"], display.get("colorFormat", "rgb565"), scene.fm1box.band_height, scene.fm1box.safe_margin)
         if not S.screen_roots(scene):
             # A placeholder so the guides are visible and new objects have a home. It is adopted by the first
-            # screen "Import from FM1box" brings, and never exported while it is empty.
+            # screen "Import from fBox" brings, and never exported while it is empty.
             S.new_screen(scene, None, "Screen 1", 0, auto=True)
         for area in context.screen.areas if context.screen else []:
             if area.type == "VIEW_3D":
@@ -209,10 +209,10 @@ class FM1BOX_OT_setup_scene(bpy.types.Operator):
 
 
 class FM1BOX_OT_new_screen(bpy.types.Operator):
-    """Add an empty FM1box screen."""
+    """Add an empty fBox screen."""
     bl_idname = "fm1box.new_screen"
     bl_label = "Add screen"
-    bl_description = "Add an empty FM1box screen next to the existing ones"
+    bl_description = "Add an empty fBox screen next to the existing ones"
     bl_options = {"REGISTER", "UNDO"}
 
     name: StringProperty(name="Name", default="Screen")
@@ -230,11 +230,11 @@ class FM1BOX_OT_new_screen(bpy.types.Operator):
 class FM1BOX_OT_import(bpy.types.Operator):
     """Import fm1box.ir.json from the exchange folder."""
     bl_idname = "fm1box.import_ir"
-    bl_label = "Import from FM1box"
+    bl_label = "Import from fBox"
     bl_description = "Build or update the scene from fm1box.ir.json (existing objects are matched by fm1box_id)"
     bl_options = {"REGISTER", "UNDO"}
 
-    prune: BoolProperty(name="Delete objects FM1box no longer has", default=False)
+    prune: BoolProperty(name="Delete objects fBox no longer has", default=False)
 
     def execute(self, context):
         """Run the import and report how many objects were created and updated."""
@@ -243,7 +243,7 @@ class FM1BOX_OT_import(bpy.types.Operator):
         except (IR.IrError, OSError) as err:
             self.report({"ERROR"}, str(err))
             return {"CANCELLED"}
-        note = " (%d no longer in FM1box)" % len(result["orphans"]) if result["orphans"] else ""
+        note = " (%d no longer in fBox)" % len(result["orphans"]) if result["orphans"] else ""
         self.report({"INFO"}, "Imported %d screens, %d widgets: %d new, %d updated%s" % (result["screens"], result["widgets"], len(result["created"]), len(result["updated"]), note))
         return {"FINISHED"}
 
@@ -251,7 +251,7 @@ class FM1BOX_OT_import(bpy.types.Operator):
 class FM1BOX_OT_export(bpy.types.Operator):
     """Export the scene to blender.ir.json."""
     bl_idname = "fm1box.export_ir"
-    bl_label = "Export to FM1box"
+    bl_label = "Export to fBox"
     bl_description = "Write blender.ir.json (widgets stay editable widgets; marked objects are rendered to PNG assets)"
     bl_options = {"REGISTER"}
 
@@ -283,10 +283,10 @@ class FM1BOX_OT_validate(bpy.types.Operator):
 
 
 class FM1BOX_OT_set_type(bpy.types.Operator):
-    """Mark the selected objects as FM1box widgets of a type."""
+    """Mark the selected objects as fBox widgets of a type."""
     bl_idname = "fm1box.set_type"
     bl_label = "Mark as widget"
-    bl_description = "Give the selected objects an FM1box widget type so they export as real, editable widgets"
+    bl_description = "Give the selected objects an fBox widget type so they export as real, editable widgets"
     bl_options = {"REGISTER", "UNDO"}
 
     type: EnumProperty(name="Type", items=[(t, t, "") for t in IR.WIDGET_TYPES])
@@ -307,10 +307,10 @@ class FM1BOX_OT_set_type(bpy.types.Operator):
 
 
 class FM1BOX_OT_clear_type(bpy.types.Operator):
-    """Remove FM1box metadata from the selected objects."""
+    """Remove fBox metadata from the selected objects."""
     bl_idname = "fm1box.clear_type"
     bl_label = "Unmark"
-    bl_description = "Remove the FM1box metadata from the selected objects (they stop being exported)"
+    bl_description = "Remove the fBox metadata from the selected objects (they stop being exported)"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
@@ -392,11 +392,11 @@ class FM1BOX_OT_snap_pixels(bpy.types.Operator):
     """Snap the selected objects to whole pixels."""
     bl_idname = "fm1box.snap_pixels"
     bl_label = "Snap to pixels"
-    bl_description = "Round the position (and, for FM1box quads, the size) of the selected objects to whole pixels"
+    bl_description = "Round the position (and, for fBox quads, the size) of the selected objects to whole pixels"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
-        """Round positions (and FM1box quad sizes) to whole pixels."""
+        """Round positions (and fBox quad sizes) to whole pixels."""
         count = 0
         for obj in context.selected_objects:
             obj.location.x = round(obj.location.x)
@@ -437,16 +437,16 @@ class FM1BOX_OT_nearest(bpy.types.Operator):
 # ---------------------------------------------------------------------------------------------
 
 class _Base:
-    """Common placement of the FM1box panels: 3D viewport sidebar, tab 'FM1box'."""
+    """Common placement of the fBox panels: 3D viewport sidebar, tab 'fBox'."""
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "FM1box"
+    bl_category = "fBox"
 
 
 class FM1BOX_PT_link(_Base, bpy.types.Panel):
     """Exchange folder, scene setup, Import / Export / Validate and the live link."""
     bl_idname = "FM1BOX_PT_link"
-    bl_label = "FM1box project"
+    bl_label = "fBox project"
 
     def draw(self, context):
         """Draw the project panel."""
@@ -460,7 +460,7 @@ class FM1BOX_PT_link(_Base, bpy.types.Panel):
         elif not os.path.isdir(folder):
             layout.label(text="Folder does not exist", icon="ERROR")
         else:
-            layout.label(text="fm1box.ir.json found" if os.path.isfile(_in_path(settings)) else "Waiting for FM1box to export", icon="CHECKMARK" if os.path.isfile(_in_path(settings)) else "TIME")
+            layout.label(text="fm1box.ir.json found" if os.path.isfile(_in_path(settings)) else "Waiting for fBox to export", icon="CHECKMARK" if os.path.isfile(_in_path(settings)) else "TIME")
         col = layout.column(align=True)
         col.operator("fm1box.setup_scene", icon="VIEW_CAMERA")
         col.operator("fm1box.new_screen", icon="ADD")

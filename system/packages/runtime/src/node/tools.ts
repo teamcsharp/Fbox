@@ -147,7 +147,7 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
     // ---- network audit -----------------------------------------------------------------------
     defineTool({
       name: 'net.auditLog', family: 'net', version: '1.0.0', readOnly: true,
-      description: 'Read the network audit log: every destination FM1box contacted or refused (time, purpose, host, class, decision, reason).',
+      description: 'Read the network audit log: every destination fBox contacted or refused (time, purpose, host, class, decision, reason).',
       permissions: [],
       input: z.object({ limit: z.number().int().min(1).max(2000).default(200), deniedOnly: z.boolean().default(false) }),
       handler: (i) => guard(async () => {
@@ -255,7 +255,7 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
     }),
     defineTool({
       name: 'provision.importPath', family: 'provision', version: '1.0.0', timeoutMs: 120_000,
-      description: `Validate and register a user-provided dependency FM1box may not download (${USER_IMPORTS.map((e) => e.id).join(', ')}). Without a path a folder/file picker opens.`,
+      description: `Validate and register a user-provided dependency fBox may not download (${USER_IMPORTS.map((e) => e.id).join(', ')}). Without a path a folder/file picker opens.`,
       permissions: ['fs.read', 'fs.write'],
       input: z.object({ id: z.enum(['jieli-toolchain', 'ghidra', 'blender']), path: z.string().optional() }),
       summarize: (i) => `Import ${i.id}${i.path ? ` from ${i.path}` : ''}`,
@@ -280,7 +280,7 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
     }),
     defineTool({
       name: 'services.stop', family: 'services', version: '1.0.0', timeoutMs: 30_000,
-      description: 'Stop a service FM1box started. A user-run (external) service is never stopped.',
+      description: 'Stop a service fBox started. A user-run (external) service is never stopped.',
       permissions: ['exec'],
       input: z.object({ id: z.string().min(1) }),
       summarize: (i) => `Stop service ${i.id}`,
@@ -288,7 +288,7 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
     }),
     defineTool({
       name: 'services.restart', family: 'services', version: '1.0.0', timeoutMs: 120_000,
-      description: 'Restart a service FM1box started.',
+      description: 'Restart a service fBox started.',
       permissions: ['exec'],
       input: z.object({ id: z.string().min(1) }),
       summarize: (i) => `Restart service ${i.id}`,
@@ -354,19 +354,19 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
     // ---- app ---------------------------------------------------------------------------------
     defineTool({
       name: 'app.uninstallPlan', family: 'app', version: '1.0.0', readOnly: true, timeoutMs: 120_000,
-      description: 'What "Remove FM1box data" (app.removeData) deletes, what it never touches (user projects), what is deleted only when ticked, and whether the program uninstaller itself deletes app data (as far as this build knows). Reading the plan deletes nothing.',
+      description: 'What "Remove fBox data" (app.removeData) deletes, what it never touches (user projects), what is deleted only when ticked, and whether the program uninstaller itself deletes app data (as far as this build knows). Reading the plan deletes nothing.',
       permissions: [],
       input: z.object({}),
       handler: () => guard(() => service.uninstallPlan()),
     }),
     defineTool({
       name: 'app.removeData', family: 'app', version: '1.0.0', timeoutMs: 300_000,
-      description: 'Delete FM1box data before uninstalling: stored credentials, managed tools, logs, diagnostics exports, settings and setup state, the default cache; `include` adds the optional items (models, cache). The workspace with the user\'s projects is never deleted. Operator only, needs consent: true; FM1box must be restarted afterwards.',
+      description: 'Delete fBox data before uninstalling: stored credentials, managed tools, logs, diagnostics exports, settings and setup state, the default cache; `include` adds the optional items (models, cache). The workspace with the user\'s projects is never deleted. Operator only, needs consent: true; fBox must be restarted afterwards.',
       permissions: ['fs.write', 'secrets', 'destructive'],
       input: z.object({ consent: z.boolean().default(false), include: z.array(z.enum(['models', 'cache'])).max(2).default([]) }),
-      summarize: (i) => `Delete FM1box data (credentials, managed tools, logs, settings${i.include.length ? `, ${i.include.join(', ')}` : ''}); projects are kept`,
+      summarize: (i) => `Delete fBox data (credentials, managed tools, logs, settings${i.include.length ? `, ${i.include.join(', ')}` : ''}); projects are kept`,
       handler: (i, ctx) => guard(async () => {
-        operatorOnly(ctx, 'Deleting FM1box data');
+        operatorOnly(ctx, 'Deleting fBox data');
         return service.removeAppData({ consent: i.consent, include: i.include });
       }),
     }),
@@ -382,7 +382,7 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
     }),
     defineTool({
       name: 'models.importGguf', family: 'models', version: '1.0.0', timeoutMs: 1_800_000,
-      description: 'Import a local GGUF model file into the Ollama FM1box uses (Modelfile "FROM <file>", then `ollama create <name>`). Nothing is downloaded. The file is checked for the GGUF signature first.',
+      description: 'Import a local GGUF model file into the Ollama fBox uses (Modelfile "FROM <file>", then `ollama create <name>`). Nothing is downloaded. The file is checked for the GGUF signature first.',
       permissions: ['fs.read', 'exec'],
       input: z.object({ path: z.string().min(1).max(1000), name: z.string().min(1).max(120) }),
       summarize: (i) => `Import ${i.path} into Ollama as ${i.name}`,

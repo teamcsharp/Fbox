@@ -23,8 +23,8 @@ export const CONSENT_TTL = { min: 30_000, max: 300_000, default: 120_000 } as co
 
 /** The fixed consent texts (§4.6). Shown verbatim in the dialog, each with its own unchecked box. */
 export const ROM_CONSENT_TEXT = {
-  summary: 'Arm a one-time, read-only extraction of the whole 1 MiB flash in mask-ROM download mode. FM1box never writes in this mode.',
-  ramLoader: `FM1box will upload a JieLi program (wl82loader.bin, SHA-256 ${REFERENCE_LOADER.sha256.slice(0, 8)}...) into the device's RAM and run it. Flash is not written. This has not been validated on hardware by FM1box.`,
+  summary: 'Arm a one-time, read-only extraction of the whole 1 MiB flash in mask-ROM download mode. fBox never writes in this mode.',
+  ramLoader: `fBox will upload a JieLi program (wl82loader.bin, SHA-256 ${REFERENCE_LOADER.sha256.slice(0, 8)}...) into the device's RAM and run it. Flash is not written. This has not been validated on hardware by fBox.`,
   chipFamilyIdentity: "The check 'USB 4C4A:8057, WL82 UBOOT1.00' identifies the JieLi chip family, not the FM-1. The loader runs before the FM-1 chip key can be checked. I confirm the only such device attached is my FM-1.",
   powerCycle: 'Afterwards the unit stays in download mode until I power-cycle it.',
 } as const;

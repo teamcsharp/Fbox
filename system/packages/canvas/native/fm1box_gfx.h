@@ -1,5 +1,5 @@
 /*
- * fm1box_gfx — band renderer for FM1box display lists (portable C99, no malloc, no floating point).
+ * fm1box_gfx — band renderer for fBox display lists (portable C99, no malloc, no floating point).
  *
  * The FM-1 firmware has no full framebuffer: it renders the 240x240 RGB565 panel in 16-row bands into
  * one band buffer and sends each dirty band over SPI/DMA. This renderer draws one band of a compiled

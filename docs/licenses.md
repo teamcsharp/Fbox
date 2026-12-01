@@ -7,17 +7,17 @@ Status: living document (first issue 2026-12-01). Sources and line-level citatio
 [discovery/firmware-hub.md](discovery/firmware-hub.md). This is an engineering reading of the licence
 texts, not legal advice. The machine-readable SBOM is generated at packaging time (see [release.md](release.md)).
 
-## 1. What FM1box ships
+## 1. What fBox ships
 
 | Component | Where | Licence | Shipped in the app? | Notes |
 |---|---|---|---|---|
-| FM1box application code | `system/apps`, `system/packages` | MIT (`system/LICENSE`) | yes | |
+| fBox application code | `system/apps`, `system/packages` | MIT (`system/LICENSE`) | yes | |
 | Electron, Chromium, Node | runtime | MIT / BSD-style / others | yes | Electron's `LICENSES.chromium.html` ships in every build |
 | npm dependencies (React, dockview, @xyflow/react, zod, zustand, fflate, minisearch, lucide-react, …) | bundled into `out/` | MIT / ISC / Apache-2.0 | yes | exact list + versions come from the lockfile → SBOM |
 | `fm1-emu` emulator core (`fm1-isa`, `fm1-core`, `fm1-soc`, `fm1-web`, two panel sources) | `system/native/fm1-emu` → `packages/twin/assets/fm1_web.wasm` | MIT © 2026 Joakim Eriksson | yes, with LICENSE | unmodified vendored sources at commit `364138f`; see `system/native/fm1-emu/UPSTREAM.md` |
-| FM1box DSP kernels, graphics runtime, flow runtime (C + TS) | `packages/instruments`, `canvas`, `motion` | project's own (originals) | yes | not derived from GPL firmware sources |
+| fBox DSP kernels, graphics runtime, flow runtime (C + TS) | `packages/instruments`, `canvas`, `motion` | project's own (originals) | yes | not derived from GPL firmware sources |
 
-## 2. What FM1box downloads or locates at setup (never bundled unless stated)
+## 2. What fBox downloads or locates at setup (never bundled unless stated)
 
 | Dependency | Licence / terms | Bundle offline? | Handling |
 |---|---|---|---|
@@ -29,17 +29,17 @@ texts, not legal advice. The machine-readable SBOM is generated at packaging tim
 | JieLi pi32v2 toolchain 2.5.3 (clang 4.0.1) | **terms unknown** — no licence text found on the vendor page; community sources claim redistribution is forbidden (unverified) | **no** | downloaded at setup with consent from the vendor's own URL, or user-provided path; verified against the per-file hashes in M-VAVE's `sdk/manifest.json`; never committed, cached only on the user's machine |
 | Ghidra | Apache-2.0 | allowed, but large | optional, user-provided or downloaded on request; needs a JDK |
 | Blender | GPL (runs as a separate program) | not bundled | optional, existing installs are located |
-| FM1box Blender add-on (`packages/blender/addon`) | GPL-3.0-or-later (it imports `bpy`) | shipped as separate script files, run only inside Blender | communicates with FM1box only through files (IR exchange directory) |
+| fBox Blender add-on (`packages/blender/addon`) | GPL-3.0-or-later (it imports `bpy`) | shipped as separate script files, run only inside Blender | communicates with fBox only through files (IR exchange directory) |
 
 ## 3. Firmware sources and what may be done with them
 
-| Source | Licence | FM1box use |
+| Source | Licence | fBox use |
 |---|---|---|
 | `m-vave/fm1_open` app, SDK headers, build scripts | GPL-3.0-only with an M-VAVE linking exception | read + analyse; build unmodified or user-modified; outputs that include these sources are GPL-3.0 |
-| `m-vave/fm1_open` `sdk/lib/libfm1_engine.a` (engine, RTOS, USB, Bluetooth) | proprietary binary, redistribution granted for FM-1 devices only | linked only when the user builds the official app; never redistributed by FM1box; analysed as a binary |
+| `m-vave/fm1_open` `sdk/lib/libfm1_engine.a` (engine, RTOS, USB, Bluetooth) | proprietary binary, redistribution granted for FM-1 devices only | linked only when the user builds the official app; never redistributed by fBox; analysed as a binary |
 | `m-vave/fm1_open` boot/update resources, `FM-1_015.fwsc` | Apache-2.0 (as distributed by M-VAVE) | may be cached and used as fixtures |
 | Stock firmware V14/V16 from m-vave.com | no licence stated | downloaded by the user from the vendor; cached locally; never redistributed |
-| `charlesvestal/fm1-base` | MPL-2.0 file-by-file ("your own files may use any licence") | preferred open platform for FM1box-generated firmware; MPL files stay MPL |
+| `charlesvestal/fm1-base` | MPL-2.0 file-by-file ("your own files may use any licence") | preferred open platform for fBox-generated firmware; MPL files stay MPL |
 | `hugelton/felucca-bsp` | MPL-2.0 | hardware layer under the same terms |
 | `hugelton/Felucca-Engines` | MIT | reusable with notice |
 | Felucca, SLOOP, Dinghy, FM-Stud1o, Melodee, Skiff and most Hub firmware | GPL-3.0(-only) | components extracted from them make the resulting firmware GPL-3.0; the Composer records this and blocks mixing with incompatible terms |
@@ -62,4 +62,4 @@ texts, not legal advice. The machine-readable SBOM is generated at packaging tim
 
 - JieLi toolchain licence text: still unknown (R21.3). Resolution: obtain the text from JieLi or M-VAVE.
 - Seven Hub entries state no licence; they are treated as "all rights reserved" (inspect + emulate only).
-- FM1box itself is MIT-licensed (operator decision, 2026-12-01; `system/LICENSE`).
+- fBox itself is MIT-licensed (operator decision, 2026-12-01; `system/LICENSE`).

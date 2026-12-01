@@ -9,7 +9,7 @@
  *     decides first (no SysEx, no system-common, no running status, one message per call)
  *   - incoming SysEx is dropped and counted (never recorded)
  *   - no monitoring: the worklet output goes through a zero gain (FM1 Open mixes host playback into its
- *     capture stream, so FM1box never plays to the device while capturing)
+ *     capture stream, so fBox never plays to the device while capturing)
  *   - a device that disappears (track ended / devicechange) is reported as `lost`, never silently
  *   - while the bridge flashes (device:event flash-progress) the MIDI ports are released and sends refused
  *

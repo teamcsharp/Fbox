@@ -1,5 +1,5 @@
 /**
- * App-icon menu at the top-left (OP-11): the FM1box icon + wordmark open a menu with the splash screen,
+ * App-icon menu at the top-left (OP-11): the fBox icon + wordmark open a menu with the splash screen,
  * the welcome screen (also over an open project), the changelog, the documentation and About.
  * The overlays it opens live here, so they work in every state of the shell.
  */
@@ -41,7 +41,7 @@ function openMenu(e: ReactMouseEvent<HTMLButtonElement>): void {
     { id: 'appmenu.changelog', label: 'Changelog', icon: <ScrollText size={13} />, disabled: !getDialog('docs.changelog'), onSelect: () => useDialog.getState().show('docs.changelog') },
     { id: 'appmenu.docs', label: 'Documentation', icon: <BookOpen size={13} />, shortcut: 'F1', disabled: !getDialog('docs.browser'), onSelect: () => useDialog.getState().show('docs.browser') },
     { separator: true },
-    { id: 'appmenu.about', label: 'About FM1box', icon: <Info size={13} />, onSelect: () => show('about') },
+    { id: 'appmenu.about', label: 'About fBox', icon: <Info size={13} />, onSelect: () => show('about') },
   ];
   openContextMenu({ x: r.left, y: r.bottom + 2 }, items, { minWidth: 220 });
 }
@@ -54,9 +54,9 @@ function About({ onClose }: { onClose: () => void }) {
   const v = info.data;
   const openDoc = (doc: string) => { onClose(); useDialog.getState().show('docs.browser', { doc }); };
   return (
-    <Modal title="About FM1box" onClose={onClose} width={520} testId="about-dialog">
+    <Modal title="About fBox" onClose={onClose} width={520} testId="about-dialog">
       <div className="fm-about">
-        <div className="fm-about-head"><FmLogo size={48} /><div><h2>FM1<span>box</span></h2><div className="fm-muted">Firmware creation studio for the M-VAVE FM-1</div></div></div>
+        <div className="fm-about-head"><FmLogo size={48} /><div><h2>f<span>Box</span></h2><div className="fm-muted">Firmware creation studio for the M-VAVE FM-1</div></div></div>
         <table>
           <tbody>
             <tr><th>Version</th><td data-testid="about-version">{v?.version ?? (globalThis as { fm1box?: { appVersion?: string } }).fm1box?.appVersion ?? '…'}</td></tr>
@@ -66,7 +66,7 @@ function About({ onClose }: { onClose: () => void }) {
           </tbody>
         </table>
         <div className="fm-about-actions">
-          <Button title="Open the licence audit of FM1box and its components" disabled={!getDialog('docs.browser')} onClick={() => openDoc('licenses.md')}>Licences</Button>
+          <Button title="Open the licence audit of fBox and its components" disabled={!getDialog('docs.browser')} onClick={() => openDoc('licenses.md')}>Licences</Button>
           <Button title="Open the product changelog" disabled={!getDialog('docs.changelog')} onClick={() => { onClose(); useDialog.getState().show('docs.changelog'); }}>Changelog</Button>
           <Button variant="primary" title="Close" onClick={onClose}>Close</Button>
         </div>
@@ -86,22 +86,22 @@ function AppOverlays() {
   return null;
 }
 
-/** The top-left FM1box icon button (with the wordmark) and its overlays. */
+/** The top-left fBox icon button (with the wordmark) and its overlays. */
 export const AppMenu = memo(function AppMenu() {
   useEffect(() => {
     const offs = [
       registerCommand({ id: 'shell.showSplash', title: 'Splash screen', group: 'Help', separator: true, run: () => useAppOverlay.getState().show('splash') }),
       registerCommand({ id: 'shell.showWelcome', title: 'Welcome screen', group: 'Help', run: () => useAppOverlay.getState().show('welcome') }),
-      registerCommand({ id: 'shell.about', title: 'About FM1box', group: 'Help', run: () => useAppOverlay.getState().show('about') }),
+      registerCommand({ id: 'shell.about', title: 'About fBox', group: 'Help', run: () => useAppOverlay.getState().show('about') }),
     ];
     return () => { for (const off of offs) off(); };
   }, []);
   return (
     <>
       <style>{APPMENU_CSS}</style>
-      <button type="button" className="fm-appmenu-btn" data-testid="app-menu" aria-haspopup="menu" aria-label="FM1box menu" title="FM1box menu: splash screen, welcome screen, changelog, documentation, about" onClick={openMenu}>
+      <button type="button" className="fm-appmenu-btn" data-testid="app-menu" aria-haspopup="menu" aria-label="fBox menu" title="fBox menu: splash screen, welcome screen, changelog, documentation, about" onClick={openMenu}>
         <FmLogo size={18} />
-        <span className="fm-brand">FM1<span>box</span></span>
+        <span className="fm-brand">f<span>Box</span></span>
       </button>
       <AppOverlays />
     </>

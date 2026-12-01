@@ -277,7 +277,7 @@ describe('tasks through the service', () => {
     const chats = w.fake.log.filter((r) => r.path === '/api/chat');
     // Few tools registered: all are inlined and the harness's own agent.* tools are never offered to the model.
     expect(chats[0]!.body.tools.map((t: any) => t.function.name)).toEqual(['recipe_addInstrumentWithScreen', 'recipe_fixBuildError', 'recipe_newSynthProject', 'docs_index', 'docs_search', 'preset_get']); // one-call recipes first
-    expect(chats[0]!.body.messages[0].content).toContain('You are the FM1box assistant'); // the product prompt, not the generic one
+    expect(chats[0]!.body.messages[0].content).toContain('You are the fBox assistant'); // the product prompt, not the generic one
     expect(chats[0]!.body).toMatchObject({ think: false, options: { num_ctx: 4096 } });
     expect(chats[1]!.body.messages.at(-1)).toMatchObject({ role: 'tool', tool_name: 'preset_get' });
 

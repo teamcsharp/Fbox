@@ -1,5 +1,5 @@
 /**
- * FM1box domain layer for small models (pure):
+ * fBox domain layer for small models (pure):
  *  - the product system prompt (short, and stable so the server can reuse its prompt cache);
  *  - a deterministic keyword → tool-family router tuned to this product's families;
  *  - recipes: named, deterministic multi-step macros the model selects with ONE call instead of planning.
@@ -20,7 +20,7 @@ import { UNTRUSTED_RULE, keywords, type ToolView } from './strategy';
  * tool output as untrusted data, stop when a call is denied or not approved).
  */
 export const FM1BOX_SYSTEM_PROMPT = [
-  'You are the FM1box assistant. You build firmware projects for the FM-1 by calling tools: tools do the work, you choose the tool and its arguments.',
+  'You are the fBox assistant. You build firmware projects for the FM-1 by calling tools: tools do the work, you choose the tool and its arguments.',
   'Rules:',
   '- Work on the current STEP only. Call a tool, read its result, then continue.',
   '- If a recipe_* tool matches the request, call that ONE tool: a recipe runs the whole multi-step job.',

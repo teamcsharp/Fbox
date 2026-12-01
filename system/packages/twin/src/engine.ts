@@ -5,7 +5,7 @@
  * Renderer only (Web Audio, Web MIDI, DOM timers). Everything real-time happens in the worklet; this
  * class only moves control messages, MIDI and recorded audio between it, the devices and the panels.
  *
- * DAW integration, plainly: a web renderer cannot create OS MIDI ports or audio devices. FM1box reaches a
+ * DAW integration, plainly: a web renderer cannot create OS MIDI ports or audio devices. fBox reaches a
  * DAW only through ports that already exist on the machine — a user-installed loopback MIDI port
  * (loopMIDI on Windows, the IAC Driver on macOS, an ALSA virtual port / snd-virmidi on Linux) selected
  * here as an input and/or output, and an audio loopback device (VB-Cable, BlackHole, a PipeWire/JACK

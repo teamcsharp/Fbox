@@ -61,7 +61,7 @@ export function roleOfKind(kind: string): ElementRole {
   }
 }
 
-/** Built-in FM1box instrument template that approximates a sound source, from its name and description. */
+/** Built-in fBox instrument template that approximates a sound source, from its name and description. */
 export function reimplementationTemplate(text: string): string {
   const t = text.toLowerCase();
   if (/\bfm\b|operator|dx7|\bfm[0-9]|algorithm/.test(t)) return 'fm1box.fmKeys';
@@ -171,7 +171,7 @@ export function planExtraction(input: PlanInput): ExtractionPlan {
     reasons.push(`${input.firmware.name} ${input.firmware.version} has no source tree in this analysis: nothing can be copied (binary code is not lifted).`);
     const verdict: Verdict = reimplementation.kind === 'none' ? 'blocked' : 'reimplement';
     if (verdict === 'reimplement') reasons.push(`Alternative: ${reimplementation.why}`);
-    else reasons.push('No FM1box-native route reproduces this kind of element; observe it in the emulator (twin.open) and rebuild it by hand.');
+    else reasons.push('No fBox-native route reproduces this kind of element; observe it in the emulator (twin.open) and rebuild it by hand.');
     base.licences = { ...base.licences, reusable: false, resultIfAdded: 'n/a (nothing copied)', notes: [`Licence of the original: ${input.firmware.licence ?? 'not stated'} (${fam}).`] };
     return { ...base, verdict, reasons, adapters: [], reimplementation, confidence: 'inferred' };
   }
@@ -534,7 +534,7 @@ export function planExtraction(input: PlanInput): ExtractionPlan {
   } else if (!reusableFamily(fam) && fam !== 'weak-copyleft' && !copied.every((f) => reusableFamily(licenceFamily(f.licence)))) {
     verdict = reimplementation.kind === 'none' ? 'blocked' : 'reimplement';
     reasons.push(`The firmware's terms (${treeLicence ?? 'no licence stated'}) do not allow reusing its code: ${nonReusable.length} of ${copied.length} file(s) cannot be copied.`);
-    reasons.push(reimplementation.kind === 'none' ? 'No FM1box-native route reproduces it.' : `Proposed: ${reimplementation.why}`);
+    reasons.push(reimplementation.kind === 'none' ? 'No fBox-native route reproduces it.' : `Proposed: ${reimplementation.why}`);
   } else if (nonReusable.length) {
     verdict = reimplementation.kind === 'none' ? 'blocked' : 'reimplement';
     reasons.push(`Files with terms that forbid reuse are in the closure: ${nonReusable.map((f) => `${f.path} (${f.licence ?? 'no licence'})`).slice(0, 4).join('; ')}.`);
@@ -607,19 +607,19 @@ export function mergeRanges(rs: Array<[number, number]>): Array<[number, number]
   return out;
 }
 
-/** The FM1box-native replacement the composer proposes for a role (no code of the original is used). */
+/** The fBox-native replacement the composer proposes for a role (no code of the original is used). */
 export function proposeReimplementation(role: ElementRole, entity: Pick<Entity, 'name' | 'summary'>, widgetScreenId: string | null): ReimplementationProposal {
   switch (role) {
     case 'instrument': case 'dsp': case 'effect': {
       const template = reimplementationTemplate(`${entity.name} ${entity.summary}`);
-      return { kind: 'dsp-graph', template, why: `an FM1box DSP graph from the built-in template ${template}, tuned by ear and by composer.verify's audio comparison against the original in the emulator (an approximation, not a copy)` };
+      return { kind: 'dsp-graph', template, why: `an fBox DSP graph from the built-in template ${template}, tuned by ear and by composer.verify's audio comparison against the original in the emulator (an approximation, not a copy)` };
     }
     case 'screen': case 'widget':
       return widgetScreenId
-        ? { kind: 'canvas-component', widgetScreenId, why: 'an editable FM1box canvas component rebuilt by the widget study (anatomy.widgetToComponent): widgets, not code' }
-        : { kind: 'canvas-component', why: 'an FM1box screen drawn in the canvas editor from a screenshot of the original in the emulator' };
+        ? { kind: 'canvas-component', widgetScreenId, why: 'an editable fBox canvas component rebuilt by the widget study (anatomy.widgetToComponent): widgets, not code' }
+        : { kind: 'canvas-component', why: 'an fBox screen drawn in the canvas editor from a screenshot of the original in the emulator' };
     case 'control-map': return { kind: 'control-map', why: 'the same control assignments entered in the project\'s control map (data, not code)' };
-    case 'animation': return { kind: 'motion', why: 'an FM1box motion (slide / fade / wipe) with the original\'s timing measured in the emulator' };
-    default: return { kind: 'none', why: 'no FM1box-native equivalent' };
+    case 'animation': return { kind: 'motion', why: 'an fBox motion (slide / fade / wipe) with the original\'s timing measured in the emulator' };
+    default: return { kind: 'none', why: 'no fBox-native equivalent' };
   }
 }

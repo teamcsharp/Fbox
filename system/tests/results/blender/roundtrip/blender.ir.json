@@ -67,7 +67,7 @@
             "align": "left",
             "color": "#FFFFFF",
             "scale": 2,
-            "text": "FM1box"
+            "text": "fBox"
           },
           "bindings": {
             "text": {
@@ -936,7 +936,7 @@
       "frameEnd": 25
     },
     "camera": {
-      "name": "FM1box Camera",
+      "name": "fBox Camera",
       "type": "ORTHO",
       "orthoScale": 240,
       "location": [
@@ -1028,7 +1028,7 @@
   },
   "provenance": {
     "source": "blender",
-    "exportedAt": "2026-12-01T15:33:13.000Z",
+    "exportedAt": "2026-12-01T18:53:20.000Z",
     "blendFile": "scene.blend"
   }
 }

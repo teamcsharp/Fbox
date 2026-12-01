@@ -81,7 +81,7 @@ export async function runSelfTest(registry: ToolRegistry, getWindow: () => Brows
     const screens = Array.isArray(list) ? list : (list.screens ?? []);
     const id = screens[0]?.id;
     if (!id) throw new Error('no screen');
-    need(await call('screen.addWidget', { screenId: id, type: 'text', x: 8, y: 8, props: { text: 'FM1box' } }), 'screen.addWidget');
+    need(await call('screen.addWidget', { screenId: id, type: 'text', x: 8, y: 8, props: { text: 'fBox' } }), 'screen.addWidget');
     return { detail: need(await call('screen.render', { screenId: id }), 'screen.render') };
   });
   await run('budget', 'Hardware budget', async () => {
@@ -127,13 +127,13 @@ export async function runSelfTest(registry: ToolRegistry, getWindow: () => Brows
 
   const failed = checks.filter((c) => c.status === 'fail').length;
   const report = {
-    product: 'FM1box', version: app.getVersion(), platform: process.platform, arch: process.arch,
+    product: 'fBox', version: app.getVersion(), platform: process.platform, arch: process.arch,
     electron: process.versions.electron, ranAt: new Date().toISOString(), totalMs: Date.now() - started,
     summary: { pass: checks.filter((c) => c.status === 'pass').length, fail: failed, skipped: checks.filter((c) => c.status === 'skipped').length },
     checks,
   };
   await writeFile(out, JSON.stringify(report, null, 2), 'utf8');
-  console.log(`FM1box self-test: ${report.summary.pass} pass, ${report.summary.fail} fail, ${report.summary.skipped} skipped → ${out}`);
+  console.log(`fBox self-test: ${report.summary.pass} pass, ${report.summary.fail} fail, ${report.summary.skipped} skipped → ${out}`);
   app.exit(failed ? 1 : 0);
   return new Promise<never>(() => undefined);
 }

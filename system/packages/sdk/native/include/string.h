@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * FM1box freestanding <string.h> for FM-1 firmware builds (felucca-bsp platform).
+ * fBox freestanding <string.h> for FM-1 firmware builds (felucca-bsp platform).
  * The definitions are the platform's: felucca-bsp chip/libc.c, compiled into the platform adapter unit.
  */
 #ifndef FM1BOX_STRING_H

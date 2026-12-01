@@ -219,7 +219,7 @@ export class SimulatedFm1 {
   /** MIDI ports the host can currently see (0 or 1). A new id after every re-enumeration, as with real USB. */
   ports(): MidiPortInfo[] {
     if (!this.cable || (this.mode !== 'app' && this.mode !== 'update-loader')) return [];
-    return [{ id: `sim:${this.label}:${this.enumeration}`, name: this.portName()!, manufacturer: 'FM1box simulator', state: 'connected' }];
+    return [{ id: `sim:${this.label}:${this.enumeration}`, name: this.portName()!, manufacturer: 'fBox simulator', state: 'connected' }];
   }
   /** USB ids, as an operator would read them in the OS device list. */
   usb(): { vid: number; pid: number } | null {

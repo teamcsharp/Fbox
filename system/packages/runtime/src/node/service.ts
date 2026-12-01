@@ -60,7 +60,7 @@ export interface RuntimeHost {
     userData: string;
     /** app.getPath('logs'). */
     logs: string;
-    /** app.getPath('documents'): the default workspace is <documents>/FM1box. */
+    /** app.getPath('documents'): the default workspace is <documents>/fBox. */
     documents: string;
     temp: string;
   };
@@ -173,12 +173,12 @@ export interface RuntimeService {
   setupRepair(step: WizardStepId, signal?: AbortSignal): Promise<SetupView>;
 
   exportDiagnostics(opts?: { path?: string | null; pick?: boolean }): Promise<{ path: string; bytes: number; bundle: DiagnosticsBundle }>;
-  /** What "Remove FM1box data" deletes and keeps; reading it deletes nothing. */
+  /** What "Remove fBox data" deletes and keeps; reading it deletes nothing. */
   uninstallPlan(): Promise<UninstallPlan>;
   /**
    * Delete the items of the removal plan (credentials, managed tools, logs, diagnostics, settings and
    * setup state, the default cache; `include` adds ticked optional items). The workspace is never touched.
-   * Needs `consent: true`. Afterwards the service refuses further changes until FM1box is restarted.
+   * Needs `consent: true`. Afterwards the service refuses further changes until fBox is restarted.
    */
   removeAppData(opts: { consent: boolean; include?: RemovableId[] }): Promise<RemoveDataResult>;
 
@@ -187,7 +187,7 @@ export interface RuntimeService {
    * assistant's): a real chat request and a real tool-call request through the audited gateway.
    */
   testModel(opts: { providerId: string; model: string; signal?: AbortSignal }): Promise<SmokeReport>;
-  /** Import a local GGUF file into the Ollama FM1box uses (`ollama create <name>` with `FROM <file>`). */
+  /** Import a local GGUF file into the Ollama fBox uses (`ollama create <name>` with `FROM <file>`). */
   importGguf(opts: { path: string; name: string }): Promise<{ ok: boolean; name: string; path: string; bytes: number | null; problems: string[]; output: string }>;
   /** Check the bundled components the desktop listed (see RuntimeDeps.bundledComponents). */
   components(): Promise<ComponentsReport>;
@@ -231,7 +231,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     toolsDir: path.join(userData, 'tools'),
     downloadsDir: path.join(userData, 'cache', 'downloads'),
     diagnosticsDir: path.join(userData, 'diagnostics'),
-    defaultWorkspace: path.join(host.paths.documents, 'FM1box'),
+    defaultWorkspace: path.join(host.paths.documents, 'fBox'),
   };
 
   const logRing: LogLine[] = [];
@@ -271,7 +271,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
   /** Set by removeAppData: the files behind the in-memory state are gone; nothing may be written again. */
   let dataRemoved = false;
   const refuseAfterRemoval = () => {
-    if (dataRemoved) throw new RuntimeError('data_removed', 'FM1box data was removed in this session', 'Quit FM1box and start it again; setup then begins from the first step.');
+    if (dataRemoved) throw new RuntimeError('data_removed', 'fBox data was removed in this session', 'Quit fBox and start it again; setup then begins from the first step.');
   };
 
   const effectiveDirs = () => {
@@ -352,7 +352,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     refuseAfterRemoval();
     if (!SECRET_NAME_PATTERN.test(name)) throw new RuntimeError('invalid_input', 'secret names may only contain letters, digits and _ . : -');
     if (!host.secrets.isAvailable()) {
-      throw new RuntimeError('secrets_unavailable', 'this system has no secure credential storage available', 'On Linux install and unlock a keyring (gnome-keyring or KWallet). FM1box will not store credentials in plain files.');
+      throw new RuntimeError('secrets_unavailable', 'this system has no secure credential storage available', 'On Linux install and unlock a keyring (gnome-keyring or KWallet). fBox will not store credentials in plain files.');
     }
     if (value === null || value === '') {
       await host.secrets.delete(name);
@@ -397,16 +397,16 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
       if (ok !== false) {
         const hp = hostPortOfUrl(userUrl);
         if (supervisor.has(OLLAMA_SERVICE) && supervisor.status(OLLAMA_SERVICE).managed) await supervisor.unregister(OLLAMA_SERVICE);
-        supervisor.registerExternal({ id: OLLAMA_SERVICE, name: 'Ollama (your own, reused)', url: userUrl, port: hp?.port ?? null, detail: `Ollama ${userApi.version} was already running; FM1box uses it and never stops it.` });
+        supervisor.registerExternal({ id: OLLAMA_SERVICE, name: 'Ollama (your own, reused)', url: userUrl, port: hp?.port ?? null, detail: `Ollama ${userApi.version} was already running; fBox uses it and never stops it.` });
         await upsertProvider({ id: LOCAL_PROVIDER_ID, kind: 'ollama', label: 'Local Ollama', baseUrl: userUrl, source: 'local', approved: true, secretRef: null, addedAt: new Date().toISOString(), lastProbe: null });
         return userUrl;
       }
       if (mode === 'external') {
-        throw new RuntimeError('ollama_outdated', `the running Ollama ${userApi.version} is too old for ${tag} (needs >= ${required})`, 'Update your Ollama, pick another model, or set Ollama mode to "auto" so FM1box can run a managed copy side by side.');
+        throw new RuntimeError('ollama_outdated', `the running Ollama ${userApi.version} is too old for ${tag} (needs >= ${required})`, 'Update your Ollama, pick another model, or set Ollama mode to "auto" so fBox can run a managed copy side by side.');
       }
       // Keep it visible; it stays untouched while a managed copy runs next to it.
       const hp = hostPortOfUrl(userUrl);
-      supervisor.registerExternal({ id: USER_OLLAMA_SERVICE, name: 'Ollama (your own, too old for the selected model)', url: userUrl, port: hp?.port ?? null, detail: `Ollama ${userApi.version} keeps running untouched; ${tag} needs >= ${required}, so FM1box uses its managed copy instead.` });
+      supervisor.registerExternal({ id: USER_OLLAMA_SERVICE, name: 'Ollama (your own, too old for the selected model)', url: userUrl, port: hp?.port ?? null, detail: `Ollama ${userApi.version} keeps running untouched; ${tag} needs >= ${required}, so fBox uses its managed copy instead.` });
     } else if (mode === 'external') {
       throw new RuntimeError('ollama_not_running', `Ollama mode is "external" but nothing answers at ${userUrl}`, 'Start your Ollama, or set Ollama mode to "auto" in Settings.');
     }
@@ -415,8 +415,8 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     const report = await discoverOllamaReport({ settings, fetch: gateway.fetch, managedToolsDir: paths.toolsDir, selectedModel: tag, runner, platform, arch, env, scanDefaultLocations: deps.scanDefaultLocations });
     const managed = (report.extra?.managed ?? null) as { path: string | null; version: string | null } | null;
     const candidates: DependencyInstance[] = [
-      ...(mode === 'managed' ? [] : report.instances.filter((i) => i.source !== 'FM1box managed tools directory')),
-      ...(managed?.path ? [{ path: managed.path, version: managed.version, source: 'FM1box managed tools directory' }] : []),
+      ...(mode === 'managed' ? [] : report.instances.filter((i) => i.source !== 'fBox managed tools directory')),
+      ...(managed?.path ? [{ path: managed.path, version: managed.version, source: 'fBox managed tools directory' }] : []),
     ];
     // A binary whose version was read and is new enough wins over one whose version is unknown.
     const chosen = candidates.find((c) => c.path && versionAtLeast(c.version, required) === true) ?? candidates.find((c) => c.path && versionAtLeast(c.version, required) === null);
@@ -432,7 +432,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     const url = `http://127.0.0.1:${port}`;
     if (supervisor.has(OLLAMA_SERVICE)) await supervisor.unregister(OLLAMA_SERVICE);
     supervisor.register({
-      id: OLLAMA_SERVICE, name: chosen.source === 'FM1box managed tools directory' ? `Ollama ${chosen.version ?? ''} (managed)`.replace('  ', ' ') : `Ollama ${chosen.version ?? ''} (started by FM1box)`.replace('  ', ' '),
+      id: OLLAMA_SERVICE, name: chosen.source === 'fBox managed tools directory' ? `Ollama ${chosen.version ?? ''} (managed)`.replace('  ', ' ') : `Ollama ${chosen.version ?? ''} (started by fBox)`.replace('  ', ' '),
       command: chosen.path, args: ['serve'], port, url,
       env: {
         ...env,
@@ -545,7 +545,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
       const check = await gateway.check(baseUrl, 'lan-probe');
       const cls: NetClass | 'unresolved' = check.destination?.cls ?? 'unresolved';
       if (cls === 'public' && input.confirmPublic !== true) {
-        throw new RuntimeError('public_endpoint', `${hp.host} is a public internet address`, 'FM1box is local-first and never adds cloud endpoints on its own. Pass confirmPublic: true only if this is your own server and you accept that prompts and project content are sent to it.');
+        throw new RuntimeError('public_endpoint', `${hp.host} is a public internet address`, 'fBox is local-first and never adds cloud endpoints on its own. Pass confirmPublic: true only if this is your own server and you accept that prompts and project content are sent to it.');
       }
       if (cls === 'public' && settings.offline) throw new RuntimeError('offline', 'strict offline mode is on', 'Turn strict offline mode off first.');
       if (cls !== 'public' && !check.decision.allow) {
@@ -892,7 +892,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
   }
 
   async function removeAppData(opts: { consent: boolean; include?: RemovableId[] }): Promise<RemoveDataResult> {
-    if (opts.consent !== true) throw new RuntimeError('consent_required', 'deleting FM1box data needs your explicit agreement', 'Tick the box that confirms what is deleted, then press "Delete now".');
+    if (opts.consent !== true) throw new RuntimeError('consent_required', 'deleting fBox data needs your explicit agreement', 'Tick the box that confirms what is deleted, then press "Delete now".');
     refuseAfterRemoval();
     const plan = await uninstallPlan();
     const include = new Set(opts.include ?? []);
@@ -939,7 +939,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     lastJob = null;
     smokeReport = null;
     try {
-      host.log('warn', 'runtime', `FM1box data removed by the operator: ${result.removed.map((r) => r.id).join(', ')}${result.failed.length ? `; not removed: ${result.failed.map((f) => f.id).join(', ')}` : ''}`);
+      host.log('warn', 'runtime', `fBox data removed by the operator: ${result.removed.map((r) => r.id).join(', ')}${result.failed.length ? `; not removed: ${result.failed.map((f) => f.id).join(', ')}` : ''}`);
     } catch {
       /* logging must never break the removal */
     }

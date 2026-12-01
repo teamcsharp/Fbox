@@ -45,11 +45,11 @@ describe('project document generators', () => {
     expect(hashes).toMatchInlineSnapshot(`
       {
         "changelog": "37eebc897d5d09d018e8add7ae09e6f93bbf4c40e1e03f10ea92a9806f5337b2",
-        "firmware-page": "4eeec9f5f8d664524bab7937afeae4e4b026aaa8c3efc98ee51b1d8795dff7ca",
-        "hotkeys": "63d9a03be67d92cdb6873a07b9c6e3f2a45fbe3ca828c3b3704f54ebb5b24f9a",
-        "howto": "a7b33f41ebd4c15a0ba1cc805e18a89d906daaadfc06d3b22c7ec491c404bc80",
-        "manual": "f66cfd19cfbdcb3966849652fa3da8d1c54670dddd77abfbe25bdd5b6e478c2e",
-        "pitch": "262d5d05c2fa5bc7b1487fc31be4c1cd35b416b26d7eb81cfde8ce0131e16971",
+        "firmware-page": "3d7fb42966163c34afd6af20c2fd9cc7f91dcc8b66995ec004e34b1517773a4e",
+        "hotkeys": "68876bb5f3dc06d5c806930e714260dfa4b169239a3fd07adedffe76c7131387",
+        "howto": "1a65996af10639b9060fa836c7d0eb092248d90bb3938d4dcd2211ac9be8cae5",
+        "manual": "4d21d35f57d3a588e2f9f24822026b81edd2f99be4691160c70909e1c7eaeb66",
+        "pitch": "965222fbc64cbe5fab482c1c3fcc8d496528795057d6e197c912f939a40a17fa",
       }
     `);
   });

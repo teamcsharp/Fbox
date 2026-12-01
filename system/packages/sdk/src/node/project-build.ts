@@ -1,5 +1,5 @@
 /**
- * buildProject(): FM1box project -> generated sources -> compile -> link -> map -> package -> manifest,
+ * buildProject(): fBox project -> generated sources -> compile -> link -> map -> package -> manifest,
  * through the same BuildEngine (and cache) that builds the upstream reference firmwares.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -64,7 +64,7 @@ export function locatePlatform(o: { resourcesDir?: string; env?: NodeJS.ProcessE
     seen.push(`${dir} (digest ${d.digest.slice(0, 12)}…, another revision)`);
   }
   fail('platform_missing', `The target platform felucca-bsp@${FELUCCA_BSP_COMMIT.slice(0, 12)} was not found.${seen.length ? ' Found but refused: ' + seen.join('; ') : ''}`, {
-    hint: `Provide a checkout of https://github.com/hugelton/felucca-bsp at commit ${FELUCCA_BSP_COMMIT} (MPL-2.0) and set FM1BOX_FELUCCA_BSP to it, or install the FM1box platform resources.`,
+    hint: `Provide a checkout of https://github.com/hugelton/felucca-bsp at commit ${FELUCCA_BSP_COMMIT} (MPL-2.0) and set FM1BOX_FELUCCA_BSP to it, or install the fBox platform resources.`,
   });
 }
 
@@ -119,7 +119,7 @@ export function scaffoldProject(projectDir: string, nativeDir: string = DEV_NATI
 }
 
 /**
- * Build an FM1box project: generate (tables; for a designed project the screens, flow and instrument emitters and
+ * Build an fBox project: generate (tables; for a designed project the screens, flow and instrument emitters and
  * the bindings) -> compile -> link -> map -> image -> package -> manifest, through the content-addressed cache.
  * A template project (no screens, no graphs) gets src/app.c scaffolded on its first build.
  */
@@ -127,7 +127,7 @@ export async function buildProject(project: Project, o: BuildProjectOptions): Pr
   const projectDir = resolve(o.projectDir);
   if (!existsSync(projectDir) || !statSync(projectDir).isDirectory()) fail('no_project_dir', `Project directory "${projectDir}" does not exist.`);
   const nativeDir = o.nativeDir ?? DEV_NATIVE_DIR;
-  if (!existsSync(join(nativeDir, 'fm1box_hal_fm1.c'))) fail('sdk_resources_missing', `The FM1box platform adapter was not found in "${nativeDir}".`, { hint: 'Reinstall FM1box; the SDK native sources are part of the application resources.' });
+  if (!existsSync(join(nativeDir, 'fm1box_hal_fm1.c'))) fail('sdk_resources_missing', `The fBox platform adapter was not found in "${nativeDir}".`, { hint: 'Reinstall fBox; the SDK native sources are part of the application resources.' });
   const canvasNativeDir = o.canvasNativeDir ?? DEV_CANVAS_NATIVE_DIR;
   const scaffolded = firmwareKind(project) === 'template' ? scaffoldProject(projectDir, nativeDir) : [];
   const userSources = listSources(projectDir);

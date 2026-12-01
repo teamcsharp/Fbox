@@ -26,7 +26,7 @@ function loopback(server: McpServer): McpTransport {
   };
 }
 
-describe('MCP server (FM1box tools exposed to an external client)', () => {
+describe('MCP server (fBox tools exposed to an external client)', () => {
   it('speaks initialize / tools/list / tools/call and never exposes flash or secrets', async () => {
     const server = new McpServer(makeRegistry());
     const uninit = await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
@@ -72,7 +72,7 @@ describe('MCP server (FM1box tools exposed to an external client)', () => {
 
 describe('MCP client (external extension tools loaded into the registry)', () => {
   it('registers remote tools under the extension origin with declared permissions, and results are marked untrusted', async () => {
-    // The "extension" here is another FM1box registry behind an MCP server.
+    // The "extension" here is another fBox registry behind an MCP server.
     const remote = new ToolRegistry();
     remote.register(defineTool({ name: 'wave.generate', family: 'wave', version: '1.0.0', description: 'Generate a wavetable', permissions: [], input: z.object({ size: z.number() }), handler: (i) => ({ samples: i.size }) }));
     remote.register(defineTool({ name: 'wave.fail', family: 'wave', version: '1.0.0', description: 'Always fails', permissions: [], input: z.object({}), handler: () => { throw new Error('boom'); } }));

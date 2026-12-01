@@ -243,7 +243,7 @@ describe('update engine against real firmware in the emulator (stage 1 only; sta
     const dir = resolve(here, '../evidence');
     mkdirSync(dir, { recursive: true });
     writeFileSync(resolve(dir, 'emu-stage1.json'), JSON.stringify({
-      what: 'FM1box update engine vs. real firmware code in the vendored fm1-emu core (emulated USB-MIDI). Stage 1 (verification) only: the emulator does not model the boot into the staged update loader, so the write stage cannot run.',
+      what: 'fBox update engine vs. real firmware code in the vendored fm1-emu core (emulated USB-MIDI). Stage 1 (verification) only: the emulator does not model the boot into the staged update loader, so the write stage cannot run.',
       notHardware: true, ranAt: new Date().toISOString(), probeWasmSha256: sha256Hex(new Uint8Array(readFileSync(wasmPath))),
       emulator: { upstream: 'https://github.com/joakimeriksson/fm1-emu', commit: '364138f70a030d95d2003dbf16f5d191ffaffe01', version: '0.5.1' },
       host: { platform: process.platform, arch: process.arch, node: process.version }, cases: evidence,

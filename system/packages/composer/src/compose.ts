@@ -1,5 +1,5 @@
 /**
- * Composition analysis (pure): what goes wrong when elements of several firmwares meet in one FM1box firmware, and
+ * Composition analysis (pure): what goes wrong when elements of several firmwares meet in one fBox firmware, and
  * how each problem is resolved — duplicate symbols (prefixing), two audio owners (mixer), two screen owners (pages),
  * competing control assignments against the FM-1's 49 controls, storage claims, the resource budget, licences, and
  * the application entry (fm1box_app.h vs the designed-project glue).
@@ -24,7 +24,7 @@ export interface AnalyzeInput {
   appEntryFiles?: string[];
   /** Does the SDK's fm1box_main.c call the fm1box_ext_* hooks (CR-SDK-COMPOSER-1)? */
   sdkHasExtHooks?: boolean;
-  /** Measured size of the FM1box platform + a minimal application (build-template.json), with its evidence. */
+  /** Measured size of the fBox platform + a minimal application (build-template.json), with its evidence. */
   platform?: { appBytes: number; ramBytes: number; evidence: string } | null;
 }
 
@@ -69,7 +69,7 @@ export function analyzeComposition(input: AnalyzeInput): CompositionAnalysis {
   for (const [name, ids] of ext) {
     const uniqIds = [...new Set(ids)];
     if (uniqIds.length > 1) add({ id: `symbol:${name}`, kind: 'symbol', severity: 'info', message: `${name} is defined by ${uniqIds.join(' and ')}: each element's copy is renamed with its prefix (${uniqIds.map((i) => `${els.find((e) => e.id === i)!.prefix}_${name}`).join(', ')}).`, elements: uniqIds, resolutions: [{ action: 'rename', label: 'Prefix per element (automatic)' }] });
-    else if (RESERVED_PREFIXES.test(name)) add({ id: `symbol:${name}`, kind: 'symbol', severity: 'info', message: `${name} (${uniqIds[0]}) collides with a platform / FM1box name: renamed ${els.find((e) => e.id === uniqIds[0])!.prefix}_${name}.`, elements: uniqIds, resolutions: [{ action: 'rename', label: 'Prefix (automatic)' }] });
+    else if (RESERVED_PREFIXES.test(name)) add({ id: `symbol:${name}`, kind: 'symbol', severity: 'info', message: `${name} (${uniqIds[0]}) collides with a platform / fBox name: renamed ${els.find((e) => e.id === uniqIds[0])!.prefix}_${name}.`, elements: uniqIds, resolutions: [{ action: 'rename', label: 'Prefix (automatic)' }] });
   }
 
   // ---- audio and screen owners ---------------------------------------------------------------------------

@@ -42,8 +42,8 @@ extraResources:
 
 ## 4. `apps/desktop/resources/docs/licenses.md`
 
-Keep (or add) the entry: "FM1box Blender add-on — GPL-3.0-or-later, separate program distributed as source
-(mere aggregation); communicates with FM1box only through files" (see `LICENSE-NOTE.md`).
+Keep (or add) the entry: "fBox Blender add-on — GPL-3.0-or-later, separate program distributed as source
+(mere aggregation); communicates with fBox only through files" (see `LICENSE-NOTE.md`).
 
 ## 5. Traceability
 

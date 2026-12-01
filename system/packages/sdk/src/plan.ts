@@ -4,7 +4,7 @@
  * `./node` executes plans (with an incremental cache); nothing here touches the filesystem.
  *
  * The same plan shape serves the upstream reference firmwares (built to prove the toolchain) and
- * FM1box-generated projects, so a pipeline proven on one is the pipeline used for the other.
+ * fBox-generated projects, so a pipeline proven on one is the pipeline used for the other.
  *
  * All paths in a plan are relative to `root` with forward slashes, exactly as the upstream scripts pass them
  * (they run every tool with the source tree as working directory).
@@ -181,7 +181,7 @@ export function dinghyPlan(o: DinghyOptions): BuildPlan {
         'Windows toolchain 2.5.3 (bin/clang.exe, bin/pi32v2-ld.exe) instead of JieLi\'s Linux toolchain; same clang 4.0.1 fork.',
         '-MD -MF <obj>.d added to every compile (dependency tracking; does not change code generation).',
         '-Map=<file> added to both links (does not change the ELF).',
-        'Section bytes are read from the ELF by FM1box instead of objcopy -O binary; the bytes are the same by construction.',
+        'Section bytes are read from the ELF by fBox instead of objcopy -O binary; the bytes are the same by construction.',
         'The packer is the MPL-2.0 port (felucca-bsp tools/fm1pkg.py), which writes the FM-1 layout identically to Dinghy\'s GPL copy.',
         'Upstream\'s source lint (register access outside hal/) and its disassembly checks (ROM references, calls in .ram_text) are not run.',
       ],
@@ -371,7 +371,7 @@ export function officialPlan(o: OfficialOptions): BuildPlan {
       ],
       deviations: [
         '-MD instead of -MMD so system headers are tracked too (dependency file only).',
-        'Section bytes are read from the ELF by FM1box instead of llvm-objcopy -O binary.',
+        'Section bytes are read from the ELF by fBox instead of llvm-objcopy -O binary.',
         'Package.cs is ported to TypeScript (fwpack.ts buildOfficialFlash + the shared .fwsc codec) instead of being compiled by PowerShell Add-Type.',
         'Test-Firmware (Build.ps1:30-224, symbol and SRAM placement checks) is not ported; entry point and section set are checked.',
         'Built from a copy under system/.cache/build, so absolute paths passed to clang differ from a build in the original checkout.',

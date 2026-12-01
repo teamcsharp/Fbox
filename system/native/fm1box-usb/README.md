@@ -1,6 +1,6 @@
 # fm1box-usb (native)
 
-FM1box's read-only helper for reading an M-VAVE FM-1's flash in the JieLi mask-ROM download mode
+fBox's read-only helper for reading an M-VAVE FM-1's flash in the JieLi mask-ROM download mode
 (USB 4C4A:8057, a mass-storage device that answers INQUIRY `WL82` / `UBOOT1.00`). Chromium/Electron
 cannot issue the vendor SCSI commands this needs; this small executable can. Binding spec:
 `docs/device-io-design.md` section 3 (also 1, 2, 8, 9).
@@ -88,7 +88,7 @@ meanings are documented in `src/sim/faults.rs`.
   refuses `elevate`, and exits on pipe EOF or after 330,000 ms without a request. The binary is unsigned (CR-D6).
 - **Linux**: unknown and labelled so. The reference runs under sudo; `SG_IO` with vendor opcodes probably needs
   `CAP_SYS_RAWIO`. `EACCES` -> `E_PRIVILEGE`, `EPERM` from the ioctl -> `E_PRIVILEGE_RAWIO`, both with the
-  fixed message of spec 3.9. FM1box never runs sudo, pkexec or setcap, and installs no udev rule.
+  fixed message of spec 3.9. fBox never runs sudo, pkexec or setcap, and installs no udev rule.
 - **macOS**: no backend in v1; `list`/`identify`/`open` answer `E_UNSUPPORTED_OS` with the external-unbricker hint.
 
 ## Building

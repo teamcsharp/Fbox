@@ -463,7 +463,7 @@ export class Fm1Emulator {
   /** Reboot the running package with a snapshot's flash. Refuses a snapshot taken from a different package. */
   restore(snap: Fm1Snapshot, opts: { allowOtherPackage?: boolean } = {}): { restoredSectors: number } {
     const pkg = this.requirePackage();
-    if (snap.format !== 'fm1box-twin-snapshot' || snap.version !== 1) throw new EmulatorError('invalid_snapshot', 'Not an FM1box Twin snapshot (format/version)');
+    if (snap.format !== 'fm1box-twin-snapshot' || snap.version !== 1) throw new EmulatorError('invalid_snapshot', 'Not an fBox Twin snapshot (format/version)');
     if (!opts.allowOtherPackage && snap.packageFnv !== this.pkgFnv) {
       throw new EmulatorError('snapshot_mismatch', `Snapshot belongs to another firmware package (${snap.packageFnv}, running ${this.pkgFnv})`);
     }

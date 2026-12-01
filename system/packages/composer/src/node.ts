@@ -395,7 +395,7 @@ export class ComposerService {
       const project = this.host.requireProject();
       const plan = await this.plan(e.analysisKey, e.entityId, (e.options.extraSeeds as string[] | undefined) ?? [], ctx);
       const ops: Command['ops'] = [];
-      const prov: Provenance = { origin: `composer:${e.firmwareId}`, revision: plan.firmware.revision ?? undefined, path: plan.files.map((f) => `${f.path}${f.copy === 'ranges' ? `:${f.ranges.map((r) => r.join('-')).join(',')}` : ''}`).join('; ').slice(0, 900), license: plan.licences.pulledIn.map((x) => x.licence).join(' + ') || (e.licence ?? undefined), confidence: 'verified-source', note: `Extracted by the FM1box Composer from ${e.firmwareName} ${e.version} (${plan.entity.id}); verdict ${plan.verdict}; copies in ${COMPOSER_COPY_DIR}/${e.id}/ with PROVENANCE.json.` };
+      const prov: Provenance = { origin: `composer:${e.firmwareId}`, revision: plan.firmware.revision ?? undefined, path: plan.files.map((f) => `${f.path}${f.copy === 'ranges' ? `:${f.ranges.map((r) => r.join('-')).join(',')}` : ''}`).join('; ').slice(0, 900), license: plan.licences.pulledIn.map((x) => x.licence).join(' + ') || (e.licence ?? undefined), confidence: 'verified-source', note: `Extracted by the fBox Composer from ${e.firmwareName} ${e.version} (${plan.entity.id}); verdict ${plan.verdict}; copies in ${COMPOSER_COPY_DIR}/${e.id}/ with PROVENANCE.json.` };
       const out: Record<string, unknown> = { element: e.id, role: e.role, mode: e.mode };
       if (!project.firmware.some((f) => f.id === e.firmwareId)) {
         const ref: FirmwareRef = { id: e.firmwareId, name: `${e.firmwareName}`, version: e.version, role: 'donor', capability: plan.files.length ? 'full-source' : 'binary-only', provenance: { origin: `anatomy:${e.firmwareId}`, revision: plan.firmware.revision ?? undefined, license: plan.firmware.licence ?? undefined, confidence: 'verified-source', note: `Donor of composer element(s); analysis ${e.analysisKey}.` } };
@@ -432,7 +432,7 @@ export class ComposerService {
         out.controlsNotMapped = maps.skipped;
       }
       if (e.role === 'animation') {
-        // a page change of the original becomes an FM1box motion; its timing is not in the source facts, so the
+        // a page change of the original becomes an fBox motion; its timing is not in the source facts, so the
         // motion is an instant cut until the transition is measured in the emulator (said in its name)
         const motionId = `mo_${e.id}`;
         if (!project.motions[motionId]) ops.push(...cmd.putMotion({ id: motionId, name: `${e.name} (after ${e.firmwareName}; timing not measured)`.slice(0, 80), kind: 'none', direction: 'left', durationMs: 0, easing: 'linear', tracks: [] }).ops);
@@ -518,15 +518,15 @@ export class ComposerService {
   }
 
   // ---- reimplementation ------------------------------------------------------------------------------------------
-  /** composer.reimplement: an FM1box-native replacement (DSP graph, canvas component, control map) instead of copied code. */
+  /** composer.reimplement: an fBox-native replacement (DSP graph, canvas component, control map) instead of copied code. */
   async reimplement(id: string, ctx?: Pick<ToolContext, 'source' | 'signal'>): Promise<Record<string, unknown>> {
     const c = this.composition();
     const e = c.elements.find((x) => x.id === id) ?? fail('not_found', `No element ${id}.`);
     const plan = await this.plan(e.analysisKey, e.entityId, (e.options.extraSeeds as string[] | undefined) ?? [], ctx);
     const prop = plan.reimplementation;
-    if (!prop || prop.kind === 'none') fail('no_reimplementation', `No FM1box-native route reproduces ${e.name} (${plan.role}).`, { hint: plan.reasons.join(' ') });
+    if (!prop || prop.kind === 'none') fail('no_reimplementation', `No fBox-native route reproduces ${e.name} (${plan.role}).`, { hint: plan.reasons.join(' ') });
     const project = this.host.requireProject();
-    const prov: Provenance = { origin: 'fm1box-composer:reimplementation', license: undefined, confidence: 'inferred', note: `Independent FM1box-native reimplementation approximating ${e.name} of ${e.firmwareName} ${e.version} (${plan.entity.id}); no code of the original is copied. Behaviour compared in the emulator by composer.verify.` };
+    const prov: Provenance = { origin: 'fm1box-composer:reimplementation', license: undefined, confidence: 'inferred', note: `Independent fBox-native reimplementation approximating ${e.name} of ${e.firmwareName} ${e.version} (${plan.entity.id}); no code of the original is copied. Behaviour compared in the emulator by composer.verify.` };
     let created: Record<string, unknown>;
     if (prop.kind === 'dsp-graph') {
       const made = instantiateInstrument(prop.template!, project, { name: `${e.name} (native, after ${e.firmwareName})` });
@@ -665,7 +665,7 @@ export function composerTools(s: ComposerService): ToolDef[] {
     }),
     defineTool({
       name: 'composer.add', family: 'composer', version: '1.0.0', permissions: ['project.write', 'fs.read'], timeoutMs: 180_000,
-      description: 'Add an element of an analysed firmware to the project\'s composition (project.settings.composer): plans it, gives it an id and a C prefix, records its licence and verdict. mode: source (copy + adapter), canvas (editable widgets, screens only) or reimplement (FM1box-native). Returns the element and its verdict.',
+      description: 'Add an element of an analysed firmware to the project\'s composition (project.settings.composer): plans it, gives it an id and a C prefix, records its licence and verdict. mode: source (copy + adapter), canvas (editable widgets, screens only) or reimplement (fBox-native). Returns the element and its verdict.',
       input: z.object({ ...Ref, entityId: z.string().min(1), name: z.string().max(60).optional(), mode: z.enum(['source', 'canvas', 'reimplement']).optional(), extraSeeds: z.array(z.string()).max(40).default([]), options: z.record(z.string(), z.unknown()).default({}), id: z.string().regex(/^[a-z][a-z0-9_]{1,30}$/).optional() }),
       summarize: (i) => `Add ${i.entityId} of ${i.firmwareId ?? i.key} to the composition`,
       handler: async (i, ctx) => {
@@ -789,7 +789,7 @@ export function composerTools(s: ComposerService): ToolDef[] {
     }),
     defineTool({
       name: 'composer.reimplement', family: 'composer', version: '1.0.0', permissions: ['project.write', 'fs.read'], timeoutMs: 180_000,
-      description: 'Create an FM1box-native replacement for an element that cannot (or should not) be copied: a DSP graph from a built-in template for instruments / DSP / effects, an editable canvas component from the widget study for screens, control-map entries for control handlers. No code of the original is used; provenance says so. The element\'s mode becomes "reimplement".',
+      description: 'Create an fBox-native replacement for an element that cannot (or should not) be copied: a DSP graph from a built-in template for instruments / DSP / effects, an editable canvas component from the widget study for screens, control-map entries for control handlers. No code of the original is used; provenance says so. The element\'s mode becomes "reimplement".',
       input: z.object({ elementId: z.string() }),
       summarize: (i) => `Reimplement ${i.elementId} natively`,
       handler: (i, ctx) => s.reimplement(i.elementId, ctx),

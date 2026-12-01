@@ -23,7 +23,7 @@ export const WIZARD_STEP_INFO: Record<WizardStepId, { title: string; description
   profile: { title: 'Choose a profile', description: 'Standalone (default), private network or developer.', skippable: false },
   'lan-discovery': { title: 'Private network servers', description: 'Optional: find and test inference servers on your own network.', skippable: true },
   inference: { title: 'Local AI', description: 'Provision Ollama and a 4–7B model, or reuse what is installed.', skippable: false },
-  'firmware-tooling': { title: 'Firmware tooling', description: 'Compiler toolchain, and imports for tools FM1box may not redistribute.', skippable: true },
+  'firmware-tooling': { title: 'Firmware tooling', description: 'Compiler toolchain, and imports for tools fBox may not redistribute.', skippable: true },
   configure: { title: 'Configure', description: 'Workspace, cache and model folders, device profile, audio and MIDI routing.', skippable: false },
   'smoke-test': { title: 'Smoke test', description: 'Check inference, a tool call, a firmware build, the emulator, audio/MIDI and device detection.', skippable: false },
   ready: { title: 'Ready', description: 'Setup is complete.', skippable: false },
@@ -537,12 +537,12 @@ export function buildDiagnosticsBundle(input: DiagnosticsInput): DiagnosticsBund
 // Uninstall plan
 // ---------------------------------------------------------------------------------------------
 
-/** Stable ids of what "Remove FM1box data" can delete (`optional` ids are only deleted when ticked). */
+/** Stable ids of what "Remove fBox data" can delete (`optional` ids are only deleted when ticked). */
 export type RemovableId = 'credentials' | 'managed-tools' | 'download-cache' | 'diagnostics' | 'logs' | 'settings' | 'models' | 'cache';
 
 /** One entry of the removal plan: a folder, a set of files in a folder, or (path null) OS credential entries. */
 export interface UninstallItem {
-  /** Set for items "Remove FM1box data" deletes; absent for items that are only listed (preserved). */
+  /** Set for items "Remove fBox data" deletes; absent for items that are only listed (preserved). */
   id?: RemovableId;
   path: string | null;
   /** When set, only these files inside `path` are deleted, never the folder itself. */
@@ -551,15 +551,15 @@ export interface UninstallItem {
   why: string;
 }
 /**
- * What "Remove FM1box data" (app.removeData) deletes and what it never touches, plus what the program
+ * What "Remove fBox data" (app.removeData) deletes and what it never touches, plus what the program
  * uninstaller itself does as far as the host knows. Nothing here is deleted by merely reading the plan.
  */
 export interface UninstallPlan {
-  /** Deleted by "Remove FM1box data". */
+  /** Deleted by "Remove fBox data". */
   removes: UninstallItem[];
-  /** Never deleted by FM1box, neither by "Remove FM1box data" nor by the uninstaller. */
+  /** Never deleted by fBox, neither by "Remove fBox data" nor by the uninstaller. */
   preserves: UninstallItem[];
-  /** Deleted by "Remove FM1box data" only when the operator ticks them. */
+  /** Deleted by "Remove fBox data" only when the operator ticks them. */
   optional: UninstallItem[];
   /** Whether the program uninstaller also deletes the app data folder: true / false as configured by the host, null when the host did not say. */
   installerRemovesAppData: boolean | null;
@@ -580,9 +580,9 @@ export interface UninstallInput {
   settings: Settings;
   /** Default workspace when settings.directories.workspace is not set. */
   defaultWorkspaceDir: string;
-  /** Model store FM1box created for its managed Ollama (null when the user's own Ollama store is used). */
+  /** Model store fBox created for its managed Ollama (null when the user's own Ollama store is used). */
   managedModelsDir: string | null;
-  /** Installs FM1box found but did not create (never touched). */
+  /** Installs fBox found but did not create (never touched). */
   externalInstalls: { name: string; path: string | null }[];
   secretNames: string[];
   /** From the host: does the program uninstaller delete the app data folder? null when unknown. */
@@ -599,24 +599,24 @@ export const isInsidePath = (child: string, parent: string): boolean => {
 const baseName = (p: string): string => p.replace(/\\/g, '/').split('/').filter(Boolean).at(-1) ?? p;
 
 /**
- * What "Remove FM1box data" deletes and what it leaves. User projects are always preserved: an item that
+ * What "Remove fBox data" deletes and what it leaves. User projects are always preserved: an item that
  * lies inside the workspace, or contains it, is moved to `preserves` instead of being deleted.
  */
 export function buildUninstallPlan(input: UninstallInput): UninstallPlan {
   const workspace = input.settings.directories.workspace ?? input.defaultWorkspaceDir;
   const removes: UninstallItem[] = [
-    { id: 'credentials', path: null, what: `Stored credentials (${input.secretNames.length ? input.secretNames.join(', ') : 'none stored'})`, why: 'Deleted from the encrypted credential store so no secret outlives FM1box.' },
-    { id: 'managed-tools', path: input.managedToolsDir, what: 'Managed tools (Ollama copy, zig toolchain)', why: 'Downloaded by FM1box; can be provisioned again.' },
+    { id: 'credentials', path: null, what: `Stored credentials (${input.secretNames.length ? input.secretNames.join(', ') : 'none stored'})`, why: 'Deleted from the encrypted credential store so no secret outlives fBox.' },
+    { id: 'managed-tools', path: input.managedToolsDir, what: 'Managed tools (Ollama copy, zig toolchain)', why: 'Downloaded by fBox; can be provisioned again.' },
     { id: 'logs', path: input.logsDir, what: 'Logs and the network audit log', why: 'Application data.' },
     { id: 'diagnostics', path: input.diagnosticsDir, what: 'Diagnostics exports saved in the app folder', why: 'Application data.' },
-    { id: 'settings', path: input.userDataDir, files: input.stateFiles.map(baseName), what: 'Settings, setup progress and the last smoke-test and download state', why: 'FM1box starts with first-run setup afterwards.' },
+    { id: 'settings', path: input.userDataDir, files: input.stateFiles.map(baseName), what: 'Settings, setup progress and the last smoke-test and download state', why: 'fBox starts with first-run setup afterwards.' },
   ];
   if (!input.settings.directories.cache) removes.push({ id: 'download-cache', path: input.defaultCacheDir, what: 'Download and build cache', why: 'Can be rebuilt.' });
   const preserves: UninstallItem[] = [
-    { path: workspace, what: 'Your projects (workspace folder)', why: 'User projects are never deleted by FM1box.' },
+    { path: workspace, what: 'Your projects (workspace folder)', why: 'User projects are never deleted by fBox.' },
   ];
-  for (const e of input.externalInstalls) preserves.push({ path: e.path, what: e.name, why: 'Installed by you, not by FM1box.' });
-  for (const dir of input.settings.toolchains.jieliDirs) preserves.push({ path: dir, what: 'JieLi toolchain folder', why: 'Imported by you; FM1box only references it.' });
+  for (const e of input.externalInstalls) preserves.push({ path: e.path, what: e.name, why: 'Installed by you, not by fBox.' });
+  for (const dir of input.settings.toolchains.jieliDirs) preserves.push({ path: dir, what: 'JieLi toolchain folder', why: 'Imported by you; fBox only references it.' });
   if (input.settings.toolchains.ghidraDir) preserves.push({ path: input.settings.toolchains.ghidraDir, what: 'Ghidra', why: 'Imported by you.' });
   if (input.settings.toolchains.blenderPath) preserves.push({ path: input.settings.toolchains.blenderPath, what: 'Blender', why: 'Imported by you.' });
 
@@ -639,24 +639,24 @@ export function buildUninstallPlan(input: UninstallInput): UninstallPlan {
   const installer = input.installerRemovesAppData ?? null;
   const notes: string[] = [];
   notes.push(installer === false
-    ? 'The program uninstaller removes the program files only. It leaves everything listed under "Deleted by Remove FM1box data" in place, including stored credentials. Use "Remove FM1box data" before uninstalling if you want it gone.'
+    ? 'The program uninstaller removes the program files only. It leaves everything listed under "Deleted by Remove fBox data" in place, including stored credentials. Use "Remove fBox data" before uninstalling if you want it gone.'
     : installer === true
       ? 'The program uninstaller also deletes the app data folder. Your workspace folder is kept.'
-      : 'Whether the program uninstaller also deletes the app data folder is not known to this build. Use "Remove FM1box data" before uninstalling to be sure.');
-  notes.push('Other FM1box components may keep their own data in the app data folder (for example the firmware library). "Remove FM1box data" deletes only the items listed here.');
+      : 'Whether the program uninstaller also deletes the app data folder is not known to this build. Use "Remove fBox data" before uninstalling to be sure.');
+  notes.push('Other fBox components may keep their own data in the app data folder (for example the firmware library). "Remove fBox data" deletes only the items listed here.');
   if (isInsidePath(workspace, input.userDataDir)) notes.push('The workspace folder is inside the app data folder: it is kept, and only the listed items around it are deleted.');
   notes.push('Models pulled into your own Ollama store stay there and remain usable from Ollama.');
   return { removes, preserves, optional, installerRemovesAppData: installer, notes };
 }
 
-/** What "Remove FM1box data" (app.removeData) did, item by item. */
+/** What "Remove fBox data" (app.removeData) did, item by item. */
 export interface RemoveDataResult {
   removed: { id: string; path: string | null; what: string }[];
   /** Listed but not removed (for example a file another program still holds open), with the reason. */
   failed: { id: string; path: string | null; what: string; error: string }[];
   /** Credential names that were deleted from the credential store. */
   credentialsDeleted: string[];
-  /** FM1box must be restarted: its in-memory state still describes the deleted data. */
+  /** fBox must be restarted: its in-memory state still describes the deleted data. */
   restartRequired: true;
 }
 

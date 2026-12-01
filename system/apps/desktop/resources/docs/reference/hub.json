@@ -63,7 +63,7 @@
      "kind": "const",
      "line": 40,
      "documented": true,
-     "summary": "SHA-256 of official stock packages on record (docs/discovery/firmware-sources.md §6.1), each with where the hash came from. Only V15's is published by M-VAVE; V16 and V14 are hashes FM1box recorded from files it obtained.",
+     "summary": "SHA-256 of official stock packages on record (docs/discovery/firmware-sources.md §6.1), each with where the hash came from. Only V15's is published by M-VAVE; V16 and V14 are hashes fBox recorded from files it obtained.",
      "signature": "const KNOWN_OFFICIAL_PACKAGES: Record<string, { version: string; date: string; size: number; sha256: string; license: string | null; hashOrigin: HashOrigin }>",
      "tags": []
     },
@@ -72,7 +72,7 @@
      "kind": "function",
      "line": 61,
      "documented": true,
-     "summary": "True for hosts FM1box downloads from without a person in the loop (maker release hosts verified by discovery).",
+     "summary": "True for hosts fBox downloads from without a person in the loop (maker release hosts verified by discovery).",
      "signature": "function isAutomatedDownloadHost(url: string): boolean",
      "tags": []
     },
@@ -81,8 +81,8 @@
      "kind": "const",
      "line": 74,
      "documented": true,
-     "summary": "Hosts FM1box never fetches from automatically, with the reason shown to the user. Seeded from discovery: baudgirl.com's robots.txt disallows automated / AI agents (docs/discovery/firmware-sources.md §2.6), so its firmware is listed with the maker's published URLs and hashes as a manual download + import.",
-     "signature": "const DENIED_HOSTS: Readonly<Record<string, string>> = { 'baudgirl.com': 'baudgirl.com does not allow automated downloads (robots.txt). Open the page in your browser, download the file yourself, then import it — FM1box checks it against the",
+     "summary": "Hosts fBox never fetches from automatically, with the reason shown to the user. Seeded from discovery: baudgirl.com's robots.txt disallows automated / AI agents (docs/discovery/firmware-sources.md §2.6), so its firmware is listed with the maker's published URLs and hashes as a manual download + import.",
+     "signature": "const DENIED_HOSTS: Readonly<Record<string, string>> = { 'baudgirl.com': 'baudgirl.com does not allow automated downloads (robots.txt). Open the page in your browser, download the file yourself, then import it — fBox checks it against the m",
      "tags": []
     },
     {
@@ -1002,7 +1002,7 @@
      "kind": "function",
      "line": 216,
      "documented": true,
-     "summary": "The maker-style product page at the top of the Workbench Overview: header in the maker's accent colour with logo, name and tagline, hero picture with a gallery, the maker's own description and README; every picture and text block credited. FM1box's own facts follow it in the Overview.",
+     "summary": "The maker-style product page at the top of the Workbench Overview: header in the maker's accent colour with logo, name and tagline, hero picture with a gallery, the maker's own description and README; every picture and text block credited. fBox's own facts follow it in the Overview.",
      "signature": "function ProductPage({ fw, offline, badges }: { fw: FirmwareRecord; offline: boolean; badges?: ReactNode })",
      "tags": []
     },
@@ -1043,7 +1043,7 @@
      "kind": "type",
      "line": 25,
      "documented": true,
-     "summary": "Where FM1box found a picture (all of them are the maker's own sources).",
+     "summary": "Where fBox found a picture (all of them are the maker's own sources).",
      "signature": "type MediaSource",
      "tags": []
     },
@@ -1052,7 +1052,7 @@
      "kind": "type",
      "line": 27,
      "documented": true,
-     "summary": "Image formats FM1box shows (recognised by content, never by extension).",
+     "summary": "Image formats fBox shows (recognised by content, never by extension).",
      "signature": "type ImageType",
      "tags": []
     },
@@ -1079,7 +1079,7 @@
      "kind": "interface",
      "line": 59,
      "documented": true,
-     "summary": "A URL FM1box decided not to fetch, with the reason.",
+     "summary": "A URL fBox decided not to fetch, with the reason.",
      "signature": "interface MediaRefusal",
      "tags": []
     },
@@ -1115,7 +1115,7 @@
      "kind": "const",
      "line": 103,
      "documented": true,
-     "summary": "The ownership note FM1box shows next to maker imagery and text.",
+     "summary": "The ownership note fBox shows next to maker imagery and text.",
      "signature": "const MAKER_OWNERSHIP_NOTE",
      "tags": []
     },
@@ -1214,7 +1214,7 @@
      "kind": "function",
      "line": 219,
      "documented": true,
-     "summary": "Whether `pathAndQuery` may be fetched by `agent` (its product token, e.g. \"FM1box\"). The most specific group wins (a group naming the token, else `*`); within it the longest matching rule wins and Allow wins a tie.",
+     "summary": "Whether `pathAndQuery` may be fetched by `agent` (its product token, e.g. \"fBox\"). The most specific group wins (a group naming the token, else `*`); within it the longest matching rule wins and Allow wins a tie.",
      "signature": "function robotsAllows(robots: Robots, agent: string, pathAndQuery: string):",
      "tags": []
     },
@@ -1480,7 +1480,7 @@
      "kind": "type",
      "line": 25,
      "documented": true,
-     "summary": "How a package's bytes were checked. Only the first three mean \"someone other than FM1box published this hash\": `recorded-hash` is FM1box's own record of a file it examined at discovery (trust on first use).",
+     "summary": "How a package's bytes were checked. Only the first three mean \"someone other than fBox published this hash\": `recorded-hash` is fBox's own record of a file it examined at discovery (trust on first use).",
      "signature": "type PackageVerification",
      "tags": []
     },
@@ -1489,7 +1489,7 @@
      "kind": "type",
      "line": 39,
      "documented": true,
-     "summary": "Who stands behind an expected SHA-256. `maker-published`: the maker publishes it (manifest, release page); `catalogue-published`: The Firmware Hub's catalog.json pins it; `github-digest`: GitHub publishes it for the release asset; `recorded`: FM1box hashed a file it obtained during discovery — nobody published it.",
+     "summary": "Who stands behind an expected SHA-256. `maker-published`: the maker publishes it (manifest, release page); `catalogue-published`: The Firmware Hub's catalog.json pins it; `github-digest`: GitHub publishes it for the release asset; `recorded`: fBox hashed a file it obtained during discovery — nobody published it.",
      "signature": "type HashOriginKind",
      "tags": []
     },
@@ -1507,7 +1507,7 @@
      "kind": "function",
      "line": 51,
      "documented": true,
-     "summary": "A hash origin for a hash FM1box recorded itself from a file it obtained (`how`), on `at`.",
+     "summary": "A hash origin for a hash fBox recorded itself from a file it obtained (`how`), on `at`.",
      "signature": "function recordedHash(how: string, at: string | null): HashOrigin",
      "tags": []
     },
@@ -1516,7 +1516,7 @@
      "kind": "function",
      "line": 56,
      "documented": true,
-     "summary": "A hash origin for a hash someone other than FM1box publishes.",
+     "summary": "A hash origin for a hash someone other than fBox publishes.",
      "signature": "function publishedHash(kind: Exclude<HashOriginKind, 'recorded'>, source: string, at: string | null): HashOrigin",
      "tags": []
     },
@@ -1543,7 +1543,7 @@
      "kind": "function",
      "line": 77,
      "documented": true,
-     "summary": "The verification label a package earns when its bytes match `version.expected.sha256` of an entry from `source`. A hash without a recorded origin (e.g. a catalogue cached before origins were tracked) is treated as FM1box's own record.",
+     "summary": "The verification label a package earns when its bytes match `version.expected.sha256` of an entry from `source`. A hash without a recorded origin (e.g. a catalogue cached before origins were tracked) is treated as fBox's own record.",
      "signature": "function verificationFor(source: SourceId, version: Pick<FirmwareVersion, 'hubChecked' | 'expected'>): PackageVerification",
      "tags": []
     },
@@ -2549,7 +2549,7 @@
      "kind": "function",
      "line": 436,
      "documented": true,
-     "summary": "How a package in the library was checked — never \"verified\" for a file nothing vouches for. A match with a hash FM1box recorded itself is shown as such, not as a verification. `origin` (where the hash came from) goes in the tooltip.",
+     "summary": "How a package in the library was checked — never \"verified\" for a file nothing vouches for. A match with a hash fBox recorded itself is shown as such, not as a verification. `origin` (where the hash came from) goes in the tooltip.",
      "signature": "function VerifiedBadge({ by, origin }: { by: string; origin?: { source: string; at: string | null } | null })",
      "tags": []
     },

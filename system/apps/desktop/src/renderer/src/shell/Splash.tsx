@@ -1,12 +1,12 @@
 /**
- * FM1box splash screen and logo (OP-11). The splash is shown at start-up until the shell is ready (it is
+ * fBox splash screen and logo (OP-11). The splash is shown at start-up until the shell is ready (it is
  * what BootScreen renders) and can be shown again from the app-icon menu, where a click or Escape
  * dismisses it. Everything is inline SVG + inline styles: no remote assets, CSP-clean.
  */
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-/** The FM1box mark: a stylised FM-1 (screen, encoders, keys). */
+/** The fBox mark: a stylised FM-1 (screen, encoders, keys). */
 export function FmLogo({ size = 18, title }: { size?: number; title?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title} focusable="false">
@@ -55,7 +55,7 @@ export function SplashScreen({ mode, error, onDismiss }: { mode: 'boot' | 'overl
       className={`fm-splash${mode === 'overlay' ? ' is-overlay' : ''}`}
       data-testid={mode === 'overlay' ? 'splash-overlay' : 'splash'}
       role={mode === 'overlay' ? 'dialog' : 'status'}
-      aria-label="FM1box splash screen"
+      aria-label="fBox splash screen"
       aria-modal={mode === 'overlay' ? true : undefined}
       tabIndex={mode === 'overlay' ? -1 : undefined}
       title={mode === 'overlay' ? 'Click or press Escape to close' : undefined}
@@ -66,10 +66,10 @@ export function SplashScreen({ mode, error, onDismiss }: { mode: 'boot' | 'overl
       <div className="fm-splash-grid" />
       <div className="fm-splash-card">
         <span className="fm-splash-logo"><FmLogo size={96} /></span>
-        <div className="fm-splash-word">FM1<span>box</span></div>
+        <div className="fm-splash-word">f<span>Box</span></div>
         <div className="fm-splash-tag">Firmware creation studio for the M-VAVE FM-1 — screens, sound, motion, emulator and device tools in one local app.</div>
-        <div className="fm-splash-meta" data-testid="splash-version">{[version?.appVersion && `v${version.appVersion}`, version?.platform && `${version.platform}/${version.arch ?? ''}`].filter(Boolean).join(' · ') || 'FM1box'}</div>
-        {error ? <div className="fm-splash-error" role="alert">FM1box could not connect to its project service: {error}</div>
+        <div className="fm-splash-meta" data-testid="splash-version">{[version?.appVersion && `v${version.appVersion}`, version?.platform && `${version.platform}/${version.arch ?? ''}`].filter(Boolean).join(' · ') || 'fBox'}</div>
+        {error ? <div className="fm-splash-error" role="alert">fBox could not connect to its project service: {error}</div>
           : mode === 'boot' ? <><div className="fm-splash-bar" aria-hidden="true"><i /></div><div className="fm-splash-hint">Starting…</div></>
           : <div className="fm-splash-hint">Click anywhere or press Esc to continue</div>}
       </div>

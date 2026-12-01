@@ -1,7 +1,7 @@
 /**
- * The instrument / component catalogue: FM1box built-in instruments (graph templates), built-in node
+ * The instrument / component catalogue: fBox built-in instruments (graph templates), built-in node
  * types, the engines of the official firmware and community engines — each a ComponentManifest with a
- * clear `tier`, so a proposed or FM1box-made engine is never shown as an official capability.
+ * clear `tier`, so a proposed or fBox-made engine is never shown as an official capability.
  */
 import { newId, type DspGraph, type FirmwareRef, type Instrument, type Project } from '@fm1box/project-model';
 import { compileGraph } from './compiler';
@@ -35,8 +35,8 @@ function templateManifest(t: InstrumentTemplate): ComponentManifest {
       { target: 'target-c', status: 'unverified', note: 'C is generated; not built for or run on an FM-1.' },
       { target: 'fm1-device', status: 'unverified', note: 'Never run on hardware.' },
     ],
-    provenance: { ...BUILTIN_PROVENANCE, note: 'FM1box original instrument built from FM1box kernels. Not an engine of the official firmware.' },
-    license: 'FM1box',
+    provenance: { ...BUILTIN_PROVENANCE, note: 'fBox original instrument built from fBox kernels. Not an engine of the official firmware.' },
+    license: 'fBox',
     tags: t.tags,
   };
 }
@@ -90,7 +90,7 @@ export function toEntry(c: ComponentManifest): CatalogEntry {
 /**
  * Search the catalogue: all words of `query` must occur in the id, name, category, tier, tags or
  * description. For instruments and engines the namespace of the id ("fm1box.", "official.") is not
- * searched, so "fm" finds FM instruments rather than everything FM1box made.
+ * searched, so "fm" finds FM instruments rather than everything fBox made.
  */
 export function searchCatalog(q: CatalogQuery = {}, source: ComponentManifest[] = allComponents()): { total: number; entries: CatalogEntry[] } {
   const words = (q.query ?? '').toLowerCase().split(/\s+/).filter(Boolean);

@@ -422,7 +422,7 @@ export function planSubnetProbe(interfaces: NetInterfaceInfo[], opts: { ports?: 
 export const MDNS_ADDRESS = '224.0.0.251';
 export const MDNS_PORT = 5353;
 /**
- * Service types FM1box browses. Discovery found that Ollama, llama.cpp and vLLM advertise nothing
+ * Service types fBox browses. Discovery found that Ollama, llama.cpp and vLLM advertise nothing
  * (docs/discovery/models-and-providers.md §5), so these only match third-party advertisers; `_http._tcp`
  * answers are kept only when the instance name or port identifies an inference server.
  */

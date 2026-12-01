@@ -55,7 +55,7 @@ console.error = (...args: unknown[]) => {
 const root = createRoot(document.getElementById('root')!);
 
 if (!(globalThis as { fm1box?: unknown }).fm1box) {
-  root.render(<BootScreen error="The FM1box bridge is not available. This page only works inside the FM1box desktop application." />);
+  root.render(<BootScreen error="The fBox bridge is not available. This page only works inside the fBox desktop application." />);
 } else {
   // Subscribe before anything else so no main-process log line is missed.
   const bridge = getBridge();

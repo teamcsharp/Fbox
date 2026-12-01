@@ -149,7 +149,7 @@
           }
         },
         {
-          "id": "w_bl72e103029d",
+          "id": "w_bldc68beab35",
           "type": "meter",
           "name": "Artist bar",
           "rect": {
@@ -426,7 +426,7 @@
       "frameEnd": 25
     },
     "camera": {
-      "name": "FM1box Camera",
+      "name": "fBox Camera",
       "type": "ORTHO",
       "orthoScale": 240,
       "location": [
@@ -445,6 +445,6 @@
   },
   "provenance": {
     "source": "blender",
-    "exportedAt": "2026-12-01T15:33:48.000Z"
+    "exportedAt": "2026-12-01T18:54:06.000Z"
   }
 }

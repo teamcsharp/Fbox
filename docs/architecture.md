@@ -1,4 +1,4 @@
-# FM1box architecture
+# fBox architecture
 
 Status: living document. It is also the standing brief for every engineering agent — read it before
 writing code. Requirement IDs are in [requirements-traceability.md](requirements-traceability.md);
@@ -6,7 +6,7 @@ task state is in [backlog.md](backlog.md).
 
 ## 1. Shape of the product
 
-FM1box is one Electron desktop application (`fbox.exe` at the repository root on Windows) that contains
+fBox is one Electron desktop application (`fbox.exe` at the repository root on Windows) that contains
 the whole firmware development harness: project engine, visual editors, local agent harness, firmware
 acquisition/dissection, build tooling, emulator ("Twin"), resource budget engine and hardware bridge.
 It works with no network after provisioning and never needs the developer's infrastructure.

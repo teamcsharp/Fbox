@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.33.3",
-  "description": "FM1box — local AI firmware creation studio for the M-VAVE FM-1",
+  "description": "fBox — local AI firmware creation studio for the M-VAVE FM-1",
   "scripts": {
     "dev": "pnpm --filter @fm1box/desktop dev",
     "build": "node scripts/gen-resources.mjs && pnpm --filter @fm1box/desktop build",

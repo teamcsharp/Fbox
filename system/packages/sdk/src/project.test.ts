@@ -1,5 +1,5 @@
 /**
- * FM1box project -> firmware sources -> plan (pure): which parts a designed project gets, the bindings the glue
+ * fBox project -> firmware sources -> plan (pure): which parts a designed project gets, the bindings the glue
  * relies on, the flags of each unit, determinism, actionable errors; and the budget measurement shape.
  */
 import { describe, expect, it } from 'vitest';

@@ -165,7 +165,7 @@ export function cancelJob(key: string): void {
 export async function downloadFirmware(id: string, version?: string | null): Promise<void> {
   const r = await runJob<{ version: string; verifiedBy: string; warnings: string[]; alreadyDownloaded: boolean }>(id, 'hub.download', { id, version: version ?? undefined }, 'Resolving the maker\'s release…');
   if (r) {
-    useHubUi.setState({ notice: { tone: r.warnings.length ? 'warn' : 'ok', text: `${r.alreadyDownloaded ? 'Already in the library' : r.verifiedBy === 'recorded-hash' ? 'Downloaded; matches the SHA-256 FM1box recorded (nobody publishes one)' : r.verifiedBy === 'unverified' ? 'Downloaded; its source publishes no hash, so it is not verified' : 'Downloaded and verified'} (${r.verifiedBy}): version ${r.version}.${r.warnings.length ? ` ${r.warnings.join(' ')}` : ''}` } });
+    useHubUi.setState({ notice: { tone: r.warnings.length ? 'warn' : 'ok', text: `${r.alreadyDownloaded ? 'Already in the library' : r.verifiedBy === 'recorded-hash' ? 'Downloaded; matches the SHA-256 fBox recorded (nobody publishes one)' : r.verifiedBy === 'unverified' ? 'Downloaded; its source publishes no hash, so it is not verified' : 'Downloaded and verified'} (${r.verifiedBy}): version ${r.version}.${r.warnings.length ? ` ${r.warnings.join(' ')}` : ''}` } });
     setJob(id, null);
   }
   await Promise.all([loadRecord(id, true), runSearch()]);
@@ -319,7 +319,7 @@ const LOCAL_TYPE: Array<[tag: string, label: string, title: string]> = [
   ['flash-image', 'flash image', 'A raw JieLi flash image'],
   ['package', 'package', 'An FM-1 update package (.fwsc)'],
   ['elf', 'ELF', 'An ELF executable'],
-  ['raw-binary', 'raw binary', 'Binary data FM1box does not recognise: stored and hashed, layout unknown'],
+  ['raw-binary', 'raw binary', 'Binary data fBox does not recognise: stored and hashed, layout unknown'],
   ['archive', 'zip archive', 'An extracted zip archive'],
   ['git-checkout', 'git checkout', 'A source tree copied from a local git checkout'],
   ['source', 'source directory', 'A source tree copied from a local folder'],
@@ -423,7 +423,7 @@ const VERIFIED_BY: Record<string, string> = {
   'hub-catalog': 'SHA-256 matches the one pinned by The Firmware Hub catalogue',
   'github-digest': 'SHA-256 matches the digest GitHub publishes for the release asset',
   'known-hash': 'SHA-256 matches the one the maker itself publishes for this build',
-  'recorded-hash': 'SHA-256 matches the one FM1box recorded when it examined this build during discovery. Nobody publishes a hash for it: this shows it is the same file, not that its maker vouches for it',
+  'recorded-hash': 'SHA-256 matches the one fBox recorded when it examined this build during discovery. Nobody publishes a hash for it: this shows it is the same file, not that its maker vouches for it',
   'etag-md5': 'MD5 matches the storage ETag (weak) and the package passes its own CRCs',
   'local-file': 'User-provided file: its hash is recorded, there is nothing published to compare it against',
   unverified: 'Its source publishes no hash: recorded on first use only',
@@ -431,11 +431,11 @@ const VERIFIED_BY: Record<string, string> = {
 
 /**
  * How a package in the library was checked — never "verified" for a file nothing vouches for. A match with a hash
- * FM1box recorded itself is shown as such, not as a verification. `origin` (where the hash came from) goes in the tooltip.
+ * fBox recorded itself is shown as such, not as a verification. `origin` (where the hash came from) goes in the tooltip.
  */
 export function VerifiedBadge({ by, origin }: { by: string; origin?: { source: string; at: string | null } | null }) {
   const weak = by === 'local-file' || by === 'unverified';
-  const label = by === 'local-file' ? 'not verified (local file)' : by === 'unverified' ? 'not verified' : by === 'recorded-hash' ? 'matches FM1box record' : `verified: ${by}`;
+  const label = by === 'local-file' ? 'not verified (local file)' : by === 'unverified' ? 'not verified' : by === 'recorded-hash' ? 'matches fBox record' : `verified: ${by}`;
   const title = `${VERIFIED_BY[by] ?? by}${origin?.source ? ` — ${origin.source}${origin.at ? `, ${origin.at}` : ''}` : ''}`;
   return <span className={cx('fm-badge', weak ? 'fm-badge-warn' : by === 'recorded-hash' ? 'fm-badge-muted' : 'fm-badge-ok')} data-verified={by} title={title}>{label}</span>;
 }
@@ -453,7 +453,7 @@ function Details({ id }: { id: string }) {
   const canDownload = !!v && v.route.kind !== 'none' && fw.importStatus !== 'withdrawn';
   const manual = v?.route.kind === 'none' && fw.source !== 'local' && !v.package
     ? v.route
-    : !v && fw.linkOnly ? { reason: 'This firmware is not downloaded by FM1box: get it from its maker\'s page, then import the file.', openUrl: fw.links.install ?? fw.links.site } : null;
+    : !v && fw.linkOnly ? { reason: 'This firmware is not downloaded by fBox: get it from its maker\'s page, then import the file.', openUrl: fw.links.install ?? fw.links.site } : null;
   return (
     <div className="hub-details fm-col" data-testid="hub-details" data-id={id}>
       <div className="fm-row hub-details-head">
@@ -476,7 +476,7 @@ function Details({ id }: { id: string }) {
         <div className="hub-manual" data-testid="hub-manual">
           <strong>Manual download.</strong> {manual.reason}
           {manual.openUrl && <div className="fm-code hub-url">{manual.openUrl}</div>}
-          {v?.expected.sha256 && <div className="fm-muted" title={v.expected.origin?.source ?? 'Where this hash came from is not recorded'}>{v.expected.origin && v.expected.origin.kind !== 'recorded' ? 'Published SHA-256' : 'SHA-256 FM1box recorded (nobody publishes one)'}: <span className="fm-code hub-url">{v.expected.sha256}</span> — an imported file is checked against it.</div>}
+          {v?.expected.sha256 && <div className="fm-muted" title={v.expected.origin?.source ?? 'Where this hash came from is not recorded'}>{v.expected.origin && v.expected.origin.kind !== 'recorded' ? 'Published SHA-256' : 'SHA-256 fBox recorded (nobody publishes one)'}: <span className="fm-code hub-url">{v.expected.sha256}</span> — an imported file is checked against it.</div>}
         </div>
       )}
       <table className="fm-table hub-facts"><tbody>
@@ -508,7 +508,7 @@ async function refreshSource(source: SourceId): Promise<void> {
   useHubUi.setState({
     notice: r.ok
       ? { tone: r.data.status === 'fetched' ? 'ok' : 'warn', text: r.data.message }
-      : { tone: 'danger', text: offline ? `Refresh refused: strict offline mode is on, so FM1box does not contact ${SOURCE_LABEL[source]}. The cached catalogue stays available. (${r.error.message})` : `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}` },
+      : { tone: 'danger', text: offline ? `Refresh refused: strict offline mode is on, so fBox does not contact ${SOURCE_LABEL[source]}. The cached catalogue stays available. (${r.error.message})` : `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}` },
   });
   await runSearch();
 }
@@ -673,7 +673,7 @@ function Footer() {
       {showHubCredit && <span>{HUB_ATTRIBUTION.text} · catalogue licensed {HUB_ATTRIBUTION.license} · {HUB_ATTRIBUTION.changes}</span>}
       {current && !showHubCredit && <span>{current.rules} {current.downloads}</span>}
       {(current ? [current] : sources).filter((x) => x.catalog?.origin === 'seed').map((x) => (
-        <span key={x.id} className="hub-warn" data-seed={x.id}>{` ${x.label}: showing the snapshot bundled with FM1box (${x.catalog?.fetchedAt?.slice(0, 10) ?? 'undated'}); refresh to read the live listing.`}</span>
+        <span key={x.id} className="hub-warn" data-seed={x.id}>{` ${x.label}: showing the snapshot bundled with fBox (${x.catalog?.fetchedAt?.slice(0, 10) ?? 'undated'}); refresh to read the live listing.`}</span>
       ))}
     </footer>
   );
@@ -757,7 +757,7 @@ export function featureTab(feature: keyof typeof FEATURE_TAB_MATCH, fw?: { capab
 const FEATURE_LABEL = { emulate: 'Emulate', modify: 'Modify', compose: 'Compose' } as const;
 
 /**
- * One capability row of the Overview. It says what this kind of firmware allows and whether this build of FM1box
+ * One capability row of the Overview. It says what this kind of firmware allows and whether this build of fBox
  * actually offers it — a feature whose UI is not plugged in is never described as available.
  */
 function FeatureRow({ feature, text, fw }: { feature: keyof typeof FEATURE_TAB_MATCH; text: string; fw: { capability?: string; kind?: string } }) {
@@ -772,7 +772,7 @@ function FeatureRow({ feature, text, fw }: { feature: keyof typeof FEATURE_TAB_M
       <td>
         {tab
           ? <><span className="fm-badge fm-badge-ok" title={`Offered by the "${tab.title}" tab of this workbench`}>available: {tab.title} tab</span> {text}</>
-          : <><span className="fm-badge fm-badge-warn" title={elsewhere ? `This build has a "${elsewhere.title}" tab, but it does not apply to this firmware` : 'No workbench tab for this is plugged into this build of FM1box'}>not available in this build</span> <span className="fm-muted">{missing} What this kind of firmware would allow: {text}</span></>}
+          : <><span className="fm-badge fm-badge-warn" title={elsewhere ? `This build has a "${elsewhere.title}" tab, but it does not apply to this firmware` : 'No workbench tab for this is plugged into this build of fBox'}>not available in this build</span> <span className="fm-muted">{missing} What this kind of firmware would allow: {text}</span></>}
       </td>
     </tr>
   );
@@ -795,7 +795,7 @@ function OverviewTab({ firmwareId }: { firmwareId: string }) {
   return (
     <div className="hub-tab fm-col">
       <ProductPage fw={fw} offline={offline} badges={<FirmwareBadges fw={{ ...fw, flashChip: fw.compatibility.flashChip, beta: !!fw.versions[0]?.beta }} />} />
-      <div className="hub-facts-title" title="What FM1box itself knows and checked about this firmware">FM1box facts</div>
+      <div className="hub-facts-title" title="What fBox itself knows and checked about this firmware">fBox facts</div>
       <section className="fm-section"><div className="fm-section-title">About</div>
         <p className="hub-text">{fw.description || 'The listing gives no description.'}</p>
         <table className="fm-table hub-facts"><tbody>
@@ -856,7 +856,7 @@ function VersionsTab({ firmwareId }: { firmwareId: string }) {
       const h = await invokeTool<Reply>('hub.loadHistory', { id: firmwareId });
       shown = h.ok ? h.data : { ...shown, stale: true, note: `${h.error.message}${h.error.hint ? ` — ${h.error.hint}` : ''}` };
     } else if (refresh && isOffline) {
-      shown = { ...shown, stale: true, note: shown.canLoadHistory ? 'Strict offline mode is on: the release history was not read from the network. Showing what is known offline.' : 'Showing what is known offline; this firmware has no release history FM1box can read.' };
+      shown = { ...shown, stale: true, note: shown.canLoadHistory ? 'Strict offline mode is on: the release history was not read from the network. Showing what is known offline.' : 'Showing what is known offline; this firmware has no release history fBox can read.' };
     } else if (refresh && !shown.canLoadHistory) {
       shown = { ...shown, note: 'This firmware has no repository on record, so there is no release history to read; the list is what its source catalogue states.' };
     }
@@ -1025,7 +1025,7 @@ function PackageTab({ firmwareId }: { firmwareId: string }) {
           <span className="fm-badge fm-badge-warn">not a .fwsc package</span>
           <span className="fm-muted">{raw.detail} · {fmtBytes(raw.size)} · sha256 <span className="fm-code">{raw.sha256.slice(0, 16)}…</span></span>
         </div>
-        <p className="hub-text fm-muted">FM1box recognises no container in this file, so it shows the bytes as stored and assumes nothing about entries, layout or protected regions.</p>
+        <p className="hub-text fm-muted">fBox recognises no container in this file, so it shows the bytes as stored and assumes nothing about entries, layout or protected regions.</p>
         <section className="fm-section"><div className="fm-section-title">Hex preview</div>
           <HexPager hexData={raw.hex} offset={offset} onOffset={setOffset} />
         </section>
@@ -1198,7 +1198,7 @@ export function DocsView(p: {
   return (
     <div className="hub-tab hub-docs">
       <div className="fm-toolbar hub-actions">
-        <button type="button" className="fm-btn" onClick={p.onCollect} title="Fetch the README and linked documents from hosts FM1box may fetch from"><Download size={14} /> Fetch documents</button>
+        <button type="button" className="fm-btn" onClick={p.onCollect} title="Fetch the README and linked documents from hosts fBox may fetch from"><Download size={14} /> Fetch documents</button>
         <button type="button" className="fm-btn" title="Copy this firmware's stored documents, with an index of origins, revisions and licences, into the project's reports/firmware-docs/ folder" onClick={() => p.onExport('folder')}><FolderDown size={14} /> Export folder</button>
         <button type="button" className="fm-btn" title="Write the same export as one zip file under the project's reports/firmware-docs/" onClick={() => p.onExport('zip')}>Export zip</button>
         <div className="hub-search"><Search size={14} /><input className="fm-input" type="search" placeholder="Find in document" aria-label="Find in document" title="Highlight every occurrence of this text in the open document" value={p.find} onChange={(e) => p.onFind(e.target.value)} /></div>

@@ -1,5 +1,5 @@
 /*
- * fm1box_gfx.c — band renderer for FM1box display lists. See fm1box_gfx.h.
+ * fm1box_gfx.c — band renderer for fBox display lists. See fm1box_gfx.h.
  *
  * This file mirrors packages/canvas/src/raster.ts function by function; keep the two in step. Every
  * primitive decides each pixel from the op's own geometry (never from the clip), so rendering a screen

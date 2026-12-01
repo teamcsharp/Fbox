@@ -320,7 +320,7 @@ export class HubService {
 
   async download(id: string, version: string | null, p: Progress = {}): Promise<Record<string, unknown>> {
     const rec = this.get(id);
-    if (rec.importStatus === 'withdrawn') throw new HubError('withdrawn', `${rec.name} is no longer listed by ${SOURCE_LABEL[rec.source]}; FM1box does not offer it for download any more.`, { hint: 'Copies already in the library stay available.', retryable: false });
+    if (rec.importStatus === 'withdrawn') throw new HubError('withdrawn', `${rec.name} is no longer listed by ${SOURCE_LABEL[rec.source]}; fBox does not offer it for download any more.`, { hint: 'Copies already in the library stay available.', retryable: false });
     const v = this.findVersion(rec, version);
     const what = `Downloading ${rec.name} ${v.version}`;
     const warnings: string[] = [];
@@ -376,7 +376,7 @@ export class HubService {
     let hashOrigin: HashOrigin | null = v.expected.sha256 === sha256 ? v.expected.origin ?? null : null;
     if (known && rec.kind === 'official') {
       if (known.sha256 !== sha256) await reject('hash_mismatch', `it identifies as ${identity} but its SHA-256 is not the one recorded for that official build.`);
-      // A hash M-VAVE publishes verifies the file; one FM1box recorded itself only shows it is the file FM1box examined.
+      // A hash M-VAVE publishes verifies the file; one fBox recorded itself only shows it is the file fBox examined.
       const byKnown: PackageVerification = known.hashOrigin.kind === 'maker-published' ? 'known-hash' : 'recorded-hash';
       const next = strongerVerification(verifiedBy, byKnown);
       if (next !== verifiedBy || (next === byKnown && !hashOrigin)) hashOrigin = known.hashOrigin;
@@ -492,7 +492,7 @@ export class HubService {
     const match = input.attachTo ? matches.find((m) => m.rec.id === input.attachTo) : matches[0];
     if (match) {
       this.lib.putBlob(bytes);
-      // The label follows who stands behind the hash of each listing: published (hub, GitHub, maker) or recorded by FM1box.
+      // The label follows who stands behind the hash of each listing: published (hub, GitHub, maker) or recorded by fBox.
       const verifiedBy = (m: { rec: FirmwareRecord; version: FirmwareVersion }): PackageVerification => verificationFor(m.rec.source, m.version);
       // Every listing that pins this exact file shows it as present; the reply names the primary one.
       for (const m of matches) if (m !== match) this.attach(m.rec, m.version, this.packageRef(sha256, bytes.length, fileName, verifiedBy(m), sniffed, identity, m.version.expected.origin ?? null));
@@ -522,7 +522,7 @@ export class HubService {
     this.lib.putBlob(bytes);
     const versionName = identity ?? fileName ?? short;
     const version: FirmwareVersion = { ...emptyVersion(versionName), identity, package: this.packageRef(sha256, bytes.length, fileName, 'local-file', sniffed, identity), note: sniffed.detail };
-    // The identity string is whatever the file says. Only a hash FM1box has on record makes a file "official"
+    // The identity string is whatever the file says. Only a hash fBox has on record makes a file "official"
     // (that case was filed above), so a stand-alone import never carries the official mark.
     const claimsOfficial = !!identity && /^FM-1_0\d\d$/.test(identity);
     const damaged = warnings.length > 0;
@@ -530,8 +530,8 @@ export class HubService {
     if (damaged) tags.push('integrity-failed');
     const rec = this.localRecord(short, input.name ?? fileName ?? identity ?? `Import ${short}`, {
       kind: 'community', tags, versions: [version], provenance: prov,
-      description: `${sniffed.detail}${identity ? `, identity ${identity}` : ''}.${claimsOfficial ? ' The identity is in the official stock range, but the hash is not one FM1box has on record, so it is not treated as an official build.' : ''}`,
-      capabilityNote: sniffed.type === 'fwsc' || sniffed.type === 'flash-image' ? 'Imported binary: it can be inspected and (once the Twin supports it) run; no source is attached.' : `Imported ${sniffed.detail}: stored and hashed; FM1box does not know its layout.`,
+      description: `${sniffed.detail}${identity ? `, identity ${identity}` : ''}.${claimsOfficial ? ' The identity is in the official stock range, but the hash is not one fBox has on record, so it is not treated as an official build.' : ''}`,
+      capabilityNote: sniffed.type === 'fwsc' || sniffed.type === 'flash-image' ? 'Imported binary: it can be inspected and (once the Twin supports it) run; no source is attached.' : `Imported ${sniffed.detail}: stored and hashed; fBox does not know its layout.`,
       notice: damaged ? `Integrity error: ${warnings.join(' ')} Kept for inspection only; a device updater would refuse this file.` : null,
       lastVerifiedAt: null,
     });
@@ -929,7 +929,7 @@ export class HubService {
     const rec = this.get(id);
     const shot = rec.screenshots[index];
     const reason = forbiddenUrlReason(shot.url);
-    if (reason || !isAutomatedDownloadHost(shot.url)) throw new HubError('forbidden_source', `The picture of ${rec.name} is on a host FM1box does not fetch from automatically.`, { retryable: false });
+    if (reason || !isAutomatedDownloadHost(shot.url)) throw new HubError('forbidden_source', `The picture of ${rec.name} is on a host fBox does not fetch from automatically.`, { retryable: false });
     const res = await guardedFetch(this.ctx, shot.url, { headers: { Accept: 'image/*' } }, 'catalog', `Fetching the picture of ${rec.name}`);
     if (!res.ok) throw new HubError(res.status === 404 ? 'not_found' : 'http_error', `The picture of ${rec.name} answered HTTP ${res.status}.`, { retryable: res.status >= 500 });
     if (Number(res.headers.get('content-length') ?? 0) > 3 * MIB) throw new HubError('too_large', 'The picture is larger than 3 MiB.');
@@ -974,12 +974,12 @@ export class HubService {
       ...(rec.notice ? [`- Notice: ${rec.notice}`] : []), '',
       ...(links.length ? ['## Links', '', ...links, ''] : []),
     ];
-    put('listing.md', `${rec.name} — listing`, 'description', lines.join('\n'), { ...rec.provenance, note: `Generated by FM1box from the ${SOURCE_LABEL[rec.source]} listing. ${rec.provenance.note ?? ''}`.trim() });
+    put('listing.md', `${rec.name} — listing`, 'description', lines.join('\n'), { ...rec.provenance, note: `Generated by fBox from the ${SOURCE_LABEL[rec.source]} listing. ${rec.provenance.note ?? ''}`.trim() });
     const history = this.ctx.kv.get<{ at: number; versions: FirmwareVersion[] }>(`versions:${rec.id}`)?.versions ?? [];
     const notes = mergeVersions(rec.versions, history).filter((x) => x.changelog);
     if (notes.length) {
       const text = [`# ${rec.name} — release notes`, '', ...notes.flatMap((x) => [`## ${x.version}${x.date ? ` (${x.date})` : ''}`, '', x.changelog!.trim(), ''])].join('\n');
-      put('release-notes.md', `${rec.name} — release notes`, 'release-notes', text, provenance(rec.repo ? `github:${rec.repo}` : rec.provenance.origin, { url: rec.repo ? `https://github.com/${rec.repo}/releases` : rec.provenance.url, note: 'Release texts as published by the maker; collected by FM1box.' }, 'observed'));
+      put('release-notes.md', `${rec.name} — release notes`, 'release-notes', text, provenance(rec.repo ? `github:${rec.repo}` : rec.provenance.origin, { url: rec.repo ? `https://github.com/${rec.repo}/releases` : rec.provenance.url, note: 'Release texts as published by the maker; collected by fBox.' }, 'observed'));
     }
     return out;
   }
@@ -999,7 +999,7 @@ export class HubService {
   }
 
   private docBytes(d: DocRef): Uint8Array {
-    if (!d.path) throw new HubError('no_docs', `"${d.title}" is a link (${d.url}); it has not been stored.`, { hint: 'hub.docs.collect stores linked documents that FM1box is allowed to fetch.', retryable: false });
+    if (!d.path) throw new HubError('no_docs', `"${d.title}" is a link (${d.url}); it has not been stored.`, { hint: 'hub.docs.collect stores linked documents that fBox is allowed to fetch.', retryable: false });
     const full = this.lib.abs(d.path);
     if (!existsSync(full)) throw new HubError('not_found', `"${d.title}" is no longer in the library.`);
     return new Uint8Array(readFileSync(full));
@@ -1023,14 +1023,14 @@ export class HubService {
     return { ...base, text: text.slice(offset, offset + max), totalChars: text.length, offset, truncated: offset + max < text.length, outline };
   }
 
-  /** Fetch the README and the linked documents FM1box may fetch, and store them with provenance. */
+  /** Fetch the README and the linked documents fBox may fetch, and store them with provenance. */
   async docsCollect(id: string, p: Progress = {}): Promise<Record<string, unknown>> {
     const rec = this.get(id);
     const dir = this.docDir(id);
     const added: DocRef[] = [];
     const skipped: Array<{ title: string; reason: string }> = [];
     const store = async (docId: string, title: string, kind: DocRef['kind'], url: string, prov: DocRef['provenance'], optional = false): Promise<void> => {
-      const reason = forbiddenUrlReason(url) ?? (isAutomatedDownloadHost(url) ? null : 'this host is not on the list FM1box fetches from automatically; open the link in a browser');
+      const reason = forbiddenUrlReason(url) ?? (isAutomatedDownloadHost(url) ? null : 'this host is not on the list fBox fetches from automatically; open the link in a browser');
       if (reason) { skipped.push({ title, reason }); return; }
       const res = await guardedFetch(this.ctx, url, { headers: { Accept: '*/*' }, signal: p.signal }, 'download', `Fetching ${title}`);
       if (!res.ok) { if (!(optional && res.status === 404)) skipped.push({ title, reason: `HTTP ${res.status}` }); return; }
@@ -1091,7 +1091,7 @@ export class HubService {
     const rec = this.get(id);
     const docs = this.allDocs(rec);
     const files: Record<string, Uint8Array> = {};
-    const index = [`# ${rec.name} — documentation export`, '', `Exported by FM1box on ${new Date(this.now()).toISOString()}.`, '', '| File | Title | Kind | Origin | Revision | Licence |', '| --- | --- | --- | --- | --- | --- |'];
+    const index = [`# ${rec.name} — documentation export`, '', `Exported by fBox on ${new Date(this.now()).toISOString()}.`, '', '| File | Title | Kind | Origin | Revision | Licence |', '| --- | --- | --- | --- | --- | --- |'];
     const linksOnly: string[] = [];
     for (const d of docs) {
       if (!d.path) { linksOnly.push(`- ${d.title}: ${d.url}`); continue; }
@@ -1347,7 +1347,7 @@ export function hubTools(service: HubService): ToolDef[] {
     }),
     defineTool({
       name: 'hub.docs.collect', family: 'hub', version: '1.0.0', permissions: ['network', 'fs.write'], timeoutMs: 5 * 60_000,
-      description: 'Fetch and store a firmware\'s README and linked documents (manuals, release notes) from hosts FM1box is allowed to fetch from; other links are reported as skipped.',
+      description: 'Fetch and store a firmware\'s README and linked documents (manuals, release notes) from hosts fBox is allowed to fetch from; other links are reported as skipped.',
       input: z.object({ id: Id }),
       summarize: (i) => `Fetch the documentation of ${i.id}`,
       handler: (i, ctx) => run(() => s.docsCollect(i.id, { signal: ctx.signal, progress: ctx.progress })),

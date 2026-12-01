@@ -118,7 +118,7 @@ export const tests = {
       assert.equal(ledger.columns, '3', 'features flow into columns');
       assert.ok(ledger.ulLeft >= ledger.rootWidth * 0.45, 'features sit on the right half');
       assert.equal(ledger.bulletBefore, '50%', 'round bullets');
-      assert.match(await page.textContent('[data-testid="changelog-version-status"]'), /Up to date with FM1box/);
+      assert.match(await page.textContent('[data-testid="changelog-version-status"]'), /Up to date with fBox/);
       await a.shot('docs-changelog-ledger');
 
       // ---- changelog: feature index (OP-12) ---------------------------------------------------------

@@ -1,5 +1,5 @@
 /**
- * Reference firmware builds: prove that the provisioned toolchain and the FM1box build engine produce real,
+ * Reference firmware builds: prove that the provisioned toolchain and the fBox build engine produce real,
  * bootable packages from pinned upstream source. Sources are copied out of vendor/ (never built in place);
  * outputs live under system/.cache/build/<name>@<commit>/.
  */

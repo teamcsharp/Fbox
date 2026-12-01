@@ -7,7 +7,7 @@
 set -eu
 HOST="${1:?usage: spark-acceptance.sh <ssh-host> [tarball]}"
 SYSTEM="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-TARBALL="${2:-$(ls "$SYSTEM"/distribution/artifacts/FM1box-*-linux-arm64.tar.gz | tail -n 1)}"
+TARBALL="${2:-$(ls "$SYSTEM"/distribution/artifacts/fBox-*-linux-arm64.tar.gz | tail -n 1)}"
 NAME="$(basename "$TARBALL" .tar.gz)"
 SSH="ssh -o BatchMode=yes -o ConnectTimeout=10 -o HostKeyAlgorithms=rsa-sha2-512,rsa-sha2-256 -o StrictHostKeyChecking=yes"
 SCP="scp -q -o BatchMode=yes -o HostKeyAlgorithms=rsa-sha2-512,rsa-sha2-256 -o StrictHostKeyChecking=yes"

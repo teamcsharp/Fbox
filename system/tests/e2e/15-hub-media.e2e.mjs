@@ -185,7 +185,7 @@ export const tests = {
       assert.match(await page.locator(`${WB} .hub-pp-logo`).getAttribute('src'), /^data:image\/svg\+xml;base64,/);
       assert.ok((await page.locator(`${WB} .hub-pp-gallery .hub-pp-shot`).count()) >= 2);
       await page.locator(`${WB} .hub-pp-gallery .hub-pp-shot`).nth(1).click();
-      assert.match(await page.locator(`${WB} tr[data-feature="emulate"]`).innerText(), /Emulate/, 'FM1box facts follow the product page');
+      assert.match(await page.locator(`${WB} tr[data-feature="emulate"]`).innerText(), /Emulate/, 'fBox facts follow the product page');
       await a.shot('hub-media-e2e-product');
       await closeWorkbench(page);
 
@@ -208,7 +208,7 @@ export const tests = {
         assert.equal(fx.log[first], `${host}/robots.txt`, `${host}: robots.txt is read before anything else`);
         assert.equal(fx.log.filter((l) => l === `${host}/robots.txt`).length, 1, `${host}: robots.txt read once`);
       }
-      assert.ok(fx.agents.every((ua) => /^FM1box\/\S+ \(firmware browser\)$/.test(ua)), `identifying User-Agent (${[...new Set(fx.agents)].join(' | ')})`);
+      assert.ok(fx.agents.every((ua) => /^fBox\/\S+ \(firmware browser\)$/.test(ua)), `identifying User-Agent (${[...new Set(fx.agents)].join(' | ')})`);
       const audit = (await a.tool('net.auditLog', { limit: 1000 })).data.entries;
       const publicHosts = audit.filter((e) => e.decision !== 'deny' && !/^(127\.0\.0\.1|localhost|::1)$/.test(e.host ?? ''));
       assert.deepEqual(publicHosts, [], `nothing but the loopback fixture was contacted: ${JSON.stringify(publicHosts).slice(0, 300)}`);

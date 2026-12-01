@@ -47,7 +47,7 @@ describe('archive path safety (negative test N9)', () => {
 
 describe('archives', () => {
   it('sha256 matches the platform implementation', () => {
-    for (const s of ['', 'abc', 'x'.repeat(1000), 'FM1box'.repeat(11)]) {
+    for (const s of ['', 'abc', 'x'.repeat(1000), 'fBox'.repeat(11)]) {
       expect(sha256Hex(strToU8(s))).toBe(createHash('sha256').update(s).digest('hex'));
     }
   });

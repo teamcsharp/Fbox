@@ -597,7 +597,7 @@
      "tags": [
       {
        "tag": "fm1box",
-       "text": "/sdk — toolchains, reproducible firmware builds, packaging, binary inspection (pure entry: no node:, DOM or React).  toolchains    declarative toolchain manifest, hash contracts, status / remediation, archive path guard lzma          raw LZMA1 decoder, sha1, crc32          (used to unpack the vendor installer without running it) innosetup     Inno Setup 5.5.7 payload reader elf           ELF32 reader (pi32v2, e_machine 241) linkmap       GNU ld / ld.lld map parser, size attribution by category / object / symbol fwpack        ELF -> app image, update-loader wrapper, flash images (community and official layouts) flashlayout   physical flash map from an image directory + hardware profile, image diff by region diagnostics   clang / ld output -> structured diagnostics with hints, -MD dependency files plan          explicit build plans (reference firmwares and FM1box projects) project       FM1box project -> generated sources (editors' emitters + bindings) -> build plan (felucca-bsp, MPL-2.0) measure       measured sizes of a build in the shape of budget.recordBuild  `./node` runs toolchains and builds and registers the tools; `./ui` has the Deployment Explorer and Build Log."
+       "text": "/sdk — toolchains, reproducible firmware builds, packaging, binary inspection (pure entry: no node:, DOM or React).  toolchains    declarative toolchain manifest, hash contracts, status / remediation, archive path guard lzma          raw LZMA1 decoder, sha1, crc32          (used to unpack the vendor installer without running it) innosetup     Inno Setup 5.5.7 payload reader elf           ELF32 reader (pi32v2, e_machine 241) linkmap       GNU ld / ld.lld map parser, size attribution by category / object / symbol fwpack        ELF -> app image, update-loader wrapper, flash images (community and official layouts) flashlayout   physical flash map from an image directory + hardware profile, image diff by region diagnostics   clang / ld output -> structured diagnostics with hints, -MD dependency files plan          explicit build plans (reference firmwares and fBox projects) project       fBox project -> generated sources (editors' emitters + bindings) -> build plan (felucca-bsp, MPL-2.0) measure       measured sizes of a build in the shape of budget.recordBuild  `./node` runs toolchains and builds and registers the tools; `./ui` has the Deployment Explorer and Build Log."
       }
      ]
     }
@@ -1223,7 +1223,7 @@
      "kind": "function",
      "line": 126,
      "documented": true,
-     "summary": "Build an FM1box project: generate (tables; for a designed project the screens, flow and instrument emitters and the bindings) -> compile -> link -> map -> image -> package -> manifest, through the content-addressed cache. A template project (no screens, no graphs) gets src/app.c scaffolded on its first build.",
+     "summary": "Build an fBox project: generate (tables; for a designed project the screens, flow and instrument emitters and the bindings) -> compile -> link -> map -> image -> package -> manifest, through the content-addressed cache. A template project (no screens, no graphs) gets src/app.c scaffolded on its first build.",
      "signature": "async function buildProject(project: Project, o: BuildProjectOptions): Promise<ProjectBuildResult>",
      "tags": []
     }
@@ -1803,7 +1803,7 @@
      "kind": "function",
      "line": 414,
      "documented": true,
-     "summary": "The complete build plan of an FM1box project on the felucca-bsp platform: platform units, generated units, the application (FM1box glue for a designed project, src/ for a template project), loader, link, package.",
+     "summary": "The complete build plan of an fBox project on the felucca-bsp platform: platform units, generated units, the application (fBox glue for a designed project, src/ for a template project), loader, link, package.",
      "signature": "function projectPlan(o: ProjectPlanOptions): BuildPlan",
      "tags": []
     },
@@ -1916,7 +1916,7 @@
      "kind": "const",
      "line": 124,
      "documented": true,
-     "summary": "Every toolchain FM1box knows: JieLi Windows 2.5.3 (target), Zig (host C compiler), pi32v2-llvm (experimental open target compiler) and the AC79 SDK packaging files. Evidence for each pin is inline.",
+     "summary": "Every toolchain fBox knows: JieLi Windows 2.5.3 (target), Zig (host C compiler), pi32v2-llvm (experimental open target compiler) and the AC79 SDK packaging files. Evidence for each pin is inline.",
      "signature": "const TOOLCHAINS: readonly ToolchainDef[]",
      "tags": []
     },

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Evidence scenes for the FM1box Blender integration tests (run by src/blender-live.test.ts).
+"""Evidence scenes for the fBox Blender integration tests (run by src/blender-live.test.ts).
 
     blender --background --factory-startup --python-exit-code 1 --python blender_evidence.py -- <mode> <exchange dir>
 
@@ -93,7 +93,7 @@ def mode_render(exchange):
     t0 = time.perf_counter()
     doc, rendered = S.export_ir(scene, exchange, render=True, engine="BLENDER_WORKBENCH", antialias=False, nearest=True, quantize_preview=True)
     render_ms = round((time.perf_counter() - t0) * 1000, 1)
-    # keep the 3D sources: FM1box's blender.render tool re-renders from this file
+    # keep the 3D sources: fBox's blender.render tool re-renders from this file
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(exchange, "scene.blend"), check_existing=False)
     return {"renderMs": render_ms, "rendered": rendered, "diagnostics": doc["diagnostics"], "blend": os.path.join(exchange, "scene.blend").replace("\\", "/")}
 

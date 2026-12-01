@@ -35,7 +35,7 @@ const SOURCE_INFO: Record<string, { label: string; tone: BadgeTone; meaning: str
   user: { label: 'you', tone: 'muted', meaning: 'You started this action in the app' },
   agent: { label: 'AI agent', tone: 'accent', meaning: 'The assistant wants to run this tool' },
   extension: { label: 'extension', tone: 'warn', meaning: 'An MCP extension wants to run this tool' },
-  system: { label: 'system', tone: 'muted', meaning: 'An internal FM1box service wants to run this tool' },
+  system: { label: 'system', tone: 'muted', meaning: 'An internal fBox service wants to run this tool' },
 };
 
 function ApprovalModal({ approval, queued }: { approval: PendingApproval; queued: number }) {

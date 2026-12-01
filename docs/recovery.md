@@ -5,7 +5,7 @@ Device panel → Recovery tab, and the `device.recoveryGuide` tool), which shows
 
 ## Validation status
 
-**Flashing and recovery are NOT validated on hardware by FM1box as of 2026-12-01.** One FM-1 is attached to the
+**Flashing and recovery are NOT validated on hardware by fBox as of 2026-12-01.** One FM-1 is attached to the
 development machine; the operator has authorized device detection and the read-only identity query only. Nothing
 has been written to it, nothing has been read from its flash, and no update-mode, erase, write or soft-key command
 has been sent to it.
@@ -13,38 +13,38 @@ has been sent to it.
 | What | Status |
 | --- | --- |
 | Device detection and identity (cmd 0x11) on the attached unit | **Real hardware, PASS** (re-run 2026-12-01 18:10 UTC): USB `1209:0001`, MIDI port "Felucca", identity `FM-1_727` = **Skiff 2.7** (a Felucca fork; `FM-1_7XY` = Skiff X.Y, skiff `BUILDING.md:46`; Skiff keeps the USB name "Felucca", skiff `README.md:137`), 3 of 3 further queries identical. Only command-0x11 frames were sent (plain and one-byte full form). Evidence: `system/tests/results/bridge-hardware.json` (test `system/tests/e2e/22-bridge-hardware.e2e.mjs`), which also records the plan below (computed, nothing sent) |
-| Cross-firmware path planner (OP-14), update engine, gates, failure classification, recovery decision tree, backups | Validated against FM1box's **simulated device**, which now models stock, FM1 Open, Felucca 1.7+ ("bootable head"), Skiff / Felucca < 1.7 ("equal head") and a firmware with an undocumented updater, and the transitions between them (`system/packages/bridge`: 270 tests pass, 6 emulator cases run with `FM1BOX_EMU_LOADER=1` and pass) |
+| Cross-firmware path planner (OP-14), update engine, gates, failure classification, recovery decision tree, backups | Validated against fBox's **simulated device**, which now models stock, FM1 Open, Felucca 1.7+ ("bootable head"), Skiff / Felucca < 1.7 ("equal head") and a firmware with an undocumented updater, and the transitions between them (`system/packages/bridge`: 270 tests pass, 6 emulator cases run with `FM1BOX_EMU_LOADER=1` and pass) |
 | Stage 1 of an update (identity, upgrade command, block pull, staging of the loader, "success") | Validated against **real firmware code running in the emulator** (re-run 2026-12-01, 6/6): stock V15 → Felucca 1.8.4, Felucca → SLOOP 2.8.5, Felucca → stock V15, stock V15 → Skiff 2.7.2, Skiff 2.7.2 → Skiff 2.7.2 all completed stage 1 and staged the loader; **real Skiff 2.7.2 code refused stock V16 after 4 requests, inside the boot-head reads, and wrote nothing** — the refusal path of the runbook below (in the emulator the unit's head is the Skiff package's, so neither stock version can match there). Evidence: `system/packages/bridge/evidence/emu-stage1.json`. Stock V15 staged at flash `0xE6020`, record `0xE7F00`; Felucca and Skiff staged at `0xE0020`, record `0xE4F00` — as the references describe |
 | Stage 2 (the write), boot of the new firmware | **BLOCKED** — the emulator does not model the boot into the staged loader; needs an authorized flash (see the runbook at the end) |
 | Reading the whole flash in mask-ROM mode (read-only ROM helper) | The TypeScript side passes against a scripted helper **and against the helper's own simulator binary** (`fm1box-usb-sim`, written independently from the same spec): a 1 MiB image is read twice and matches; the simulator counts 0 flash writes, 0 erases, 4,096 READ_FLASH commands. The real helper binary was started only for its hello, self-test and command list. **BLOCKED on hardware**: never run against a real unit; needs the operator's approval, a packaged helper and the operator's own RAM loader |
-| Writing in mask-ROM mode | **Not done by FM1box at all** — only with the external tool below |
-| The external unbricker tool, USB_KEY dongles | Not run by FM1box. Their own authors report hardware tests (cited below) |
+| Writing in mask-ROM mode | **Not done by fBox at all** — only with the external tool below |
+| The external unbricker tool, USB_KEY dongles | Not run by fBox. Their own authors report hardware tests (cited below) |
 
-Everything below that is not marked as FM1box-validated comes from the cited community and vendor sources.
+Everything below that is not marked as fBox-validated comes from the cited community and vendor sources.
 
-## What FM1box does and does not do
+## What fBox does and does not do
 
-FM1box talks to the device over **USB-MIDI SysEx only** (Web MIDI in the app window). It can:
+fBox talks to the device over **USB-MIDI SysEx only** (Web MIDI in the app window). It can:
 
 - identify the device (identity query; FM1 Open capability block), and tell app / update loader apart;
 - **plan a route from whatever firmware runs on the unit to any FM-1 package** (stock ↔ FM1 Open ↔ Felucca family ↔
   other), see [Switching firmware](#switching-firmware--the-transition-matrix): which updater decides, the steps, the risk
   class (app area only / boot-head rewrite), what you do by hand, and the recovery path of that route — or a precise
   reason and the next action when no documented path exists;
-- run the two-stage update (the device pulls the package; FM1box only answers) — one attempt per approval, never retried;
+- run the two-stage update (the device pulls the package; fBox only answers) — one attempt per approval, never retried;
 - re-install a package while the **update loader** (`ota-…`) answers;
 - refuse: wrong hardware, invalid package, over-budget build, missing / stale / corrupt backup, protected regions.
 
-FM1box **cannot**:
+fBox **cannot**:
 
 - **read the flash over MIDI.** The update protocol of stock firmware, FM1 Open and the Felucca family has no
   read-back (`WebUpdate.js:339-375,437-438`; `AL-255 11-ota-protocol.md` command map). A "backup" made in the app is
   a verified package of the firmware, not a copy of your unit. **User patches, projects, samples and settings are
   not in it.** m-bootloader's MIDI mode does offer raw reads (`0x23`), but its command layout is not available to
-  FM1box and `0x23` is one bit away from stock firmware's unchecked sector erase `0x21`, so FM1box does not send it;
+  fBox and `0x23` is one bit away from stock firmware's unchecked sector erase `0x21`, so fBox does not send it;
 - **do mask-ROM recovery by itself.** Mask-ROM mode is a USB mass-storage device driven with vendor SCSI commands.
   Chromium's WebUSB refuses mass-storage interfaces, Web MIDI does not see the device, and the app loads no native
-  Node modules. FM1box has an optional, **read-only** native ROM helper (`fm1box-usb`): when it is packaged, it can
+  Node modules. fBox has an optional, **read-only** native ROM helper (`fm1box-usb`): when it is packaged, it can
   READ the whole flash (`device.rom.prepare`, then `device.extract`) — see "Reading the whole flash" below. It has
   no write command by construction, so **restoring in mask-ROM mode is always done by you with the external tool
   below**. Without the helper, `device.extract` answers `rom_transport_unavailable`;
@@ -114,7 +114,7 @@ Going from V16 back to V15 leaves wrong presets and pitch unless you restore you
 
 Typical after an interrupted flash: the device answers `ota-FM-1_015` (M-VAVE's loader) or `ota-FM-1_900`
 (Felucca-family loaders; also m-bootloader's MIDI mode). The update record is still on the device, so the
-bootloader starts the loader instead of the app. **This is the recoverable case and FM1box handles it.**
+bootloader starts the loader instead of the app. **This is the recoverable case and fBox handles it.**
 
 1. Keep the unit powered and connected. **Do not power-cycle it twice in a row**: with some loaders a second
    arrival in update mode without a normal boot in between drops into the ROM's USB boot (TransitFM1 README).
@@ -128,7 +128,7 @@ If the original package is gone, restore the verified backup package (Backups �
 loader family. If the loader stops answering go to [D](#d-a-midi-port-is-there-but-nothing-answers); if a
 `WL82 UBOOT1.00` disk appears go to [E](#e-mask-rom-download-mode-usb-4c4a8057).
 
-FM1box-validated in simulation: power loss and cable pull during the write stage → loader answers → same package
+fBox-validated in simulation: power loss and cable pull during the write stage → loader answers → same package
 resumes and completes. Not validated on hardware.
 
 ## D. A MIDI port is there, but nothing answers
@@ -140,12 +140,12 @@ resumes and completes. Not validated on hardware.
 4. Still silent: Felucca family — hold OCT− and OCT+ for 5 s; fm1-base firmware — hold REC at power-on. Both enter
    mask-ROM download mode → [E](#e-mask-rom-download-mode-usb-4c4a8057).
 
-FM1box never sends SysEx to a port it cannot identify.
+fBox never sends SysEx to a port it cannot identify.
 
 ## E. Mask-ROM download mode (USB `4C4A:8057`)
 
-The chip's built-in download mode: a USB disk `WL82 UBOOT1.00`. An update cannot erase it. **FM1box cannot write
-in this mode; this step is done with the external tool, by you.** (With the read-only ROM helper installed, FM1box
+The chip's built-in download mode: a USB disk `WL82 UBOOT1.00`. An update cannot erase it. **fBox cannot write
+in this mode; this step is done with the external tool, by you.** (With the read-only ROM helper installed, fBox
 can *read* the flash here — prepare first, see "Reading the whole flash" below.)
 
 1. Do not let the OS format or "repair" the disk. On macOS the disk disappears after a few seconds unless a tool
@@ -156,11 +156,11 @@ can *read* the flash here — prepare first, see "Reading the whole flash" below
    disk, starts its RAM loader, requires chip key `0x980F` and flash id `0x856014` or `0xB36014`, **reads the whole
    flash twice and saves it**, asks you to type `WRITE`, rewrites only `0x4000–0x92FFF`, reads it back.
 3. **Keep the `backups/` folder it wrote.** It is the only copy of this unit's patches and per-unit data. You can
-   register that 1 MiB file in FM1box (Backups → Add) and examine it (`device.examine`).
+   register that 1 MiB file in fBox (Backups → Add) and examine it (`device.examine`).
 4. `restore` never writes the boot head. If the tool reports a boot head that matches no known bootloader, and
    only then, use `full-restore` (rewrites every differing sector, boot head last). `full-restore --image` writes
    back your own full image. Never write another unit's image: areas above `0x93000` hold per-unit data.
-5. Power-cycle; scan in FM1box; continue at [A](#a-the-firmware-runs).
+5. Power-cycle; scan in fBox; continue at [A](#a-the-firmware-runs).
 
 Regions the tool never writes: `0xE9000–0xFBFFF` (Bluetooth data, factory voices) and `0xFF000–0xFFFFF`
 (`key_mac`) (`fm1_unbrick.py:82-83,625-637`).
@@ -174,14 +174,14 @@ Regions the tool never writes: `0xE9000–0xFBFFF` (Bluetooth data, factory voic
    (on 10 s, off).
 4. If nothing ever appears, the mask ROM can still be forced into download mode with the **USB_KEY** signal on the
    USB data lines: an FM-1 Transporter (Seeed XIAO RP2040; three wires D+, D−, GND, **never VBUS**), or a second
-   working unit with M-Unbricker (wiki `Recovery.md:426-442,480-492`). This is hardware work outside FM1box; it then
+   working unit with M-Unbricker (wiki `Recovery.md:426-442,480-492`). This is hardware work outside fBox; it then
    continues at [E](#e-mask-rom-download-mode-usb-4c4a8057).
 
-FM1box cannot help in this state beyond confirming that no port is visible.
+fBox cannot help in this state beyond confirming that no port is visible.
 
 ## G. Another product answers
 
-FM1box refuses to flash anything that does not identify as `FM-1` (for example an SMK-37, which uses the same chip
+fBox refuses to flash anything that does not identify as `FM-1` (for example an SMK-37, which uses the same chip
 and protocol but another flash layout and per-unit calibration areas). Disconnect it and connect only the FM-1.
 
 ## H. A different flash part
@@ -193,7 +193,7 @@ autumn 2026). Stock firmware and FM1 Open do not report the part over MIDI; felu
   that does not know this part keeps saves in RAM and starts no update at all (installers stop "after 0
   requests"; Felucca ≤ 1.8.1, fm1-base before 2026-11-05). Way out: the firmware's download-mode key, restore
   stock with a current external tool, then install a fixed version (wiki `Recovery.md:465-478`).
-- Any other id: FM1box refuses to flash. Do not assume size or layout; report the id.
+- Any other id: fBox refuses to flash. Do not assume size or layout; report the id.
 
 ---
 
@@ -207,7 +207,7 @@ checks what it cares about, stages the package's own loader and restarts into it
 updater of the running firmware and on the loader the package carries — not on the package's family. thefirmwarehub.com's
 installer works the same way: it sends the upgrade command to any FM-1 and lets the running firmware decide (its page
 script is Felucca's `fm1ota.js`, `docs/discovery/firmware-hub.md` §2; the hub asks tools not to read its pages, so the
-page was not fetched again for this). FM1box does the same, but plans first and refuses only where no path is documented.
+page was not fetched again for this). fBox does the same, but plans first and refuses only where no path is documented.
 
 Entry into the loader is always the upgrade SysEx `F0 22 24 35 7F F7` from the running firmware (FM1 Open: after
 arming with `0x31`/`0x32`). No button combination is needed for any route below; buttons and the soft key `…7D F7`
@@ -215,10 +215,10 @@ lead to **mask-ROM mode**, which is the recovery path, not a flash path.
 
 | Unit runs (updater) | → stock V15 / V16 (M-VAVE loader, writes the boot head) | → FM1 Open (M-VAVE loader) | → Felucca family (Felucca loader, app area only) | → other (unknown loader) |
 | --- | --- | --- | --- | --- |
-| **stock V8–V16** — takes any well-formed FM-1 package (wiki `:78-82`) | direct, full restore. **A repeat of the installed version is refused** (AL-255 `11-ota-protocol.md`; wiki `:105-107`): FM1box plans two flashes — a Felucca-family firmware, then the stock package again — or the unbricker `restore` in mask-ROM mode. V16 → V15 garbles presets and pitch (wiki `Recovery.md:182-188`) | direct, full restore (FM1 Open's own "force" route, `WebUpdate.js:296-301`) | direct, app area only — the usual hub install | direct, full restore assumed, **route acknowledgement** |
+| **stock V8–V16** — takes any well-formed FM-1 package (wiki `:78-82`) | direct, full restore. **A repeat of the installed version is refused** (AL-255 `11-ota-protocol.md`; wiki `:105-107`): fBox plans two flashes — a Felucca-family firmware, then the stock package again — or the unbricker `restore` in mask-ROM mode. V16 → V15 garbles presets and pitch (wiki `Recovery.md:182-188`) | direct, full restore (FM1 Open's own "force" route, `WebUpdate.js:296-301`) | direct, app area only — the usual hub install | direct, full restore assumed, **route acknowledgement** |
 | **FM1 Open** — only armed builds and the pinned V15 (`WebUpdate.js:140,290-317,419-426`) | V15 (SHA-256 `db1642b2…`): direct, armed with that hash, full restore. V16: **via V15** | armed with the build id, full restore; the same build = nothing to do | **via V15** (two flashes) | **via V15** |
 | **Felucca ≥ 1.7** (`FM-1_917`–`919`) — own loader, or any writer whose boot area the FM-1 boots (felucca-bsp `ota.c:394-411`) | direct, full restore | direct, full restore (Felucca#296) | same line: direct; another line: direct with **route acknowledgement** (custom over custom has bricked units, wiki `:285-290`; the plan offers "via V15" as the alternative) | direct, full restore assumed, acknowledgement |
-| **Skiff** (`FM-1_7XY` on port "Felucca") and **Felucca < 1.7** — M-VAVE's loader only with a boot head **equal** to the unit's own; Skiff also only flash.bin `0x93000` (V15) / `0xA9000` (V16) (skiff `ota.c:446-475`) | direct, full restore — **only the stock version whose bootloader is on the unit** ("ran V16 before Skiff → V16, only ever V15 → V15", skiff `README.md:114-117`); the other one is refused with -5 inside the head reads, nothing written, and FM1box says which to use instead. m-bootloader on the unit: both refused — restore the stock bootloader with M-Flasher first | FM1 Open V14 (`0x73000`): **via V15** (Skiff refuses the size with -15) | Skiff → Skiff: direct; → Felucca or another line with flash.bin `0x93000`: direct + acknowledgement; bigger app areas: via V15 | **via V15** (refused with -7) |
+| **Skiff** (`FM-1_7XY` on port "Felucca") and **Felucca < 1.7** — M-VAVE's loader only with a boot head **equal** to the unit's own; Skiff also only flash.bin `0x93000` (V15) / `0xA9000` (V16) (skiff `ota.c:446-475`) | direct, full restore — **only the stock version whose bootloader is on the unit** ("ran V16 before Skiff → V16, only ever V15 → V15", skiff `README.md:114-117`); the other one is refused with -5 inside the head reads, nothing written, and fBox says which to use instead. m-bootloader on the unit: both refused — restore the stock bootloader with M-Flasher first | FM1 Open V14 (`0x73000`): **via V15** (Skiff refuses the size with -15) | Skiff → Skiff: direct; → Felucca or another line with flash.bin `0x93000`: direct + acknowledgement; bigger app areas: via V15 | **via V15** (refused with -7) |
 | **other Felucca-family lines** (SLOOP `900`, `92x`–`99x`) — head rule not in the sources | direct, full restore; may refuse if the head differs (then the other version) | direct, may refuse | same line direct; other line + acknowledgement | direct + acknowledgement |
 | **firmware with an undocumented updater** (Optimist, Baud Girl, Lunar, rescue builds, `FM-1_7XY` without the "Felucca" port …) | direct with **route acknowledgement**: the hub-style generic route; the documented way back is that firmware's own installer | same | same | same |
 | **update loader** (`ota-…`) | only the package whose loader it is (resume, section C) | same | same | same |
@@ -227,19 +227,19 @@ lead to **mask-ROM mode**, which is the recovery path, not a flash path.
 Risk classes the plan shows: **app area only** (Felucca-family loader; the boot head is never written; a cut leaves the
 loader reachable) or **boot-head rewrite / full restore** (M-VAVE's loader, every official and FM1 Open package; typed
 phrase `OVERWRITE BOOT HEAD ON <identity>`, operator only; a power loss while `0x0000–0x3FFF` is written leaves only
-mask-ROM recovery). Every other gate stays as before: package integrity, hash, chip, layout, budget for FM1box builds,
+mask-ROM recovery). Every other gate stays as before: package integrity, hash, chip, layout, budget for fBox builds,
 stable connection, verified backup **or** the "no read-back over MIDI" acknowledgement, recovery path, power, the typed
 `FLASH` approval per flash, and no automatic retry. Routes "via V15" are two separate flashes with two approvals; the plan
 offers the V15 package from the library for the first one.
 
 ## What a flash overwrites
 
-The package's own update loader decides, not FM1box:
+The package's own update loader decides, not fBox:
 
-| Loader in the package | Writes | FM1box mode needed |
+| Loader in the package | Writes | fBox mode needed |
 | --- | --- | --- |
 | Felucca-family (marked `FELUCCA-LOADER-1`) | app area from `0x4000` only; never the boot head (`ldr_core.c:20-23`) | app-only |
-| M-VAVE vendor loader (every official stock and FM1 Open package) | reported to rewrite the **boot head** too (m-bootloader v3.0 release notes; not verified by FM1box) | **full restore** — operator only, typed phrase `OVERWRITE BOOT HEAD ON <identity>`; the agent can never start it |
+| M-VAVE vendor loader (every official stock and FM1 Open package) | reported to rewrite the **boot head** too (m-bootloader v3.0 release notes; not verified by fBox) | **full restore** — operator only, typed phrase `OVERWRITE BOOT HEAD ON <identity>`; the agent can never start it |
 | unknown | assumed to write everything | full restore |
 
 A power loss while the boot head is being written leaves only mask-ROM recovery ([E](#e-mask-rom-download-mode-usb-4c4a8057)).
@@ -254,7 +254,7 @@ firmware families.
 - Never connect VBUS from a dongle.
 - Never send SysEx commands from data: stock firmware's `0x21` erases a flash sector without any check.
 
-## Evidence FM1box keeps
+## Evidence fBox keeps
 
 Every flash attempt — also a refused or failed one — writes a JSON file under the app cache,
 `flash-evidence/hardware/` (simulated rehearsals: `flash-evidence/simulated/`, marked `"SIMULATION": true`): the
@@ -265,7 +265,7 @@ project or an export.
 ## Reading the whole flash (mask-ROM, read-only)
 
 The only way to copy *your unit* — boot head, firmware, patches, per-unit data — is to read the 1 MiB flash in
-mask-ROM download mode. FM1box can do this with its optional read-only helper; otherwise use the external
+mask-ROM download mode. fBox can do this with its optional read-only helper; otherwise use the external
 unbricker's `backup` command and register the file (Backups → Add). Not validated on hardware.
 
 What it requires of you, in this order (all prompts come **before** the unit is in download mode, because the chip
@@ -273,19 +273,19 @@ leaves that mode after a few idle seconds):
 
 1. **The helper must be packaged** with this build (`device.rom.status` says so). Without it: external route.
 2. **Your own copy of JieLi's RAM loader** `wl82loader.bin` — exactly 24,064 bytes, SHA-256
-   `d41da6126760c9d66660bcc0cac8d27d221806c5e369a8036921efe68dca5376` (the build both reference tools pin). FM1box
+   `d41da6126760c9d66660bcc0cac8d27d221806c5e369a8036921efe68dca5376` (the build both reference tools pin). fBox
    never ships or downloads it. Install it once: Device panel → Backups → *Read full flash (mask-ROM)…*, or
    `device.rom.loader.install`.
-3. **Three confirmations, unchecked every time:** FM1box uploads and runs that loader in the device's RAM (flash is
+3. **Three confirmations, unchecked every time:** fBox uploads and runs that loader in the device's RAM (flash is
    not written); the check "USB 4C4A:8057, WL82 UBOOT1.00" identifies the JieLi **chip family, not the FM-1** — the
    loader runs before the FM-1 chip key (0x980F) can be checked, so only your FM-1 may be attached; the unit stays
    in download mode until you power-cycle it.
 4. **Elevation (Windows):** a UAC prompt for the helper (unsigned) appears when you arm. Linux: the helper must be
-   privileged by hand (root, or `CAP_SYS_RAWIO` plus access to the sg node); FM1box never runs sudo. macOS: not
+   privileged by hand (root, or `CAP_SYS_RAWIO` plus access to the sg node); fBox never runs sudo. macOS: not
    supported — external route.
 5. **Arm** (`device.rom.prepare`): a single-use consent for 30–300 s (default 120 s).
 6. **Put the unit into download mode yourself** within that time: stock V15 and Felucca answer the unbricker's
-   `softkey`; Felucca-family firmware: OCT− + OCT+ held 5 s; fm1-base: REC at power-on. FM1box sends no soft key.
+   `softkey`; Felucca-family firmware: OCT− + OCT+ held 5 s; fm1-base: REC at power-on. fBox sends no soft key.
    If Windows offers to format the disk: **Cancel**.
 7. **Read** (`device.extract`): the helper requires exactly one such disk, uploads the loader, requires chip key
    0x980F and flash id 0x856014 or 0xB36014, reads the whole flash twice and compares; the image goes to the
@@ -313,12 +313,12 @@ not by hand.
 
 ### 0. What the attached unit is (real evidence, 2026-12-01)
 
-| | Observed by FM1box (`system/tests/results/bridge-hardware.json`) |
+| | Observed by fBox (`system/tests/results/bridge-hardware.json`) |
 | --- | --- |
 | USB id | `1209:0001`, product "Felucca" (felucca-bsp USB id, kept by Skiff) |
 | Identity (cmd 0x11) | `FM-1_727` on port "Felucca" = **Skiff 2.7** (Felucca fork; skiff `BUILDING.md:46`, `README.md:137`). The range `FM-1_7XY` is also Optimist's (wiki `Update-Protocol-and-Installers.md:188`); the port name decides. The unit streams MIDI clock |
 | Updater | Skiff's: M-VAVE's loader only with a boot head equal to the unit's own; flash.bin `0x93000` (V15) or `0xA9000` (V16) (skiff `firmware/src/ota.c:446-475`) |
-| Which stock version it takes | **Unknown over MIDI**: the one the unit ran before Skiff. FM1box cannot read the boot head without mask-ROM mode |
+| Which stock version it takes | **Unknown over MIDI**: the one the unit ran before Skiff. fBox cannot read the boot head without mask-ROM mode |
 
 ### 1. The plan the app produces: Skiff 2.7 → stock V16 (`FM-1.fwsc`, SHA-256 `d017fb65…b2b61d5`)
 
@@ -329,13 +329,13 @@ Computed from the real identity and the real V16 package (recorded by test 22 as
 - **Risk**: boot-head rewrite → **FULL RESTORE**, phrase `OVERWRITE BOOT HEAD ON FM-1_727`. The loader writes
   `0x00000–0xA8FFF`. Skiff has already checked that the head it brings equals the one on the unit, so the bootloader's
   bytes do not change — but they are written, and a power loss in that moment leaves only mask-ROM recovery.
-- **Steps**: (1) FM1box identifies `FM-1_727` (0x11, full form) and makes 5 identical round trips; (2) FM1box sends the
+- **Steps**: (1) fBox identifies `FM-1_727` (0x11, full form) and makes 5 identical round trips; (2) fBox sends the
   upgrade command; Skiff pulls the header, the loader and the 16 KiB head (32 reads), stages M-VAVE's loader at `0xE0000`,
   asks "success", writes the update record at `0xE4F00`, restarts; (3) the unit comes back as `ota-FM-1_015` (USB
-  `4D4A:4155`); (4) FM1box answers the loader's reads, it writes flash.bin; (5) it verifies and clears the record;
-  (6) reboot; (7) FM1box requires the identity `FM-1_016`, then Verify boot.
+  `4D4A:4155`); (4) fBox answers the loader's reads, it writes flash.bin; (5) it verifies and clears the record;
+  (6) reboot; (7) fBox requires the identity `FM-1_016`, then Verify boot.
 - **May refuse (nothing written)**: the head differs → -5 after 4–35 requests (the real Skiff code did exactly this in
-  the emulator, after 4 requests). FM1box then reports "the unit's bootloader is the other stock version's: plan
+  the emulator, after 4 requests). fBox then reports "the unit's bootloader is the other stock version's: plan
   `FM-1_015.fwsc` (V15)". If V15 is refused too, m-bootloader is on the unit: M-Flasher first (skiff `README.md:119-122`).
 - **Lost**: Skiff's songs, patterns and samples (save them in the Skiff Editor: `Skiff-backup-DATE.json`); back on stock,
   System > Reset Patches if presets look garbled; pair Bluetooth again. On the V15 way, Skiff ≥ 2.7.1 writes V15's USR

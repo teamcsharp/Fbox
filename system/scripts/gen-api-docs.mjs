@@ -78,8 +78,8 @@ report.totals = totals;
 
 const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '—');
 const api = [
-  '---', 'title: FM1box API reference', 'kind: reference', `version: ${appVersion}`, '---', '',
-  '# FM1box API reference', '',
+  '---', 'title: fBox API reference', 'kind: reference', `version: ${appVersion}`, '---', '',
+  '# fBox API reference', '',
   `Exported functions, types and constants of every package, with their docstrings (extracted from the source). ${totals.documented} of ${totals.exports} exports are documented (${pct(totals.documented, totals.exports)}).`, '',
   apiParts.join('\n\n'), '',
 ].join('\n');

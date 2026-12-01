@@ -211,7 +211,7 @@ function ReadmeView({ markdown, images, maker, sourceUrl }: { markdown: string; 
 /**
  * The maker-style product page at the top of the Workbench Overview: header in the maker's accent colour with logo,
  * name and tagline, hero picture with a gallery, the maker's own description and README; every picture and text
- * block credited. FM1box's own facts follow it in the Overview.
+ * block credited. fBox's own facts follow it in the Overview.
  */
 export function ProductPage({ fw, offline, badges }: { fw: FirmwareRecord; offline: boolean; badges?: ReactNode }) {
   const m = useMedia((s) => s.media[fw.id]);
@@ -286,13 +286,13 @@ export function ProductPage({ fw, offline, badges }: { fw: FirmwareRecord; offli
       ) : null}
       {m?.viewOnMakerSite ? (
         <div className="hub-pp-maker-link fm-row" data-testid="hub-view-on-maker-site">
-          <span className="fm-muted">FM1box does not fetch anything from this maker's site automatically (its robots.txt does not allow it).</span>
+          <span className="fm-muted">fBox does not fetch anything from this maker's site automatically (its robots.txt does not allow it).</span>
           <button type="button" className="fm-btn fm-btn-sm" title={`Open ${m.viewOnMakerSite} in the system browser to see the maker's own pictures`} onClick={() => openDocLink(m.viewOnMakerSite!)}><ExternalLink size={13} /> View on the maker's site</button>
         </div>
       ) : null}
       {!m?.items.length ? (
         <div className="hub-pp-empty fm-row">
-          <span className="fm-muted">{busy ? 'Fetching the maker\'s pictures and description…' : m ? 'The maker publishes no picture FM1box may fetch.' : offline ? 'No maker imagery is cached yet, and strict offline mode is on.' : 'No maker imagery is cached yet.'}</span>
+          <span className="fm-muted">{busy ? 'Fetching the maker\'s pictures and description…' : m ? 'The maker publishes no picture fBox may fetch.' : offline ? 'No maker imagery is cached yet, and strict offline mode is on.' : 'No maker imagery is cached yet.'}</span>
           {!m?.viewOnMakerSite ? <button type="button" className="fm-btn fm-btn-sm" data-testid="hub-pp-fetch" disabled={busy} title={offline ? 'Strict offline mode is on: fetching will be refused' : 'Fetch the pictures, logo and description from the maker\'s own sources (repository, README, website)'} onClick={() => void refreshMedia(fw.id, true)}><RefreshCw size={13} /> Fetch from the maker</button> : null}
           {error && !busy ? <span className="hub-warn" role="status">{error}</span> : null}
         </div>

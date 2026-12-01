@@ -1,7 +1,7 @@
 /**
  * Toolchain manifest (pure data + pure checks; no node:, no DOM).
  *
- * Every toolchain FM1box can use is declared here with where it comes from, which hosts it runs on, what
+ * Every toolchain fBox can use is declared here with where it comes from, which hosts it runs on, what
  * its licence allows and the hash contract that decides whether an installation is the pinned one.
  * `./node` implements locate / verify / provision against this manifest.
  *
@@ -54,7 +54,7 @@ export interface ToolchainDef {
   flavor: ToolchainFlavor;
   /** Hosts the vendor supports. Anything else reports `unsupported-host`. */
   hosts: HostKey[];
-  /** May FM1box ship this inside its installer? `false` = download on the user's machine with consent, or user-provided path. */
+  /** May fBox ship this inside its installer? `false` = download on the user's machine with consent, or user-provided path. */
   redistributable: boolean;
   licence: { spdx: string | null; note: string; evidence: string };
   /** Environment variable that points at an existing installation. */
@@ -118,7 +118,7 @@ const zigArchive = (host: HostKey, triple: string, ext: 'zip' | 'tar.xz', sha256
 });
 
 /**
- * Every toolchain FM1box knows: JieLi Windows 2.5.3 (target), Zig (host C compiler), pi32v2-llvm
+ * Every toolchain fBox knows: JieLi Windows 2.5.3 (target), Zig (host C compiler), pi32v2-llvm
  * (experimental open target compiler) and the AC79 SDK packaging files. Evidence for each pin is inline.
  */
 export const TOOLCHAINS: readonly ToolchainDef[] = [
@@ -132,7 +132,7 @@ export const TOOLCHAINS: readonly ToolchainDef[] = [
     redistributable: false,
     licence: {
       spdx: null,
-      note: 'No licence text is published with the toolchain. FM1box never bundles, commits or redistributes it: it is downloaded from JieLi on the user\'s machine, or the user points FM1box at an existing installation.',
+      note: 'No licence text is published with the toolchain. fBox never bundles, commits or redistributes it: it is downloaded from JieLi on the user\'s machine, or the user points fBox at an existing installation.',
       evidence: 'docs/discovery/hardware-and-toolchain.md §4.2 (licence row: UNKNOWN); the installer is Authenticode-signed by "ZhuHai JieLi Technology Co.,Ltd" (checked 2026-12-01).',
     },
     envVar: 'FM1_PI32_TOOLCHAIN',
@@ -155,9 +155,9 @@ export const TOOLCHAINS: readonly ToolchainDef[] = [
     },
     provision: {
       supported: true,
-      how: 'Downloads JieLi\'s installer (Inno Setup, data version 5.5.7), checks the file hash, unpacks its payload into the FM1box toolchain cache without running it (the installer itself requires Code::Blocks and always installs to C:\\JL) and then verifies all 22 contracted files.',
+      how: 'Downloads JieLi\'s installer (Inno Setup, data version 5.5.7), checks the file hash, unpacks its payload into the fBox toolchain cache without running it (the installer itself requires Code::Blocks and always installs to C:\\JL) and then verifies all 22 contracted files.',
     },
-    consent: 'Download the JieLi toolchain installer (52.9 MB) from jl-update.oss-cn-shenzhen.aliyuncs.com and unpack it into the FM1box toolchain cache (the installer is not executed; nothing is written outside the cache). JieLi publishes no licence for it; FM1box will not redistribute it. All 22 files pinned by the official FM1 SDK are verified by SHA-256 afterwards.',
+    consent: 'Download the JieLi toolchain installer (52.9 MB) from jl-update.oss-cn-shenzhen.aliyuncs.com and unpack it into the fBox toolchain cache (the installer is not executed; nothing is written outside the cache). JieLi publishes no licence for it; fBox will not redistribute it. All 22 files pinned by the official FM1 SDK are verified by SHA-256 afterwards.',
     status: 'supported',
     notes: [
       'Windows x64 is the only host M-VAVE supports for the official SDK (fm1_open README.md:40).',
@@ -215,7 +215,7 @@ export const TOOLCHAINS: readonly ToolchainDef[] = [
     contractEvidence: 'No hash is pinned: the archives were not downloaded for this evaluation. Sizes are from the GitHub API on 2026-12-01 (hardware-and-toolchain.md §4.6).',
     tools: { cc: 'bin/clang', ld: 'bin/ld.lld', objcopy: 'bin/llvm-objcopy', objdump: 'bin/llvm-objdump', ar: 'bin/llvm-ar', nm: 'bin/llvm-nm' },
     provision: { supported: false, how: 'Not provisioned automatically: no archive hash is pinned and the operator has not approved the download. Point FM1B_OPEN_TC (or toolchain.setPath) at an unpacked release.' },
-    consent: 'pi32v2-llvm is experimental and is not downloaded by FM1box. Install it yourself and set its path.',
+    consent: 'pi32v2-llvm is experimental and is not downloaded by fBox. Install it yourself and set its path.',
     status: 'experimental',
     notes: [
       'fm1-base drives it with JieLi\'s flags minus -mfprev1 and -integrated-as, ld.lld instead of pi32v2-ld and no LTO plugin (charlesvestal/fm1-base tools/build.py:534-620).',

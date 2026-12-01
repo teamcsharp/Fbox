@@ -28,7 +28,7 @@ export interface DependencyReport {
   name: string;
   need: DependencyNeed;
   state: DependencyState;
-  /** Version and path of the instance FM1box would use. */
+  /** Version and path of the instance fBox would use. */
   version: string | null;
   path: string | null;
   instances: DependencyInstance[];
@@ -51,9 +51,9 @@ export interface OllamaObservation {
   /** Answer of GET <baseUrl>/api/version, if anything answered. */
   api: { baseUrl: string; running: boolean; version: string | null; models: OllamaModelInfo[] | null; error?: string };
   modelsDir: { path: string | null; source: string };
-  /** A copy FM1box itself extracted into its tools directory. */
+  /** A copy fBox itself extracted into its tools directory. */
   managed: DependencyInstance | null;
-  /** The instance FM1box started itself in this session (on its own port), when one is running. */
+  /** The instance fBox started itself in this session (on its own port), when one is running. */
   managedApi?: OllamaObservation['api'] | null;
 }
 
@@ -156,7 +156,7 @@ export interface OllamaRequirement {
   minVersion: string | null;
   /** The model that imposes it (for the message). */
   forModel: string | null;
-  /** Version FM1box can provision side by side. */
+  /** Version fBox can provision side by side. */
   managedVersion: string;
   /** False when discovery has no verified release asset for this platform. */
   managedAvailable: boolean;
@@ -181,19 +181,19 @@ export function classifyOllama(obs: OllamaObservation, req: OllamaRequirement): 
   const instances = [...obs.instances, ...(obs.managed ? [obs.managed] : [])];
   const base = { id: 'ollama' as const, name: 'Ollama', need: 'required' as const, instances, extra };
   const managedOffer = req.managedAvailable
-    ? `FM1box can install a managed copy of Ollama ${req.managedVersion} side by side (your existing install and its models are not touched).`
+    ? `fBox can install a managed copy of Ollama ${req.managedVersion} side by side (your existing install and its models are not touched).`
     : 'No verified Ollama release asset exists for this platform in the bundled catalog; install or update Ollama from https://ollama.com/download.';
 
   const managedOk = obs.managed && versionAtLeast(obs.managed.version, req.minVersion) !== false;
   const user = newest(obs.instances);
 
-  // An instance FM1box started itself and that is new enough is what serves requests.
+  // An instance fBox started itself and that is new enough is what serves requests.
   if (obs.managedApi?.running && versionAtLeast(obs.managedApi.version, req.minVersion) !== false) {
     const m = obs.managedApi;
     const other = obs.api.running && obs.api.baseUrl !== m.baseUrl ? ` Your own Ollama ${obs.api.version ?? ''} at ${obs.api.baseUrl} is left untouched.` : '';
     return {
       ...base, state: 'found', version: m.version, path: obs.managed?.path ?? user?.path ?? null, remediation: '',
-      detail: `Ollama ${m.version ?? '(version unknown)'} started by FM1box is running at ${m.baseUrl}${m.models ? `, ${m.models.length} model(s)` : ''}.${other}`,
+      detail: `Ollama ${m.version ?? '(version unknown)'} started by fBox is running at ${m.baseUrl}${m.models ? `, ${m.models.length} model(s)` : ''}.${other}`,
       extra: { ...extra, running: true, baseUrl: m.baseUrl, apiVersion: m.version, models: m.models, startedByApp: true, userInstance: obs.api.running ? { baseUrl: obs.api.baseUrl, version: obs.api.version } : null },
     };
   }
@@ -202,7 +202,7 @@ export function classifyOllama(obs: OllamaObservation, req: OllamaRequirement): 
 
   if (!user && !obs.api.running) {
     if (managedOk) {
-      return { ...base, state: 'found', version: obs.managed!.version, path: obs.managed!.path, detail: `Managed Ollama ${obs.managed!.version ?? '(version unknown)'} is installed in the FM1box tools directory.`, remediation: '' };
+      return { ...base, state: 'found', version: obs.managed!.version, path: obs.managed!.path, detail: `Managed Ollama ${obs.managed!.version ?? '(version unknown)'} is installed in the fBox tools directory.`, remediation: '' };
     }
     return { ...base, state: 'missing', version: null, path: null, detail: 'No Ollama binary was found and nothing answers on the Ollama port.', remediation: managedOffer };
   }
@@ -240,7 +240,7 @@ export function classifyGhidra(installs: GhidraInstall[], java: { major: number 
     return {
       ...base, state: 'missing', version: null, path: null,
       detail: 'Ghidra was not found. It is only needed for binary disassembly/decompilation in Firmware Anatomy.',
-      remediation: 'Download Ghidra from https://github.com/NationalSecurityAgency/ghidra/releases, unpack it anywhere and point FM1box at the folder (Settings → Dependencies → Import), or set GHIDRA_INSTALL_DIR.',
+      remediation: 'Download Ghidra from https://github.com/NationalSecurityAgency/ghidra/releases, unpack it anywhere and point fBox at the folder (Settings → Dependencies → Import), or set GHIDRA_INSTALL_DIR.',
     };
   }
   const need = javaRequiredForGhidra(best.version);
@@ -278,7 +278,7 @@ export function classifyJieli(dirs: JieliDirObservation[], platform: string, arc
     detail: !d.exists ? 'directory does not exist' : d.missingFiles.length ? `missing ${d.missingFiles.join(', ')}` : 'all required tools present',
   }));
   const base = { id: 'jieli-toolchain' as const, name: 'JieLi pi32v2 toolchain', need: 'restricted' as const, instances, version: null };
-  const importHelp = 'Install JieLi Windows toolchain 2.5.3 yourself (see the official FM-1 SDK README) and import its `pi32` folder (normally C:\\JL\\pi32) in Settings → Dependencies. FM1box does not redistribute it: its licence terms are unknown.';
+  const importHelp = 'Install JieLi Windows toolchain 2.5.3 yourself (see the official FM-1 SDK README) and import its `pi32` folder (normally C:\\JL\\pi32) in Settings → Dependencies. fBox does not redistribute it: its licence terms are unknown.';
   const good = dirs.find((d) => d.exists && d.missingFiles.length === 0);
   const hostOk = platform === 'win32' && arch === 'x64';
   if (good && !hostOk) {
@@ -316,7 +316,7 @@ export function classifyCCompilers(instances: DependencyInstance[], zigAvailable
 export const GENERIC_RULES: Record<'blender' | 'java' | 'zig' | 'git' | 'python' | 'docker', GenericRule> = {
   blender: { id: 'blender', name: 'Blender', need: 'optional', minVersion: null, purpose: 'optional 3D/interface design integration', missingRemediation: 'Install Blender from https://www.blender.org/download/ or import an existing install in Settings → Dependencies. Normal editing does not need it.' },
   java: { id: 'java', name: 'Java (JDK)', need: 'optional', minVersion: null, purpose: 'needed only to run Ghidra', missingRemediation: 'Install a JDK 21 (for example Eclipse Temurin) if you want to use Ghidra.' },
-  zig: { id: 'zig', name: 'zig toolchain', need: 'required', minVersion: null, purpose: 'host and WASM builds', missingRemediation: 'FM1box can download the official zig toolchain from ziglang.org (checksum-verified) into its tools directory: Setup → Firmware tooling.' },
+  zig: { id: 'zig', name: 'zig toolchain', need: 'required', minVersion: null, purpose: 'host and WASM builds', missingRemediation: 'fBox can download the official zig toolchain from ziglang.org (checksum-verified) into its tools directory: Setup → Firmware tooling.' },
   git: { id: 'git', name: 'Git', need: 'optional', minVersion: null, purpose: 'cloning firmware sources and versioning projects', missingRemediation: 'Install Git from https://git-scm.com/downloads. Firmware packages can still be imported as archives without it.' },
   // "Python 3.9 or newer" is the documented requirement of the community unbricker (docs/discovery/hardware-and-toolchain.md §3).
   python: { id: 'python', name: 'Python', need: 'optional', minVersion: '3.9', purpose: 'background analysis scripts and the recovery (unbricker) utility', missingRemediation: 'Install Python 3.9+ from https://www.python.org/downloads/.' },

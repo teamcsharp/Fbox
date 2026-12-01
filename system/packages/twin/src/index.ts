@@ -1,5 +1,5 @@
 /**
- * @fm1box/twin — the FM1box Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).
+ * @fm1box/twin — the fBox Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).
  *
  *   controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map
  *   emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm)

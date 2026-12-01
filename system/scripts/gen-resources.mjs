@@ -64,7 +64,7 @@ for (const name of readdirSync(resolve(docsOut, 'reference'))) {
 console.log('resources/docs/reference/ (API reference and coverage)');
 
 // Build inputs that the packaged app needs to compile firmware (dev checkouts read them in place):
-//   sdk/native, canvas/native, motion/native, instruments/native   FM1box's own C sources
+//   sdk/native, canvas/native, motion/native, instruments/native   fBox's own C sources
 //   platforms/felucca-bsp   the pinned MPL-2.0 target platform (only when the pinned tree is present)
 //   native/<platform>-<arch>   the fm1box-usb helper with its provenance
 import { cpSync } from 'node:fs';

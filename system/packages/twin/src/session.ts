@@ -334,7 +334,7 @@ export function adaptProjectSimModules(mods: { instruments?: AnyModule; canvas?:
 
 export interface ProjectSimOptions { sampleRate?: number; instrumentId?: string; graphId?: string; screenId?: string; controls?: readonly ControlBinding[] }
 
-/** Host simulation of an FM1box project. NOT proof of binary compatibility (see TIER_INFO['project-sim']). */
+/** Host simulation of an fBox project. NOT proof of binary compatibility (see TIER_INFO['project-sim']). */
 export class ProjectSimSession implements TwinSession {
   readonly tier = 'project-sim' as const;
   readonly info = TIER_INFO['project-sim'];

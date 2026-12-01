@@ -1,5 +1,5 @@
 {
-  "what": "FM1box update engine vs. real firmware code in the vendored fm1-emu core (emulated USB-MIDI). Stage 1 (verification) only: the emulator does not model the boot into the staged update loader, so the write stage cannot run.",
+  "what": "fBox update engine vs. real firmware code in the vendored fm1-emu core (emulated USB-MIDI). Stage 1 (verification) only: the emulator does not model the boot into the staged update loader, so the write stage cannot run.",
   "notHardware": true,
   "ranAt": "2026-12-01T18:07:19.278Z",
   "probeWasmSha256": "2ca63b803646f51120e7443badfabc1daa233042671bea4c878672371f938f7c",

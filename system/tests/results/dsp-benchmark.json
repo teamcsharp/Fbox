@@ -1,6 +1,6 @@
 {
   "benchmark": "GraphProcessor, 8-voice 4-operator FM patch (fm1box.fmKeys), 10 s in 128-frame blocks",
-  "measuredAt": "2026-12-01T16:53:02.403Z",
+  "measuredAt": "2026-12-01T18:53:17.817Z",
   "host": {
     "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
     "threads": 20,
@@ -20,39 +20,39 @@
   "blocks": 3445,
   "blockFrames": 128,
   "blockBudgetMs": 2.9025,
-  "wallMs": 809.09,
-  "processMs": 805.63,
+  "wallMs": 809.26,
+  "processMs": 805.92,
   "realTimeFactor": 12.4,
   "realTimeFactorAtMedianBlock": 17,
-  "realTimeFactorColdIncludingJit": 9,
+  "realTimeFactorColdIncludingJit": 10.6,
   "blockMs": {
-    "p50": 0.1707,
-    "p95": 0.4006,
-    "p99": 1.332,
-    "max": 17.6048,
+    "p50": 0.1704,
+    "p95": 0.4705,
+    "p99": 1.6088,
+    "max": 6.02,
     "mean": 0.2339
   },
-  "cpuLoadAtP95Percent": 13.8,
-  "blocksOverBudget": 8,
+  "cpuLoadAtP95Percent": 16.21,
+  "blocksOverBudget": 14,
   "control": {
-    "p50": 0.1328,
-    "p95": 0.385,
-    "p99": 1.5586,
-    "max": 8.3642,
-    "mean": 0.1961,
-    "over2xMedian": 298
+    "p50": 0.0919,
+    "p95": 0.2672,
+    "p99": 0.9178,
+    "max": 13.4815,
+    "mean": 0.14,
+    "over2xMedian": 259
   },
   "note": "Slow blocks occur at random positions, not at note events. Compare blockMs with `control` (same loop, no DSP): a similar tail there means scheduler / garbage-collector noise of the measuring process on a shared machine. The audio path itself allocates nothing in steady state (graph.test.ts).",
   "interpreter": {
     "kernel": "fm.op",
-    "generatedNsPerFrame": 54.2,
-    "interpretedNsPerFrame": 1307.99,
-    "slowdown": 24.1
+    "generatedNsPerFrame": 44.61,
+    "interpretedNsPerFrame": 1313.71,
+    "slowdown": 29.4
   },
   "hotSwap": {
-    "constructMsP50": 0.156,
-    "constructMsMax": 2.42,
-    "compileMsMean": 2.048,
+    "constructMsP50": 0.154,
+    "constructMsMax": 1.173,
+    "compileMsMean": 0.683,
     "memoryBytes": 18324
   }
 }

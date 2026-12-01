@@ -1263,7 +1263,7 @@
      "kind": "function",
      "line": 408,
      "documented": true,
-     "summary": "Parse clipboard text; null when it is not an FM1box widget payload.",
+     "summary": "Parse clipboard text; null when it is not an fBox widget payload.",
      "signature": "function parseClipboard(text: string): Widget[] | null",
      "tags": []
     },

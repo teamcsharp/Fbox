@@ -49,7 +49,7 @@ describe('engine on a synthetic tree: cache key, incremental re-analysis, querie
     expect(s.capabilities.map((c) => c.id)).toEqual([...CAPABILITY_IDS]);
     const cap = (id: string) => s.capabilities.find((c) => c.id === id)!;
     expect(cap('full-source-import')).toMatchObject({ status: 'available', confidence: 'verified-source' });
-    expect(cap('full-source-import').missing.join(' ')).toMatch(/not built by FM1box/);
+    expect(cap('full-source-import').missing.join(' ')).toMatch(/not built by fBox/);
     expect(cap('partial-source-sdk').status).toBe('unavailable');
     expect(cap('binary-inspection')).toMatchObject({ status: 'unavailable' });
     expect(cap('binary-emulation').status).toBe('unavailable');

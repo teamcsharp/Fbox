@@ -1,9 +1,9 @@
 # Hardware profiles
 
-FM1box never hardcodes device facts in logic. Editors, the Twin, the budget engine and the bridge read a
+fBox never hardcodes device facts in logic. Editors, the Twin, the budget engine and the bridge read a
 `HardwareProfile` (schema in `system/packages/project-model/src/schema.ts`) in which every field is a
 `Fact { value, confidence, evidence }`. Confidence levels: `verified-source` (read from official or
-upstream source), `measured` (measured by FM1box on a build, emulator run or device), `observed`
+upstream source), `measured` (measured by fBox on a build, emulator run or device), `observed`
 (community captures / teardown reports), `decompiled`, `inferred`, `unknown` (value is `null`).
 
 ## Profile `fm1` — M-VAVE FM-1

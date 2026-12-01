@@ -1,7 +1,7 @@
 #![allow(unsafe_code)]
 //! Linux backend (spec 3.9): `/dev/sgN` with `SG_IO`. UNTESTED: never compiled on the development host;
 //! reported as `not-built` in the provenance file until compiled and tested on a Linux host.
-//! FM1box never runs sudo, pkexec or setcap; privilege is the operator's manual decision.
+//! fBox never runs sudo, pkexec or setcap; privilege is the operator's manual decision.
 
 use crate::discover::linux as disc;
 use crate::gate::{self, AllowEntry, Cdb};

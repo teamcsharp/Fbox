@@ -11,7 +11,7 @@ import { routeFamilies, type ToolView } from './strategy';
 
 const ALL_FAMILIES = ['project', 'screen', 'component', 'dsp', 'instrument', 'flow', 'motion', 'hub', 'anatomy', 'twin', 'build', 'toolchain', 'package', 'device', 'budget', 'blender', 'docs'];
 
-describe('FM1box prompt and family router', () => {
+describe('fBox prompt and family router', () => {
   it('keeps the system prompt small and stable', () => {
     expect(estimateTokens(FM1BOX_SYSTEM_PROMPT)).toBeLessThan(300);
     expect(FM1BOX_SYSTEM_PROMPT).toContain('recipe_');

@@ -1,10 +1,10 @@
 {
   "name": "@fm1box/desktop",
-  "productName": "FM1box",
+  "productName": "fBox",
   "version": "0.1.0",
   "private": true,
-  "description": "FM1box — local AI firmware creation studio for the M-VAVE FM-1",
-  "author": "FM1box",
+  "description": "fBox — local AI firmware creation studio for the M-VAVE FM-1",
+  "author": "fBox",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",

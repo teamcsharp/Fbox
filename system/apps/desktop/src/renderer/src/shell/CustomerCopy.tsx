@@ -1,5 +1,5 @@
 /**
- * File → "Export customer copy…" (operator directive OP-9): decant a clean, deployable zip of FM1box.
+ * File → "Export customer copy…" (operator directive OP-9): decant a clean, deployable zip of fBox.
  * The dialog shows exactly what goes in and what is deliberately left out before anything is written.
  */
 import { useEffect, useState } from 'react';
@@ -63,7 +63,7 @@ export function CustomerCopyDialog() {
         {plan.error ? <div className="fm-badge fm-badge-danger">{plan.error.message}</div> : null}
         {p ? (
           <>
-            <div className="fm-section-title">Included (FM1box {p.version})</div>
+            <div className="fm-section-title">Included (fBox {p.version})</div>
             <table className="fm-table" style={{ width: '100%' }}>
               <tbody>
                 {p.platforms.included.map((x) => (

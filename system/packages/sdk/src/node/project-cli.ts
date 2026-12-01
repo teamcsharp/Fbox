@@ -1,5 +1,5 @@
 /**
- * Evidence run for a DESIGNED FM1box project (screens + transition + DSP instrument, built from the editors'
+ * Evidence run for a DESIGNED fBox project (screens + transition + DSP instrument, built from the editors'
  * emitters): build, incremental-cache proof, clean rebuild byte-identity, measured sizes in the shape of
  * budget.recordBuild, and a boot in the emulator where the LCD is compared pixel by pixel with the TypeScript
  * rasterizer of @fm1box/canvas, a MIDI note is measured, and HOME runs the transition to the second screen.
@@ -27,7 +27,7 @@ const SYSTEM = resolve(here, '../../../..');
 
 /** The demonstration project: two screens with widgets, a slide transition on HOME, the FM Bell instrument. */
 export function designedDemoProject(): Project {
-  const p = createEmptyProject('FM1box Demo', 'prj_fm1box_demo', new Date('2026-12-01T00:00:00Z'));
+  const p = createEmptyProject('fBox Demo', 'prj_fm1box_demo', new Date('2026-12-01T00:00:00Z'));
   const made = instantiateInstrument('fm1box.fmBell', p, { instrumentId: 'ins1', graphId: 'g1' });
   p.instruments.ins1 = made.instrument;
   p.graphs.g1 = made.graph!;
@@ -166,7 +166,7 @@ export async function run(_rest: string[], manager: ToolchainManager): Promise<n
   const ok = m.ok && !emu.halted && pixels.bootVsMainReference.ratio === 1 && (pixels.settledVsDetailReference?.ratio ?? 0) === 1 && (emu.midiNote.held.rms > 0.001);
   writeFileSync(resolve(SYSTEM, 'tests/results/build-project.json'), JSON.stringify(portable({
     generatedAt: new Date().toISOString(),
-    note: 'Produced by `pnpm exec jiti packages/sdk/src/cli.ts project`: a designed FM1box project (2 screens with widgets, a slide transition on HOME, the FM Bell DSP instrument) through buildProject -> emulator.',
+    note: 'Produced by `pnpm exec jiti packages/sdk/src/cli.ts project`: a designed fBox project (2 screens with widgets, a slide transition on HOME, the FM Bell DSP instrument) through buildProject -> emulator.',
     verdict: ok ? 'PASS: built, reproducible, boots; the LCD equals the TypeScript rasterizer pixel for pixel on both screens; a MIDI note produces audio; HOME runs the transition.' : 'FAIL: see the fields below.',
     project: { screens: Object.keys(project.screens).length, widgets: Object.values(project.screens).reduce((n, s) => n + s.widgets.length, 0), edges: project.flow.edges.length, motions: Object.keys(project.motions).length, instrument: 'fm1box.fmBell (ins1 / g1)' },
     parts: first.parts,

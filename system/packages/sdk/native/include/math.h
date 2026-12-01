@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
- * FM1box freestanding <math.h> for FM-1 firmware builds (felucca-bsp platform, no C library linked).
+ * fBox freestanding <math.h> for FM-1 firmware builds (felucca-bsp platform, no C library linked).
  *
- * Only what FM1box-generated code uses, implemented inline so no library routine is needed: the platform links
+ * Only what fBox-generated code uses, implemented inline so no library routine is needed: the platform links
  * no libm (and the official SDK's libc headers carry another licence, so they are not used here). Single
  * precision only; generated DSP code is compiled with hardware float (-mcpu=r3 -mfprev1).
  */

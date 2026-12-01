@@ -55,7 +55,7 @@ async function setup(routes: Record<string, (res: import('node:http').ServerResp
     res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found');
   });
   host = createFakeHost({ origin: fx.origin, offline: opts.offline });
-  const media = new MediaService(host, { userAgent: 'FM1box/9.9 (firmware browser)', hostIntervalMs: 0, unrewrite: fixtureRewrite(fx.origin).unrewrite });
+  const media = new MediaService(host, { userAgent: 'fBox/9.9 (firmware browser)', hostIntervalMs: 0, unrewrite: fixtureRewrite(fx.origin).unrewrite });
   return media;
 }
 const send = (type: string, body: string | Buffer, status = 200) => (res: import('node:http').ServerResponse) => { res.writeHead(status, { 'content-type': type }); res.end(body); };
@@ -111,7 +111,7 @@ describe('MediaService.refresh against a local fixture', () => {
     expect(fx!.log.filter((l) => l === 'GET raw.githubusercontent.com/robots.txt')).toHaveLength(1);
     expect(fx!.log.indexOf('GET skipper.example/robots.txt')).toBeLessThan(fx!.log.indexOf('GET skipper.example/'));
     // identifying User-Agent on every request
-    expect(fx!.headers.every((h) => String(h['user-agent']).startsWith('FM1box/9.9'))).toBe(true);
+    expect(fx!.headers.every((h) => String(h['user-agent']).startsWith('fBox/9.9'))).toBe(true);
     // maker texts
     expect(m.tagline).toBe('The pocket sequencer for your FM-1.');
     expect(m.themeColor).toBe('#e65014');
@@ -147,7 +147,7 @@ describe('MediaService.refresh against a local fixture', () => {
     expect(m.refused.some((r) => r.reason.includes('skipper.example/robots.txt could not be read'))).toBe(true);
     expect(fx!.log.some((l) => l.startsWith('GET skipper.example/') && !l.endsWith('robots.txt'))).toBe(false);
     expect(m.items.some((i) => i.url.endsWith('card.png'))).toBe(false);
-    expect(m.refused.find((r) => r.url.endsWith('card.png'))?.reason).toMatch(/redirected to a host FM1box does not fetch from/);
+    expect(m.refused.find((r) => r.url.endsWith('card.png'))?.reason).toMatch(/redirected to a host fBox does not fetch from/);
   });
 
   it('an oversized maker page is read only up to the cap (its head still counts); an oversized picture is refused', async () => {

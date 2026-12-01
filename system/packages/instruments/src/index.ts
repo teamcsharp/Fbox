@@ -1,7 +1,7 @@
 /**
  * @fm1box/instruments — the instrument / DSP layer (pure, isomorphic part).
  *
- *   kernels      single-source DSP kernels in the FM1box kernel language (lang, kernels, library)
+ *   kernels      single-source DSP kernels in the fBox kernel language (lang, kernels, library)
  *   back ends    generated TypeScript (generated/kernels), IR interpreter (interp), C99 (gen-c, emit-c)
  *   graphs       compileGraph / validateGraph -> Plan; GraphProcessor (real-time VM); emitGraphC (target C)
  *   offline      renderGraph, encodeWav, analyzeAudio, compareAudio

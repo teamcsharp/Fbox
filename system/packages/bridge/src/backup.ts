@@ -4,7 +4,7 @@
  * What a backup is, honestly: the update protocol cannot read the flash (extract.ts), so over MIDI there is no
  * device read-back. A "known-good backup" is therefore one of
  *   reference-package  a verified `.fwsc` of the firmware that is on the device (official release or the package
- *                      FM1box flashed last) — it can be re-installed through the update loader;
+ *                      fBox flashed last) — it can be re-installed through the update loader;
  *   full-flash-dump    a 1 MiB image read in mask-ROM mode (ROM transport or external tool) — the only true
  *                      copy of the unit, restorable only in mask-ROM mode.
  * Neither a reference package nor any MIDI path preserves user patches, projects, samples or settings.

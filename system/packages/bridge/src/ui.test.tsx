@@ -41,7 +41,7 @@ describe('bridge UI', () => {
     const html = renderToString(<DevicePanel />);
     expect(html).toContain('data-mode="hardware"');
     expect(html).not.toContain('bridge-sim-banner');
-    expect(html).toMatch(/NOT validated on hardware by FM1box as of 2026-12-01/);
+    expect(html).toMatch(/NOT validated on hardware by fBox as of 2026-12-01/);
     expect(html).toContain('FM-1_015');
     expect(html).toContain('FM-1 Audio');
     expect(html).toContain('Rehearse with simulated device');

@@ -159,7 +159,7 @@ export function renderMatrixMarkdown(m: FirmwareMatrix): string {
   const analysed = m.rows.filter((r) => r.status === 'analysed');
   out.push('# Firmware compatibility and coverage matrix', '');
   out.push(`Generated ${m.generatedAt} by ${m.generator} from \`system/tests/results/firmware-matrix.json\` (do not edit by hand: regenerate with the \`anatomy.matrix\` tool).`, '');
-  out.push('This table lists every FM-1 firmware release FM1box knows about and what was actually done with it. The five capabilities are separate: a release can be inspectable as a binary without being importable as source, and neither says it runs in the emulator. A release that was not downloaded is listed as not analysed.', '');
+  out.push('This table lists every FM-1 firmware release fBox knows about and what was actually done with it. The five capabilities are separate: a release can be inspectable as a binary without being importable as source, and neither says it runs in the emulator. A release that was not downloaded is listed as not analysed.', '');
   out.push('## Totals', '');
   out.push(`- Rows: **${m.totals.rows}** — analysed: **${m.totals.analysed}** (${m.totals.withSource} with a source tree, ${m.totals.withBinary} with a package), failed: ${m.totals.failed}, not downloaded: **${m.totals.notDownloaded}**, link-only: ${m.totals.linkOnly}.`);
   out.push(`- Corpus of this run: ${m.corpus.sourceTrees} source trees, ${m.corpus.packages} distinct packages, ${m.corpus.catalogEntries} catalogue entries (${m.corpus.catalogs.map((c) => `${c.id}: ${c.entries}${c.fetchedAt ? ` as of ${c.fetchedAt.slice(0, 10)}` : ''}`).join('; ')}).`);

@@ -1,5 +1,5 @@
 /**
- * Network gateway — the only way FM1box code performs HTTP.
+ * Network gateway — the only way fBox code performs HTTP.
  *
  * For every request (and every redirect hop) it resolves the host, classifies the destination
  * (loopback / private / link-local / public), applies the offline + LAN rule (`decideNet`), pins the

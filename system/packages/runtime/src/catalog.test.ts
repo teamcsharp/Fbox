@@ -197,19 +197,19 @@ describe('dependency classification', () => {
     const none = obs({ instances: [], api: { baseUrl: 'http://127.0.0.1:11434', running: false, version: null, models: null } });
     expect(classifyOllama(none, req)).toMatchObject({ state: 'missing', path: null });
     expect(classifyOllama(none, { ...req, managedAvailable: false }).remediation).toContain('ollama.com/download');
-    const managed = { path: 'C:\\app\\tools\\ollama\\0.40.19\\ollama.exe', version: '0.40.19', source: 'FM1box managed tools directory' };
+    const managed = { path: 'C:\\app\\tools\\ollama\\0.40.19\\ollama.exe', version: '0.40.19', source: 'fBox managed tools directory' };
     expect(classifyOllama({ ...none, managed }, req)).toMatchObject({ state: 'found', version: '0.40.19', path: managed.path });
     const both = classifyOllama(obs({ managed }), req);
     expect(both).toMatchObject({ state: 'found', version: '0.40.19', path: managed.path });
     expect(both.detail).toContain('managed copy');
   });
 
-  it('an instance FM1box started itself is the one reported, next to an untouched older user instance', () => {
-    const managed = { path: 'C:\\app\\tools\\ollama\\0.40.19\\ollama.exe', version: '0.40.19', source: 'FM1box managed tools directory' };
+  it('an instance fBox started itself is the one reported, next to an untouched older user instance', () => {
+    const managed = { path: 'C:\\app\\tools\\ollama\\0.40.19\\ollama.exe', version: '0.40.19', source: 'fBox managed tools directory' };
     const managedApi = { baseUrl: 'http://127.0.0.1:52001', running: true, version: '0.40.19', models: [{ name: 'qwen3.5:4b-q4_K_M', sizeBytes: 1, parameterSize: '4.2B', quantization: 'Q4_K_M', family: 'qwen35' }] };
     const r = classifyOllama(obs({ managed, managedApi }), req);
     expect(r).toMatchObject({ state: 'found', version: '0.40.19', path: managed.path, remediation: '' });
-    expect(r.detail).toContain('started by FM1box is running at http://127.0.0.1:52001, 1 model(s)');
+    expect(r.detail).toContain('started by fBox is running at http://127.0.0.1:52001, 1 model(s)');
     expect(r.detail).toContain('Your own Ollama 0.22.1 at http://127.0.0.1:11434 is left untouched');
     expect(r.extra).toMatchObject({ startedByApp: true, baseUrl: 'http://127.0.0.1:52001', models: [{ name: 'qwen3.5:4b-q4_K_M' }], userInstance: { version: '0.22.1' } });
     // a started instance that is itself too old does not mask the problem

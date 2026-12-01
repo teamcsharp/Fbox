@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box Blender add-on -- pure F-curve <-> motion-track conversion (no bpy import; unit-testable).
-"""Convert between Blender animation channels and FM1box motion tracks.
+# fBox Blender add-on -- pure F-curve <-> motion-track conversion (no bpy import; unit-testable).
+"""Convert between Blender animation channels and fBox motion tracks.
 
 Blender side (plain data, extracted by scene.py):
     curve = {"data_path": "location", "array_index": 0,
              "keys": [{"frame": 1.0, "value": 10.0, "interpolation": "LINEAR", "easing": "AUTO"}, ...]}
 
-FM1box side (project-model vocabulary):
+fBox side (project-model vocabulary):
     track = {"target": "<widget id>|from|to|sprite", "property": "x",
              "keyframes": [{"t": <ms>, "value": <number>, "easing": "linear"}, ...]}
 
@@ -19,7 +19,7 @@ from .ir import ANIM_PREFIX, MOTION_PROPERTIES, P_H, P_W, clean_number
 DEFAULT_FPS = 60
 FRAME_START = 1
 
-# FM1box easing -> (Blender interpolation, Blender easing). The FM-1 runtime uses quadratic curves.
+# fBox easing -> (Blender interpolation, Blender easing). The FM-1 runtime uses quadratic curves.
 EASING_TO_BLENDER = {
     "linear": ("LINEAR", "AUTO"),
     "step": ("CONSTANT", "AUTO"),
@@ -39,17 +39,17 @@ def ms_to_frame(t_ms, fps=DEFAULT_FPS, frame_start=FRAME_START):
 
 
 def frame_to_ms(frame, fps=DEFAULT_FPS, frame_start=FRAME_START):
-    """Blender frame number -> whole milliseconds from the motion start (the FM1box convention)."""
+    """Blender frame number -> whole milliseconds from the motion start (the fBox convention)."""
     return int(round((float(frame) - frame_start) * 1000.0 / fps))
 
 
 def easing_to_blender(easing):
-    """FM1box easing -> (Blender interpolation, Blender easing); unknown easings fall back to linear."""
+    """fBox easing -> (Blender interpolation, Blender easing); unknown easings fall back to linear."""
     return EASING_TO_BLENDER.get(easing, EASING_TO_BLENDER["linear"])
 
 
 def blender_to_easing(interpolation, easing="AUTO"):
-    """-> (FM1box easing, note or None). A note means the conversion is an approximation."""
+    """-> (fBox easing, note or None). A note means the conversion is an approximation."""
     if interpolation == "LINEAR":
         return "linear", None
     if interpolation == "CONSTANT":
@@ -116,10 +116,10 @@ def property_for(data_path, array_index, sized_by_scale=True):
             name = name[len(ANIM_PREFIX):]
         if name in MOTION_PROPERTIES:
             return name, 1, "value"
-        return None, None, 'custom property "%s" is not an FM1box motion property' % data_path[2:-2]
+        return None, None, 'custom property "%s" is not an fBox motion property' % data_path[2:-2]
     if data_path.startswith(("rotation", "delta_rotation")):
         return None, None, "rotation cannot be animated on the device (render it into a sprite sheet instead)"
-    return None, None, 'channel "%s" has no FM1box equivalent' % data_path
+    return None, None, 'channel "%s" has no fBox equivalent' % data_path
 
 
 def curves_to_tracks(target, curves, fps=DEFAULT_FPS, frame_start=FRAME_START, sized_by_scale=True, label=None):
@@ -195,7 +195,7 @@ def tracks_duration_ms(tracks):
 
 
 def assemble_motions(stored_motions, derived, present_targets):
-    """Merge the motions FM1box sent with what the Blender scene now contains.
+    """Merge the motions fBox sent with what the Blender scene now contains.
 
     stored_motions   motions from the last imported IR (meta + tracks), in order
     derived          {motion_id: {"name": str, "targets": {target: [track, ...]}}} read from Actions

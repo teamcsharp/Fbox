@@ -271,31 +271,31 @@ export type UserImportId = 'jieli-toolchain' | 'ghidra' | 'blender';
 export interface UserImportEntry {
   id: UserImportId;
   name: string;
-  /** Why FM1box does not download this itself. */
+  /** Why fBox does not download this itself. */
   explanation: string;
-  /** What the user should point FM1box at. */
+  /** What the user should point fBox at. */
   expects: string;
   /** Settings key the validated path is stored under. */
   settingsKey: 'toolchains.jieliDirs' | 'toolchains.ghidraDir' | 'toolchains.blenderPath';
 }
 
-/** Dependencies FM1box never downloads: the user provides them and FM1box validates the path. */
+/** Dependencies fBox never downloads: the user provides them and fBox validates the path. */
 export const USER_IMPORTS: UserImportEntry[] = [
   {
     id: 'jieli-toolchain', name: 'JieLi pi32v2 toolchain 2.5.3',
-    explanation: 'The target compiler is a vendor toolchain whose redistribution terms are unknown, so FM1box may not ship or download it for you. It is needed only to build firmware for the physical FM-1 (Windows x64 hosts); host and WASM builds use zig.',
+    explanation: 'The target compiler is a vendor toolchain whose redistribution terms are unknown, so fBox may not ship or download it for you. It is needed only to build firmware for the physical FM-1 (Windows x64 hosts); host and WASM builds use zig.',
     expects: 'The `pi32` folder of an installed JieLi toolchain (contains bin/clang.exe, bin/pi32v2-ld.exe …), normally C:\\JL\\pi32.',
     settingsKey: 'toolchains.jieliDirs',
   },
   {
     id: 'ghidra', name: 'Ghidra',
-    explanation: 'Ghidra is a large optional third-party tool with its own Java requirement; FM1box integrates with an install you provide instead of bundling it. It is needed only for binary disassembly/decompilation.',
+    explanation: 'Ghidra is a large optional third-party tool with its own Java requirement; fBox integrates with an install you provide instead of bundling it. It is needed only for binary disassembly/decompilation.',
     expects: 'The unpacked Ghidra folder (contains ghidraRun and Ghidra/application.properties).',
     settingsKey: 'toolchains.ghidraDir',
   },
   {
     id: 'blender', name: 'Blender',
-    explanation: 'Blender is optional and large; FM1box reuses the Blender you already have rather than downloading one.',
+    explanation: 'Blender is optional and large; fBox reuses the Blender you already have rather than downloading one.',
     expects: 'The Blender executable (blender.exe / blender).',
     settingsKey: 'toolchains.blenderPath',
   },
@@ -405,8 +405,8 @@ export function planProvisioning(input: PlanInput): ProvisionPlan {
       id: 'ollama', dependency: 'ollama', kind: 'download-extract',
       title: `Install managed Ollama ${OLLAMA_RELEASE.version}${tooOld ? ' side by side' : ''}`,
       reason: tooOld
-        ? `Your Ollama ${ollama!.version ?? ''} is too old for ${model?.tag ?? 'the selected model'} (needs >= ${model?.requiresOllama ?? '?'}). A managed copy is extracted into the FM1box tools folder and runs on its own port; your install and its models are left untouched.`
-        : `No usable Ollama was found. ${assets.reason} The standalone archive is extracted into the FM1box tools folder (no installer is run).`,
+        ? `Your Ollama ${ollama!.version ?? ''} is too old for ${model?.tag ?? 'the selected model'} (needs >= ${model?.requiresOllama ?? '?'}). A managed copy is extracted into the fBox tools folder and runs on its own port; your install and its models are left untouched.`
+        : `No usable Ollama was found. ${assets.reason} The standalone archive is extracted into the fBox tools folder (no installer is run).`,
       selectedByDefault: true, needsConsent: true, needsNetwork: true,
       downloadBytes: all.reduce((s, a) => s + a.sizeBytes, 0),
       downloads: all.map((a) => ({ name: a.name, url: a.url, sha256: a.sha256, checksumUrl: OLLAMA_RELEASE.checksumUrl, sizeBytes: a.sizeBytes, archive: archiveKindOf(a.name) })),
@@ -465,7 +465,7 @@ export function planProvisioning(input: PlanInput): ProvisionPlan {
     steps.push({
       id: 'zig', dependency: 'zig', kind: 'download-extract',
       title: rel ? `Install zig ${rel.version}` : 'Install zig toolchain (latest stable)',
-      reason: 'zig provides the C/C++ compiler FM1box uses for host and WASM builds. It is downloaded from ziglang.org and verified against the sha256 in the official index.',
+      reason: 'zig provides the C/C++ compiler fBox uses for host and WASM builds. It is downloaded from ziglang.org and verified against the sha256 in the official index.',
       selectedByDefault: !!target, needsConsent: true, needsNetwork: true,
       downloadBytes: rel?.sizeBytes ?? null,
       downloads: rel ? [{ name: rel.url.split('/').pop()!, url: rel.url, sha256: rel.sha256, checksumUrl: null, sizeBytes: rel.sizeBytes, archive: archiveKindOf(rel.url) }] : undefined,

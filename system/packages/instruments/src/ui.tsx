@@ -7,7 +7,7 @@
  *   - slider / scrub gestures use a coalesce key, so one drag is one undo step;
  *   - validation and cost run locally on every change (pure compiler) and are shown where they apply;
  *   - cost figures are estimates and carry an "inferred" badge; official / community engines are badged
- *     with their tier, licence and provenance and are never presented as FM1box DSP;
+ *     with their tier, licence and provenance and are never presented as fBox DSP;
  *   - live audio belongs to the Twin: audition buttons call the `twin.audition` tool and are hidden when
  *     that tool is not registered.
  */
@@ -97,9 +97,9 @@ export const instrumentsCss = `
 // ---------------------------------------------------------------------------------------------
 
 const TIER_BADGE: Record<ComponentManifest['tier'], { label: string; tone: 'accent' | 'ok' | 'warn' | 'muted'; title: string }> = {
-  'fm1box-builtin': { label: 'FM1box', tone: 'accent', title: 'FM1box original: built from FM1box DSP kernels. Not an engine of the official firmware.' },
-  official: { label: 'official', tone: 'ok', title: 'Engine of the official M-VAVE firmware (catalogue entry and parameter schema; FM1box cannot render it).' },
-  community: { label: 'community', tone: 'warn', title: 'Engine of a community firmware (catalogue entry and parameter schema; FM1box cannot render it).' },
+  'fm1box-builtin': { label: 'fBox', tone: 'accent', title: 'fBox original: built from fBox DSP kernels. Not an engine of the official firmware.' },
+  official: { label: 'official', tone: 'ok', title: 'Engine of the official M-VAVE firmware (catalogue entry and parameter schema; fBox cannot render it).' },
+  community: { label: 'community', tone: 'warn', title: 'Engine of a community firmware (catalogue entry and parameter schema; fBox cannot render it).' },
   custom: { label: 'custom', tone: 'muted', title: 'Custom node defined in this project (runs through the interpreter on the host).' },
 };
 
@@ -484,7 +484,7 @@ function addToProject(catalogId: string): void {
     useSelection.getState().selectInstrument(made.instrumentId);
     if (made.graphId) useSelection.getState().selectGraph(made.graphId);
     const entry = getComponent(catalogId);
-    if (entry?.kind === 'engine') toast(`Added "${entry.name}" as a firmware engine reference`, { kind: 'info', detail: 'Catalogue entry and parameter schema only: FM1box does not render this engine.' });
+    if (entry?.kind === 'engine') toast(`Added "${entry.name}" as a firmware engine reference`, { kind: 'info', detail: 'Catalogue entry and parameter schema only: fBox does not render this engine.' });
   } catch (err) {
     toast(err instanceof Error ? err.message : String(err), { kind: 'error' });
   }
@@ -513,7 +513,7 @@ function LibraryItem({ entry, onAdd, addLabel }: { entry: ComponentManifest; onA
   );
 }
 
-/** Left panel: catalogue of FM1box instruments, firmware engines and node types, plus the project's own instruments. */
+/** Left panel: catalogue of fBox instruments, firmware engines and node types, plus the project's own instruments. */
 export function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: LibraryFilter }) {
   const project = useProject();
   const [query, setQuery] = useState('');
@@ -527,7 +527,7 @@ export function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: L
     const byCategory = new Map<string, ComponentManifest[]>();
     for (const c of source) {
       if (!hits.has(c.id)) continue;
-      const key = c.kind === 'node' ? `Nodes · ${c.category}` : c.kind === 'engine' ? (c.tier === 'official' ? 'Official firmware engines' : 'Community firmware engines') : 'FM1box instruments';
+      const key = c.kind === 'node' ? `Nodes · ${c.category}` : c.kind === 'engine' ? (c.tier === 'official' ? 'Official firmware engines' : 'Community firmware engines') : 'fBox instruments';
       (byCategory.get(key) ?? byCategory.set(key, []).get(key)!).push(c);
     }
     return [...byCategory.entries()];
@@ -561,7 +561,7 @@ export function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: L
                 onClick={() => { useSelection.getState().selectInstrument(inst.id); if (inst.graphId) useSelection.getState().selectGraph(inst.graphId); useSelection.getState().selectInstrument(inst.id); }}
               >
                 <span className="fm-inst-item-name">{inst.name}</span>
-                <Badge tone={inst.kind === 'graph' ? 'accent' : 'muted'} title={inst.kind === 'graph' ? 'FM1box DSP graph' : 'Reference to firmware / SDK engine code'}>{inst.kind === 'graph' ? 'graph' : 'source'}</Badge>
+                <Badge tone={inst.kind === 'graph' ? 'accent' : 'muted'} title={inst.kind === 'graph' ? 'fBox DSP graph' : 'Reference to firmware / SDK engine code'}>{inst.kind === 'graph' ? 'graph' : 'source'}</Badge>
               </div>
             ))}
           </Section>
@@ -599,7 +599,7 @@ function EngineFacts({ entry }: { entry: ComponentManifest }) {
           <span>{engine.sourceLicense}</span>
         </div>
         <div className="fm-muted">{entry.description}</div>
-        <div className="fm-muted">FM1box has no DSP graph for this engine and does not render it; these are its catalogue facts.</div>
+        <div className="fm-muted">fBox has no DSP graph for this engine and does not render it; these are its catalogue facts.</div>
         <Field label="Symbol"><code>{engine.symbol}</code></Field>
         <Field label="Voices"><span>{engine.voices ?? 'unknown'}</span></Field>
       </Section>
@@ -644,7 +644,7 @@ function PresetList({ project, instrument, graph }: { project: Project; instrume
           <TextInput value={name} onChange={setName} placeholder="New preset name" aria-label="New preset name" title="Name of the new preset (Enter saves)" onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />
           <Button icon={<Save size={13} />} disabled={graph.params.length === 0} onClick={save} title={graph.params.length === 0 ? 'Expose parameters first (node inspector)' : 'Save the current parameter values'}>Save</Button>
         </div>
-      ) : <div className="fm-muted">Presets of a firmware engine are stored as published values; they are not played by FM1box.</div>}
+      ) : <div className="fm-muted">Presets of a firmware engine are stored as published values; they are not played by fBox.</div>}
     </Section>
   );
 }

@@ -1,5 +1,5 @@
 #![deny(unsafe_code)]
-//! fm1box-usb: FM1box's read-only helper for the JieLi mask-ROM download mode of the M-VAVE FM-1
+//! fm1box-usb: fBox's read-only helper for the JieLi mask-ROM download mode of the M-VAVE FM-1
 //! (USB 4C4A:8057, INQUIRY "WL82" / "UBOOT1.00"). Spec: `docs/device-io-design.md` section 3.
 //!
 //! The crate contains no flash write or erase code and has no write feature. A process contains either the

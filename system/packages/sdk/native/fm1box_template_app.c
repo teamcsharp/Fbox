@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: MIT
- * FM1box template application: the smallest complete instrument.
+ * fBox template application: the smallest complete instrument.
  *
  *   screen   the project name, a 27-key keyboard that lights the keys that sound, a voice counter
  *   sound    a 6-voice sine with a short attack and release, played from the panel keys and from USB MIDI
  *   knobs    encoder 0 shifts the octave
  *
- * This file is yours: FM1box copies it to src/app.c when a project has no sources yet. It talks to the
- * device only through fm1box_app.h, and uses the tables FM1box generates from the project
+ * This file is yours: fBox copies it to src/app.c when a project has no sources yet. It talks to the
+ * device only through fm1box_app.h, and uses the tables fBox generates from the project
  * (fm1box_project.h, fm1box_tables.h).
  */
 #include "fm1box_app.h"

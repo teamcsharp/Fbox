@@ -2,7 +2,7 @@
  * Catalogue normalisation: every source's listing -> FirmwareRecord[] (pure).
  *
  * Inputs handled:
- *   - The Firmware Hub: the live `catalog.json` shape AND the FM1box discovery snapshot
+ *   - The Firmware Hub: the live `catalog.json` shape AND the fBox discovery snapshot
  *     (docs/discovery/firmware-hub-catalog.json), which is shipped as the first-run seed.
  *   - fm1-editor.com/firmware/: the pre-rendered HTML listing (parse rules from
  *     docs/discovery/firmware-sources.md §2.2) and the discovery snapshot
@@ -26,7 +26,7 @@ export const HUB_ATTRIBUTION = {
   url: HUB_URL,
   license: 'CC BY 4.0',
   licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-  changes: 'FM1box normalises field names, adds its own capability classification and link-only cards; maker texts and pictures belong to their makers.',
+  changes: 'fBox normalises field names, adds its own capability classification and link-only cards; maker texts and pictures belong to their makers.',
 } as const;
 
 export const FM1_EDITOR_URL = 'https://fm1-editor.com/firmware/';
@@ -35,12 +35,12 @@ export const FM1_DEVICE = 'm-vave-fm-1';
 
 /**
  * SHA-256 of official stock packages on record (docs/discovery/firmware-sources.md §6.1), each with where the hash
- * came from. Only V15's is published by M-VAVE; V16 and V14 are hashes FM1box recorded from files it obtained.
+ * came from. Only V15's is published by M-VAVE; V16 and V14 are hashes fBox recorded from files it obtained.
  */
 export const KNOWN_OFFICIAL_PACKAGES: Record<string, { version: string; date: string; size: number; sha256: string; license: string | null; hashOrigin: HashOrigin }> = {
   'FM-1_016': {
     version: 'V16', date: '2026-10-21', size: 718196, sha256: 'd017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5', license: null,
-    hashOrigin: recordedHash('hashed by FM1box discovery from the file M-VAVE serves at its OSS download URL; M-VAVE publishes only an MD5 ETag for it', '2026-12-01'),
+    hashOrigin: recordedHash('hashed by fBox discovery from the file M-VAVE serves at its OSS download URL; M-VAVE publishes only an MD5 ETag for it', '2026-12-01'),
   },
   'FM-1_015': {
     version: 'V15', date: '2026-07-30', size: 699956, sha256: 'db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a', license: 'Apache-2.0 (as distributed by M-VAVE in m-vave/fm1_open)',
@@ -48,7 +48,7 @@ export const KNOWN_OFFICIAL_PACKAGES: Record<string, { version: string; date: st
   },
   'FM-1_014': {
     version: 'V14', date: '2026-07-06', size: 704052, sha256: 'a1adca99b1f9823ff2873292be74877a7a14ca0846fca3d25a23aba2750162d3', license: null,
-    hashOrigin: recordedHash('carved by FM1box discovery from M-UPGRADE-FM1.exe in M-VAVE\'s FM1.zip', '2026-12-01'),
+    hashOrigin: recordedHash('carved by fBox discovery from M-UPGRADE-FM1.exe in M-VAVE\'s FM1.zip', '2026-12-01'),
   },
 };
 const HUB_PUBLISHED = (at: string | null): HashOrigin => publishedHash('catalogue-published', 'pinned in The Firmware Hub catalog.json', at);
@@ -57,7 +57,7 @@ const FM1_OPEN_STOCK_COMMIT = 'b178ac43c25f010c60a878056fb5331fe693fd62';
 
 const HOSTS_AUTOMATED = /^(github\.com|raw\.githubusercontent\.com|objects\.githubusercontent\.com|release-assets\.githubusercontent\.com|codeload\.github\.com|yms-file-store\.oss-cn-hongkong\.aliyuncs\.com|manualf\.oss-cn-hongkong\.aliyuncs\.com)$/i;
 
-/** True for hosts FM1box downloads from without a person in the loop (maker release hosts verified by discovery). */
+/** True for hosts fBox downloads from without a person in the loop (maker release hosts verified by discovery). */
 export function isAutomatedDownloadHost(url: string): boolean {
   try {
     return HOSTS_AUTOMATED.test(new URL(url).hostname);
@@ -67,12 +67,12 @@ export function isAutomatedDownloadHost(url: string): boolean {
 }
 
 /**
- * Hosts FM1box never fetches from automatically, with the reason shown to the user. Seeded from discovery:
+ * Hosts fBox never fetches from automatically, with the reason shown to the user. Seeded from discovery:
  * baudgirl.com's robots.txt disallows automated / AI agents (docs/discovery/firmware-sources.md §2.6), so its
  * firmware is listed with the maker's published URLs and hashes as a manual download + import.
  */
 export const DENIED_HOSTS: Readonly<Record<string, string>> = {
-  'baudgirl.com': 'baudgirl.com does not allow automated downloads (robots.txt). Open the page in your browser, download the file yourself, then import it — FM1box checks it against the maker\'s published SHA-256.',
+  'baudgirl.com': 'baudgirl.com does not allow automated downloads (robots.txt). Open the page in your browser, download the file yourself, then import it — fBox checks it against the maker\'s published SHA-256.',
 };
 
 /**
@@ -142,7 +142,7 @@ function capabilityFor(av: SourceAvailability, opts: { license: string | null; h
     return { capability: 'full-source', note: 'The listing links a public source repository. Completeness and buildability are not verified until the source is imported and built.' };
   }
   if (opts.hasPackageInfo) return { capability: 'binary-only', note: av === 'closed' ? 'Closed source; only the installable package exists.' : 'No source link was found; only the installable package is known.' };
-  return { capability: 'docs-only', note: 'No source and no package location are known to FM1box; only public descriptions and links.' };
+  return { capability: 'docs-only', note: 'No source and no package location are known to fBox; only public descriptions and links.' };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -153,7 +153,7 @@ export interface HubCatalog {
   records: CatalogEntry[];
   /** `updated` string of the catalogue. */
   updated: string | null;
-  /** Number of entries that came from catalog.json `firmwares` (excludes FM1box-maintained cards). */
+  /** Number of entries that came from catalog.json `firmwares` (excludes fBox-maintained cards). */
   catalogCount: number;
   shape: 'live' | 'snapshot';
   attribution: typeof HUB_ATTRIBUTION;
@@ -225,8 +225,8 @@ function hubRecordFromSnapshot(e: Record<string, any>, at: string): FirmwareReco
     out.beta = v.beta === true;
     out.expected = {
       sha256: sha(v.publishedChecksum) ?? sha(v.sha256), size: num(v.size), md5: null, fileName: str(v.fileName),
-      // publishedChecksum is the hash catalog.json (or its "stock" object) publishes; a bare sha256 is FM1box's own hash of a sample it downloaded.
-      origin: sha(v.publishedChecksum) ? HUB_PUBLISHED(at) : sha(v.sha256) ? recordedHash('hashed by FM1box discovery from a sample downloaded from the maker\'s release', at) : null,
+      // publishedChecksum is the hash catalog.json (or its "stock" object) publishes; a bare sha256 is fBox's own hash of a sample it downloaded.
+      origin: sha(v.publishedChecksum) ? HUB_PUBLISHED(at) : sha(v.sha256) ? recordedHash('hashed by fBox discovery from a sample downloaded from the maker\'s release', at) : null,
     };
     const raw = githubBlobToRaw(str(v.makerSourcePage));
     if (raw && out.expected.sha256) out.route = { kind: 'url', url: raw };
@@ -258,7 +258,7 @@ function hubRecordFromSnapshot(e: Record<string, any>, at: string): FirmwareReco
     screenshots: asArray(e.screenshots).map((u) => httpUrl(u)).filter((u): u is string => !!u).map((url) => ({ url, credit: author, cached: null })),
     docs: [], lastVerifiedAt: null, listing: String(e.listing ?? 'catalog'), linkOnly: linkOnly || (!inCatalog && versions.every((v) => v.route.kind === 'none')), notice: str(e.notice),
     stats: e.stats ? { stars: num(e.stats.stars), installs: num(e.stats.installs) } : null,
-    provenance: provenance(`hub:${id}`, { url: inCatalog ? HUB_CATALOG_URL : httpUrl(e.hubPage) ?? HUB_URL, revision: at, license: inCatalog ? 'CC-BY-4.0 (catalogue compilation)' : undefined, note: inCatalog ? 'Maker texts and pictures belong to the maker.' : 'Not in catalog.json: card maintained by FM1box from the hub home page (docs/discovery/firmware-hub.md §5).' }, 'observed'),
+    provenance: provenance(`hub:${id}`, { url: inCatalog ? HUB_CATALOG_URL : httpUrl(e.hubPage) ?? HUB_URL, revision: at, license: inCatalog ? 'CC-BY-4.0 (catalogue compilation)' : undefined, note: inCatalog ? 'Maker texts and pictures belong to the maker.' : 'Not in catalog.json: card maintained by fBox from the hub home page (docs/discovery/firmware-hub.md §5).' }, 'observed'),
   });
 }
 
@@ -278,7 +278,7 @@ export function hubLinkOnlyCards(at: string): FirmwareRecord[] {
       links: { ...emptyLinks(), site: opts.install, source: opts.source ?? null, install: opts.install, listing: opts.page ?? HUB_URL },
       compatibility: { devices: [FM1_DEVICE], flashChip: null, loader: null, usbHid: null, identityPattern: null },
       screenshots: [], docs: [], lastVerifiedAt: null, listing: opts.listing, linkOnly: true, notice: null, stats: null,
-      provenance: provenance(`hub:${id}`, { url: opts.page ?? HUB_URL, revision: at, note: 'Not in catalog.json: card maintained by FM1box from the hub home page (docs/discovery/firmware-hub.md §5, observed 2026-12-01).' }, 'observed'),
+      provenance: provenance(`hub:${id}`, { url: opts.page ?? HUB_URL, revision: at, note: 'Not in catalog.json: card maintained by fBox from the hub home page (docs/discovery/firmware-hub.md §5, observed 2026-12-01).' }, 'observed'),
     });
   };
   return [
@@ -481,17 +481,17 @@ const STAGE_BETA = /beta|alpha|experimental|pre-|pre\b|test|candidate|developmen
 
 /**
  * Who stands behind an fm1-editor version's hash. An image embedded in another file (FM1 Open's Workbench HTML) has no
- * published hash of its own — FM1box extracted and hashed it; the HTML's own digest is published, the image's is not.
+ * published hash of its own — fBox extracted and hashed it; the HTML's own digest is published, the image's is not.
  */
 function editorHashOrigin(digest: string | null, embedded: Record<string, any> | undefined, v: Record<string, any>, fileName: string | null, url: string | null, at: string): HashOrigin | null {
   if (!digest) return null;
-  if (embedded) return recordedHash(`extracted and hashed by FM1box discovery from ${fileName ?? 'the file that carries it'}${sha(v.publishedSha256) ? ', whose own SHA-256 is published (the image inside has none)' : ''}`, at);
+  if (embedded) return recordedHash(`extracted and hashed by fBox discovery from ${fileName ?? 'the file that carries it'}${sha(v.publishedSha256) ? ', whose own SHA-256 is published (the image inside has none)' : ''}`, at);
   if (sha(v.publishedSha256) === digest) {
     let host = '';
     try { host = url ? new URL(url).hostname : ''; } catch { host = ''; }
     return host === 'github.com' ? publishedHash('github-digest', 'GitHub release-asset digest', at) : publishedHash('maker-published', `published by the maker${host ? ` on ${host}` : ''}`, at);
   }
-  return recordedHash(`hashed by FM1box discovery from the file it downloaded${url ? ` from ${url}` : ''}`, at);
+  return recordedHash(`hashed by fBox discovery from the file it downloaded${url ? ` from ${url}` : ''}`, at);
 }
 
 function editorRecord(it: Record<string, any>, at: string, snapshot: boolean): FirmwareRecord {
@@ -532,7 +532,7 @@ function editorRecord(it: Record<string, any>, at: string, snapshot: boolean): F
     };
     if (embedded) out.route = { kind: 'none', reason: 'The package is embedded in M-VAVE\'s Workbench HTML; open the Workbench or import the extracted .fwsc.', openUrl: url ?? mainUrl };
     else if (url && fileName && /\.fwsc$/i.test(fileName) && isAutomatedDownloadHost(url) && digest) out.route = { kind: 'url', url };
-    else if (url && fileName && /\.fwsc$/i.test(fileName) && !isAutomatedDownloadHost(url)) out.route = { kind: 'none', reason: 'Hosted on the maker\'s own site: download it in your browser and import the file; FM1box checks it against the maker\'s published SHA-256 when one is listed.', openUrl: mainUrl ?? url };
+    else if (url && fileName && /\.fwsc$/i.test(fileName) && !isAutomatedDownloadHost(url)) out.route = { kind: 'none', reason: 'Hosted on the maker\'s own site: download it in your browser and import the file; fBox checks it against the maker\'s published SHA-256 when one is listed.', openUrl: mainUrl ?? url };
     else if (first && repo && av !== 'closed') out.route = { kind: 'github-latest', repo, assetPattern: null };
     else out.route = { kind: 'none', reason: repo ? 'Older version: open the project\'s releases.' : 'No release location is listed; open the project page.', openUrl: releaseUrl ?? mainUrl };
     out.releaseUrl = first ? releaseUrl : null;
@@ -558,7 +558,7 @@ function editorRecord(it: Record<string, any>, at: string, snapshot: boolean): F
     style: asArray(it.categories), tags: [...kindTag, ...(stage ? [stage] : []), ...(it.pinned === true ? ['pinned'] : []), ...asArray(it.editorSupportTags ?? it.editorTags)],
     description: str(it.description) ?? '', device: FM1_DEVICE, versions, sourceAvailability: av, capability: cap.capability,
     capabilityNote: str(it.sourceAvailabilityEvidence) ? `${cap.note} Evidence: ${it.sourceAvailabilityEvidence}.` : cap.note,
-    license, licenseNote: license ? (snapshot ? 'As recorded by FM1box discovery.' : null) : 'Not stated on the listing; check the project.', repo, basedOn: [],
+    license, licenseNote: license ? (snapshot ? 'As recorded by fBox discovery.' : null) : 'Not stated on the listing; check the project.', repo, basedOn: [],
     links: { ...emptyLinks(), site: mainUrl, source: sourceUrl, release: releaseUrl, install: httpUrl(it.installUrl) ?? byRole('install', /^install$/i), editor: byRole('editor', /editor/i), play: httpUrl(it.browserEmulatorUrl) ?? byRole('play', /try it in a browser/i), cheatSheet: byRole('manual', /cheat sheet/i), listing: `${FM1_EDITOR_URL}#${encodeURIComponent(id)}` },
     compatibility: { devices: [FM1_DEVICE], flashChip: null, loader: null, usbHid: null, identityPattern: null },
     screenshots: (Array.isArray(it.images) ? it.images : []).map((u: unknown) => httpUrl(u)).filter((u: string | null): u is string => !!u).slice(0, 3).map((url: string) => ({ url, credit: str(it.author) ?? 'its maker', cached: null })),
@@ -661,9 +661,9 @@ function mvaveHistory(at: string, current: string | null): FirmwareVersion[] {
     v.note = note;
     out.push(v);
   };
-  add('FM-1_016', 'V16', '2026-10-21', { kind: 'none', reason: 'm-vave.com serves only the current build at an unversioned URL; import your own copy of V16.', openUrl: MVAVE_DOWNLOAD_URL }, 'SHA-256 recorded by FM1box discovery on 2026-12-01.');
+  add('FM-1_016', 'V16', '2026-10-21', { kind: 'none', reason: 'm-vave.com serves only the current build at an unversioned URL; import your own copy of V16.', openUrl: MVAVE_DOWNLOAD_URL }, 'SHA-256 recorded by fBox discovery on 2026-12-01.');
   add('FM-1_015', 'V15', '2026-07-30', { kind: 'url', url: `https://raw.githubusercontent.com/m-vave/fm1_open/${FM1_OPEN_STOCK_COMMIT}/sdk/firmware/FM-1_015.fwsc` }, 'Published by M-VAVE inside m-vave/fm1_open (Apache-2.0); pinned to the commit the hub cites.');
-  add('FM-1_014', 'V14', '2026-07-06', { kind: 'none', reason: 'Only distributed inside M-VAVE\'s FM-1-NTFS updater executable; import a user-provided FM-1_014 .fwsc.', openUrl: MVAVE_DOWNLOAD_URL }, 'SHA-256 of the image carved from the official updater, recorded by FM1box discovery.');
+  add('FM-1_014', 'V14', '2026-07-06', { kind: 'none', reason: 'Only distributed inside M-VAVE\'s FM-1-NTFS updater executable; import a user-provided FM-1_014 .fwsc.', openUrl: MVAVE_DOWNLOAD_URL }, 'SHA-256 of the image carved from the official updater, recorded by fBox discovery.');
   add(null, 'V13', '2026-07-03', { kind: 'none', reason: 'No download location was found (release note only).', openUrl: null }, 'Known from the official release note; file not found.');
   add(null, 'V09', '2026-06-24', { kind: 'none', reason: 'No download location was found (release note only).', openUrl: null }, 'Known from the official release note; file not found.');
   return out;
@@ -685,10 +685,10 @@ function mvaveStock(current: FirmwareVersion | null, docs: DocRef[], at: string)
 function mvaveTool(id: string, name: string, description: string, version: string | null, date: string | null, url: string | null, at: string): FirmwareRecord {
   const v = emptyVersion(version ?? 'unknown');
   v.date = date;
-  v.route = { kind: 'none', reason: 'Host tool (executable), not firmware: FM1box does not download or run it.', openUrl: url ?? MVAVE_DOWNLOAD_URL };
+  v.route = { kind: 'none', reason: 'Host tool (executable), not firmware: fBox does not download or run it.', openUrl: url ?? MVAVE_DOWNLOAD_URL };
   return finish({
     id: recordId('m-vave', id), name, author: 'M-VAVE', source: 'm-vave', kind: 'official', style: [], tags: ['tool'], description, device: FM1_DEVICE,
-    versions: [v], sourceAvailability: 'closed', capability: 'docs-only', capabilityNote: 'A closed-source host tool; listed for completeness, never executed by FM1box.',
+    versions: [v], sourceAvailability: 'closed', capability: 'docs-only', capabilityNote: 'A closed-source host tool; listed for completeness, never executed by fBox.',
     license: null, licenseNote: 'None stated.', repo: null, basedOn: [], links: { ...emptyLinks(), site: MVAVE_DOWNLOAD_URL, install: url, listing: MVAVE_DOWNLOAD_URL },
     compatibility: { devices: [FM1_DEVICE], flashChip: null, loader: null, usbHid: null, identityPattern: null },
     screenshots: [], docs: [], lastVerifiedAt: null, listing: 'tool', linkOnly: true, notice: null, stats: null, provenance: mvaveProv(id, at),
@@ -710,8 +710,8 @@ export function normalizeMvaveDownloads(data: { firmware: Array<Record<string, a
     const known = Object.entries(KNOWN_OFFICIAL_PACKAGES).find(([, k]) => k.version === current!.version && k.date === current!.date);
     current.expected = { sha256: known ? known[1].sha256 : null, size: known ? known[1].size : null, md5: null, fileName: baseName(url), origin: known ? known[1].hashOrigin : null };
     current.identity = known ? known[0] : null;
-    current.route = url && isAutomatedDownloadHost(url) ? { kind: 'url', url } : { kind: 'none', reason: 'The download URL is on a host FM1box does not fetch from automatically; download it in your browser and import the file.', openUrl: url ?? MVAVE_DOWNLOAD_URL };
-    current.note = 'Unversioned URL: it always serves the current build. FM1box archives each file under the identity decoded from the package.';
+    current.route = url && isAutomatedDownloadHost(url) ? { kind: 'url', url } : { kind: 'none', reason: 'The download URL is on a host fBox does not fetch from automatically; download it in your browser and import the file.', openUrl: url ?? MVAVE_DOWNLOAD_URL };
+    current.note = 'Unversioned URL: it always serves the current build. fBox archives each file under the identity decoded from the package.';
     const push = (title: string, u: unknown, kind: DocRef['kind']): void => {
       const link = httpUrl(u);
       if (link) docs.push({ id: `mvave-${slugify(title)}`, title, kind, format: 'link', path: null, url: link, size: null, sha256: null, provenance: mvaveProv('fm-1-stock-firmware', fetchedAt) });
@@ -746,7 +746,7 @@ export function normalizeMvaveSnapshot(items: readonly unknown[], fetchedAt: str
         const known = current.identity ? KNOWN_OFFICIAL_PACKAGES[current.identity] : undefined;
         current.expected = {
           sha256: digest, size: num(cur.size), md5: typeof cur.publishedChecksum?.md5 === 'string' ? cur.publishedChecksum.md5.toLowerCase() : null, fileName: str(cur.fileName),
-          origin: !digest ? null : known?.sha256 === digest ? known.hashOrigin : sha(cur.publishedSha256) === digest ? publishedHash('maker-published', 'published by M-VAVE', fetchedAt) : recordedHash('hashed by FM1box discovery from the file it downloaded from m-vave.com', fetchedAt),
+          origin: !digest ? null : known?.sha256 === digest ? known.hashOrigin : sha(cur.publishedSha256) === digest ? publishedHash('maker-published', 'published by M-VAVE', fetchedAt) : recordedHash('hashed by fBox discovery from the file it downloaded from m-vave.com', fetchedAt),
         };
         current.route = url && isAutomatedDownloadHost(url) ? { kind: 'url', url } : { kind: 'none', reason: 'No automated download route.', openUrl: url ?? MVAVE_DOWNLOAD_URL };
         current.changelog = str(cur.changelog);

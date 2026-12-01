@@ -107,7 +107,7 @@ describe('settings store', () => {
     store = createSettingsStore({ file, ...stamp });
     report = await store.load();
     expect(report.outcome).toBe('recovered');
-    expect(report.problem).toMatch(/newer FM1box/);
+    expect(report.problem).toMatch(/newer fBox/);
     expect(report.backupFile).toContain('.newer-');
     expect(JSON.parse(await fsp.readFile(report.backupFile!, 'utf8')).future).toBe(1);
 

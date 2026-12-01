@@ -260,7 +260,7 @@ export interface SessionOptions {
   planning: 'auto' | 'model' | 'single';
   /** Challenge (once per task) a step result that is claimed before any tool has been called. */
   challengeUngroundedFinal: boolean;
-  /** Stable system instructions. Default: the generic rules; the service passes the FM1box prompt. */
+  /** Stable system instructions. Default: the generic rules; the service passes the fBox prompt. */
   systemPrompt?: string;
   /** Tools offered to the model although their family is excluded — only for tasks that have an attached image. */
   includeTools: string[];
@@ -299,7 +299,7 @@ export const DEFAULT_SESSION_OPTIONS: SessionOptions = {
 };
 
 const SYSTEM_RULES = [
-  'You are the FM1box firmware-studio agent. You work only through tools: tools do the real work, you choose which to call and with what arguments.',
+  'You are the fBox firmware-studio agent. You work only through tools: tools do the real work, you choose which to call and with what arguments.',
   'Rules:',
   '- Work on the current STEP only. Call a tool, read its result, then continue.',
   '- Never invent tool results, file contents or hardware facts. If something is unknown, say it is unknown.',

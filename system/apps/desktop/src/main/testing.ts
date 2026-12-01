@@ -222,7 +222,7 @@ export function registerTestingTools(registry: ToolRegistry, host: HostServices,
         }
         const count = (s: TestOutcome['status']) => outcomes.filter((o) => o.status === s).length;
         const report = {
-          ranAt: new Date().toISOString(), app: `FM1box ${env.appVersion}`, platform: `${process.platform}/${process.arch}`,
+          ranAt: new Date().toISOString(), app: `fBox ${env.appVersion}`, platform: `${process.platform}/${process.arch}`,
           project: { id: project.id, name: project.name, revision: host.requireStore().revision },
           totals: { total: outcomes.length, pass: count('PASS'), fail: count('FAIL'), blocked: count('BLOCKED') }, outcomes,
         };
@@ -261,7 +261,7 @@ export function registerTestingTools(registry: ToolRegistry, host: HostServices,
         try { tests = JSON.parse(await readFile(reportPath(), 'utf8')); } catch { /* none */ }
         const bundle = {
           collectedAt: new Date().toISOString(), note: input.note ?? null,
-          environment: { app: `FM1box ${env.appVersion}`, platform: process.platform, arch: process.arch, electron: process.versions.electron, node: process.versions.node, system: await optional('system.detect') },
+          environment: { app: `fBox ${env.appVersion}`, platform: process.platform, arch: process.arch, electron: process.versions.electron, node: process.versions.node, system: await optional('system.detect') },
           project: { id: project.id, name: project.name, revision: host.requireStore().revision, hardwareProfileId: project.hardwareProfileId, firmware: project.firmware.map((f) => ({ id: f.id, name: f.name, version: f.version, role: f.role, license: f.provenance.license })) },
           source: { gitCommit: await git(dir, ['rev-parse', 'HEAD']), gitDirty: (await git(dir, ['status', '--porcelain']))?.length ? true : false },
           tests: tests ?? { available: false, reason: 'no test report' },

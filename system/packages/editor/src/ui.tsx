@@ -32,7 +32,7 @@ export function setBridge(bridge: Fm1boxBridge | null): void {
  */
 export function getBridge(): Fm1boxBridge {
   const b = bridgeOverride ?? (globalThis as any).fm1box;
-  if (!b) throw new Error('FM1box bridge is not available (not running inside the app?)');
+  if (!b) throw new Error('fBox bridge is not available (not running inside the app?)');
   return b as Fm1boxBridge;
 }
 

@@ -48,7 +48,7 @@ describe('component manifests', () => {
 
   it('derives ports, parameters, cost and provenance of a node from its kernel', () => {
     const svf = getNodeManifest('filter.svf')!;
-    expect(svf).toMatchObject({ kind: 'node', tier: 'fm1box-builtin', category: 'filter', license: 'FM1box' });
+    expect(svf).toMatchObject({ kind: 'node', tier: 'fm1box-builtin', category: 'filter', license: 'fBox' });
     expect(svf.provenance).toMatchObject({ origin: 'fm1box-builtin', confidence: 'verified-source' });
     expect(svf.ports.map((p) => `${p.direction}:${p.id}:${p.kind}`)).toEqual(['in:in:audio', 'in:mod:control', 'in:pitch:control', 'out:lp:audio', 'out:bp:audio', 'out:hp:audio']);
     expect(svf.ports[0]).toMatchObject({ required: true });
@@ -140,7 +140,7 @@ describe('official engine inventory', () => {
       expect(e).toMatchObject({ kind: 'engine', tier: 'official' });
       expect(e.engine).toMatchObject({ kind: 'source', device: 'proprietary-on-device', source: 'open-source-simulator' });
       expect(e.provenance).toMatchObject({ origin: 'upstream:m-vave/fm1_open', confidence: 'verified-source' });
-      expect(e.targets.find((t) => t.target === 'host-ts')!.status).toBe('unsupported'); // FM1box does not claim to render them
+      expect(e.targets.find((t) => t.target === 'host-ts')!.status).toBe('unsupported'); // fBox does not claim to render them
       expect(e.engine!.evidence.length).toBeGreaterThanOrEqual(8);
       for (const ev of e.engine!.evidence) expect(ev.cite, e.id).toMatch(/^m-vave__fm1_open\/[\w./-]+:\d+(-\d+)?$/);
       expect(e.engine!.unknowns.join(' ')).toContain('sealed_audio_api');
@@ -153,7 +153,7 @@ describe('official engine inventory', () => {
       expect(e.params).toHaveLength(8);
       for (const preset of e.presets) for (const p of e.params) expect(preset.values[p.id]! >= p.min && preset.values[p.id]! <= p.max, `${e.id} ${preset.name} ${p.id}`).toBe(true);
     }
-    // nothing FM1box made is labelled official, and nothing official claims an FM1box graph
+    // nothing fBox made is labelled official, and nothing official claims an fBox graph
     for (const c of allComponents()) {
       if (c.tier === 'official') expect(c.provenance.origin).toBe('upstream:m-vave/fm1_open');
       if (c.provenance.origin === 'fm1box-builtin') expect(c.tier).toBe('fm1box-builtin');

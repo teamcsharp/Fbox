@@ -1,4 +1,4 @@
-/* FM1box application shell: chrome, dock theme, built-in panels. Uses only the --fm-* design tokens. */
+/* fBox application shell: chrome, dock theme, built-in panels. Uses only the --fm-* design tokens. */
 
 .fm-app { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--fm-bg); }
 .fm-app-main { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; display: flex; }

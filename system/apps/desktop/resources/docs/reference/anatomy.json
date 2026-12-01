@@ -831,7 +831,7 @@
      "kind": "const",
      "line": 9,
      "documented": true,
-     "summary": "File name of the Ghidra post-script FM1box writes before a headless run.",
+     "summary": "File name of the Ghidra post-script fBox writes before a headless run.",
      "signature": "const GHIDRA_EXPORT_SCRIPT",
      "tags": []
     },
@@ -1351,7 +1351,7 @@
      "kind": "const",
      "line": 429,
      "documented": true,
-     "summary": "Source checkouts known to FM1box's discovery (docs/discovery/upstream-inventory.md). Versions are stated only where the inventory verified them.",
+     "summary": "Source checkouts known to fBox's discovery (docs/discovery/upstream-inventory.md). Versions are stated only where the inventory verified them.",
      "signature": "const KNOWN_SOURCE_TREES: ReadonlyArray<{ dir: string; firmwareId: string; name: string; family: string; version: string; licence: string | null; author: string; packages?: string[]; aliases?: string[]; versionNote?: string }>",
      "tags": []
     },

@@ -214,7 +214,7 @@ export function ChangelogViewer() {
   const matches = dated?.version === data.appVersion;
   const status = (
     <span className={matches ? 'fmdv-ok' : 'fmdv-warn'} data-testid="changelog-version-status" data-refreshed={refreshed} title={data.live ? 'Read live from docs/changelog.md; updates while open' : 'The changelog bundled with this build'}>
-      {matches ? `Up to date with FM1box ${data.appVersion}` : `Newest release ${dated?.version ?? '—'} does not match the app version ${data.appVersion}`}
+      {matches ? `Up to date with fBox ${data.appVersion}` : `Newest release ${dated?.version ?? '—'} does not match the app version ${data.appVersion}`}
       {newest && !newest.date ? ` · ${newest.version} is unreleased` : ''}
       {' · '}{data.live ? 'live from docs/changelog.md' : 'bundled copy'} · updated {new Date(data.updatedAt).toLocaleString()}
     </span>

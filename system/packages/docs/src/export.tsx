@@ -12,7 +12,7 @@ import { BASE_CSS, defaultStyleFor, getDocStyle, listDocStyles } from './styles'
 export interface ExportOptions {
   /** Relative image path → data URI. */
   resolveImage?: (src: string) => string | null;
-  /** Text for the generator meta tag (e.g. "FM1box 0.1.0"). */
+  /** Text for the generator meta tag (e.g. "fBox 0.1.0"). */
   generator?: string;
 }
 
@@ -37,7 +37,7 @@ export function renderDocHtml(doc: DocModel, styleId: string = defaultStyleFor(d
     '<meta charset="utf-8">',
     `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<meta name="generator" content="${escapeHtml(opts.generator ?? 'FM1box docs')}">`,
+    `<meta name="generator" content="${escapeHtml(opts.generator ?? 'fBox docs')}">`,
     `<meta name="fm1box-doc-style" content="${escapeHtml(style.id)}">`,
     `<title>${escapeHtml(doc.title)}</title>`,
     `<style>html,body{margin:0;padding:0;}body{min-height:100vh;}${BASE_CSS}${style.exportCss}</style>`,

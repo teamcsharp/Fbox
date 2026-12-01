@@ -606,7 +606,7 @@ function MidiTab() {
           </table>
         )}
         <div className="twin-help">
-          <b>DAWs (Bitwig, Ableton, …):</b> FM1box cannot create OS MIDI ports. Install a loopback port — loopMIDI (Windows), the IAC Driver (macOS), an ALSA virtual port (Linux) — and enable it above: as an input to play the Twin from the DAW, as an output to send the Twin's sequencer, keyboard and clock to it. For audio, select an audio loopback device as the output on the Audio tab. Network MIDI is not implemented; a network-MIDI driver of the OS shows up here as a normal port.
+          <b>DAWs (Bitwig, Ableton, …):</b> fBox cannot create OS MIDI ports. Install a loopback port — loopMIDI (Windows), the IAC Driver (macOS), an ALSA virtual port (Linux) — and enable it above: as an input to play the Twin from the DAW, as an output to send the Twin's sequencer, keyboard and clock to it. For audio, select an audio loopback device as the output on the Audio tab. Network MIDI is not implemented; a network-MIDI driver of the OS shows up here as a normal port.
         </div>
       </div>
       <div className="fm-col">

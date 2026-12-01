@@ -1,6 +1,6 @@
 /**
- * FM1box built-in instruments: DSP graph templates assembled from the built-in kernels, with exposed
- * parameters, presets and a short demo phrase. These are FM1box originals — they are NOT engines of the
+ * fBox built-in instruments: DSP graph templates assembled from the built-in kernels, with exposed
+ * parameters, presets and a short demo phrase. These are fBox originals — they are NOT engines of the
  * official firmware (those are catalogued separately in official.ts).
  */
 import type { DspGraph, DspNode, ParamDef, Preset } from '@fm1box/project-model';
@@ -75,7 +75,7 @@ export function autoLayout(nodes: DspNode[], edges: DspGraph['edges']): void {
   }
 }
 
-/** A built-in FM1box instrument: a DSP graph template plus presets and a demo phrase. */
+/** A built-in fBox instrument: a DSP graph template plus presets and a demo phrase. */
 export interface InstrumentTemplate {
   /** Catalog id, "fm1box.<name>". */
   id: string;
@@ -93,7 +93,7 @@ export interface InstrumentTemplate {
 
 const seq = (...parts: MidiEvent[][]): MidiEvent[] => parts.flat();
 
-/** All built-in instruments in catalogue order (FM1box originals built from FM1box kernels, not official engines). */
+/** All built-in instruments in catalogue order (fBox originals built from fBox kernels, not official engines). */
 export const INSTRUMENT_TEMPLATES: InstrumentTemplate[] = [
   {
     id: 'fm1box.fmBell', name: 'FM Bell', category: 'fm', tags: ['fm', 'bell', 'poly'],

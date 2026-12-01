@@ -212,7 +212,7 @@ describe('device.preflight', () => {
     expect(p.checks.map((c: { id: string }) => c.id)).toEqual(['device.identity', 'device.hardware', 'package.valid', 'package.sha256', 'package.chip', 'package.target', 'layout.fits', 'layout.protected', 'layout.user-data', 'budget', 'connection.stable', 'backup.known-good', 'recovery.path', 'power']);
     expect(p.package).toMatchObject({ identity: 'FM-1_919', loaderKind: 'felucca-family' });
     expect(p.overwrites.join(' ')).toMatch(/0x04000/);
-    expect(p.notPreserved.join(' ')).toMatch(/NOT part of any backup FM1box can make over MIDI/);
+    expect(p.notPreserved.join(' ')).toMatch(/NOT part of any backup fBox can make over MIDI/);
     expect(upgrades(rig.access.sent)).toBe(0);
 
     const none = await rig.ok('device.preflight', { packagePath: pkg, acknowledge: { power: false, romFallback: false } });

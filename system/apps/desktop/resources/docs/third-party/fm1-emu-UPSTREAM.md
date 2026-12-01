@@ -8,5 +8,5 @@
 - These crates have no third-party dependencies. `fm1-core/build.rs` only sets a cfg flag from the target triple.
 - Build: `node system/scripts/build-emu.mjs` (needs Rust with the `wasm32-unknown-unknown` target). Output:
   `system/packages/twin/assets/fm1_web.wasm` + `fm1_web.wasm.json` (sha256, size, toolchain, upstream commit).
-- FM1box uses the raw C-ABI exports of `fm1-web` (`fm1_boot_fwsc`, `fm1_render`, `fm1_lcd`, `fm1_key`, …) as its
-  target-binary emulation tier. Fidelity statements about this tier must cite upstream's own tested list or FM1box test evidence.
+- fBox uses the raw C-ABI exports of `fm1-web` (`fm1_boot_fwsc`, `fm1_render`, `fm1_lcd`, `fm1_key`, …) as its
+  target-binary emulation tier. Fidelity statements about this tier must cite upstream's own tested list or fBox test evidence.

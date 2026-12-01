@@ -1,11 +1,11 @@
 /**
- * @fm1box/blender — FM1box Scene IR (pure: no node:, no DOM, no React).
+ * @fm1box/blender — fBox Scene IR (pure: no node:, no DOM, no React).
  *
- * The Scene IR is the versioned, file-based exchange format between the FM1box project model and the
+ * The Scene IR is the versioned, file-based exchange format between the fBox project model and the
  * Blender add-on (packages/blender/addon). It is semantic: every widget keeps its type, pixel rectangle,
  * props, bindings and focus order, so a round trip through Blender yields EDITABLE widgets — never a
  * flattened screenshot. Blender-only state (camera, materials, object names) travels in opaque `blender`
- * blocks that FM1box stores verbatim (project.settings.blender) and hands back on the next export.
+ * blocks that fBox stores verbatim (project.settings.blender) and hands back on the next export.
  *
  *   projectToIr(project, screenIds?)        project  -> IR
  *   irToProjectCommands(ir, project)        IR       -> Command[] (create/update by stable id; idempotent)
@@ -29,7 +29,7 @@ export const PACKAGE = '@fm1box/blender';
 // Schema
 // ---------------------------------------------------------------------------------------------
 
-/** Value of the `format` field that identifies an FM1box Scene IR document. */
+/** Value of the `format` field that identifies an fBox Scene IR document. */
 export const IR_FORMAT = 'fm1box-scene-ir';
 /** Bump on any incompatible change; additive optional fields do not bump it. */
 export const IR_VERSION = 1;
@@ -54,12 +54,12 @@ export const WIDGET_TYPES: readonly WidgetType[] = WidgetType.options;
  */
 export const KNOWN_LOSSY: readonly string[] = [
   'numbers: rectangles and keyframe values are rounded to 4 decimals (Blender stores 32-bit floats); integers are exact',
-  'keyframe time: rounded to whole milliseconds (the FM1box motion convention); Blender frames are fractional at 60 fps',
+  'keyframe time: rounded to whole milliseconds (the fBox motion convention); Blender frames are fractional at 60 fps',
   'z: renumbered 0..n-1 per sibling list (the ORDER is preserved)',
   'focusOrder: recomputed from focusIndex',
   'generator / provenance.exportedAt / diagnostics: rewritten by each exporter',
   'easing authored in Blender with Bezier, Sine, Cubic, Quart, Quint, Expo, Circ, Back or Elastic is approximated by linear / easeIn / easeOut / easeInOut / bounce (reported as easing_approximated)',
-  'animation channels with no FM1box equivalent (rotation, location Z, scale Z, colour ...) are not exported (reported as unsupported_channel)',
+  'animation channels with no fBox equivalent (rotation, location Z, scale Z, colour ...) are not exported (reported as unsupported_channel)',
   'components: carried through verbatim, not editable in Blender',
   '3D source geometry of rendered assets exists only in the .blend; a scene rebuilt from IR shows the rendered PNG on a plane',
   'provenance paths: an absolute local path (provenance.blendFile, asset/component provenance.path) is reduced to its file name on both sides, so no user or directory names enter a project',
@@ -201,7 +201,7 @@ export const SceneIr = z.object({
   generator: z.object({ tool: z.string(), version: z.string().default('0'), blenderVersion: z.string().optional() }),
   project: z.object({ id: z.string(), name: z.string() }),
   display: z.object({ width: z.number().int().positive(), height: z.number().int().positive(), colorFormat: z.string() }),
-  /** Budgets handed from FM1box to the add-on's Validate operator. */
+  /** Budgets handed from fBox to the add-on's Validate operator. */
   limits: z.object({ assetByteBudget: z.number().int().positive().optional(), bandHeight: z.number().int().positive().optional() }).default({}),
   screens: z.array(IrScreen).default([]),
   components: z.array(IrComponent).default([]),
@@ -234,13 +234,13 @@ export class IrError extends Error {
 export function parseIr(raw: unknown): SceneIr {
   if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) throw new IrError('invalid_ir', 'Scene IR must be a JSON object.');
   const head = raw as { format?: unknown; irVersion?: unknown };
-  if (head.format !== IR_FORMAT) throw new IrError('invalid_ir', `Not an FM1box Scene IR file (format is ${JSON.stringify(head.format)?.slice(0, 60)}, expected "${IR_FORMAT}").`);
+  if (head.format !== IR_FORMAT) throw new IrError('invalid_ir', `Not an fBox Scene IR file (format is ${JSON.stringify(head.format)?.slice(0, 60)}, expected "${IR_FORMAT}").`);
   if (typeof head.irVersion !== 'number' || !Number.isInteger(head.irVersion)) throw new IrError('invalid_ir', 'Scene IR has no integer irVersion.');
   if (head.irVersion > IR_VERSION) {
-    throw new IrError('unsupported_version', `Scene IR v${head.irVersion} is newer than this FM1box supports (v${IR_VERSION}).`, 'Update FM1box, or reinstall the FM1box add-on from this FM1box so both sides speak the same IR version.');
+    throw new IrError('unsupported_version', `Scene IR v${head.irVersion} is newer than this fBox supports (v${IR_VERSION}).`, 'Update fBox, or reinstall the fBox add-on from this fBox so both sides speak the same IR version.');
   }
   if (head.irVersion < IR_MIN_VERSION) {
-    throw new IrError('unsupported_version', `Scene IR v${head.irVersion} is older than this FM1box reads (v${IR_MIN_VERSION}+).`, 'Reinstall the FM1box add-on in Blender and export again.');
+    throw new IrError('unsupported_version', `Scene IR v${head.irVersion} is older than this fBox reads (v${IR_MIN_VERSION}+).`, 'Reinstall the fBox add-on in Blender and export again.');
   }
   const r = SceneIr.safeParse(raw);
   if (!r.success) {
@@ -560,7 +560,7 @@ export function irWidgetToWidget(w: IrWidget, warnings?: IrDiagnostic[]): Widget
   let type = w.type as WidgetType;
   const props: Record<string, unknown> = { ...w.props };
   if (!(WIDGET_TYPES as readonly string[]).includes(w.type)) {
-    warnings?.push({ code: 'unknown_widget_type', severity: 'warning', target: w.id, message: `Widget "${w.name}" has type "${w.type}", which this FM1box does not know; imported as an editable "custom" widget (original type kept in props.irType).` });
+    warnings?.push({ code: 'unknown_widget_type', severity: 'warning', target: w.id, message: `Widget "${w.name}" has type "${w.type}", which this fBox does not know; imported as an editable "custom" widget (original type kept in props.irType).` });
     type = 'custom';
     props.irType = w.type;
   }

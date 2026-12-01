@@ -148,7 +148,7 @@ async function main(): Promise<number> {
   const project2 = host.requireProject();
   const ok = verify.summary.fail === 0 && verify.summary.blocked === 0 && rerun.fail === 0 && rerun.blocked === 0 && manifest.ok;
   Object.assign(evidence, {
-    verdict: ok ? 'PASS: an independently tested component (Felucca-Engines ANALOG, MIT) and a UI page + control mapping (Dinghy 0.6.1, GPL-3.0-only) were extracted from two firmware sources, composed into one FM1box firmware, built with the SDK, booted in the emulator and regression-tested against both originals.' : 'FAIL / BLOCKED: see checks.',
+    verdict: ok ? 'PASS: an independently tested component (Felucca-Engines ANALOG, MIT) and a UI page + control mapping (Dinghy 0.6.1, GPL-3.0-only) were extracted from two firmware sources, composed into one fBox firmware, built with the SDK, booted in the emulator and regression-tested against both originals.' : 'FAIL / BLOCKED: see checks.',
     gate: 'G5 Composition: extract independently tested component, combine two compatible firmware sources, rebuild and regression test.',
     combined: {
       fromA: { firmware: 'Felucca-Engines (hugelton, MIT)', element: 'instrument:eng-analog-eng-analog — the ANALOG engine (engine_t ENG_ANALOG, src/eng_analog.c + src/dsp.c + src/felucca_engine.h)', regressionOriginal: 'Felucca 1.8.4 package (the firmware the engine comes from)' },

@@ -272,7 +272,7 @@ export class AnatomyService {
 
   // -- widget study → editable component (OP-10) ------------------------------------------------
   /**
-   * Turn studied UI elements (one drawing routine / name table, or chosen element ids) into an editable FM1box
+   * Turn studied UI elements (one drawing routine / name table, or chosen element ids) into an editable fBox
    * component: a group of canvas widgets (text, rect, line, ellipse, icon, image, meter, custom), never a bitmap,
    * with provenance (firmware, version, source lines / addresses), the original's licence and the mapping confidence.
    * Optionally also adds a screen with the same widgets. Firmware without a stated licence needs `acceptUnlicensed`.
@@ -425,7 +425,7 @@ export interface MatrixTarget { target: AnalysisTarget; family: string; author?:
 /** Everything a matrix run covers: local targets and catalogue entries. */
 export interface MatrixCorpus { targets: MatrixTarget[]; catalogRows: CatalogRowInput[]; corpus: FirmwareMatrix['corpus']; gaps: string[]; notes: string[] }
 
-/** Source checkouts known to FM1box's discovery (docs/discovery/upstream-inventory.md). Versions are stated only where the inventory verified them. */
+/** Source checkouts known to fBox's discovery (docs/discovery/upstream-inventory.md). Versions are stated only where the inventory verified them. */
 export const KNOWN_SOURCE_TREES: ReadonlyArray<{ dir: string; firmwareId: string; name: string; family: string; version: string; licence: string | null; author: string; packages?: string[]; aliases?: string[]; versionNote?: string }> = [
   { dir: 'upstream/m-vave__fm1_open', firmwareId: 'github:m-vave/fm1_open', name: 'FM1 Open (official open firmware)', family: 'M-VAVE official', version: 'V14', licence: 'GPL-3.0-only WITH FM1 SDK linking exception (app); proprietary engine library', author: 'M-VAVE', packages: ['firmware-sources/fm1-editor/official-open-V14/_extracted/_workbench_embedded/FM-1_8000014.fwsc'], aliases: ['Official Open'] },
   { dir: 'firmware-sources/fm1-editor/official-open-V12/_extracted', firmwareId: 'github:m-vave/fm1_open', name: 'FM1 Open (official open firmware)', family: 'M-VAVE official', version: 'V12', licence: 'GPL-3.0-only WITH FM1 SDK linking exception (app); proprietary engine library', author: 'M-VAVE', packages: ['firmware-sources/fm1-editor/official-open-V12/_extracted/_workbench_embedded/FM-1_8000012.fwsc'], aliases: ['Official Open'] },

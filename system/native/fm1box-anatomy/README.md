@@ -1,6 +1,6 @@
 # fm1box-anatomy (native)
 
-A small Rust crate that exposes a pi32v2 (JieLi AC791N) disassembler to FM1box through a raw C ABI.
+A small Rust crate that exposes a pi32v2 (JieLi AC791N) disassembler to fBox through a raw C ABI.
 
 - Instruction classes, lengths and operand slots come from the vendored, unmodified `fm1-isa` crate
   (`../fm1-emu/crates/fm1-isa`, MIT (c) 2026 Joakim Eriksson); branch targets, constants and memory

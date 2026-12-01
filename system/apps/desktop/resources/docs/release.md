@@ -1,6 +1,6 @@
-# FM1box release process
+# fBox release process
 
-How a FM1box release is produced, checked and published. Every step leaves evidence in
+How a fBox release is produced, checked and published. Every step leaves evidence in
 `system/tests/results/`.
 
 ## 1. Preconditions
@@ -16,13 +16,13 @@ How a FM1box release is produced, checked and published. Every step leaves evide
 
 | Platform | Command (from `system/`) | Output in `system/distribution/artifacts/` |
 |---|---|---|
-| Windows x64 | `pnpm dist:win` | `fbox.exe` (portable, also copied to the repository root), `FM1box-Setup-<version>-x64.exe` |
-| Linux ARM64 | `pnpm build && pnpm --filter @fm1box/desktop exec electron-builder --linux tar.gz --arm64` | `FM1box-<version>-linux-arm64.tar.gz` |
-| Linux x64 | same with `--x64` | `FM1box-<version>-linux-x64.tar.gz` |
+| Windows x64 | `pnpm dist:win` | `fbox.exe` (portable, also copied to the repository root), `fBox-Setup-<version>-x64.exe` |
+| Linux ARM64 | `pnpm build && pnpm --filter @fm1box/desktop exec electron-builder --linux tar.gz --arm64` | `fBox-<version>-linux-arm64.tar.gz` |
+| Linux x64 | same with `--x64` | `fBox-<version>-linux-x64.tar.gz` |
 | macOS | `sh fbox.sh --package` on a Mac | not produced yet (no macOS host available) |
 
 `pnpm build` first runs `scripts/gen-resources.mjs`, which bundles the firmware catalogs (metadata only), the
-customer documentation and licence notices, FM1box's own C sources, the pinned MPL-2.0 target platform, the
+customer documentation and licence notices, fBox's own C sources, the pinned MPL-2.0 target platform, the
 disassembler and the ROM helper into `apps/desktop/resources` (shipped outside the asar as `resources/fm1box`).
 
 ## 3. Platform acceptance

@@ -1,6 +1,6 @@
 /**
  * Inventory of sound engines that exist in upstream firmware — catalogue entries and parameter schemas
- * only. Nothing here is FM1box DSP and no upstream code is copied: FM1box cannot render these engines
+ * only. Nothing here is fBox DSP and no upstream code is copied: fBox cannot render these engines
  * itself; in a project they are `kind: 'source'` instruments that refer to firmware/SDK code.
  *
  * Evidence: every entry cites `repo-relative path:line` in the pinned clones under vendor/upstream
@@ -65,7 +65,7 @@ function official(
     targets: [
       { target: 'fm1-device', status: 'supported', note: 'Part of the official firmware; rendered by the proprietary libfm1_engine.a.' },
       { target: 'web-simulator', status: 'supported', note: 'M-VAVE\'s own WASM workbench builds the open C sources.' },
-      { target: 'host-ts', status: 'unsupported', note: 'FM1box does not reimplement this engine; use the Twin with the upstream sources/firmware.' },
+      { target: 'host-ts', status: 'unsupported', note: 'fBox does not reimplement this engine; use the Twin with the upstream sources/firmware.' },
     ],
     provenance: {
       origin: 'upstream:m-vave/fm1_open', url: 'https://github.com/m-vave/fm1_open', revision: '4c7496daac04a95ff10d1afdcc8f9ead2dbabc41',
@@ -121,7 +121,7 @@ const DX7_GLOBAL: ComponentParam[] = [
 
 /**
  * Engines of the official M-VAVE FM-1 firmware (tier `official`, kind `engine`): on the device each lives in
- * the proprietary `libfm1_engine.a`; FM1box cannot render them. Parameters are raw integer pot positions
+ * the proprietary `libfm1_engine.a`; fBox cannot render them. Parameters are raw integer pot positions
  * 0..max as published by the SDK, each fact cited with its evidence and confidence.
  */
 export const OFFICIAL_ENGINES: ComponentManifest[] = [
@@ -243,7 +243,7 @@ function felucca(
     controlHints: params.slice(0, 4).map((p, slot) => ({ param: p.id, slot, label: p.name })),
     targets: [
       { target: 'fm1-device', status: 'supported', note: 'Runs in the Felucca community firmware (not the official firmware).' },
-      { target: 'host-ts', status: 'unsupported', note: 'FM1box does not reimplement this engine.' },
+      { target: 'host-ts', status: 'unsupported', note: 'fBox does not reimplement this engine.' },
     ],
     provenance: {
       origin: 'upstream:hugelton/Felucca-Engines', url: 'https://github.com/hugelton/Felucca-Engines', revision: '9a304aac5b2c29b14f38b8c7777f2dea5531bb92',

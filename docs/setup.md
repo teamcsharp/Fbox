@@ -1,6 +1,6 @@
-# FM1box setup
+# fBox setup
 
-FM1box is a desktop application. It runs locally, needs no account, sends no telemetry and never falls
+fBox is a desktop application. It runs locally, needs no account, sends no telemetry and never falls
 back to a cloud service. Everything below happens on your own computer.
 
 ## Requirements
@@ -18,10 +18,10 @@ back to a cloud service. Everything below happens on your own computer.
 - **Windows:** run `fbox.exe`. It is a single portable file; it does not install anything system-wide.
 - **Linux / macOS:** run `sh fbox.sh`. It starts the build for your machine (unpacking it on first use).
   On Ubuntu 24.04 and later the launcher may ask you to run one command with `sudo` (it makes the bundled
-  `chrome-sandbox` helper root-owned) — FM1box does not run without its security sandbox.
+  `chrome-sandbox` helper root-owned) — fBox does not run without its security sandbox.
 
-Your data lives in your user profile (`%APPDATA%\FM1box` on Windows, `~/.config/FM1box` on Linux) and your
-projects in `Documents/FM1box` unless you choose another workspace. Deleting the application never deletes
+Your data lives in your user profile (`%APPDATA%\fBox` on Windows, `~/.config/fBox` on Linux) and your
+projects in `Documents/fBox` unless you choose another workspace. Deleting the application never deletes
 projects.
 
 ## First run: the setup wizard
@@ -36,15 +36,15 @@ and reopen it later from **Help → Setup wizard…**.
    installations are reused. An Ollama that is too old for the recommended model is reported with what to do.
 3. **Profile** — *Standalone* (default: everything local), *Private network* (also use inference servers you
    approve on your own network) or *Developer*.
-4. **Network servers (optional)** — add an inference server by host, port or URL. FM1box tests it and shows
+4. **Network servers (optional)** — add an inference server by host, port or URL. fBox tests it and shows
    it as reachable, incompatible, unauthorized or offline, with its models, tool-calling support and latency.
-   FM1box never scans networks on its own; a bounded probe of your own subnet runs only if you ask for it.
-5. **AI model** — FM1box proposes a small local model (about 4 B parameters by default, a 7–8 B option) that
+   fBox never scans networks on its own; a bounded probe of your own subnet runs only if you ask for it.
+5. **AI model** — fBox proposes a small local model (about 4 B parameters by default, a 7–8 B option) that
    fits your hardware and shows the download size and memory estimate. **Nothing is downloaded until you
    consent.** Downloads resume after interruption and are verified. You can also reuse models you already have.
 6. **Firmware tooling** — the emulator is built in. Compilers are provisioned here: Zig (open source) can be
    downloaded automatically; the vendor compiler needed to produce flashable firmware is downloaded from the
-   vendor only with your consent, or you can point FM1box at your own copy. Ghidra and Blender are optional.
+   vendor only with your consent, or you can point fBox at your own copy. Ghidra and Blender are optional.
 7. **Configure** — workspace, cache and model folders, device profile, audio and MIDI routing.
 8. **Smoke test** — local inference, a tool call, a firmware build or verified fixture, the emulator, audio /
    MIDI and device detection. Each check reports pass, fail or blocked with a remediation; a check that could
@@ -61,7 +61,7 @@ credential storage, never in settings or project files.
 
 ## Connecting an FM-1
 
-Connect the FM-1 by USB. It appears as a MIDI device and an audio input. FM1box can play it, record its audio
+Connect the FM-1 by USB. It appears as a MIDI device and an audio input. fBox can play it, record its audio
 and MIDI, and compare it with the built-in emulator. Writing firmware to a device always requires your
 explicit approval for each flash and a verified backup first — read [recovery.md](recovery.md) before
 flashing anything.
@@ -72,7 +72,7 @@ After setup, editing, documentation search, emulation, audio, tests and local in
 network. Catalog refresh and downloads need a connection and are refused in strict offline mode, while
 everything already downloaded keeps working.
 
-## Sharing FM1box
+## Sharing fBox
 
 **File → Export customer copy…** writes a zip with the application, launcher, documentation and licence
 notices that someone else can unpack and run. It never contains your settings, credentials, servers,

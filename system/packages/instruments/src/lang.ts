@@ -1,5 +1,5 @@
 /**
- * FKL — the FM1box Kernel Language: the single source for every DSP kernel.
+ * FKL — the fBox Kernel Language: the single source for every DSP kernel.
  *
  * A kernel is a small typed definition (ports, params, state, buffers) plus a body written in a
  * restricted statement language: float32 / int32 arithmetic, a fixed set of primitives, pure library

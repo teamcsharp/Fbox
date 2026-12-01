@@ -90,7 +90,7 @@ interface KnownIdentity {
 }
 /**
  * Identity table from [WIKI Update-Protocol:181-197]. Only entries whose family the sources state are given a
- * family; everything else stays `unknown` (the firmware may still be perfectly fine — FM1box just cannot say
+ * family; everything else stays `unknown` (the firmware may still be perfectly fine — fBox just cannot say
  * how its updater behaves).
  */
 const KNOWN_APP_IDENTITIES: KnownIdentity[] = [
@@ -202,7 +202,7 @@ export function readDeviceIdentity(obs: IdentityObservation): DeviceIdentity {
 
   if (!reply) {
     const rom = !!obs.usb && obs.usb.vid === ROM_MODE_USB.vid && obs.usb.pid === ROM_MODE_USB.pid;
-    if (rom) notes.push('USB id 4C4A:8057 is the chip\'s mask-ROM download mode (mass storage "WL82 UBOOT1.00"). It has no MIDI port; FM1box cannot talk to it.');
+    if (rom) notes.push('USB id 4C4A:8057 is the chip\'s mask-ROM download mode (mass storage "WL82 UBOOT1.00"). It has no MIDI port; fBox cannot talk to it.');
     else if (portName) notes.push('A MIDI port with a matching name is present but the device did not answer the identity query.');
     else notes.push('No device answered.');
     return {

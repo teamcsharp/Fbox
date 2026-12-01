@@ -27,10 +27,10 @@ export const COMPOSER_COPY_DIR = 'composer';
 
 /**
  * Portability verdict of an element.
- *  portable     everything it uses is inside the copied closure or available on the FM1box target as is
+ *  portable     everything it uses is inside the copied closure or available on the fBox target as is
  *  adaptable    it can be reused, but adapters are needed (listed in the plan)
  *  reimplement  it cannot be reused legitimately or technically (no source, licence, closed library):
- *               an FM1box-native reimplementation is proposed
+ *               an fBox-native reimplementation is proposed
  *  blocked      neither reuse nor reimplementation is possible here; `reasons` says exactly why
  */
 export type Verdict = 'portable' | 'adaptable' | 'reimplement' | 'blocked';
@@ -40,7 +40,7 @@ export const VERDICT_ORDER: readonly Verdict[] = ['portable', 'adaptable', 'reim
 /** What an element is for the composer (from the anatomy entity kind or the widget study). */
 export type ElementRole = 'instrument' | 'dsp' | 'effect' | 'sequencer' | 'midi' | 'screen' | 'widget' | 'control-map' | 'animation' | 'storage' | 'driver' | 'other';
 
-/** How a selected element enters the project: copied source behind an adapter, an editable canvas component, or an FM1box-native reimplementation. */
+/** How a selected element enters the project: copied source behind an adapter, an editable canvas component, or an fBox-native reimplementation. */
 export type ElementMode = 'source' | 'canvas' | 'reimplement';
 
 /** One definition of the copied closure. */
@@ -90,7 +90,7 @@ export interface PlanFile {
   bytes: number;
 }
 
-/** An adapter the element needs before it can run on the FM1box target. */
+/** An adapter the element needs before it can run on the fBox target. */
 export interface AdapterNeed {
   id: string;
   kind: 'contract' | 'lcd' | 'audio' | 'midi' | 'input' | 'storage' | 'timer' | 'tables' | 'state' | 'defines' | 'namespace' | 'include-shim' | 'manual';
@@ -106,7 +106,7 @@ export interface PlanLicences {
   component: string | null;
   /** Every licence the copied files carry, with the files. */
   pulledIn: Array<{ licence: string; files: string[]; family: LicenceFamily }>;
-  /** Licence the firmware becomes when this element is in it (with the FM1box platform). */
+  /** Licence the firmware becomes when this element is in it (with the fBox platform). */
   resultIfAdded: string;
   /** May it be copied at all (stated, reusable terms)? */
   reusable: boolean;
@@ -128,7 +128,7 @@ export interface PlanBudget {
   confidence: 'inferred';
 }
 
-/** A proposed FM1box-native replacement (no code of the original copied). */
+/** A proposed fBox-native replacement (no code of the original copied). */
 export interface ReimplementationProposal {
   kind: 'dsp-graph' | 'canvas-component' | 'control-map' | 'motion' | 'none';
   /** Built-in instrument template id (`fm1box.*`) for a DSP graph. */
@@ -276,7 +276,7 @@ export interface CompositionBudget {
   ramBytes: number;
   flashDataBytes: number;
   sectionBytes: Record<string, number>;
-  /** FM1box platform + host overhead measured on the template build (evidence path). */
+  /** fBox platform + host overhead measured on the template build (evidence path). */
   platform: { appBytes: number; ramBytes: number; evidence: string };
   limits: { appFlashBytes: number | null; ramBytes: number | null };
   appFlashUsePct: number | null;

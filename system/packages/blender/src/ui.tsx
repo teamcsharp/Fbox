@@ -42,7 +42,7 @@ export interface UiDetect {
   addon: { version: string | null; available: boolean; irVersion: number };
   remediation: string | null;
 }
-/** Last sync between FM1box and Blender (from blender.status or the `service:status` event). */
+/** Last sync between fBox and Blender (from blender.status or the `service:status` event). */
 export interface UiSync { at: string; ok: boolean; direction: 'export' | 'import'; trigger: 'manual' | 'watch'; applied: boolean; opCount: number; changedScreenIds: string[]; message: string }
 /** blender.status result as the panel uses it. */
 export interface UiStatus { exchangeDir: string | null; watching: boolean; lastSync: UiSync | null; fromFm1box: { modifiedAt: string } | null; fromBlender: { modifiedAt: string } | null; blend: boolean }
@@ -159,7 +159,7 @@ const short = (v: unknown): string => {
 function AddonBadge({ install, sourceVersion }: { install: UiInstall; sourceVersion: string | null }) {
   const a = install.addon;
   if (!a.installed) return <span className="fm-badge fm-badge-muted" title={a.dir ?? undefined}>add-on not installed</span>;
-  if (!a.upToDate) return <span className="fm-badge fm-badge-warn" title={`Installed ${a.version ?? '?'}; FM1box ships ${sourceVersion ?? '?'}`}>add-on outdated</span>;
+  if (!a.upToDate) return <span className="fm-badge fm-badge-warn" title={`Installed ${a.version ?? '?'}; fBox ships ${sourceVersion ?? '?'}`}>add-on outdated</span>;
   return <span className="fm-badge fm-badge-ok" title={a.dir ?? undefined}>add-on {a.version ?? ''}{a.enabled === true ? ' · enabled' : a.enabled === 'unknown' ? ' · enabled state unknown' : ''}</span>;
 }
 
@@ -206,7 +206,7 @@ export function BlenderPanelView({ state, actions, projectOpen }: { state: Blend
         )}
         {current ? (
           <div className="fm-row">
-            <button type="button" className="fm-btn" disabled={!!busy || !detect?.addon.available} onClick={actions.installAddon} title="Copy the FM1box add-on into this Blender's user add-ons and enable it (saves Blender's preferences)">
+            <button type="button" className="fm-btn" disabled={!!busy || !detect?.addon.available} onClick={actions.installAddon} title="Copy the fBox add-on into this Blender's user add-ons and enable it (saves Blender's preferences)">
               {current.addon.installed ? (current.addon.upToDate ? 'Reinstall add-on' : 'Update add-on') : 'Install add-on'}
             </button>
             <span className="fm-blender-note">Scene IR v{detect?.addon.irVersion} · add-on {detect?.addon.version ?? 'missing'} · the add-on is a separate GPL program that only exchanges files</span>
@@ -231,7 +231,7 @@ export function BlenderPanelView({ state, actions, projectOpen }: { state: Blend
               <span className="fm-label">Delete widgets removed in Blender</span>
               <input type="checkbox" title="When importing, delete widgets of imported screens that no longer exist in Blender (default: keep them)" checked={state.removeMissing} onChange={(e) => actions.setRemoveMissing(e.target.checked)} />
             </label>
-            {status?.exchangeDir ? <code className="fm-code" title="Give this folder to the add-on (FM1box panel in Blender)">{status.exchangeDir}</code> : null}
+            {status?.exchangeDir ? <code className="fm-code" title="Give this folder to the add-on (fBox panel in Blender)">{status.exchangeDir}</code> : null}
             <div className="fm-blender-note" data-testid="blender-last-sync">
               {status?.lastSync
                 ? <>Last sync {time(status.lastSync.at)} ({status.lastSync.trigger === 'watch' ? 'live' : 'manual'} {status.lastSync.direction}): <span className={status.lastSync.ok ? '' : 'fm-blender-error'}>{status.lastSync.message}</span></>

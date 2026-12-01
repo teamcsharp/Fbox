@@ -404,7 +404,7 @@ const ClipboardPayload = z.object({ kind: z.literal('fm1box/widgets'), version: 
 export function serializeClipboard(widgets: readonly Widget[]): string {
   return JSON.stringify({ kind: 'fm1box/widgets', version: 1, widgets });
 }
-/** Parse clipboard text; null when it is not an FM1box widget payload. */
+/** Parse clipboard text; null when it is not an fBox widget payload. */
 export function parseClipboard(text: string): Widget[] | null {
   try {
     const r = ClipboardPayload.safeParse(JSON.parse(text));

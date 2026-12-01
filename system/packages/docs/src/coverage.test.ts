@@ -118,8 +118,8 @@ describe('export path validation', () => {
     expect(isInsideRoot('/home/u/ws/../other/x.pdf', '/home/u/ws')).toBe(false);
   });
   it('allows only absolute paths with the right extension inside an approved root', () => {
-    const roots = ['C:\\Users\\me\\Documents\\FM1box', 'D:\\proj'];
-    expect(validateExportPath('C:\\Users\\me\\Documents\\FM1box\\docs-exports\\manual.pdf', roots, 'pdf')).toEqual({ ok: true, path: 'C:\\Users\\me\\Documents\\FM1box\\docs-exports\\manual.pdf' });
+    const roots = ['C:\\Users\\me\\Documents\\fBox', 'D:\\proj'];
+    expect(validateExportPath('C:\\Users\\me\\Documents\\fBox\\docs-exports\\manual.pdf', roots, 'pdf')).toEqual({ ok: true, path: 'C:\\Users\\me\\Documents\\fBox\\docs-exports\\manual.pdf' });
     expect(validateExportPath('D:\\proj\\reports\\docs\\a.pdf', roots, 'pdf').ok).toBe(true);
     for (const bad of ['relative\\a.pdf', 'C:\\Windows\\a.pdf', 'D:\\proj\\..\\evil\\a.pdf', 'D:\\proj\\a.exe', 'D:\\proj\\a.pdf\\..\\..\\x.pdf', 'D:\\proj\\a<b>.pdf', '\\\\server\\share\\a.pdf']) {
       expect(validateExportPath(bad, roots, 'pdf').ok, bad).toBe(false);

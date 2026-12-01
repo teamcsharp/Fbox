@@ -3,7 +3,7 @@
  * emulator and build workers), restart crashed ones with exponential backoff, capture their output and
  * shut everything down cleanly when the app exits.
  *
- * A service FM1box did not start (a user-run Ollama) is registered as `external`: it is reported and
+ * A service fBox did not start (a user-run Ollama) is registered as `external`: it is reported and
  * used, but start / stop / restart refuse to touch it.
  */
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
@@ -330,7 +330,7 @@ export function createSupervisor(options: SupervisorOptions = {}): Supervisor {
       if (existing) clearTimers(existing);
       const e: Entry = {
         spec: null, external: spec, child: null, desired: 'stopped', logs: [], restartTimer: null, healthTimer: null, stableTimer: null, healthFailures: 0, generation: 0, waiters: [], exitWaiters: [],
-        status: { ...blank(spec.id, spec.name), state: 'external', managed: false, port: spec.port, url: spec.url, detail: spec.detail ?? 'Started outside FM1box; FM1box uses it but never stops it.' },
+        status: { ...blank(spec.id, spec.name), state: 'external', managed: false, port: spec.port, url: spec.url, detail: spec.detail ?? 'Started outside fBox; fBox uses it but never stops it.' },
       };
       entries.set(spec.id, e);
       update(e, {});
@@ -357,13 +357,13 @@ export function createSupervisor(options: SupervisorOptions = {}): Supervisor {
     },
     async stop(id) {
       const e = get(id);
-      if (!e.spec) throw new ServiceError('external_service', `"${e.status.name}" was not started by FM1box and will not be stopped by it`, 'Stop it yourself if you want it stopped.');
+      if (!e.spec) throw new ServiceError('external_service', `"${e.status.name}" was not started by fBox and will not be stopped by it`, 'Stop it yourself if you want it stopped.');
       await stopEntry(e);
       return { ...e.status };
     },
     async restart(id) {
       const e = get(id);
-      if (!e.spec) throw new ServiceError('external_service', `"${e.status.name}" was not started by FM1box and will not be restarted by it`, 'Restart it yourself.');
+      if (!e.spec) throw new ServiceError('external_service', `"${e.status.name}" was not started by fBox and will not be restarted by it`, 'Restart it yourself.');
       await stopEntry(e);
       e.desired = 'running';
       e.status = { ...e.status, restarts: 0, lastError: null }; // published with the "starting" event

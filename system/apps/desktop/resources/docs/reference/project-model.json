@@ -461,7 +461,7 @@
      "kind": "const",
      "line": 179,
      "documented": true,
-     "summary": "A playable instrument: either an FM1box DSP graph (`kind: 'graph'`, `graphId`) or code from an imported firmware (`kind: 'source'`, `sourceRef`), plus its presets and the screens that belong to it.",
+     "summary": "A playable instrument: either an fBox DSP graph (`kind: 'graph'`, `graphId`) or code from an imported firmware (`kind: 'source'`, `sourceRef`), plus its presets and the screens that belong to it.",
      "signature": "const Instrument",
      "tags": []
     },

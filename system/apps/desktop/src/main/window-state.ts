@@ -1,6 +1,6 @@
 /**
  * Remembers where the main window was (position, size, monitor, maximized / full screen) and restores it on
- * the next launch, so FM1box reopens on the monitor the operator left it on. If that monitor is no longer
+ * the next launch, so fBox reopens on the monitor the operator left it on. If that monitor is no longer
  * connected, or the saved rectangle would be mostly off-screen, the window opens centred on the primary display.
  */
 import { screen, type BrowserWindow, type Rectangle } from 'electron';

@@ -1,4 +1,4 @@
-# FM1box vendored copy of the fm1-emu emulator core (MIT, (c) 2026 Joakim Eriksson).
+# fBox vendored copy of the fm1-emu emulator core (MIT, (c) 2026 Joakim Eriksson).
 # Only the crates needed for the WebAssembly build are vendored; see UPSTREAM.md.
 [workspace]
 resolver = "2"

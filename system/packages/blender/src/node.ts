@@ -1,11 +1,11 @@
 /**
  * @fm1box/blender/node — main-process Blender service and its tools.
  *
- * Blender is OPTIONAL and user-provided: FM1box never downloads it and nothing else in the app depends on
+ * Blender is OPTIONAL and user-provided: fBox never downloads it and nothing else in the app depends on
  * this package. All communication with Blender is file based (the Scene IR + PNG assets in
  * `<project>/blender/exchange/`); Blender itself is only ever started through execFile/spawn with an
  * explicit argument array (no shell) and a timeout. The add-on (packages/blender/addon, GPL) is a separate
- * program that is copied into the user's Blender — it is never loaded into the FM1box process.
+ * program that is copied into the user's Blender — it is never loaded into the fBox process.
  *
  *   const blender = createBlenderService(host, { configuredPath: () => settings.toolchains.blenderPath });
  *   registerBlenderTools(registry, blender);
@@ -106,13 +106,13 @@ function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
 /** Blender versions the add-on targets: 3.6 up to the last 4.x. */
 export const SUPPORTED_BLENDER = { min: [3, 6] as const, maxMajor: 4 };
 
-/** State of the FM1box add-on inside one Blender install. */
+/** State of the fBox add-on inside one Blender install. */
 export interface AddonState {
   /** Conventional user add-on directory for this Blender (not verified by running Blender). */
   dir: string | null;
   installed: boolean;
   version: string | null;
-  /** Installed files are byte-identical to the add-on shipped with this FM1box. */
+  /** Installed files are byte-identical to the add-on shipped with this fBox. */
   upToDate: boolean;
   /** Whether Blender has it enabled is only known after blender.installAddon ran in this session. */
   enabled: boolean | 'unknown';
@@ -142,7 +142,7 @@ export interface DetectResult {
   remediation: string | null;
 }
 
-/** The last export/import between FM1box and Blender (also sent in the `service:status` event). */
+/** The last export/import between fBox and Blender (also sent in the `service:status` event). */
 export interface SyncInfo {
   at: string;
   ok: boolean;
@@ -174,7 +174,7 @@ export interface BlenderServiceOptions {
   now?: () => Date;
 }
 
-const NOT_FOUND_HINT = 'Blender is optional. Install Blender 3.6 – 4.x from https://www.blender.org/download/ (or point FM1box at an existing install in Settings → Dependencies → Blender), then run blender.detect again. Normal editing does not need it.';
+const NOT_FOUND_HINT = 'Blender is optional. Install Blender 3.6 – 4.x from https://www.blender.org/download/ (or point fBox at an existing install in Settings → Dependencies → Blender), then run blender.detect again. Normal editing does not need it.';
 const MAX_IR_BYTES = 32 * 1024 * 1024;
 const MAX_ASSET_BYTES = 16 * 1024 * 1024;
 const MAX_TOTAL_ASSET_BYTES = 128 * 1024 * 1024;
@@ -226,7 +226,7 @@ export class BlenderService {
   private readonly platform: NodeJS.Platform;
   private readonly home: string;
   private readonly now: () => Date;
-  /** Directory holding `fm1box_blender/` and `fm1box_admin.py` (the add-on shipped with this FM1box). */
+  /** Directory holding `fm1box_blender/` and `fm1box_admin.py` (the add-on shipped with this fBox). */
   readonly addonDir: string;
   private detected: DetectResult | null = null;
   private enabledIn = new Map<string, boolean>();
@@ -304,7 +304,7 @@ export class BlenderService {
     return join(this.env.XDG_CONFIG_HOME ?? join(this.home, '.config'), 'blender', mm, 'scripts', 'addons');
   }
 
-  /** Files of the add-on shipped with FM1box: relative path (forward slashes) → bytes. */
+  /** Files of the add-on shipped with fBox: relative path (forward slashes) → bytes. */
   addonFiles(): Map<string, Uint8Array> {
     const root = join(this.addonDir, 'fm1box_blender');
     const out = new Map<string, Uint8Array>();
@@ -400,13 +400,13 @@ export class BlenderService {
       if (!hit) fail('blender_not_found', `No Blender executable at ${path}.`, { hint: NOT_FOUND_HINT, details: { searched: d.searched } });
       return hit;
     }
-    if (!d.selected) fail('blender_not_found', 'Blender is not installed, or FM1box could not find it.', { hint: NOT_FOUND_HINT, details: { searched: d.searched } });
+    if (!d.selected) fail('blender_not_found', 'Blender is not installed, or fBox could not find it.', { hint: NOT_FOUND_HINT, details: { searched: d.searched } });
     return d.selected;
   }
 
   private requireAddonSource(): void {
     if (!existsSync(join(this.addonDir, 'fm1box_blender', 'headless.py'))) {
-      fail('addon_missing', `The FM1box Blender add-on is missing from this installation (${slash(this.addonDir)}).`, { hint: 'Reinstall FM1box; the add-on ships in its resources.' });
+      fail('addon_missing', `The fBox Blender add-on is missing from this installation (${slash(this.addonDir)}).`, { hint: 'Reinstall fBox; the add-on ships in its resources.' });
     }
   }
 
@@ -467,7 +467,7 @@ export class BlenderService {
   readIr(dir: string, file: string = EXCHANGE.fromBlender): SceneIr {
     const path = join(dir, file);
     const st = lstatSync(path, { throwIfNoEntry: false });
-    if (!st) fail('not_found', `There is no ${file} in ${slash(dir)}.`, { hint: 'In Blender: FM1box panel → Export to FM1box (the exchange folder must be this project\'s blender/exchange).' });
+    if (!st) fail('not_found', `There is no ${file} in ${slash(dir)}.`, { hint: 'In Blender: fBox panel → Export to fBox (the exchange folder must be this project\'s blender/exchange).' });
     if (st.isSymbolicLink() || !st.isFile()) fail('unsafe_path', `${file} is not a regular file.`);
     if (st.size > MAX_IR_BYTES) fail('too_large', `${file} is larger than ${MAX_IR_BYTES} bytes.`);
     let raw: unknown;
@@ -505,7 +505,7 @@ export class BlenderService {
       const bytes = new Uint8Array(readFileSync(src));
       const hash = sha256(bytes);
       if (existing && existing.path === rel) {
-        // The copy FM1box itself put there on export: nothing to bring back unless the artist changed it.
+        // The copy fBox itself put there on export: nothing to bring back unless the artist changed it.
         const mine = statSync(this.host.resolveInProject(rel), { throwIfNoEntry: false });
         if (mine?.isFile() && mine.size === bytes.length && sha256(new Uint8Array(readFileSync(this.host.resolveInProject(rel)))) === hash) continue;
       }
@@ -538,7 +538,7 @@ export class BlenderService {
     const ir = this.readIr(dir);
     const project = this.host.requireProject();
     if (ir.project.id && ir.project.id !== project.id && !input.allowOtherProject) {
-      fail('project_mismatch', `The exchange folder holds a scene of project "${ir.project.name}" (${ir.project.id}), not of the open project.`, { hint: 'Export from FM1box first, or pass allowOtherProject to import it anyway.' });
+      fail('project_mismatch', `The exchange folder holds a scene of project "${ir.project.name}" (${ir.project.id}), not of the open project.`, { hint: 'Export from fBox first, or pass allowOtherProject to import it anyway.' });
     }
     const warnings: IrDiagnostic[] = [];
     const copies = this.planAssetCopies(dir, ir, warnings);
@@ -706,7 +706,7 @@ export class BlenderService {
       if (outsideIsolated(status.prefsWritten)) {
         fail('profile_isolation_failed', `Blender saved its preferences to ${status.prefsWritten}, outside the redirected profile ${slash(isolatedConfig!)}.`, { details: { preferencesFile, written: written.map((w) => w.path) } });
       }
-      if (!status.ok) fail('addon_enable_failed', `The add-on was copied but Blender could not enable it: ${status.error ?? 'unknown error'}`, { hint: 'Enable "FM1box" by hand in Blender: Edit → Preferences → Add-ons.', details: { written: written.map((w) => w.path), preferencesFile } });
+      if (!status.ok) fail('addon_enable_failed', `The add-on was copied but Blender could not enable it: ${status.error ?? 'unknown error'}`, { hint: 'Enable "fBox" by hand in Blender: Edit → Preferences → Add-ons.', details: { written: written.map((w) => w.path), preferencesFile } });
       enabled = status.enabled;
       this.enabledIn.set(install.path, status.enabled);
     }
@@ -715,7 +715,7 @@ export class BlenderService {
       written, removed, enabled, preferencesSaved: enabled === true,
       /** The preferences file Blender reported writing (enabling an add-on saves the whole userpref.blend). */
       preferencesFile, configDir: status.configDir || null,
-      note: 'Open the 3D viewport sidebar (N) → FM1box tab. The add-on only reads and writes files in the exchange folder you give it.',
+      note: 'Open the 3D viewport sidebar (N) → fBox tab. The add-on only reads and writes files in the exchange folder you give it.',
     };
   }
 
@@ -731,7 +731,7 @@ export class BlenderService {
     const script = join(dir, 'fm1box_open.py');
     const py = (v: string) => JSON.stringify(v);
     writeAtomic(script, [
-      '# Generated by FM1box (blender.openInBlender). Links this Blender session to the project\'s exchange folder.',
+      '# Generated by fBox (blender.openInBlender). Links this Blender session to the project\'s exchange folder.',
       'import sys',
       'import bpy',
       `ADDON_PARENT = ${py(this.addonDir)}`,
@@ -752,9 +752,9 @@ export class BlenderService {
       '    try:',
       '        ui.do_import(scene)',
       '    except Exception as err:',
-      '        print("FM1box: import failed:", err)',
+      '        print("fBox: import failed:", err)',
       '    scene.fm1box.live_link = LIVE',
-      '    print("FM1box: linked to", EXCHANGE, "- save the scene as", SAVE_AS, "to enable headless rendering")',
+      '    print("fBox: linked to", EXCHANGE, "- save the scene as", SAVE_AS, "to enable headless rendering")',
       '    return None',
       'bpy.app.timers.register(_fm1box_start, first_interval=0.5)',
       '',
@@ -888,7 +888,7 @@ export function registerBlenderTools(registry: ToolRegistry, service: BlenderSer
     /** Tool blender.detect: find Blender installs and the add-on state (read-only; starts `blender --version`). */
     defineTool({
       name: 'blender.detect', family: 'blender', version: '1.0.0', readOnly: true, permissions: ['fs.read', 'exec'], timeoutMs: 90_000,
-      description: 'Find Blender installs (configured path, PATH, registry / Program Files, /Applications, Linux paths) with versions and whether the FM1box add-on is installed. Blender is optional; status "blender_not_found" comes with a remediation.',
+      description: 'Find Blender installs (configured path, PATH, registry / Program Files, /Applications, Linux paths) with versions and whether the fBox add-on is installed. Blender is optional; status "blender_not_found" comes with a remediation.',
       input: z.object({ path: BlenderPath, refresh: z.boolean().default(false) }),
       handler: (input, ctx) => service.detect(input, ctx.signal),
     }),
@@ -902,15 +902,15 @@ export function registerBlenderTools(registry: ToolRegistry, service: BlenderSer
     /** Tool blender.installAddon: copy the add-on into Blender's user add-ons and enable it (operator approval for agents). */
     defineTool({
       name: 'blender.installAddon', family: 'blender', version: '1.0.0', permissions: ['fs.write', 'exec'], timeoutMs: 240_000,
-      description: 'Copy the FM1box add-on into the chosen Blender\'s user add-on directory and enable it with a headless Blender run. Returns every file written.',
+      description: 'Copy the fBox add-on into the chosen Blender\'s user add-on directory and enable it with a headless Blender run. Returns every file written.',
       input: z.object({ path: BlenderPath, enable: z.boolean().default(true) }),
-      summarize: (i) => `Install the FM1box add-on into ${i.path ?? 'the detected Blender'}'s user add-ons and ${i.enable ? 'enable it (saves Blender preferences)' : 'leave it disabled'}`,
+      summarize: (i) => `Install the fBox add-on into ${i.path ?? 'the detected Blender'}'s user add-ons and ${i.enable ? 'enable it (saves Blender preferences)' : 'leave it disabled'}`,
       handler: (input, ctx) => service.installAddon(input, ctx.signal),
     }),
     /** Tool blender.exportScene: project → Scene IR + image assets in the exchange folder. */
     defineTool({
       name: 'blender.exportScene', family: 'blender', version: '1.0.0', permissions: ['project.read', 'project.write'], timeoutMs: 60_000,
-      description: 'Write the project (or selected screens) as FM1box Scene IR plus image assets into <project>/blender/exchange/ for the Blender add-on.',
+      description: 'Write the project (or selected screens) as fBox Scene IR plus image assets into <project>/blender/exchange/ for the Blender add-on.',
       input: z.object({ screenIds: ScreenIds, assetByteBudget: z.number().int().positive().optional().describe('Asset byte budget handed to the add-on\'s Validate.') }),
       handler: async (input, ctx) => { await needBlender(ctx); return service.exportScene(input); },
     }),

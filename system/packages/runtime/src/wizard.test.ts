@@ -212,17 +212,17 @@ describe('diagnostics bundle and uninstall plan', () => {
   });
 
   it('uninstall always preserves user projects and user-provided tools', () => {
-    const settings = { ...defaultSettings(), directories: { workspace: 'D:\\Music\\FM1box', cache: null, models: 'E:\\models' }, toolchains: { ...defaultSettings().toolchains, jieliDirs: ['C:\\JL\\pi32'], ghidraDir: 'C:\\tools\\ghidra_11.3' } };
-    const app = 'C:\\Users\\u\\AppData\\Roaming\\FM1box';
+    const settings = { ...defaultSettings(), directories: { workspace: 'D:\\Music\\fBox', cache: null, models: 'E:\\models' }, toolchains: { ...defaultSettings().toolchains, jieliDirs: ['C:\\JL\\pi32'], ghidraDir: 'C:\\tools\\ghidra_11.3' } };
+    const app = 'C:\\Users\\u\\AppData\\Roaming\\fBox';
     const plan = buildUninstallPlan({
       userDataDir: app, managedToolsDir: `${app}\\tools`, logsDir: `${app}\\logs`, diagnosticsDir: `${app}\\diagnostics`, defaultCacheDir: `${app}\\cache`,
       stateFiles: [`${app}\\settings.json`, `${app}\\setup-state.json`],
-      settings, defaultWorkspaceDir: 'C:\\Users\\u\\Documents\\FM1box', managedModelsDir: null, externalInstalls: [{ name: 'Ollama 0.22.1', path: 'C:\\Ollama\\ollama.exe' }], secretNames: ['lan:token'],
+      settings, defaultWorkspaceDir: 'C:\\Users\\u\\Documents\\fBox', managedModelsDir: null, externalInstalls: [{ name: 'Ollama 0.22.1', path: 'C:\\Ollama\\ollama.exe' }], secretNames: ['lan:token'],
       installerRemovesAppData: false,
     });
-    expect(plan.preserves[0]).toMatchObject({ path: 'D:\\Music\\FM1box', what: 'Your projects (workspace folder)' });
+    expect(plan.preserves[0]).toMatchObject({ path: 'D:\\Music\\fBox', what: 'Your projects (workspace folder)' });
     expect(plan.preserves.map((p) => p.path)).toEqual(expect.arrayContaining(['C:\\Ollama\\ollama.exe', 'C:\\JL\\pi32', 'C:\\tools\\ghidra_11.3']));
-    expect(plan.removes.map((r) => r.path)).not.toContain('D:\\Music\\FM1box');
+    expect(plan.removes.map((r) => r.path)).not.toContain('D:\\Music\\fBox');
     expect(plan.removes.find((r) => r.id === 'credentials')!.what).toContain('lan:token');
     expect(plan.removes.find((r) => r.id === 'settings')).toMatchObject({ path: app, files: ['settings.json', 'setup-state.json'] });
     expect(plan.removes.map((r) => r.id)).toEqual(['credentials', 'managed-tools', 'logs', 'diagnostics', 'settings', 'download-cache']);
@@ -231,11 +231,11 @@ describe('diagnostics bundle and uninstall plan', () => {
     expect(plan.installerRemovesAppData).toBe(false);
     expect(plan.notes[0]).toMatch(/uninstaller removes the program files only.*including stored credentials/);
     // a workspace inside the app data folder is still preserved, and the plan says so
-    const home = '/home/u/.config/FM1box';
+    const home = '/home/u/.config/fBox';
     const inside = buildUninstallPlan({
       userDataDir: home, managedToolsDir: `${home}/tools`, logsDir: `${home}/logs`, diagnosticsDir: `${home}/diagnostics`, defaultCacheDir: `${home}/cache`, stateFiles: [`${home}/settings.json`],
       settings: { ...defaultSettings(), directories: { workspace: `${home}/projects`, cache: null, models: null } },
-      defaultWorkspaceDir: '/home/u/Documents/FM1box', managedModelsDir: null, externalInstalls: [], secretNames: [],
+      defaultWorkspaceDir: '/home/u/Documents/fBox', managedModelsDir: null, externalInstalls: [], secretNames: [],
     });
     expect(inside.preserves[0]!.path).toBe(`${home}/projects`);
     expect(inside.installerRemovesAppData).toBeNull();
@@ -245,7 +245,7 @@ describe('diagnostics bundle and uninstall plan', () => {
     const nested = buildUninstallPlan({
       userDataDir: home, managedToolsDir: `${home}/tools`, logsDir: `${home}/logs`, diagnosticsDir: `${home}/diagnostics`, defaultCacheDir: `${home}/cache`, stateFiles: [],
       settings: { ...defaultSettings(), directories: { workspace: '/data/cache/projects', cache: '/data/cache', models: null } },
-      defaultWorkspaceDir: '/home/u/Documents/FM1box', managedModelsDir: null, externalInstalls: [], secretNames: [],
+      defaultWorkspaceDir: '/home/u/Documents/fBox', managedModelsDir: null, externalInstalls: [], secretNames: [],
     });
     expect(nested.optional.map((o) => o.id)).toEqual([]);
     expect(nested.preserves.some((p) => p.path === '/data/cache' && /workspace/.test(p.why))).toBe(true);

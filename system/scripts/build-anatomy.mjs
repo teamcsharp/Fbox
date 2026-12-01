@@ -1,4 +1,4 @@
-// Builds FM1box's own pi32v2 disassembler crate (system/native/fm1box-anatomy) to WebAssembly and records provenance.
+// Builds fBox's own pi32v2 disassembler crate (system/native/fm1box-anatomy) to WebAssembly and records provenance.
 // It path-depends on the vendored, unmodified fm1-emu crates (fm1-isa, fm1-core; MIT) and has no third-party crates.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';

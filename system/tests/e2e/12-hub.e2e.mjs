@@ -18,21 +18,21 @@ const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 /**
  * Every official FM-1 build on disk (docs/discovery/firmware-sources.md §6, firmware-sources-catalog.json), with the
  * wording its hash match must use. Only stock V15's SHA-256 is published (by M-VAVE, in sdk/manifest.json; the hub's
- * catalog.json pins it too). V16 was hashed by FM1box from the OSS download, V14 was carved from M-UPGRADE-FM1.exe and
- * the Open images were extracted from the Workbench HTML files: those are FM1box's own record, never "published".
+ * catalog.json pins it too). V16 was hashed by fBox from the OSS download, V14 was carved from M-UPGRADE-FM1.exe and
+ * the Open images were extracted from the Workbench HTML files: those are fBox's own record, never "published".
  */
-const RECORDED_NOTE = /Nobody publishes a hash for this file, so this shows it is the same file FM1box examined, not that its maker vouches for it\./;
+const RECORDED_NOTE = /Nobody publishes a hash for this file, so this shows it is the same file fBox examined, not that its maker vouches for it\./;
 const OFFICIAL = [
   { label: 'stock V14', rel: 'firmware-sources/m-vave/fm-1-ntfs-V14-windows/_extracted/_carved_from_exe/FM-1.fwsc', version: 'V14', identity: 'FM-1_014', sha256: 'a1adca99b1f9823ff2873292be74877a7a14ca0846fca3d25a23aba2750162d3', size: 704052,
-    message: [/Matches the SHA-256 FM1box recorded for FM-1 stock firmware V14 \(carved by FM1box discovery from M-UPGRADE-FM1\.exe in M-VAVE's FM1\.zip, 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
+    message: [/Matches the SHA-256 fBox recorded for FM-1 stock firmware V14 \(carved by fBox discovery from M-UPGRADE-FM1\.exe in M-VAVE's FM1\.zip, 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
   { label: 'stock V15', rel: 'upstream/m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc', version: 'V15', identity: 'FM-1_015', sha256: 'db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a', size: 699956,
     message: [/Matches the SHA-256 the maker publishes for FM-1 stock firmware V15 \(pinned by M-VAVE in sdk\/manifest\.json and sdk\/WebUpdate\.js of m-vave\/fm1_open, 2026-12-01\): verified and filed there\./], verifiedBy: ['known-hash', 'hub-catalog'] },
   { label: 'stock V16', rel: 'firmware-sources/m-vave/fm-1-V16/FM-1.fwsc', version: 'V16', identity: 'FM-1_016', sha256: 'd017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5', size: 718196,
-    message: [/Matches the SHA-256 FM1box recorded for FM-1 stock firmware V16 \(hashed by FM1box discovery from the file M-VAVE serves at its OSS download URL; M-VAVE publishes only an MD5 ETag for it, 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
+    message: [/Matches the SHA-256 fBox recorded for FM-1 stock firmware V16 \(hashed by fBox discovery from the file M-VAVE serves at its OSS download URL; M-VAVE publishes only an MD5 ETag for it, 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
   { label: 'Open V12', rel: 'firmware-sources/fm1-editor/official-open-V12/_extracted/_workbench_embedded/FM-1_8000012.fwsc', version: 'V12', identity: 'FM-1_8000012', sha256: '2dd4f2d2f020851f8797752371704a9a541aa747f4e20419d629de9aa2c66f43', size: 475700,
-    message: [/Matches the SHA-256 FM1box recorded for .* V12 \(extracted and hashed by FM1box discovery from FM1-Open-V12-Workbench\.html, whose own SHA-256 is published \(the image inside has none\), 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
+    message: [/Matches the SHA-256 fBox recorded for .* V12 \(extracted and hashed by fBox discovery from FM1-Open-V12-Workbench\.html, whose own SHA-256 is published \(the image inside has none\), 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
   { label: 'Open V14', rel: 'firmware-sources/fm1-editor/official-open-V14/_extracted/_workbench_embedded/FM-1_8000014.fwsc', version: 'V14', identity: 'FM-1_8000014', sha256: '7e7b6d260163cdf9d716f7fab44f19be600edeffcd390de74370b83c917fd0c6', size: 492084,
-    message: [/Matches the SHA-256 FM1box recorded for .* V14 \(extracted and hashed by FM1box discovery from FM1-Open-V14-Workbench\.html, whose own SHA-256 is published \(the image inside has none\), 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
+    message: [/Matches the SHA-256 fBox recorded for .* V14 \(extracted and hashed by fBox discovery from FM1-Open-V14-Workbench\.html, whose own SHA-256 is published \(the image inside has none\), 2026-12-01\)\./, RECORDED_NOTE], verifiedBy: ['recorded-hash'] },
 ];
 /** One file (or folder) of every firmware kind the import accepts. */
 const KINDS = {
@@ -463,8 +463,8 @@ export const tests = {
     try {
       await openHub(a);
       const expect = {
-        // stock V16: M-VAVE publishes no SHA-256 (only an MD5 ETag); the match is with FM1box's own record, labelled as such
-        official: { text: /Matches the SHA-256 FM1box recorded for FM-1 stock firmware V16 \(hashed by FM1box discovery from the file M-VAVE serves at its OSS download URL/, notText: /published SHA-256|verified and filed/, verified: /^matches FM1box record$/ },
+        // stock V16: M-VAVE publishes no SHA-256 (only an MD5 ETag); the match is with fBox's own record, labelled as such
+        official: { text: /Matches the SHA-256 fBox recorded for FM-1 stock firmware V16 \(hashed by fBox discovery from the file M-VAVE serves at its OSS download URL/, notText: /published SHA-256|verified and filed/, verified: /^matches fBox record$/ },
         // SLOOP 2.8.5: pinned by The Firmware Hub's catalog.json
         community: { text: /Matches the SHA-256 published by The Firmware Hub catalogue for SLOOP 2\.8\.5/i, verified: /^verified: hub-catalog$/ },
         raw: { text: /Imported "/, badge: 'raw binary', verified: /^not verified \(local file\)$/ },
@@ -586,7 +586,7 @@ export const tests = {
         await page.waitForSelector(`${WB} [data-testid="hub-versions"] tr[data-version]`);
         const inLib = await page.locator(`${WB} [data-testid="hub-versions"] tr[data-in-library="true"]`).evaluateAll((r) => r.map((x) => x.dataset.version));
         for (const v of rows.filter((r) => /^FM-1_0/.test(r.identity)).map((r) => r.version)) assert.ok(inLib.includes(v), `stock ${v} in the library (${inLib.join(', ')})`);
-        // the Checks column says how each copy was checked: V15 by M-VAVE's published hash, V16/V14 against FM1box's own record
+        // the Checks column says how each copy was checked: V15 by M-VAVE's published hash, V16/V14 against fBox's own record
         const badges = await page.locator(`${WB} [data-testid="hub-versions"] tr[data-in-library="true"]`).evaluateAll((r) => Object.fromEntries(r.map((x) => [x.dataset.version, x.querySelector('[data-verified]')?.dataset.verified ?? null])));
         if (badges.V15) assert.equal(badges.V15, 'known-hash');
         if (badges.V16) assert.equal(badges.V16, 'recorded-hash');

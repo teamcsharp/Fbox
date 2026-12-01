@@ -1,5 +1,5 @@
 /**
- * Fidelity tiers of the FM1box Twin. Every session, tool result and UI surface carries one of these labels
+ * Fidelity tiers of the fBox Twin. Every session, tool result and UI surface carries one of these labels
  * (mandate §12: native simulation is not proof of binary compatibility; label fidelity and missing
  * peripherals). The lists below cite where each statement comes from — nothing here is inferred.
  */
@@ -84,24 +84,24 @@ export const BINARY_EMU_UNMODELLED: readonly UnmodelledItem[] = [
 ];
 
 export const PROJECT_SIM_UNMODELLED: readonly UnmodelledItem[] = [
-  { id: 'target-cpu', peripheral: 'Target CPU, RTOS, drivers', effect: 'Nothing of the device firmware runs: the project is evaluated by host code sharing the DSP kernels, rasterizer and flow runtime.', source: 'FM1box design (docs/architecture.md, mandate §12)' },
-  { id: 'timing', peripheral: 'Real-time behaviour and resource limits', effect: 'No CPU load, RAM, stack or flash limits apply; audio never underruns because of DSP cost.', source: 'FM1box design' },
-  { id: 'storage', peripheral: 'Flash / preset storage', effect: 'No flash: snapshots are not available at this tier.', source: 'FM1box design' },
-  { id: 'peripherals', peripheral: 'USB, Bluetooth, battery, LEDs driven by firmware code', effect: 'Not simulated. LEDs show only what the project flow declares.', source: 'FM1box design' },
+  { id: 'target-cpu', peripheral: 'Target CPU, RTOS, drivers', effect: 'Nothing of the device firmware runs: the project is evaluated by host code sharing the DSP kernels, rasterizer and flow runtime.', source: 'fBox design (docs/architecture.md, mandate §12)' },
+  { id: 'timing', peripheral: 'Real-time behaviour and resource limits', effect: 'No CPU load, RAM, stack or flash limits apply; audio never underruns because of DSP cost.', source: 'fBox design' },
+  { id: 'storage', peripheral: 'Flash / preset storage', effect: 'No flash: snapshots are not available at this tier.', source: 'fBox design' },
+  { id: 'peripherals', peripheral: 'USB, Bluetooth, battery, LEDs driven by firmware code', effect: 'Not simulated. LEDs show only what the project flow declares.', source: 'fBox design' },
 ];
 
 /** What the hardware tier cannot drive or observe (the FM-1 has no remote-control protocol for these). */
 export const HARDWARE_UNOBSERVABLE: readonly UnmodelledItem[] = [
-  { id: 'panel-controls', peripheral: 'Buttons, keys, encoders, MASTER pot', effect: 'Cannot be actuated remotely: control events of a script are reported as undeliverable. Only MIDI reaches the device.', source: 'FM1box Twin HardwareIo contract (packages/twin/src/device.ts)' },
-  { id: 'lcd-leds', peripheral: 'LCD and LEDs', effect: 'Not readable over USB: no screenshots, no LED state at this tier.', source: 'FM1box Twin HardwareIo contract' },
+  { id: 'panel-controls', peripheral: 'Buttons, keys, encoders, MASTER pot', effect: 'Cannot be actuated remotely: control events of a script are reported as undeliverable. Only MIDI reaches the device.', source: 'fBox Twin HardwareIo contract (packages/twin/src/device.ts)' },
+  { id: 'lcd-leds', peripheral: 'LCD and LEDs', effect: 'Not readable over USB: no screenshots, no LED state at this tier.', source: 'fBox Twin HardwareIo contract' },
   { id: 'flash', peripheral: 'Flash contents', effect: 'No snapshots at this tier; device backup/flash belongs to the bridge package and needs operator approval.', source: 'docs/architecture.md §3.2 (flash policy)' },
-  { id: 'timing', peripheral: 'Sample-accurate event timing', effect: 'MIDI is sent on host timers and USB frames: timing jitter of the host and the USB stack is part of every capture.', source: 'FM1box Twin HardwareIo contract' },
+  { id: 'timing', peripheral: 'Sample-accurate event timing', effect: 'MIDI is sent on host timers and USB frames: timing jitter of the host and the USB stack is part of every capture.', source: 'fBox Twin HardwareIo contract' },
 ];
 
 export const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = {
   'project-sim': {
     tier: 'project-sim', label: 'Project simulation',
-    summary: 'Host simulation of an FM1box project from shared DSP / screen / flow code. Fast and editable, but no target binary runs.',
+    summary: 'Host simulation of an fBox project from shared DSP / screen / flow code. Fast and editable, but no target binary runs.',
     proves: ['The project model renders these pixels and this audio with the shared host kernels.'],
     doesNotProve: ['That the built firmware boots or fits the device', 'Binary compatibility', 'Timing, CPU load or memory use on the FM-1'],
     unmodelled: [...PROJECT_SIM_UNMODELLED],

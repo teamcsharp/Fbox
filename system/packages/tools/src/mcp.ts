@@ -1,7 +1,7 @@
 /**
  * MCP-compatible extension interface (Model Context Protocol, JSON-RPC 2.0; tools capability only).
  *
- *  - McpServer: exposes the FM1box ToolRegistry to an external MCP client. Calls arrive with source
+ *  - McpServer: exposes the fBox ToolRegistry to an external MCP client. Calls arrive with source
  *    "extension", so the PolicyEngine applies extension grants and approvals — an external client can
  *    never flash, read secrets, or bypass strict offline.
  *  - McpClient + registerMcpTools: loads tools from an external MCP server (an extension) into the
@@ -83,7 +83,7 @@ export class McpServer {
             protocolVersion: version,
             capabilities: { tools: { listChanged: false } },
             serverInfo: { name: this.opts.name ?? 'fm1box', version: this.opts.version ?? '0.0.0' },
-            instructions: this.opts.instructions ?? 'FM1box firmware studio tools. Calls run with extension permissions; destructive actions need operator approval in the app.',
+            instructions: this.opts.instructions ?? 'fBox firmware studio tools. Calls run with extension permissions; destructive actions need operator approval in the app.',
           });
         }
         case 'notifications/initialized': return null;

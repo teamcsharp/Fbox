@@ -72,7 +72,7 @@ describe('planExtraction on a synthetic tree', () => {
     expect(p.reimplementation?.kind).toBe('dsp-graph');
     expect(p.licences.reusable).toBe(false);
   });
-  it('binary-only firmware: reimplement with an FM1box-native proposal', () => {
+  it('binary-only firmware: reimplement with an fBox-native proposal', () => {
     const p = planExtraction({ key: 'k2', firmware: { ...FW, licence: null, world: 'stock-binary' }, ctx: null, entity: entity({ id: 'screen:x', kind: 'screen', name: 'Main page' }), widgetScreenId: 'ui:x', controls });
     expect(p.verdict).toBe('reimplement');
     expect(p.reimplementation).toMatchObject({ kind: 'canvas-component', widgetScreenId: 'ui:x' });
@@ -88,7 +88,7 @@ describe('planExtraction on a synthetic tree', () => {
     const p = planExtraction({ key: 'k4', firmware: FW, ctx: c, entity: entity({ id: 'instrument:x', kind: 'instrument', name: 'X', symbols: ['ENG_X'], evidence: [{ type: 'source', file: 'src/engines.c', line: 3, endLine: 3 }] }), controls });
     expect(p.verdict).toBe('blocked');
     expect(p.reasons.join(' ')).toMatch(/missing from the tree: \.\.\/engines\/src\/eng_x\.c/);
-    expect(p.reasons.join(' ')).toMatch(/Alternative: an FM1box DSP graph/);
+    expect(p.reasons.join(' ')).toMatch(/Alternative: an fBox DSP graph/);
   });
 });
 

@@ -1,5 +1,5 @@
 /*
- * FM1box design system — the ONE stylesheet that defines the look of every panel.
+ * fBox design system — the ONE stylesheet that defines the look of every panel.
  *
  * Feature packages put these classes on plain elements (or use the React primitives from
  * @fm1box/editor/ui, which emit the same classes). Do not hardcode colours or sizes in features:

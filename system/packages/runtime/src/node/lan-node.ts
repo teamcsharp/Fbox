@@ -347,7 +347,7 @@ export async function discoverLan(request: LanDiscoveryRequest, ctx: LanContext)
   if (wantsActive) {
     if (settings.offline) throw new LanRefusedError('offline', 'LAN discovery is blocked: strict offline mode is on', 'Turn off strict offline mode in Settings first.');
     if (!settings.lanEnabled) throw new LanRefusedError('lan_disabled', 'LAN discovery is blocked: LAN services are not enabled', 'Enable LAN services in Settings (or choose the private network profile) first.');
-    if (!consent) throw new LanRefusedError('consent_required', 'LAN discovery needs explicit operator consent', 'Confirm the discovery prompt; FM1box never probes a network without it.');
+    if (!consent) throw new LanRefusedError('consent_required', 'LAN discovery needs explicit operator consent', 'Confirm the discovery prompt; fBox never probes a network without it.');
   }
 
   const probe = ctx.probeEndpoint ?? createBasicEndpointProbe();

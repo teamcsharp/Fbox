@@ -18,7 +18,7 @@ export const HELPER_LIMITS = {
 } as const;
 /**
  * The only RAM loader accepted: JieLi's wl82loader.bin as pinned by both reference tools
- * (`fm1_rescue.py:48-50`, `fm1_unbrick.py:141-145`). The operator supplies the file; FM1box never ships it.
+ * (`fm1_rescue.py:48-50`, `fm1_unbrick.py:141-145`). The operator supplies the file; fBox never ships it.
  */
 export const REFERENCE_LOADER = {
   sha256: 'd41da6126760c9d66660bcc0cac8d27d221806c5e369a8036921efe68dca5376', bytes: 24064,

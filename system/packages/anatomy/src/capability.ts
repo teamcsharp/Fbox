@@ -48,7 +48,7 @@ export function computeCapabilities(i: CapabilityInput): CapabilityFinding[] {
     out.push({
       id: 'full-source-import', status: gaps ? 'partial' : 'available', confidence: 'verified-source',
       evidence: [`${s.sourceFiles} source files, ${s.functions} functions, ${s.callEdges} call edges`, `entry points: ${i.entryPoints.slice(0, 4).join(', ')}`],
-      missing: [...(gaps ? [`${i.missingIncludes.length} local include(s) do not resolve (absent submodule or generated file): ${i.missingIncludes.slice(0, 5).join(', ')}`] : []), 'not built by FM1box: no claim that this tree compiles or that the result matches the published package'],
+      missing: [...(gaps ? [`${i.missingIncludes.length} local include(s) do not resolve (absent submodule or generated file): ${i.missingIncludes.slice(0, 5).join(', ')}`] : []), 'not built by fBox: no claim that this tree compiles or that the result matches the published package'],
     });
   }
 

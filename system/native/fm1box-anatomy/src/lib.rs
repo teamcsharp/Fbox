@@ -1,4 +1,4 @@
-//! pi32v2 disassembly helpers for FM1box Firmware Anatomy.
+//! pi32v2 disassembly helpers for fBox Firmware Anatomy.
 //!
 //! Plain `extern "C"` exports and pointers into linear memory (the same convention as fm1-web).
 //! The module decodes bytes; it never executes them.

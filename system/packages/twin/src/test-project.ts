@@ -1,5 +1,5 @@
 /**
- * Test fixture: a real FM1box project built with the sibling packages (one built-in FM instrument, two
+ * Test fixture: a real fBox project built with the sibling packages (one built-in FM instrument, two
  * screens, HOME navigates from the first to the second).
  */
 import * as canvas from '@fm1box/canvas';

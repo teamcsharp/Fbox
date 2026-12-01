@@ -5,7 +5,7 @@
  * edit step coarse. The screen editor drives this model from virtual controls and the keyboard; the values
  * it produces are preview-only (never written to the project) and are rendered through `previewRender`.
  *
- * This is the navigation model of the screens FM1box authors (focus table + nearest-neighbour buttons). It is
+ * This is the navigation model of the screens fBox authors (focus table + nearest-neighbour buttons). It is
  * an editor preview: the firmware band renderer receives the focus tables (emitc) but its traversal code is
  * not measured on a device here.
  */

@@ -227,7 +227,7 @@ export function exposeNodeParamCommand(project: Project, graph: DspGraph, nodeId
   return { command: dspCmd.exposeParam(project, graph.id, param), id };
 }
 
-/** Add a catalogue instrument or engine to the project (Instrument + DspGraph for FM1box instruments). */
+/** Add a catalogue instrument or engine to the project (Instrument + DspGraph for fBox instruments). */
 export function addCatalogEntryCommand(project: Project, catalogId: string, name?: string): { command: Command; instrumentId: string; graphId: string | null } {
   const made = instantiateInstrument(catalogId, project, { name });
   const ops = [...(made.firmware ? cmd.addFirmwareRef(project, made.firmware).ops : []), ...cmd.addInstrument(made.instrument, made.graph).ops];

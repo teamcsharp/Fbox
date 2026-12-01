@@ -1,10 +1,10 @@
 ---
-title: FM1box API reference
+title: fBox API reference
 kind: reference
 version: 0.1.0
 ---
 
-# FM1box API reference
+# fBox API reference
 
 Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2560 of 3387 exports are documented (75.6%).
 
@@ -1011,7 +1011,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **GHIDRA\_LANGUAGE** (const) — Optional Ghidra integration (pure part): command line for \`analyzeHeadless\`, the bundled exporter script and the parser for its JSON output. Detection and process spawning live in node.ts. Ghidra and a JDK are not shipped; real runs are BLOCKED until the operator provides both (blocker B-3), and the public pi32v2 language module is early-stage, so decompiler output must be treated as approximate.
   `const GHIDRA_LANGUAGE`
 
-- **GHIDRA\_EXPORT\_SCRIPT** (const) — File name of the Ghidra post-script FM1box writes before a headless run.
+- **GHIDRA\_EXPORT\_SCRIPT** (const) — File name of the Ghidra post-script fBox writes before a headless run.
   `const GHIDRA_EXPORT_SCRIPT`
 
 - **GHIDRA\_EXPORT\_SCHEMA** (const) — Schema version of the JSON the post-script writes.
@@ -1184,7 +1184,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MatrixCorpus** (interface) — Everything a matrix run covers: local targets and catalogue entries.
   `interface MatrixCorpus`
 
-- **KNOWN\_SOURCE\_TREES** (const) — Source checkouts known to FM1box's discovery (docs/discovery/upstream-inventory.md). Versions are stated only where the inventory verified them.
+- **KNOWN\_SOURCE\_TREES** (const) — Source checkouts known to fBox's discovery (docs/discovery/upstream-inventory.md). Versions are stated only where the inventory verified them.
   `const KNOWN_SOURCE_TREES: ReadonlyArray<{ dir: string; firmwareId: string; name: string; family: string; version: string; licence: string | null; author: string; packages?: string[]; aliases?: string[]; versionNote?: string }>`
 
 - **discoverLocalCorpus** (function) — Build the matrix corpus from a local vendor directory (git-ignored, untrusted) and the discovery snapshots: every known source tree that exists, every distinct \`.fwsc\` under the vendor directory, and one catalogue row for every entry of the three catalogues.
@@ -1479,7 +1479,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **PACKAGE** (const) — Package name (used in logs and the feature registry).
   `const PACKAGE`
 
-- **IR\_FORMAT** (const) — Value of the \`format\` field that identifies an FM1box Scene IR document.
+- **IR\_FORMAT** (const) — Value of the \`format\` field that identifies an fBox Scene IR document.
   `const IR_FORMAT`
 
 - **IR\_VERSION** (const) — Bump on any incompatible change; additive optional fields do not bump it.
@@ -1631,7 +1631,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **SUPPORTED\_BLENDER** (const) — Blender versions the add-on targets: 3.6 up to the last 4.x.
   `const SUPPORTED_BLENDER`
 
-- **AddonState** (interface) — State of the FM1box add-on inside one Blender install.
+- **AddonState** (interface) — State of the fBox add-on inside one Blender install.
   `interface AddonState`
 
 - **BlenderInstall** (interface) — A Blender executable found on this machine.
@@ -1640,7 +1640,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **DetectResult** (interface) — Result of blender.detect.
   `interface DetectResult`
 
-- **SyncInfo** (interface) — The last export/import between FM1box and Blender (also sent in the \`service:status\` event).
+- **SyncInfo** (interface) — The last export/import between fBox and Blender (also sent in the \`service:status\` event).
   `interface SyncInfo`
 
 - **BlenderServiceOptions** (interface) — Options for \`createBlenderService\`; everything that touches the machine can be injected for tests.
@@ -1672,7 +1672,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **UiDetect** (interface) — blender.detect result as the panel uses it.
   `interface UiDetect`
 
-- **UiSync** (interface) — Last sync between FM1box and Blender (from blender.status or the \`service:status\` event).
+- **UiSync** (interface) — Last sync between fBox and Blender (from blender.status or the \`service:status\` event).
   `interface UiSync`
 
 - **UiStatus** (interface) — blender.status result as the panel uses it.
@@ -2072,7 +2072,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **commandName** (function) — Name of a command byte; \`unknown(0xNN)\` for anything not documented.
   `function commandName(command: number): string`
 
-- **ENTER\_UPDATE** (const) — Raw (unframed) messages. ENTER\_UPDATE "Upgrade command (host-\>device, same bytes for step 1 and step 2)" \[RE:38-39\] \[WU:427,432\] SOFT\_KEY\_ROM running stock/Felucca firmware enters the mask-ROM download mode \[WIKI MIDI-and-USB:128\] \[Quixotic7\_\_MvaveFM1Unbricker/fm1\_unbrick.py:2043\]. FM1box never sends it automatically: it takes the device off MIDI and into a mode only an external tool can use.
+- **ENTER\_UPDATE** (const) — Raw (unframed) messages. ENTER\_UPDATE "Upgrade command (host-\>device, same bytes for step 1 and step 2)" \[RE:38-39\] \[WU:427,432\] SOFT\_KEY\_ROM running stock/Felucca firmware enters the mask-ROM download mode \[WIKI MIDI-and-USB:128\] \[Quixotic7\_\_MvaveFM1Unbricker/fm1\_unbrick.py:2043\]. fBox never sends it automatically: it takes the device off MIDI and into a mode only an external tool can use.
   `const ENTER_UPDATE: Uint8Array`
 
 - **SOFT\_KEY\_ROM** (const) — _undocumented_
@@ -2330,7 +2330,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **HELPER\_LIMITS** (const) — Size limits of the protocol and the device (§3.3, §3.5, §3.6).
   `const HELPER_LIMITS`
 
-- **REFERENCE\_LOADER** (const) — The only RAM loader accepted: JieLi's wl82loader.bin as pinned by both reference tools (\`fm1\_rescue.py:48-50\`, \`fm1\_unbrick.py:141-145\`). The operator supplies the file; FM1box never ships it.
+- **REFERENCE\_LOADER** (const) — The only RAM loader accepted: JieLi's wl82loader.bin as pinned by both reference tools (\`fm1\_rescue.py:48-50\`, \`fm1\_unbrick.py:141-145\`). The operator supplies the file; fBox never ships it.
   `const REFERENCE_LOADER`
 
 - **HELPER\_OPCODES** (const) — The seven opcodes the helper can construct (§3.6). Anything else has no constructor.
@@ -2753,7 +2753,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **sameLineCandidates** (function) — Packages of the device's own firmware line other than the installed one, newest identity first.
   `function sameLineCandidates(items: PickablePackage[], device: Pick<DeviceInfo, 'identity' | 'midi'>): PickablePackage[]`
 
-- **DeviceCard** (function) — Identity card: what the device said and how sure FM1box is.
+- **DeviceCard** (function) — Identity card: what the device said and how sure fBox is.
   `function DeviceCard({ device }: { device: DeviceInfo | null })`
 
 - **GateTable** (function) — The live gate table of \`device.preflight\`.
@@ -3376,7 +3376,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **serializeClipboard** (function) — _undocumented_
   `function serializeClipboard(widgets: readonly Widget[]): string`
 
-- **parseClipboard** (function) — Parse clipboard text; null when it is not an FM1box widget payload.
+- **parseClipboard** (function) — Parse clipboard text; null when it is not an fBox widget payload.
   `function parseClipboard(text: string): Widget[] | null`
 
 - **groupWidgets** (function) — Replace the top-level widgets \`ids\` with one group (placed at the topmost member's layer).
@@ -3821,7 +3821,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **STATE\_BINDINGS** (const) — Composer state fields and the parameter / variable names they bind to (inferred by name).
   `const STATE_BINDINGS: ReadonlyArray<{ field: string; re: RegExp; note: string }>`
 
-- **composerHeader** (function) — The FM1box component interface every adapter implements, and the shared composer state.
+- **composerHeader** (function) — The fBox component interface every adapter implements, and the shared composer state.
   `function composerHeader(): string`
 
 - **namespaceBlock** (function) — \`\#define name \<prefix\>\_name\` for every non-static function / global of the copied code (link-level namespacing).
@@ -3861,7 +3861,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **roleOfKind** (function) — Role of an anatomy entity kind for the composer.
   `function roleOfKind(kind: string): ElementRole`
 
-- **reimplementationTemplate** (function) — Built-in FM1box instrument template that approximates a sound source, from its name and description.
+- **reimplementationTemplate** (function) — Built-in fBox instrument template that approximates a sound source, from its name and description.
   `function reimplementationTemplate(text: string): string`
 
 - **referencedNames** (function) — Identifier references of a C fragment, without field accesses, locals, parameters or keywords.
@@ -3873,7 +3873,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **mergeRanges** (function) — Merge overlapping / adjacent line ranges.
   `function mergeRanges(rs: Array<[number, number]>): Array<[number, number]>`
 
-- **proposeReimplementation** (function) — The FM1box-native replacement the composer proposes for a role (no code of the original is used).
+- **proposeReimplementation** (function) — The fBox-native replacement the composer proposes for a role (no code of the original is used).
   `function proposeReimplementation(role: ElementRole, entity: Pick<Entity, 'name' | 'summary'>, widgetScreenId: string | null): ReimplementationProposal`
 
 ### packages/composer/src/fetables.ts
@@ -3906,7 +3906,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **reusableFamily** (function) — True when the family's terms allow copying the code into another firmware at all.
   `function reusableFamily(f: LicenceFamily): boolean`
 
-- **PLATFORM\_LICENCES** (const) — Licence of the FM1box platform files every composed firmware links (build-feasibility.md §6 row A).
+- **PLATFORM\_LICENCES** (const) — Licence of the fBox platform files every composed firmware links (build-feasibility.md §6 row A).
   `const PLATFORM_LICENCES: ReadonlyArray<{ licence: string; scope: string }>`
 
 - **LicenceCombination** (interface) — Combined outcome of a set of licences.
@@ -3943,7 +3943,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **COMPOSER\_COPY\_DIR** (const) — Directory (project-relative) of the byte-identical upstream copies: NOT compiled directly (outside src/).
   `const COMPOSER_COPY_DIR`
 
-- **Verdict** (type) — Portability verdict of an element. portable everything it uses is inside the copied closure or available on the FM1box target as is adaptable it can be reused, but adapters are needed (listed in the plan) reimplement it cannot be reused legitimately or technically (no source, licence, closed library): an FM1box-native reimplementation is proposed blocked neither reuse nor reimplementation is possible here; \`reasons\` says exactly why
+- **Verdict** (type) — Portability verdict of an element. portable everything it uses is inside the copied closure or available on the fBox target as is adaptable it can be reused, but adapters are needed (listed in the plan) reimplement it cannot be reused legitimately or technically (no source, licence, closed library): an fBox-native reimplementation is proposed blocked neither reuse nor reimplementation is possible here; \`reasons\` says exactly why
   `type Verdict`
 
 - **VERDICT\_ORDER** (const) — The verdicts from best to worst.
@@ -3952,7 +3952,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ElementRole** (type) — What an element is for the composer (from the anatomy entity kind or the widget study).
   `type ElementRole`
 
-- **ElementMode** (type) — How a selected element enters the project: copied source behind an adapter, an editable canvas component, or an FM1box-native reimplementation.
+- **ElementMode** (type) — How a selected element enters the project: copied source behind an adapter, an editable canvas component, or an fBox-native reimplementation.
   `type ElementMode`
 
 - **PlanMember** (interface) — One definition of the copied closure.
@@ -3967,7 +3967,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **PlanFile** (interface) — A file the plan copies (or only reads facts from).
   `interface PlanFile`
 
-- **AdapterNeed** (interface) — An adapter the element needs before it can run on the FM1box target.
+- **AdapterNeed** (interface) — An adapter the element needs before it can run on the fBox target.
   `interface AdapterNeed`
 
 - **PlanLicences** (interface) — Licence consequences of copying the element.
@@ -3976,7 +3976,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **PlanBudget** (interface) — Static resource estimate of the element (inferred from source facts; replaced by measurements after a build).
   `interface PlanBudget`
 
-- **ReimplementationProposal** (interface) — A proposed FM1box-native replacement (no code of the original copied).
+- **ReimplementationProposal** (interface) — A proposed fBox-native replacement (no code of the original copied).
   `interface ReimplementationProposal`
 
 - **ExtractionPlan** (interface) — The result of \`composer.plan\`: everything it takes to lift one element out of a firmware.
@@ -4951,14 +4951,14 @@ Exported functions, types and constants of every package, with their docstrings 
 - **FM1\_DEVICE** (const) — _undocumented_
   `const FM1_DEVICE`
 
-- **KNOWN\_OFFICIAL\_PACKAGES** (const) — SHA-256 of official stock packages on record (docs/discovery/firmware-sources.md §6.1), each with where the hash came from. Only V15's is published by M-VAVE; V16 and V14 are hashes FM1box recorded from files it obtained.
+- **KNOWN\_OFFICIAL\_PACKAGES** (const) — SHA-256 of official stock packages on record (docs/discovery/firmware-sources.md §6.1), each with where the hash came from. Only V15's is published by M-VAVE; V16 and V14 are hashes fBox recorded from files it obtained.
   `const KNOWN_OFFICIAL_PACKAGES: Record<string, { version: string; date: string; size: number; sha256: string; license: string | null; hashOrigin: HashOrigin }>`
 
-- **isAutomatedDownloadHost** (function) — True for hosts FM1box downloads from without a person in the loop (maker release hosts verified by discovery).
+- **isAutomatedDownloadHost** (function) — True for hosts fBox downloads from without a person in the loop (maker release hosts verified by discovery).
   `function isAutomatedDownloadHost(url: string): boolean`
 
-- **DENIED\_HOSTS** (const) — Hosts FM1box never fetches from automatically, with the reason shown to the user. Seeded from discovery: baudgirl.com's robots.txt disallows automated / AI agents (docs/discovery/firmware-sources.md §2.6), so its firmware is listed with the maker's published URLs and hashes as a manual download + import.
-  `const DENIED_HOSTS: Readonly<Record<string, string>> = { 'baudgirl.com': 'baudgirl.com does not allow automated downloads (robots.txt). Open the page in your browser, download the file yourself, then import it — FM1box checks it against the`
+- **DENIED\_HOSTS** (const) — Hosts fBox never fetches from automatically, with the reason shown to the user. Seeded from discovery: baudgirl.com's robots.txt disallows automated / AI agents (docs/discovery/firmware-sources.md §2.6), so its firmware is listed with the maker's published URLs and hashes as a manual download + import.
+  `const DENIED_HOSTS: Readonly<Record<string, string>> = { 'baudgirl.com': 'baudgirl.com does not allow automated downloads (robots.txt). Open the page in your browser, download the file yourself, then import it — fBox checks it against the m`
 
 - **isPrivateVendorFile** (function) — Files that must never be listed, shown or re-exported: M-VAVE's FM1.zip ships vendor debug logs and an AppConfig.ini whose paths contain a private account identifier (docs/discovery/firmware-sources.md §5). Applied to every documentation / asset listing built from an archive or folder.
   `function isPrivateVendorFile(path: string): boolean`
@@ -5260,7 +5260,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MediaRefreshButton** (function) — Button that fetches maker imagery for the visible firmwares in the background.
   `function MediaRefreshButton({ ids, offline }: { ids: string[]; offline: boolean })`
 
-- **ProductPage** (function) — The maker-style product page at the top of the Workbench Overview: header in the maker's accent colour with logo, name and tagline, hero picture with a gallery, the maker's own description and README; every picture and text block credited. FM1box's own facts follow it in the Overview.
+- **ProductPage** (function) — The maker-style product page at the top of the Workbench Overview: header in the maker's accent colour with logo, name and tagline, hero picture with a gallery, the maker's own description and README; every picture and text block credited. fBox's own facts follow it in the Overview.
   `function ProductPage({ fw, offline, badges }: { fw: FirmwareRecord; offline: boolean; badges?: ReactNode })`
 
 - **installDocsMediaLookup** (function) — Let the docs \`firmware-card\` style show a firmware's (or donor's) cached hero, logo and accent in the app.
@@ -5274,10 +5274,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MediaRole** (type) — What a picture is used for on the product page.
   `type MediaRole`
 
-- **MediaSource** (type) — Where FM1box found a picture (all of them are the maker's own sources).
+- **MediaSource** (type) — Where fBox found a picture (all of them are the maker's own sources).
   `type MediaSource`
 
-- **ImageType** (type) — Image formats FM1box shows (recognised by content, never by extension).
+- **ImageType** (type) — Image formats fBox shows (recognised by content, never by extension).
   `type ImageType`
 
 - **IMAGE\_MIME** (const) — MIME type served for each recognised image format.
@@ -5286,7 +5286,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MediaItem** (interface) — One cached picture.
   `interface MediaItem`
 
-- **MediaRefusal** (interface) — A URL FM1box decided not to fetch, with the reason.
+- **MediaRefusal** (interface) — A URL fBox decided not to fetch, with the reason.
   `interface MediaRefusal`
 
 - **FirmwareMedia** (interface) — Everything cached for one firmware.
@@ -5298,7 +5298,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **mediaCredit** (function) — Credit line shown with a picture or text block.
   `function mediaCredit(maker: string, sourcePage: string | null): string`
 
-- **MAKER\_OWNERSHIP\_NOTE** (const) — The ownership note FM1box shows next to maker imagery and text.
+- **MAKER\_OWNERSHIP\_NOTE** (const) — The ownership note fBox shows next to maker imagery and text.
   `const MAKER_OWNERSHIP_NOTE`
 
 - **isDeniedHost** (function) — True when the URL is on a host in DENIED\_HOSTS (or a subdomain).
@@ -5331,7 +5331,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **parseRobots** (function) — Parse robots.txt text into groups (consecutive user-agent lines share one group).
   `function parseRobots(text: string): Robots`
 
-- **robotsAllows** (function) — Whether \`pathAndQuery\` may be fetched by \`agent\` (its product token, e.g. "FM1box"). The most specific group wins (a group naming the token, else \`\*\`); within it the longest matching rule wins and Allow wins a tie.
+- **robotsAllows** (function) — Whether \`pathAndQuery\` may be fetched by \`agent\` (its product token, e.g. "fBox"). The most specific group wins (a group naming the token, else \`\*\`); within it the longest matching rule wins and Allow wins a tie.
   `function robotsAllows(robots: Robots, agent: string, pathAndQuery: string):`
 
 - **robotsFromResponse** (function) — What a robots.txt answer means (RFC 9309 §2.3.1): 2xx with text = its rules; 2xx with something that is not text, or any 4xx = no restrictions; 5xx or a network failure = the host is unreachable, so nothing may be fetched.
@@ -5420,19 +5420,19 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ImportStatus** (type) — not-downloaded: a download route is known, nothing cached · downloaded: at least one verified package cached · imported: local import (file/folder/backup) · link-only: no automated route — the maker's page must be used and the file imported by hand · unavailable: listed, but no package or download location is known · withdrawn: no longer in its source catalogue (cached copies stay usable, it is no longer offered).
   `type ImportStatus`
 
-- **PackageVerification** (type) — How a package's bytes were checked. Only the first three mean "someone other than FM1box published this hash": \`recorded-hash\` is FM1box's own record of a file it examined at discovery (trust on first use).
+- **PackageVerification** (type) — How a package's bytes were checked. Only the first three mean "someone other than fBox published this hash": \`recorded-hash\` is fBox's own record of a file it examined at discovery (trust on first use).
   `type PackageVerification`
 
-- **HashOriginKind** (type) — Who stands behind an expected SHA-256. \`maker-published\`: the maker publishes it (manifest, release page); \`catalogue-published\`: The Firmware Hub's catalog.json pins it; \`github-digest\`: GitHub publishes it for the release asset; \`recorded\`: FM1box hashed a file it obtained during discovery — nobody published it.
+- **HashOriginKind** (type) — Who stands behind an expected SHA-256. \`maker-published\`: the maker publishes it (manifest, release page); \`catalogue-published\`: The Firmware Hub's catalog.json pins it; \`github-digest\`: GitHub publishes it for the release asset; \`recorded\`: fBox hashed a file it obtained during discovery — nobody published it.
   `type HashOriginKind`
 
 - **HashOrigin** (interface) — Where an expected SHA-256 came from, shown wherever a match is reported (evidence rule: never call a recorded hash "published").
   `interface HashOrigin`
 
-- **recordedHash** (function) — A hash origin for a hash FM1box recorded itself from a file it obtained (\`how\`), on \`at\`.
+- **recordedHash** (function) — A hash origin for a hash fBox recorded itself from a file it obtained (\`how\`), on \`at\`.
   `function recordedHash(how: string, at: string | null): HashOrigin`
 
-- **publishedHash** (function) — A hash origin for a hash someone other than FM1box publishes.
+- **publishedHash** (function) — A hash origin for a hash someone other than fBox publishes.
   `function publishedHash(kind: Exclude<HashOriginKind, 'recorded'>, source: string, at: string | null): HashOrigin`
 
 - **isPublishedVerification** (function) — True when a verification label means a third party published the hash (the hub, GitHub or the maker).
@@ -5441,7 +5441,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **strongerVerification** (function) — The stronger of two verification labels (ties keep \`a\`).
   `function strongerVerification(a: PackageVerification, b: PackageVerification): PackageVerification`
 
-- **verificationFor** (function) — The verification label a package earns when its bytes match \`version.expected.sha256\` of an entry from \`source\`. A hash without a recorded origin (e.g. a catalogue cached before origins were tracked) is treated as FM1box's own record.
+- **verificationFor** (function) — The verification label a package earns when its bytes match \`version.expected.sha256\` of an entry from \`source\`. A hash without a recorded origin (e.g. a catalogue cached before origins were tracked) is treated as fBox's own record.
   `function verificationFor(source: SourceId, version: Pick<FirmwareVersion, 'hubChecked' | 'expected'>): PackageVerification`
 
 - **hashMatchMessage** (function) — The sentence shown when an imported file's SHA-256 equals the one on record for \`what\` (name + version). The wording follows who stands behind the hash: only a hash someone published is called "published".
@@ -5778,7 +5778,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **selectFirmware** (function) — _undocumented_
   `function selectFirmware(id: string): void`
 
-- **VerifiedBadge** (function) — How a package in the library was checked — never "verified" for a file nothing vouches for. A match with a hash FM1box recorded itself is shown as such, not as a verification. \`origin\` (where the hash came from) goes in the tooltip.
+- **VerifiedBadge** (function) — How a package in the library was checked — never "verified" for a file nothing vouches for. A match with a hash fBox recorded itself is shown as such, not as a verification. \`origin\` (where the hash came from) goes in the tooltip.
   `function VerifiedBadge({ by, origin }: { by: string; origin?: { source: string; at: string | null } | null })`
 
 - **importTypedPath** (function) — Import the path typed into the import field. The field is cleared after a successful import only if it still holds that path: the notice appears before the list refresh that follows an import finishes, and a path typed meanwhile for the next import must not be wiped (it was, which made a second typed import silently do nothing).
@@ -5889,7 +5889,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **toEntry** (function) — Reduce a manifest to its search-result row.
   `function toEntry(c: ComponentManifest): CatalogEntry`
 
-- **searchCatalog** (function) — Search the catalogue: all words of \`query\` must occur in the id, name, category, tier, tags or description. For instruments and engines the namespace of the id ("fm1box.", "official.") is not searched, so "fm" finds FM instruments rather than everything FM1box made.
+- **searchCatalog** (function) — Search the catalogue: all words of \`query\` must occur in the id, name, category, tier, tags or description. For instruments and engines the namespace of the id ("fm1box.", "official.") is not searched, so "fm" finds FM instruments rather than everything fBox made.
   `function searchCatalog(q: CatalogQuery = {}, source: ComponentManifest[] = allComponents()):`
 
 - **Instantiated** (interface) — Project objects created by \`instantiateInstrument()\`; the caller adds them to the project (nothing is written here).
@@ -6217,13 +6217,13 @@ Exported functions, types and constants of every package, with their docstrings 
 - **EvidenceItem** (const) — Schema of one sourced claim about an engine: the claim, where it is established (\`cite\`), and how firmly.
   `const EvidenceItem`
 
-- **EngineInfo** (const) — Extra facts for engines inventoried from firmware/SDK sources (never FM1box originals).
+- **EngineInfo** (const) — Extra facts for engines inventoried from firmware/SDK sources (never fBox originals).
   `const EngineInfo`
 
-- **ComponentManifest** (const) — Schema of a catalogue entry: a node type, an FM1box instrument template or an inventoried firmware engine, with its ports, parameters, presets, estimated cost, per-target support and provenance.
+- **ComponentManifest** (const) — Schema of a catalogue entry: a node type, an fBox instrument template or an inventoried firmware engine, with its ports, parameters, presets, estimated cost, per-target support and provenance.
   `const ComponentManifest`
 
-- **BUILTIN\_PROVENANCE** (const) — Provenance stamped on every FM1box built-in kernel / instrument (origin \`fm1box-builtin\`, no upstream code).
+- **BUILTIN\_PROVENANCE** (const) — Provenance stamped on every fBox built-in kernel / instrument (origin \`fm1box-builtin\`, no upstream code).
   `const BUILTIN_PROVENANCE: Provenance`
 
 - **manifestFromKernel** (function) — Manifest of a kernel (built-in or custom).
@@ -6248,7 +6248,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/instruments/src/official.ts
 
-- **OFFICIAL\_ENGINES** (const) — Engines of the official M-VAVE FM-1 firmware (tier \`official\`, kind \`engine\`): on the device each lives in the proprietary \`libfm1\_engine.a\`; FM1box cannot render them. Parameters are raw integer pot positions 0..max as published by the SDK, each fact cited with its evidence and confidence.
+- **OFFICIAL\_ENGINES** (const) — Engines of the official M-VAVE FM-1 firmware (tier \`official\`, kind \`engine\`): on the device each lives in the proprietary \`libfm1\_engine.a\`; fBox cannot render them. Parameters are raw integer pot positions 0..max as published by the SDK, each fact cited with its evidence and confidence.
   `const OFFICIAL_ENGINES: ComponentManifest[]`
 
 - **COMMUNITY\_ENGINES** (const) — Engines of the community Felucca firmware (hugelton/Felucca-Engines, MIT; tier \`community\`): not on the official firmware. Each lists its eight edit parameters (raw integers) and transcribed presets, with citations.
@@ -6262,10 +6262,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **autoLayout** (function) — Left-to-right layered layout by longest path from the sources (feedback edges ignored).
   `function autoLayout(nodes: DspNode[], edges: DspGraph['edges']): void`
 
-- **InstrumentTemplate** (interface) — A built-in FM1box instrument: a DSP graph template plus presets and a demo phrase.
+- **InstrumentTemplate** (interface) — A built-in fBox instrument: a DSP graph template plus presets and a demo phrase.
   `interface InstrumentTemplate`
 
-- **INSTRUMENT\_TEMPLATES** (const) — All built-in instruments in catalogue order (FM1box originals built from FM1box kernels, not official engines).
+- **INSTRUMENT\_TEMPLATES** (const) — All built-in instruments in catalogue order (fBox originals built from fBox kernels, not official engines).
   `const INSTRUMENT_TEMPLATES: InstrumentTemplate[]`
 
 - **getInstrumentTemplate** (function) — Built-in instrument by catalogue id (e.g. \`fm1box.fmBell\`), or undefined.
@@ -6442,7 +6442,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **exposeNodeParamCommand** (function) — Expose a node parameter as a graph parameter (id derived from the node and parameter).
   `function exposeNodeParamCommand(project: Project, graph: DspGraph, nodeId: string, paramId: string):`
 
-- **addCatalogEntryCommand** (function) — Add a catalogue instrument or engine to the project (Instrument + DspGraph for FM1box instruments).
+- **addCatalogEntryCommand** (function) — Add a catalogue instrument or engine to the project (Instrument + DspGraph for fBox instruments).
   `function addCatalogEntryCommand(project: Project, catalogId: string, name?: string):`
 
 - **newInstrumentCommand** (function) — A new empty graph instrument (just an output node) to build from scratch.
@@ -6462,7 +6462,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **DspGraphEditor** (function) — Node-based DSP editor: typed ports, drag-and-drop from the library, live validation and cost.
   `function DspGraphEditor({ graphId, fixedSize }: DspGraphEditorProps)`
 
-- **InstrumentLibrary** (function) — Left panel: catalogue of FM1box instruments, firmware engines and node types, plus the project's own instruments.
+- **InstrumentLibrary** (function) — Left panel: catalogue of fBox instruments, firmware engines and node types, plus the project's own instruments.
   `function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: LibraryFilter })`
 
 - **InstrumentInspector** (function) — Inspector for an instrument (the given id, else the selected one): name, tier / licence / provenance, exposed parameters, presets, and for firmware engines their catalogue facts and evidence. Edits are undoable commands.
@@ -7281,7 +7281,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **Preset** (const) — A named snapshot of graph-parameter values (keyed by graph param id).
   `const Preset`
 
-- **Instrument** (const) — A playable instrument: either an FM1box DSP graph (\`kind: 'graph'\`, \`graphId\`) or code from an imported firmware (\`kind: 'source'\`, \`sourceRef\`), plus its presets and the screens that belong to it.
+- **Instrument** (const) — A playable instrument: either an fBox DSP graph (\`kind: 'graph'\`, \`graphId\`) or code from an imported firmware (\`kind: 'source'\`, \`sourceRef\`), plus its presets and the screens that belong to it.
   `const Instrument`
 
 - **Binding** (const) — Data binding of a widget property to a live source (parameter, audio tap, MIDI, device state, storage, flow variable or constant), with an optional linear range \`map\` and display \`format\`.
@@ -7442,7 +7442,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **UserImportEntry** (interface) — _undocumented_
   `interface UserImportEntry`
 
-- **USER\_IMPORTS** (const) — Dependencies FM1box never downloads: the user provides them and FM1box validates the path.
+- **USER\_IMPORTS** (const) — Dependencies fBox never downloads: the user provides them and fBox validates the path.
   `const USER_IMPORTS: UserImportEntry[]`
 
 - **ProvisionStepKind** (type) — _undocumented_
@@ -7696,7 +7696,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MDNS\_PORT** (const) — _undocumented_
   `const MDNS_PORT`
 
-- **MDNS\_SERVICE\_TYPES** (const) — Service types FM1box browses. Discovery found that Ollama, llama.cpp and vLLM advertise nothing (docs/discovery/models-and-providers.md §5), so these only match third-party advertisers; \`\_http.\_tcp\` answers are kept only when the instance name or port identifies an inference server.
+- **MDNS\_SERVICE\_TYPES** (const) — Service types fBox browses. Discovery found that Ollama, llama.cpp and vLLM advertise nothing (docs/discovery/models-and-providers.md §5), so these only match third-party advertisers; \`\_http.\_tcp\` answers are kept only when the instance name or port identifies an inference server.
   `const MDNS_SERVICE_TYPES`
 
 - **MdnsRecord** (type) — _undocumented_
@@ -8123,7 +8123,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MigrationResult** (interface) — _undocumented_
   `interface MigrationResult`
 
-- **migrateSettings** (function) — Upgrade a raw settings document to the current version and validate it. A document written by a newer FM1box is refused (never downgraded or overwritten silently).
+- **migrateSettings** (function) — Upgrade a raw settings document to the current version and validate it. A document written by a newer fBox is refused (never downgraded or overwritten silently).
   `function migrateSettings( raw: unknown, opts: { migrations?: Record<number, SettingsMigration>; targetVersion?: number } = {}, ): MigrationResult`
 
 - **formatIssues** (function) — _undocumented_
@@ -8405,13 +8405,13 @@ Exported functions, types and constants of every package, with their docstrings 
 - **buildDiagnosticsBundle** (function) — Assemble the diagnostics export. Settings hold no secrets by construction; everything is scrubbed again anyway.
   `function buildDiagnosticsBundle(input: DiagnosticsInput): DiagnosticsBundle`
 
-- **RemovableId** (type) — Stable ids of what "Remove FM1box data" can delete (\`optional\` ids are only deleted when ticked).
+- **RemovableId** (type) — Stable ids of what "Remove fBox data" can delete (\`optional\` ids are only deleted when ticked).
   `type RemovableId`
 
 - **UninstallItem** (interface) — One entry of the removal plan: a folder, a set of files in a folder, or (path null) OS credential entries.
   `interface UninstallItem`
 
-- **UninstallPlan** (interface) — What "Remove FM1box data" (app.removeData) deletes and what it never touches, plus what the program uninstaller itself does as far as the host knows. Nothing here is deleted by merely reading the plan.
+- **UninstallPlan** (interface) — What "Remove fBox data" (app.removeData) deletes and what it never touches, plus what the program uninstaller itself does as far as the host knows. Nothing here is deleted by merely reading the plan.
   `interface UninstallPlan`
 
 - **UninstallInput** (interface) — Paths and facts buildUninstallPlan needs (all supplied by the runtime service).
@@ -8420,10 +8420,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **isInsidePath** (const) — Path containment, case-insensitive and separator-agnostic (\`child\` equal to \`parent\` counts as inside).
   `const isInsidePath`
 
-- **buildUninstallPlan** (function) — What "Remove FM1box data" deletes and what it leaves. User projects are always preserved: an item that lies inside the workspace, or contains it, is moved to \`preserves\` instead of being deleted.
+- **buildUninstallPlan** (function) — What "Remove fBox data" deletes and what it leaves. User projects are always preserved: an item that lies inside the workspace, or contains it, is moved to \`preserves\` instead of being deleted.
   `function buildUninstallPlan(input: UninstallInput): UninstallPlan`
 
-- **RemoveDataResult** (interface) — What "Remove FM1box data" (app.removeData) did, item by item.
+- **RemoveDataResult** (interface) — What "Remove fBox data" (app.removeData) did, item by item.
   `interface RemoveDataResult`
 
 - **BundledComponent** (interface) — A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies.
@@ -8843,7 +8843,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **scaffoldProject** (function) — Copy the template application into a project that has no sources. Never overwrites.
   `function scaffoldProject(projectDir: string, nativeDir: string = DEV_NATIVE_DIR): string[]`
 
-- **buildProject** (function) — Build an FM1box project: generate (tables; for a designed project the screens, flow and instrument emitters and the bindings) -\> compile -\> link -\> map -\> image -\> package -\> manifest, through the content-addressed cache. A template project (no screens, no graphs) gets src/app.c scaffolded on its first build.
+- **buildProject** (function) — Build an fBox project: generate (tables; for a designed project the screens, flow and instrument emitters and the bindings) -\> compile -\> link -\> map -\> image -\> package -\> manifest, through the content-addressed cache. A template project (no screens, no graphs) gets src/app.c scaffolded on its first build.
   `async function buildProject(project: Project, o: BuildProjectOptions): Promise<ProjectBuildResult>`
 
 ### packages/sdk/src/node/project-cli.ts
@@ -9039,7 +9039,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **objectNameFor** (function) — Object file of a user source: \`src/dsp/osc.c\` -\> \`build/obj/dsp\_osc.c.o\` (unsafe characters replaced; unique per source path).
   `function objectNameFor(source: string): string`
 
-- **projectPlan** (function) — The complete build plan of an FM1box project on the felucca-bsp platform: platform units, generated units, the application (FM1box glue for a designed project, src/ for a template project), loader, link, package.
+- **projectPlan** (function) — The complete build plan of an fBox project on the felucca-bsp platform: platform units, generated units, the application (fBox glue for a designed project, src/ for a template project), loader, link, package.
   `function projectPlan(o: ProjectPlanOptions): BuildPlan`
 
 - **PROJECT\_SCAFFOLD** (const) — What a new template project's src/ starts with: destination (relative to the project) \<- file in packages/sdk/native. Designed projects get no scaffold: fm1box\_main.c is their application.
@@ -9077,7 +9077,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **AC79\_PACK\_CONTRACT** (const) — The three JieLi AC79 SDK files every Felucca-family package carries (dinghy \`tools/build.py:51-55\`, fm1-base \`tools/build.py\` SDK\_SHA256).
   `const AC79_PACK_CONTRACT: Record<string, string>`
 
-- **TOOLCHAINS** (const) — Every toolchain FM1box knows: JieLi Windows 2.5.3 (target), Zig (host C compiler), pi32v2-llvm (experimental open target compiler) and the AC79 SDK packaging files. Evidence for each pin is inline.
+- **TOOLCHAINS** (const) — Every toolchain fBox knows: JieLi Windows 2.5.3 (target), Zig (host C compiler), pi32v2-llvm (experimental open target compiler) and the AC79 SDK packaging files. Evidence for each pin is inline.
   `const TOOLCHAINS: readonly ToolchainDef[]`
 
 - **getToolchainDef** (function) — The \`TOOLCHAINS\` entry with this id, or \`undefined\`.
@@ -9349,7 +9349,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/twin/src/controls.ts
 
-- **ControlKind** (type) — Control mapping between FM1box hardware-profile control ids (\`button.HOME\`, \`key.07\`, \`encoder.2\`, \`pot.MASTER\`) and the ids the vendored fm1-emu core understands.
+- **ControlKind** (type) — Control mapping between fBox hardware-profile control ids (\`button.HOME\`, \`key.07\`, \`encoder.2\`, \`pot.MASTER\`) and the ids the vendored fm1-emu core understands.
   `type ControlKind`
 
 - **ControlBinding** (interface) — _undocumented_
@@ -10234,7 +10234,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ProjectSimOptions** (interface) — _undocumented_
   `interface ProjectSimOptions`
 
-- **ProjectSimSession** (class) — Host simulation of an FM1box project. NOT proof of binary compatibility (see TIER\_INFO\['project-sim'\]).
+- **ProjectSimSession** (class) — Host simulation of an fBox project. NOT proof of binary compatibility (see TIER\_INFO\['project-sim'\]).
   `class ProjectSimSession implements TwinSession`
 
 ### packages/twin/src/shared.ts
@@ -10338,7 +10338,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/twin/src/tiers.ts
 
-- **FidelityTier** (type) — Fidelity tiers of the FM1box Twin. Every session, tool result and UI surface carries one of these labels (mandate §12: native simulation is not proof of binary compatibility; label fidelity and missing peripherals). The lists below cite where each statement comes from — nothing here is inferred.
+- **FidelityTier** (type) — Fidelity tiers of the fBox Twin. Every session, tool result and UI surface carries one of these labels (mandate §12: native simulation is not proof of binary compatibility; label fidelity and missing peripherals). The lists below cite where each statement comes from — nothing here is inferred.
   `type FidelityTier`
 
 - **UnmodelledItem** (interface) — _undocumented_
@@ -10357,7 +10357,7 @@ Exported functions, types and constants of every package, with their docstrings 
   `const HARDWARE_UNOBSERVABLE: readonly UnmodelledItem[]`
 
 - **TIER\_INFO** (const) — _undocumented_
-  `const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = { 'project-sim': { tier: 'project-sim', label: 'Project simulation', summary: 'Host simulation of an FM1box project from shared DSP / screen / flow code. Fast and editable, but no `
+  `const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = { 'project-sim': { tier: 'project-sim', label: 'Project simulation', summary: 'Host simulation of an fBox project from shared DSP / screen / flow code. Fast and editable, but no ta`
 
 - **SNAPSHOT\_LIMITS** (const) — What a \`binary-emu\` snapshot is and is not (the core exports flash only).
   `const SNAPSHOT_LIMITS`
@@ -10605,7 +10605,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **useAppOverlay** (const) — Which app-menu overlay is open.
   `const useAppOverlay`
 
-- **AppMenu** (const) — The top-left FM1box icon button (with the wordmark) and its overlays.
+- **AppMenu** (const) — The top-left fBox icon button (with the wordmark) and its overlays.
   `const AppMenu`
 
 ### apps/desktop/src/renderer/src/shell/ApprovalHost.tsx
@@ -10650,7 +10650,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/Splash.tsx
 
-- **FmLogo** (function) — The FM1box mark: a stylised FM-1 (screen, encoders, keys).
+- **FmLogo** (function) — The fBox mark: a stylised FM-1 (screen, encoders, keys).
   `function FmLogo({ size = 18, title }: { size?: number; title?: string })`
 
 - **SplashScreen** (function) — Splash content. \`overlay\` covers the whole window and is dismissed by a click or Escape.

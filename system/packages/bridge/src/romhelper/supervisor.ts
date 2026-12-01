@@ -170,7 +170,7 @@ export class HelperSupervisor {
     const loc = this.locate();
     let sha256: string;
     try { sha256 = createHash('sha256').update(readFileSync(loc.path)).digest('hex'); } catch (err) { throw new RomHelperError('rom_helper_missing', `The ROM helper could not be read: ${(err as Error).message}`); }
-    if (sha256 !== loc.expectedSha256) throw new RomHelperError('rom_helper_tampered', `The ROM helper's SHA-256 is ${sha256}, the provenance says ${loc.expectedSha256}. It was not started.`, 'Reinstall FM1box.');
+    if (sha256 !== loc.expectedSha256) throw new RomHelperError('rom_helper_tampered', `The ROM helper's SHA-256 is ${sha256}, the provenance says ${loc.expectedSha256}. It was not started.`, 'Reinstall fBox.');
     return { sha256 };
   }
 
@@ -298,7 +298,7 @@ export function checkHello(h: HelperHello, role: 'direct' | 'elevated-worker', t
   if (h.chip_key.toUpperCase() !== HELPER_CHIP_KEY.toUpperCase()) problems.push(`chip key ${h.chip_key}`);
   if (h.max_chunk > HELPER_LIMITS.maxChunk) problems.push(`max_chunk ${h.max_chunk}`);
   if (h.role !== role) problems.push(`role ${h.role}`);
-  if (problems.length) throw new RomHelperError('rom_helper_incompatible', `The ROM helper's hello is not acceptable: ${problems.join('; ')}.`, 'Reinstall FM1box; a helper with write support or extra capabilities is never used.');
+  if (problems.length) throw new RomHelperError('rom_helper_incompatible', `The ROM helper's hello is not acceptable: ${problems.join('; ')}.`, 'Reinstall fBox; a helper with write support or extra capabilities is never used.');
   if (role === 'elevated-worker') {
     const ok = !!token && !!h.token && h.token.length === token.length && timingSafeEqual(Buffer.from(h.token), Buffer.from(token));
     if (!h.elevated || !ok) throw new RomHelperError('rom_elevation_timeout', 'The process on the elevation pipe did not present the expected token or is not elevated.');

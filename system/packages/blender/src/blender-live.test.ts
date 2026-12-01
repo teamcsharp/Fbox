@@ -2,7 +2,7 @@
  * EVIDENCE: the Blender round trip, run for real against an installed Blender (headless, never the GUI).
  *
  *   (a) round trip   project → projectToIr → Blender builds the scene → Blender exports → irToProjectCommands
- *                    on a fresh project → semantic equality + idempotency (FM1box side and Blender side)
+ *                    on a fresh project → semantic equality + idempotency (fBox side and Blender side)
  *   (b) render       a marked 3D object and a sprite sequence → exact-size PNG assets → imported as image widgets
  *   (c) animation    F-curves authored with Blender's API → motion tracks
  *   (d) add-on       operators + live link driven inside Blender; real install into an isolated Blender profile
@@ -224,7 +224,7 @@ describe.skipIf(!blender.path)(`Blender round-trip evidence (real Blender, headl
       expect(state.widgets.w_cutoff.object).toBe('Cutoff');
     });
 
-    // idempotency, FM1box side
+    // idempotency, fBox side
     check('idempotency', 'second-import-yields-no-commands', () => expect(planIrImport(irB, rebuilt).commands).toEqual([]));
     mkdirSync(join(host.projectDir, 'blender', 'exchange'), { recursive: true });
     writeFileSync(join(host.projectDir, 'blender', 'exchange', EXCHANGE.fromBlender), serializeIr(irB));

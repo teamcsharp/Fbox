@@ -134,7 +134,7 @@ export function Welcome({ overlay, onDone }: { overlay?: boolean; onDone?: () =>
     <main className={cx('fm-welcome', !overlay && 'fm-scroll')} data-testid={overlay ? 'welcome-overlay' : 'welcome'} style={overlay ? { padding: '8px 0' } : undefined}>
       <div className="fm-welcome-card">
         <header className="fm-welcome-head">
-          <h1 className="fm-welcome-logo">FM1<span>box</span></h1>
+          <h1 className="fm-welcome-logo">f<span>Box</span></h1>
           <p className="fm-muted">Firmware creation studio for the M-VAVE FM-1{appVersion ? ` · ${appVersion}` : ''}</p>
         </header>
         <section className="fm-welcome-section">

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box Blender add-on -- scene <-> FM1box Scene IR (thin bpy layer over the pure modules).
+# fBox Blender add-on -- scene <-> fBox Scene IR (thin bpy layer over the pure modules).
 """Build / update a Blender scene from Scene IR and read it back.
 
 Scene conventions
@@ -9,10 +9,10 @@ Scene conventions
     * A widget the add-on creates is a unit quad whose origin is its top-left corner:
           location = (x, -y, layer)      scale = (w, h, 1)
       so location / scale F-curves ARE x / y / w / h motion tracks. Groups are Empties (children are
-      relative to the group origin, like in FM1box) with their size in fm1box_w / fm1box_h.
+      relative to the group origin, like in fBox) with their size in fm1box_w / fm1box_h.
     * Any other object the artist marks (fm1box_type or fm1box_render_as_asset) is measured by its
       bounding box in screen space.
-    * Semantic metadata lives in custom properties (see ir.py); data FM1box sent that has no 3D
+    * Semantic metadata lives in custom properties (see ir.py); data fBox sent that has no 3D
       representation (components, source assets, motion settings ...) is kept verbatim in the scene
       property "fm1box_passthrough" and handed back on export.
 """
@@ -36,9 +36,9 @@ WARNINGS = "fm1box_warnings"
 P_MANAGED = "fm1box_managed"
 P_TEXT_SYNC = "fm1box_text_synced"
 P_AUTO = "fm1box_auto"  # a screen "Set up FM-1 scene" created so the guides have a home; adopted by the first import
-COLL_ROOT = "FM1box"
-COLL_GUIDES = "FM1box Guides"
-COLL_LAYERS = "FM1box Motion Layers"
+COLL_ROOT = "fBox"
+COLL_GUIDES = "fBox Guides"
+COLL_LAYERS = "fBox Motion Layers"
 NON_WIDGET_KINDS = ("screen", "layer", "guide", "decoration")
 
 
@@ -47,7 +47,7 @@ NON_WIDGET_KINDS = ("screen", "layer", "guide", "decoration")
 # ---------------------------------------------------------------------------------------------
 
 def get_passthrough(scene):
-    """The scene's fm1box_passthrough JSON (data FM1box sent that has no 3D form) as a dict; {} when absent or broken."""
+    """The scene's fm1box_passthrough JSON (data fBox sent that has no 3D form) as a dict; {} when absent or broken."""
     try:
         data = json.loads(scene.get(PASSTHROUGH, "") or "{}")
     except ValueError:
@@ -276,8 +276,8 @@ def setup_scene(scene, width=240, height=240, color_format="rgb565", band_height
     root_coll = ensure_collection(scene, COLL_ROOT)
     cam_obj = next((o for o in scene.objects if o.get(IR.P_KIND) == "camera"), None)
     if cam_obj is None:
-        cam = bpy.data.cameras.new("FM1box Camera")
-        cam_obj = bpy.data.objects.new("FM1box Camera", cam)
+        cam = bpy.data.cameras.new("fBox Camera")
+        cam_obj = bpy.data.objects.new("fBox Camera", cam)
         root_coll.objects.link(cam_obj)
         cam_obj[IR.P_KIND] = "camera"
     cam = cam_obj.data
@@ -559,7 +559,7 @@ def _sync_widget(ctx, w, parent, coll, index, depth):
             obj[IR.P_W] = float(rect["w"])
             obj[IR.P_H] = float(rect["h"])
     else:
-        # An artist's own object: move / scale it by the change FM1box made, never rebuild it.
+        # An artist's own object: move / scale it by the change fBox made, never rebuild it.
         current = measure_rect(obj, {}, [])
         obj.location.x += float(rect["x"]) - current["x"]
         obj.location.y -= float(rect["y"]) - current["y"]
@@ -626,7 +626,7 @@ def _apply_motions(ctx, fps, frame_start):
         action.use_fake_user = True
         _write_curves(action, obj, FC.tracks_to_curves(tracks, fps, frame_start, _sized_by_scale(obj)))
         _attach_action(obj, action, motion_id, frame_start)
-    # Motions FM1box deleted (or tracks it removed) must not linger on objects it knows about.
+    # Motions fBox deleted (or tracks it removed) must not linger on objects it knows about.
     known = {m["id"] for m in get_passthrough(ctx.scene).get("motions", [])}
     for target, obj in list(ctx.widgets.items()) + [(o.get(IR.P_ID), o) for o in ctx.scene.objects if o.get(IR.P_KIND) == "layer"]:
         for action in object_actions(obj):

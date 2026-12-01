@@ -95,7 +95,7 @@ describe('settings migration', () => {
   });
 
   it('refuses documents from a newer version, missing migrations and invalid results', () => {
-    expect(() => migrateSettings({ version: SETTINGS_VERSION + 1 })).toThrow(/newer FM1box/);
+    expect(() => migrateSettings({ version: SETTINGS_VERSION + 1 })).toThrow(/newer fBox/);
     expect(() => migrateSettings({ version: 0 }, { migrations: {} })).toThrow(/no migration/);
     expect(() => migrateSettings({ version: 1, profile: 'nope' })).toThrow(/invalid/);
     expect(() => migrateSettings('[]')).toThrow(SettingsError);

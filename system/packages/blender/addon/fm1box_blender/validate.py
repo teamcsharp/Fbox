@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box Blender add-on -- pure design validation (no bpy import; unit-testable).
-"""Warnings for an FM1box Scene IR document (mirrors validateIr in packages/blender/src/index.ts).
+# fBox Blender add-on -- pure design validation (no bpy import; unit-testable).
+"""Warnings for an fBox Scene IR document (mirrors validateIr in packages/blender/src/index.ts).
 
 Nothing here blocks an export: the result is a list of diagnostics
     {"code": str, "severity": "info"|"warning"|"error", "target": id, "message": str}
-shown in the FM1box panel in Blender and again in FM1box before import.
+shown in the fBox panel in Blender and again in fBox before import.
 """
 from .ir import WIDGET_TYPES, focus_order
 from .quantize import target_bytes
@@ -50,7 +50,7 @@ def validate_ir(ir, asset_byte_budget=None):
                 elif x < 0 or y < 0 or x + r["w"] > width or y + r["h"] > height:
                     out.append(_diag("partly_off_screen", '"%s" on "%s" extends beyond the %dx%d display and will be clipped.' % (name, sname, width, height), w["id"]))
                 if w.get("type") not in WIDGET_TYPES:
-                    out.append(_diag("unknown_widget_type", '"%s" has unknown type "%s" (FM1box imports it as "custom").' % (name, w.get("type")), w["id"]))
+                    out.append(_diag("unknown_widget_type", '"%s" has unknown type "%s" (fBox imports it as "custom").' % (name, w.get("type")), w["id"]))
                 index = w.get("focusIndex")
                 if index is not None:
                     if index in focus:

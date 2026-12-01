@@ -1,6 +1,6 @@
 appId: com.fm1box.app
-productName: FM1box
-copyright: FM1box contributors
+productName: fBox
+copyright: fBox contributors
 directories:
   output: ../../distribution/artifacts
   buildResources: build
@@ -28,7 +28,7 @@ win:
 portable:
   artifactName: fbox.exe
 nsis:
-  artifactName: FM1box-Setup-${version}-${arch}.exe
+  artifactName: fBox-Setup-${version}-${arch}.exe
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
@@ -39,4 +39,4 @@ linux:
   target:
     - target: AppImage
     - target: tar.gz
-  artifactName: FM1box-${version}-linux-${arch}.${ext}
+  artifactName: fBox-${version}-linux-${arch}.${ext}

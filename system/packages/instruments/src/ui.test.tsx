@@ -19,7 +19,7 @@ import {
 // Selection is passed as props: during a server render zustand hooks report their INITIAL state.
 const html = (component: unknown, props: Record<string, unknown> = {}): string => renderToString(createElement(component as never, props as never));
 
-/** A project with an FM1box instrument (subBass), an official engine and one more graph instrument. */
+/** A project with an fBox instrument (subBass), an official engine and one more graph instrument. */
 function project(): { p: Project; bass: { instrumentId: string; graphId: string }; dx7: string; store: ProjectStore } {
   const store = new ProjectStore(createEmptyProject('UI', 'prj_ui', new Date(0)));
   const bass = addCatalogEntryCommand(store.project, 'fm1box.subBass');
@@ -92,12 +92,12 @@ describe('DspGraphEditor', () => {
 });
 
 describe('InstrumentLibrary', () => {
-  it('lists FM1box instruments, official and community engines with tier, licence and provenance, plus project instruments', () => {
+  it('lists fBox instruments, official and community engines with tier, licence and provenance, plus project instruments', () => {
     const { p, bass } = project();
     __setMirrorProject(p);
     const out = html(InstrumentLibrary);
     expect(out).toContain('data-panel="instruments.library"');
-    expect(out).toContain('FM1box instruments (8)');
+    expect(out).toContain('fBox instruments (8)');
     expect(out).toContain('Official firmware engines (6)');
     expect(out).toContain('Community firmware engines (6)');
     expect(out).toContain('data-entry="fm1box.fmBell" data-tier="fm1box-builtin"');
@@ -107,9 +107,9 @@ describe('InstrumentLibrary', () => {
     expect(out).toContain('data-entry="felucca.wheel" data-tier="community"');
     expect(out).toContain('In this project (3)');
     expect(out).toContain(`data-instrument="${bass.instrumentId}"`);
-    // an FM1box instrument row never carries the "official" badge
+    // an fBox instrument row never carries the "official" badge
     const bellRow = out.slice(out.indexOf('data-entry="fm1box.fmBell"'), out.indexOf('data-entry="fm1box.fmKeys"'));
-    expect(bellRow).toContain('FM1box');
+    expect(bellRow).toContain('fBox');
     expect(bellRow).not.toContain('>official<'); // no official badge (its tooltip says it is NOT an official engine)
     expect(bellRow).toContain('Not an engine of the official firmware');
     const nodesOnly = html(InstrumentLibrary, { initialFilter: 'node' });
@@ -132,7 +132,7 @@ describe('inspectors', () => {
     expect(out).toContain('aria-label="Cutoff MIDI CC"');
     for (const preset of ['sub', 'acid', 'round']) expect(out).toContain(`data-preset="${preset}"`);
     expect(out).toContain('Presets (3)');
-    expect(out).toContain('FM1box');
+    expect(out).toContain('fBox');
     expect(out).toContain('data-confidence="verified-source"');
   });
 
@@ -144,7 +144,7 @@ describe('inspectors', () => {
     expect(out).toContain('proprietary-on-device');
     expect(out).toContain('open-source-simulator');
     expect(out).toContain('GROOVE_DX7');
-    expect(out).toContain('FM1box has no DSP graph for this engine');
+    expect(out).toContain('fBox has no DSP graph for this engine');
     expect(out).not.toContain('Edit graph');
     expect(out).toContain('official');
   });

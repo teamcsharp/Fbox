@@ -99,7 +99,7 @@ export function headlineFeatures(p: Project, budget?: BudgetSummaryLike | null):
   const fallbacks: HeadlineFeature[] = [
     { title: 'Plays on the FM-1 keys', detail: 'The 27-key keyboard plays the instrument directly.', score: 1 },
     { title: '240×240 colour display', detail: 'Every screen is designed for the FM-1 display.', score: 0.5 },
-    { title: 'Built with FM1box', detail: 'Editable project with undo history, provenance and licences.', score: 0.25 },
+    { title: 'Built with fBox', detail: 'Editable project with undo history, provenance and licences.', score: 0.25 },
   ];
   for (const f of fallbacks) if (c.length < 3) c.push(f);
   c.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
@@ -254,7 +254,7 @@ export function generateProjectDoc(kind: ProjectDocKind, input: ProjectDocInput)
   const howtos = deriveHowTos(p, profile);
   const startName = p.flow.initial ? p.screens[p.flow.initial]?.name : orderedScreens(p)[0]?.name;
   const features = headlineFeatures(p, budget);
-  const fm = (k: DocKind, extra: Record<string, string> = {}) => frontMatter({ title: p.name, kind: k, version, date, tagline, generator: input.appVersion ? `FM1box ${input.appVersion}` : 'FM1box', ...extra });
+  const fm = (k: DocKind, extra: Record<string, string> = {}) => frontMatter({ title: p.name, kind: k, version, date, tagline, generator: input.appVersion ? `fBox ${input.appVersion}` : 'fBox', ...extra });
   const howtoMd = howtos.length
     ? howtos.map((h) => `### ${mdEsc(h.title)}\n\n${h.steps.map((s, i) => `${i + 1}. ${mdEsc(s)}`).join('\n')}`).join('\n\n')
     : 'Add screens and transitions to the screen flow, and control mappings, to get how-to guides here.';
@@ -273,7 +273,7 @@ export function generateProjectDoc(kind: ProjectDocKind, input: ProjectDocInput)
           mdTable(['', ''], specsRows(p, profile, budget)),
           '## Getting started',
           [
-            '1. Open the project in FM1box and check that the resource bar reports a deployable design.',
+            '1. Open the project in fBox and check that the resource bar reports a deployable design.',
             '2. Build the firmware and flash it from the Deployment workspace (every flash asks for your approval; keep a backup of the device first).',
             `3. After the restart the device shows the ${mdEsc(startName ?? 'first')} page.`,
             ...howtos.filter((h) => h.kind !== 'unreachable').slice(0, 2).map((h, i) => `${i + 4}. ${mdEsc(h.text)}`),
@@ -359,8 +359,8 @@ export function generateProjectDoc(kind: ProjectDocKind, input: ProjectDocInput)
           '## Install',
           [
             '1. Back up the device first (Deployment workspace → device backup).',
-            '2. Open the project in FM1box and build the firmware package.',
-            '3. Flash it from the Deployment workspace; FM1box asks for your approval before writing to the device.',
+            '2. Open the project in fBox and build the firmware package.',
+            '3. Flash it from the Deployment workspace; fBox asks for your approval before writing to the device.',
             `4. The device restarts on the ${mdEsc(startName ?? 'first')} page.`,
           ].join('\n'),
           '## Controls',

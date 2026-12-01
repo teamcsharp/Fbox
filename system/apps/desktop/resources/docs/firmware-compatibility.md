@@ -2,7 +2,7 @@
 
 Generated 2026-12-01T15:57:44.763Z by @fm1box/anatomy matrix evidence run (packages/anatomy/scripts/firmware-matrix.mjs) from `system/tests/results/firmware-matrix.json` (do not edit by hand: regenerate with the `anatomy.matrix` tool).
 
-This table lists every FM-1 firmware release FM1box knows about and what was actually done with it. The five capabilities are separate: a release can be inspectable as a binary without being importable as source, and neither says it runs in the emulator. A release that was not downloaded is listed as not analysed.
+This table lists every FM-1 firmware release fBox knows about and what was actually done with it. The five capabilities are separate: a release can be inspectable as a binary without being importable as source, and neither says it runs in the emulator. A release that was not downloaded is listed as not analysed.
 
 ## Totals
 
@@ -135,11 +135,11 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
 - **Felucca 1.8.4** — analysed 2026-12-01 (source + package). Source: 3060 functions, 10441 call edges. Binary: 966 functions, 1140 strings, 23 carved asset candidates, 15185 undecodable runs off the reached paths. Emulation: not-probed (no twin.compat result supplied).
   - Blocker: Decompiled C is not available: Ghidra and a JDK are not installed (blocker B-3), and the public pi32v2 Ghidra module is early-stage. The listing here is disassembly only.
   - Next: 32 local include(s) do not resolve (absent submodule or generated file): fm1_cc.h, fm1_time.h, fm1_sys.h, fm1_flash.h, ../bsp/chip/libc.c
-  - Next: not built by FM1box: no claim that this tree compiles or that the result matches the published package
+  - Next: not built by fBox: no claim that this tree compiles or that the result matches the published package
   - Next: run the Twin compatibility probe (twin.compat) on this package and pass its result
 - **felucca-bsp checkout** — analysed 2026-12-01 (source only: no package of this version is local). Source: 1148 functions, 2204 call edges. Emulation: unavailable.
   - Next: 1 local include(s) do not resolve (absent submodule or generated file): ble_rf_tables.h
-  - Next: not built by FM1box: no claim that this tree compiles or that the result matches the published package
+  - Next: not built by fBox: no claim that this tree compiles or that the result matches the published package
   - Next: Check out the missing submodule(s) at the pinned revision and re-run the analysis.
 - **Felucca-Engines checkout** — analysed 2026-12-01 (source only: no package of this version is local). Source: 79 functions, 133 call edges. Emulation: unavailable.
   - Next: a recognised application entry point (extend the API-world rules for this platform)
@@ -148,14 +148,14 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
 
 - **FM Stud1o checkout** — analysed 2026-12-01 (source only: no package of this version is local). Source: 3743 functions, 13700 call edges. Emulation: unavailable.
   - Next: 15 local include(s) do not resolve (absent submodule or generated file): ../engines/src/felucca_engine.h, felucca_fm6.h, felucca_samples.h, ../engines/src/dsp.c, ../engines/src/eng_analog.c
-  - Next: not built by FM1box: no claim that this tree compiles or that the result matches the published package
+  - Next: not built by fBox: no claim that this tree compiles or that the result matches the published package
   - Next: Check out the missing submodule(s) at the pinned revision and re-run the analysis.
 
 ### fm1-base
 
 - **fm1-base (platform + template) checkout** — analysed 2026-12-01 (source only: no package of this version is local). Source: 4368 functions, 10094 call edges, 22 recognised approximately. Emulation: unavailable.
   - Next: 40 local include(s) do not resolve (absent submodule or generated file): utils/crypto_toolbox/endian.h, sys/time.h, system/app_core.h, system/includes.h, app_config.h
-  - Next: not built by FM1box: no claim that this tree compiles or that the result matches the published package
+  - Next: not built by fBox: no claim that this tree compiles or that the result matches the published package
   - Next: Check out the missing submodule(s) at the pinned revision and re-run the analysis.
 
 ### fm1-dock
@@ -245,7 +245,7 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
 
 - **Melodee checkout** — analysed 2026-12-01 (source only: no package of this version is local). Source: 5355 functions, 22727 call edges, 15 recognised approximately. Emulation: unavailable.
   - Next: 11 local include(s) do not resolve (absent submodule or generated file): melodee_cz1.h, melodee_fm6.h, eng_slice.c, ui_fonts.h, ui_palettes.h
-  - Next: not built by FM1box: no claim that this tree compiles or that the result matches the published package
+  - Next: not built by fBox: no claim that this tree compiles or that the result matches the published package
   - Next: Check out the missing submodule(s) at the pinned revision and re-run the analysis.
 - **Melodee v1.6.1** — analysed 2026-12-01 (package only). Binary: 1509 functions, 163 strings, 52 carved asset candidates, 11949 undecodable runs off the reached paths. Emulation: not-probed (no twin.compat result supplied).
   - Blocker: Decompiled C is not available: Ghidra and a JDK are not installed (blocker B-3), and the public pi32v2 Ghidra module is early-stage. The listing here is disassembly only.
@@ -266,7 +266,7 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
 - **RemoteFM1 0.4.0** — analysed 2026-12-01 (source + package). Source: 1623 functions, 3381 call edges, 95 recognised approximately. Binary: 1274 functions, 1131 strings, 15 carved asset candidates, 3799 undecodable runs off the reached paths. Emulation: not-probed (no twin.compat result supplied).
   - Blocker: Decompiled C is not available: Ghidra and a JDK are not installed (blocker B-3), and the public pi32v2 Ghidra module is early-stage. The listing here is disassembly only.
   - Next: 11 local include(s) do not resolve (absent submodule or generated file): plat.h, lwip/sockets.h, lwip/api.h, lwip/tcp.h, lwip/stats.h
-  - Next: not built by FM1box: no claim that this tree compiles or that the result matches the published package
+  - Next: not built by fBox: no claim that this tree compiles or that the result matches the published package
   - Next: run the Twin compatibility probe (twin.compat) on this package and pass its result
 - **RemoteFM1 (remote-usb) 0.2.1 (remote-usb-0.2.1)** — analysed 2026-12-01 (package only). Binary: 138 functions, 159 strings, 3 carved asset candidates, 1247 undecodable runs off the reached paths. Emulation: not-probed (no twin.compat result supplied).
   - Blocker: Decompiled C is not available: Ghidra and a JDK are not installed (blocker B-3), and the public pi32v2 Ghidra module is early-stage. The listing here is disassembly only.
@@ -383,7 +383,7 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
 
 - **Skiff checkout** — analysed 2026-12-01 (source only: no package of this version is local). Source: 4110 functions, 15909 call edges. Emulation: unavailable.
   - Next: 10 local include(s) do not resolve (absent submodule or generated file): felucca_fm6.h, felucca_samples.h, felucca_tables.h, ui_fonts.h, ui_pixfont.h
-  - Next: not built by FM1box: no claim that this tree compiles or that the result matches the published package
+  - Next: not built by fBox: no claim that this tree compiles or that the result matches the published package
   - Next: Check out the missing submodule(s) at the pinned revision and re-run the analysis.
 - **Skiff v2.7.2** — analysed 2026-12-01 (package only). Binary: 1437 functions, 239 strings, 16 carved asset candidates, 13029 undecodable runs off the reached paths. Emulation: not-probed (no twin.compat result supplied).
   - Blocker: Decompiled C is not available: Ghidra and a JDK are not installed (blocker B-3), and the public pi32v2 Ghidra module is early-stage. The listing here is disassembly only.
@@ -396,7 +396,7 @@ This table lists every FM-1 firmware release FM1box knows about and what was act
 - **SLOOP 2.8.5** — analysed 2026-12-01 (source + package). Source: 2004 functions, 6132 call edges. Binary: 588 functions, 1006 strings, 18 carved asset candidates, 23054 undecodable runs off the reached paths. Emulation: not-probed (no twin.compat result supplied).
   - Blocker: Decompiled C is not available: Ghidra and a JDK are not installed (blocker B-3), and the public pi32v2 Ghidra module is early-stage. The listing here is disassembly only.
   - Next: 7 local include(s) do not resolve (absent submodule or generated file): felucca_drumkits.h, felucca_fm6.h, felucca_samples.h, felucca_tables.h, felucca_font.h
-  - Next: not built by FM1box: no claim that this tree compiles or that the result matches the published package
+  - Next: not built by fBox: no claim that this tree compiles or that the result matches the published package
   - Next: run the Twin compatibility probe (twin.compat) on this package and pass its result
 
 ### X0X

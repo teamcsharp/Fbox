@@ -93,7 +93,7 @@ export function commandName(command: number): string {
  * Raw (unframed) messages.
  *   ENTER_UPDATE  "Upgrade command (host->device, same bytes for step 1 and step 2)" [RE:38-39] [WU:427,432]
  *   SOFT_KEY_ROM  running stock/Felucca firmware enters the mask-ROM download mode [WIKI MIDI-and-USB:128]
- *                 [Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:2043]. FM1box never sends it automatically:
+ *                 [Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:2043]. fBox never sends it automatically:
  *                 it takes the device off MIDI and into a mode only an external tool can use.
  */
 export const ENTER_UPDATE: Uint8Array = Uint8Array.from([0xf0, 0x22, 0x24, 0x35, 0x7f, 0xf7]);

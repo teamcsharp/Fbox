@@ -152,7 +152,7 @@ export const tests = {
   async 'runtime: first launch opens the graphical setup wizard; it detects the system and survives a restart mid-way'({ launchApp }) {
     const a = await launchApp({ keep: true, env: { FM1BOX_SKIP_SETUP: '0' } });
     try {
-      await a.page.waitForFunction(() => /Detect|Setup|Welcome to FM1box|Find existing tools/i.test(document.querySelector('[role="dialog"], .fm-modal')?.textContent ?? ''), null, { timeout: 20000 });
+      await a.page.waitForFunction(() => /Detect|Setup|Welcome to fBox|Find existing tools/i.test(document.querySelector('[role="dialog"], .fm-modal')?.textContent ?? ''), null, { timeout: 20000 });
       await a.shot('setup-wizard-first-run');
       // The wizard runs its automatic steps (detect, discover) on its own; wait for real detection to finish.
       let state = null;

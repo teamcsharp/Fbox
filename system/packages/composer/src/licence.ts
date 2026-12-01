@@ -26,10 +26,10 @@ export function reusableFamily(f: LicenceFamily): boolean {
   return f === 'permissive' || f === 'font' || f === 'weak-copyleft' || f === 'gpl3' || f === 'gpl2-only' || f === 'agpl3';
 }
 
-/** Licence of the FM1box platform files every composed firmware links (build-feasibility.md §6 row A). */
+/** Licence of the fBox platform files every composed firmware links (build-feasibility.md §6 row A). */
 export const PLATFORM_LICENCES: ReadonlyArray<{ licence: string; scope: string }> = [
-  { licence: 'MPL-2.0', scope: 'felucca-bsp platform files and the FM1box adapter fm1box_hal_fm1.c' },
-  { licence: 'MIT', scope: 'FM1box glue and generated code (fm1box_app.h, composer host); marking follows the operator\'s pending FM1box licence decision' },
+  { licence: 'MPL-2.0', scope: 'felucca-bsp platform files and the fBox adapter fm1box_hal_fm1.c' },
+  { licence: 'MIT', scope: 'fBox glue and generated code (fm1box_app.h, composer host); marking follows the operator\'s pending fBox licence decision' },
   { licence: 'Apache-2.0', scope: 'three JieLi AC79 packaging files in the package' },
 ];
 
@@ -57,7 +57,7 @@ export function combineLicences(items: ReadonlyArray<{ element: string; licence:
   const conflicts: string[] = [];
   const notes: string[] = [];
   const has = (f: LicenceFamily): boolean => (families[f]?.length ?? 0) > 0;
-  const alt = 'Alternatives: reimplement it natively in FM1box (composer.reimplement), leave it out, or ask its author for a licence.';
+  const alt = 'Alternatives: reimplement it natively in fBox (composer.reimplement), leave it out, or ask its author for a licence.';
   if (has('proprietary')) conflicts.push(`Proprietary / all-rights-reserved terms cannot be copied into a firmware: ${families.proprietary!.join('; ')}. ${alt}`);
   if (has('none')) conflicts.push(`No licence is stated (treated as all rights reserved: inspect and emulate only): ${families.none!.join('; ')}. ${alt}`);
   if (has('unknown')) conflicts.push(`Licence terms not recognised: ${families.unknown!.join('; ')}. Read the licence text and record it, or ${alt.toLowerCase()}`);

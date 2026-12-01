@@ -199,7 +199,7 @@
      "kind": "type",
      "line": 16,
      "documented": true,
-     "summary": "Control mapping between FM1box hardware-profile control ids (`button.HOME`, `key.07`, `encoder.2`, `pot.MASTER`) and the ids the vendored fm1-emu core understands.",
+     "summary": "Control mapping between fBox hardware-profile control ids (`button.HOME`, `key.07`, `encoder.2`, `pot.MASTER`) and the ids the vendored fm1-emu core understands.",
      "signature": "type ControlKind",
      "tags": []
     },
@@ -2112,7 +2112,7 @@
      "tags": [
       {
        "tag": "fm1box",
-       "text": "/twin — the FM1box Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).  controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm) tiers      fidelity tiers (project-sim | binary-emu | hardware), unmodelled peripherals, snapshot limits session    TwinSession + BinaryEmuSession / ProjectSimSession device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline audio      WAV codec, analysis (peak, RMS, clipping, spectrum peak), meters midi       message description, routing, Standard MIDI File read/write, recorder, clock follower png        PNG encoder, RGB565 conversion, snapshot container shared     the worklet <-> UI shared state block and its lock-free rings processor  the AudioWorklet processor logic (TwinProcessorCore) headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker) hardware   capture of a real FM-1 (pure core): ring, state machine, MIDI allowlist, health, drift, timeline, alignment, hardware-in-the-loop comparison, pairing, manifest (docs/device-io-design.md §6)  Renderer-only parts (Web Audio / Web MIDI / Vite asset imports) are reached through `@fm1box/twin/ui`: engine.ts, assets.ts, hardware/web-io.ts, hardware/services.ts, hardware/assets.ts.  Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`."
+       "text": "/twin — the fBox Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).  controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm) tiers      fidelity tiers (project-sim | binary-emu | hardware), unmodelled peripherals, snapshot limits session    TwinSession + BinaryEmuSession / ProjectSimSession device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline audio      WAV codec, analysis (peak, RMS, clipping, spectrum peak), meters midi       message description, routing, Standard MIDI File read/write, recorder, clock follower png        PNG encoder, RGB565 conversion, snapshot container shared     the worklet <-> UI shared state block and its lock-free rings processor  the AudioWorklet processor logic (TwinProcessorCore) headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker) hardware   capture of a real FM-1 (pure core): ring, state machine, MIDI allowlist, health, drift, timeline, alignment, hardware-in-the-loop comparison, pairing, manifest (docs/device-io-design.md §6)  Renderer-only parts (Web Audio / Web MIDI / Vite asset imports) are reached through `@fm1box/twin/ui`: engine.ts, assets.ts, hardware/web-io.ts, hardware/services.ts, hardware/assets.ts.  Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`."
       }
      ]
     }
@@ -2826,7 +2826,7 @@
      "kind": "class",
      "line": 338,
      "documented": true,
-     "summary": "Host simulation of an FM1box project. NOT proof of binary compatibility (see TIER_INFO['project-sim']).",
+     "summary": "Host simulation of an fBox project. NOT proof of binary compatibility (see TIER_INFO['project-sim']).",
      "signature": "class ProjectSimSession implements TwinSession",
      "tags": []
     }
@@ -3134,7 +3134,7 @@
      "kind": "type",
      "line": 7,
      "documented": true,
-     "summary": "Fidelity tiers of the FM1box Twin. Every session, tool result and UI surface carries one of these labels (mandate §12: native simulation is not proof of binary compatibility; label fidelity and missing peripherals). The lists below cite where each statement comes from — nothing here is inferred.",
+     "summary": "Fidelity tiers of the fBox Twin. Every session, tool result and UI surface carries one of these labels (mandate §12: native simulation is not proof of binary compatibility; label fidelity and missing peripherals). The lists below cite where each statement comes from — nothing here is inferred.",
      "signature": "type FidelityTier",
      "tags": []
     },
@@ -3189,7 +3189,7 @@
      "line": 101,
      "documented": false,
      "summary": "",
-     "signature": "const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = { 'project-sim': { tier: 'project-sim', label: 'Project simulation', summary: 'Host simulation of an FM1box project from shared DSP / screen / flow code. Fast and editable, but no ",
+     "signature": "const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = { 'project-sim': { tier: 'project-sim', label: 'Project simulation', summary: 'Host simulation of an fBox project from shared DSP / screen / flow code. Fast and editable, but no ta",
      "tags": []
     },
     {

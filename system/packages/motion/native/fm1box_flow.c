@@ -1,5 +1,5 @@
 /*
- * fm1box_flow.c - FM1box screen-flow and transition runtime. See fm1box_flow.h.
+ * fm1box_flow.c - fBox screen-flow and transition runtime. See fm1box_flow.h.
  *
  * C99, no dynamic allocation, no floating point, no 64-bit arithmetic. Every function here mirrors a
  * function of the TypeScript reference (packages/motion/src):

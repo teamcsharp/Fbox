@@ -55,7 +55,7 @@ describe('preflightChecks', () => {
     // the backup gate says precisely what a reference package does not contain
     expect(byId(checks, 'backup.known-good').detail).toMatch(/does NOT contain user patches/);
     expect(byId(checks, 'layout.user-data')).toMatchObject({ blocking: false });
-    expect(byId(checks, 'recovery.path').detail).toMatch(/MvaveFM1Unbricker.*FM1box cannot do this step itself/);
+    expect(byId(checks, 'recovery.path').detail).toMatch(/MvaveFM1Unbricker.*fBox cannot do this step itself/);
   });
 
   const invalid = set.update.fwsc.slice();

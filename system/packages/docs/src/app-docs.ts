@@ -86,9 +86,9 @@ export function generateAppReference(input: { tools: readonly AppToolInfo[]; ui?
     sections.push('## Commands');
     sections.push(mdTable(['Command', 'Group', 'Keys', 'Id'], ui.commands.map((c) => [mdEsc(c.title.replace(/…$/, '')), mdEsc(c.group ?? ''), (Array.isArray(c.keys) ? c.keys : c.keys ? [c.keys] : []).map((k) => mdCode(k)).join(' or '), mdCode(c.id)])));
   }
-  return frontMatter({ title: 'FM1box application reference', kind: 'reference', version: input.appVersion }) + mdJoin([
-    '# FM1box application reference',
-    `Every operation in FM1box is a registered tool — the same tools the assistant uses. This reference is generated from the tool registry (${input.tools.length} tools)${ui ? ' and the registered panels, dialogs and commands' : ''}.`,
+  return frontMatter({ title: 'fBox application reference', kind: 'reference', version: input.appVersion }) + mdJoin([
+    '# fBox application reference',
+    `Every operation in fBox is a registered tool — the same tools the assistant uses. This reference is generated from the tool registry (${input.tools.length} tools)${ui ? ' and the registered panels, dialogs and commands' : ''}.`,
     ...sections,
   ]);
 }
@@ -103,8 +103,8 @@ export function generateAppHotkeys(input: { commands: AppUiInfo['commands']; app
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g)!.push([mdEsc(keys.join(', ').replace(/Mod\+/g, 'Ctrl+')), mdEsc(c.title.replace(/…$/, ''))]);
   }
-  return frontMatter({ title: 'FM1box keyboard shortcuts', kind: 'hotkeys', version: input.appVersion }) + mdJoin([
-    '# FM1box keyboard shortcuts',
+  return frontMatter({ title: 'fBox keyboard shortcuts', kind: 'hotkeys', version: input.appVersion }) + mdJoin([
+    '# fBox keyboard shortcuts',
     'Shortcuts do not fire while you type in a text field (except the command palette and save). On macOS, Ctrl is ⌘.',
     ...[...groups.entries()].flatMap(([g, rows]) => [`## ${mdEsc(g)}`, mdTable(['Keys', 'Action'], rows)]),
     groups.size ? null : 'No keyboard shortcuts are registered.',

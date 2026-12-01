@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box Blender add-on -- pure colour quantisation helpers (no bpy import; unit-testable).
+# fBox Blender add-on -- pure colour quantisation helpers (no bpy import; unit-testable).
 """RGB565 / 1-bit quantisation previews for images destined for the FM-1 display."""
 
 

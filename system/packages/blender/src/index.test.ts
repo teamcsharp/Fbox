@@ -53,7 +53,7 @@ describe('Scene IR schema', () => {
     expect(codeOf(() => parseIr([ir]))).toBe('invalid_ir');
     // a newer version is rejected even when the rest of the document is garbage (no partial reads)
     expect(codeOf(() => parseIr({ format: IR_FORMAT, irVersion: 99, screens: 'nonsense' }))).toBe('unsupported_version');
-    try { parseIr({ ...ir, irVersion: 2 }); } catch (e) { expect((e as IrError).hint).toMatch(/Update FM1box|add-on/); }
+    try { parseIr({ ...ir, irVersion: 2 }); } catch (e) { expect((e as IrError).hint).toMatch(/Update fBox|add-on/); }
   });
 
   it('rejects malformed documents with a path to the problem', () => {
@@ -269,7 +269,7 @@ describe('irToProjectCommands', () => {
   it('keeps opaque Blender state in the project and hands it back verbatim', () => {
     const project = sampleProject();
     const ir = clone(toIr(project));
-    ir.blender = { camera: { name: 'FM1box Camera', orthoScale: 240 }, materials: { Gold: { baseColor: [1, 0.8, 0, 1] } } };
+    ir.blender = { camera: { name: 'fBox Camera', orthoScale: 240 }, materials: { Gold: { baseColor: [1, 0.8, 0, 1] } } };
     ir.screens[0]!.blender = { object: 'FM1 Screen Main', location: [0, 0, 0] };
     irWidget(ir, 'w_panel').blender = { object: 'Header panel', material: 'Gold', rotation: [0, 0, 0.1] };
     irWidget(ir, 'w_dot').blender = { object: 'Dot' };

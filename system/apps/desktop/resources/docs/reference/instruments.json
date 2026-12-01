@@ -176,7 +176,7 @@
      "kind": "function",
      "line": 95,
      "documented": true,
-     "summary": "Search the catalogue: all words of `query` must occur in the id, name, category, tier, tags or description. For instruments and engines the namespace of the id (\"fm1box.\", \"official.\") is not searched, so \"fm\" finds FM instruments rather than everything FM1box made.",
+     "summary": "Search the catalogue: all words of `query` must occur in the id, name, category, tier, tags or description. For instruments and engines the namespace of the id (\"fm1box.\", \"official.\") is not searched, so \"fm\" finds FM instruments rather than everything fBox made.",
      "signature": "function searchCatalog(q: CatalogQuery = {}, source: ComponentManifest[] = allComponents()):",
      "tags": []
     },
@@ -1146,7 +1146,7 @@
      "kind": "const",
      "line": 73,
      "documented": true,
-     "summary": "Extra facts for engines inventoried from firmware/SDK sources (never FM1box originals).",
+     "summary": "Extra facts for engines inventoried from firmware/SDK sources (never fBox originals).",
      "signature": "const EngineInfo",
      "tags": []
     },
@@ -1155,7 +1155,7 @@
      "kind": "const",
      "line": 97,
      "documented": true,
-     "summary": "Schema of a catalogue entry: a node type, an FM1box instrument template or an inventoried firmware engine, with its ports, parameters, presets, estimated cost, per-target support and provenance.",
+     "summary": "Schema of a catalogue entry: a node type, an fBox instrument template or an inventoried firmware engine, with its ports, parameters, presets, estimated cost, per-target support and provenance.",
      "signature": "const ComponentManifest",
      "tags": []
     },
@@ -1164,7 +1164,7 @@
      "kind": "const",
      "line": 122,
      "documented": true,
-     "summary": "Provenance stamped on every FM1box built-in kernel / instrument (origin `fm1box-builtin`, no upstream code).",
+     "summary": "Provenance stamped on every fBox built-in kernel / instrument (origin `fm1box-builtin`, no upstream code).",
      "signature": "const BUILTIN_PROVENANCE: Provenance",
      "tags": []
     },
@@ -1237,7 +1237,7 @@
      "kind": "const",
      "line": 127,
      "documented": true,
-     "summary": "Engines of the official M-VAVE FM-1 firmware (tier `official`, kind `engine`): on the device each lives in the proprietary `libfm1_engine.a`; FM1box cannot render them. Parameters are raw integer pot positions 0..max as published by the SDK, each fact cited with its evidence and confidence.",
+     "summary": "Engines of the official M-VAVE FM-1 firmware (tier `official`, kind `engine`): on the device each lives in the proprietary `libfm1_engine.a`; fBox cannot render them. Parameters are raw integer pot positions 0..max as published by the SDK, each fact cited with its evidence and confidence.",
      "signature": "const OFFICIAL_ENGINES: ComponentManifest[]",
      "tags": []
     },
@@ -1278,7 +1278,7 @@
      "kind": "interface",
      "line": 79,
      "documented": true,
-     "summary": "A built-in FM1box instrument: a DSP graph template plus presets and a demo phrase.",
+     "summary": "A built-in fBox instrument: a DSP graph template plus presets and a demo phrase.",
      "signature": "interface InstrumentTemplate",
      "tags": []
     },
@@ -1287,7 +1287,7 @@
      "kind": "const",
      "line": 97,
      "documented": true,
-     "summary": "All built-in instruments in catalogue order (FM1box originals built from FM1box kernels, not official engines).",
+     "summary": "All built-in instruments in catalogue order (fBox originals built from fBox kernels, not official engines).",
      "signature": "const INSTRUMENT_TEMPLATES: InstrumentTemplate[]",
      "tags": []
     },
@@ -1812,7 +1812,7 @@
      "kind": "function",
      "line": 231,
      "documented": true,
-     "summary": "Add a catalogue instrument or engine to the project (Instrument + DspGraph for FM1box instruments).",
+     "summary": "Add a catalogue instrument or engine to the project (Instrument + DspGraph for fBox instruments).",
      "signature": "function addCatalogEntryCommand(project: Project, catalogId: string, name?: string):",
      "tags": []
     },
@@ -1871,7 +1871,7 @@
      "kind": "function",
      "line": 517,
      "documented": true,
-     "summary": "Left panel: catalogue of FM1box instruments, firmware engines and node types, plus the project's own instruments.",
+     "summary": "Left panel: catalogue of fBox instruments, firmware engines and node types, plus the project's own instruments.",
      "signature": "function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: LibraryFilter })",
      "tags": []
     },

@@ -1,7 +1,7 @@
-# FM1box changelog
+# fBox changelog
 
-Every change to FM1box is recorded here, newest first. This file is the single source: the app renders it
-in several visual styles (Help → Changelog, or the FM1box icon in the top-left corner).
+Every change to fBox is recorded here, newest first. This file is the single source: the app renders it
+in several visual styles (Help → Changelog, or the fBox icon in the top-left corner).
 
 ## 0.1.0 — 2026.12.01
 [click to download](fm1box:customer-copy)
@@ -13,7 +13,7 @@ in several visual styles (Help → Changelog, or the FM1box icon in the top-left
 - app: command palette, menus and keyboard shortcuts with a cheat sheet
 - app: undo and redo for every change, manual or by the assistant
 - app: projects autosave and reopen intact after a restart
-- app: FM1box icon menu with splash screen, welcome screen and this changelog
+- app: fBox icon menu with splash screen, welcome screen and this changelog
 - app: changelog and documentation shown in several visual styles from one markdown source
 - security: sandboxed renderer with no network access, strict content security policy and a single validated tool channel
 - security: every flash to a device needs a fresh operator approval with a typed confirmation
@@ -57,8 +57,8 @@ in several visual styles (Help → Changelog, or the FM1box icon in the top-left
 - export: File → Export customer copy writes a clean zip with the app, launcher, docs, licences and a hashed manifest
 - export: customer copies never contain settings, credentials, servers, backups, firmware library or models
 - docs: setup guide, licence audit, hardware profile and risk register
-- blender: optional Blender integration — a Blender 3.6–4.x add-on (sidebar tab FM1box: 240x240 pixel-exact scene setup with band guides, widget metadata and bindings, Import / Export / Validate, file-based live link) and a Blender panel in FM1box (detect, install add-on, export, open in Blender, import as one undo step, live reload, round-trip check); screens, widgets, bindings, focus order and motions survive a round trip as editable widgets, and marked 3D objects render to exact-size PNG assets. Verified headless with Blender 4.0.2; not validated on hardware
-- build: FM1box downloads and verifies the JieLi pi32v2 compiler (every file checked against the official SDK's hashes; never bundled) and the Zig host compiler, with resumable downloads and a clear status and fix for each toolchain
+- blender: optional Blender integration — a Blender 3.6–4.x add-on (sidebar tab fBox: 240x240 pixel-exact scene setup with band guides, widget metadata and bindings, Import / Export / Validate, file-based live link) and a Blender panel in fBox (detect, install add-on, export, open in Blender, import as one undo step, live reload, round-trip check); screens, widgets, bindings, focus order and motions survive a round trip as editable widgets, and marked 3D objects render to exact-size PNG assets. Verified headless with Blender 4.0.2; not validated on hardware
+- build: fBox downloads and verifies the JieLi pi32v2 compiler (every file checked against the official SDK's hashes; never bundled) and the Zig host compiler, with resumable downloads and a clear status and fix for each toolchain
 - build: Build turns a designed project (screens, transitions and a DSP instrument) into an FM-1 firmware package for the community felucca-bsp platform; tested in the emulator (screens match the editor pixel for pixel, MIDI notes play), not yet on a device
 - build: incremental builds recompile only what changed, and compiler and linker errors appear as file:line:column with a hint in the Build Log
 - build: the Deployment sidebar shows the source layout, every build artifact with size and hash, and a to-scale 1 MiB flash map with verified addresses, protected regions and a diff against an installed or backup image
@@ -67,7 +67,7 @@ in several visual styles (Help → Changelog, or the FM1box icon in the top-left
 - anatomy: Widget study — every firmware's screens are broken into UI elements (text, boxes, lines, icons, meters) with position, colours, font, bound state, controls and the source line; copy any screen into your project as an editable component (canvas widgets, never a picture) with its provenance and licence
 - anatomy: Anatomy panel in the anatomy workspace and Anatomy / Compare tabs in the Firmware Workbench: pick a firmware and version, browse entities with confidence badges, read the cited source lines or the disassembly with cross-references, preview carved assets, search, compare versions, see the capability matrix, and copy instruments, screens and widgets to the project
 - anatomy: Whole-corpus analysis is about 5x faster (a C-scanner slowdown on large tables fixed, analyses run on several worker threads); packages that cannot be opened are now listed as failed in the firmware matrix instead of analysed
-- docs: FM1box icon menu at the top left opens the splash screen, the welcome screen (also over an open project), the changelog, the documentation and About
+- docs: fBox icon menu at the top left opens the splash screen, the welcome screen (also over an open project), the changelog, the documentation and About
 - docs: changelog viewer opens in the ledger style, with style switcher, release filter, search, copy as markdown and export, and refreshes by itself when docs/changelog.md changes
 - docs: six documentation styles over one markdown source: ledger, feature index (search with the / key, group chips, expandable rows), printable manual, firmware page, controls reference and plain reading
 - docs: documentation browser for every product document plus a generated app reference (every tool with its inputs and permissions) and keyboard shortcuts, in any style
@@ -104,7 +104,7 @@ in several visual styles (Help → Changelog, or the FM1box icon in the top-left
 - composer: drag elements of several firmwares onto one composition. Conflicts - clashing names, two audio or screen owners, double-booked controls among the FM-1's 49, storage, licences, the memory budget - are listed with one-click fixes, and Generate adapters writes the C glue, byte-identical copies, provenance and licence texts into the project; Copy to project adds them as source instruments, editable canvas widgets and control-map entries.
 - composer: Build & test builds the composed firmware, tests each element on its own (its original tests in a WASI sandbox, a harness build in the emulator) and compares the result with the original firmwares in the emulator (pitch, screens pixel by pixel); every check becomes a project test. Shown working for the Felucca-Engines ANALOG engine with the Dinghy main page. Emulator only: not yet validated on the hardware.
 - setup: the Ready step says 'ready, not fully verified' and names the smoke checks that could not run, instead of a green check
-- settings: 'Remove FM1box data' deletes credentials, managed tools, logs, diagnostics and setup state after confirmation (projects are kept); the removal plan states what the uninstaller does
+- settings: 'Remove fBox data' deletes credentials, managed tools, logs, diagnostics and setup state after confirmation (projects are kept); the removal plan states what the uninstaller does
 - settings: 'Test inference and tool calling' for any endpoint and model; a model the server does not offer is refused in Setup; GGUF file import into Ollama
 - setup: guided example project on the Ready step; bundled components panel; pausing and resuming a running step no longer lets the old run complete it
 - motion: cost estimates now include an estimated frame time in ms (assumed 12 MHz display SPI, 360 MHz CPU; labelled inferred); thumbnails and the transition preview warn when image assets failed or are still loading; invalid sprite sheet geometry gets its own finding (sprite_invalid_sheet)
@@ -116,6 +116,7 @@ in several visual styles (Help → Changelog, or the FM1box icon in the top-left
 - device: Device panel picks any firmware from the hub library or a local file, with 'Go back to stock' and 'Update current firmware' shortcuts and the plan (steps, risk, operator actions, recovery)
 - device: simulator models Felucca-family boot-head rules and other firmware, with a cross-firmware package library for rehearsals; emulator evidence adds real Skiff 2.7.2 code (accepts its own package, refuses stock V16 with a foreign boot head, nothing written)
 - hub: firmwares are shown with their makers' own imagery - card and list thumbnails with logos, and a maker-style product page (hero, gallery, logo, tagline, README, header in the maker's colour) at the top of the Workbench Overview, every picture and text credited; fetched by hub.media.refresh only from the maker's sources (catalogue picture, README, custom social preview, release images, maker website) under robots.txt, the deny list, per-host rate limits, a 2 MiB cap, content sniffing and SVG sanitising; cached under the app cache (works offline, never exported or shipped); the firmware-card doc style credits donor firmwares; fixed a second typed import being silently dropped and the Overview calling Emulate available for firmware its workbench hides it from
+- security: redirects to hosts fBox must not fetch from are refused before they are contacted
 
 ### Fixes
 - Settings: an API key typed for an endpoint (or stored as a credential) no longer appears in the tool-call log; it is kept only in the operating system's credential storage

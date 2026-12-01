@@ -31,7 +31,7 @@ export const ADAPTER_LIBRARY: readonly AdapterTemplate[] = [
   },
   {
     id: 'contract.felucca-engine', kind: 'contract', provides: ['NVOICE', 'NPART', 'track_t', 'track', 'trk', 'P_ATK', 'P_REL', 'P_FTYPE', 'P_E0', 'P_E1', 'P_E2', 'P_E3', 'P_E4', 'P_E5', 'P_E6', 'P_E7', 'P_COUNT'],
-    description: 'Host of a Felucca engine_t: parts, voices, voice allocation, the plain envelope of the engines\' own test host, per-block modulation, Q15 -> Q23 stereo, behind the FM1box component interface.',
+    description: 'Host of a Felucca engine_t: parts, voices, voice allocation, the plain envelope of the engines\' own test host, per-block modulation, Q15 -> Q23 stereo, behind the fBox component interface.',
     evidence: 'Felucca-Engines src/felucca_engine.h:10-20,42-56 (the host contract) and tests/fe_host.c:13-28,43-102 (the reference host, MIT)',
   },
   {
@@ -80,7 +80,7 @@ export function classifyExternal(name: string, world: string, definedIn: { role:
   if (LIBC.has(name)) {
     return LIBC_ON_TARGET.has(name)
       ? { category: 'libc', adapter: 'libc.platform', note: 'provided by the platform libc (felucca-bsp chip/libc.c)' }
-      : { category: 'libc', adapter: null, note: 'C library function: the FM1box target has no C library (freestanding); needs an own implementation' };
+      : { category: 'libc', adapter: null, note: 'C library function: the fBox target has no C library (freestanding); needs an own implementation' };
   }
   for (const t of ADAPTER_LIBRARY) if (t.provides.includes(name)) return { category: categoryOf(t.kind), adapter: t.id, note: t.description };
   if (/^__builtin_/.test(name)) return { category: 'libc', adapter: 'compiler', note: 'compiler builtin' };

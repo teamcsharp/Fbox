@@ -69,7 +69,7 @@ function targetGraph(project: Project, i: { graphId?: string; instrumentId?: str
   if (!i.instrumentId) fail('invalid_input', 'Give graphId or instrumentId.');
   const inst = instrumentOf(project, i.instrumentId);
   if (inst.kind !== 'graph' || !inst.graphId) {
-    fail('unsupported', `Instrument "${inst.name}" is a firmware/SDK engine reference (kind "source"); FM1box has no DSP graph for it and cannot render it.`, { hint: 'Only FM1box graph instruments can be rendered here. Engines from firmware play in the Twin from their own code.' });
+    fail('unsupported', `Instrument "${inst.name}" is a firmware/SDK engine reference (kind "source"); fBox has no DSP graph for it and cannot render it.`, { hint: 'Only fBox graph instruments can be rendered here. Engines from firmware play in the Twin from their own code.' });
   }
   return graphOf(project, inst.graphId);
 }
@@ -163,7 +163,7 @@ export function createInstrumentsTools(host: HostServices): ToolDef[] {
     // ------------------------------------------------------------------------------------------ catalogue
     defineTool({
       name: 'instrument.catalog', family: 'instrument', version: '1.0.0', readOnly: true, permissions: [],
-      description: 'Search the instrument and component catalogue. tier tells who made an entry: "fm1box-builtin" (FM1box originals), "official" (engines of the official firmware: proprietary on the device, catalogue + parameters only), "community" (other firmware). kind: instrument | engine | node.',
+      description: 'Search the instrument and component catalogue. tier tells who made an entry: "fm1box-builtin" (fBox originals), "official" (engines of the official firmware: proprietary on the device, catalogue + parameters only), "community" (other firmware). kind: instrument | engine | node.',
       input: z.object({
         query: z.string().max(80).optional(), kind: z.enum(['instrument', 'engine', 'node']).optional(),
         tier: z.enum(['fm1box-builtin', 'official', 'community', 'custom']).optional(), category: z.string().optional(), limit: z.number().int().min(1).max(100).default(30),
@@ -186,7 +186,7 @@ export function createInstrumentsTools(host: HostServices): ToolDef[] {
             scope: 'project', id: inst.id, name: inst.name, kind: inst.kind, category: inst.category, graphId: inst.graphId ?? null,
             params: graph ? graph.params.map((p) => ({ ...paramLine(p), value: p.default, targets: p.targets.map((t) => `${t.node}.${t.param}`) })) : [],
             presets: inst.presets.map((p) => ({ id: p.id, name: p.name, values: Object.keys(p.values).length })),
-            ...(inst.sourceRef ? { source: inst.sourceRef, note: 'Firmware/SDK engine reference: FM1box has no DSP graph for it.' } : {}),
+            ...(inst.sourceRef ? { source: inst.sourceRef, note: 'Firmware/SDK engine reference: fBox has no DSP graph for it.' } : {}),
             ...(graph ? { polyphony: graph.polyphony, nodes: graph.nodes.length } : {}),
             provenance: inst.provenance ?? null,
           };
@@ -198,7 +198,7 @@ export function createInstrumentsTools(host: HostServices): ToolDef[] {
     }),
     defineTool({
       name: 'instrument.add', family: 'instrument', version: '1.0.0', permissions: [...WRITE],
-      description: 'Add a catalogue entry to the project. FM1box instruments create an Instrument plus its editable DSP graph. Official/community engines create a "source" Instrument that references the firmware code (no graph: FM1box cannot render or edit their DSP).',
+      description: 'Add a catalogue entry to the project. fBox instruments create an Instrument plus its editable DSP graph. Official/community engines create a "source" Instrument that references the firmware code (no graph: fBox cannot render or edit their DSP).',
       input: z.object({ catalogId: z.string(), name: z.string().min(1).max(64).optional() }),
       summarize: (i) => `Add instrument ${i.catalogId}`,
       handler: (i, ctx) => {
@@ -214,7 +214,7 @@ export function createInstrumentsTools(host: HostServices): ToolDef[] {
           graphId: made.graph?.id ?? null, presets: made.instrument.presets.length,
           ...(made.graph ? { nodes: made.graph.nodes.length, polyphony: made.graph.polyphony, params: made.graph.params.map((x) => x.id) } : {}),
           ...(made.firmware ? { firmwareRefAdded: made.firmware.id } : {}),
-          ...(made.instrument.kind === 'source' ? { note: 'Source engine: catalogue entry and parameter schema only. On the device it is rendered by firmware code, not by an FM1box graph.' } : {}),
+          ...(made.instrument.kind === 'source' ? { note: 'Source engine: catalogue entry and parameter schema only. On the device it is rendered by firmware code, not by an fBox graph.' } : {}),
         };
       },
     }),
@@ -537,7 +537,7 @@ export function createInstrumentsTools(host: HostServices): ToolDef[] {
     }),
     defineTool({
       name: 'dsp.defineCustomNode', family: 'dsp', version: '1.0.0', permissions: [...WRITE],
-      description: 'Define (or with remove: true, delete) a custom DSP node type "custom.<name>" in the FM1box kernel language. The definition is type-checked before it is stored. On the host custom nodes run through an interpreter (slower than built-in nodes); for the target the same code is emitted as C. Body syntax: `let x = expr;`, assignments to state/outputs, `if (...) { } else { }`, and `loop { }` over the frames of a block (audio ports are read/written inside it). Types f32 and i32; functions: abs sqrt min max clamp float int floor fract sin1 sinq exp2 mtof db2lin tanh tanpi polyblep t60 lcg rnd lerp; names sr, n, nf, i.',
+      description: 'Define (or with remove: true, delete) a custom DSP node type "custom.<name>" in the fBox kernel language. The definition is type-checked before it is stored. On the host custom nodes run through an interpreter (slower than built-in nodes); for the target the same code is emitted as C. Body syntax: `let x = expr;`, assignments to state/outputs, `if (...) { } else { }`, and `loop { }` over the frames of a block (audio ports are read/written inside it). Types f32 and i32; functions: abs sqrt min max clamp float int floor fract sin1 sinq exp2 mtof db2lin tanh tanpi polyblep t60 lcg rnd lerp; names sr, n, nf, i.',
       input: z.object({ definition: z.record(z.string(), z.unknown()).optional(), id: z.string().optional(), remove: z.boolean().default(false) }),
       handler: (i, ctx) => {
         const p = host.requireProject();

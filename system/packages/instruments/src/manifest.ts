@@ -69,9 +69,9 @@ export type ControlHint = z.infer<typeof ControlHint>;
 export const EvidenceItem = z.object({ claim: z.string(), cite: z.string(), confidence: Confidence });
 export type EvidenceItem = z.infer<typeof EvidenceItem>;
 
-/** Extra facts for engines inventoried from firmware/SDK sources (never FM1box originals). */
+/** Extra facts for engines inventoried from firmware/SDK sources (never fBox originals). */
 export const EngineInfo = z.object({
-  /** Always `source`: usable in a project only as a reference to firmware/SDK code, not as an FM1box graph. */
+  /** Always `source`: usable in a project only as a reference to firmware/SDK code, not as an fBox graph. */
   kind: z.literal('source'),
   /** The symbol / enum value that selects the engine upstream. */
   symbol: z.string(),
@@ -91,14 +91,14 @@ export const EngineInfo = z.object({
 export type EngineInfo = z.infer<typeof EngineInfo>;
 
 /**
- * Schema of a catalogue entry: a node type, an FM1box instrument template or an inventoried firmware engine,
+ * Schema of a catalogue entry: a node type, an fBox instrument template or an inventoried firmware engine,
  * with its ports, parameters, presets, estimated cost, per-target support and provenance.
  */
 export const ComponentManifest = z.object({
   id: z.string(),
   name: z.string(),
   category: z.string(),
-  /** `node`: a DSP graph node type; `instrument`: an FM1box graph template; `engine`: an inventoried firmware engine. */
+  /** `node`: a DSP graph node type; `instrument`: an fBox graph template; `engine`: an inventoried firmware engine. */
   kind: z.enum(['node', 'instrument', 'engine']),
   /** Who made it. Only `official` entries are capabilities of the official firmware. */
   tier: z.enum(['fm1box-builtin', 'official', 'community', 'custom']),
@@ -118,12 +118,12 @@ export const ComponentManifest = z.object({
 });
 export type ComponentManifest = z.infer<typeof ComponentManifest>;
 
-/** Provenance stamped on every FM1box built-in kernel / instrument (origin `fm1box-builtin`, no upstream code). */
+/** Provenance stamped on every fBox built-in kernel / instrument (origin `fm1box-builtin`, no upstream code). */
 export const BUILTIN_PROVENANCE: Provenance = {
   origin: 'fm1box-builtin',
-  license: 'FM1box',
+  license: 'fBox',
   confidence: 'verified-source',
-  note: 'FM1box original kernel, written for this project in the FM1box kernel language; no upstream code.',
+  note: 'fBox original kernel, written for this project in the fBox kernel language; no upstream code.',
 };
 const COST_BASIS = 'Counted from the kernel IR (4-byte fields; ~6 code bytes per IR node assumed; weighted operation count). Not measured on hardware.';
 
@@ -162,7 +162,7 @@ export function manifestFromKernel(k: CheckedKernel, tier: 'fm1box-builtin' | 'c
         { target: 'fm1-device', status: 'unverified', note: 'Never run on hardware.' },
       ],
     provenance: tier === 'custom' ? { origin: 'user', confidence: 'verified-source', note: 'Custom kernel defined in this project.' } : BUILTIN_PROVENANCE,
-    license: tier === 'custom' ? 'project' : 'FM1box',
+    license: tier === 'custom' ? 'project' : 'fBox',
     tags: [def.category, ...(def.scope === 'global' ? ['global'] : []), ...(def.breaksCycle ? ['feedback'] : [])],
   };
 }

@@ -375,7 +375,7 @@ const urlKey = (u: string): string => u.replace(/\/+$/, '').toLowerCase();
 const STATE_HELP: Record<string, string> = {
   reachable: 'An inference server answers here.',
   unauthorized: 'A server answers but wants an API key.',
-  incompatible: 'Something answers, but it is not an inference server FM1box can use.',
+  incompatible: 'Something answers, but it is not an inference server fBox can use.',
   offline: 'Nothing answers at this address.',
 };
 
@@ -455,7 +455,7 @@ function EndpointManager({ settings, onChanged, lanProgress }: { settings: Setti
       <div className="fm-rt-row"><Btn disabled={act.busy || settings.providers.length === 0} title="Contact the saved endpoints again and show their current state" onClick={() => void discover(false)}>Check saved endpoints</Btn></div>
       <label className="fm-rt-check">
         <input type="checkbox" checked={consent} disabled={!lanReady} title="Your consent for a bounded search of your own private network" onChange={(e) => setConsent(e.target.checked)} />
-        <span>Allow FM1box to look for inference servers on the private network this computer is directly attached to: an mDNS query and a connection attempt to ports {LAN_PROBE_LIMITS.ports.join(', ')} on at most {LAN_PROBE_LIMITS.maxHosts} addresses. Public addresses are never contacted.</span>
+        <span>Allow fBox to look for inference servers on the private network this computer is directly attached to: an mDNS query and a connection attempt to ports {LAN_PROBE_LIMITS.ports.join(', ')} on at most {LAN_PROBE_LIMITS.maxHosts} addresses. Public addresses are never contacted.</span>
       </label>
       <div className="fm-rt-row"><Btn disabled={!consent || !lanReady || act.busy} title="Look for inference servers on your private network (needs the consent above)" onClick={() => void discover(true)}>Search my network</Btn>{act.busy && lanProgress ? <span className="fm-rt-muted">{lanProgress.phase}: {lanProgress.done} / {lanProgress.total}</span> : null}</div>
       {result ? (
@@ -536,7 +536,7 @@ function ConfigureForm({ view, system, onSaved, deviceProfiles, saveLabel }: { v
       </div>
       <div className="fm-rt-field">
         <label>Audio input</label>
-        <select aria-label="Audio input" title="Audio input FM1box may record from; none is opened until a feature asks for it" value={audio.inputDevice ?? ''} onChange={(e) => setAudio((a) => ({ ...a, inputDevice: e.target.value || null }))}>
+        <select aria-label="Audio input" title="Audio input fBox may record from; none is opened until a feature asks for it" value={audio.inputDevice ?? ''} onChange={(e) => setAudio((a) => ({ ...a, inputDevice: e.target.value || null }))}>
           <option value="">None</option>
           {inputs.map((e) => <option key={`${e.id ?? ''}${e.name}`} value={e.name}>{e.name}</option>)}
         </select>
@@ -623,7 +623,7 @@ const PROFILES: { id: Profile; title: string; text: string }[] = [
   { id: 'standalone', title: 'Standalone', text: 'Everything runs on this computer. No network is needed after setup. Recommended.' },
   { id: 'private-network', title: 'Private network', text: 'Also use inference servers on your own network that you approve. Nothing leaves your network.' },
   // Remote build, Blender and emulation workers are not implemented: the card promises only what exists.
-  { id: 'developer', title: 'Developer', text: 'Private network, for working on FM1box itself. Only inference servers can be added in this build; remote build, Blender and emulation workers are not available yet.' },
+  { id: 'developer', title: 'Developer', text: 'Private network, for working on fBox itself. Only inference servers can be added in this build; remote build, Blender and emulation workers are not available yet.' },
 ];
 
 type Advance = (input: Record<string, unknown>) => Promise<SetupView | undefined>;
@@ -663,7 +663,7 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
   if (plan.error || !plan.data || !rec) return <ErrorBox error={plan.error ?? { message: 'No plan available.' }} onRetry={plan.reload} />;
   return (
     <div data-testid="inference-step" data-ready={ready} data-model={model ?? ''}>
-      <p>FM1box runs a small language model on this computer through Ollama. {rec.mode === 'cpu' ? 'No usable GPU acceleration was verified, so the model will run on the processor (slower).' : `Detected ${rec.gpuName ?? 'a GPU'} with ${fmtBytes(rec.gpuMemoryBytes)} of ${rec.mode === 'unified' ? 'unified' : 'video'} memory.`}</p>
+      <p>fBox runs a small language model on this computer through Ollama. {rec.mode === 'cpu' ? 'No usable GPU acceleration was verified, so the model will run on the processor (slower).' : `Detected ${rec.gpuName ?? 'a GPU'} with ${fmtBytes(rec.gpuMemoryBytes)} of ${rec.mode === 'unified' ? 'unified' : 'video'} memory.`}</p>
       <table className="fm-rt-table">
         <thead><tr><th /><th>Model</th><th>Size</th><th>Download</th><th>Memory (est.)</th><th>Fit</th></tr></thead>
         <tbody>
@@ -752,14 +752,14 @@ function FirmwareStep({ job }: { job: ProvisionJobStatus | null }) {
   const zig = plan.data.steps.find((s) => s.id === 'zig');
   return (
     <div>
-      <p>Host and preview builds use the zig toolchain, which FM1box can download for you. Tools FM1box may not redistribute are imported from where you installed them.</p>
+      <p>Host and preview builds use the zig toolchain, which fBox can download for you. Tools fBox may not redistribute are imported from where you installed them.</p>
       <h3>Compiler</h3>
       <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'zig'} reload={plan.reload} />
       {zig?.kind === 'download-extract' && zig.downloadBytes === null && !zig.blocked ? <div className="fm-rt-row"><Btn disabled={act.busy} title="Ask ziglang.org for the current zig release and its size (one request; nothing is downloaded)" onClick={() => void act.run(async () => { await call('provision.resolve'); plan.reload(); })}>Look up the download size</Btn></div> : null}
       <ErrorBox error={act.error} />
       <h3>You provide</h3>
       <ImportsPanel plan={plan.data} reload={plan.reload} />
-      <h3>Shipped with FM1box</h3>
+      <h3>Shipped with fBox</h3>
       <ComponentsPanel />
     </div>
   );
@@ -824,7 +824,7 @@ function ReadyPanel({ view, onFinish }: { view: SetupView; onFinish: () => void 
   const total = smoke?.results.length ?? null;
   const notRun = v.unverified;
   const state = v.degraded ? 'degraded' : notRun.length ? 'unverified' : v.verified ? 'verified' : 'unverified';
-  const headline = state === 'degraded' ? 'FM1box is ready, with limitations' : state === 'unverified' ? 'FM1box is ready, not fully verified' : 'FM1box is ready';
+  const headline = state === 'degraded' ? 'fBox is ready, with limitations' : state === 'unverified' ? 'fBox is ready, not fully verified' : 'fBox is ready';
   const names = notRun.map((u) => u.title).join(', ');
   const body = state === 'degraded'
     ? 'Some checks failed and you chose to continue. The failed checks and what to do about them are listed below; repair them any time in Settings → Diagnostics.'
@@ -845,7 +845,7 @@ function ReadyPanel({ view, onFinish }: { view: SetupView; onFinish: () => void 
       ) : null}
       {smoke ? <div style={{ textAlign: 'left', maxWidth: 760, margin: '16px auto' }}><SmokeResults report={smoke} /></div> : null}
       <GuidedExample />
-      <Btn kind="primary" data-testid="setup-finish" title="Close setup and start using FM1box" onClick={onFinish}>Start using FM1box</Btn>
+      <Btn kind="primary" data-testid="setup-finish" title="Close setup and start using fBox" onClick={onFinish}>Start using fBox</Btn>
     </div>
   );
 }
@@ -882,7 +882,7 @@ function GuidedExample() {
             <li>Deployment workspace: build and check the budget. Writing to a connected FM-1 always asks you first.</li>
           </ol>
         </>
-      ) : <p className="fm-rt-muted" style={{ margin: '6px 0 0' }}>A project to try FM1box on, with the first three things to do.</p>}
+      ) : <p className="fm-rt-muted" style={{ margin: '6px 0 0' }}>A project to try fBox on, with the first three things to do.</p>}
     </div>
   );
 }
@@ -982,7 +982,7 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
     const found = view.state.steps.discover.data as DependencySummary[] | undefined;
     panel = (
       <div>
-        <p>How should FM1box work on this computer? You can change this later in Settings.</p>
+        <p>How should fBox work on this computer? You can change this later in Settings.</p>
         <div className="fm-rt-cards" role="radiogroup" aria-label="Profile">
           {PROFILES.map((p) => (
             <button key={p.id} type="button" role="radio" className="fm-rt-card" data-profile={p.id} data-selected={chosenProfile === p.id} aria-checked={chosenProfile === p.id} title={`Choose the ${p.title.toLowerCase()} profile: ${p.text}`} disabled={act.busy} onClick={() => void advance({ action: 'set-profile', profile: p.id })}>
@@ -1029,13 +1029,13 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
     <div className="fm-rt fm-rt-wizard" data-testid="setup-wizard" data-step={viewing} data-current={current} data-status={vstep.status} data-working={working} data-paused={cancelled}>
       <div className="fm-rt-header">
         <div className="fm-rt-grow">
-          <h1>Set up FM1box</h1>
+          <h1>Set up fBox</h1>
           <div className="fm-rt-row" style={{ margin: '6px 0 0' }}>
             <div className="fm-rt-grow" data-testid="setup-progress" data-percent={percent}><Bar value={percent} max={100} /></div>
             <span className="fm-rt-muted" data-testid="setup-progress-text">Step {position} of {WIZARD_STEPS.length} · {percent}%</span>
           </div>
         </div>
-        <Btn disabled={act.busy} data-testid="setup-export" title="Write everything FM1box knows about this setup to one JSON file (no secrets)" onClick={() => void act.run(async () => setExported((await call<{ path: string }>('settings.exportDiagnostics', {})).path))}>Export diagnostics</Btn>
+        <Btn disabled={act.busy} data-testid="setup-export" title="Write everything fBox knows about this setup to one JSON file (no secrets)" onClick={() => void act.run(async () => setExported((await call<{ path: string }>('settings.exportDiagnostics', {})).path))}>Export diagnostics</Btn>
         {current !== 'ready' ? (cancelled ? <Btn kind="primary" data-testid="setup-resume" title="Continue setup where it was paused" onClick={() => void advance({ action: 'resume' })}>Resume</Btn> : <Btn data-testid="setup-pause" title="Stop what is running and keep the progress; resume any time (also after a restart)" onClick={() => void advance({ action: 'cancel' })}>Pause setup</Btn>) : null}
       </div>
       <div className="fm-rt-body">
@@ -1070,7 +1070,7 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
             <div className="fm-rt-alert" data-tone="danger" role="alert" data-testid="step-failure">
               <strong>{vstep.error.message}</strong>
               {vstep.error.remediation ? <div>{vstep.error.remediation}</div> : null}
-              <div className="fm-rt-muted">Attempt {vstep.attempts}{vstep.finishedAt ? `, ${new Date(vstep.finishedAt).toLocaleTimeString()}` : ''}. “Export diagnostics” writes everything FM1box knows about this failure to a file.</div>
+              <div className="fm-rt-muted">Attempt {vstep.attempts}{vstep.finishedAt ? `, ${new Date(vstep.finishedAt).toLocaleTimeString()}` : ''}. “Export diagnostics” writes everything fBox knows about this failure to a file.</div>
               <div style={{ marginTop: 6 }}><Btn kind="primary" data-testid="step-repair" title="Run this step again" onClick={() => void repair(viewing)}>{viewing === 'smoke-test' ? 'Repair: run the checks again' : 'Repair: run this step again'}</Btn></div>
             </div>
           ) : null}
@@ -1096,7 +1096,7 @@ function LanStep({ lanProgress }: { lanProgress: { phase: string; done: number; 
   if (!view.data) return view.error ? <ErrorBox error={view.error} onRetry={view.reload} /> : <p className="fm-rt-muted">Loading…</p>;
   return (
     <div>
-      <p>Optional. If you run Ollama, llama.cpp or vLLM on another computer in your own network, FM1box can use it. Add it by address, or let FM1box look for it.</p>
+      <p>Optional. If you run Ollama, llama.cpp or vLLM on another computer in your own network, fBox can use it. Add it by address, or let fBox look for it.</p>
       <EndpointManager settings={view.data.settings} onChanged={view.reload} lanProgress={lanProgress} />
     </div>
   );
@@ -1118,8 +1118,8 @@ const TABS: { id: SettingsTab; title: string; help: string }[] = [
   { id: 'ai', title: 'Local AI', help: 'Models per role, recommended models, model downloads and the Ollama service' },
   { id: 'network', title: 'Network', help: 'Approved inference endpoints on this computer or your private network' },
   { id: 'dependencies', title: 'Dependencies', help: 'Installed tools, repair of managed tools, and tools you provide' },
-  { id: 'diagnostics', title: 'Diagnostics', help: 'Diagnostics export, setup steps, and removing FM1box data before uninstalling (projects are kept)' },
-  { id: 'audit', title: 'Network log', help: 'Every network destination FM1box contacted or refused' },
+  { id: 'diagnostics', title: 'Diagnostics', help: 'Diagnostics export, setup steps, and removing fBox data before uninstalling (projects are kept)' },
+  { id: 'audit', title: 'Network log', help: 'Every network destination fBox contacted or refused' },
 ];
 
 function Toggle({ label, help, checked, onChange, disabled, testId }: { label: string; help: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; testId?: string }) {
@@ -1151,7 +1151,7 @@ function GeneralTab({ view, reload, deviceProfiles }: { view: SettingsView; relo
       <Toggle label="Strict offline mode" testId="settings-offline" checked={s.offline} disabled={act.busy} onChange={(v) => void set({ offline: v })}
         help="Nothing leaves this computer: no downloads, no private network servers, no name lookups. Only services on 127.0.0.1 are reachable. Everything that is already installed keeps working." />
       <Toggle label="Private network services" testId="settings-lan" checked={s.lanEnabled} disabled={act.busy || s.offline} onChange={(v) => void set({ lanEnabled: v })}
-        help={s.offline ? 'Has no effect while strict offline mode is on.' : 'Allow FM1box to contact the endpoints you approved on your own network. Unapproved addresses stay blocked.'} />
+        help={s.offline ? 'Has no effect while strict offline mode is on.' : 'Allow fBox to contact the endpoints you approved on your own network. Unapproved addresses stay blocked.'} />
       <ErrorBox error={act.error} />
       <ConfigureForm key={JSON.stringify([s.directories, s.deviceProfile, s.audio, s.midi])} view={view} system={system.data ?? null} deviceProfiles={deviceProfiles} saveLabel="Save" onSaved={reload} />
     </div>
@@ -1168,7 +1168,7 @@ function ServicesPanel({ onChanged }: { onChanged?: () => void }) {
   const services = list.data?.services ?? [];
   return (
     <div>
-      {services.length === 0 ? <p className="fm-rt-muted">No service has been started in this session. <Btn kind="link" disabled={act.busy} data-testid="services-start-ollama" title="Reuse an Ollama that already runs (never stopped by FM1box), or start one on 127.0.0.1" onClick={() => void op('services.start', 'ollama')}>Start Ollama</Btn></p> : (
+      {services.length === 0 ? <p className="fm-rt-muted">No service has been started in this session. <Btn kind="link" disabled={act.busy} data-testid="services-start-ollama" title="Reuse an Ollama that already runs (never stopped by fBox), or start one on 127.0.0.1" onClick={() => void op('services.start', 'ollama')}>Start Ollama</Btn></p> : (
         <table className="fm-rt-table">
           <thead><tr><th>Service</th><th>State</th><th>Address</th><th /></tr></thead>
           <tbody>
@@ -1180,11 +1180,11 @@ function ServicesPanel({ onChanged }: { onChanged?: () => void }) {
                 <td>
                   {s.managed ? (
                     <div className="fm-rt-row" style={{ margin: 0 }}>
-                      {s.state === 'stopped' || s.state === 'failed' ? <Btn disabled={act.busy} title={`Start ${s.name}`} onClick={() => void op('services.start', s.id)}>Start</Btn> : <Btn disabled={act.busy} title={`Stop ${s.name} (FM1box started it)`} onClick={() => void op('services.stop', s.id)}>Stop</Btn>}
+                      {s.state === 'stopped' || s.state === 'failed' ? <Btn disabled={act.busy} title={`Start ${s.name}`} onClick={() => void op('services.start', s.id)}>Start</Btn> : <Btn disabled={act.busy} title={`Stop ${s.name} (fBox started it)`} onClick={() => void op('services.stop', s.id)}>Stop</Btn>}
                       <Btn disabled={act.busy} title={`Stop and start ${s.name} again`} onClick={() => void op('services.restart', s.id)}>Restart</Btn>
                       <Btn title={`Show the last 200 output lines of ${s.name}`} onClick={() => void act.run(async () => setLogs({ id: s.id, lines: (await call<{ logs?: { at: string; stream: string; line: string }[] }>('services.list', { logsFor: s.id, logLines: 200 })).logs ?? [] }))}>Log</Btn>
                     </div>
-                  ) : <span className="fm-rt-muted">not managed by FM1box</span>}
+                  ) : <span className="fm-rt-muted">not managed by fBox</span>}
                 </td>
               </tr>
             ))}
@@ -1241,12 +1241,12 @@ function AiTab({ view, reload, job, onModelRoleChange }: { view: SettingsView; r
       <GgufImport onImported={() => ollama.reload()} />
       <h3>Services</h3>
       <ServicesPanel onChanged={reload} />
-      <p className="fm-rt-muted">Acceleration: Ollama picks CUDA, ROCm / Vulkan or Metal itself when a usable GPU and driver are present, and runs on the processor otherwise. FM1box does not override that choice; its model recommendation assumes processor-only speed when no acceleration was verified on this computer.</p>
+      <p className="fm-rt-muted">Acceleration: Ollama picks CUDA, ROCm / Vulkan or Metal itself when a usable GPU and driver are present, and runs on the processor otherwise. fBox does not override that choice; its model recommendation assumes processor-only speed when no acceleration was verified on this computer.</p>
     </div>
   );
 }
 
-/** Import a local .gguf file into the Ollama FM1box uses (models.importGguf); nothing is downloaded. */
+/** Import a local .gguf file into the Ollama fBox uses (models.importGguf); nothing is downloaded. */
 function GgufImport({ onImported }: { onImported: () => void }) {
   const [file, setFile] = useState('');
   const [name, setName] = useState('');
@@ -1293,11 +1293,11 @@ function DependenciesTab({ job }: { job: ProvisionJobStatus | null }) {
       <div className="fm-rt-row"><span className="fm-rt-grow fm-rt-muted" data-testid="deps-checked" data-at={deps.data?.discoveredAt ?? ''}>{deps.data ? `Checked ${new Date(deps.data.discoveredAt).toLocaleString()}` : 'Checking…'}</span><Btn disabled={deps.loading} data-testid="deps-rescan" title="Look for installed tools again (existing installs are never modified)" onClick={() => { setRefresh(true); deps.reload(); }}>Scan again</Btn></div>
       {deps.error ? <ErrorBox error={deps.error} onRetry={deps.reload} /> : deps.data ? <DependencyTable items={deps.data.dependencies} /> : <Bar value={null} max={null} />}
       <h3>Repair</h3>
-      <p className="fm-rt-muted" data-testid="deps-repair">Download again what FM1box manages itself. Existing installs of your own are never modified.</p>
+      <p className="fm-rt-muted" data-testid="deps-repair">Download again what fBox manages itself. Existing installs of your own are never modified.</p>
       {plan.data ? <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'ollama' || s.dependency === 'zig'} reload={() => { plan.reload(); deps.reload(); }} /> : null}
       <h3>You provide</h3>
       {plan.data ? <ImportsPanel plan={plan.data} reload={() => { plan.reload(); deps.reload(); }} /> : null}
-      <h3>Shipped with FM1box</h3>
+      <h3>Shipped with fBox</h3>
       <ComponentsPanel />
     </div>
   );
@@ -1339,7 +1339,7 @@ function DiagnosticsTab() {
           <Btn title="Open the first-run setup wizard at its current step" onClick={() => dialog.show('runtime.setup')}>Open the setup wizard</Btn>
         </>
       ) : <ErrorBox error={setup.error} onRetry={setup.reload} />}
-      <h3>Before uninstalling: remove FM1box data</h3>
+      <h3>Before uninstalling: remove fBox data</h3>
       {uninstall.data ? <RemoveData plan={uninstall.data} /> : <ErrorBox error={uninstall.error} onRetry={uninstall.reload} />}
     </div>
   );
@@ -1362,7 +1362,7 @@ function RemoveData({ plan }: { plan: UninstallPlan }) {
       {plan.notes.map((n) => <p key={n} className="fm-rt-muted">{n}</p>)}
       <strong>Always kept</strong>
       <ul data-section="preserves">{plan.preserves.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{itemPath(p)}<div className="fm-rt-muted">{p.why}</div></li>)}</ul>
-      <strong>Deleted by “Remove FM1box data”</strong>
+      <strong>Deleted by “Remove fBox data”</strong>
       <ul data-section="removes">{plan.removes.map((p) => <li key={`${p.id}${p.path}`} data-item={p.id}>{p.what}{itemPath(p)}</li>)}</ul>
       {plan.optional.length ? (
         <>
@@ -1383,15 +1383,15 @@ function RemoveData({ plan }: { plan: UninstallPlan }) {
         <div className="fm-rt-alert" data-tone={done.failed.length ? 'danger' : 'ok'} role="status" data-testid="remove-data-result" data-removed={done.removed.map((r) => r.id).join(' ')} data-failed={done.failed.map((f) => f.id).join(' ')}>
           <strong>Deleted: {done.removed.map((r) => r.what).join('; ') || 'nothing'}.</strong>
           {done.failed.length ? <div>Not deleted: {done.failed.map((f) => `${f.what} (${f.error})`).join('; ')}</div> : null}
-          <div>Quit FM1box now. Until you do, the lines it logs go to a new log file. The next start begins with first-run setup; your projects are still in the workspace folder.</div>
+          <div>Quit fBox now. Until you do, the lines it logs go to a new log file. The next start begins with first-run setup; your projects are still in the workspace folder.</div>
         </div>
       ) : (
         <>
           <label className="fm-rt-check">
             <input type="checkbox" data-testid="remove-data-confirm" title="Confirm that the items listed above are deleted" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
-            <span>Delete the items listed under “Deleted by Remove FM1box data”{include.length ? ' and the ticked ones' : ''}. Stored credentials cannot be recovered. Your projects are kept.</span>
+            <span>Delete the items listed under “Deleted by Remove fBox data”{include.length ? ' and the ticked ones' : ''}. Stored credentials cannot be recovered. Your projects are kept.</span>
           </label>
-          <Btn kind="danger" data-testid="remove-data-run" disabled={!confirm || act.busy} title="Delete the listed FM1box data now (needs the confirmation above); FM1box must be restarted afterwards"
+          <Btn kind="danger" data-testid="remove-data-run" disabled={!confirm || act.busy} title="Delete the listed fBox data now (needs the confirmation above); fBox must be restarted afterwards"
             onClick={() => void act.run(async () => setDone(await call<RemoveDataResult>('app.removeData', { consent: true, include })))}>Delete now</Btn>
         </>
       )}
@@ -1406,9 +1406,9 @@ function AuditTab() {
   const entries = useMemo(() => [...(log.data?.entries ?? [])].reverse(), [log.data]);
   return (
     <div>
-      <p>Every network destination FM1box contacted or refused. {log.data?.file ? <>The full log is the file <span className="fm-rt-mono">{log.data.file}</span>; it is also part of the diagnostics export.</> : null}</p>
+      <p>Every network destination fBox contacted or refused. {log.data?.file ? <>The full log is the file <span className="fm-rt-mono">{log.data.file}</span>; it is also part of the diagnostics export.</> : null}</p>
       <div className="fm-rt-row">
-        <label className="fm-rt-check" style={{ margin: 0 }} title="Show only destinations FM1box refused to contact"><input type="checkbox" data-testid="audit-denied-only" title="Show only destinations FM1box refused to contact" checked={deniedOnly} onChange={(e) => setDeniedOnly(e.target.checked)} /><span>Refused only</span></label>
+        <label className="fm-rt-check" style={{ margin: 0 }} title="Show only destinations fBox refused to contact"><input type="checkbox" data-testid="audit-denied-only" title="Show only destinations fBox refused to contact" checked={deniedOnly} onChange={(e) => setDeniedOnly(e.target.checked)} /><span>Refused only</span></label>
         <span className="fm-rt-grow" /><Btn disabled={log.loading} data-testid="audit-refresh" title="Read the network log again" onClick={log.reload}>Refresh</Btn>
       </div>
       {log.error ? <ErrorBox error={log.error} onRetry={log.reload} /> : entries.length === 0 ? <p className="fm-rt-muted">{log.loading ? 'Loading…' : 'Nothing recorded.'}</p> : (
@@ -1432,7 +1432,7 @@ function AuditTab() {
 
 /**
  * Settings dialog (runtime.settings): profile and offline mode, model roles and model tests, endpoints,
- * dependencies, diagnostics with "Remove FM1box data", and the network log.
+ * dependencies, diagnostics with "Remove fBox data", and the network log.
  */
 export function SettingsDialog({ props }: { props?: SettingsDialogProps }) {
   const [tab, setTab] = useState<SettingsTab>(props?.tab ?? 'general');
@@ -1468,7 +1468,7 @@ export function registerRuntimeUi(): void {
     style.textContent = runtimeCss;
     document.head.appendChild(style);
   }
-  registerDialog('runtime.setup', { title: 'Set up FM1box', component: SetupWizard, width: 1100, height: 760 });
+  registerDialog('runtime.setup', { title: 'Set up fBox', component: SetupWizard, width: 1100, height: 760 });
   registerDialog('runtime.settings', { title: 'Settings', component: SettingsDialog, width: 980, height: 720 });
 }
 

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box -- small administration script run inside Blender by FM1box's "Install add-on" action.
+# fBox -- small administration script run inside Blender by fBox's "Install add-on" action.
 """Usage:  blender --background --python fm1box_admin.py -- <paths|status|enable|disable> [--require-config-dir DIR]
 
-Prints one line "FM1BOX_JSON:{...}" that FM1box parses. `enable` turns the installed add-on on and
+Prints one line "FM1BOX_JSON:{...}" that fBox parses. `enable` turns the installed add-on on and
 SAVES THE USER PREFERENCES (userpref.blend); it runs WITHOUT --factory-startup because it has to edit the
 real preferences. `paths` and `status` never write anything. Nothing is downloaded and no network is used.
 

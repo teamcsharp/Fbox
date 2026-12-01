@@ -40,18 +40,18 @@ describe('robots.txt (RFC 9309)', () => {
     'User-agent: ClaudeBot', 'User-agent: GPTBot', 'Crawl-delay: 1', 'Disallow: /', '',
     'User-agent: *', 'Allow: /*?tab=achievements&achievement=*', 'Disallow: /*/raw/', 'Disallow: /*/tree/', 'Disallow: /search$', 'Disallow: /*.atom$', '# comment', 'Content-Signal: ai-train=no',
   ].join('\n'));
-  it('uses the * group for FM1box, longest match, $ anchors and wildcards', () => {
-    expect(robotsAllows(gh, 'FM1box', '/hugelton/Felucca').allowed).toBe(true);
-    expect(robotsAllows(gh, 'FM1box', '/hugelton/Felucca/raw/main/a.png')).toMatchObject({ allowed: false, rule: 'Disallow: /*/raw/' });
-    expect(robotsAllows(gh, 'FM1box', '/search').allowed).toBe(false);
-    expect(robotsAllows(gh, 'FM1box', '/search?q=x').allowed).toBe(true);
-    expect(robotsAllows(gh, 'FM1box', '/a/b/releases.atom').allowed).toBe(false);
+  it('uses the * group for fBox, longest match, $ anchors and wildcards', () => {
+    expect(robotsAllows(gh, 'fBox', '/hugelton/Felucca').allowed).toBe(true);
+    expect(robotsAllows(gh, 'fBox', '/hugelton/Felucca/raw/main/a.png')).toMatchObject({ allowed: false, rule: 'Disallow: /*/raw/' });
+    expect(robotsAllows(gh, 'fBox', '/search').allowed).toBe(false);
+    expect(robotsAllows(gh, 'fBox', '/search?q=x').allowed).toBe(true);
+    expect(robotsAllows(gh, 'fBox', '/a/b/releases.atom').allowed).toBe(false);
     expect(robotsAllows(gh, 'ClaudeBot', '/hugelton/Felucca')).toMatchObject({ allowed: false, crawlDelay: 1 });
     expect(gh.contentSignal).toBe('ai-train=no');
   });
   it('a group naming the product token wins; Allow wins a tie; empty Disallow allows', () => {
-    const r = parseRobots('User-agent: *\nDisallow: /\n\nUser-agent: fm1box\nDisallow: /p\nAllow: /p\nCrawl-delay: 3\n\nUser-agent: other\nDisallow:\n');
-    expect(robotsAllows(r, 'FM1box', '/p/x')).toMatchObject({ allowed: true, crawlDelay: 3 });
+    const r = parseRobots('User-agent: *\nDisallow: /\n\nUser-agent: fbox\nDisallow: /p\nAllow: /p\nCrawl-delay: 3\n\nUser-agent: other\nDisallow:\n');
+    expect(robotsAllows(r, 'fBox', '/p/x')).toMatchObject({ allowed: true, crawlDelay: 3 });
     expect(robotsAllows(r, 'Somebot', '/anything').allowed).toBe(false);
     expect(robotsAllows(r, 'other', '/anything').allowed).toBe(true);
   });
@@ -63,7 +63,7 @@ describe('robots.txt (RFC 9309)', () => {
     expect(robotsFromResponse(503, null)).toBe('unreachable');
     expect(robotsFromResponse(null, null)).toBe('unreachable');
     const ok = robotsFromResponse(200, enc('User-agent: *\nDisallow: /private/'));
-    expect(ok !== 'unreachable' && robotsAllows(ok, 'FM1box', '/private/a.png').allowed).toBe(false);
+    expect(ok !== 'unreachable' && robotsAllows(ok, 'fBox', '/private/a.png').allowed).toBe(false);
   });
 });
 

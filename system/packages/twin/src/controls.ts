@@ -1,5 +1,5 @@
 /**
- * Control mapping between FM1box hardware-profile control ids (`button.HOME`, `key.07`, `encoder.2`,
+ * Control mapping between fBox hardware-profile control ids (`button.HOME`, `key.07`, `encoder.2`,
  * `pot.MASTER`) and the ids the vendored fm1-emu core understands.
  *
  * Derivation (all from the vendored, unmodified upstream sources — never guessed):

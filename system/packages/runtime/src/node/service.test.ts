@@ -509,7 +509,7 @@ describe('setup wizard through tools', () => {
   });
 });
 
-describe('models, components and removing FM1box data', () => {
+describe('models, components and removing fBox data', () => {
   it('models.test runs a real chat against the endpoint: a model the server lacks fails with its HTTP error', async () => {
     const { ok, service } = await boot();
     await service.ensureOllama('qwen3:8b');
@@ -571,7 +571,7 @@ describe('models, components and removing FM1box data', () => {
     expect(host.secretValues.size).toBe(0);
     for (const p of [path.join(ud, 'settings.json'), path.join(ud, 'setup-state.json'), path.join(ud, 'diagnostics'), path.join(ud, 'tools'), host.paths.logs]) expect(await fsp.stat(p).then(() => true, () => false)).toBe(false);
     expect(await fsp.readFile(path.join(workspace, 'Song', 'project.json'), 'utf8')).toBe('{"keep":true}');
-    // nothing is written again until FM1box restarts
+    // nothing is written again until fBox restarts
     expect(errorOf(await call('settings.set', { patch: { offline: true } }))).toMatchObject({ code: 'data_removed' });
     expect(errorOf(await call('setup.advance', { action: 'run' }))).toMatchObject({ code: 'data_removed' });
     expect(await fsp.stat(path.join(ud, 'settings.json')).then(() => true, () => false)).toBe(false);
@@ -646,7 +646,7 @@ describe('diagnostics and uninstall', () => {
     expect(JSON.parse(await fsp.readFile(custom, 'utf8')).format).toBe('fm1box-diagnostics');
   });
 
-  it('the uninstall plan preserves user projects and everything FM1box did not install', async () => {
+  it('the uninstall plan preserves user projects and everything fBox did not install', async () => {
     const { ok, host } = await boot();
     const workspace = path.join(dir, 'Music Projects');
     await ok('settings.set', { patch: { directories: { workspace, models: path.join(dir, 'models') } } });

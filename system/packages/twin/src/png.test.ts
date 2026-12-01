@@ -52,7 +52,7 @@ describe('snapshot container', () => {
     expect(back.snapshot).toMatchObject({ format: 'fm1box-twin-snapshot', version: 1, packageFnv: 'a7ea4015', packageBytes: 610076, mhz: 100, emulatedMs: 12345, flashBusy: false });
     expect(back.snapshot.flash).toHaveLength(FLASH_SIZE);
     expect(Buffer.from(back.snapshot.flash).equals(Buffer.from(flash))).toBe(true);
-    expect(() => decodeSnapshot(new Uint8Array(64))).toThrow(/Not an FM1box Twin snapshot/);
+    expect(() => decodeSnapshot(new Uint8Array(64))).toThrow(/Not an fBox Twin snapshot/);
     expect(() => decodeSnapshot(bytes.subarray(0, 200))).toThrow();
   });
 });

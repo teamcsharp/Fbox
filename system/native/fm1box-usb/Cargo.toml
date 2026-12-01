@@ -1,4 +1,4 @@
-# fm1box-usb: FM1box's read-only helper for the JieLi mask-ROM download mode (USB 4C4A:8057).
+# fm1box-usb: fBox's read-only helper for the JieLi mask-ROM download mode (USB 4C4A:8057).
 # Spec: docs/device-io-design.md section 3. Own workspace; std plus direct OS FFI; no third-party crates.
 [workspace]
 

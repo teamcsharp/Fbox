@@ -1,10 +1,10 @@
-# FM1box Firmware Anatomy: pi32v2 disassembly helpers (raw C ABI, WebAssembly).
+# fBox Firmware Anatomy: pi32v2 disassembly helpers (raw C ABI, WebAssembly).
 # Own workspace; path-depends on the vendored, unmodified fm1-emu crates (MIT). No third-party crates.
 [workspace]
 
 [package]
 name = "fm1box-anatomy"
-description = "pi32v2 disassembler for FM1box Firmware Anatomy, built on fm1-emu's instruction-set tables"
+description = "pi32v2 disassembler for fBox Firmware Anatomy, built on fm1-emu's instruction-set tables"
 version = "0.1.0"
 edition = "2021"
 publish = false

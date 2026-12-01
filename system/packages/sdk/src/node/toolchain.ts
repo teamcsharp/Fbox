@@ -555,7 +555,7 @@ export class ToolchainManager {
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, data);
     }
-    writeFileSync(join(dest, 'SOURCE.txt'), `Harvested by FM1box from a firmware package (sha256 ${await sha256File(fwscPath)}).\nJieLi AC79 SDK ${def.version}, Apache-2.0. Hashes: ${JSON.stringify(AC79_PACK_CONTRACT)}\n`);
+    writeFileSync(join(dest, 'SOURCE.txt'), `Harvested by fBox from a firmware package (sha256 ${await sha256File(fwscPath)}).\nJieLi AC79 SDK ${def.version}, Apache-2.0. Hashes: ${JSON.stringify(AC79_PACK_CONTRACT)}\n`);
     this.hashCache.clear();
     const status = await this.status(def.id);
     return { id: def.id, root: dest, status, steps: [{ step: 'harvest', detail: `3 files from ${fwscPath}, all sha256 match the upstream pin` }] };

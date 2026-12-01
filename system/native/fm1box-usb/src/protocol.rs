@@ -67,7 +67,7 @@ pub fn retryable(code: &str) -> bool {
     matches!(code, "E_BUSY" | "E_NO_DEVICE" | "E_DEVICE_BUSY" | "E_TIMEOUT")
 }
 
-pub const LINUX_PRIVILEGE_MESSAGE: &str = "Linux extraction requires a helper that the operator has privileged by hand (root, or CAP_SYS_RAWIO plus read/write access to the sg node). FM1box never runs sudo or pkexec. Use the external unbricker and import the dump with device.backup, or see docs/device-io-design.md section 3.9.";
+pub const LINUX_PRIVILEGE_MESSAGE: &str = "Linux extraction requires a helper that the operator has privileged by hand (root, or CAP_SYS_RAWIO plus read/write access to the sg node). fBox never runs sudo or pkexec. Use the external unbricker and import the dump with device.backup, or see docs/device-io-design.md section 3.9.";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct HelperError {

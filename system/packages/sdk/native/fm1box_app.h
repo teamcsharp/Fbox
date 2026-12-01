@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: MIT
- * FM1box application interface.
+ * fBox application interface.
  *
- * The contract between the platform adapter (fm1box_hal_<platform>.c) and the application: FM1box-generated
+ * The contract between the platform adapter (fm1box_hal_<platform>.c) and the application: fBox-generated
  * code and anything the user writes under src/. The application never touches hardware registers; the adapter
- * never knows what the application does. Porting FM1box output to another platform means writing one adapter.
+ * never knows what the application does. Porting fBox output to another platform means writing one adapter.
  *
  * Contexts
  *   main loop   fm1box_app_init, fm1box_app_tick and every input / MIDI event. May draw, may take time.

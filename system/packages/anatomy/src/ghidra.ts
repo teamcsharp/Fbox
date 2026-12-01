@@ -5,7 +5,7 @@
  * module is early-stage, so decompiler output must be treated as approximate.
  */
 export const GHIDRA_LANGUAGE = 'pi32v2:LE:32:default';
-/** File name of the Ghidra post-script FM1box writes before a headless run. */
+/** File name of the Ghidra post-script fBox writes before a headless run. */
 export const GHIDRA_EXPORT_SCRIPT = 'Fm1boxExport.java';
 /** Schema version of the JSON the post-script writes. */
 export const GHIDRA_EXPORT_SCHEMA = 1;
@@ -85,10 +85,10 @@ export function parseGhidraExport(text: string): GhidraExport {
  * The exporter post-script (Ghidra's Java script API). It only reads the analysed program and writes JSON:
  * functions with address, size, callers, callees and decompiled C (the decompiler's approximation).
  */
-export const GHIDRA_EXPORT_SCRIPT_SOURCE = String.raw`// Fm1boxExport.java — FM1box Firmware Anatomy exporter (post-script for analyzeHeadless).
+export const GHIDRA_EXPORT_SCRIPT_SOURCE = String.raw`// Fm1boxExport.java — fBox Firmware Anatomy exporter (post-script for analyzeHeadless).
 // Usage: -postScript Fm1boxExport.java <output.json> <maxFunctions>
 // Writes functions, cross-references and decompiled C as JSON. Reads the program; changes nothing.
-//@category FM1box
+//@category fBox
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.decompiler.DecompileResults;
 import ghidra.app.script.GhidraScript;
@@ -150,4 +150,4 @@ public class Fm1boxExport extends GhidraScript {
 `;
 
 /** What to install for decompilation (Ghidra, a JDK, the pi32v2 language module). */
-export const GHIDRA_REMEDIATION = 'Ghidra is optional and not bundled. Install Ghidra (https://github.com/NationalSecurityAgency/ghidra/releases) and a JDK 21, add the JieLi language module (https://github.com/kagaimiq/ghidra-jieli, language id pi32v2:LE:32:default) to Ghidra/Processors, then set GHIDRA_INSTALL_DIR (and JAVA_HOME) or pass the paths in settings. Without it, FM1box\'s own disassembly remains the binary path.';
+export const GHIDRA_REMEDIATION = 'Ghidra is optional and not bundled. Install Ghidra (https://github.com/NationalSecurityAgency/ghidra/releases) and a JDK 21, add the JieLi language module (https://github.com/kagaimiq/ghidra-jieli, language id pi32v2:LE:32:default) to Ghidra/Processors, then set GHIDRA_INSTALL_DIR (and JAVA_HOME) or pass the paths in settings. Without it, fBox\'s own disassembly remains the binary path.';

@@ -74,13 +74,13 @@ const WITH_ROUTE = new Set<RomHelperErrorCode>(['rom_helper_missing', 'rom_loade
 
 const TEXT: Record<RomHelperErrorCode, string> = {
   rom_helper_missing: 'The read-only ROM helper (fm1box-usb) is not packaged for this platform in this build.',
-  rom_helper_tampered: 'The ROM helper on disk does not have the SHA-256 recorded in its provenance file, so it was not started. Reinstall FM1box.',
+  rom_helper_tampered: 'The ROM helper on disk does not have the SHA-256 recorded in its provenance file, so it was not started. Reinstall fBox.',
   rom_helper_incompatible: 'The ROM helper announced capabilities this version does not accept (write support, extra opcodes, another loader or protocol). It was stopped.',
   rom_helper_selftest_failed: 'The ROM helper failed its own self-test and was stopped before any device command.',
-  rom_helper_crashed: 'The ROM helper exited unexpectedly. Nothing is written in mask-ROM mode by FM1box, so the flash is unchanged.',
+  rom_helper_crashed: 'The ROM helper exited unexpectedly. Nothing is written in mask-ROM mode by fBox, so the flash is unchanged.',
   rom_helper_timeout: 'The ROM helper stopped answering and was terminated.',
   rom_protocol: 'The ROM helper sent something outside its protocol; the session was closed.',
-  rom_loader_missing: 'The JieLi RAM loader (wl82loader.bin) has not been installed. FM1box does not ship it: install your own copy with device.rom.loader.install.',
+  rom_loader_missing: 'The JieLi RAM loader (wl82loader.bin) has not been installed. fBox does not ship it: install your own copy with device.rom.loader.install.',
   rom_loader_rejected: 'The RAM loader file is not the pinned build (24,064 bytes, SHA-256 d41da612…). Only that file is accepted.',
   rom_consent_required: 'Run device.rom.prepare first: the RAM loader is never started without a fresh one-time consent.',
   rom_consent_expired: 'The one-time consent expired before the unit appeared in download mode. Prepare again.',
@@ -90,7 +90,7 @@ const TEXT: Record<RomHelperErrorCode, string> = {
   rom_elevation_unsupported: 'Elevation is only available on Windows; on Linux the operator must privilege the helper by hand.',
   rom_elevation_failed: 'The elevated helper could not be started.',
   rom_privilege: 'The helper is not allowed to open the download-mode disk with this privilege.',
-  rom_unsupported_os: 'FM1box has no mask-ROM backend for this operating system (or the Linux sg driver is not loaded).',
+  rom_unsupported_os: 'fBox has no mask-ROM backend for this operating system (or the Linux sg driver is not loaded).',
   rom_no_device: 'No download-mode disk (USB 4C4A:8057, "WL82 UBOOT1.00") appeared.',
   rom_ambiguous_device: 'More than one download-mode disk is attached. Attach only your FM-1.',
   rom_identity_mismatch: 'The disk did not answer as "WL82 UBOOT1.00"; it is not a JieLi chip in download mode.',
@@ -101,27 +101,27 @@ const TEXT: Record<RomHelperErrorCode, string> = {
   rom_device_lost: 'The unit left download mode or the USB connection was lost.',
   rom_io: 'A USB read failed. No retry is made.',
   rom_busy: 'The helper or the disk is busy.',
-  rom_cancelled: 'The operation was cancelled before it finished; FM1box never writes in mask-ROM mode, so the flash is unchanged.',
+  rom_cancelled: 'The operation was cancelled before it finished; fBox never writes in mask-ROM mode, so the flash is unchanged.',
 };
 
 const OS_TEXT: Record<GuidanceOs, Partial<Record<RomHelperErrorCode, string>>> = {
   win32: {
     rom_privilege: 'Prepare again with elevation "required": Windows asks for administrator approval (UAC) before the unit is put into download mode.',
     rom_elevation_declined: 'Prepare again and approve the UAC prompt, or use the external route.',
-    rom_unsupported_os: 'Unexpected on Windows x64; check that FM1box is the x64 build.',
+    rom_unsupported_os: 'Unexpected on Windows x64; check that fBox is the x64 build.',
     rom_no_device: 'Put the unit into download mode now (stock V15 / Felucca: the unbricker\'s `softkey`; Felucca family: OCT− + OCT+ for 5 s). If Windows offers to format the disk, CANCEL.',
   },
   linux: {
-    rom_privilege: 'Linux extraction requires a helper that the operator has privileged by hand (root, or CAP_SYS_RAWIO plus read/write access to the sg node). FM1box never runs sudo or pkexec.',
+    rom_privilege: 'Linux extraction requires a helper that the operator has privileged by hand (root, or CAP_SYS_RAWIO plus read/write access to the sg node). fBox never runs sudo or pkexec.',
     rom_elevation_declined: 'There is no in-app elevation on Linux.',
     rom_unsupported_os: 'Load the sg driver (`sudo modprobe sg`) — and note that the Linux backend is not built in this release.',
     rom_no_device: 'Put the unit into download mode now; check `lsusb` for 4c4a:8057.',
   },
   darwin: {
-    rom_privilege: 'macOS has no ROM backend in FM1box.',
-    rom_elevation_declined: 'macOS has no ROM backend in FM1box.',
-    rom_unsupported_os: 'macOS has no ROM backend in FM1box (the reference tool detaches the kernel driver as root).',
-    rom_no_device: 'macOS has no ROM backend in FM1box.',
+    rom_privilege: 'macOS has no ROM backend in fBox.',
+    rom_elevation_declined: 'macOS has no ROM backend in fBox.',
+    rom_unsupported_os: 'macOS has no ROM backend in fBox (the reference tool detaches the kernel driver as root).',
+    rom_no_device: 'macOS has no ROM backend in fBox.',
   },
 };
 

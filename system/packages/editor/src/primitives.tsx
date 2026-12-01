@@ -1,5 +1,5 @@
 /**
- * FM1box UI primitives. Thin React wrappers over the shared `fm-*` class vocabulary (styles are defined
+ * fBox UI primitives. Thin React wrappers over the shared `fm-*` class vocabulary (styles are defined
  * once in the desktop shell's design-system stylesheet). Feature packages may use these components or
  * put the same classes on plain elements; both render identically.
  */

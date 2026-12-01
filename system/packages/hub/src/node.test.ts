@@ -182,10 +182,10 @@ describe('hub tools through a real ToolRegistry', () => {
     expect((await w.ok('hub.search', {})).total).toBe(0); // no seed, nothing fetched yet
     const r = await w.ok('hub.refresh', { source: 'firmware-hub' });
     expect(r).toMatchObject({ status: 'fetched', catalogOrigin: 'network', nextRefreshAllowedAt: '2026-12-02T12:30:00.000Z' });
-    expect(r.entries).toBe(5 + 3); // five listed + the three link-only cards FM1box maintains (Baud Girl, Groove OS, FM1 Open)
+    expect(r.entries).toBe(5 + 3); // five listed + the three link-only cards fBox maintains (Baud Girl, Groove OS, FM1 Open)
     expect(w.state.catalogHits).toBe(1);
     const sent = w.fx.headers[w.fx.log.indexOf('GET thefirmwarehub.com/catalog.json')];
-    expect(sent['user-agent']).toBe('FM1box/9.9.9 (firmware browser)');
+    expect(sent['user-agent']).toBe('fBox/9.9.9 (firmware browser)');
     expect(sent.cookie).toBeUndefined();
 
     // every further attempt inside the window is answered from the cache, with the time of the next allowed read
@@ -344,7 +344,7 @@ describe('hub tools through a real ToolRegistry', () => {
     expect(i.flash.regions.map((r: any) => r.name)).toEqual(expect.arrayContaining(['boot head', 'app area', 'VM', 'BTIF', 'USR', 'key_mac']));
     expect(i.hex.rows[1].ascii).toContain('app_area_head');
     expect(Array.isArray(i.protectedRegions)).toBe(true);
-    // importing it: the hash is one FM1box has on record for an official build, so it is filed there as verified
+    // importing it: the hash is one fBox has on record for an official build, so it is filed there as verified
     const imp = await w.ok('hub.importLocal', { path: stock.path });
     expect(imp).toMatchObject({ type: 'fwsc', identity: 'FM-1_015', sha256: stock.sha256 });
   });
@@ -629,7 +629,7 @@ describe('hub tools through a real ToolRegistry', () => {
     expect(new Set(hub)).toEqual(new Set(['GET thefirmwarehub.com/catalog.json']));
     expect(hub.length).toBe(w.state.catalogHits);
     expect(w.fx.log.some((l) => l.includes('baudgirl.com'))).toBe(false);
-    expect(w.fx.headers.every((h) => /^FM1box\/9\.9\.9 \(firmware browser\)$/.test(String(h['user-agent'])))).toBe(true);
+    expect(w.fx.headers.every((h) => /^fBox\/9\.9\.9 \(firmware browser\)$/.test(String(h['user-agent'])))).toBe(true);
   });
 });
 
@@ -692,9 +692,9 @@ describe('bundled discovery snapshots (first run, no network)', () => {
     try {
       const service = createHubService(host, { seedDirs: [DISCOVERY_DIR] });
       const r = await service.importLocal({ path: v16.path! });
-      // M-VAVE publishes no SHA-256 for V16: FM1box hashed the file it downloaded, so the match is FM1box's record, never "published".
+      // M-VAVE publishes no SHA-256 for V16: fBox hashed the file it downloaded, so the match is fBox's record, never "published".
       expect(r).toMatchObject({ id: 'mvave:fm-1-stock-firmware', matched: true, verifiedBy: 'recorded-hash', identity: 'FM-1_016', version: 'V16', hashOrigin: { kind: 'recorded' } });
-      expect(String(r.message)).toMatch(/^Matches the SHA-256 FM1box recorded for FM-1 stock firmware V16 \(hashed by FM1box discovery from the file M-VAVE serves at its OSS download URL/);
+      expect(String(r.message)).toMatch(/^Matches the SHA-256 fBox recorded for FM-1 stock firmware V16 \(hashed by fBox discovery from the file M-VAVE serves at its OSS download URL/);
       expect(String(r.message)).not.toMatch(/published SHA-256|published by/);
       expect(service.get('mvave:fm-1-stock-firmware').versions[0].package).toMatchObject({ identity: 'FM-1_016', verifiedBy: 'recorded-hash' });
       // V15's hash is the one M-VAVE pins in its own sdk/manifest.json: a maker-published hash.

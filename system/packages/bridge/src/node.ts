@@ -87,14 +87,14 @@ const Ack = z.object({
   power: z.boolean().default(false).describe('The operator confirmed: battery charged, direct USB port.'),
   romFallback: z.boolean().default(false).describe('The operator confirmed: unbricker tool, stock package and data cable are at hand.'),
   route: z.boolean().default(false).describe('The operator acknowledged the plan’s route warning (custom over custom, undocumented updater, unclassified loader).'),
-  noReadback: z.boolean().default(false).describe('The operator acknowledged that no read-back exists over MIDI (no backup of what is on the unit can be made by FM1box).'),
+  noReadback: z.boolean().default(false).describe('The operator acknowledged that no read-back exists over MIDI (no backup of what is on the unit can be made by fBox).'),
 }).default({ power: false, romFallback: false, route: false, noReadback: false });
 
 const PackageInput = {
   packagePath: PathIn.optional().describe('Absolute path of the .fwsc package.'),
   expectedSha256: Sha.optional().describe('The SHA-256 the package must have (firmware library record or build output).'),
   buildId: Sha.optional().describe('FM1 Open only: build id from the SDK build (build-identity.json).'),
-  packageOrigin: z.enum(['project-build', 'external']).default('project-build').describe('"external" = an official or community release that FM1box did not build (no budget verdict applies).'),
+  packageOrigin: z.enum(['project-build', 'external']).default('project-build').describe('"external" = an official or community release that fBox did not build (no budget verdict applies).'),
   mode: z.enum(['app-only', 'full-restore']).default('app-only'),
   fullRestoreConfirmation: z.string().max(120).optional().describe('Typed by the operator for full-restore mode.'),
   acknowledge: Ack,
@@ -141,7 +141,7 @@ export class BridgeService {
       async identify(port) {
         const r = await host.callRenderer<IdentifyServiceResult>(BRIDGE_SERVICES.identify, port ?? {}, { timeoutMs: 60_000 });
         if (r.devices.length > 1) {
-          fail('ambiguous_device', `${r.devices.length} devices answered the identity query (${r.devices.map((d) => `"${d.identity.identityText}" on ${d.port.name}`).join(', ')}). FM1box will not guess which one to use.`, { hint: 'Disconnect the others, or pass midiInputId and midiOutputId of the one you mean (device.scan lists them).' });
+          fail('ambiguous_device', `${r.devices.length} devices answered the identity query (${r.devices.map((d) => `"${d.identity.identityText}" on ${d.port.name}`).join(', ')}). fBox will not guess which one to use.`, { hint: 'Disconnect the others, or pass midiInputId and midiOutputId of the one you mean (device.scan lists them).' });
         }
         const d = r.devices[0];
         if (!d) {
@@ -807,14 +807,14 @@ export function registerBridgeTools(registry: ToolRegistry, host: HostServices, 
       handler: (i, ctx) => {
         const b = s.backupBytes(i.backupId);
         if (b.record.simulated) fail('invalid_backup', 'This is a simulation backup; it cannot be restored to hardware.', { hint: 'Use device.simulate.restore.' });
-        if (b.record.kind !== 'reference-package') fail('restore_needs_rom_mode', 'A full flash image can only be written in mask-ROM mode, which FM1box cannot do over MIDI.', { hint: 'See device.recoveryGuide state "mask-rom": the external unbricker\'s `full-restore --image` writes it.' });
+        if (b.record.kind !== 'reference-package') fail('restore_needs_rom_mode', 'A full flash image can only be written in mask-ROM mode, which fBox cannot do over MIDI.', { hint: 'See device.recoveryGuide state "mask-rom": the external unbricker\'s `full-restore --image` writes it.' });
         if (!b.bytes) fail('backup_corrupt', 'The backup file is missing or unreadable.');
         return s.runFlash(s.target(undefined), 'device.restore', { ...i, packageBytes: b.bytes, expectedSha256: b.record.sha256, packageOrigin: 'external', packageLabel: `backup ${b.record.id} (${b.record.identity})` }, ctx);
       },
     }),
     defineTool({
       name: 'device.verifyBoot', family: 'device', version: '1.0.0', readOnly: true, permissions: ['device.read'], timeoutMs: 90_000,
-      description: 'After a flash: identify the device again and compare with the expected identity (default: the last flashed package). Optional functional probe (one quiet MIDI note; silence is inconclusive, not a failure). FM1box cannot hear or see the unit: sound, keys and display must be checked by the operator.',
+      description: 'After a flash: identify the device again and compare with the expected identity (default: the last flashed package). Optional functional probe (one quiet MIDI note; silence is inconclusive, not a failure). fBox cannot hear or see the unit: sound, keys and display must be checked by the operator.',
       input: z.object({ ...Sim, ...Port, expectedIdentity: z.string().max(27).optional(), probe: z.boolean().default(false) }),
       handler: async (i) => {
         const t = s.target(i.sim);
@@ -841,7 +841,7 @@ export function registerBridgeTools(registry: ToolRegistry, host: HostServices, 
     }),
     defineTool({
       name: 'device.recoveryGuide', family: 'device', version: '1.0.0', readOnly: true, permissions: ['device.read'], timeoutMs: 70_000,
-      description: 'The recovery step for the device state that is observed now (or for a named state): what it means, what FM1box does itself, what only the operator can do, which external tool is needed, and what not to do. Operator-controlled; nothing is written.',
+      description: 'The recovery step for the device state that is observed now (or for a named state): what it means, what fBox does itself, what only the operator can do, which external tool is needed, and what not to do. Operator-controlled; nothing is written.',
       input: z.object({
         ...Sim,
         state: z.enum(['app-running', 'app-unexpected-firmware', 'update-loader', 'mask-rom', 'port-silent', 'nothing-on-usb', 'wrong-product', 'unknown-flash-part']).optional(),

@@ -86,7 +86,39 @@
   "assets": [],
   "motions": [
     {
-      "id": "mot_blec9aceefaf",
+      "id": "mot_bl90f167ccd2",
+      "name": "BlinkAction",
+      "kind": "custom",
+      "direction": "left",
+      "durationMs": 300,
+      "easing": "linear",
+      "tracks": [
+        {
+          "target": "w_blink",
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "step"
+            },
+            {
+              "t": 100,
+              "value": 255,
+              "easing": "step"
+            },
+            {
+              "t": 300,
+              "value": 0,
+              "easing": "step"
+            }
+          ]
+        }
+      ],
+      "timeUnit": "ms"
+    },
+    {
+      "id": "mot_bla8f3ed9c51",
       "name": "MoverAction",
       "kind": "custom",
       "direction": "left",
@@ -180,38 +212,6 @@
         }
       ],
       "timeUnit": "ms"
-    },
-    {
-      "id": "mot_blf8200ae7de",
-      "name": "BlinkAction",
-      "kind": "custom",
-      "direction": "left",
-      "durationMs": 300,
-      "easing": "linear",
-      "tracks": [
-        {
-          "target": "w_blink",
-          "property": "opacity",
-          "keyframes": [
-            {
-              "t": 0,
-              "value": 0,
-              "easing": "step"
-            },
-            {
-              "t": 100,
-              "value": 255,
-              "easing": "step"
-            },
-            {
-              "t": 300,
-              "value": 0,
-              "easing": "step"
-            }
-          ]
-        }
-      ],
-      "timeUnit": "ms"
     }
   ],
   "diagnostics": [
@@ -249,7 +249,7 @@
       "frameEnd": 250
     },
     "camera": {
-      "name": "FM1box Camera",
+      "name": "fBox Camera",
       "type": "ORTHO",
       "orthoScale": 240,
       "location": [
@@ -268,6 +268,6 @@
   },
   "provenance": {
     "source": "blender",
-    "exportedAt": "2026-12-01T15:33:43.000Z"
+    "exportedAt": "2026-12-01T18:54:02.000Z"
   }
 }

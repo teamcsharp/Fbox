@@ -35,9 +35,9 @@ export const ProviderEndpointSchema = z.strictObject({
   kind: ProviderKindSchema,
   label: z.string().max(120).default(''),
   baseUrl: z.string().refine(isCredentialFreeHttpUrl, 'must be an http(s) URL without embedded credentials'),
-  /** managed = started by FM1box; local = found on this machine; manual = typed by the operator; discovered = LAN discovery. */
+  /** managed = started by fBox; local = found on this machine; manual = typed by the operator; discovered = LAN discovery. */
   source: z.enum(['managed', 'local', 'manual', 'discovered']).default('manual'),
-  /** The operator explicitly approved FM1box to contact this endpoint. */
+  /** The operator explicitly approved fBox to contact this endpoint. */
   approved: z.boolean().default(false),
   /** Name of the credential in OS secure storage. Never the credential itself. */
   secretRef: z.string().regex(SECRET_NAME_PATTERN).nullable().default(null),
@@ -96,7 +96,7 @@ export const SettingsSchema = z.strictObject({
     planning: ModelRoleSchema.default(null),
     embedding: ModelRoleSchema.default(null),
   }).prefault({}),
-  /** User-provided locations of dependencies FM1box may not redistribute or should reuse. */
+  /** User-provided locations of dependencies fBox may not redistribute or should reuse. */
   toolchains: z.strictObject({
     jieliDirs: z.array(z.string()).default([]),
     ghidraDir: z.string().nullable().default(null),
@@ -161,7 +161,7 @@ export interface MigrationResult {
 
 /**
  * Upgrade a raw settings document to the current version and validate it. A document written by a
- * newer FM1box is refused (never downgraded or overwritten silently).
+ * newer fBox is refused (never downgraded or overwritten silently).
  */
 export function migrateSettings(
   raw: unknown,
@@ -172,7 +172,7 @@ export function migrateSettings(
   if (!isRecord(raw)) throw new SettingsError('invalid', 'settings document is not a JSON object');
   const fromVersion = typeof raw.version === 'number' && Number.isInteger(raw.version) ? raw.version : 0;
   if (fromVersion > target) {
-    throw new SettingsError('newer_version', `settings were written by a newer FM1box (settings version ${fromVersion}, this build understands ${target})`);
+    throw new SettingsError('newer_version', `settings were written by a newer fBox (settings version ${fromVersion}, this build understands ${target})`);
   }
   let doc: Record<string, unknown> = { ...raw };
   for (let v = fromVersion; v < target; v++) {

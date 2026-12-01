@@ -89,7 +89,7 @@ export function RomExtractDialog(props: { onClose(): void }) {
 
   return (
     <div className="fm-romx" data-testid="rom-extract-dialog">
-      <div className="fm-romx-danger"><strong>Read-only mask-ROM extraction.</strong> {ROM_CONSENT_TEXT.summary} Not validated on hardware by FM1box.</div>
+      <div className="fm-romx-danger"><strong>Read-only mask-ROM extraction.</strong> {ROM_CONSENT_TEXT.summary} Not validated on hardware by fBox.</div>
       <dl className="fm-romx-card" data-testid="romx-status">
         <dt>ROM helper</dt><dd>{status ? (status.helper.present ? `${status.helper.sha256Ok ? 'hash verified' : 'HASH NOT VERIFIED'}${status.helper.version ? `, v${status.helper.version}` : ''}${status.helper.backend ? `, ${status.helper.backend}` : ''}` : 'not packaged in this build') : '…'}</dd>
         <dt>RAM loader</dt><dd className="fm-romx-mono">{status ? (status.loader.installed ? `installed, SHA-256 ${status.loader.sha256}` : `not installed (expected SHA-256 ${REFERENCE_LOADER.sha256})`) : '…'}</dd>
@@ -100,7 +100,7 @@ export function RomExtractDialog(props: { onClose(): void }) {
       {status && !status.available ? <div className="fm-romx-danger" data-testid="romx-unavailable">Not available here. {status.externalRoute}</div> : null}
       {status && !status.loader.installed ? (
         <div className="fm-romx-row">
-          <Field label="wl82loader.bin" title="Your own copy of JieLi's RAM loader; FM1box never ships or downloads it"><TextInput value={loaderPath} onChange={setLoaderPath} placeholder="C:\\…\\wl82loader.bin" title="Absolute path of wl82loader.bin" /></Field>
+          <Field label="wl82loader.bin" title="Your own copy of JieLi's RAM loader; fBox never ships or downloads it"><TextInput value={loaderPath} onChange={setLoaderPath} placeholder="C:\\…\\wl82loader.bin" title="Absolute path of wl82loader.bin" /></Field>
           <Button onClick={() => void installLoader()} disabled={!!busy || !loaderPath.trim()} title="Check the file's size and SHA-256 and copy it into the app cache">Install loader</Button>
         </div>
       ) : null}

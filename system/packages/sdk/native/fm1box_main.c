@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * FM1box application glue: implements fm1box_app.h for a project designed in FM1box, on top of the code the
+ * fBox application glue: implements fm1box_app.h for a project designed in fBox, on top of the code the
  * editors generate from the project document.
  *
  *   screens      @fm1box/canvas emitScreenC   -> fm1box_screens.c   + fm1box_gfx.c   (band renderer)

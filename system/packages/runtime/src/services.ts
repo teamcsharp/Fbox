@@ -40,7 +40,7 @@ export interface AuditEntry {
 
 export type ServiceState =
   | 'stopped' | 'starting' | 'running' | 'unhealthy' | 'backoff' | 'stopping' | 'failed'
-  /** A user-run instance FM1box found and uses but did not start and will never stop. */
+  /** A user-run instance fBox found and uses but did not start and will never stop. */
   | 'external';
 
 export interface ServiceStatus {

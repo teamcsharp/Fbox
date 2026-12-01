@@ -1,5 +1,5 @@
 /**
- * Evidence run for the FM1box project pipeline: build the template project, prove the incremental cache
+ * Evidence run for the fBox project pipeline: build the template project, prove the incremental cache
  * (no-op, header touch, source touch), break the build on purpose and fix it from the structured diagnostic,
  * boot the package in the emulator. Writes system/tests/results/build-template.json.
  */
@@ -87,7 +87,7 @@ export async function run(_rest: string[], manager: ToolchainManager): Promise<n
   const portable = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'string' ? x.split(repo).join('<repo>').split(repo.replace(/\\/g, '/')).join('<repo>') : x)));
   writeFileSync(resolve(SYSTEM, 'tests/results/build-template.json'), JSON.stringify(portable({
     generatedAt: new Date().toISOString(),
-    note: 'Produced by `pnpm exec jiti packages/sdk/src/cli.ts template`: the FM1box project pipeline (buildProject) on the template project.',
+    note: 'Produced by `pnpm exec jiti packages/sdk/src/cli.ts template`: the fBox project pipeline (buildProject) on the template project.',
     platform: { ...platform }, toolchain: first.manifest.toolchain, meta: first.manifest.meta,
     firstBuild: { ...brief(first.manifest), commands: first.manifest.steps.filter((s) => s.command).map((s) => ({ kind: s.kind, label: s.label, tool: s.command!.tool, args: s.command!.args })), images: first.manifest.images },
     incremental: {

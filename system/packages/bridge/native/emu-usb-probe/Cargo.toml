@@ -1,4 +1,4 @@
-# FM1box bridge: a test-only WebAssembly binding around the vendored fm1-emu core (MIT, (c) 2026 Joakim Eriksson)
+# fBox bridge: a test-only WebAssembly binding around the vendored fm1-emu core (MIT, (c) 2026 Joakim Eriksson)
 # that plugs the emulated USB cable in and exposes the emulated host's USB-MIDI pipe, so the bridge's update
 # engine can talk SysEx to real firmware code running in the emulator. The shipped fm1_web.wasm has no USB exports.
 # Not part of the product build; built by hand (see README.md) into ../../assets/fm1_usb_probe.wasm.

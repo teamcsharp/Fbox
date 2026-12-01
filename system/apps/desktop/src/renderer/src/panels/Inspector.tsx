@@ -196,7 +196,7 @@ function InstrumentInspector() {
     <Section title="Instrument">
       <Field label="Name"><TextInput value={inst.name} aria-label="Instrument name" onCommit={(v) => renameEntity({ kind: 'instrument', id }, v)} /></Field>
       <Field label="Category"><TextInput value={inst.category} aria-label="Instrument category" onCommit={(v) => { if (v.trim()) applyCommand({ ...cmd.addInstrument({ ...inst, category: v.trim() }), label: 'Set instrument category' }); }} /></Field>
-      <ReadOnly label="Kind">{inst.kind === 'graph' ? 'FM1box DSP graph' : 'Imported source'}</ReadOnly>
+      <ReadOnly label="Kind">{inst.kind === 'graph' ? 'fBox DSP graph' : 'Imported source'}</ReadOnly>
       <ReadOnly label="DSP graph">{inst.graphId ? (graphName ?? <span className="fm-muted">missing ({inst.graphId})</span>) : '—'}</ReadOnly>
       <ReadOnly label="Presets">{inst.presets.length}</ReadOnly>
       <ReadOnly label="Screens">{inst.screenIds.length}</ReadOnly>

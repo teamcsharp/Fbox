@@ -24,7 +24,7 @@ export interface DiscoverOptions {
   settings?: Settings;
   /** Gateway fetch (loopback is always allowed). Defaults to a gateway with default settings. */
   fetch?: GatewayFetch;
-  /** Directory FM1box extracts managed tools into (<dir>/ollama/<version>, <dir>/zig/<version>). */
+  /** Directory fBox extracts managed tools into (<dir>/ollama/<version>, <dir>/zig/<version>). */
   managedToolsDir?: string | null;
   /** Model whose `requiresOllama` decides whether an existing Ollama is new enough. Defaults to the catalog default. */
   selectedModel?: string | null;
@@ -179,7 +179,7 @@ async function discoverOllama(ctx: Ctx, fetch: GatewayFetch, opts: DiscoverOptio
   const managedAll = await findManagedOllama(opts.managedToolsDir, ctx.platform);
   const managedBest = managedAll.sort((a, b) => compareVersions(b.version, a.version))[0] ?? null;
 
-  // The user's own instance (OLLAMA_HOST or the default port) and, separately, the one FM1box started.
+  // The user's own instance (OLLAMA_HOST or the default port) and, separately, the one fBox started.
   const userUrl = ollamaBaseUrlFromEnv(ctx.env);
   const api = await queryOllamaApi(fetch, userUrl);
   let managedApi: OllamaObservation['api'] | null = null;
@@ -199,7 +199,7 @@ async function discoverOllama(ctx: Ctx, fetch: GatewayFetch, opts: DiscoverOptio
   return classifyOllama(
     {
       instances, api, managedApi, modelsDir: { path: (await pathExists(modelsDir.path)) ? modelsDir.path : null, source: modelsDir.source },
-      managed: managedBest ? { path: managedBest.path, version: managedBest.version, source: 'FM1box managed tools directory' } : null,
+      managed: managedBest ? { path: managedBest.path, version: managedBest.version, source: 'fBox managed tools directory' } : null,
     },
     { minVersion: model?.requiresOllama ?? null, forModel: model ? model.tag : modelTag, managedVersion: OLLAMA_RELEASE.version, managedAvailable: !!gpuless.main },
   );
@@ -473,7 +473,7 @@ export async function discoverDependencies(opts: DiscoverOptions = {}): Promise<
   const platform = ctx.platform;
 
   opts.onPhase?.('dependencies');
-  const managedZig = (await findManagedZig(opts.managedToolsDir, platform)).map((z) => ({ path: z.path, version: z.version, source: 'FM1box managed tools directory' }));
+  const managedZig = (await findManagedZig(opts.managedToolsDir, platform)).map((z) => ({ path: z.path, version: z.version, source: 'fBox managed tools directory' }));
   const javaP = discoverJava(ctx);
   const [ollama, blender, java, zig, git, python, docker, jieli] = await Promise.all([
     discoverOllama(ctx, fetch, opts),

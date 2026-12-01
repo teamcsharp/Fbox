@@ -82,7 +82,7 @@ export function registerArchiveTools(registry: ToolRegistry, service: ProjectSer
         files[DATA_FILE.fm1box] = new Uint8Array(Buffer.from(JSON.stringify(project, null, 2)));
         const { bytes, manifest } = packArchive({
           kind: 'fm1box', name: project.name, files, provenance: project.provenance, licenses: project.licenses,
-          dependencyLocks: input.dependencyLocks, excluded, createdWith: `FM1box ${deps.appVersion}`,
+          dependencyLocks: input.dependencyLocks, excluded, createdWith: `fBox ${deps.appVersion}`,
         });
         const out = resolveOut(input.outPath, `${safeName(project.name)}${ARCHIVE_EXTENSION.fm1box}`);
         await mkdir(dirname(out), { recursive: true });

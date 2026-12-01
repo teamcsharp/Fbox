@@ -69,9 +69,9 @@ export function verdictTone(v: string | null | undefined): BadgeTone {
 /** One-line meaning of a verdict, for tooltips. */
 export function verdictTitle(v: string | null | undefined): string {
   switch (v) {
-    case 'portable': return 'Portable: everything it uses is inside its copied closure or on the FM1box target (still needs composer.verify to be called working).';
+    case 'portable': return 'Portable: everything it uses is inside its copied closure or on the fBox target (still needs composer.verify to be called working).';
     case 'adaptable': return 'Adaptable: reusable, but needs adapters for its host (generated where the adapter library has them).';
-    case 'reimplement': return 'Reimplement: cannot be reused legitimately or technically; an FM1box-native replacement is proposed.';
+    case 'reimplement': return 'Reimplement: cannot be reused legitimately or technically; an fBox-native replacement is proposed.';
     case 'blocked': return 'Blocked: neither reuse nor reimplementation is possible here; see the reasons.';
     default: return 'Verdict not computed yet.';
   }
@@ -291,7 +291,7 @@ export function ComposerPanel() {
                 ) : null}
                 <div className="cmp-card-actions">
                   <Button variant="ghost" icon={<Copy size={12} />} onClick={() => void run('Copy to project', async () => { await callTool('composer.copyToProject', { elementIds: [e.id] }); toast(`${e.name} copied into the project with provenance`, { kind: 'ok' }); })} title="Copy it into the project: instrument / canvas component / control map, with provenance and licence (composer.copyToProject)" data-testid="composer-copy">Copy to project</Button>
-                  <Button variant="ghost" icon={<Hammer size={12} />} onClick={() => void run('Reimplement', async () => { const r = await callTool<{ kind: string }>('composer.reimplement', { elementId: e.id }); toast(`Native ${r.kind} created`, { kind: 'ok' }); })} title="Create an FM1box-native replacement instead of copying code (composer.reimplement)" data-testid="composer-reimplement">Reimplement</Button>
+                  <Button variant="ghost" icon={<Hammer size={12} />} onClick={() => void run('Reimplement', async () => { const r = await callTool<{ kind: string }>('composer.reimplement', { elementId: e.id }); toast(`Native ${r.kind} created`, { kind: 'ok' }); })} title="Create an fBox-native replacement instead of copying code (composer.reimplement)" data-testid="composer-reimplement">Reimplement</Button>
                   <Button variant="ghost" icon={<Trash2 size={12} />} onClick={() => void run('Remove', async () => { await callTool('composer.remove', { elementId: e.id }); })} title="Remove it from the composition (composer.remove)" aria-label={`Remove ${e.name}`} data-testid="composer-remove" />
                 </div>
               </div>

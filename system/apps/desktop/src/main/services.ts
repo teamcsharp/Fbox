@@ -108,7 +108,7 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
       description: 'Application version, platform and runtime versions.',
       input: z.object({}),
       handler: () => ({
-        name: 'FM1box', version: app.getVersion(), platform: process.platform, arch: process.arch,
+        name: 'fBox', version: app.getVersion(), platform: process.platform, arch: process.arch,
         electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node,
         packaged: app.isPackaged, userData: ctx.userData,
         // Automated runs can suppress the first-run wizard; never set in normal launches.

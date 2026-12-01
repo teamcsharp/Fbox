@@ -26,7 +26,7 @@
       "background": "#000000",
       "widgets": [
         {
-          "id": "w_bl2bbe77c33f",
+          "id": "w_bl38f55242d3",
           "type": "meter",
           "name": "Level",
           "rect": {
@@ -54,7 +54,7 @@
           }
         },
         {
-          "id": "w_bld3b49558a9",
+          "id": "w_bl170650567e",
           "type": "image",
           "name": "Spinner",
           "rect": {
@@ -67,7 +67,7 @@
           "visible": true,
           "locked": false,
           "props": {
-            "assetId": "ast_w_bld3b49558a9"
+            "assetId": "ast_w_bl170650567e"
           },
           "bindings": {},
           "blender": {
@@ -78,7 +78,7 @@
           }
         },
         {
-          "id": "w_blf588a68d7b",
+          "id": "w_blc9d98a1b89",
           "type": "image",
           "name": "Orb",
           "rect": {
@@ -91,7 +91,7 @@
           "visible": true,
           "locked": false,
           "props": {
-            "assetId": "ast_w_blf588a68d7b"
+            "assetId": "ast_w_blc9d98a1b89"
           },
           "bindings": {},
           "blender": {
@@ -103,7 +103,7 @@
         }
       ],
       "focusOrder": [
-        "w_bl2bbe77c33f"
+        "w_bl38f55242d3"
       ],
       "blender": {
         "object": "FM1 Screen Render test",
@@ -118,10 +118,10 @@
   "components": [],
   "assets": [
     {
-      "id": "ast_w_bld3b49558a9",
+      "id": "ast_w_bl170650567e",
       "name": "Spinner",
       "kind": "sprite",
-      "path": "assets/blender/ast_w_bld3b49558a9.png",
+      "path": "assets/blender/ast_w_bl170650567e.png",
       "bytes": 1265,
       "sha256": "0ba8e1c0b846e6e0b483c8f850066bade5ee0b8a47481004ffd66b22ebb2d37b",
       "width": 34,
@@ -144,10 +144,10 @@
       "frames": 4
     },
     {
-      "id": "ast_w_blf588a68d7b",
+      "id": "ast_w_blc9d98a1b89",
       "name": "Orb",
       "kind": "image",
-      "path": "assets/blender/ast_w_blf588a68d7b.png",
+      "path": "assets/blender/ast_w_blc9d98a1b89.png",
       "bytes": 3006,
       "sha256": "d54dfd8481152699c4bb964eef2bc4cf63e24f069874756e07b5461f3e4cc9ce",
       "width": 48,
@@ -178,7 +178,7 @@
       "frameEnd": 250
     },
     "camera": {
-      "name": "FM1box Camera",
+      "name": "fBox Camera",
       "type": "ORTHO",
       "orthoScale": 240,
       "location": [
@@ -216,6 +216,6 @@
   },
   "provenance": {
     "source": "blender",
-    "exportedAt": "2026-12-01T15:33:29.000Z"
+    "exportedAt": "2026-12-01T18:53:46.000Z"
   }
 }

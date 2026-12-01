@@ -29,7 +29,7 @@ export interface GatewayRequestInit {
 }
 
 export type EndpointState =
-  | 'reachable'     // answers and speaks an API FM1box can use
+  | 'reachable'     // answers and speaks an API fBox can use
   | 'incompatible'  // something answers, but not a usable inference API
   | 'offline'       // nothing answers (refused / timeout / unresolvable)
   | 'unauthorized'; // a server answers but rejects the (missing or wrong) credential

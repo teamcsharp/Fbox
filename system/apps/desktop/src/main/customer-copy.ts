@@ -1,5 +1,5 @@
 /**
- * "Export customer copy" (operator directive OP-9): decant a clean, deployable zip of FM1box that a
+ * "Export customer copy" (operator directive OP-9): decant a clean, deployable zip of fBox that a
  * customer can unpack and run with their own FM-1.
  *
  * What goes in: the application for each platform payload that is actually available, a launcher for
@@ -70,13 +70,13 @@ function findPayloads(version: string): { found: Payload[]; missing: { platform:
     checkoutArtifacts ? join(checkoutArtifacts, 'fbox.exe') : undefined,
   ].filter((p): p is string => !!p && existsSync(p));
   if (winCandidates[0]) found.push({ platform: 'win-x64', source: winCandidates[0], nameInZip: 'fbox.exe', bytes: statSync(winCandidates[0]).size, kind: 'portable-exe' });
-  else missing.push({ platform: 'win-x64', reason: 'no portable fbox.exe found (run the Windows packaging step, or run FM1box from its portable executable)' });
+  else missing.push({ platform: 'win-x64', reason: 'no portable fbox.exe found (run the Windows packaging step, or run fBox from its portable executable)' });
 
   const archiveNames: Record<Exclude<PlatformId, 'win-x64'>, string[]> = {
-    'linux-x64': [`FM1box-${version}-linux-x64.tar.gz`, `FM1box-${version}-linux-x86_64.tar.gz`],
-    'linux-arm64': [`FM1box-${version}-linux-arm64.tar.gz`, `FM1box-${version}-linux-aarch64.tar.gz`],
-    'mac-arm64': [`FM1box-${version}-mac-arm64.zip`, `FM1box-${version}-arm64-mac.zip`],
-    'mac-x64': [`FM1box-${version}-mac-x64.zip`, `FM1box-${version}-mac.zip`],
+    'linux-x64': [`fBox-${version}-linux-x64.tar.gz`, `fBox-${version}-linux-x86_64.tar.gz`],
+    'linux-arm64': [`fBox-${version}-linux-arm64.tar.gz`, `fBox-${version}-linux-aarch64.tar.gz`],
+    'mac-arm64': [`fBox-${version}-mac-arm64.zip`, `fBox-${version}-arm64-mac.zip`],
+    'mac-x64': [`fBox-${version}-mac-x64.zip`, `fBox-${version}-mac.zip`],
   };
   for (const [platform, names] of Object.entries(archiveNames) as [Exclude<PlatformId, 'win-x64'>, string[]][]) {
     let hit: string | null = null;
@@ -88,8 +88,8 @@ function findPayloads(version: string): { found: Payload[]; missing: { platform:
 }
 
 const LAUNCHER = `#!/usr/bin/env sh
-# FM1box launcher for Linux and macOS (customer copy).
-#   ./fbox.sh     unpacks the build for this machine on first run, then starts FM1box
+# fBox launcher for Linux and macOS (customer copy).
+#   ./fbox.sh     unpacks the build for this machine on first run, then starts fBox
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 OS="$(uname -s)"
@@ -99,7 +99,7 @@ case "$OS" in
   Linux)
     DEST="$ROOT/app-linux-$ARCH"
     if [ ! -x "$DEST/fbox" ]; then
-      PKG="$(ls "$ROOT"/platforms/FM1box-*-linux-"$ARCH".tar.gz 2>/dev/null | head -n 1 || true)"
+      PKG="$(ls "$ROOT"/platforms/fBox-*-linux-"$ARCH".tar.gz 2>/dev/null | head -n 1 || true)"
       [ -n "$PKG" ] || die "this copy does not contain a Linux $ARCH build (see README.txt for the platforms it includes)"
       mkdir -p "$DEST" && tar -xzf "$PKG" -C "$DEST" --strip-components=1
       # archives built on Windows carry no Unix permission bits
@@ -108,17 +108,17 @@ case "$OS" in
     SB="$DEST/chrome-sandbox"
     if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = "1" ] && ! { [ "$(stat -c %u "$SB" 2>/dev/null)" = "0" ] && [ -u "$SB" ]; }; then
       printf '%s
-' "fbox: this system restricts the sandbox FM1box uses (Ubuntu 24.04 or later). Run once, then start again:" "  sudo chown root:root '$SB' && sudo chmod 4755 '$SB'" >&2; exit 3
+' "fbox: this system restricts the sandbox fBox uses (Ubuntu 24.04 or later). Run once, then start again:" "  sudo chown root:root '$SB' && sudo chmod 4755 '$SB'" >&2; exit 3
     fi
     exec "$DEST/fbox" "$@" ;;
   Darwin)
     DEST="$ROOT/app-mac-$ARCH"
-    if [ ! -d "$DEST/FM1box.app" ]; then
-      PKG="$(ls "$ROOT"/platforms/FM1box-*-mac-"$ARCH".zip 2>/dev/null | head -n 1 || true)"
+    if [ ! -d "$DEST/fBox.app" ]; then
+      PKG="$(ls "$ROOT"/platforms/fBox-*-mac-"$ARCH".zip 2>/dev/null | head -n 1 || true)"
       [ -n "$PKG" ] || die "this copy does not contain a macOS $ARCH build (see README.txt for the platforms it includes)"
       mkdir -p "$DEST" && unzip -q "$PKG" -d "$DEST"
     fi
-    exec "$DEST/FM1box.app/Contents/MacOS/FM1box" "$@" ;;
+    exec "$DEST/fBox.app/Contents/MacOS/fBox" "$@" ;;
   *) die "unsupported system $OS: on Windows run fbox.exe" ;;
 esac
 `;
@@ -126,7 +126,7 @@ esac
 function readme(version: string, payloads: Payload[], missing: { platform: PlatformId; reason: string }[], projects: string[]): string {
   const has = (p: PlatformId) => payloads.some((x) => x.platform === p);
   const lines = [
-    `FM1box ${version} - local AI firmware studio for the M-VAVE FM-1`,
+    `fBox ${version} - local AI firmware studio for the M-VAVE FM-1`,
     '================================================================',
     '',
     'START',
@@ -135,12 +135,12 @@ function readme(version: string, payloads: Payload[], missing: { platform: Platf
     has('mac-arm64') || has('mac-x64') ? '  macOS:  sh fbox.sh' : '  macOS: not included in this copy',
     '',
     'FIRST RUN',
-    '  FM1box opens a setup wizard. It detects your hardware, looks for an existing Ollama installation,',
+    '  fBox opens a setup wizard. It detects your hardware, looks for an existing Ollama installation,',
     '  and asks before downloading anything (the AI model is several GB). After setup everything runs',
     '  locally; strict offline mode can be switched on in Settings. There is no account and no telemetry.',
     '',
     'YOUR FM-1',
-    '  Connect the FM-1 by USB. FM1box can play it, record its audio and MIDI, inspect firmware packages and',
+    '  Connect the FM-1 by USB. fBox can play it, record its audio and MIDI, inspect firmware packages and',
     '  run firmware in the built-in emulator. Writing firmware to a device always asks for your explicit',
     '  approval and checks a backup first. Read docs/recovery.md BEFORE flashing anything.',
     '',
@@ -169,7 +169,7 @@ async function walk(root: string, dir: string, out: string[]): Promise<void> {
 /** Pack a project directory (not necessarily the open one) as a .fm1box archive, with the standard exclusions. */
 async function packProjectDir(dir: string): Promise<{ name: string; bytes: Uint8Array }> {
   let project: Project;
-  try { project = Project.parse(JSON.parse(await readFile(join(dir, PROJECT_FILE), 'utf8'))); } catch (e) { return fail('invalid_project', `${dir} is not a valid FM1box project: ${(e as Error).message.slice(0, 200)}`); }
+  try { project = Project.parse(JSON.parse(await readFile(join(dir, PROJECT_FILE), 'utf8'))); } catch (e) { return fail('invalid_project', `${dir} is not a valid fBox project: ${(e as Error).message.slice(0, 200)}`); }
   const all: string[] = [];
   await walk(dir, dir, all);
   const files: Record<string, Uint8Array> = {};
@@ -180,7 +180,7 @@ async function packProjectDir(dir: string): Promise<{ name: string; bytes: Uint8
     files[rel] = new Uint8Array(await readFile(join(dir, rel)));
   }
   files[DATA_FILE.fm1box] = new Uint8Array(Buffer.from(JSON.stringify(project, null, 2)));
-  const { bytes } = packArchive({ kind: 'fm1box', name: project.name, files, provenance: project.provenance, licenses: project.licenses, excluded, createdWith: `FM1box ${app.getVersion()}` });
+  const { bytes } = packArchive({ kind: 'fm1box', name: project.name, files, provenance: project.provenance, licenses: project.licenses, excluded, createdWith: `fBox ${app.getVersion()}` });
   const safe = project.name.replace(/[^a-zA-Z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'project';
   return { name: `${safe}${ARCHIVE_EXTENSION.fm1box}`, bytes };
 }
@@ -258,13 +258,13 @@ export function registerCustomerCopyTools(registry: ToolRegistry, deps: Customer
   registry.registerAll([
     defineTool({
       name: 'app.customerCopy.plan', family: 'app', version: '1.0.0', readOnly: true, permissions: ['fs.read'],
-      description: 'Preview a customer-deployable copy of FM1box: platforms available on this machine, documentation, optional example projects, and everything that is deliberately left out.',
+      description: 'Preview a customer-deployable copy of fBox: platforms available on this machine, documentation, optional example projects, and everything that is deliberately left out.',
       input: z.object({ platforms: z.array(z.enum(PLATFORM_IDS)).optional(), projects: z.array(z.string()).default([]) }),
       handler: async (input) => { const { _internal, ...plan } = await buildPlan(input.platforms, input.projects); void _internal; return plan; },
     }),
     defineTool({
       name: 'app.customerCopy.export', family: 'app', version: '1.0.0', permissions: ['fs.read', 'fs.write'], timeoutMs: 30 * 60_000,
-      description: 'Write a customer-deployable zip of FM1box (application, launcher, documentation, licences, optional example projects, manifest with hashes). Private data, credentials, endpoints, backups, models and restricted toolchains are never included.',
+      description: 'Write a customer-deployable zip of fBox (application, launcher, documentation, licences, optional example projects, manifest with hashes). Private data, credentials, endpoints, backups, models and restricted toolchains are never included.',
       input: z.object({
         outPath: z.string().optional(),
         /** Ask the operator where to save with the native dialog. */
@@ -272,12 +272,12 @@ export function registerCustomerCopyTools(registry: ToolRegistry, deps: Customer
         platforms: z.array(z.enum(PLATFORM_IDS)).optional(),
         projects: z.array(z.string()).default([]),
       }),
-      summarize: (i) => `Write a customer copy of FM1box${i.outPath ? ` to ${i.outPath}` : ''}`,
+      summarize: (i) => `Write a customer copy of fBox${i.outPath ? ` to ${i.outPath}` : ''}`,
       handler: async (input, ctx: ToolContext) => {
         const plan = await buildPlan(input.platforms, input.projects);
         const { chosen, docs, projects } = plan._internal;
         if (chosen.length === 0) fail('nothing_to_export', 'No application build is available to export.', { hint: plan.platforms.unavailable.map((m) => `${m.platform}: ${m.reason}`).join(' | ') });
-        const defaultName = `FM1box-${version}-customer-${chosen.map((p) => p.platform).join('+')}.zip`;
+        const defaultName = `fBox-${version}-customer-${chosen.map((p) => p.platform).join('+')}.zip`;
         let target: string;
         if (input.pick) {
           if (ctx.source !== 'user') fail('denied', 'Only the operator can choose a save location.');
@@ -354,7 +354,7 @@ export function registerCustomerCopyTools(registry: ToolRegistry, deps: Customer
           assertNoPrivateData('README.txt', readmeText);
           addBytes('README.txt', Buffer.from(readmeText));
           const manifest = {
-            product: 'FM1box', version, kind: 'customer-copy', createdAt: mtime.toISOString(),
+            product: 'fBox', version, kind: 'customer-copy', createdAt: mtime.toISOString(),
             platforms: chosen.map((p) => ({ platform: p.platform, file: p.nameInZip })),
             platformsNotIncluded: plan.platforms.unavailable.map((m) => m.platform),
             files: manifestFiles.slice().sort((a, b) => a.path.localeCompare(b.path)),

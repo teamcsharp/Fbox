@@ -1,7 +1,7 @@
 /**
  * Store for the operator-supplied JieLi RAM loader `wl82loader.bin` (docs/device-io-design.md §4.5). Node only.
  *
- * FM1box never downloads, bundles, commits, logs or returns the loader bytes. Exactly one build is accepted
+ * fBox never downloads, bundles, commits, logs or returns the loader bytes. Exactly one build is accepted
  * (24,064 bytes, SHA-256 d41da612…), identified by its hash, and it is re-hashed on every use.
  */
 import { createHash } from 'node:crypto';

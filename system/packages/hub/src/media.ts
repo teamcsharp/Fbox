@@ -1,5 +1,5 @@
 /**
- * Maker imagery (pure: no node:, no DOM). The rules FM1box follows when it shows a maker's pictures, logo, tagline
+ * Maker imagery (pure: no node:, no DOM). The rules fBox follows when it shows a maker's pictures, logo, tagline
  * and description to identify a firmware, and the parsers it needs for that:
  *
  *   - where a picture may come from: the maker's own sources only (catalogue picture in the maker's repository, README
@@ -10,7 +10,7 @@
  *     is reduced to static shapes (no script, no event handler, no external reference, no foreignObject);
  *   - the maker's accent colour: the dominant saturated colour of the logo or hero, contrast-checked for the header.
  *
- * Names, logos and pictures belong to their makers; FM1box shows them only to identify the firmware and never ships
+ * Names, logos and pictures belong to their makers; fBox shows them only to identify the firmware and never ships
  * them (customer copies, installers and project exports contain none of it — every installation fetches its own).
  */
 import { DENIED_HOSTS, forbiddenUrlReason } from './catalog';
@@ -21,9 +21,9 @@ import { DENIED_HOSTS, forbiddenUrlReason } from './catalog';
 
 /** What a picture is used for on the product page. */
 export type MediaRole = 'hero' | 'logo' | 'gallery' | 'social';
-/** Where FM1box found a picture (all of them are the maker's own sources). */
+/** Where fBox found a picture (all of them are the maker's own sources). */
 export type MediaSource = 'catalog-picture' | 'fm1-editor-listing' | 'readme' | 'social-preview' | 'release-asset' | 'maker-site' | 'github-avatar';
-/** Image formats FM1box shows (recognised by content, never by extension). */
+/** Image formats fBox shows (recognised by content, never by extension). */
 export type ImageType = 'png' | 'jpeg' | 'gif' | 'webp' | 'svg';
 
 /** MIME type served for each recognised image format. */
@@ -55,7 +55,7 @@ export interface MediaItem {
   note: string;
 }
 
-/** A URL FM1box decided not to fetch, with the reason. */
+/** A URL fBox decided not to fetch, with the reason. */
 export interface MediaRefusal { url: string; reason: string }
 
 /** Everything cached for one firmware. */
@@ -75,7 +75,7 @@ export interface FirmwareMedia {
   refused: MediaRefusal[];
   /** Notes on what was looked at and skipped (e.g. GitHub's generated card is not maker artwork). */
   notes: string[];
-  /** When the maker's site is on a host FM1box does not fetch from: link to show instead of pictures. */
+  /** When the maker's site is on a host fBox does not fetch from: link to show instead of pictures. */
   viewOnMakerSite: string | null;
 }
 
@@ -99,8 +99,8 @@ export function mediaCredit(maker: string, sourcePage: string | null): string {
   return `© ${maker || 'its maker'}${host ? ` · ${host}` : ''}`;
 }
 
-/** The ownership note FM1box shows next to maker imagery and text. */
-export const MAKER_OWNERSHIP_NOTE = 'Names, logos, pictures and descriptions belong to their makers. FM1box shows them only to identify the firmware; they are fetched by each installation from the maker\'s own sources and are never included in customer copies, installers or project exports.';
+/** The ownership note fBox shows next to maker imagery and text. */
+export const MAKER_OWNERSHIP_NOTE = 'Names, logos, pictures and descriptions belong to their makers. fBox shows them only to identify the firmware; they are fetched by each installation from the maker\'s own sources and are never included in customer copies, installers or project exports.';
 
 // ---------------------------------------------------------------------------------------------
 // Host rules
@@ -213,7 +213,7 @@ function ruleMatches(pattern: string, path: string): boolean {
 }
 
 /**
- * Whether `pathAndQuery` may be fetched by `agent` (its product token, e.g. "FM1box"). The most specific group wins
+ * Whether `pathAndQuery` may be fetched by `agent` (its product token, e.g. "fBox"). The most specific group wins
  * (a group naming the token, else `*`); within it the longest matching rule wins and Allow wins a tie.
  */
 export function robotsAllows(robots: Robots, agent: string, pathAndQuery: string): { allowed: boolean; rule: string | null; crawlDelay: number | null } {

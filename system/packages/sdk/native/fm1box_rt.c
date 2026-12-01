@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT
- * FM1box compiler runtime for FM-1 firmware builds: the 64-bit division helpers clang emits for int64_t `/` and
+ * fBox compiler runtime for FM-1 firmware builds: the 64-bit division helpers clang emits for int64_t `/` and
  * `%` on pi32v2. The platform links no compiler-rt / libgcc, so without these any 64-bit division is an
- * undefined reference (__divdi3 ...). Written for FM1box (shift-subtract, bounded: 64 iterations).
+ * undefined reference (__divdi3 ...). Written for fBox (shift-subtract, bounded: 64 iterations).
  *
  * Cost: a 64-bit division here takes on the order of a few hundred cycles. Prefer 32-bit arithmetic in
  * per-sample code; these exist so that rare paths (slot scaling, geometry) link.

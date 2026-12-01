@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box Blender add-on -- pure helpers for the FM1box Scene IR (no bpy import; unit-testable).
-"""FM1box Scene IR helpers.
+# fBox Blender add-on -- pure helpers for the fBox Scene IR (no bpy import; unit-testable).
+"""fBox Scene IR helpers.
 
-The IR is documented in packages/blender/IR.md of the FM1box repository. This module mirrors the
+The IR is documented in packages/blender/IR.md of the fBox repository. This module mirrors the
 TypeScript schema (packages/blender/src/index.ts): constants, loading with a version gate, atomic
 writing, coordinate conversion (1 Blender unit = 1 pixel, pixel Y grows downwards) and the
 serialisation of semantic metadata into Blender custom properties.
@@ -37,7 +37,7 @@ TARGET_FORMATS = ("rgb565", "mono1", "palette16", "palette256", "gray4", "source
 P_KIND = "fm1box_kind"            # "screen" | "widget" | "layer" | "guide" | "decoration"
 P_TYPE = "fm1box_type"            # widget type
 P_ID = "fm1box_id"                # stable id
-P_NAME = "fm1box_name"            # FM1box-side name (Blender names are unique and length-limited)
+P_NAME = "fm1box_name"            # fBox-side name (Blender names are unique and length-limited)
 P_OBJNAME = "fm1box_objname"      # the Blender name we gave the object (detects renames / duplicates)
 P_PROPS = "fm1box_props"          # JSON object
 P_FOCUS = "fm1box_focus"          # int, -1 = not focusable
@@ -284,13 +284,13 @@ def check_ir(doc):
     if not isinstance(doc, dict):
         raise IrError("invalid_ir", "Scene IR must be a JSON object")
     if doc.get("format") != IR_FORMAT:
-        raise IrError("invalid_ir", "Not an FM1box Scene IR file (format %r)" % (doc.get("format"),))
+        raise IrError("invalid_ir", "Not an fBox Scene IR file (format %r)" % (doc.get("format"),))
     version = doc.get("irVersion")
     if not isinstance(version, int) or isinstance(version, bool):
         raise IrError("invalid_ir", "Scene IR has no integer irVersion")
     if version > IR_VERSION:
         raise IrError("unsupported_version", "Scene IR v%d is newer than this add-on supports (v%d). "
-                      "Reinstall the add-on from FM1box." % (version, IR_VERSION))
+                      "Reinstall the add-on from fBox." % (version, IR_VERSION))
     if version < IR_MIN_VERSION:
         raise IrError("unsupported_version", "Scene IR v%d is too old (need v%d+)" % (version, IR_MIN_VERSION))
     display = doc.get("display")

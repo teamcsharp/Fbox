@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box Blender add-on -- command-line entry for headless work started by FM1box.
-"""Usage (FM1box builds this command line; nothing is read from the network):
+# fBox Blender add-on -- command-line entry for headless work started by fBox.
+"""Usage (fBox builds this command line; nothing is read from the network):
 
     blender --background --factory-startup [scene.blend] --python-exit-code 1 \
             --python .../fm1box_blender/headless.py -- <command> --exchange DIR [options]
@@ -20,7 +20,7 @@ Options
     --engine NAME       BLENDER_WORKBENCH | CYCLES | EEVEE
     --antialias         enable anti-aliasing (default: off)
     --no-preview        skip the RGB565 quantisation previews
-    --prune             delete objects FM1box no longer has
+    --prune             delete objects fBox no longer has
     --budget BYTES      asset byte budget for validation
 
 The add-on does not need to be installed or enabled for any of this.
@@ -31,7 +31,7 @@ import sys
 import time
 import traceback
 
-sys.dont_write_bytecode = True  # never litter the FM1box installation with __pycache__
+sys.dont_write_bytecode = True  # never litter the fBox installation with __pycache__
 HERE = os.path.dirname(os.path.abspath(__file__))
 if os.path.dirname(HERE) not in sys.path:
     sys.path.insert(0, os.path.dirname(HERE))
@@ -142,7 +142,7 @@ def main():
     report_path = opts.get("report") or (os.path.join(opts["exchange"], IR.FILE_REPORT) if opts.get("exchange") else None)
     try:
         report = run(command, opts)
-    except Exception as err:  # the report must always exist so FM1box can show what went wrong
+    except Exception as err:  # the report must always exist so fBox can show what went wrong
         report = {"ok": False, "command": command, "blenderVersion": bpy.app.version_string,
                   "error": {"code": getattr(err, "code", "blender_script_error"), "message": str(err)},
                   "traceback": traceback.format_exc()[-4000:]}

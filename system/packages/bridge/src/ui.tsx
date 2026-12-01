@@ -325,7 +325,7 @@ export function sameLineCandidates(items: PickablePackage[], device: Pick<Device
 
 const tone = (status: string): 'ok' | 'danger' | 'warn' => (status === 'pass' ? 'ok' : status === 'fail' ? 'danger' : 'warn');
 
-/** Identity card: what the device said and how sure FM1box is. */
+/** Identity card: what the device said and how sure fBox is. */
 export function DeviceCard({ device }: { device: DeviceInfo | null }) {
   if (!device) return <div className="fm-empty">No device identified yet. Connect one FM-1 by USB and press Scan.</div>;
   return (
@@ -406,9 +406,9 @@ export function RecoveryStepView({ step }: { step: RecoveryStep }) {
     <div className="fm-bridge-step" data-testid="bridge-recovery-step" data-state={step.state}>
       <strong>{step.title}</strong>
       <p>{step.meaning}</p>
-      {list('FM1box does (each one started by you)', step.fm1box)}
+      {list('fBox does (each one started by you)', step.fm1box)}
       {list('You do', step.operator)}
-      {step.external ? <><h4>Needs a tool outside FM1box</h4><p>{step.external}</p></> : null}
+      {step.external ? <><h4>Needs a tool outside fBox</h4><p>{step.external}</p></> : null}
       {list('Do not', step.doNot)}
       {list('Then', step.next.map((n) => `If ${n.when}: ${n.state === 'done' ? 'done' : RECOVERY_TREE[n.state].title}`))}
       <p className="fm-bridge-note">Sources: {step.sources.join('; ')}. Full procedure: docs/recovery.md, section “{step.doc}”.</p>
@@ -435,7 +435,7 @@ function RecoveryTab() {
   return (
     <div className="fm-col">
       <div className="fm-bridge-danger">{VALIDATION_STATEMENT}</div>
-      <Field label="Observed state" title="Pick the state you see if it differs from the one FM1box observed">
+      <Field label="Observed state" title="Pick the state you see if it differs from the one fBox observed">
         <Select<ObservedState> value={state} onChange={(v) => set({ recoveryState: v })} title="Device state for the recovery step" options={(Object.keys(RECOVERY_TREE) as ObservedState[]).map((k) => ({ value: k, label: RECOVERY_TREE[k].title }))} />
       </Field>
       <RecoveryStepView step={RECOVERY_TREE[state]} />
@@ -443,7 +443,7 @@ function RecoveryTab() {
         <RecoveryDocView doc={recoveryDoc} />
         <Button onClick={() => void bridgeActions.loadRecoveryDoc()} title="Read docs/recovery.md again">Reload document</Button>
       </Section>
-      <Section title="Can FM1box do mask-ROM recovery itself?">
+      <Section title="Can fBox do mask-ROM recovery itself?">
         <p>{ROM_RECOVERY_FEASIBILITY.reason}</p>
         <p>{ROM_RECOVERY_FEASIBILITY.mainReason}</p>
         <p>{ROM_RECOVERY_FEASIBILITY.supportedDesign}</p>
@@ -451,7 +451,7 @@ function RecoveryTab() {
       </Section>
       <Section title="Reading firmware out of a device" defaultOpen={false}>
         <table className="fm-table"><tbody>
-          {READBACK_PATHS.map((p) => <tr key={p.id}><td>{p.transport}</td><td><Badge tone={p.status === 'impossible' ? 'danger' : p.status === 'implemented' ? 'ok' : 'warn'} title="What FM1box can do on this path">{p.status}</Badge></td><td>{p.reads}. {p.fm1box}</td></tr>)}
+          {READBACK_PATHS.map((p) => <tr key={p.id}><td>{p.transport}</td><td><Badge tone={p.status === 'impossible' ? 'danger' : p.status === 'implemented' ? 'ok' : 'warn'} title="What fBox can do on this path">{p.status}</Badge></td><td>{p.reads}. {p.fm1box}</td></tr>)}
         </tbody></table>
       </Section>
     </div>
@@ -485,7 +485,7 @@ export function PlanView({ plan, items, mode }: { plan: FlashPlan | null | undef
         <Badge tone={f.tone} title="Whether a documented path leads from the firmware on the unit to this package">{f.label}</Badge>{' '}
         {plan.feasibility === 'direct' ? <Badge tone={plan.risk.class === 'app-area' ? 'ok' : 'danger'} title={plan.risk.detail}>{RISK[plan.risk.class]}</Badge> : null}
       </div>
-      <div className="fm-bridge-note" title="How the firmware on the unit treats a package (the running firmware decides, not FM1box)">{plan.from.updaterNote}</div>
+      <div className="fm-bridge-note" title="How the firmware on the unit treats a package (the running firmware decides, not fBox)">{plan.from.updaterNote}</div>
       {plan.refusal ? <div className="fm-bridge-refusal" data-testid="bridge-plan-refusal"><strong>{plan.refusal.reason}</strong> {plan.refusal.action}</div> : null}
       {plan.feasibility === 'direct' && plan.risk.mode !== mode ? (
         <div className="fm-bridge-danger">This route needs <strong>{plan.risk.mode === 'full-restore' ? 'FULL RESTORE' : 'app-only'}</strong> mode.{' '}
@@ -573,8 +573,8 @@ function FlashTab() {
           </div>
         ) : null}
         <Checkbox checked={form.ackPower} onChange={(v) => setForm({ ackPower: v })} label="Battery is charged and the device is on a direct USB port" title="Battery level cannot be read over MIDI; you confirm it" />
-        <Checkbox checked={form.ackRom} onChange={(v) => setForm({ ackRom: v })} label="The mask-ROM fallback is prepared (unbricker tool, stock package, data cable) — see Recovery" title="FM1box cannot write in mask-ROM mode; the external tool is the fallback" />
-        <Checkbox checked={form.ackNoReadback} onChange={(v) => setForm({ ackNoReadback: v })} label="I understand there is no read-back over MIDI: FM1box cannot back up the firmware, patches or settings on the unit" title="Without a registered backup this acknowledgement is required; your own data must be saved with the firmware's own tools" />
+        <Checkbox checked={form.ackRom} onChange={(v) => setForm({ ackRom: v })} label="The mask-ROM fallback is prepared (unbricker tool, stock package, data cable) — see Recovery" title="fBox cannot write in mask-ROM mode; the external tool is the fallback" />
+        <Checkbox checked={form.ackNoReadback} onChange={(v) => setForm({ ackNoReadback: v })} label="I understand there is no read-back over MIDI: fBox cannot back up the firmware, patches or settings on the unit" title="Without a registered backup this acknowledgement is required; your own data must be saved with the firmware's own tools" />
         {gates?.plan?.requiresRouteAcknowledgement ? <Checkbox checked={form.ackRoute} onChange={(v) => setForm({ ackRoute: v })} label={`I accept this route: ${gates.plan.routeWarning ?? ''}`} title="This route is not the community's recommended one, or the running firmware's updater is undocumented" /> : null}
       </Section>
       <Section title="4 · Safety gates" actions={<Button icon={<ShieldCheck size={14} />} onClick={() => void bridgeActions.preflight()} disabled={!!busy} title="Identify the device and evaluate every gate (sends only identity queries)">Run checks</Button>}>
@@ -585,7 +585,7 @@ function FlashTab() {
           <Button variant={sim ? 'primary' : 'danger'} disabled={!canFlash} onClick={() => void bridgeActions.flash()} data-testid="bridge-flash-button" title={sim ? 'Rehearse the flash on the simulated device' : 'One attempt; the approval dialog asks you to type FLASH; every gate is checked again before writing'}>
             {sim ? 'Flash the SIMULATED device' : 'Flash the device… (asks for approval)'}
           </Button>
-          <span className="fm-bridge-note">One attempt. On any failure FM1box stops and tells you what to do; it never retries by itself.</span>
+          <span className="fm-bridge-note">One attempt. On any failure fBox stops and tells you what to do; it never retries by itself.</span>
         </div>
         <ProgressView progress={progress} outcome={outcome} simulated={!!sim} />
       </Section>
@@ -594,7 +594,7 @@ function FlashTab() {
         {boot ? (
           <div className={boot.verified ? 'fm-bridge-warn' : 'fm-bridge-refusal'} data-testid="bridge-boot">
             {boot.verified ? `The device answers ${boot.identity}, as expected.` : `Not verified: the device answers ${boot.identity ?? 'nothing'}, expected ${boot.expectedIdentity ?? 'unknown'}.`}
-            {' '}Not checked by FM1box: {boot.notVerified.join(', ')} — check them on the unit.
+            {' '}Not checked by fBox: {boot.notVerified.join(', ')} — check them on the unit.
           </div>
         ) : null}
       </Section>
@@ -607,7 +607,7 @@ function BackupsTab() {
   return (
     <div className="fm-col">
       <div className="fm-bridge-warn" data-testid="bridge-backup-truth">
-        <strong>What a backup is.</strong> The update protocol cannot read the flash, so FM1box cannot copy your device over MIDI. A backup here is a verified package of the
+        <strong>What a backup is.</strong> The update protocol cannot read the flash, so fBox cannot copy your device over MIDI. A backup here is a verified package of the
         firmware that is on the device (it can be installed again), or a 1 MiB flash image read in mask-ROM mode. A package backup does <strong>not</strong> contain your
         patches, projects, samples or settings — save those with the firmware’s own tools. Backups stay on this computer and are never exported with a project.
       </div>

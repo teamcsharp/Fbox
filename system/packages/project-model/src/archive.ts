@@ -1,5 +1,5 @@
 /**
- * FM1box archive formats (zip containers with a versioned manifest):
+ * fBox archive formats (zip containers with a versioned manifest):
  *   .fm1box        complete project (document + sources, designs, assets, presets, MIDI, tests, reports,
  *                  dependency locks, provenance, licences, build artifacts)
  *   .fm1instrument one instrument + its DSP graph + presets
@@ -39,7 +39,7 @@ export const ArchiveManifest = z.object({
   projectSchemaVersion: z.number().int(),
   name: z.string(),
   createdAt: z.string(),
-  createdWith: z.string().default('FM1box'),
+  createdWith: z.string().default('fBox'),
   /** Every file in the archive except manifest.json, with integrity data. */
   contents: z.array(z.object({ path: z.string(), bytes: z.number().int().nonnegative(), sha256: z.string().length(64) })),
   provenance: z.array(Provenance).default([]),
@@ -211,7 +211,7 @@ export function packArchive(input: PackInput): { bytes: Uint8Array; manifest: Ar
   }
   const manifest: ArchiveManifest = ArchiveManifest.parse({
     format: 'fm1box-archive', formatVersion: ARCHIVE_FORMAT_VERSION, kind: input.kind, projectSchemaVersion: PROJECT_SCHEMA_VERSION,
-    name: input.name, createdAt: (input.now ?? new Date()).toISOString(), createdWith: input.createdWith ?? 'FM1box', contents,
+    name: input.name, createdAt: (input.now ?? new Date()).toISOString(), createdWith: input.createdWith ?? 'fBox', contents,
     provenance: input.provenance ?? [], licenses: input.licenses ?? [], dependencyLocks: input.dependencyLocks ?? {}, excluded: input.excluded ?? [],
   });
   zippable['manifest.json'] = [strToU8(JSON.stringify(manifest, null, 2)), { mtime: new Date('2000-01-01T00:00:00Z'), level: 6 }];
@@ -251,7 +251,7 @@ export function unpackArchive(bytes: Uint8Array, opts: { expectKind?: ArchiveKin
     });
   } catch (err) {
     if (err instanceof ArchiveError) throw err;
-    throw new ArchiveError('invalid_archive', `Not a readable FM1box archive: ${(err as Error).message}`);
+    throw new ArchiveError('invalid_archive', `Not a readable fBox archive: ${(err as Error).message}`);
   }
   const manifestBytes = raw['manifest.json'];
   if (!manifestBytes) throw new ArchiveError('invalid_archive', 'Archive has no manifest.json');
@@ -261,8 +261,8 @@ export function unpackArchive(bytes: Uint8Array, opts: { expectKind?: ArchiveKin
   } catch (err) {
     throw new ArchiveError('invalid_archive', `Invalid manifest.json: ${(err as Error).message.slice(0, 300)}`);
   }
-  if (manifest.formatVersion > ARCHIVE_FORMAT_VERSION) throw new ArchiveError('unsupported_version', `Archive format v${manifest.formatVersion} is newer than this FM1box supports (v${ARCHIVE_FORMAT_VERSION})`);
-  if (manifest.projectSchemaVersion > PROJECT_SCHEMA_VERSION) throw new ArchiveError('unsupported_version', `Project schema v${manifest.projectSchemaVersion} is newer than this FM1box supports (v${PROJECT_SCHEMA_VERSION})`);
+  if (manifest.formatVersion > ARCHIVE_FORMAT_VERSION) throw new ArchiveError('unsupported_version', `Archive format v${manifest.formatVersion} is newer than this fBox supports (v${ARCHIVE_FORMAT_VERSION})`);
+  if (manifest.projectSchemaVersion > PROJECT_SCHEMA_VERSION) throw new ArchiveError('unsupported_version', `Project schema v${manifest.projectSchemaVersion} is newer than this fBox supports (v${PROJECT_SCHEMA_VERSION})`);
   if (opts.expectKind && manifest.kind !== opts.expectKind) throw new ArchiveError('wrong_kind', `Expected a ${ARCHIVE_EXTENSION[opts.expectKind]} archive but this is ${ARCHIVE_EXTENSION[manifest.kind]}`);
 
   const files: Record<string, Uint8Array> = {};

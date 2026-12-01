@@ -1,6 +1,6 @@
 /**
  * Built-in DSP kernels — the single source for host (generated TypeScript), interpreter and target (C99).
- * All of these are FM1box originals (provenance `fm1box-builtin`); no upstream engine code is copied here.
+ * All of these are fBox originals (provenance `fm1box-builtin`); no upstream engine code is copied here.
  *
  * Conventions
  *  - audio ports: one float per frame; control/event ports and params: one float per block (quantum).

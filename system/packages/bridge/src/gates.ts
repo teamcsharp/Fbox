@@ -73,7 +73,7 @@ export interface PreflightContext {
   buildId?: string | null;
   /**
    * Budget engine verdict for a package built from the open project. `not-applicable` for a package that was not
-   * built by FM1box (official / community release): its size is covered by the layout gate.
+   * built by fBox (official / community release): its size is covered by the layout gate.
    */
   budget: { verdict: 'ok' | 'over' | 'unknown' | 'not-applicable'; detail: string } | null;
   /** The best backup for this device identity, freshly re-verified; null when none exists. */
@@ -160,7 +160,7 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
 
   // 2 — right hardware
   if (!d || !d.product) checks.push(check('device.hardware', 'Hardware is an FM-1', 'unknown', 'The product could not be read from the device.'));
-  else if (d.product !== hw.product) checks.push(check('device.hardware', 'Hardware is an FM-1', 'fail', `Wrong hardware: the device identifies as "${d.product}" (${d.identityText}), not "${hw.product}". FM1box only flashes the ${hw.product}; this package would be written to a different product.`));
+  else if (d.product !== hw.product) checks.push(check('device.hardware', 'Hardware is an FM-1', 'fail', `Wrong hardware: the device identifies as "${d.product}" (${d.identityText}), not "${hw.product}". fBox only flashes the ${hw.product}; this package would be written to a different product.`));
   else if (d.flashJedecId !== null && !(d.flashJedecId in hw.knownFlashParts)) checks.push(check('device.hardware', 'Hardware is an FM-1', 'fail', `Wrong hardware revision: the firmware reports flash part ${formatJedec(d.flashJedecId)}, which is not one of the parts observed on FM-1 units (${Object.keys(hw.knownFlashParts).map((k) => formatJedec(Number(k))).join(', ')}).`));
   else checks.push(check('device.hardware', 'Hardware is an FM-1', 'pass', `Product "${d.product}". ${d.flashJedecId !== null ? `Flash part ${formatJedec(d.flashJedecId)} (${hw.knownFlashParts[d.flashJedecId]}).` : 'Flash part not reported over MIDI by this firmware (two parts are in the field; both are 1 MiB).'}`));
 
@@ -221,7 +221,7 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
     } else if (perUnit.length) {
       checks.push(check('layout.protected', 'Protected regions are not written', 'fail', `Protected-region write refused: the image would overwrite per-unit data that no package can restore — ${perUnit.map((o) => `${o.name} ${hex(o.start)}–${hex(o.end - 1)}`).join('; ')}. This is refused in every mode.`));
     } else if (ctx.mode !== 'full-restore') {
-      checks.push(check('layout.protected', 'Protected regions are not written', 'fail', `Protected-region write refused: this package's update loader rewrites ${list}. ${p.writeSpan.detail} FM1box does not write the boot head by default. If you intend to replace the bootloader, use the separate full-restore mode (operator only, typed confirmation).`));
+      checks.push(check('layout.protected', 'Protected regions are not written', 'fail', `Protected-region write refused: this package's update loader rewrites ${list}. ${p.writeSpan.detail} fBox does not write the boot head by default. If you intend to replace the bootloader, use the separate full-restore mode (operator only, typed confirmation).`));
     } else if (ctx.requestedBy !== 'user') {
       checks.push(check('layout.protected', 'Protected regions are not written', 'fail', 'Full restore rewrites the boot head and can only be started by the operator in the Device panel, never by the agent or an extension.'));
     } else if ((ctx.fullRestoreConfirmation ?? '') !== fullRestorePhrase(d?.identityText ?? null)) {
@@ -239,7 +239,7 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
     for (const r of ctx.installedRegions ?? []) if (r.start < span.end && r.end > span.start && r.end <= (hw.flashBytes ?? Infinity)) hit.push(`${r.name} ${hex(Math.max(r.start, span.start))}–${hex(Math.min(r.end, span.end) - 1)}`);
     if (hw.userStorage && hw.userStorage.start < span.end && !(ctx.installedRegions ?? []).length) hit.push(`user storage of an FM1 Open layout from ${hex(hw.userStorage.start)} (if the installed firmware uses that layout)`);
     checks.push(check('layout.user-data', 'User data on the device', hit.length ? 'unknown' : 'pass',
-      `${hit.length ? `The write covers areas the installed firmware uses for data: ${hit.join('; ')}. ` : ''}User patches, projects, samples and settings are NOT in any backup FM1box can make over MIDI; a different firmware may erase or misread them. Save what you need with the firmware's own tools first.`, false));
+      `${hit.length ? `The write covers areas the installed firmware uses for data: ${hit.join('; ')}. ` : ''}User patches, projects, samples and settings are NOT in any backup fBox can make over MIDI; a different firmware may erase or misread them. Save what you need with the firmware's own tools first.`, false));
   }
 
   // 9 — budget
@@ -258,7 +258,7 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
 
   // 11 — known-good backup
   const b = ctx.backup;
-  if ((!b || !b.exists) && ctx.noReadbackAcknowledged) checks.push(check('backup.known-good', 'Known-good backup', 'pass', 'No backup is registered for this device identity. The operator acknowledged that the update protocol has NO read-back over MIDI: FM1box cannot copy the firmware, patches, projects or settings on the unit; the way back is a firmware package (e.g. stock) or the mask-ROM route. Register a package of the installed firmware (Backups) if you have it.'));
+  if ((!b || !b.exists) && ctx.noReadbackAcknowledged) checks.push(check('backup.known-good', 'Known-good backup', 'pass', 'No backup is registered for this device identity. The operator acknowledged that the update protocol has NO read-back over MIDI: fBox cannot copy the firmware, patches, projects or settings on the unit; the way back is a firmware package (e.g. stock) or the mask-ROM route. Register a package of the installed firmware (Backups) if you have it.'));
   else if (!b || !b.exists) checks.push(check('backup.known-good', 'Known-good backup', 'fail', 'No backup exists for this device identity. Create one first (Backups tab): a verified package of the firmware that is on the device now, or a full flash image read in mask-ROM mode — or acknowledge that no read-back exists over MIDI.'));
   else if (!b.readable || !b.parseOk || !b.hashOk) checks.push(check('backup.known-good', 'Known-good backup', 'fail', `The backup ${b.id} is corrupt or unreadable: ${b.problem ?? (!b.readable ? 'file missing or unreadable' : !b.hashOk ? 'SHA-256 does not match the recorded one' : 'it no longer parses')}. Create a new one.`));
   else if (b.simulated !== ctx.simulated) checks.push(check('backup.known-good', 'Known-good backup', 'fail', b.simulated ? 'The only backup is a simulation backup; it does not cover real hardware.' : 'A hardware backup cannot be used for the simulated device.'));
@@ -274,14 +274,14 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
     const backupOk = checks[checks.length - 1]!.status === 'pass';
     const paths: string[] = [];
     if (d?.loaderState === 'app' || d?.loaderState === 'update-loader') paths.push('(A) while the update loader answers: flash the same package or the backup package again over SysEx');
-    // FM1box's mask-ROM helper is READ-ONLY by construction (docs/device-io-design.md §1.2, §3.6): it can make a
+    // fBox's mask-ROM helper is READ-ONLY by construction (docs/device-io-design.md §1.2, §3.6): it can make a
     // full dump but never restore one. So it never satisfies this gate on its own; the external restore tool must
     // be confirmed by the operator in every case.
-    paths.push(`(B) mask-ROM download mode (USB disk "WL82 UBOOT1.00"): the external MvaveFM1Unbricker tool with M-VAVE's stock package writes the flash — FM1box cannot do this step itself${ctx.romTransportAvailable ? ' (its read-only ROM helper can make a full dump first)' : ''}`);
+    paths.push(`(B) mask-ROM download mode (USB disk "WL82 UBOOT1.00"): the external MvaveFM1Unbricker tool with M-VAVE's stock package writes the flash — fBox cannot do this step itself${ctx.romTransportAvailable ? ' (its read-only ROM helper can make a full dump first)' : ''}`);
     if (!d || d.loaderState === 'unknown') checks.push(check('recovery.path', 'Recovery path is available', 'unknown', 'The device state is unknown, so no recovery path can be named.'));
     else if (d.loaderState === 'rom') checks.push(check('recovery.path', 'Recovery path is available', 'fail', 'The device is already in mask-ROM mode: recover it first (recovery guide); do not flash.'));
     else if (!backupOk) checks.push(check('recovery.path', 'Recovery path is available', 'fail', 'There is no verified backup to recover to, and no acknowledgement that none can exist over MIDI.'));
-    else if (!ctx.romFallbackAcknowledged) checks.push(check('recovery.path', 'Recovery path is available', 'unknown', `Path ${paths.join('; ')}. Path B needs preparation that FM1box cannot verify: the operator must confirm that the unbricker tool, the stock package and a direct data cable are at hand (docs/recovery.md, "Prerequisites").`));
+    else if (!ctx.romFallbackAcknowledged) checks.push(check('recovery.path', 'Recovery path is available', 'unknown', `Path ${paths.join('; ')}. Path B needs preparation that fBox cannot verify: the operator must confirm that the unbricker tool, the stock package and a direct data cable are at hand (docs/recovery.md, "Prerequisites").`));
     else checks.push(check('recovery.path', 'Recovery path is available', 'pass', `For a device in state "${d.loaderState}": ${paths.join('; ')}.${plan ? ` This route: ${plan.recovery.summary}` : ''}${d.flashJedecId === 0xb36014 ? ' Note: older recovery tools only know flash part 0x856014; use a current version.' : ''} A unit with no USB at all needs a USB_KEY dongle (hardware).`));
   }
 

@@ -181,7 +181,7 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
   }));
   registry.register(defineTool({
     name: 'toolchain.provision', family: 'toolchain', version: '1', permissions: ['network', 'fs.write'], timeoutMs: 45 * 60_000,
-    description: 'Download (resumable), verify by SHA-256 and unpack a toolchain into the FM1box toolchain cache. For id "ac79-pack-1.2.1" pass `from`: a Felucca-family .fwsc in the project to harvest the three packaging files from (no download).',
+    description: 'Download (resumable), verify by SHA-256 and unpack a toolchain into the fBox toolchain cache. For id "ac79-pack-1.2.1" pass `from`: a Felucca-family .fwsc in the project to harvest the three packaging files from (no download).',
     input: z.object({ id: z.string(), force: z.boolean().default(false), from: z.string().optional().describe('Project-relative .fwsc path (ac79-pack-1.2.1 only).') }),
     summarize: (i) => {
       const def = getToolchainDef(i.id);
@@ -199,7 +199,7 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
   }));
   registry.register(defineTool({
     name: 'toolchain.setPath', family: 'toolchain', version: '1', permissions: ['fs.read', 'fs.write'], timeoutMs: 120_000,
-    description: 'Point FM1box at a toolchain you installed yourself (for JieLi: the pi32 folder with bin/clang.exe), or clear the setting with path=null. The installation is hash-verified before it is used.',
+    description: 'Point fBox at a toolchain you installed yourself (for JieLi: the pi32 folder with bin/clang.exe), or clear the setting with path=null. The installation is hash-verified before it is used.',
     input: z.object({ id: z.string(), path: z.string().nullable() }),
     summarize: (i) => (i.path ? `Use the toolchain at ${i.path} for ${i.id}` : `Forget the configured path of ${i.id}`),
     handler: async (i) => {
@@ -446,7 +446,7 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
       const platform = m ? m.images.flatMap((im) => im.objects.filter((o) => o.role?.startsWith('platform') || im.name === 'loader').map((o) => ({ file: o.src.split('/').slice(-2).join('/'), role: o.role ?? 'update loader', image: im.name }))) : [];
       const designed = firmwareKind(host.requireProject()) === 'designed';
       return {
-        user, generated: gen, platform, firmware: designed ? 'designed: the application is FM1box glue over build/gen/ (screens, flow, instrument)' : 'template: the application is src/',
+        user, generated: gen, platform, firmware: designed ? 'designed: the application is fBox glue over build/gen/ (screens, flow, instrument)' : 'template: the application is src/',
         note: designed || user.length ? undefined : 'src/ is empty: build.run copies the template application to src/app.c.',
       };
     },
@@ -521,7 +521,7 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
   const git = async (args: string[], ctx: ToolContext, allowFail = false): Promise<{ code: number | null; stdout: string; stderr: string }> => {
     const dir = host.requireProjectDir();
     const r = await runProcess(opts.gitPath ?? 'git', ['-C', dir, '-c', 'core.quotepath=off', ...args], { cwd: dir, signal: ctx.signal, timeoutMs: 60_000, maxOutput: 512 * 1024, env: { ...env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' } });
-    if (r.spawnError) fail('git_missing', 'git is not installed or not on PATH.', { hint: 'Install Git (https://git-scm.com) and restart FM1box; project history is optional and everything else works without it.' });
+    if (r.spawnError) fail('git_missing', 'git is not installed or not on PATH.', { hint: 'Install Git (https://git-scm.com) and restart fBox; project history is optional and everything else works without it.' });
     if (r.code !== 0 && !allowFail) fail('git_failed', `git ${args[0]} failed: ${(r.stderr || r.stdout).trim().split(/\r?\n/).slice(-2).join(' ').slice(0, 300)}`);
     return r;
   };
@@ -565,7 +565,7 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
       if (!staged.stdout.trim()) return { committed: false, reason: 'Nothing changed since the last commit.' };
       // Identity is passed per call so a machine without a global git identity can still commit.
       const who = await git(['config', 'user.name'], ctx, true);
-      const idArgs = who.code === 0 && who.stdout.trim() ? [] : ['-c', 'user.name=FM1box', '-c', 'user.email=fm1box@localhost'];
+      const idArgs = who.code === 0 && who.stdout.trim() ? [] : ['-c', 'user.name=fBox', '-c', 'user.email=fm1box@localhost'];
       const r = await runProcess(opts.gitPath ?? 'git', ['-C', dir, ...idArgs, 'commit', '-q', '-m', i.message], { cwd: dir, signal: ctx.signal, timeoutMs: 60_000, env: { ...env, GIT_TERMINAL_PROMPT: '0' } });
       if (r.code !== 0) fail('git_failed', `git commit failed: ${(r.stderr || r.stdout).trim().slice(0, 300)}`);
       const head = await git(['rev-parse', '--short', 'HEAD'], ctx);

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T15:33:59.513Z",
+  "generatedAt": "2026-12-01T18:54:16.391Z",
   "skipped": false,
   "blender": {
     "path": "C:/Program Files/Blender Foundation/Blender 4.0/blender.exe",
@@ -21,37 +21,37 @@
   },
   "timings": {
     "roundTrip": {
-      "blenderProcessMs": 4393,
-      "importMs": 29.1,
-      "exportMs": 13.1,
-      "totalMs": 4421
+      "blenderProcessMs": 25133,
+      "importMs": 120.7,
+      "exportMs": 18.3,
+      "totalMs": 25180
     },
     "motionMaxAbsError": {
       "tMs": 0,
       "value": 0
     },
-    "blenderReimportMs": 158.8,
+    "blenderReimportMs": 143.2,
     "render": {
-      "blenderProcessMs": 6505,
-      "renderMs": 1533,
+      "blenderProcessMs": 13600,
+      "renderMs": 3513.5,
       "engine": "BLENDER_WORKBENCH"
     },
     "renderTool": {
-      "blenderProcessMs": 7669,
-      "exportMs": 1795.2
+      "blenderProcessMs": 5628,
+      "exportMs": 1124
     },
     "animation": {
-      "blenderProcessMs": 4301,
-      "scriptMs": 12
+      "blenderProcessMs": 2941,
+      "scriptMs": 6.4
     },
     "liveLink": {
-      "blenderImportMs": 17,
-      "blenderExportMs": 8.4,
+      "blenderImportMs": 8.4,
+      "blenderExportMs": 8.2,
       "blenderPollIntervalMs": 500,
       "blenderDebounceMs": 600,
       "fm1boxWatchDebounceMs": 250
     },
-    "installAddonMs": 10615
+    "installAddonMs": 9023
   },
   "assertions": [
     {
@@ -244,7 +244,7 @@
         ],
         "actions": 9,
         "sameSignature": true,
-        "totalMs": 158.8
+        "totalMs": 143.2
       }
     },
     {
@@ -318,7 +318,7 @@
         "meanError": 3.7399,
         "transparent": 524,
         "opaque": 1780,
-        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_blf588a68d7b.rgb565.png",
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_blc9d98a1b89.rgb565.png",
         "targetFormat": "rgb565"
       }
     },
@@ -470,12 +470,12 @@
   "lossy": {
     "known": [
       "numbers: rectangles and keyframe values are rounded to 4 decimals (Blender stores 32-bit floats); integers are exact",
-      "keyframe time: rounded to whole milliseconds (the FM1box motion convention); Blender frames are fractional at 60 fps",
+      "keyframe time: rounded to whole milliseconds (the fBox motion convention); Blender frames are fractional at 60 fps",
       "z: renumbered 0..n-1 per sibling list (the ORDER is preserved)",
       "focusOrder: recomputed from focusIndex",
       "generator / provenance.exportedAt / diagnostics: rewritten by each exporter",
       "easing authored in Blender with Bezier, Sine, Cubic, Quart, Quint, Expo, Circ, Back or Elastic is approximated by linear / easeIn / easeOut / easeInOut / bounce (reported as easing_approximated)",
-      "animation channels with no FM1box equivalent (rotation, location Z, scale Z, colour ...) are not exported (reported as unsupported_channel)",
+      "animation channels with no fBox equivalent (rotation, location Z, scale Z, colour ...) are not exported (reported as unsupported_channel)",
       "components: carried through verbatim, not editable in Blender",
       "3D source geometry of rendered assets exists only in the .blend; a scene rebuilt from IR shows the rendered PNG on a plane",
       "provenance paths: an absolute local path (provenance.blendFile, asset/component provenance.path) is reduced to its file name on both sides, so no user or directory names enter a project"
@@ -494,10 +494,10 @@
     "roundtripBlenderReport": "tests/results/blender/roundtrip/blender.report.json",
     "roundtripSecondGeneration": "tests/results/blender/roundtrip/blender.second-generation.ir.json",
     "renderIr": "tests/results/blender/render/blender.ir.json",
-    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_blf588a68d7b.png",
-    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bld3b49558a9.png",
+    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_blc9d98a1b89.png",
+    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bl170650567e.png",
     "renderBlend": "tests/results/blender/render/scene.blend",
-    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_blf588a68d7b.rgb565.png",
+    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_blc9d98a1b89.rgb565.png",
     "animIr": "tests/results/blender/anim/blender.ir.json",
     "operatorsIr": "tests/results/blender/operators/blender.ir.json"
   }

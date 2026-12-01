@@ -127,7 +127,7 @@ export function registerDocsTools(registry: ToolRegistry, deps: { resourcesDir: 
       const s = await registry.invoke<{ settings?: { directories?: { workspace?: string | null } }; directories?: { workspace?: string | null } }>('settings.get', {}, { source: 'system' });
       if (s.ok) workspaceDir = s.data.directories?.workspace ?? s.data.settings?.directories?.workspace ?? null;
     }
-    workspaceDir ??= join(app.getPath('documents'), 'FM1box');
+    workspaceDir ??= join(app.getPath('documents'), 'fBox');
     const p = await registry.invoke<{ path: string | null }>('project.get', {}, { source: 'system' });
     return { workspaceDir, projectDir: p.ok ? p.data.path : null };
   };

@@ -53,7 +53,7 @@ export const tests = {
 
       // add a screen with widgets through the authoritative path; the bar must follow
       const widgets = [
-        widget('w_title', 'text', 8, 8, 224, 24, { text: 'FM1box budget test', font: 'default', color: '#ffffff' }),
+        widget('w_title', 'text', 8, 8, 224, 24, { text: 'fBox budget test', font: 'default', color: '#ffffff' }),
         widget('w_bg', 'rect', 0, 40, 240, 120, { fill: '#203040' }),
         widget('w_cutoff', 'knob', 20, 60, 48, 48, { value: 0.5, min: 0, max: 1 }),
         widget('w_res', 'knob', 96, 60, 48, 48, { value: 0.2, min: 0, max: 1 }),

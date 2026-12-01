@@ -2,7 +2,7 @@
  * Firmware extraction (device read-back) — operator directive OP-8 (pure; transports are injected).
  *
  * READBACK_PATHS is the complete list of ways a flash image can be read from an FM-1 according to the vendored
- * references, with what FM1box does about each. Summary:
+ * references, with what fBox does about each. Summary:
  *
  *   - The SysEx update protocol that stock firmware, FM1 Open and the Felucca family speak has NO flash read:
  *     the device pulls the package from the host; the host never reads the device.
@@ -205,7 +205,7 @@ export function analyzeImage(image: Uint8Array, bootHeadEnd = 0x4000): ImageAnal
  */
 export async function extractViaRom(transport: RomTransport | null | undefined, opts: { flashBytes?: number; allowUnknownFlashPart?: boolean; onProgress?: (fraction: number, message: string) => void } = {}): Promise<ExtractedImage> {
   if (!transport) {
-    throw new ExtractError('rom_transport_unavailable', 'No mask-ROM transport is available in this build, so FM1box cannot read the flash itself.',
+    throw new ExtractError('rom_transport_unavailable', 'No mask-ROM transport is available in this build, so fBox cannot read the flash itself.',
       'Read the flash with the external unbricker (`python fm1_unbrick.py backup <dir>`) and import the resulting 1 MiB file with device.backup, or install the optional native ROM helper.');
   }
   const size = opts.flashBytes ?? 0x100000;

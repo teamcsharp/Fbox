@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box Blender add-on -- render marked objects to exact-pixel PNG assets (bpy layer).
+# fBox Blender add-on -- render marked objects to exact-pixel PNG assets (bpy layer).
 """Render objects marked "render as asset" to PNG files of exactly the widget's pixel size.
 
 An orthographic camera is framed on the object's pixel rectangle (1 unit = 1 pixel), everything else
@@ -9,7 +9,7 @@ Sprite sequences render N consecutive frames into one horizontal strip. All scen
 here are restored afterwards.
 
 Blender embeds text chunks in the PNGs it writes (the .blend path, date, render time, camera and scene
-names). Assets travel into FM1box projects and archives, so every frame is rendered to a temporary file
+names). Assets travel into fBox projects and archives, so every frame is rendered to a temporary file
 and the final PNG is re-encoded from its pixels only: no local paths leave the machine and the same
 scene always yields the same bytes (and therefore the same sha256).
 """
@@ -134,8 +134,8 @@ def render_object(scene, obj, center_world, width, height, out_path, engine="BLE
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     saved = _Saved()
     frame_before = scene.frame_current
-    cam_data = bpy.data.cameras.new("FM1box Render Camera")
-    cam = bpy.data.objects.new("FM1box Render Camera", cam_data)
+    cam_data = bpy.data.cameras.new("fBox Render Camera")
+    cam = bpy.data.objects.new("fBox Render Camera", cam_data)
     scene.collection.objects.link(cam)
     temp_files = []
     try:

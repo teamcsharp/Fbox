@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T17:40:27.991Z",
+  "ranAt": "2026-12-01T18:57:55.513Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,13 +7,13 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "hub: seeded catalogs from all three sources are searchable offline, closed-source entries are kept",
       "status": "PASS",
-      "durationMs": 5349,
+      "durationMs": 5096,
       "metrics": {
         "catalogTotal": 1072,
         "hubEntries": 360,
         "closedSource": 7,
         "official": 8,
-        "searchMsMax": 214,
+        "searchMsMax": 233,
         "named": {
           "Felucca": 159,
           "Melodee": 16,
@@ -28,7 +28,7 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "hub: a real official package imports, verifies by published hash, parses with valid CRCs; garbage is refused",
       "status": "PASS",
-      "durationMs": 5422,
+      "durationMs": 4806,
       "metrics": {
         "importedSha256": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
         "garbageImport": "accepted as bin",
@@ -41,7 +41,7 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "hub UI: browser panel lists firmware and the Firmware Workbench popup opens for one",
       "status": "PASS",
-      "durationMs": 7899,
+      "durationMs": 6405,
       "metrics": {},
       "error": null
     },
@@ -49,7 +49,7 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "runtime: real system detection, dependency discovery, settings persistence and policy coupling",
       "status": "PASS",
-      "durationMs": 17194,
+      "durationMs": 16069,
       "metrics": {
         "os": "Windows 11 Pro (10.0.22621)",
         "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
@@ -77,7 +77,7 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "runtime: first launch opens the graphical setup wizard; it detects the system and survives a restart mid-way",
       "status": "PASS",
-      "durationMs": 16894,
+      "durationMs": 15470,
       "metrics": {},
       "error": null
     }

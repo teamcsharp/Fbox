@@ -1,12 +1,12 @@
-# FM1box user guide
+# fBox user guide
 
-FM1box is a desktop studio for making, studying and playing firmware for the M-VAVE FM-1. Everything runs on
+fBox is a desktop studio for making, studying and playing firmware for the M-VAVE FM-1. Everything runs on
 your computer. This guide walks through the main jobs; [setup.md](setup.md) covers installation and the first-run
 wizard, and [recovery.md](recovery.md) covers device safety and recovery.
 
 ## The window
 
-- **Top left: the FM1box icon.** Opens the splash screen, the welcome screen, the changelog, the documentation
+- **Top left: the fBox icon.** Opens the splash screen, the welcome screen, the changelog, the documentation
   and the About box.
 - **Menus:** File (new, open, save, close, settings, export customer copy), Edit (undo, redo, rename, duplicate,
   delete), View (command palette, workspaces, reset layout), Help (shortcuts, setup wizard).
@@ -56,7 +56,7 @@ FM-1 draws in bands and cannot hold two full frames in memory).
 
 ## Instruments and sound (Instruments and DSP workspaces)
 
-The **instrument library** lists FM1box's own instruments and components (FM operators, oscillators, filters,
+The **instrument library** lists fBox's own instruments and components (FM operators, oscillators, filters,
 envelopes, LFOs, modulation, sampler, drums, wavetable, granular, physical modelling, mixers, effects) and the
 engines found in official and community firmware, each with its licence. Drag one into the project.
 
@@ -69,7 +69,7 @@ resource use. Press audition to hear it.
 The Twin is a virtual FM-1 with its screen, every button, key, encoder and the MASTER knob. It runs in three
 clearly labelled ways:
 
-- **project simulation** — your project, from FM1box's own engine and screens;
+- **project simulation** — your project, from fBox's own engine and screens;
 - **binary emulation** — a real firmware package, executed instruction by instruction (official and community
   firmware boot here);
 - **hardware** — your connected FM-1.
@@ -97,10 +97,10 @@ Compare two versions to see what changed.
 ## Reuse parts of other firmware (Composer)
 
 Pick favourite firmwares, then drag their elements — an instrument, an effect, a UI page or widget, a control
-mapping, an animation — into your project. For each element FM1box works out what it depends on, whether it can
+mapping, an animation — into your project. For each element fBox works out what it depends on, whether it can
 be reused as is, needs an adapter, or must be re-created, and what licence it brings with it. Conflicts (two
 engines, the same button used twice, overlapping storage) are listed with one-click fixes. Widgets you study in
-another firmware become editable FM1box components, never flattened pictures.
+another firmware become editable fBox components, never flattened pictures.
 
 ## Build and test (Deployment and Testing workspaces)
 
@@ -114,7 +114,7 @@ DSP, audio, timing, resources — and write reports with expected and actual val
 
 ## Put firmware on your FM-1
 
-The **Device** panel detects the connected FM-1 and identifies its firmware. Before any flash, FM1box checks the
+The **Device** panel detects the connected FM-1 and identifies its firmware. Before any flash, fBox checks the
 device identity, the package, the memory layout, the protected regions, the budget, the connection and your
 backup, and it asks you to approve that specific flash by typing `FLASH`. It never retries a failed write on its
 own. Read [recovery.md](recovery.md) first.
@@ -128,12 +128,12 @@ Settings. Nothing is sent to a cloud service.
 
 ## Documentation and changelog
 
-The FM1box icon → Documentation shows these documents, the generated reference and the keyboard shortcuts in
+The fBox icon → Documentation shows these documents, the generated reference and the keyboard shortcuts in
 several visual styles. For your own project, the **Project docs** panel generates a manual, a quick-start pitch
 page, a controls card and how-to guides from your screens, instruments and navigation, and exports them as HTML,
 Markdown or PDF.
 
-## Sharing FM1box
+## Sharing fBox
 
 File → Export customer copy writes a zip with the application, launcher, documentation and licence notices for
 someone else to install. It never contains your settings, credentials, servers, projects (unless you select

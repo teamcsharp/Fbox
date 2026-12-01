@@ -77,7 +77,7 @@ describe('FirmwareHubPanel (renderToString smoke)', () => {
     expect(html).toContain('https://www.groove-os.com/');
     expect(html).toContain('Firmware list: The Firmware Hub – https://thefirmwarehub.com');
     expect(html).toContain('CC BY 4.0');
-    expect(html).toContain('The Firmware Hub: showing the snapshot bundled with FM1box (2026-12-01)');
+    expect(html).toContain('The Firmware Hub: showing the snapshot bundled with fBox (2026-12-01)');
     expect(html).toContain('All sources');
     expect(html).toContain('In library');
     // untrusted catalogue text is escaped, never markup
@@ -201,7 +201,7 @@ describe('FirmwareWorkbench (renderToString smoke)', () => {
     expect(html).toContain('Names, logos, pictures and descriptions belong to their makers');
     expect(html).toContain('View on the maker&#x27;s site');
     expect(html).toContain('data-accent="#');
-    expect(html).toContain('FM1box facts');
+    expect(html).toContain('fBox facts');
     expect(html.indexOf('hub-product-page')).toBeLessThan(html.indexOf('Capability: '));
   });
 

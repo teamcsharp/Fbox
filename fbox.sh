@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
-# FM1box launcher for Linux (x64 / ARM64, e.g. DGX Spark) and macOS.
+# fBox launcher for Linux (x64 / ARM64, e.g. DGX Spark) and macOS.
 #
-#   ./fbox.sh            launch FM1box (uses a packaged build if present, otherwise builds from source)
+#   ./fbox.sh            launch fBox (uses a packaged build if present, otherwise builds from source)
 #   ./fbox.sh --build    force a rebuild from source, then launch
 #   ./fbox.sh --package  build distributable packages for this machine into system/distribution/artifacts
 #   ./fbox.sh --doctor   print what the launcher found and exit
@@ -27,12 +27,12 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 linux_sandbox_check() {
   # Chromium's sandbox needs either unprivileged user namespaces or a root-owned SUID chrome-sandbox.
-  # Ubuntu 24.04+ restricts user namespaces through AppArmor; FM1box never silently runs unsandboxed.
+  # Ubuntu 24.04+ restricts user namespaces through AppArmor; fBox never silently runs unsandboxed.
   APPDIR="$(dirname "$1")"; SB="$APPDIR/chrome-sandbox"
   restricted="$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)"
   if [ "$restricted" = "1" ] && [ -f "$SB" ] && ! { [ "$(stat -c %u "$SB" 2>/dev/null)" = "0" ] && [ -u "$SB" ]; }; then
-    printf '%s\n' "fbox: this system restricts the sandbox FM1box uses (Ubuntu 24.04 or later)." \
-      "fbox: run this once, then start FM1box again:" \
+    printf '%s\n' "fbox: this system restricts the sandbox fBox uses (Ubuntu 24.04 or later)." \
+      "fbox: run this once, then start fBox again:" \
       "  sudo chown root:root '$SB' && sudo chmod 4755 '$SB'" >&2
     exit 3
   fi
@@ -44,13 +44,13 @@ find_packaged() {
     Linux)
       if [ "$ARCH" = "x64" ]; then UNPACKED="$ARTIFACTS/linux-unpacked/fbox"; else UNPACKED="$ARTIFACTS/linux-$ARCH-unpacked/fbox"; fi
       if [ -x "$UNPACKED" ]; then printf '%s\n' "$UNPACKED"; return 0; fi
-      for f in "$ARTIFACTS"/FM1box-*-linux-"$ARCH".AppImage "$ARTIFACTS"/FM1box-*-linux-"$(uname -m)".AppImage; do
+      for f in "$ARTIFACTS"/fBox-*-linux-"$ARCH".AppImage "$ARTIFACTS"/fBox-*-linux-"$(uname -m)".AppImage; do
         if [ -f "$f" ]; then chmod +x "$f" 2>/dev/null || true; printf '%s\n' "$f"; return 0; fi
       done
       ;;
     Darwin)
-      for d in "$ARTIFACTS/mac-$ARCH/FM1box.app" "$ARTIFACTS/mac/FM1box.app" "$ARTIFACTS/mac-universal/FM1box.app"; do
-        if [ -x "$d/Contents/MacOS/FM1box" ]; then printf '%s\n' "$d/Contents/MacOS/FM1box"; return 0; fi
+      for d in "$ARTIFACTS/mac-$ARCH/fBox.app" "$ARTIFACTS/mac/fBox.app" "$ARTIFACTS/mac-universal/fBox.app"; do
+        if [ -x "$d/Contents/MacOS/fBox" ]; then printf '%s\n' "$d/Contents/MacOS/fBox"; return 0; fi
       done
       ;;
   esac

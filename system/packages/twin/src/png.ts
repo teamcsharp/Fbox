@@ -145,7 +145,7 @@ export function encodeSnapshot(snapshot: Fm1Snapshot, extra: Record<string, unkn
 export function decodeSnapshotMeta(bytes: Uint8Array): { meta: SnapshotMeta; dataOffset: number } {
   let magic = '';
   for (let i = 0; i < 8; i++) magic += String.fromCharCode(bytes[i] ?? 0);
-  if (magic !== SNAP_MAGIC) throw Object.assign(new Error('Not an FM1box Twin snapshot file'), { code: 'invalid_snapshot' });
+  if (magic !== SNAP_MAGIC) throw Object.assign(new Error('Not an fBox Twin snapshot file'), { code: 'invalid_snapshot' });
   const n = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(8, true);
   if (n > bytes.length - 12 || n > 1 << 20) throw Object.assign(new Error('Corrupt snapshot header'), { code: 'invalid_snapshot' });
   let json = '';

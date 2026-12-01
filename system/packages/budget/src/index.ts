@@ -709,7 +709,7 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
   const heapUsed = rt?.heapHighWaterBytes ?? null;
   line('dynamicRam', 'Heap', heapUsed, build?.heapBytes != null ? { value: build.heapBytes, confidence: 'measured', evidence: 'heap size from the measured build' } : mem.heapBytes, 'measured', rtConfidence,
     heapUsed == null ? [] : [measured('runtime', 'runtime', 'heap-high-water', 'Heap high-water mark', heapUsed, rt!.note)],
-    heapUsed == null ? ['Unknown: no runtime high-water mark has been measured. FM1box-generated code does not allocate in the audio path.'] : [rtNote], heapUsed == null ? {} : { stale: runtimeStale, ...rtCaveat });
+    heapUsed == null ? ['Unknown: no runtime high-water mark has been measured. fBox-generated code does not allocate in the audio path.'] : [rtNote], heapUsed == null ? {} : { stale: runtimeStale, ...rtCaveat });
   const stackUsed = rt?.stackHighWaterBytes ?? null;
   line('stack', 'Stack', stackUsed, build?.stackBytes != null ? { value: build.stackBytes, confidence: 'measured', evidence: 'stack size from the measured build' } : mem.stackBytes, 'measured', rtConfidence,
     stackUsed == null ? [] : [measured('runtime', 'runtime', 'stack-high-water', 'Stack high-water mark', stackUsed, rt!.note)],
@@ -718,7 +718,7 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
   line('audioBuffers', 'Audio buffers', sum(audioItems), ramLimit, 'estimate', 'inferred', audioItems, [`RAM (never flash). Shown as a share of total RAM.${inStatics}`]);
   line('graphics', 'Graphics', sum(graphicsItems), ramLimit, 'estimate', 'inferred', graphicsItems, [`Band buffer, transition scratch band and live screen data (RAM). Image and font data are part of app flash.${inStatics}`]);
   line('storage', 'Samples / storage', sum(sampleItems), flashLimit, 'estimate', 'inferred', sampleItems, [
-    'Sample data the firmware carries. The FM1box code generator embeds the samples its sample.player nodes play in the application image, so this is a share of app flash (included in the App flash figure, not added to it).',
+    'Sample data the firmware carries. The fBox code generator embeds the samples its sample.player nodes play in the application image, so this is a share of app flash (included in the App flash figure, not added to it).',
     mem.storageBytes.value != null
       ? `The ${mem.storageBytes.value}-byte user storage partition is separate: the generated firmware places nothing there at build time, and its use at run time is unknown until measured.`
       : 'The size of the user storage partition is unknown.',

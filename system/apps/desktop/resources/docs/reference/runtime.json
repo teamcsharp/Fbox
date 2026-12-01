@@ -221,7 +221,7 @@
      "kind": "const",
      "line": 283,
      "documented": true,
-     "summary": "Dependencies FM1box never downloads: the user provides them and FM1box validates the path.",
+     "summary": "Dependencies fBox never downloads: the user provides them and fBox validates the path.",
      "signature": "const USER_IMPORTS: UserImportEntry[]",
      "tags": []
     },
@@ -590,7 +590,7 @@
     {
      "name": "EndpointState",
      "kind": "type",
-     "line": 25,
+     "line": 31,
      "documented": false,
      "summary": "",
      "signature": "type EndpointState",
@@ -599,7 +599,7 @@
     {
      "name": "ServerType",
      "kind": "type",
-     "line": 31,
+     "line": 37,
      "documented": false,
      "summary": "",
      "signature": "type ServerType",
@@ -608,7 +608,7 @@
     {
      "name": "EndpointModel",
      "kind": "interface",
-     "line": 33,
+     "line": 39,
      "documented": false,
      "summary": "",
      "signature": "interface EndpointModel",
@@ -617,7 +617,7 @@
     {
      "name": "EndpointProbeRequest",
      "kind": "interface",
-     "line": 39,
+     "line": 45,
      "documented": false,
      "summary": "",
      "signature": "interface EndpointProbeRequest",
@@ -626,7 +626,7 @@
     {
      "name": "EndpointProbeResult",
      "kind": "interface",
-     "line": 50,
+     "line": 56,
      "documented": false,
      "summary": "",
      "signature": "interface EndpointProbeResult",
@@ -635,7 +635,7 @@
     {
      "name": "ProbeEndpoint",
      "kind": "type",
-     "line": 66,
+     "line": 72,
      "documented": true,
      "summary": "Implemented by @fm1box/agent (provider capability negotiation); injected into the runtime service.",
      "signature": "type ProbeEndpoint",
@@ -644,7 +644,7 @@
     {
      "name": "CandidateSource",
      "kind": "type",
-     "line": 68,
+     "line": 74,
      "documented": false,
      "summary": "",
      "signature": "type CandidateSource",
@@ -653,7 +653,7 @@
     {
      "name": "LanCandidate",
      "kind": "interface",
-     "line": 70,
+     "line": 76,
      "documented": false,
      "summary": "",
      "signature": "interface LanCandidate",
@@ -662,7 +662,7 @@
     {
      "name": "LanDiscoveryRequest",
      "kind": "interface",
-     "line": 82,
+     "line": 88,
      "documented": false,
      "summary": "",
      "signature": "interface LanDiscoveryRequest",
@@ -671,7 +671,7 @@
     {
      "name": "LanDiscoveryResult",
      "kind": "interface",
-     "line": 95,
+     "line": 101,
      "documented": false,
      "summary": "",
      "signature": "interface LanDiscoveryResult",
@@ -680,7 +680,7 @@
     {
      "name": "PullProgress",
      "kind": "interface",
-     "line": 106,
+     "line": 112,
      "documented": true,
      "summary": "Pull model progress, as reported by the injected `pullModel` (shape follows Ollama's /api/pull stream).",
      "signature": "interface PullProgress",
@@ -689,7 +689,7 @@
     {
      "name": "PullModel",
      "kind": "type",
-     "line": 109,
+     "line": 115,
      "documented": true,
      "summary": "Implemented by @fm1box/agent's Ollama adapter (or the runtime's built-in /api/pull client).",
      "signature": "type PullModel",
@@ -698,7 +698,7 @@
     {
      "name": "unreachableProbe",
      "kind": "const",
-     "line": 117,
+     "line": 123,
      "documented": false,
      "summary": "",
      "signature": "const unreachableProbe",
@@ -984,7 +984,7 @@
      "kind": "const",
      "line": 429,
      "documented": true,
-     "summary": "Service types FM1box browses. Discovery found that Ollama, llama.cpp and vLLM advertise nothing (docs/discovery/models-and-providers.md §5), so these only match third-party advertisers; `_http._tcp` answers are kept only when the instance name or port identifies an inference server.",
+     "summary": "Service types fBox browses. Discovery found that Ollama, llama.cpp and vLLM advertise nothing (docs/discovery/models-and-providers.md §5), so these only match third-party advertisers; `_http._tcp` answers are kept only when the instance name or port identifies an inference server.",
      "signature": "const MDNS_SERVICE_TYPES",
      "tags": []
     },
@@ -1439,7 +1439,7 @@
     {
      "name": "fetchJson",
      "kind": "function",
-     "line": 398,
+     "line": 404,
      "documented": true,
      "summary": "JSON over the gateway with a timeout; throws on non-2xx.",
      "signature": "async function fetchJson<T = unknown>(fetch: GatewayFetch, url: string, init: GatewayRequestInit, purpose: NetPurpose): Promise<T>",
@@ -2251,7 +2251,7 @@
      "kind": "function",
      "line": 166,
      "documented": true,
-     "summary": "Upgrade a raw settings document to the current version and validate it. A document written by a newer FM1box is refused (never downgraded or overwritten silently).",
+     "summary": "Upgrade a raw settings document to the current version and validate it. A document written by a newer fBox is refused (never downgraded or overwritten silently).",
      "signature": "function migrateSettings( raw: unknown, opts: { migrations?: Record<number, SettingsMigration>; targetVersion?: number } = {}, ): MigrationResult",
      "tags": []
     },
@@ -3094,7 +3094,7 @@
      "kind": "type",
      "line": 541,
      "documented": true,
-     "summary": "Stable ids of what \"Remove FM1box data\" can delete (`optional` ids are only deleted when ticked).",
+     "summary": "Stable ids of what \"Remove fBox data\" can delete (`optional` ids are only deleted when ticked).",
      "signature": "type RemovableId",
      "tags": []
     },
@@ -3112,7 +3112,7 @@
      "kind": "interface",
      "line": 557,
      "documented": true,
-     "summary": "What \"Remove FM1box data\" (app.removeData) deletes and what it never touches, plus what the program uninstaller itself does as far as the host knows. Nothing here is deleted by merely reading the plan.",
+     "summary": "What \"Remove fBox data\" (app.removeData) deletes and what it never touches, plus what the program uninstaller itself does as far as the host knows. Nothing here is deleted by merely reading the plan.",
      "signature": "interface UninstallPlan",
      "tags": []
     },
@@ -3139,7 +3139,7 @@
      "kind": "function",
      "line": 605,
      "documented": true,
-     "summary": "What \"Remove FM1box data\" deletes and what it leaves. User projects are always preserved: an item that lies inside the workspace, or contains it, is moved to `preserves` instead of being deleted.",
+     "summary": "What \"Remove fBox data\" deletes and what it leaves. User projects are always preserved: an item that lies inside the workspace, or contains it, is moved to `preserves` instead of being deleted.",
      "signature": "function buildUninstallPlan(input: UninstallInput): UninstallPlan",
      "tags": []
     },
@@ -3148,7 +3148,7 @@
      "kind": "interface",
      "line": 653,
      "documented": true,
-     "summary": "What \"Remove FM1box data\" (app.removeData) did, item by item.",
+     "summary": "What \"Remove fBox data\" (app.removeData) did, item by item.",
      "signature": "interface RemoveDataResult",
      "tags": []
     },

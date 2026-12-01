@@ -27,7 +27,7 @@ impl Default for UnsupportedBackend {
 }
 
 fn unsupported() -> HelperError {
-    HelperError::new("E_UNSUPPORTED_OS", "FM1box has no mask-ROM backend on this OS")
+    HelperError::new("E_UNSUPPORTED_OS", "fBox has no mask-ROM backend on this OS")
         .hint("use the external unbricker (python fm1_unbrick.py backup <dir>) and import the 1 MiB file with device.backup")
 }
 

@@ -1,10 +1,10 @@
-# FM1box — PM handoff (2026-12-01)
+# fBox — PM handoff (2026-12-01)
 
-Written for: the next project manager (human or agent) who continues FM1box from this point.
+Written for: the next project manager (human or agent) who continues fBox from this point.
 Read in this order: this file → [backlog.md](backlog.md) (directives OP-1…OP-13, operator decisions, task log,
 blockers) → [architecture.md](architecture.md) (binding engineering rules, incl. §5a changelog rule) →
 [requirements-traceability.md](requirements-traceability.md) → the mandate
-[FM1box_PM_Implementation_Mandate.md](FM1box_PM_Implementation_Mandate.md).
+[fBox_PM_Implementation_Mandate.md](fBox_PM_Implementation_Mandate.md).
 
 Last commit at handoff: `6ef4ce9` on `main` (local repository only; nothing has been pushed — push only with
 operator authorization; no remote is configured).
@@ -25,7 +25,7 @@ the Composer (still being written, see §3).
 | DSP / instruments (47 node types, C codegen = host bit-exact on MSVC) | `instruments` | done, integrated | `dsp-benchmark.json`, `dsp-c-equivalence.json` |
 | Firmware hub (3 catalogs, 1,072 entries, `.fwsc` codec, workbench popup) | `hub` | integrated; verification running | `hub-official-versions.json`, `e2e-results-12-hub.json` |
 | Budget bar | `budget` | integrated; verification running | `e2e-results-05-.json`, `e2e-results-14-budget.json` |
-| Builds (G2 met: Dinghy byte-identical to upstream; official app; FM1box project builds + boots) | `sdk` | done, integrated | `build-reference.json`, `build-project.json`, `build-toolchains.json` |
+| Builds (G2 met: Dinghy byte-identical to upstream; official app; fBox project builds + boots) | `sdk` | done, integrated | `build-reference.json`, `build-project.json`, `build-toolchains.json` |
 | Firmware anatomy (10 source trees, 46 binaries, 8,099 UI elements studied, V15→V16 diff) | `anatomy` | done, integrated | `firmware-matrix.json`, `docs/firmware-compatibility.md` |
 | Blender add-on (real 4.0.2 round-trip 64/64) | `blender` | done, integrated | `blender-roundtrip.json` |
 | Device bridge + flashing safety + ROM extraction side | `bridge` (+ `src/romhelper`) | done, integrated; real flash/extract NOT done (see §4) | `bridge-hardware.json` |
@@ -82,7 +82,7 @@ Check what is running with the harness's agent list; uncommitted changes from th
 ## 4. Decisions waiting for the operator
 
 1. **The attached FM-1 runs community firmware.** It identifies as `FM-1_727` (USB 1209:0001, MIDI port
-   "Felucca", audio "Line (3- Felucca)") — matching Skiff 2.7.2 — not the stock unit described earlier. FM1box
+   "Felucca", audio "Line (3- Felucca)") — matching Skiff 2.7.2 — not the stock unit described earlier. fBox
    therefore refuses to flash it as is. The operator must choose a route written at the end of
    [recovery.md](recovery.md): (A) back to stock with that firmware's own installer, then a stock update in
    full-restore mode, or (B) an update within its own firmware line. The operator had approved flashing "when
@@ -101,7 +101,7 @@ Check what is running with the harness's agent list; uncommitted changes from th
    (`system/tests/results/agent-live.json`). `qwen3.5:4b` passed a real tool call but its first token took 186 s
    on a cold run (model load + thinking) — set it as the vision role only; re-measure warm. Re-run the canvas
    image→interface e2e (R8.10) now that a vision model exists.
-5. **FM1box's own licence** is not chosen (affects the SPDX headers in `packages/sdk/native` etc.).
+5. **fBox's own licence** is not chosen (affects the SPDX headers in `packages/sdk/native` etc.).
 6. **References for two doc styles:** a copy of the BeatLab PDF manual (the given link was an expired signed URL)
    and a screenshot of jakehandy.com/h1#hotkeys (the page did not render for the fetcher).
 7. **Ghidra + JDK** (optional integration; blocker B-3) and a **Mac** for macOS builds (B-4).

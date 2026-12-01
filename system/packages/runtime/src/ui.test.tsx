@@ -43,14 +43,14 @@ const system: SystemInfo = {
 };
 const view = (patch: object = {}): SettingsView => ({
   settings: applySettingsPatch(defaultSettings(), patch),
-  effective: { workspace: 'C:\\Users\\u\\Documents\\FM1box', cache: 'C:\\app\\cache', models: 'E:\\m', modelsSource: 'OLLAMA_MODELS environment variable', managedTools: 'C:\\app\\tools', userData: 'C:\\app' },
+  effective: { workspace: 'C:\\Users\\u\\Documents\\fBox', cache: 'C:\\app\\cache', models: 'E:\\m', modelsSource: 'OLLAMA_MODELS environment variable', managedTools: 'C:\\app\\tools', userData: 'C:\\app' },
   secrets: { available: true, names: [] }, load: null,
 });
 
 describe('registration and stylesheet', () => {
   it('registers the setup wizard and the settings dialog with the shell', () => {
     registerRuntimeUi();
-    expect(getDialog('runtime.setup')).toMatchObject({ title: 'Set up FM1box', component: SetupWizard });
+    expect(getDialog('runtime.setup')).toMatchObject({ title: 'Set up fBox', component: SetupWizard });
     expect(getDialog('runtime.settings')).toMatchObject({ title: 'Settings', component: SettingsDialog });
   });
 
@@ -115,7 +115,7 @@ describe('panels', () => {
 
   it('DependencyTable shows the state and the remediation of each tool', () => {
     const html = renderToStaticMarkup(<DependencyTable items={[
-      { id: 'ollama', name: 'Ollama', state: 'outdated', need: 'required', version: '0.22.1', detail: 'Existing Ollama 0.22.1 (running at http://127.0.0.1:11434, 2 model(s)) is too old for qwen3.5:4b-q4_K_M.', remediation: 'FM1box can install a managed copy side by side.', models: ['qwen3:4b', 'llama3:8b'] },
+      { id: 'ollama', name: 'Ollama', state: 'outdated', need: 'required', version: '0.22.1', detail: 'Existing Ollama 0.22.1 (running at http://127.0.0.1:11434, 2 model(s)) is too old for qwen3.5:4b-q4_K_M.', remediation: 'fBox can install a managed copy side by side.', models: ['qwen3:4b', 'llama3:8b'] },
       { id: 'git', name: 'Git', state: 'found', need: 'optional', version: '2.38.1', detail: 'Git 2.38.1.', remediation: '' },
       { id: 'ghidra', name: 'Ghidra', state: 'missing', need: 'restricted', version: null, detail: 'Ghidra was not found.', remediation: 'Download Ghidra…' },
     ]} />);
@@ -205,7 +205,7 @@ describe('panels', () => {
     expect(html).toContain('Microphone (FM-1)');
     expect(html).toContain('FM-1 MIDI 1');
     expect(html).toContain('M-VAVE FM-1');
-    expect(html).toContain('placeholder="C:\\Users\\u\\Documents\\FM1box"');
+    expect(html).toContain('placeholder="C:\\Users\\u\\Documents\\fBox"');
     const unknownMidi = renderToStaticMarkup(<ConfigureForm view={view()} system={{ ...system, midi: unknownFact('amidi (alsa-utils) is not installed') }} saveLabel="Save" onSaved={() => undefined} />);
     expect(unknownMidi).toContain('MIDI ports could not be listed here (unknown: amidi (alsa-utils) is not installed)');
     expect(calls).toEqual([]); // rendering never calls a tool by itself

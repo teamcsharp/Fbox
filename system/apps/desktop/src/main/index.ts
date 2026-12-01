@@ -1,5 +1,5 @@
 /**
- * FM1box main process: lifecycle, secure window, typed IPC, tool registry, project service and the
+ * fBox main process: lifecycle, secure window, typed IPC, tool registry, project service and the
  * registration point for every package service.
  */
 import { app, BrowserWindow, ipcMain, Menu, type IpcMainInvokeEvent } from 'electron';
@@ -22,6 +22,9 @@ if (!app.isPackaged) (app as unknown as { setVersion?: (v: string) => void }).se
 
 // Test / portable overrides must be applied before the app is ready.
 if (process.env.FM1BOX_USER_DATA) app.setPath('userData', process.env.FM1BOX_USER_DATA);
+// The product was renamed to fBox; settings, window position, caches and backups stay in the existing
+// user-data folder so nothing is lost across the rename (the folder name is internal, never shown).
+else app.setPath('userData', join(app.getPath('appData'), 'FM1box'));
 
 registerAppScheme();
 hardenApp();
@@ -84,7 +87,7 @@ const registry = new ToolRegistry({
   onCall: recordCall,
 });
 
-const getWorkspaceDir = () => process.env.FM1BOX_WORKSPACE ?? workspaceOverride() ?? join(app.getPath('documents'), 'FM1box');
+const getWorkspaceDir = () => process.env.FM1BOX_WORKSPACE ?? workspaceOverride() ?? join(app.getPath('documents'), 'fBox');
 const projects = new ProjectService({
   getWorkspaceDir,
   emit,
@@ -149,7 +152,7 @@ async function createWindow(): Promise<void> {
     minHeight: 700,
     show: false,
     backgroundColor: '#14161a',
-    title: 'FM1box',
+    title: 'fBox',
     autoHideMenuBar: true,
     ...(process.env.FM1BOX_E2E === '1' ? { focusable: false, skipTaskbar: true } : {}),
     webPreferences: { ...SECURE_WEB_PREFERENCES, preload: join(__dirname, '../preload/index.js') },
@@ -196,11 +199,11 @@ if (!gotLock) {
     });
     installIpc();
     await createWindow();
-    log('info', 'app', `FM1box ${app.getVersion()} started (${process.platform}/${process.arch}, electron ${process.versions.electron})`);
+    log('info', 'app', `fBox ${app.getVersion()} started (${process.platform}/${process.arch}, electron ${process.versions.electron})`);
     const selfTest = selfTestTarget();
     if (selfTest) await runSelfTest(registry, () => mainWindow, selfTest);
   }).catch((err) => {
-    console.error('FM1box failed to start', err);
+    console.error('fBox failed to start', err);
     app.exit(1);
   });
 

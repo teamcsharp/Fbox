@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# FM1box Blender add-on -- minimal pure-Python PNG reader/writer (no bpy import; unit-testable).
+# fBox Blender add-on -- minimal pure-Python PNG reader/writer (no bpy import; unit-testable).
 """8/16-bit, non-interlaced PNG I/O -- exactly what Blender's PNG output produces.
 
 Used to stitch sprite sheets and write quantisation previews without depending on Blender's

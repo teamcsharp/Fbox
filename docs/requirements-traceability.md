@@ -1,6 +1,6 @@
-# FM1box requirements traceability matrix
+# fBox requirements traceability matrix
 
-Source: [FM1box_PM_Implementation_Mandate.md](FM1box_PM_Implementation_Mandate.md) (§ numbers below) plus operator
+Source: [fBox_PM_Implementation_Mandate.md](fBox_PM_Implementation_Mandate.md) (§ numbers below) plus operator
 directives OP-n received during execution ([backlog.md](backlog.md)).
 
 Status values: `NOT STARTED` · `IN PROGRESS` · `PASS` · `FAIL` · `BLOCKED`.
@@ -20,7 +20,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | OP-5 | Use and emulate each firmware in-app; view, read, examine, export and compare documentation across projects | system/packages/hub; system/packages/twin; system/packages/docs | system/tests/e2e/12-hub.e2e.mjs; system/tests/e2e/21-twin.e2e.mjs | system/tests/results/e2e-results-12-.json; system/tests/results/e2e-results-21-.json | PASS |
 | OP-6 | A popup (Firmware Workbench) for dealing with every type of firmware | system/packages/hub/src/ui.tsx | system/tests/e2e/12-hub.e2e.mjs | system/tests/results/screenshots/firmware-workbench.png | PASS |
 | OP-7 | Runs on Linux and macOS as well; an `sh` launcher script in the root for Linux | fbox.sh; system/scripts/spark-acceptance.sh |  | system/tests/results/spark-self-test.json | PASS |
-| OP-9 | File menu command exports a customer-deployable zip of FM1box (app, launcher, docs, licences; no private data) | system/apps/desktop/src/main/customer-copy.ts; system/apps/desktop/src/renderer/src/shell/CustomerCopy.tsx | system/tests/e2e/07-customer-copy.e2e.mjs | system/tests/results/e2e-results-07-.json; system/tests/results/screenshots/customer-copy-exported.png | PASS |
+| OP-9 | File menu command exports a customer-deployable zip of fBox (app, launcher, docs, licences; no private data) | system/apps/desktop/src/main/customer-copy.ts; system/apps/desktop/src/renderer/src/shell/CustomerCopy.tsx | system/tests/e2e/07-customer-copy.e2e.mjs | system/tests/results/e2e-results-07-.json; system/tests/results/screenshots/customer-copy-exported.png | PASS |
 | OP-11.1 | Changelog opens from an icon in the top-left corner; the same icon gives access to the splash screen and the welcome screen | system/packages/docs; system/apps/desktop/src/renderer/src/shell/AppMenu.tsx; system/apps/desktop/src/renderer/src/shell/Splash.tsx | system/tests/e2e/30-docs.e2e.mjs | system/tests/results/e2e-results-30-.json; system/tests/results/screenshots/docs-app-menu.png | PASS |
 | OP-11.2 | Every change is recorded in a markdown changelog that is kept current as the product changes (tooling + release gate) | docs/changelog.md; system/scripts/changelog.mjs; system/packages/editor/src/changelog.ts | system/packages/editor/src/changelog.test.ts; system/tests/e2e/30-docs.e2e.mjs | system/tests/results/e2e-results-30-.json; system/tests/results/screenshots/docs-changelog-live-update.png | PASS |
 | OP-11.3 | Markdown source with multiple rendering styles; first style modelled on the operator's ledger reference | system/packages/docs | system/tests/e2e/30-docs.e2e.mjs | system/tests/results/screenshots/docs-changelog-ledger.png | PASS |
@@ -63,7 +63,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R2.7 | Shared versioned project model: manual editing, AI tools, compiler and emulator use the same authoritative state | system/packages/project-model/src/store.ts; system/apps/desktop/src/main/projects.ts | system/packages/project-model/src/store.test.ts; system/tests/e2e/01-foundation.e2e.mjs | system/tests/results/unit-results.json; system/tests/results/e2e-results.json | PASS |
 | R2.8 | contextIsolation, sandboxed renderer, Node integration off, restrictive CSP, typed IPC validation, no privileged APIs exposed to web content | system/apps/desktop/src/main/security.ts; system/apps/desktop/src/main/index.ts | system/tests/e2e/01-foundation.e2e.mjs | system/tests/results/e2e-results.json | PASS |
 | R2.9 | Local services bind to loopback by default; explicitly enabled LAN services are authenticated | system/packages/runtime | | | IN PROGRESS |
-| R2.10 | Monorepo with the suggested packages; single product identity FM1box | system/packages; docs/architecture.md | | | IN PROGRESS |
+| R2.10 | Monorepo with the suggested packages; single product identity fBox | system/packages; docs/architecture.md | | | IN PROGRESS |
 
 ## §3 First-run setup and configuration
 
@@ -156,7 +156,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R8.6 | Visual scene/state graph with conditional navigation and event triggers (buttons, encoders, MIDI, timers, state) | system/packages/motion | system/tests/e2e/11-motion.e2e.mjs | system/tests/results/e2e-results-11-.json | PASS |
 | R8.7 | Timeline editor: preview/scrubbing, easing, slide, fade, wipe, scroll, sprites, custom transitions | system/packages/motion | system/tests/e2e/11-motion.e2e.mjs | system/tests/results/e2e-results-11-.json | PASS |
 | R8.8 | Compile efficient target implementations; measure framebuffer, flash, RAM and timing costs; flag unsupported effects | system/packages/motion; system/packages/canvas | | | IN PROGRESS |
-| R8.9 | Blender add-on: layouts, assets, animation, 3D; semantic metadata; versioned IR; export to FM1box and target formats; live reload in emulator where feasible; optional for normal editing | system/packages/blender | system/packages/blender/src/blender-live.test.ts | system/tests/results/blender-roundtrip.json | PASS |
+| R8.9 | Blender add-on: layouts, assets, animation, 3D; semantic metadata; versioned IR; export to fBox and target formats; live reload in emulator where feasible; optional for normal editing | system/packages/blender | system/packages/blender/src/blender-live.test.ts | system/tests/results/blender-roundtrip.json | PASS |
 | R8.10 | Image-to-interface generation produces editable, functional components (never flattened screenshots) | system/packages/canvas; system/packages/agent | | | IN PROGRESS |
 
 ## §9 Firmware Hub and acquisition
@@ -194,7 +194,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R11.4 | Verify extracted components independently, then integration/regression tests against original behaviour | system/packages/composer |  | system/tests/results/composer-g5.json | PASS |
 | R11.5 | Show compatibility blockers and alternatives; never label a component portable solely because code was copied | system/packages/composer |  | system/tests/results/composer-g5.json | PASS |
 
-## §12 FM1box Twin
+## §12 fBox Twin
 
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
@@ -353,7 +353,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 
 ## Notes on rows marked PASS
 
-- **R21.1**: verified outcome is negative — no "Qwen 3.7" exists in the Ollama library or as open weights (2026-12-01). FM1box therefore does not offer that tag; the newest small Qwen family available is used instead.
+- **R21.1**: verified outcome is negative — no "Qwen 3.7" exists in the Ollama library or as open weights (2026-12-01). fBox therefore does not offer that tag; the newest small Qwen family available is used instead.
 - **R9.5 / R21.2**: all 13 candidates exist; licences, forks, source availability and architecture are recorded per repository.
 - **R8.2 / R21.5**: display 240×240 RGB565 ST7789 (no touch), control list and memory map are taken from official source with citations; fields that remain unknown are labelled unknown in the profile.
 

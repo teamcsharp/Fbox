@@ -1,9 +1,9 @@
 /**
- * Recovery decision tree (pure): observed device state -> what FM1box does itself, what the operator must do,
+ * Recovery decision tree (pure): observed device state -> what fBox does itself, what the operator must do,
  * and what needs a tool outside the app. Operator-facing prose is in docs/recovery.md; this is the same tree as
  * data so the Device panel and `device.recoveryGuide` show the step for the state that was actually observed.
  *
- * Nothing here was validated on hardware by FM1box (no device attached). Sources are cited per step.
+ * Nothing here was validated on hardware by fBox (no device attached). Sources are cited per step.
  */
 import type { UpdateFailure } from './engine';
 import type { DeviceIdentity } from './identity';
@@ -24,7 +24,7 @@ export type ObservedState =
   | 'nothing-on-usb'
   /** Another product answers. */
   | 'wrong-product'
-  /** The firmware reports a flash part FM1box does not know. */
+  /** The firmware reports a flash part fBox does not know. */
   | 'unknown-flash-part';
 
 export interface RecoveryStep {
@@ -32,7 +32,7 @@ export interface RecoveryStep {
   title: string;
   /** What this state means, with the evidence it rests on. */
   meaning: string;
-  /** Actions FM1box performs itself (each one a tool the operator starts). */
+  /** Actions fBox performs itself (each one a tool the operator starts). */
   fm1box: string[];
   /** Actions only the operator can take. */
   operator: string[];
@@ -47,7 +47,7 @@ export interface RecoveryStep {
 }
 
 export const VALIDATION_STATEMENT =
-  'NOT validated on hardware by FM1box as of 2026-12-01: no FM-1 was attached. Validated only against the simulated device (packages/bridge tests).';
+  'NOT validated on hardware by fBox as of 2026-12-01: no FM-1 was attached. Validated only against the simulated device (packages/bridge tests).';
 
 export interface ObservationInput {
   identity: DeviceIdentity | null;
@@ -72,7 +72,7 @@ export function observeState(o: ObservationInput): ObservedState {
   return 'app-running';
 }
 
-const UNBRICKER = 'MvaveFM1Unbricker 1.4.0 (MIT, github.com/Quixotic7/MvaveFM1Unbricker): Python 3.9+, administrator/root shell, direct USB data cable, internet once for its `setup`, and M-VAVE\'s stock V15 package (SHA-256 db1642b2…7edb8a). It is run by the operator outside FM1box.';
+const UNBRICKER = 'MvaveFM1Unbricker 1.4.0 (MIT, github.com/Quixotic7/MvaveFM1Unbricker): Python 3.9+, administrator/root shell, direct USB data cable, internet once for its `setup`, and M-VAVE\'s stock V15 package (SHA-256 db1642b2…7edb8a). It is run by the operator outside fBox.';
 
 export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
   'app-running': {
@@ -80,7 +80,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     title: 'The firmware runs and answers',
     meaning: 'The device answers the identity query with a firmware identity. Nothing needs recovering.',
     fm1box: ['device.verifyBoot — re-identify and compare with the expected version', 'device.backup — register a verified backup before the next flash'],
-    operator: ['Check sound, keys and display on the device itself: FM1box cannot hear or see the unit.'],
+    operator: ['Check sound, keys and display on the device itself: fBox cannot hear or see the unit.'],
     external: null,
     doNot: [],
     next: [{ when: 'sound or controls are wrong', state: 'app-unexpected-firmware' }],
@@ -97,7 +97,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
       'If it is a community firmware: use that firmware\'s own installer to return to M-VAVE stock, then continue from stock. Installing one custom firmware straight over another has bricked units.',
       'After returning to stock, garbled presets are expected; use the stock menu System > Reset Patches.',
     ],
-    external: 'The installed firmware\'s own installer, when FM1box\'s gates refuse the direct path.',
+    external: 'The installed firmware\'s own installer, when fBox\'s gates refuse the direct path.',
     doNot: ['Do not force a package onto a firmware whose family is unknown.'],
     next: [{ when: 'stock firmware answers', state: 'app-running' }, { when: 'the update loader answers after an attempt', state: 'update-loader' }, { when: 'nothing answers any more', state: 'port-silent' }],
     sources: ['fm1-dev wiki Update-Protocol-and-Installers.md:262-290', 'fm1-dev wiki Recovery.md:527-530'],
@@ -143,14 +143,14 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
   'mask-rom': {
     state: 'mask-rom',
     title: 'Mask-ROM download mode (USB 4C4A:8057, disk "WL82 UBOOT1.00")',
-    meaning: 'The chip\'s built-in USB mass-storage download mode. An update cannot erase it. The flash can be read and written here with vendor SCSI commands through a RAM loader — which a sandboxed renderer cannot issue (WebUSB blocks the mass-storage class), so FM1box needs a native ROM transport or the external tool.',
+    meaning: 'The chip\'s built-in USB mass-storage download mode. An update cannot erase it. The flash can be read and written here with vendor SCSI commands through a RAM loader — which a sandboxed renderer cannot issue (WebUSB blocks the mass-storage class), so fBox needs a native ROM transport or the external tool.',
     fm1box: [
       'device.rom.prepare, then device.extract (method "rom") — reads the whole flash twice and verifies it, WHEN the read-only ROM helper is installed in this build (it runs JieLi\'s RAM loader, with the operator\'s consent each time); otherwise it answers `rom_transport_unavailable`',
       'device.backup — register the resulting dump (or the one the external tool saved) as a full-flash backup',
       'device.examine — compare the dump with known releases',
     ],
     operator: [
-      'To WRITE (restore) run the external unbricker — FM1box never writes in this mode, with or without its read-only ROM helper. `restore` first makes a double-read backup of the whole flash, asks you to type WRITE, then rewrites only 0x4000–0x92FFF from the verified stock V15 package and reads it back.',
+      'To WRITE (restore) run the external unbricker — fBox never writes in this mode, with or without its read-only ROM helper. `restore` first makes a double-read backup of the whole flash, asks you to type WRITE, then rewrites only 0x4000–0x92FFF from the verified stock V15 package and reads it back.',
       'Keep the `backups/` folder it writes: it is the only copy of this unit\'s own data.',
       'Use `full-restore` (rewrites the boot head, head last) only when `restore` reports a boot head that matches no known bootloader.',
       'A download-mode session lasts about one tool run: start the tool right after the disk appears.',
@@ -170,7 +170,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
       'Try another cable (data, not charge-only) and a direct port. Charge the unit for 30 minutes.',
       'Look in the OS device list for USB 4C4A:8057 / a disk named "WL82 UBOOT1.00" — if present, continue with the mask-ROM step.',
       'Without hardware tools (unbricker README): leave it on for two minutes (Felucca-family watchdog and boot-loop guard enter ROM boot after two failed boots); or hold OCT− and OCT+ at power-on for 10 s; or do three quick restarts (on 10 s, off).',
-      'If nothing ever appears: the mask ROM can be forced into download mode with a USB_KEY dongle (FM-1 Transporter on a Seeed XIAO RP2040, three wires D+ / D− / GND, no VBUS), or with a second working unit and M-Unbricker. This is hardware work outside FM1box.',
+      'If nothing ever appears: the mask ROM can be forced into download mode with a USB_KEY dongle (FM-1 Transporter on a Seeed XIAO RP2040, three wires D+ / D− / GND, no VBUS), or with a second working unit and M-Unbricker. This is hardware work outside fBox.',
     ],
     external: 'USB_KEY dongle (FM-1 Transporter) or M-Unbricker with a second unit; then the mask-ROM step.',
     doNot: ['Do not connect VBUS from a dongle to the FM-1.', 'Do not open the unit or attach a flash programmer on the strength of this guide.'],
@@ -181,7 +181,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
   'wrong-product': {
     state: 'wrong-product',
     title: 'Another product answers',
-    meaning: 'The device identifies as something other than an FM-1 (for example an SMK-37, which uses the same chip and protocol). FM1box refuses to flash it: the flash layout and per-unit calibration areas differ.',
+    meaning: 'The device identifies as something other than an FM-1 (for example an SMK-37, which uses the same chip and protocol). fBox refuses to flash it: the flash layout and per-unit calibration areas differ.',
     fm1box: ['device.scan — find the FM-1 among the ports'],
     operator: ['Unplug the other device; connect only the FM-1.'],
     external: null,
@@ -192,7 +192,7 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
   },
   'unknown-flash-part': {
     state: 'unknown-flash-part',
-    title: 'The unit reports a flash part FM1box does not know',
+    title: 'The unit reports a flash part fBox does not know',
     meaning: 'Two 1 MiB parts are known on FM-1 units (0x856014 Puya, 0xB36014 UC25HQ80). A different id means a hardware revision nobody has documented. Firmware that does not know a part keeps saves in RAM and starts no update at all.',
     fm1box: ['device.identify — record the reported id in the evidence'],
     operator: ['Do not flash. Report the id; check whether current recovery tools list it.', 'If the installed firmware is the one that does not know the part (units with 0xB36014 on old community firmware): enter download mode with the firmware\'s key combination and restore stock with a current external tool.'],
@@ -232,5 +232,5 @@ export const ROM_RECOVERY_FEASIBILITY = {
   reason: 'Mask-ROM mode is a USB mass-storage device driven with vendor SCSI commands. Chromium\'s WebUSB refuses to claim mass-storage interfaces, Web MIDI does not see the device, and the app may not load native Node modules. A sandboxed renderer therefore cannot issue the commands.',
   inMainWithoutNative: false,
   mainReason: 'Node has no built-in SCSI pass-through. On Windows it needs DeviceIoControl(IOCTL_SCSI_PASS_THROUGH_DIRECT) from an elevated process, on Linux the sg driver as root, on macOS libusb as root — all native code.',
-  supportedDesign: 'An optional, READ-ONLY native helper process (fm1box-usb, docs/device-io-design.md §3-4), injected as a RomTransport (identify / readFlash; it has no write command by construction). device.extract uses it when present (after device.rom.prepare) and answers `rom_transport_unavailable` otherwise. Writing in mask-ROM mode (restore) is never done by FM1box: the operator runs the MIT unbricker tool outside the app.',
+  supportedDesign: 'An optional, READ-ONLY native helper process (fm1box-usb, docs/device-io-design.md §3-4), injected as a RomTransport (identify / readFlash; it has no write command by construction). device.extract uses it when present (after device.rom.prepare) and answers `rom_transport_unavailable` otherwise. Writing in mask-ROM mode (restore) is never done by fBox: the operator runs the MIT unbricker tool outside the app.',
 } as const;

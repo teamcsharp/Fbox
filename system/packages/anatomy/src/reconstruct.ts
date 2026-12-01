@@ -1,5 +1,5 @@
 /**
- * Editable reconstruction (pure): map recognised entities of a source-available firmware into the FM1box project
+ * Editable reconstruction (pure): map recognised entities of a source-available firmware into the fBox project
  * model. Instruments become `source` instruments that reference the original files, pages become screen stubs,
  * control tests become control-map entries — each with provenance and licence, plus a report of what could not
  * be mapped. Nothing here regenerates the firmware's code or layout.

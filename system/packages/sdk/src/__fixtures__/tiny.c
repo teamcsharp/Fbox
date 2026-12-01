@@ -1,4 +1,4 @@
-/* Fixture source for the ELF / link-map / diagnostics tests. Written for FM1box; not vendor code.
+/* Fixture source for the ELF / link-map / diagnostics tests. Written for fBox; not vendor code.
  * Globals are external and indexed by a runtime value so -Os keeps every table, .data and .bss. */
 #include <stdint.h>
 #include "tiny.h"

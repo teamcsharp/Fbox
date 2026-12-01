@@ -1,5 +1,5 @@
 /**
- * Shared types for the FM1box agent harness. Pure: no node:, DOM or Electron APIs beyond the standard
+ * Shared types for the fBox agent harness. Pure: no node:, DOM or Electron APIs beyond the standard
  * `fetch` shapes (Request/Response), which exist in both Node and the browser.
  */
 

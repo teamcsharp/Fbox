@@ -24,7 +24,7 @@ const skipReason = process.env.FM1BOX_SKIP_LIVE === '1'
 describe.skipIf(skipReason !== null)(`live system detection${skipReason ? ` (skipped: ${skipReason})` : ''}`, () => {
   it('detects this machine, discovers dependencies and writes tests/results/system-detect.json', async () => {
     const system = await detectSystem({
-      paths: { workspace: path.join(os.homedir(), 'Documents', 'FM1box'), models: defaultOllamaModelsDir().path, appData: os.tmpdir() },
+      paths: { workspace: path.join(os.homedir(), 'Documents', 'fBox'), models: defaultOllamaModelsDir().path, appData: os.tmpdir() },
     });
     const discovery = await discoverDependencies();
     const recommendation = recommendModels(system);

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0
- * FM1box platform adapter for the M-VAVE FM-1 on felucca-bsp (https://github.com/hugelton/felucca-bsp, MPL-2.0).
+ * fBox platform adapter for the M-VAVE FM-1 on felucca-bsp (https://github.com/hugelton/felucca-bsp, MPL-2.0).
  *
  * Bring-up, the boot guard, the update entry and the main-loop skeleton follow felucca-bsp
  * examples/hwtest/hwtest.c (Copyright (C) 2026 Leo Kuroshita, Hügelton Instruments, MPL-2.0); the audio
@@ -21,7 +21,7 @@
 
 #define FELUCCA_OTA 1
 #define FELUCCA_ID FM1BOX_IDENTITY
-#define FELUCCA_USB_MANUFACTURER "FM1box"
+#define FELUCCA_USB_MANUFACTURER "fBox"
 #define FELUCCA_USB_PRODUCT FM1BOX_USB_PRODUCT
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")
 #include "fm1_time.h"

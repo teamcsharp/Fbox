@@ -171,7 +171,7 @@ export class MediaService {
     const finalUrl = this.opts.unrewrite ? this.opts.unrewrite(rawFinal) : rawFinal;
     if (finalUrl !== url) {
       const r = mediaUrlRefusal(finalUrl);
-      if (r) { try { await res.body?.cancel(); } catch { /* ignore */ } throw new HubError('forbidden_source', `${what} redirected to a host FM1box does not fetch from: ${r}`, { retryable: false }); }
+      if (r) { try { await res.body?.cancel(); } catch { /* ignore */ } throw new HubError('forbidden_source', `${what} redirected to a host fBox does not fetch from: ${r}`, { retryable: false }); }
     }
     const len = Number(res.headers.get('content-length') ?? 0);
     if (len > maxBytes && !truncate) { try { await res.body?.cancel(); } catch { /* ignore */ } throw new HubError('too_large', `${what} is ${len} bytes, more than the ${maxBytes}-byte cap.`, { retryable: false }); }
@@ -185,7 +185,7 @@ export class MediaService {
         total += value.length;
         if (total > maxBytes) {
           try { await reader.cancel(); } catch { /* ignore */ }
-          // Pages are read only up to the cap: what FM1box needs (og:image, logo, theme colour) is in the head.
+          // Pages are read only up to the cap: what fBox needs (og:image, logo, theme colour) is in the head.
           if (truncate) { chunks.push(value.subarray(0, value.length - (total - maxBytes))); total = maxBytes; break; }
           throw new HubError('too_large', `${what} is larger than the ${maxBytes}-byte cap.`, { retryable: false });
         }
@@ -236,7 +236,7 @@ export class MediaService {
     if (u.hostname !== 'api.github.com') {
       const robots = await this.robotsFor(u.origin);
       if (robots === 'unreachable') throw new HubError('forbidden_source', `${what}: ${u.host}/robots.txt could not be read (server error or no answer), so nothing is fetched from that host for now (RFC 9309).`, { retryable: true });
-      const product = this.opts.userAgent.split('/')[0] ?? 'FM1box';
+      const product = this.opts.userAgent.split('/')[0] ?? 'fBox';
       const verdict = robotsAllows(robots, product, `${u.pathname}${u.search}`);
       if (!verdict.allowed) throw new HubError('forbidden_source', `${what}: ${u.host}/robots.txt does not allow it (${verdict.rule}).`, { retryable: false, details: { url } });
       if (verdict.crawlDelay) delay = Math.max(delay, Math.min(10_000, verdict.crawlDelay * 1000));
@@ -308,7 +308,7 @@ export class MediaService {
       }
     };
 
-    // Links to a host FM1box does not fetch from: show the maker's page instead of pictures.
+    // Links to a host fBox does not fetch from: show the maker's page instead of pictures.
     for (const l of [rec.links.site, rec.links.install, rec.links.release, rec.links.editor, rec.links.source]) {
       if (l && isDeniedHost(l)) { viewOnMakerSite ??= l; refused.push({ url: l, reason: mediaUrlRefusal(l) ?? 'denied host' }); }
     }
@@ -396,7 +396,7 @@ export class MediaService {
   /** Fetch, check and store one picture (or reuse the cached copy of the same URL). */
   private async store(c: Candidate, maker: string, rec: FirmwareRecord, force: boolean): Promise<MediaItem> {
     const key = sha(c.url);
-    const note = `© ${maker}. Shown to identify ${rec.name}; not covered by FM1box's licence${rec.license ? ` (the repository's ${rec.license} licence may not cover artwork)` : ''}. Source: ${c.sourcePage}`;
+    const note = `© ${maker}. Shown to identify ${rec.name}; not covered by fBox's licence${rec.license ? ` (the repository's ${rec.license} licence may not cover artwork)` : ''}. Source: ${c.sourcePage}`;
     const own = (it: MediaItem): MediaItem => ({ ...it, role: c.role, source: c.source, sourcePage: c.sourcePage, ref: c.ref, alt: c.alt, maker, note });
     const have = this.index[key];
     if (have && !force && existsSync(this.blobPath(have))) return own(have);

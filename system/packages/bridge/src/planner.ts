@@ -70,13 +70,13 @@ export type RiskClass =
   | 'app-area'
   /** M-VAVE's loader writes flash.bin from 0, boot head included: a FULL RESTORE. */
   | 'boot-head-rewrite'
-  /** A loader FM1box cannot classify: the whole image including the boot head is assumed. */
+  /** A loader fBox cannot classify: the whole image including the boot head is assumed. */
   | 'unknown-loader';
 
 /** One step of a plan, in order. */
 export interface PlanStep {
   id: string;
-  /** Who acts: FM1box over MIDI, the firmware on the device by itself, or the operator by hand. */
+  /** Who acts: fBox over MIDI, the firmware on the device by itself, or the operator by hand. */
   actor: 'fm1box' | 'device' | 'operator';
   title: string;
   detail: string;
@@ -195,7 +195,7 @@ export function downloadModeEntry(u: UpdaterKind, line: FirmwareLine): string {
 function riskOf(loader: LoaderKind): FlashPlan['risk'] {
   if (loader === 'felucca-family') return { class: 'app-area', mode: 'app-only', detail: 'The package\'s Felucca-family loader writes the app area from 0x4000 only and never the boot head [felucca-bsp/loader/ldr_core.c:20-23].' };
   if (loader === 'vendor') return { class: 'boot-head-rewrite', mode: 'full-restore', detail: 'M-VAVE\'s loader writes flash.bin from 0x00000, the boot head included [wiki Update-Protocol-and-Installers.md:60-62]: a FULL RESTORE (typed phrase, operator only). A power loss while 0x0000–0x3FFF is written leaves only mask-ROM recovery.' };
-  return { class: 'unknown-loader', mode: 'full-restore', detail: 'The package carries a loader FM1box cannot classify: the whole image including the boot head is assumed to be written. FULL RESTORE (typed phrase, operator only).' };
+  return { class: 'unknown-loader', mode: 'full-restore', detail: 'The package carries a loader fBox cannot classify: the whole image including the boot head is assumed to be written. FULL RESTORE (typed phrase, operator only).' };
 }
 
 /** The loader role of a package; synthetic simulation packages may play M-VAVE's loader (see package.ts). */
@@ -251,7 +251,7 @@ export function planFlash(device: DeviceIdentity, pkg: PackageFacts, options: Pl
   const viaStockV15 = (why: string): FlashPlan => via([
     { n: 1, title: 'Install M-VAVE stock V15 (FM-1_015.fwsc)', needs: { kind: 'stock-v15', sha256: STOCK_V15_SHA256, identityPattern: '^FM-1_015$' }, why },
     { n: 2, title: `Then install ${pkg.identity} from stock V15`, needs: { kind: 'this-package' }, why: 'Stock V15 accepts any well-formed FM-1 package [wiki Update-Protocol-and-Installers.md:78-82].' },
-  ], `There is no direct path from ${up.line.name} (${device.identityText}) to ${pkg.identity}: ${why}`, `Go through stock V15 first: flash FM-1_015.fwsc (SHA-256 ${STOCK_V15_SHA256.slice(0, 12)}…) — FM1box plans that step for you — then flash ${pkg.identity}.`);
+  ], `There is no direct path from ${up.line.name} (${device.identityText}) to ${pkg.identity}: ${why}`, `Go through stock V15 first: flash FM-1_015.fwsc (SHA-256 ${STOCK_V15_SHA256.slice(0, 12)}…) — fBox plans that step for you — then flash ${pkg.identity}.`);
 
   if (pkg.product !== null && pkg.product !== PRODUCT_FM1) return none('fail', `The package is for "${pkg.product}", not the FM-1.`, 'Use an FM-1 package.');
   if (device.product !== null && device.product !== PRODUCT_FM1) return none('fail', `The device is "${device.product}", not an FM-1.`, 'Connect only the FM-1.');
@@ -259,21 +259,21 @@ export function planFlash(device: DeviceIdentity, pkg: PackageFacts, options: Pl
   switch (up.kind) {
     case 'no-midi':
       return device.loaderState === 'rom'
-        ? none('fail', 'The device is in mask-ROM download mode (USB 4C4A:8057): it has no MIDI port and FM1box cannot write in this mode.', 'Restore stock with the external MvaveFM1Unbricker `restore` (it picks V15 or V16 by the boot head on the unit, as felucca-bsp fm1_rescue.py does [wiki Recovery.md:123-126]); then scan again and plan from stock.')
+        ? none('fail', 'The device is in mask-ROM download mode (USB 4C4A:8057): it has no MIDI port and fBox cannot write in this mode.', 'Restore stock with the external MvaveFM1Unbricker `restore` (it picks V15 or V16 by the boot head on the unit, as felucca-bsp fm1_rescue.py does [wiki Recovery.md:123-126]); then scan again and plan from stock.')
         : none('unknown', 'No firmware or loader answered the identity query, so the state the route starts from is unknown.', 'Connect the FM-1 directly by USB, close other MIDI programs and scan again (recovery guide: "port silent" / "nothing on USB").');
 
     case 'update-loader': {
       plan.entry = 'loader';
       plan.route = `update-loader(${device.identityText})->${to.line.id}`;
       if (loaderId && device.identityText === loaderId) {
-        plan.steps.push({ id: 'resume', actor: 'fm1box', title: 'Resume at the write stage', detail: `The device is in this package's update loader (${loaderId}): FM1box answers its reads from the start of stage 2. Felucca-family loaders skip sectors that are already correct [wiki :150-163].` });
+        plan.steps.push({ id: 'resume', actor: 'fm1box', title: 'Resume at the write stage', detail: `The device is in this package's update loader (${loaderId}): fBox answers its reads from the start of stage 2. Felucca-family loaders skip sectors that are already correct [wiki :150-163].` });
         finish(plan, device, pkg, up.kind);
         return plan;
       }
       if (!loaderId) {
         return none('unknown', `The device is in an update loader (${device.identityText}) but whose loader ${pkg.identity} carries cannot be predicted.`, 'Flash the package whose installation was interrupted (the one whose loader answers), or finish with that firmware\'s own installer.');
       }
-      return none('fail', `The device is in the update loader "${device.identityText}", which is not ${pkg.identity}'s loader (${loaderId}). A loader writes whatever it is served; FM1box serves it only its own package.`, 'Flash the package whose installation was interrupted (section C of docs/recovery.md); when that firmware runs, plan this package from there.');
+      return none('fail', `The device is in the update loader "${device.identityText}", which is not ${pkg.identity}'s loader (${loaderId}). A loader writes whatever it is served; fBox serves it only its own package.`, 'Flash the package whose installation was interrupted (section C of docs/recovery.md); when that firmware runs, plan this package from there.');
     }
 
     case 'stock': {
@@ -358,7 +358,7 @@ export function planFlash(device: DeviceIdentity, pkg: PackageFacts, options: Pl
         }
         if (up.kind === 'felucca-equal-head' || up.kind === 'felucca-head-unknown') {
           const other = base(pkg.identity) === 'FM-1_016' ? 'FM-1_015 (V15)' : 'FM-1_016 (V16)';
-          plan.mayRefuse.push(`${up.line.name} compares the package's 16 KiB boot head with the unit's own and refuses with -5 when they differ [${skiff ? 'skiff ota.c:466-475' : 'wiki :86-88'}]. Only the stock version the unit ran before ${up.line.name} matches ("An FM-1 that ran V16 before Skiff goes back to V16, one that only ever ran V15 to V15", skiff README.md:114-117). FM1box cannot read the boot head over MIDI. A refusal writes nothing: stage 1 stops within the head's reads (after 4–35 requests, skiff web/fm1ota.js:34-40); then flash ${other} instead.`);
+          plan.mayRefuse.push(`${up.line.name} compares the package's 16 KiB boot head with the unit's own and refuses with -5 when they differ [${skiff ? 'skiff ota.c:466-475' : 'wiki :86-88'}]. Only the stock version the unit ran before ${up.line.name} matches ("An FM-1 that ran V16 before Skiff goes back to V16, one that only ever ran V15 to V15", skiff README.md:114-117). fBox cannot read the boot head over MIDI. A refusal writes nothing: stage 1 stops within the head's reads (after 4–35 requests, skiff web/fm1ota.js:34-40); then flash ${other} instead.`);
           if (skiff) plan.mayRefuse.push('Skiff before 2.0.2 refuses V16 by its size (stops after 2 requests) [skiff ota.c:446-448, web/fm1ota.js:37]: update Skiff or use V15.');
           plan.mayRefuse.push('If M-Flasher put m-bootloader on the unit, the head is neither V15\'s nor V16\'s and every official file is refused (FAILED -5 on the screen): put the stock bootloader back with M-Flasher first [skiff README.md:119-122].');
         } else {
@@ -384,9 +384,9 @@ export function planFlash(device: DeviceIdentity, pkg: PackageFacts, options: Pl
     case 'other-app':
     default: {
       plan.requiresRouteAcknowledgement = true;
-      plan.routeWarning = `${up.note} FM1box sends the same upgrade command every community installer sends (thefirmwarehub.com's installer does this for any FM-1) and serves the package; whether ${device.identityText} accepts ${pkg.identity} is decided by its updater. The documented way back from it is its own installer.`;
+      plan.routeWarning = `${up.note} fBox sends the same upgrade command every community installer sends (thefirmwarehub.com's installer does this for any FM-1) and serves the package; whether ${device.identityText} accepts ${pkg.identity} is decided by its updater. The documented way back from it is its own installer.`;
       plan.mayRefuse.push(`${device.identityText}'s updater may refuse the package in step 1 (installers then report "stopped after N requests"); by the community convention nothing is committed before the host's "success" [wiki :47-50].`);
-      if (/^FM-1_7(00|[2-6]\d)$/.test(base(device.identityText ?? ''))) plan.mayRefuse.push('FM-1_7XY is Optimist\'s range [wiki :188] and Skiff\'s (FM-1_7XY = Skiff X.Y, skiff BUILDING.md:46); the port name did not say "Felucca", so FM1box cannot tell which.');
+      if (/^FM-1_7(00|[2-6]\d)$/.test(base(device.identityText ?? ''))) plan.mayRefuse.push('FM-1_7XY is Optimist\'s range [wiki :188] and Skiff\'s (FM-1_7XY = Skiff X.Y, skiff BUILDING.md:46); the port name did not say "Felucca", so fBox cannot tell which.');
       finish(plan, device, pkg, up.kind);
       return plan;
     }
@@ -399,7 +399,7 @@ function finish(plan: FlashPlan, device: DeviceIdentity, pkg: PackageFacts, u: U
   const full = plan.risk.mode === 'full-restore';
   const steps: PlanStep[] = [];
   const ops: string[] = [];
-  ops.push('Save what you need from the unit with the running firmware\'s own tools (projects, patterns, samples, settings): FM1box cannot read them over MIDI.');
+  ops.push('Save what you need from the unit with the running firmware\'s own tools (projects, patterns, samples, settings): fBox cannot read them over MIDI.');
   ops.push('Charge the battery; connect the unit with a USB data cable directly to the computer; close every other MIDI program.');
   ops.push(`Prepare the mask-ROM fallback: MvaveFM1Unbricker set up and tested with \`info\`, stock V15 (and V16) packages at hand; know how to enter download mode — ${key}.`);
   if (plan.requiresRouteAcknowledgement) ops.push('Acknowledge the route warning (this route is not the community\'s recommended one, or its updater is undocumented).');
@@ -416,9 +416,9 @@ function finish(plan: FlashPlan, device: DeviceIdentity, pkg: PackageFacts, u: U
         steps.push({ id: 'arm', actor: 'fm1box', title: 'Arm FM1 Open', detail: 'Capability query 0x31 (family 7, state 0, build id), then 0x32 with family, image size and the build id' + (pkg.family === 'fm1-open' ? '' : ' (for the pinned stock V15: its SHA-256)') + ' [WebUpdate.js:419-426].' });
       }
       steps.push({ id: 'enter-loader', actor: 'fm1box', title: 'Upgrade command → stage 1 in the running firmware', detail: `F0 22 24 35 7F F7. ${plan.from.line.name} pulls the package header, the loader${plan.mayRefuse.length ? ' and what it checks' : ''}, stages ${plan.to.loader === 'vendor' ? 'M-VAVE\'s' : plan.to.loader === 'felucca-family' ? 'the package\'s Felucca-family' : 'the package\'s'} loader, asks "success" (0xE0000000), writes the update record and restarts. Nothing is committed before that answer.` });
-      steps.push({ id: 'await-loader', actor: 'device', title: 'Restart into the update loader', detail: `Expected identity ${plan.expectedLoaderIdentity ?? 'ota-FM-1_…'} (FM1box refuses to write to any other loader).` });
+      steps.push({ id: 'await-loader', actor: 'device', title: 'Restart into the update loader', detail: `Expected identity ${plan.expectedLoaderIdentity ?? 'ota-FM-1_…'} (fBox refuses to write to any other loader).` });
     }
-    steps.push({ id: 'transfer', actor: 'fm1box', title: 'Stage 2: the loader pulls and writes', detail: `Upgrade command again; FM1box answers every read from the package (512-byte blocks, checksummed). The loader writes ${full ? `flash.bin from 0x00000 to ${hex(pkg.flashBytes - 1)} — BOOT HEAD INCLUDED` : `the app area from 0x04000 (never the boot head)`}, asks "success" (0xF0000000) and clears the record.` });
+    steps.push({ id: 'transfer', actor: 'fm1box', title: 'Stage 2: the loader pulls and writes', detail: `Upgrade command again; fBox answers every read from the package (512-byte blocks, checksummed). The loader writes ${full ? `flash.bin from 0x00000 to ${hex(pkg.flashBytes - 1)} — BOOT HEAD INCLUDED` : `the app area from 0x04000 (never the boot head)`}, asks "success" (0xF0000000) and clears the record.` });
     steps.push({ id: 'verify', actor: 'device', title: 'Loader verifies', detail: plan.to.loader === 'felucca-family' ? 'Felucca-family loaders read flash.bin once against its CRC before erasing, skip equal sectors and verify each written sector [ldr_core.c].' : 'M-VAVE\'s loader checks the package CRCs; how it verifies its write is not documented.' });
     steps.push({ id: 'reboot', actor: 'device', title: 'Reboot', detail: 'The unit restarts into the new firmware.' });
     steps.push({ id: 'verify-identity', actor: 'fm1box', title: 'Verify identity', detail: `The device must answer ${pkg.identity}${pkg.family === 'fm1-open' ? ' and report the package\'s build id' : ''}; anything else is "verification_failed". Then Verify boot (3 identical round trips).` });

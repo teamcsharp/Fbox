@@ -161,7 +161,7 @@ export function createRomHelper(host: HostServices, options: RomHelperOptions = 
     }),
     defineTool({
       name: 'device.rom.loader.install', family: 'device', version: '1.0.0', permissions: ['fs.read', 'fs.write'], timeoutMs: 30_000,
-      description: `Install your own copy of JieLi's RAM loader wl82loader.bin (exactly ${REFERENCE_LOADER.bytes} bytes, SHA-256 ${REFERENCE_LOADER.sha256}). FM1box never downloads or ships it. The file is copied into the app cache; its bytes are never returned or logged.`,
+      description: `Install your own copy of JieLi's RAM loader wl82loader.bin (exactly ${REFERENCE_LOADER.bytes} bytes, SHA-256 ${REFERENCE_LOADER.sha256}). fBox never downloads or ships it. The file is copied into the app cache; its bytes are never returned or logged.`,
       input: z.object({ path: z.string().min(1).max(1024).describe('Absolute path of wl82loader.bin.') }),
       summarize: (i) => `Install the RAM loader from ${i.path} into the app cache (hash-checked)`,
       handler: (i) => {

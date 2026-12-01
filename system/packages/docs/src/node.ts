@@ -145,7 +145,7 @@ export function registerDocsTools(registry: ToolRegistry, host: HostServices, op
     const style = styleId ?? defaultStyleFor(r.kind);
     if (!getDocStyle(style)) fail('invalid_input', `Unknown style "${style}"`, { hint: `One of ${listDocStyles().map((s) => s.id).join(', ')}` });
     const model = filterDoc(buildDocModel(r.markdown, { id: r.id, kind: r.kind, title: r.title }), { query: r.query, version: r.version ?? null });
-    return { style, model, html: renderDocHtml(model, style, { resolveImage: (src) => r.images[src] ?? null, generator: 'FM1box docs' }) };
+    return { style, model, html: renderDocHtml(model, style, { resolveImage: (src) => r.images[src] ?? null, generator: 'fBox docs' }) };
   };
 
   const exportTargets = async (): Promise<{ workspaceDir: string | null; projectDir: string | null }> => {
@@ -155,7 +155,7 @@ export function registerDocsTools(registry: ToolRegistry, host: HostServices, op
     }
     let projectDir: string | null = null;
     try { projectDir = host.getStore() ? host.requireProjectDir() : null; } catch { projectDir = null; }
-    return { workspaceDir: opts.workspaceDir?.() ?? process.env.FM1BOX_WORKSPACE ?? join(homedir(), 'Documents', 'FM1box'), projectDir };
+    return { workspaceDir: opts.workspaceDir?.() ?? process.env.FM1BOX_WORKSPACE ?? join(homedir(), 'Documents', 'fBox'), projectDir };
   };
 
   registry.registerAll([
@@ -178,7 +178,7 @@ export function registerDocsTools(registry: ToolRegistry, host: HostServices, op
     }),
     defineTool({
       name: 'docs.generateApp', family: 'docs', version: '1.0.0', readOnly: true, permissions: [],
-      description: 'Generate FM1box application documentation as markdown: reference (every tool by family with inputs and permissions, plus panels / dialogs / commands when given), hotkeys (needs ui.commands) or api (extracted docstrings).',
+      description: 'Generate fBox application documentation as markdown: reference (every tool by family with inputs and permissions, plus panels / dialogs / commands when given), hotkeys (needs ui.commands) or api (extracted docstrings).',
       input: z.object({ kind: z.enum(['reference', 'hotkeys', 'api']).default('reference'), ui: UiInfo.optional() }),
       handler: async (i) => {
         const r = await resolve({ type: 'app', id: i.kind, ui: i.ui, screenshots: false });

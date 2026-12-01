@@ -97,7 +97,7 @@ export class ProjectService {
   async open(path: string): Promise<ProjectSnapshot> {
     const file = path.endsWith('.json') ? path : join(path, PROJECT_FILE);
     let raw: string;
-    try { raw = await readFile(file, 'utf8'); } catch { return fail('not_found', `No FM1box project at ${path}`, { hint: 'Use project.list to see available projects.' }); }
+    try { raw = await readFile(file, 'utf8'); } catch { return fail('not_found', `No fBox project at ${path}`, { hint: 'Use project.list to see available projects.' }); }
     let json: unknown;
     try { json = JSON.parse(raw); } catch (e) { return fail('invalid_project', `Project file is not valid JSON: ${(e as Error).message}`); }
     const parsed = Project.safeParse(json);

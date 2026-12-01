@@ -18,7 +18,7 @@
      "kind": "const",
      "line": 33,
      "documented": true,
-     "summary": "Value of the `format` field that identifies an FM1box Scene IR document.",
+     "summary": "Value of the `format` field that identifies an fBox Scene IR document.",
      "signature": "const IR_FORMAT",
      "tags": []
     },
@@ -473,7 +473,7 @@
      "kind": "interface",
      "line": 110,
      "documented": true,
-     "summary": "State of the FM1box add-on inside one Blender install.",
+     "summary": "State of the fBox add-on inside one Blender install.",
      "signature": "interface AddonState",
      "tags": []
     },
@@ -500,7 +500,7 @@
      "kind": "interface",
      "line": 146,
      "documented": true,
-     "summary": "The last export/import between FM1box and Blender (also sent in the `service:status` event).",
+     "summary": "The last export/import between fBox and Blender (also sent in the `service:status` event).",
      "signature": "interface SyncInfo",
      "tags": []
     },
@@ -595,7 +595,7 @@
      "kind": "interface",
      "line": 46,
      "documented": true,
-     "summary": "Last sync between FM1box and Blender (from blender.status or the `service:status` event).",
+     "summary": "Last sync between fBox and Blender (from blender.status or the `service:status` event).",
      "signature": "interface UiSync",
      "tags": []
     },

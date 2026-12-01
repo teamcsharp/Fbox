@@ -158,9 +158,9 @@ export function createProvisionEngine(options: ProvisionEngineOptions): Provisio
     }
     const sums = parseSha256Sums(await res.text());
     const published = sums[d.name];
-    if (!published) throw new ProvisionError('checksum_source_mismatch', `the release's sha256sum.txt does not list ${d.name}`, 'The release layout changed since FM1box was built; nothing was installed.');
+    if (!published) throw new ProvisionError('checksum_source_mismatch', `the release's sha256sum.txt does not list ${d.name}`, 'The release layout changed since fBox was built; nothing was installed.');
     if (d.sha256 && published !== d.sha256.toLowerCase()) {
-      throw new ProvisionError('checksum_source_mismatch', `sha256sum.txt lists ${published} for ${d.name}, but FM1box was built expecting ${d.sha256}`, 'The published file differs from the release data verified at build time; nothing was installed. Update FM1box or install this tool yourself.');
+      throw new ProvisionError('checksum_source_mismatch', `sha256sum.txt lists ${published} for ${d.name}, but fBox was built expecting ${d.sha256}`, 'The published file differs from the release data verified at build time; nothing was installed. Update fBox or install this tool yourself.');
     }
   }
 
@@ -187,7 +187,7 @@ export function createProvisionEngine(options: ProvisionEngineOptions): Provisio
     const archives: { file: string; kind: ArchiveKind }[] = [];
     let before = 0;
     for (const d of downloads) {
-      if (!d.archive) throw new ProvisionError('unsupported_archive', `${d.name} is not an archive FM1box can extract`);
+      if (!d.archive) throw new ProvisionError('unsupported_archive', `${d.name} is not an archive fBox can extract`);
       st.phase = `verifying release checksums for ${d.name}`;
       publish(job);
       await crossCheckChecksum(d, signal);

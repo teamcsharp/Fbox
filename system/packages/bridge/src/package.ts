@@ -210,7 +210,7 @@ export function analyzePackage(bytes: Uint8Array, bootHeadEnd = 0x4000): Package
   if (loader.kind === 'vendor') {
     writeSpan = {
       start: 0, end: flashBytes, basis: 'observed',
-      detail: 'M-VAVE vendor loader: reported on hardware to rewrite the boot head as well as the app area (m-bootloader v3.0 release notes via fm1-dev wiki Boot-Chain-and-Bootloaders.md:56-62). Not verified by FM1box.',
+      detail: 'M-VAVE vendor loader: reported on hardware to rewrite the boot head as well as the app area (m-bootloader v3.0 release notes via fm1-dev wiki Boot-Chain-and-Bootloaders.md:56-62). Not verified by fBox.',
     };
   } else if (loader.kind === 'felucca-family') {
     writeSpan = {
@@ -265,6 +265,6 @@ export function describeOverwrite(pkg: PackageFacts, hw: BridgeHardwareFacts): {
   if (hw.userStorage && pkg.writeSpan.end > hw.userStorage.start) {
     notPreserved.push(`user storage of an FM1 Open layout (${hex(hw.userStorage.start)}–${hex(hw.userStorage.end - 1)}: projects, samples, DX7 banks) overlaps the written range`);
   }
-  notPreserved.push('user patches, projects, samples and settings stored on the device: they are NOT part of any backup FM1box can make over MIDI, and a firmware of another family reformats or misreads them');
+  notPreserved.push('user patches, projects, samples and settings stored on the device: they are NOT part of any backup fBox can make over MIDI, and a firmware of another family reformats or misreads them');
   return { overwrites, notPreserved };
 }

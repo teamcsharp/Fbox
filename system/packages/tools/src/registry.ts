@@ -1,5 +1,5 @@
 /**
- * FM1box tool registry.
+ * fBox tool registry.
  *
  * Every operation in the product — a manual UI action, an agent step, an MCP extension call — is a Tool:
  * a named, versioned, schema-validated function with declared permissions, a timeout and cancellation.

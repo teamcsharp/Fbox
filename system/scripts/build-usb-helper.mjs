@@ -1,4 +1,4 @@
-// Builds FM1box's native ROM-mode helper (system/native/fm1box-usb, std + OS FFI, no third-party crates) for the
+// Builds fBox's native ROM-mode helper (system/native/fm1box-usb, std + OS FFI, no third-party crates) for the
 // HOST platform, checks the built binary offline (hello + selftest: nothing is sent to any device), copies it to
 // packages/bridge/assets/bin/<platform>-<arch>/fm1box-usb[.exe] and writes fm1box-usb.json (provenance) beside it.
 // The test-only simulator binary (fm1box-usb-sim, feature "sim") is never built or copied here.
