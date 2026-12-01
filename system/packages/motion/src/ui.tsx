@@ -142,7 +142,7 @@ interface ScreenFrame {
 
 // ---- image assets: converted in the main process (screen.assetData, the same conversion screen.render
 // uses), decoded once here and shared by every thumbnail and preview of this package ----------------
-const assetCache = new Map<string, { key: string; img: RasterImage | null }>();
+const assetCache = new Map<string, { key: string; img: RasterImage | null; error?: string }>();
 const assetPending = new Set<string>();
 let assetVersion = 0;
 const assetListeners = new Set<() => void>();
@@ -171,8 +171,9 @@ function useMotionAssets(): Record<string, RasterImage> {
       callTool<WireImage>('screen.assetData', { assetId: a.id })
         .then((wire) => { assetCache.set(a.id, { key, img: rasterFromWire(wire) }); })
         .catch((err: unknown) => {
-          // keep the failure (no retry loop); the renderer shows its missing-image placeholder
-          assetCache.set(a.id, { key, img: null });
+          // keep the failure (no retry loop until the asset changes); the renderer shows its missing-image
+          // box and assetIssuesOf makes thumbnails and the preview say so
+          assetCache.set(a.id, { key, img: null, error: err instanceof Error ? err.message : String(err) });
           console.warn(`screen.assetData failed for "${a.id}":`, err instanceof Error ? err.message : err);
         })
         .finally(() => { assetPending.delete(key); assetVersion++; for (const l of assetListeners) l(); });
@@ -187,6 +188,35 @@ function useMotionAssets(): Record<string, RasterImage> {
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assets, options, version]);
+}
+
+/**
+ * Image assets the given screens use (widget `props.assetId`) that are not drawn for real yet: `loading` while
+ * screen.assetData is in flight, `failed` when it failed (with its message). The renderer draws its magenta
+ * missing-image box for these, so callers must say so instead of presenting the frame as the real screen.
+ * `images` is the record from useMotionAssets (passed so the result is recomputed when an asset arrives).
+ */
+function assetIssuesOf(project: Project, screenIds: (string | null | undefined)[], images: Record<string, RasterImage>): { loading: string[]; failed: string[]; message: string | null } {
+  const loading: string[] = [];
+  const failed: string[] = [];
+  const errors: string[] = [];
+  for (const sid of screenIds) {
+    const stack = [...(sid ? project.screens[sid]?.widgets ?? [] : [])];
+    while (stack.length) {
+      const w = stack.pop()!;
+      if (w.children) stack.push(...w.children);
+      const id = w.props?.assetId;
+      if (typeof id !== 'string' || !id || images[id] || loading.includes(id) || failed.includes(id)) continue;
+      const a = project.assets[id];
+      if (!a) continue; // a dangling reference is a screen validation finding, not a loading state
+      const hit = assetCache.get(id);
+      if (hit && hit.img === null) { failed.push(id); errors.push(`${id}: ${hit.error ?? 'failed'}`); } else loading.push(id);
+    }
+  }
+  const parts: string[] = [];
+  if (failed.length) parts.push(`image asset(s) failed to load, drawn as magenta boxes: ${errors.join('; ')}`);
+  if (loading.length) parts.push(`image asset(s) not loaded yet, drawn as magenta boxes: ${loading.join(', ')}`);
+  return { loading, failed, message: parts.length ? parts.join('\n') : null };
 }
 
 const frameCache = new Map<string, { screen: unknown; images: unknown; graphs: unknown; frame: ScreenFrame }>();
@@ -238,7 +268,7 @@ function costOf(project: Project, motion: Motion, profile: HardwareProfile | nul
 function CostBadge({ cost }: { cost: MotionCost | null }) {
   if (!cost) return <Badge tone="muted" title="The hardware profile does not establish the display, so no estimate can be made.">cost unknown</Badge>;
   const tone = cost.classification === 'ok' ? 'ok' : cost.classification === 'expensive' ? 'warn' : 'danger';
-  const title = `${cost.reason}\nEstimate (inferred, not measured): ${cost.frames} frames at ${cost.redrawHz} fps, ${cost.extraRamBytes} B extra RAM, ${cost.flashBytes} B flash, about ${cost.cpuCostPerFrame.mean}x a full redraw per frame.${cost.alternative ? `\nCheaper: ${cost.alternative.note}` : ''}`;
+  const title = `${cost.reason}\nEstimate (inferred, not measured): ${cost.frames} frames at ${cost.redrawHz} fps, ${cost.extraRamBytes} B extra RAM, ${cost.flashBytes} B flash, about ${cost.cpuCostPerFrame.mean}x a full redraw per frame, frame time about ${cost.frameTimeMs.mean} ms (peak ${cost.frameTimeMs.peak} ms, budget ${cost.frameBudgetMs} ms).${cost.alternative ? `\nCheaper: ${cost.alternative.note}` : ''}`;
   return <Badge tone={tone} title={title}>{`${cost.classification} · est.`}</Badge>;
 }
 
@@ -272,12 +302,18 @@ function ScreenThumb({ screenId, width, height }: { screenId: string; width: num
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [project?.screens[screenId], images, project?.graphs, screenId, width, height],
   );
+  const issues = useMemo(
+    () => (project ? assetIssuesOf(project, [screenId], images) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [project?.screens[screenId], project?.assets, images, screenId],
+  );
   useEffect(() => { if (frame) drawFrame(ref.current, frame.pixels, width, height); }, [frame, width, height]);
   return (
     <canvas
       ref={ref} className="fm-motion-thumb" width={width} height={height}
-      title={frame?.placeholder ? `Placeholder pattern — the screen renderer failed: ${frame.error}` : undefined}
+      title={frame?.placeholder ? `Placeholder pattern — the screen renderer failed: ${frame.error}` : issues?.message ?? undefined}
       data-placeholder={frame?.placeholder ? 'true' : undefined}
+      data-assets={issues?.failed.length ? 'failed' : issues?.loading.length ? 'loading' : undefined}
     />
   );
 }
@@ -939,6 +975,12 @@ function MotionForm({ project, motion }: { project: Project; motion: Motion }) {
                 <tr><td>Pixels / frame</td><td>{cost.pixelsPerFrame.mean} mean, {cost.pixelsPerFrame.peak} peak</td></tr>
                 <tr><td>Blends / frame</td><td>{cost.blendOpsPerFrame.mean} mean, {cost.blendOpsPerFrame.peak} peak</td></tr>
                 <tr><td>CPU / frame</td><td>{cost.cpuCostPerFrame.mean}× a full redraw (peak {cost.cpuCostPerFrame.peak}×)</td></tr>
+                <tr data-testid="motion-cost-frametime" title={`Inferred, not measured: push ${cost.frameTimeMs.pushMean} ms (peak ${cost.frameTimeMs.pushPeak}) at a ${cost.timingBasis.displayBusHz / 1e6} MHz display bus + compose ${cost.frameTimeMs.cpuMean} ms (peak ${cost.frameTimeMs.cpuPeak}) at ${cost.timingBasis.cpuHz / 1e6} MHz. Both clocks and the cycles per pixel are assumptions.`}>
+                  <td>Frame time</td>
+                  <td className={cost.frames > 0 && cost.frameTimeMs.peak > cost.frameBudgetMs ? 'fm-motion-warn' : undefined}>
+                    ≈{cost.frameTimeMs.mean} ms mean, {cost.frameTimeMs.peak} ms peak (budget {cost.frameBudgetMs} ms{cost.achievableHz != null ? `; ≤${cost.achievableHz} fps` : ''}) est.
+                  </td>
+                </tr>
               </tbody>
             </table>
             {cost.alternative ? (
@@ -1135,6 +1177,7 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.screens, images, project.graphs, from, to, tracks, size.width, size.height]);
+  const assetIssues = useMemo(() => assetIssuesOf(project, [from, to], images), [project, from, to, images]);
   const spriteTracks = tracks.some((t) => t.target === 'sprite');
   // the sprite sheet as the main process converts it (screen.assetData): the same pixels motion.renderFrames uses
   const spriteImage = motion.spriteAssetId ? images[motion.spriteAssetId] : undefined;
@@ -1309,6 +1352,7 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
           <div className="fm-motion-preview-info">
             {edge ? `${project.screens[edge.from]?.name ?? edge.from} → ${project.screens[edge.to]?.name ?? edge.to} · ${formatTrigger(edge.trigger, profile)}` : 'not used by a transition — previewing the first two screens'}
             {frames.placeholder ? <div className="fm-motion-warn" title={frames.why}>placeholder pattern shown — screen could not be rendered</div> : null}
+            {assetIssues.message ? <div className="fm-motion-warn" data-assets-issue={assetIssues.failed.length ? 'failed' : 'loading'} title={assetIssues.message}>{assetIssues.failed.length ? 'image assets failed to load (magenta boxes)' : 'image assets not loaded yet (magenta boxes)'}</div> : null}
             {spriteMissing ? <div className="fm-motion-warn" data-sprite-missing="">{motion.spriteAssetId ? 'sprite layer not shown: the sprite sheet is not loaded or is not an RGB565 sheet of the asset frame size' : 'sprite layer not shown: no sprite asset'}</div> : null}
           </div>
         </div>

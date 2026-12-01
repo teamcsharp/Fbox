@@ -7,7 +7,7 @@
 // the UI; the attached FM-1 is never opened or written to.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
@@ -410,57 +410,71 @@ export const tests = {
       assert.ok(inf.evidence.reply.length > 0 && inf.evidence.latencyMs > 0, 'an answer was received and timed');
       assert.equal(tc.status, 'pass', `tool call with ${reuse}: ${tc.detail}`);
       assert.deepEqual(tc.evidence.toolCalls[0], { name: 'set_led_color', arguments: { color: 'green' } }, 'the model called the offered tool with the asked-for argument');
-      // the checks owned by other packages are not wired into this build: blocked, never passed
+      // the checks owned by other packages: either not wired into this build (then blocked, and the detail says
+      // so), or wired (then a real verdict with a detail). Which one it was is recorded, never assumed.
+      metrics.smokeChecksInjected = {};
       for (const id of ['firmwareBuild', 'emulatorLaunch', 'audioMidi', 'deviceDetection']) {
         const r = report.results.find((x) => x.id === id);
-        if (/not available in this build/.test(r.detail)) assert.equal(r.status, 'blocked', `${id} was not run and says so`);
+        const injected = !/not available in this build/.test(r.detail);
+        metrics.smokeChecksInjected[id] = injected;
+        if (!injected) assert.equal(r.status, 'blocked', `${id} was not run and says so`);
+        else assert.ok(r.detail.length > 0 && ['pass', 'fail', 'blocked', 'skipped'].includes(r.status), `${id} ran and reports a verdict with a detail`);
       }
+      metrics.smokeReplyMatchedPrompt = inf.evidence.matchedPrompt;
+      assert.equal(typeof inf.evidence.matchedPrompt, 'boolean', 'whether the reply followed the one-word instruction is recorded');
       const chats = (await auditEntries(a)).filter((e) => e.purpose === 'inference' && e.decision === 'allow');
       assert.ok(chats.length >= 2 && chats.every((e) => e.class === 'loopback' && e.url.endsWith('/api/chat')), 'both checks went to the local Ollama through the audited gateway');
       Object.assign(metrics, { smokeInferenceMs: inf.durationMs, smokeToolCallMs: tc.durationMs, smokeTokensPerSecond: inf.evidence.tokensPerSecond, smokeReply: inf.evidence.reply });
       await a.shot('13-wizard-10-smoke');
-      let state = await setupState(a);
-      if (report.acceptable) {
-        await waitWizard(page, { step: 'ready' });
-      } else {
-        // a failed step: diagnostics and a Repair action that runs it again
-        assert.equal(state.steps['smoke-test'].status, 'failed');
-        const failure = page.locator('[data-testid="step-failure"]');
-        await failure.waitFor({ state: 'visible' });
-        const failureText = await failure.innerText();
-        assert.ok(failureText.includes(state.steps['smoke-test'].error.message), 'the failure message is shown');
-        assert.ok(failureText.includes(state.steps['smoke-test'].error.remediation), 'with its remediation');
-        assert.match(failureText, /Attempt 1/);
-        assert.equal(await page.locator('[data-testid="setup-steps"] li[data-step="smoke-test"]').getAttribute('data-status'), 'failed');
-        assert.equal(await page.locator('[data-testid="setup-steps"] li[data-step="ready"]').getAttribute('data-status'), 'pending', 'ready is not reached by a failed smoke test');
-        // export diagnostics from the failed step
-        await click(page, '[data-testid="setup-export"]');
-        await page.waitForSelector('[data-testid="setup-exported"]');
-        const exportedPath = (await page.innerText('[data-testid="setup-exported"] .fm-rt-mono')).trim();
-        const bundle = JSON.parse(readFileSync(exportedPath, 'utf8'));
-        assert.equal(bundle.format, 'fm1box-diagnostics');
-        assert.equal(bundle.wizard.steps['smoke-test'].status, 'failed', 'the diagnostics file carries the failed step');
-        assert.equal(bundle.smokeReport.results.length, 6);
-        await click(page, '[data-testid="step-repair"]');
-        await page.waitForFunction(() => /Attempt 2/.test(document.querySelector('[data-testid="step-failure"]')?.textContent ?? ''), null, { timeout: 180000 });
-        state = await setupState(a);
-        assert.equal(state.steps['smoke-test'].attempts, 2, 'Repair ran the step again');
-        assert.deepEqual((await smokeRows()).map((r) => r.status), rows.map((r) => r.status), 'the same machine gives the same verdicts');
-        metrics.smokeFailure = state.steps['smoke-test'].error.message;
-        await a.shot('13-wizard-11-smoke-repaired');
-        await click(page, '[data-testid="smoke-accept"]');
-        await waitWizard(page, { step: 'ready' });
-      }
+      // both required checks passed (asserted above) and no check failed: the step is acceptable. The failed-step
+      // path (diagnostics, Repair, Continue with limitations) is the subject of the next test.
+      assert.equal(report.counts.fail, 0, `no check failed (${JSON.stringify(report.counts)})`);
+      assert.equal(report.acceptable, true);
+      await waitWizard(page, { step: 'ready' });
 
-      // ---- ready --------------------------------------------------------------------------------
+      // ---- ready: verified only if every check ran; the checks that could not run are named --------
       const ready = page.locator('[data-testid="setup-ready"]');
-      assert.equal(await ready.getAttribute('data-degraded'), String(!report.acceptable));
-      assert.match(await ready.innerText(), report.acceptable ? /FM1box is ready/ : /FM1box is ready, with limitations/, 'a ready state that does not hide what failed');
+      const notRun = report.results.filter((r) => r.status === 'blocked' || r.status === 'skipped');
+      const readyText = await ready.innerText();
+      assert.equal(await ready.getAttribute('data-degraded'), 'false', 'nothing failed, nothing was accepted with limitations');
+      assert.equal(await ready.getAttribute('data-verified'), String(notRun.length === 0), 'verified only when every check ran and passed');
+      assert.equal(await ready.getAttribute('data-state'), notRun.length ? 'unverified' : 'verified');
+      if (notRun.length) {
+        assert.match(readyText, /FM1box is ready, not fully verified/, 'the headline says the setup is not fully verified');
+        assert.ok(readyText.includes(`${notRun.length} of ${report.results.length} smoke checks could not run`), 'it says how many checks did not run');
+        for (const r of notRun) {
+          assert.ok(readyText.includes(r.title), `"${r.title}" is named as not run`);
+          assert.equal(await ready.locator(`[data-testid="setup-unverified"] li[data-check="${r.id}"]`).count(), 1, `${r.id} is listed with what it needs`);
+        }
+        assert.equal(await ready.locator('.fm-rt-mark').innerText(), '!', 'no green check mark');
+        assert.equal(await page.getAttribute('[data-testid="setup-steps"] li[data-step="smoke-test"]', 'data-tone'), 'warn', 'the smoke-test step is not shown green while checks did not run');
+      } else {
+        assert.match(readyText, /FM1box is ready/);
+        assert.doesNotMatch(readyText, /not fully verified|with limitations/);
+      }
+      assert.doesNotMatch(readyText, /Everything below runs on this computer/, 'no claim beyond what the checks showed');
+      metrics.readyState = await ready.getAttribute('data-state');
+      metrics.notRunChecks = notRun.map((r) => r.id);
       assert.equal(await page.getAttribute('[data-testid="setup-progress"]', 'data-percent'), '100');
-      state = await setupState(a);
+      let state = await setupState(a);
       assert.ok(state.completedAt, 'setup is recorded as complete');
       assert.deepEqual(STEP_IDS.map((id) => state.steps[id].status), ['done', 'done', 'done', 'done', 'done', 'done', 'done', 'done', 'done']);
+      assert.deepEqual((await ok(a, 'setup.state')).view.unverified.map((u) => u.id), notRun.map((r) => r.id), 'the state names the same checks');
+      // a completed smoke test cannot be completed again behind the operator's back
+      assert.equal((await a.tool('setup.advance', { action: 'complete', step: 'smoke-test' })).ok, false);
       await a.shot('13-wizard-12-ready');
+
+      // ---- guided example: a real project in the workspace, with the first steps ----------------
+      await click(page, '[data-testid="guided-example-start"]');
+      await page.waitForSelector('[data-testid="guided-example-steps"]', { timeout: 30000 });
+      const examplePath = (await page.innerText('[data-testid="guided-example-path"]')).trim();
+      assert.ok(examplePath.startsWith(a.workspace), `the example is created in the workspace (${examplePath})`);
+      assert.equal(JSON.parse(readFileSync(join(examplePath, 'project.fm1box.json'), 'utf8')).name, 'Guided example', 'the project file exists on disk');
+      const projects = (await ok(a, 'project.list')).projects;
+      assert.ok(projects.some((p) => p.name === 'Guided example' && p.path === examplePath), 'the project list has it');
+      assert.equal(await page.locator('[data-testid="guided-example-steps"] li').count(), 3);
+      metrics.guidedExample = examplePath;
+      await a.shot('13-wizard-13-guided-example');
       await click(page, '[data-testid="setup-finish"]');
       await page.waitForSelector(DIALOG, { state: 'detached' });
       await assertClean(a, errors);
@@ -582,7 +596,9 @@ export const tests = {
       assert.equal(state.state.steps['smoke-test'].attempts, 3, 'the third attempt passed');
       assert.equal(state.view.degraded, false, 'repaired, not accepted with limitations');
       assert.equal(await page.getAttribute('[data-testid="setup-ready"]', 'data-degraded'), 'false');
-      assert.match(await page.innerText('[data-testid="setup-ready"]'), /FM1box is ready/);
+      const notRun = state.smokeReport.results.filter((r) => r.status === 'blocked' || r.status === 'skipped');
+      assert.equal(await page.getAttribute('[data-testid="setup-ready"]', 'data-state'), notRun.length ? 'unverified' : 'verified');
+      assert.match(await page.innerText('[data-testid="setup-ready"]'), notRun.length ? /FM1box is ready, not fully verified/ : /FM1box is ready/);
       Object.assign(metrics, { inferenceDetail: res.localInference.detail, toolCallDetail: res.toolCall.detail, attempts: 3 });
       await a.shot('13-repair-02-ready');
       await click(page, '[data-testid="setup-finish"]');
@@ -679,7 +695,7 @@ export const tests = {
     return { metrics };
   },
 
-  async 'settings: profile, strict offline, model roles, dependency repair, diagnostics without secrets, network log, uninstall plan; an API key only in OS credential storage'({ launchApp }) {
+  async 'settings: profile, strict offline, model roles and a model test (N4), GGUF import checks, dependency repair offer (consent-gated), diagnostics without secrets, network log, removal plan; an API key only in encrypted credential storage and usable after a restart'({ launchApp }) {
     const plain = await startPlainServer();
     const a = await launchApp({ keep: true });
     const errors = watch(a.page);
@@ -720,7 +736,9 @@ export const tests = {
       assert.equal((await settingsOf(a)).offline, true);
       assert.equal((await ok(a, 'policy.get')).offline, true, 'the tool policy follows the setting');
       assert.equal(await page.locator('[data-testid="settings-lan"]').isDisabled(), true, 'LAN cannot be turned on while offline');
-      for (const [tool, input] of [['provision.resolve', {}], ['lan.discover', { consent: true, subnetProbe: true }], ['provision.start', { consent: true }]]) {
+      // Inputs that fail closed: should the offline gate ever regress, these start no download (an unknown
+      // step id) and probe no subnet (only the one host the operator named), and the assertion fails instead.
+      for (const [tool, input] of [['provision.resolve', {}], ['lan.discover', { consent: true, manual: [LAN_HOST], includeSaved: false }], ['provision.start', { consent: true, stepIds: ['__none__'] }]]) {
         const r = await a.tool(tool, input);
         assert.equal(r.ok, false, `${tool} is refused in strict offline mode`);
         assert.equal(r.error.code, 'denied');
@@ -793,7 +811,56 @@ export const tests = {
       assert.deepEqual(s.modelRoles.planning, { providerId: provider.id, model: 'plan-model:1b', numCtx: null }, 'the planning role is stored');
       assert.equal(s.modelRoles.coding, null, 'other roles are untouched');
       assert.equal(await page.locator(`${SETTINGS} [data-role="planning"] input`).inputValue(), 'plan-model:1b', 'the editor shows the stored value');
+      assert.match(await page.innerText('[data-testid="roles-note"]'), /does not read them yet/, 'the dialog does not claim the assistant uses these choices');
       await a.shot('13-settings-03-roles');
+
+      // ---- N4: a model the server does not have, tested for real against the operator's Ollama ------
+      const ollamaUp = await localOllama();
+      if (ollamaUp) {
+        // the operator's Ollama is added as an endpoint by address (it is only asked what it is; never started or stopped)
+        await tab('network');
+        await type(page, `${SETTINGS} input[aria-label="Endpoint address"]`, LOCAL_OLLAMA);
+        await click(page, page.locator(SETTINGS).getByRole('button', { name: 'Test and add' }));
+        await page.waitForSelector(`${SETTINGS} [data-testid="endpoint-table"] tr[data-endpoint$=":11434"][data-state="reachable"]`, { timeout: 30000 });
+        const localId = (await settingsOf(a)).providers.find((p) => p.baseUrl.endsWith(':11434')).id;
+        await tab('ai');
+        await page.waitForSelector(`${SETTINGS} [data-role="coding"] select option[value="${localId}"]`, { state: 'attached', timeout: 30000 });
+        const coding = page.locator(`${SETTINGS} [data-role="coding"]`);
+        await coding.locator('select').focus();
+        await page.selectOption(`${SETTINGS} [data-role="coding"] select`, localId);
+        const missingModel = 'fm1box-no-such-model:1b';
+        assert.ok(!ollamaUp.models.includes(missingModel));
+        await type(page, coding.locator('input'), missingModel);
+        const chatsBefore = (await auditEntries(a)).filter((e) => e.purpose === 'inference').length;
+        const tTest = Date.now();
+        await click(page, '[data-testid="role-test-coding-run"]');
+        await page.waitForSelector('[data-testid="role-test-coding"][data-verdict="fail"]', { timeout: 120000 });
+        metrics.missingModelTestMs = Date.now() - tTest;
+        const testRows = await page.locator('[data-testid="role-test-coding-results"] tbody tr').evaluateAll((rows) => rows.map((r) => ({ id: r.getAttribute('data-check'), status: r.getAttribute('data-status'), text: r.textContent })));
+        assert.deepEqual(testRows.map((r) => [r.id, r.status]), [['localInference', 'fail'], ['toolCall', 'blocked']], 'inference fails, the tool call is not tried');
+        assert.match(testRows[0].text, /HTTP 404/, 'the server\'s own answer is shown');
+        assert.ok(/serves fm1box-no-such-model:1b|has fm1box-no-such-model:1b/.test(testRows[0].text), `with the remediation (${testRows[0].text.slice(0, 300)})`);
+        const chats = (await auditEntries(a)).filter((e) => e.purpose === 'inference');
+        assert.ok(chats.length > chatsBefore && chats.slice(chatsBefore).every((e) => e.class === 'loopback' && e.url.endsWith('/api/chat')), 'one real request to the local Ollama, through the audited gateway');
+        assert.equal((await settingsOf(a)).modelRoles.coding, null, 'testing records nothing');
+        assert.equal((await localOllama())?.version, ollamaUp.version, 'the operator\'s Ollama still answers');
+        metrics.missingModelDetail = testRows[0].text.slice(0, 200);
+        await a.shot('13-settings-03b-missing-model');
+      } else metrics.missingModelTest = `not run: the operator's Ollama does not answer at ${LOCAL_OLLAMA}`;
+
+      // ---- GGUF import: the file is checked before anything runs ----------------------------------
+      const gguf = page.locator(`${SETTINGS} [data-testid="gguf-import"]`);
+      await type(page, gguf.locator('input[aria-label="Model name"]'), 'e2e-import:q4');
+      await type(page, gguf.locator('input[aria-label="GGUF file"]'), join(a.workspace, 'missing.gguf'));
+      await click(page, '[data-testid="gguf-import-run"]');
+      await page.waitForSelector('[data-testid="gguf-import-result"][data-ok="false"]');
+      assert.match(await page.innerText('[data-testid="gguf-import-result"]'), /does not exist/);
+      const fakeGguf = join(a.workspace, 'not-a-model.gguf');
+      writeFileSync(fakeGguf, 'PK\u0003\u0004 this is a zip header, not GGUF');
+      await type(page, gguf.locator('input[aria-label="GGUF file"]'), fakeGguf);
+      await click(page, '[data-testid="gguf-import-run"]');
+      await page.waitForFunction(() => /not a GGUF file/.test(document.querySelector('[data-testid="gguf-import-result"]')?.textContent ?? ''));
+      metrics.ggufRealImport = 'not exercised here: a real import adds a model to the operator\'s own Ollama store';
 
       // ---- dependencies: scan again, repair offers need consent, a wrong import is rejected --------------
       await tab('dependencies');
@@ -810,11 +877,16 @@ export const tests = {
       await page.waitForSelector(`${SETTINGS} [data-testid="provision-table"]`, { timeout: 120000 });
       const repairSteps = await page.locator(`${SETTINGS} [data-testid="provision-table"] tbody tr`).evaluateAll((rows) => rows.map((r) => ({ id: r.getAttribute('data-plan-step'), kind: r.getAttribute('data-kind') })));
       assert.ok(repairSteps.some((x) => x.id === 'ollama') && repairSteps.some((x) => x.id === 'zig'), `repair lists the tools FM1box manages (${JSON.stringify(repairSteps)})`);
-      if (await page.locator(`${SETTINGS} [data-testid="provision-consent"]`).count()) {
-        assert.equal(await page.locator(`${SETTINGS} [data-testid="provision-consent"]`).isChecked(), false);
+      // whether a download is offered follows from the plan of this machine; either way it is asserted
+      const repairPlan = await ok(a, 'provision.plan', {});
+      const offered = repairPlan.steps.filter((s) => (s.dependency === 'ollama' || s.dependency === 'zig') && (s.kind === 'download-extract' || s.kind === 'model-pull') && !s.blocked && s.selectedByDefault);
+      metrics.repairDownloadsOffered = offered.map((s) => s.id);
+      assert.equal(await page.locator(`${SETTINGS} [data-testid="provision-consent"]`).count(), offered.length ? 1 : 0, `the consent box is shown exactly when downloads are offered (${offered.map((s) => s.id).join(', ') || 'none'})`);
+      if (offered.length) {
+        assert.equal(await page.locator(`${SETTINGS} [data-testid="provision-consent"]`).isChecked(), false, 'consent is not pre-ticked');
         assert.equal(await page.locator(`${SETTINGS} [data-testid="provision-start"]`).isDisabled(), true, 'repair downloads need consent');
       }
-      assert.equal((await ok(a, 'provision.status')).job, null, 'nothing was downloaded');
+      assert.equal((await ok(a, 'provision.status')).job, null, 'nothing was downloaded (the offer is checked; no repair download is run on this machine)');
       const ghidra = page.locator(`${SETTINGS} .fm-rt-card`, { hasText: 'Ghidra' }).first();
       await type(page, ghidra.locator('input'), join(a.workspace, 'not-ghidra'));
       await click(page, ghidra.getByRole('button', { name: 'Check and import' }));
@@ -847,10 +919,18 @@ export const tests = {
       const workspace = (await settingsOf(a)).directories.workspace ?? (await ok(a, 'settings.get')).effective.workspace;
       assert.ok(plan.preserves.some((p) => p.path === workspace && /projects/i.test(p.what)), `the workspace ${workspace} is preserved`);
       const inside = (child, parent) => { const r = relative(parent, child); return r === '' || (!r.startsWith('..') && !isAbsolute(r)); };
-      assert.ok(plan.removes.every((p) => !p.path || !inside(p.path, workspace) || p.path === a.userData), 'nothing that is removed lies inside the workspace');
-      assert.ok(plan.removes.some((p) => p.path === null && p.what.includes(provider.secretRef)), 'the stored credential is removed from OS storage on uninstall');
+      assert.ok(plan.removes.every((p) => !p.path || p.files || (!inside(p.path, workspace) && !inside(workspace, p.path))), 'nothing that is deleted lies inside the workspace or contains it');
+      assert.ok(plan.removes.some((p) => p.id === 'credentials' && p.what.includes(provider.secretRef)), 'the stored credential is in what "Remove FM1box data" deletes');
       const kept = await page.locator('[data-testid="uninstall-plan"] ul[data-section="preserves"]').innerText();
       assert.ok(kept.includes(workspace) && /Your projects/.test(kept), 'the plan shown says projects are kept');
+      // what the program uninstaller does is stated as the build knows it, never assumed
+      const planText = await page.innerText('[data-testid="uninstall-plan"]');
+      assert.equal(await page.getAttribute('[data-testid="uninstall-plan"]', 'data-installer-removes-app-data'), String(plan.installerRemovesAppData));
+      if (plan.installerRemovesAppData === null) assert.match(planText, /not known to this build/);
+      if (plan.installerRemovesAppData === false) assert.match(planText, /uninstaller removes the program files only/);
+      assert.doesNotMatch(planText, /Removed from OS credential storage so no secret outlives the app/, 'no promise that nothing carries out');
+      assert.equal(await page.locator('[data-testid="remove-data-run"]').isDisabled(), true, 'nothing is deleted without the confirmation');
+      metrics.installerRemovesAppData = plan.installerRemovesAppData;
       await a.shot('13-settings-05-diagnostics-uninstall');
       // the last click was on a button that disabled itself while it worked: the keyboard focus stayed in the dialog
       metrics.focusBeforeEscape = await page.evaluate(() => { const e = document.activeElement; return e ? `${e.tagName.toLowerCase()}${e.getAttribute('data-testid') ? `[${e.getAttribute('data-testid')}]` : ''}` : null; });
@@ -858,7 +938,7 @@ export const tests = {
       await page.keyboard.press('Escape');
       await page.waitForSelector(SETTINGS, { state: 'detached', timeout: 5000 });
       await assertClean(a, errors);
-    } finally { await a.app.close().catch(() => undefined); await plain.close(); }
+    } catch (err) { await plain.close(); throw err; } finally { await a.app.close().catch(() => undefined); }
 
     // ---- the key is nowhere on disk in plain text; the credential store holds it encrypted ------------
     const files = listFiles(a.userData).concat(listFiles(a.workspace));
@@ -871,8 +951,151 @@ export const tests = {
     const settingsFile = readFileSync(join(a.userData, 'settings.json'), 'utf8');
     assert.ok(settingsFile.includes(name) && !settingsFile.includes(KEY), 'settings.json refers to the credential by name only');
     metrics.filesScanned = files.length;
+
+    // ---- after a restart the app decrypts the key from its store and uses it again ----------------------
+    const hitsBefore = plain.hits.length;
+    const b = await launchApp({ userData: a.userData, workspace: a.workspace, keep: true });
+    const errorsB = watch(b.page);
+    try {
+      await b.page.waitForSelector('.fm-app[data-ready="true"]', { timeout: 30000 });
+      const view = await ok(b, 'settings.get');
+      assert.equal(view.secrets.available, true, 'OS encryption (safeStorage) is reported available');
+      assert.ok(view.secrets.names.includes(name), 'the credential is still listed by name');
+      await click(b.page, '[data-testid="tb-settings"]');
+      await b.page.waitForSelector(SETTINGS);
+      await click(b.page, `${SETTINGS} [role="tab"][data-tab="network"]`);
+      const row = b.page.locator(`${SETTINGS} [data-testid="endpoint-table"] tr[data-endpoint$=":${plain.port}"]`);
+      await click(b.page, row.getByRole('button', { name: 'Test', exact: true }));
+      for (let i = 0; i < 100 && !plain.hits.slice(hitsBefore).some((h) => h.authorization); i++) await b.page.waitForTimeout(100);
+      assert.ok(plain.hits.slice(hitsBefore).some((h) => h.authorization === `Bearer ${KEY}`), 'after the restart the key was read back from the encrypted store and sent to that endpoint only');
+      metrics.keyUsedAfterRestart = true;
+      await assertClean(b, errorsB);
+    } finally { await b.app.close().catch(() => undefined); await plain.close(); }
     for (const d of [a.userData, a.workspace]) { try { rmSync(d, { recursive: true, force: true }); } catch { /* ignore */ } }
     return { metrics };
+  },
+
+  async 'remove FM1box data: credentials, managed tools, logs, diagnostics and setup state are deleted after confirmation, the projects stay, and the next start is a first run'({ launchApp }) {
+    const plain = await startPlainServer();
+    const a = await launchApp({ keep: true });
+    const errors = watch(a.page);
+    const page = a.page;
+    const metrics = {};
+    const KEY = `sk-FM1BOX-REMOVE-${Math.random().toString(36).slice(2)}`;
+    const tab = (id) => click(page, `${SETTINGS} [role="tab"][data-tab="${id}"]`);
+    let removedAt;
+    let projectPath;
+    try {
+      await page.waitForSelector('.fm-app[data-ready="true"]', { timeout: 30000 });
+      await click(page, '[data-testid="tb-settings"]');
+      await page.waitForSelector(SETTINGS);
+      // the workspace is the throwaway folder of this run, set through the form
+      await type(page, `${SETTINGS} input[aria-label="Workspace (your projects)"]`, a.workspace);
+      await click(page, page.locator(SETTINGS).getByRole('button', { name: 'Save', exact: true }));
+      for (let i = 0; i < 50 && (await settingsOf(a)).directories.workspace !== a.workspace; i++) await page.waitForTimeout(100);
+      assert.equal((await settingsOf(a)).directories.workspace, a.workspace);
+      // preconditions made through tools (not interaction claims): a project, and setup state from one detection run
+      const project = await ok(a, 'project.create', { name: 'Keep me' });
+      await ok(a, 'setup.advance', { action: 'run' });
+      assert.ok(project.path.startsWith(a.workspace));
+      projectPath = project.path;
+      // a credential, a diagnostics export and some setup state exist
+      await tab('network');
+      await type(page, `${SETTINGS} input[aria-label="Endpoint address"]`, `127.0.0.1:${plain.port}`);
+      await type(page, `${SETTINGS} input[aria-label="API key"]`, KEY);
+      await click(page, page.locator(SETTINGS).getByRole('button', { name: 'Test and add' }));
+      await page.locator(`${SETTINGS} [data-testid="endpoint-table"] tr[data-endpoint$=":${plain.port}"]`).waitFor({ timeout: 30000 });
+      await tab('diagnostics');
+      await click(page, '[data-testid="diag-export-app"]');
+      await page.waitForSelector('[data-testid="diag-exported"]', { timeout: 60000 });
+      const before = (await ok(a, 'settings.get')).secrets.names;
+      assert.equal(before.length, 1);
+      for (const p of ['settings.json', 'setup-state.json', 'diagnostics', 'logs']) assert.ok(existsSync(join(a.userData, p)), `${p} exists before`);
+      const auditBefore = readFileSync(join(a.userData, 'logs', 'net-audit.jsonl'), 'utf8');
+      assert.ok(auditBefore.includes(`127.0.0.1:${plain.port}`), 'the network log has the endpoint test');
+
+      // ---- the plan, the confirmation, the deletion ------------------------------------------------
+      await page.waitForSelector('[data-testid="uninstall-plan"]', { timeout: 60000 });
+      const run = page.locator('[data-testid="remove-data-run"]');
+      assert.equal(await run.isDisabled(), true, 'disabled until confirmed');
+      await click(page, '[data-testid="remove-data-confirm"]');
+      assert.equal(await run.isDisabled(), false);
+      await a.shot('13-remove-01-confirm');
+      removedAt = Date.now();
+      await click(page, run);
+      const result = page.locator('[data-testid="remove-data-result"]');
+      await result.waitFor({ timeout: 120000 });
+      const removed = (await result.getAttribute('data-removed')).split(' ').filter(Boolean).sort();
+      const failed = (await result.getAttribute('data-failed')).split(' ').filter(Boolean);
+      metrics.removed = removed;
+      metrics.failed = failed;
+      assert.deepEqual(failed, [], `everything listed was deleted (${await result.innerText()})`);
+      assert.deepEqual(removed, ['credentials', 'diagnostics', 'download-cache', 'logs', 'managed-tools', 'settings']);
+      assert.deepEqual((await ok(a, 'settings.get')).secrets.names, [], 'no credential is left in the store');
+      const refused = await a.tool('settings.set', { patch: { offline: true } });
+      assert.equal(refused.ok, false);
+      assert.equal(refused.error.code, 'data_removed', 'nothing is written again before a restart');
+      await a.shot('13-remove-02-done');
+      await assertClean(a, errors);
+    } finally { await a.app.close().catch(() => undefined); await plain.close(); }
+
+    // ---- on disk, after the app quit ---------------------------------------------------------------------
+    for (const p of ['settings.json', 'setup-state.json', 'smoke-report.json', 'provision-state.json', 'diagnostics', 'tools', 'cache']) assert.equal(existsSync(join(a.userData, p)), false, `${p} is gone`);
+    const store = existsSync(join(a.userData, 'secrets.json')) ? JSON.parse(readFileSync(join(a.userData, 'secrets.json'), 'utf8')) : {};
+    assert.deepEqual(Object.keys(store), [], 'the encrypted credential store is empty');
+    // lines logged after the deletion (the removal itself, shutdown) go to new files; nothing older survives
+    const logsDir = join(a.userData, 'logs');
+    const logFiles = existsSync(logsDir) ? readdirSync(logsDir) : [];
+    metrics.logFilesAfterQuit = logFiles;
+    for (const f of logFiles) {
+      const text = readFileSync(join(logsDir, f), 'utf8');
+      assert.ok(!text.includes(`127.0.0.1:${plain.port}`), `${f} holds nothing from before the deletion`);
+      for (const line of text.split(/\r?\n/).filter(Boolean)) {
+        const at = /^(\d{4}-\d\d-\d\dT[\d:.]+Z)/.exec(line)?.[1] ?? (() => { try { const j = JSON.parse(line); return j.at ?? j.startedAt ?? null; } catch { return null; } })();
+        if (at) assert.ok(Date.parse(at) >= removedAt - 2000, `${f}: "${line.slice(0, 80)}" was written after the deletion`);
+      }
+    }
+    assert.equal(JSON.parse(readFileSync(join(projectPath, 'project.fm1box.json'), 'utf8')).name, 'Keep me', 'the project is still there');
+
+    // ---- the next start is a first run ---------------------------------------------------------------------
+    const c = await launchApp({ ...FIRST_RUN, userData: a.userData, workspace: a.workspace });
+    const errorsC = watch(c.page);
+    try {
+      await c.page.waitForSelector(DIALOG, { timeout: 20000 });
+      await waitWizard(c.page, { step: 'detect' }, 20000);
+      assert.equal((await setupState(c)).completedAt, null, 'setup starts from the beginning');
+      assert.deepEqual((await settingsOf(c)).providers, [], 'no endpoint is remembered');
+      await c.shot('13-remove-03-first-run');
+      await assertClean(c, errorsC);
+    } finally { await c.cleanup(); }
+    return { metrics };
+  },
+
+  async 'setup locates the bundled emulator, local documentation, SDK reference inputs and recovery helper (R3.7)'({ launchApp }) {
+    const a = await launchApp({});
+    const errors = watch(a.page);
+    try {
+      await a.page.waitForSelector('.fm-app[data-ready="true"]', { timeout: 30000 });
+      const report = await ok(a, 'system.components');
+      await click(a.page, '[data-testid="tb-settings"]');
+      await a.page.waitForSelector(SETTINGS);
+      await click(a.page, `${SETTINGS} [role="tab"][data-tab="dependencies"]`);
+      const panel = a.page.locator(`${SETTINGS} [data-testid="components"]`);
+      await panel.waitFor({ timeout: 60000 });
+      assert.equal(await panel.getAttribute('data-injected'), String(report.injected));
+      if (!report.injected) {
+        assert.match(await panel.innerText(), /Not checked/, 'the panel says the components were not checked, instead of implying they are present');
+        await a.shot('13-components-01-not-checked');
+        await assertClean(a, errors);
+        return { status: 'BLOCKED', reason: 'apps/desktop does not pass RuntimeDeps.bundledComponents (emulator WASM, docs bundle, SDK reference inputs, recovery helper) to createRuntimeService; change request filed. The UI shows "Not checked".' };
+      }
+      for (const c of report.components) {
+        assert.equal(await panel.locator(`tr[data-component="${c.id}"]`).getAttribute('data-state'), c.state);
+        assert.equal(c.state, 'found', `${c.name} ships with this build (${c.path})`);
+      }
+      await assertClean(a, errors);
+      return { metrics: { components: report.components.map((c) => `${c.id}: ${c.state}`) } };
+    } finally { await a.cleanup(); }
   },
 };
 

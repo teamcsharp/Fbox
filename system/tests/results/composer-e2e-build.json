@@ -1,0 +1,131 @@
+{
+  "ranAt": "2026-12-01T17:18:51.351Z",
+  "summary": {
+    "pass": 14,
+    "fail": 0,
+    "blocked": 0,
+    "ms": 40019
+  },
+  "steps": [
+    {
+      "name": "analysed",
+      "ms": 1239
+    },
+    {
+      "name": "dragged ANALOG onto the board",
+      "cards": 1
+    },
+    {
+      "name": "added the Dinghy page",
+      "ticked": [
+        "draw_note",
+        "draw_keys",
+        "draw_status",
+        "draw_midi"
+      ]
+    },
+    {
+      "name": "copied into the project",
+      "instruments": [
+        "ANALOG (Felucca-Engines)"
+      ],
+      "components": 1,
+      "controlMap": [
+        "encoder.2->felucca_anal.CUT",
+        "encoder.3->felucca_anal.RES",
+        "button.OCT_UP->composer.octave"
+      ],
+      "licences": [
+        "MIT",
+        "OFL-1.1",
+        "GPL-3.0-only",
+        "GPL-3.0-only"
+      ]
+    },
+    {
+      "name": "original for the audio regression",
+      "felucca": "C:\\_tools\\Fbox\\vendor\\hub-samples\\felucca-1.8.4\\felucca-1.8.4.fwsc"
+    },
+    {
+      "name": "build & test",
+      "summary": {
+        "pass": 14,
+        "fail": 0,
+        "blocked": 0,
+        "ms": 40019
+      },
+      "rows": [
+        {
+          "id": "component:felucca_anal:copies",
+          "status": "PASS",
+          "detail": "component:felucca_anal:copies\tPASS\tfiles=[{\"file\":\"src/dsp.c\",\"original\":\"e017e50a43727c52b69b0aa43bcddedaef03ab760884ca1a7e14b5353720be70\",\"copy\":\"e017e50a43727c52b69b0aa43bcddedaef03ab760884ca1a7e14b"
+        },
+        {
+          "id": "component:felucca_anal:upstream-test",
+          "status": "PASS",
+          "detail": "component:felucca_anal:upstream-test\tPASS\tgoldenLines=122 outputLines=122 identicalLines=122 elementLines=43"
+        },
+        {
+          "id": "component:felucca_anal:harness-build",
+          "status": "PASS",
+          "detail": "component:felucca_anal:harness-build\tPASS\tpackageSha256=63ae86fda38b15b406b82c3f0b4101ef3b814462df5b5cf8bb2ddd927081dcd4 appBytes=28052 ms=5565 errors=[]"
+        },
+        {
+          "id": "component:felucca_anal:harness-run",
+          "status": "PASS",
+          "detail": "component:felucca_anal:harness-run\tPASS\tfundamentalHz=262.5400 expectedHz=261.6300 rmsHeld=0.1042 peakHeld=0.2223"
+        },
+        {
+          "id": "component:dinghy_draw:copies",
+          "status": "PASS",
+          "detail": "component:dinghy_draw:copies\tPASS\tfiles=[{\"file\":\"firmware/gen/felucca_font.h\",\"original\":\"57d1da7e7bd561c9cdca7cba6e8033103b152a7f03a5b981b969c1d01a2a3b98\",\"copy\":\"57d1da7e7bd561c9cdca7cba6e8033103b1"
+        },
+        {
+          "id": "component:dinghy_draw:harness-build",
+          "status": "PASS",
+          "detail": "component:dinghy_draw:harness-build\tPASS\tpackageSha256=325a369bb3adcee19dab4a28ee57fc821d83a3c3aa110c2564d396ce45c588f0 appBytes=53952 ms=1715 errors=[]"
+        },
+        {
+          "id": "component:dinghy_draw:harness-run",
+          "status": "PASS",
+          "detail": "component:dinghy_draw:harness-run\tPASS\tlitPixels=9944 sha256=10d7522fc2439fe0b4242554e3a88bf68b7bff24447225c356c9f9ddfaca3f8a"
+        },
+        {
+          "id": "integration:build",
+          "status": "PASS",
+          "detail": "integration:build\tPASS\tpackageSha256=8e7a6d262747d4e29824b791f0b76e2d773752226ff27ccdb76ef325c02ffa9b appBytes=64780 detail={\"firstErrors\":[]}"
+        },
+        {
+          "id": "integration:audio",
+          "status": "PASS",
+          "detail": "integration:audio\tPASS\tfundamentalHz=262.5400 rmsHeld=0.1042 rmsTail=0 clipping=0"
+        },
+        {
+          "id": "integration:screen",
+          "status": "PASS",
+          "detail": "integration:screen\tPASS\tlitBoot=9944 changedOnNote=true changedOnOctUp=true"
+        },
+        {
+          "id": "regression:felucca_anal:audio",
+          "status": "PASS",
+          "detail": "regression:felucca_anal:audio\tPASS\toriginal={\"fundamentalHz\":261.62,\"rms\":0.02846,\"spectralPeakHz\":261.22,\"onsets\":[0.2061],\"rmsTail\":0.00111} composed={\"fundamentalHz\":262.54,\"rms\":0.10415,\"spectralPeakHz\":262.03,\"onsets\":[0.2061],\"rmsTail"
+        },
+        {
+          "id": "regression:dinghy_draw:screen:boot",
+          "status": "PASS",
+          "detail": "regression:dinghy_draw:screen:boot\tPASS\tequalPixels=57600 totalPixels=57600 ratio=1 diffBox="
+        },
+        {
+          "id": "regression:dinghy_draw:screen:note",
+          "status": "PASS",
+          "detail": "regression:dinghy_draw:screen:note\tPASS\tequalPixels=57600 totalPixels=57600 ratio=1 diffBox="
+        },
+        {
+          "id": "regression:dinghy_draw:screen:control",
+          "status": "PASS",
+          "detail": "regression:dinghy_draw:screen:control\tPASS\tequalPixels=57600 totalPixels=57600 ratio=1 diffBox="
+        }
+      ]
+    }
+  ]
+}

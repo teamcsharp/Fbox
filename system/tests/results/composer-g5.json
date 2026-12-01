@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T17:04:41.657Z",
+  "generatedAt": "2026-12-01T17:19:11.469Z",
   "generator": "pnpm exec jiti packages/composer/src/g5.ts",
   "host": {
     "platform": "win32",
@@ -77,7 +77,7 @@
         },
         {
           "spdx": "GPL-3.0-only",
-          "scope": "composer: licence of the composed firmware — GPL-3.0-only (whole firmware)",
+          "scope": "composer: licence of the composed firmware â€” GPL-3.0-only (whole firmware)",
           "text": "MPL-2.0 files are combined with GPL-3.0 code under MPL-2.0 §3.3 (secondary licence); they keep their notices. Distributing the firmware requires offering its complete corresponding source under the GPL-3.0. Fonts under OFL-1.1 are bundled as fonts: they keep their licence and may not be sold on their own. Permissive licences (MIT, BSD, Apache-2.0) require keeping their copyright and licence notices."
         }
       ]
@@ -2891,7 +2891,7 @@
       ],
       "resolutions": 0,
       "generated": {
-        "at": "2026-12-01T17:04:51.912Z",
+        "at": "2026-12-01T17:19:19.075Z",
         "mode": "app",
         "files": [
           "src/composer/composer.h",
@@ -2911,14 +2911,14 @@
           "composer/dinghy_page/LICENSING.md",
           "src/composer/composer_app.c"
         ],
-        "digest": "8fae4bfd7cc0ee45aa2a6e71ff5ef872fa80751c969e72aa2c80a86717ffbf9a"
+        "digest": "050be0cc1af9a2f5bdb020ac612a32172c32ee69e4ccc837e3a2651f216be61c"
       },
       "lastVerification": {
-        "at": "2026-12-01T17:05:50.849Z",
+        "at": "2026-12-01T17:20:10.524Z",
         "pass": 14,
         "fail": 0,
         "blocked": 0,
-        "recordPath": "reports/composer/verify-2026-12-01T17-05-50-849Z.json"
+        "recordPath": "reports/composer/verify-2026-12-01T17-20-10-524Z.json"
       },
       "services": {
         "anatomy": "service",
@@ -3148,7 +3148,7 @@
           "mode": "source",
           "component": {
             "created": true,
-            "componentId": "cmp_mx4y6a2pc9gbj3",
+            "componentId": "cmp_mx4yov76c4tn2f",
             "widgets": 8,
             "positioned": 6,
             "stacked": 2,
@@ -3189,7 +3189,7 @@
         },
         {
           "spdx": "GPL-3.0-only",
-          "scope": "composer: licence of the composed firmware — GPL-3.0-only (whole firmware)",
+          "scope": "composer: licence of the composed firmware â€” GPL-3.0-only (whole firmware)",
           "text": "MPL-2.0 files are combined with GPL-3.0 code under MPL-2.0 §3.3 (secondary licence); they keep their notices. Distributing the firmware requires offering its complete corresponding source under the GPL-3.0. Fonts under OFL-1.1 are bundled as fonts: they keep their licence and may not be sold on their own. Permissive licences (MIT, BSD, Apache-2.0) require keeping their copyright and licence notices."
         }
       ]
@@ -3221,7 +3221,7 @@
     ],
     "components": [
       {
-        "id": "cmp_mx4y6a2pc9gbj3",
+        "id": "cmp_mx4yov76c4tn2f",
         "name": "Dinghy main page (Dinghy)",
         "widgets": 8,
         "provenance": {
@@ -3235,7 +3235,7 @@
     ],
     "controlMap": [
       {
-        "id": "cm_mx4y69ns11ir1v",
+        "id": "cm_mx4yov3c17b2jj",
         "controlId": "encoder.2",
         "event": "turn",
         "scope": "*",
@@ -3246,7 +3246,7 @@
         }
       },
       {
-        "id": "cm_mx4y69nt28dwrh",
+        "id": "cm_mx4yov3c2649ww",
         "controlId": "encoder.3",
         "event": "turn",
         "scope": "*",
@@ -3257,7 +3257,7 @@
         }
       },
       {
-        "id": "cm_mx4y6a2vd59cbw",
+        "id": "cm_mx4yov7bd5p404",
         "controlId": "button.OCT_DOWN",
         "event": "press",
         "scope": "*",
@@ -3268,7 +3268,7 @@
         }
       },
       {
-        "id": "cm_mx4y6a2ve1esg4",
+        "id": "cm_mx4yov7ce3xzd",
         "controlId": "button.OCT_UP",
         "event": "press",
         "scope": "*",
@@ -3487,7 +3487,7 @@
         "path": "composer/fe_analog/PROVENANCE.json",
         "kind": "generated",
         "bytes": 2193,
-        "sha256": "73c348b7facd568f471ec3e98f9022c8e7ac68c221427df54cd193a23efd9b69"
+        "sha256": "26bc22fbe337c6e48b28bba8acd276849f831a64f09dd3318fa9b792ff1fb83e"
       },
       {
         "path": "composer/fe_analog/LICENSE",
@@ -3523,7 +3523,7 @@
         "path": "composer/dinghy_page/PROVENANCE.json",
         "kind": "generated",
         "bytes": 3310,
-        "sha256": "adee04fa2549f8ead1a18b26c140b0554bf71f3bbd9ef3f647ccad415f70d967"
+        "sha256": "020bd2173997f5f8e428bcf5c648c1be7fc149a9036156a625c5a63e835546b8"
       },
       {
         "path": "composer/dinghy_page/LICENSE",
@@ -3560,7 +3560,7 @@
       "filesVerified": 22
     },
     "platform": "community-felucca-bsp",
-    "durationMs": 280,
+    "durationMs": 284,
     "compileSteps": [
       "<repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/crt0_ldr.S",
       "<repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/loader.c",
@@ -3589,7 +3589,7 @@
       "level": "reported, not gated: the output gain belongs to each host (Felucca: MASTER pot, track LEVEL, mixer; composer: the element options gainShift / mixGain)",
       "lcdRatio": 0.999
     },
-    "recordPath": "reports/composer/verify-2026-12-01T17-05-50-849Z.json",
+    "recordPath": "reports/composer/verify-2026-12-01T17-20-10-524Z.json",
     "checks": [
       {
         "id": "component:fe_analog:copies",
@@ -3641,8 +3641,8 @@
           "elementLines": 43,
           "elementIdentical": 43,
           "exitCode": 0,
-          "compileMs": 1587,
-          "runMs": 62,
+          "compileMs": 2226,
+          "runMs": 70,
           "firstDifferences": []
         },
         "tolerances": {
@@ -3663,7 +3663,7 @@
         "measured": {
           "packageSha256": "4f4e51020b88bf796a415135d953e613e4fa784180c5475cdfcdc0e324464cf6",
           "appBytes": 28044,
-          "ms": 10656,
+          "ms": 5007,
           "errors": []
         },
         "tolerances": {},
@@ -3734,7 +3734,7 @@
         "measured": {
           "packageSha256": "7fcedd4ddd318aa3699f8e5d3c6e11b52d8d1f1a722fecfbb2c9d48335e6ee90",
           "appBytes": 53952,
-          "ms": 2512,
+          "ms": 2248,
           "errors": []
         },
         "tolerances": {},
@@ -3967,98 +3967,98 @@
         "name": "Composer: component:fe_analog:copies",
         "kind": "dsp",
         "status": "PASS",
-        "ms": 620
+        "ms": 680
       },
       {
         "id": "composer_component_fe_analog_upstream_test",
         "name": "Composer: component:fe_analog:upstream-test",
         "kind": "dsp",
         "status": "PASS",
-        "ms": 2612
+        "ms": 2068
       },
       {
         "id": "composer_component_fe_analog_harness_build",
         "name": "Composer: component:fe_analog:harness-build",
         "kind": "build",
         "status": "PASS",
-        "ms": 506
+        "ms": 529
       },
       {
         "id": "composer_component_fe_analog_harness_run",
         "name": "Composer: component:fe_analog:harness-run",
         "kind": "audio",
         "status": "PASS",
-        "ms": 8559
+        "ms": 8773
       },
       {
         "id": "composer_component_dinghy_page_copies",
         "name": "Composer: component:dinghy_page:copies",
         "kind": "dsp",
         "status": "PASS",
-        "ms": 351
+        "ms": 590
       },
       {
         "id": "composer_component_dinghy_page_harness_build",
         "name": "Composer: component:dinghy_page:harness-build",
         "kind": "build",
         "status": "PASS",
-        "ms": 514
+        "ms": 893
       },
       {
         "id": "composer_component_dinghy_page_harness_run",
         "name": "Composer: component:dinghy_page:harness-run",
         "kind": "ui",
         "status": "PASS",
-        "ms": 4871
+        "ms": 5419
       },
       {
         "id": "composer_integration_build",
         "name": "Composer: integration:build",
         "kind": "build",
         "status": "PASS",
-        "ms": 657
+        "ms": 941
       },
       {
         "id": "composer_integration_audio",
         "name": "Composer: integration:audio",
         "kind": "audio",
         "status": "PASS",
-        "ms": 7396
+        "ms": 6545
       },
       {
         "id": "composer_integration_screen",
         "name": "Composer: integration:screen",
         "kind": "ui",
         "status": "PASS",
-        "ms": 6894
+        "ms": 6725
       },
       {
         "id": "composer_regression_fe_analog_audio",
         "name": "Composer: regression:fe_analog:audio",
         "kind": "audio",
         "status": "PASS",
-        "ms": 12690
+        "ms": 11338
       },
       {
         "id": "composer_regression_dinghy_page_screen_boot",
         "name": "Composer: regression:dinghy_page:screen:boot",
         "kind": "ui",
         "status": "PASS",
-        "ms": 7979
+        "ms": 8042
       },
       {
         "id": "composer_regression_dinghy_page_screen_note",
         "name": "Composer: regression:dinghy_page:screen:note",
         "kind": "ui",
         "status": "PASS",
-        "ms": 10680
+        "ms": 9621
       },
       {
         "id": "composer_regression_dinghy_page_screen_control",
         "name": "Composer: regression:dinghy_page:screen:control",
         "kind": "ui",
         "status": "PASS",
-        "ms": 9152
+        "ms": 7327
       }
     ]
   },

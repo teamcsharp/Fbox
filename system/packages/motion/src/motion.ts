@@ -43,6 +43,12 @@ export interface MotionEnv {
   height: number;
   /** Geometry of the motion's sprite asset, when it has one and its size is known. */
   sprite?: { frames: number; width: number; height: number };
+  /**
+   * Why `sprite` is absent although the motion names a sprite asset whose size is known: the sheet cannot be
+   * split into equal frames (its height does not divide by its frame count). checkMotion reports it as
+   * `sprite_invalid_sheet` instead of the generic `sprite_missing`.
+   */
+  spriteSheetError?: string;
 }
 
 export interface LayerState {
@@ -249,10 +255,11 @@ export function applyWidgetOverrides(project: Project, screenId: string, overrid
 // Static checks
 // ---------------------------------------------------------------------------------------------
 
+/** One problem checkMotion found; `code` is stable for tools and tests, `message` is for people. */
 export interface MotionFinding {
   severity: 'error' | 'warning';
   code:
-    | 'layer_scale_unsupported' | 'duration_too_long' | 'too_many_keyframes' | 'sprite_missing'
+    | 'layer_scale_unsupported' | 'duration_too_long' | 'too_many_keyframes' | 'sprite_missing' | 'sprite_invalid_sheet'
     | 'opacity_out_of_range' | 'opacity_looks_normalised' | 'keyframe_outside_duration' | 'value_clamped'
     | 'end_state_mismatch' | 'duplicate_track' | 'frame_out_of_range' | 'empty_custom' | 'widget_property_unsupported';
   message: string;
@@ -301,7 +308,9 @@ export function checkMotion(motion: Motion, env: MotionEnv): MotionFinding[] {
   const tracks = motionToTracks(motion, env);
   const usesSprite = motion.kind === 'sprite' && motion.tracks.length === 0 ? true : tracks.some((tr) => tr.target === 'sprite');
   if (usesSprite) {
-    if (!env.sprite || env.sprite.frames < 1 || env.sprite.width < 1 || env.sprite.height < 1) {
+    if (!env.sprite && env.spriteSheetError) {
+      out.push({ severity: 'error', code: 'sprite_invalid_sheet', message: env.spriteSheetError });
+    } else if (!env.sprite || env.sprite.frames < 1 || env.sprite.width < 1 || env.sprite.height < 1) {
       out.push({ severity: 'error', code: 'sprite_missing', message: 'This motion draws a sprite but has no sprite asset with known frame count and size.' });
     } else {
       const frames = env.sprite.frames;

@@ -13,6 +13,7 @@
  *
  * The service and the tools are in `@fm1box/composer/node`, the panels in `@fm1box/composer/ui`.
  */
+/** Package name (for logs and registration origins). */
 export const PACKAGE = '@fm1box/composer';
 
 export * from './model.ts';

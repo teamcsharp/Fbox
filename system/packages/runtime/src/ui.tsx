@@ -887,6 +887,10 @@ function GuidedExample() {
   );
 }
 
+/**
+ * First-run setup dialog (runtime.setup): nine steps from detection to a ready state that says how much
+ * was verified. Progress is kept by the main process, so the wizard resumes after a pause or a restart.
+ */
 export function SetupWizard({ props }: { props?: SetupWizardProps }) {
   const [view, setViewRaw] = useState<SetupView | null>(null);
   const setView = useCallback((next: SetupView) => setViewRaw((prev) => newerView(prev, next)), []);
@@ -1426,6 +1430,10 @@ function AuditTab() {
   );
 }
 
+/**
+ * Settings dialog (runtime.settings): profile and offline mode, model roles and model tests, endpoints,
+ * dependencies, diagnostics with "Remove FM1box data", and the network log.
+ */
 export function SettingsDialog({ props }: { props?: SettingsDialogProps }) {
   const [tab, setTab] = useState<SettingsTab>(props?.tab ?? 'general');
   const view = useTool<SettingsView>('settings.get', {}, []);

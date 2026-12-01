@@ -1697,16 +1697,16 @@
     {
      "name": "createRuntimeService",
      "kind": "function",
-     "line": 214,
-     "documented": false,
-     "summary": "",
+     "line": 219,
+     "documented": true,
+     "summary": "Create the main-process runtime service. `host` supplies everything Electron-specific; `deps` the capabilities of other packages (each optional: a missing one is reported, never faked). Call `init()` once before use.",
      "signature": "function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}): RuntimeService",
      "tags": []
     },
     {
      "name": "createMemoryHost",
      "kind": "function",
-     "line": 1069,
+     "line": 1074,
      "documented": true,
      "summary": "Temp-dir host for tests and headless tools: secrets live in memory only.",
      "signature": "function createMemoryHost(root: string, overrides: Partial<RuntimeHost> = {}): RuntimeHost &",
@@ -1715,7 +1715,7 @@
     {
      "name": "SettingsError",
      "kind": "const",
-     "line": 1089,
+     "line": 1094,
      "documented": false,
      "summary": "",
      "signature": "",
@@ -1897,18 +1897,18 @@
     {
      "name": "runtimeTools",
      "kind": "function",
-     "line": 71,
-     "documented": false,
-     "summary": "",
+     "line": 72,
+     "documented": true,
+     "summary": "Every tool of the runtime (system, settings, net, lan, models, provision, services, setup, app), bound to `service`.",
      "signature": "function runtimeTools(service: RuntimeService): ToolDef[]",
      "tags": []
     },
     {
      "name": "registerRuntimeTools",
      "kind": "function",
-     "line": 404,
-     "documented": false,
-     "summary": "",
+     "line": 406,
+     "documented": true,
+     "summary": "Register runtimeTools(service) in `registry` under the origin \"@fm1box/runtime\".",
      "signature": "function registerRuntimeTools(registry: ToolRegistry, service: RuntimeService): void",
      "tags": []
     }
@@ -2939,16 +2939,16 @@
     {
      "name": "WizardView",
      "kind": "interface",
-     "line": 281,
-     "documented": false,
-     "summary": "",
+     "line": 282,
+     "documented": true,
+     "summary": "UI-ready summary of the wizard state, computed by wizardView().",
      "signature": "interface WizardView",
      "tags": []
     },
     {
      "name": "wizardView",
      "kind": "function",
-     "line": 305,
+     "line": 306,
      "documented": true,
      "summary": "Derived, UI-ready view of the wizard state (progress, ready / degraded / unverified, what can be done).",
      "signature": "function wizardView(state: WizardState): WizardView",
@@ -2957,7 +2957,7 @@
     {
      "name": "SMOKE_CHECK_IDS",
      "kind": "const",
-     "line": 332,
+     "line": 333,
      "documented": false,
      "summary": "",
      "signature": "const SMOKE_CHECK_IDS",
@@ -2966,7 +2966,7 @@
     {
      "name": "SmokeCheckId",
      "kind": "type",
-     "line": 333,
+     "line": 334,
      "documented": false,
      "summary": "",
      "signature": "type SmokeCheckId",
@@ -2975,7 +2975,7 @@
     {
      "name": "SmokeStatus",
      "kind": "type",
-     "line": 335,
+     "line": 336,
      "documented": true,
      "summary": "pass / fail are verdicts; skipped = deliberately not run; blocked = could not be run (missing component or hardware).",
      "signature": "type SmokeStatus",
@@ -2984,7 +2984,7 @@
     {
      "name": "SmokeCheckOutcome",
      "kind": "interface",
-     "line": 337,
+     "line": 338,
      "documented": false,
      "summary": "",
      "signature": "interface SmokeCheckOutcome",
@@ -2993,7 +2993,7 @@
     {
      "name": "SmokeCheckContext",
      "kind": "interface",
-     "line": 344,
+     "line": 345,
      "documented": false,
      "summary": "",
      "signature": "interface SmokeCheckContext",
@@ -3002,7 +3002,7 @@
     {
      "name": "SmokeCheck",
      "kind": "type",
-     "line": 349,
+     "line": 350,
      "documented": false,
      "summary": "",
      "signature": "type SmokeCheck",
@@ -3011,7 +3011,7 @@
     {
      "name": "SmokeChecks",
      "kind": "type",
-     "line": 351,
+     "line": 352,
      "documented": true,
      "summary": "Injected by the desktop app from the packages that own each capability.",
      "signature": "type SmokeChecks",
@@ -3020,7 +3020,7 @@
     {
      "name": "SmokeCheckResult",
      "kind": "interface",
-     "line": 353,
+     "line": 354,
      "documented": false,
      "summary": "",
      "signature": "interface SmokeCheckResult extends SmokeCheckOutcome",
@@ -3029,7 +3029,7 @@
     {
      "name": "SmokeReport",
      "kind": "interface",
-     "line": 360,
+     "line": 361,
      "documented": false,
      "summary": "",
      "signature": "interface SmokeReport",
@@ -3038,7 +3038,7 @@
     {
      "name": "SMOKE_CHECK_INFO",
      "kind": "const",
-     "line": 371,
+     "line": 372,
      "documented": false,
      "summary": "",
      "signature": "const SMOKE_CHECK_INFO: Record<SmokeCheckId, { title: string; owner: string; required: boolean; needs?: SmokeCheckId; defaultRemediation: string }>",
@@ -3047,7 +3047,7 @@
     {
      "name": "runSmokeTest",
      "kind": "function",
-     "line": 402,
+     "line": 403,
      "documented": true,
      "summary": "Run the injected checks in order. A missing check is BLOCKED (never passed); a thrown error or a timeout is FAIL; cancelling marks the remaining checks SKIPPED. Every non-pass carries a remediation.",
      "signature": "async function runSmokeTest( checks: SmokeChecks, opts: { signal?: AbortSignal; timeoutMs?: number; only?: SmokeCheckId[]; onProgress?: (done: number, total: number, last: SmokeCheckResult | null, running: SmokeCheckId | null) => void; now?",
@@ -3056,7 +3056,7 @@
     {
      "name": "LogLine",
      "kind": "interface",
-     "line": 477,
+     "line": 478,
      "documented": false,
      "summary": "",
      "signature": "interface LogLine",
@@ -3065,7 +3065,7 @@
     {
      "name": "DiagnosticsInput",
      "kind": "interface",
-     "line": 479,
+     "line": 480,
      "documented": false,
      "summary": "",
      "signature": "interface DiagnosticsInput",
@@ -3074,7 +3074,7 @@
     {
      "name": "DiagnosticsBundle",
      "kind": "interface",
-     "line": 495,
+     "line": 496,
      "documented": false,
      "summary": "",
      "signature": "interface DiagnosticsBundle",
@@ -3083,7 +3083,7 @@
     {
      "name": "buildDiagnosticsBundle",
      "kind": "function",
-     "line": 515,
+     "line": 516,
      "documented": true,
      "summary": "Assemble the diagnostics export. Settings hold no secrets by construction; everything is scrubbed again anyway.",
      "signature": "function buildDiagnosticsBundle(input: DiagnosticsInput): DiagnosticsBundle",
@@ -3092,7 +3092,7 @@
     {
      "name": "RemovableId",
      "kind": "type",
-     "line": 540,
+     "line": 541,
      "documented": true,
      "summary": "Stable ids of what \"Remove FM1box data\" can delete (`optional` ids are only deleted when ticked).",
      "signature": "type RemovableId",
@@ -3101,7 +3101,7 @@
     {
      "name": "UninstallItem",
      "kind": "interface",
-     "line": 543,
+     "line": 544,
      "documented": true,
      "summary": "One entry of the removal plan: a folder, a set of files in a folder, or (path null) OS credential entries.",
      "signature": "interface UninstallItem",
@@ -3110,7 +3110,7 @@
     {
      "name": "UninstallPlan",
      "kind": "interface",
-     "line": 556,
+     "line": 557,
      "documented": true,
      "summary": "What \"Remove FM1box data\" (app.removeData) deletes and what it never touches, plus what the program uninstaller itself does as far as the host knows. Nothing here is deleted by merely reading the plan.",
      "signature": "interface UninstallPlan",
@@ -3119,7 +3119,7 @@
     {
      "name": "UninstallInput",
      "kind": "interface",
-     "line": 569,
+     "line": 570,
      "documented": true,
      "summary": "Paths and facts buildUninstallPlan needs (all supplied by the runtime service).",
      "signature": "interface UninstallInput",
@@ -3128,7 +3128,7 @@
     {
      "name": "isInsidePath",
      "kind": "const",
-     "line": 592,
+     "line": 593,
      "documented": true,
      "summary": "Path containment, case-insensitive and separator-agnostic (`child` equal to `parent` counts as inside).",
      "signature": "const isInsidePath",
@@ -3137,7 +3137,7 @@
     {
      "name": "buildUninstallPlan",
      "kind": "function",
-     "line": 604,
+     "line": 605,
      "documented": true,
      "summary": "What \"Remove FM1box data\" deletes and what it leaves. User projects are always preserved: an item that lies inside the workspace, or contains it, is moved to `preserves` instead of being deleted.",
      "signature": "function buildUninstallPlan(input: UninstallInput): UninstallPlan",
@@ -3146,7 +3146,7 @@
     {
      "name": "RemoveDataResult",
      "kind": "interface",
-     "line": 652,
+     "line": 653,
      "documented": true,
      "summary": "What \"Remove FM1box data\" (app.removeData) did, item by item.",
      "signature": "interface RemoveDataResult",
@@ -3155,7 +3155,7 @@
     {
      "name": "BundledComponent",
      "kind": "interface",
-     "line": 663,
+     "line": 664,
      "documented": true,
      "summary": "A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies.",
      "signature": "interface BundledComponent",
@@ -3164,7 +3164,7 @@
     {
      "name": "ComponentsReport",
      "kind": "interface",
-     "line": 673,
+     "line": 674,
      "documented": true,
      "summary": "Result of `system.components` (`injected: false` when the desktop did not list its components).",
      "signature": "interface ComponentsReport",
@@ -3173,7 +3173,7 @@
     {
      "name": "SetupView",
      "kind": "interface",
-     "line": 680,
+     "line": 681,
      "documented": true,
      "summary": "Result of the `setup.state` / `setup.advance` / `setup.repair` tools.",
      "signature": "interface SetupView",

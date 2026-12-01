@@ -61,7 +61,7 @@
     {
      "name": "controlIndex",
      "kind": "function",
-     "line": 517,
+     "line": 520,
      "documented": true,
      "summary": "Adapter numbering of a hardware-profile control: (kind, index) as fm1box_app.h delivers it.",
      "signature": "function controlIndex(controls: GenerateInput['controls'], id: string):",
@@ -70,7 +70,7 @@
     {
      "name": "generateComposition",
      "kind": "function",
-     "line": 750,
+     "line": 753,
      "documented": true,
      "summary": "Generate every file of the composition. Pure: the caller writes the files and copies the originals.",
      "signature": "function generateComposition(input: GenerateInput): GenerationReport",
@@ -261,16 +261,11 @@
     {
      "name": "PACKAGE",
      "kind": "const",
-     "line": 16,
-     "documented": false,
-     "summary": "",
+     "line": 17,
+     "documented": true,
+     "summary": "Package name (for logs and registration origins).",
      "signature": "const PACKAGE",
-     "tags": [
-      {
-       "tag": "fm1box",
-       "text": "/composer — the Firmware Composer (mandate §11, OP-10): extract elements of several firmwares, plan their transitive dependencies and host requirements, resolve conflicts, generate adapters and compose a new firmware. Pure entry: no node:, no DOM, no React.  model      extraction plans, compositions (project.settings.composer), conflicts, verification records licence    licence families, combination rules and conflicts (docs/licenses.md) world      what external names mean per API world; the adapter library extract    planExtraction: closure, boundary, files / ranges, licences, budget, verdict compose    analyzeComposition: symbols, audio / LCD owners, control table, storage, budget, licences adapters   C generation: copied-source assembly, per-element adapters, the composer host fetables   TypeScript port of Felucca-Engines tools/gen_engine_tables.py (MIT)  The service and the tools are in `@fm1box/composer/node`, the panels in `@fm1box/composer/ui`."
-      }
-     ]
+     "tags": []
     }
    ]
   },
@@ -619,7 +614,7 @@
     {
      "name": "IndexEntry",
      "kind": "interface",
-     "line": 32,
+     "line": 33,
      "documented": true,
      "summary": "One analysis of the anatomy cache index (the fields the composer reads).",
      "signature": "interface IndexEntry",
@@ -628,7 +623,7 @@
     {
      "name": "AnatomyLike",
      "kind": "interface",
-     "line": 35,
+     "line": 36,
      "documented": true,
      "summary": "What the composer needs of the anatomy service (the app passes its AnatomyService).",
      "signature": "interface AnatomyLike",
@@ -637,7 +632,7 @@
     {
      "name": "ComposerOptions",
      "kind": "interface",
-     "line": 41,
+     "line": 42,
      "documented": true,
      "summary": "Options of {@link registerComposerTools}.",
      "signature": "interface ComposerOptions",
@@ -646,7 +641,7 @@
     {
      "name": "FirmwareInfo",
      "kind": "interface",
-     "line": 54,
+     "line": 55,
      "documented": true,
      "summary": "Compact firmware summary the composer works with.",
      "signature": "interface FirmwareInfo",
@@ -655,7 +650,7 @@
     {
      "name": "ComposerService",
      "kind": "class",
-     "line": 63,
+     "line": 64,
      "documented": true,
      "summary": "The composer service: plans, composition, generation, copying, reimplementation and verification.",
      "signature": "class ComposerService",
@@ -664,7 +659,7 @@
     {
      "name": "composerTools",
      "kind": "function",
-     "line": 608,
+     "line": 635,
      "documented": true,
      "summary": "The composer.* tool definitions bound to a service.",
      "signature": "function composerTools(s: ComposerService): ToolDef[]",
@@ -673,7 +668,7 @@
     {
      "name": "registerComposerTools",
      "kind": "function",
-     "line": 778,
+     "line": 820,
      "documented": true,
      "summary": "Register the composer.* tools; returns the service.",
      "signature": "function registerComposerTools(registry: ToolRegistry, host: HostServices, options: ComposerOptions = {}): ComposerService",
@@ -748,9 +743,18 @@
      "tags": []
     },
     {
+     "name": "OriginalField",
+     "kind": "function",
+     "line": 144,
+     "documented": true,
+     "summary": "The original firmware package a source element is regression-tested against (Enter saves).",
+     "signature": "function OriginalField({ element, onSave }: { element: CompositionElement; onSave: (path: string) => void })",
+     "tags": []
+    },
+    {
      "name": "ComposerPanel",
      "kind": "function",
-     "line": 148,
+     "line": 158,
      "documented": true,
      "summary": "Composer board: favourites, element browser, composition with conflicts, licences, budget and verification.",
      "signature": "function ComposerPanel()",
@@ -759,7 +763,7 @@
     {
      "name": "ComposeTab",
      "kind": "function",
-     "line": 303,
+     "line": 343,
      "documented": true,
      "summary": "Workbench tab \"Compose\": the firmware's extractable elements with \"Add to composition\".",
      "signature": "function ComposeTab({ firmwareId }: { firmwareId: string })",
@@ -768,7 +772,7 @@
     {
      "name": "registerComposerUi",
      "kind": "function",
-     "line": 322,
+     "line": 362,
      "documented": true,
      "summary": "Register the composer board (deployment workspace, centre) and the Firmware Workbench tab \"Compose\".",
      "signature": "function registerComposerUi(): void",
@@ -789,9 +793,18 @@
      "tags": []
     },
     {
-     "name": "SCREEN_KEY",
+     "name": "ENVIRONMENT_CODES",
      "kind": "const",
      "line": 24,
+     "documented": true,
+     "summary": "Tool error codes that mean \"this installation cannot build / emulate\", not \"the composition is wrong\".",
+     "signature": "const ENVIRONMENT_CODES",
+     "tags": []
+    },
+    {
+     "name": "SCREEN_KEY",
+     "kind": "const",
+     "line": 26,
      "documented": true,
      "summary": "Panel key the screen regression holds (key.07 = C4 at octave 0).",
      "signature": "const SCREEN_KEY",
@@ -800,7 +813,7 @@
     {
      "name": "TOLERANCES",
      "kind": "const",
-     "line": 26,
+     "line": 28,
      "documented": true,
      "summary": "Tolerances (explicit, recorded with every result).",
      "signature": "const TOLERANCES",
@@ -809,7 +822,7 @@
     {
      "name": "runVerification",
      "kind": "function",
-     "line": 38,
+     "line": 40,
      "documented": true,
      "summary": "Run the checks; returns the summary, the checks and (record) where the record and the project tests went.",
      "signature": "async function runVerification(s: ComposerService, opts: { ids?: string[]; elements?: string[]; levels?: Array<'component' | 'integration' | 'regression'>; record?: boolean; build?: boolean }, ctx: ToolContext): Promise<Record<string, unkno",

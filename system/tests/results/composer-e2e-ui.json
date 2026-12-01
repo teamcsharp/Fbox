@@ -1,0 +1,40 @@
+{
+  "ranAt": "2026-12-01T17:17:50.697Z",
+  "steps": [
+    {
+      "name": "analysed",
+      "ms": 1362
+    },
+    {
+      "name": "dragged ANALOG onto the board",
+      "cards": 1
+    },
+    {
+      "name": "added the Dinghy page",
+      "ticked": [
+        "draw_note",
+        "draw_keys",
+        "draw_status",
+        "draw_midi"
+      ]
+    },
+    {
+      "name": "copied into the project",
+      "instruments": [
+        "ANALOG (Felucca-Engines)"
+      ],
+      "components": 1,
+      "controlMap": [
+        "encoder.2->felucca_anal.CUT",
+        "encoder.3->felucca_anal.RES",
+        "button.OCT_UP->composer.octave"
+      ],
+      "licences": [
+        "MIT",
+        "OFL-1.1",
+        "GPL-3.0-only",
+        "GPL-3.0-only"
+      ]
+    }
+  ]
+}

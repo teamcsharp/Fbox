@@ -40,8 +40,8 @@
   {
    "package": "@fm1box/composer",
    "file": "composer.json",
-   "exports": 99,
-   "documented": 98
+   "exports": 101,
+   "documented": 101
   },
   {
    "package": "@fm1box/docs",
@@ -70,8 +70,8 @@
   {
    "package": "@fm1box/motion",
    "file": "motion.json",
-   "exports": 202,
-   "documented": 108
+   "exports": 206,
+   "documented": 115
   },
   {
    "package": "@fm1box/project-model",
@@ -83,7 +83,7 @@
    "package": "@fm1box/runtime",
    "file": "runtime.json",
    "exports": 340,
-   "documented": 112
+   "documented": 116
   },
   {
    "package": "@fm1box/sdk",

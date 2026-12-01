@@ -278,6 +278,7 @@ export function restoreWizardState(persisted: unknown, now: string = new Date().
   return { state: { ...state, cancelled: wasCancelled }, recovered: 'resumed' };
 }
 
+/** UI-ready summary of the wizard state, computed by wizardView(). */
 export interface WizardView {
   current: WizardStepId;
   index: number;

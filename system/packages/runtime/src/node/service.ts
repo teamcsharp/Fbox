@@ -211,6 +211,11 @@ const OLLAMA_SERVICE = 'ollama';
 const USER_OLLAMA_SERVICE = 'ollama-user';
 const LOCAL_PROVIDER_ID = 'local-ollama';
 
+/**
+ * Create the main-process runtime service. `host` supplies everything Electron-specific; `deps` the
+ * capabilities of other packages (each optional: a missing one is reported, never faked). Call `init()`
+ * once before use.
+ */
 export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}): RuntimeService {
   const env = deps.env ?? process.env;
   const platform = deps.platform ?? process.platform;

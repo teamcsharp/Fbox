@@ -53,7 +53,7 @@ describe('composer tools', () => {
   it('registers every tool with a description', () => {
     const { registry } = world();
     const names = registry.list({ family: 'composer' }).map((x) => x.name).sort();
-    expect(names).toEqual(['composer.add', 'composer.analyses', 'composer.analyze', 'composer.copyToProject', 'composer.elements', 'composer.favourite', 'composer.generateAdapters', 'composer.plan', 'composer.reimplement', 'composer.remove', 'composer.resolve', 'composer.status', 'composer.verify']);
+    expect(names).toEqual(['composer.add', 'composer.analyses', 'composer.analyze', 'composer.copyToProject', 'composer.elements', 'composer.favourite', 'composer.generateAdapters', 'composer.plan', 'composer.reimplement', 'composer.remove', 'composer.resolve', 'composer.setOptions', 'composer.status', 'composer.verify']);
     for (const m of registry.list({ family: 'composer' })) expect(m.description.length).toBeGreaterThan(40);
   });
 

@@ -20,6 +20,8 @@ const AUDIO = new Set(['instrument', 'dsp', 'effect']);
 const SCREEN = new Set(['screen', 'widget']);
 /** The MIDI script every audio check plays: C4 held 0.8 s. */
 export const NOTE_SCRIPT = { note: 60, onMs: 200, offMs: 1000, durationMs: 2000, expectedHz: 261.63 };
+/** Tool error codes that mean "this installation cannot build / emulate", not "the composition is wrong". */
+export const ENVIRONMENT_CODES = new Set(['toolchain_missing', 'platform_missing', 'sdk_resources_missing', 'no_core', 'twin_worker_unavailable', 'tool_unavailable', 'hash-mismatch', 'unsupported-host']);
 /** Panel key the screen regression holds (key.07 = C4 at octave 0). */
 export const SCREEN_KEY = 'key.07';
 /** Tolerances (explicit, recorded with every result). */
@@ -106,7 +108,7 @@ export async function runVerification(s: ComposerService, opts: { ids?: string[]
       writeFileSync(out, f.content !== undefined ? Buffer.from(f.content, 'utf8') : Buffer.from(await s.fileBytes(f.copy!.analysisKey, f.copy!.treePath)));
     }
     const t0 = Date.now();
-    const r = await buildProject(createEmptyProject(`Harness ${e.id}`, `prj_harness_${e.id}`, new Date('2026-12-01T00:00:00Z')), { projectDir: hdir, toolchains: s.toolchains(), cacheDir: s.host.cacheDir('sdk-build'), platform: locatePlatform({ resourcesDir: s.host.resourcesDir }), signal: ctx.signal });
+    const r = await buildProject(createEmptyProject(`Harness ${e.id}`, `prj_harness_${e.id}`, new Date('2026-12-01T00:00:00Z')), { projectDir: hdir, toolchains: s.toolchains(), cacheDir: s.host.cacheDir('sdk-build'), platform: locatePlatform({ resourcesDir: s.host.resourcesDir }), nativeDir: s.sdkNativeDir() ?? undefined, signal: ctx.signal });
     const m = r.manifest;
     return { ok: m.ok, pkg: m.package ? join(hdir, m.package.path) : null, sha256: m.package?.sha256 ?? null, appBytes: m.package?.appBytes ?? null, errors: m.diagnostics.filter((d) => d.severity === 'error').slice(0, 6).map((d) => `${d.file}:${d.line}: ${d.message}`), ms: Date.now() - t0 };
   });
@@ -266,7 +268,13 @@ export async function runVerification(s: ComposerService, opts: { ids?: string[]
     if (ctx.signal.aborted) break;
     ctx.progress(k / Math.max(1, pick.length), sp.id);
     try { checks.push({ id: sp.id, level: sp.level, element: sp.element, what: sp.what, ...(await sp.run()) }); }
-    catch (err) { const e = err as { message?: string; error?: { code: string; message: string } }; checks.push({ id: sp.id, level: sp.level, element: sp.element, what: sp.what, status: 'FAIL', measured: {}, tolerances: {}, evidence: [], reason: e.error ? `${e.error.code}: ${e.error.message}` : e.message ?? String(err) }); }
+    catch (err) {
+      const e = err as { message?: string; error?: { code: string; message: string } };
+      const code = e.error?.code ?? '';
+      // a missing toolchain / platform / SDK resource is the environment, not the composition: BLOCKED, with the reason
+      const env = ENVIRONMENT_CODES.has(code);
+      checks.push({ id: sp.id, level: sp.level, element: sp.element, what: sp.what, status: env ? 'BLOCKED' : 'FAIL', measured: {}, tolerances: {}, evidence: [], reason: e.error ? `${code}: ${e.error.message}` : e.message ?? String(err) });
+    }
   }
   const summary = { total: checks.length, pass: checks.filter((x) => x.status === 'PASS').length, fail: checks.filter((x) => x.status === 'FAIL').length, blocked: checks.filter((x) => x.status === 'BLOCKED').length };
   let recordPath: string | null = null;

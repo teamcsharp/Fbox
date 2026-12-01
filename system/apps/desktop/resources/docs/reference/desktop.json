@@ -363,7 +363,7 @@
     {
      "name": "ServiceContext",
      "kind": "interface",
-     "line": 36,
+     "line": 37,
      "documented": true,
      "summary": "Main-process wiring handed to {@link registerServices}: the tool registry, project service, bridge emitter, scoped log, the live (mutable) policy settings object, user-data directory, the main window, and hooks through which the runtime package takes over policy, the workspace directory and quit-time cleanup.",
      "signature": "interface ServiceContext",
@@ -372,7 +372,7 @@
     {
      "name": "registerServices",
      "kind": "function",
-     "line": 69,
+     "line": 70,
      "documented": true,
      "summary": "Register the app-level tools (`app.info`, `tools.list`, `renderer.reply`, `hardware.profile`, `policy.get`, `policy.set`) and wire every package's tools. A package that fails to load is logged and skipped, never fatal. Network: until the runtime package is up, requests go through the built-in offline/LAN gateway (audited to `<userData>/logs/net-audit.jsonl`); afterwards through the runtime's audited gateway. `policy.set` needs the `secrets` permission, so the assistant can never change offline/LAN mode. Renderer-service calls time out after 30 s by default (`timeout`) and fail with `renderer_unavailable` without a window. Test-only `e2e.fakeFlash` is registered only when `FM1BOX_E2E=1` in unpackaged builds.",
      "signature": "async function registerServices(ctx: ServiceContext): Promise<HostServices>",

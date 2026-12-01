@@ -1,17 +1,322 @@
 {
-  "ranAt": "2026-12-01T17:07:03.578Z",
+  "ranAt": "2026-12-01T17:11:57.162Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
     {
       "file": "10-canvas.e2e.mjs",
+      "name": "create screens; drag a widget type from the library and drop it at a chosen pixel",
+      "status": "PASS",
+      "durationMs": 10451,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "select, drag-move as one undo step, resize with handles, snapping guides",
+      "status": "PASS",
+      "durationMs": 12018,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "marquee and shift-click multi-select, arrow-key nudge, copy / paste / duplicate / cut / delete",
+      "status": "PASS",
+      "durationMs": 10010,
+      "metrics": {
+        "undoRedoSteps": 10
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "align, distribute, group / ungroup, z-order",
+      "status": "PASS",
+      "durationMs": 9418,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "layers panel: select, drag to reorder, visibility, lock, rename, delete",
+      "status": "PASS",
+      "durationMs": 9418,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "zoom and pan, pixel grid at high zoom, 16-row band overlay, pixel-exact magnification",
+      "status": "PASS",
+      "durationMs": 7727,
+      "metrics": {
+        "fitZoom": 2,
+        "devicePixelRatio": 1,
+        "magnifiedMismatchPixels": 0
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "every widget type: dropped from the library, painted non-empty, identical to screen.render at 1x",
+      "status": "PASS",
+      "durationMs": 10446,
+      "metrics": {
+        "widgetTypes": 18,
+        "paintedPixelsByType": {
+          "text": 45,
+          "rect": 1536,
+          "line": 48,
+          "ellipse": 812,
+          "image": 184,
+          "icon": 100,
+          "knob": 266,
+          "fader": 328,
+          "list": 1289,
+          "meter": 530,
+          "waveform": 212,
+          "scope": 872,
+          "envelope": 157,
+          "tracker": 1897,
+          "pianoroll": 2304,
+          "sequencer": 2048,
+          "group": 0,
+          "custom": 239
+        }
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "inspector property editing: next-frame pixel feedback, scrub is one undo step, undo / redo",
+      "status": "PASS",
+      "durationMs": 7496,
+      "metrics": {
+        "editToPixelsMs": [
+          15.7,
+          11.6,
+          12.6,
+          6.4
+        ],
+        "editToPixelsP50Ms": 11.6,
+        "editToPixelsMaxMs": 15.7,
+        "undoSteps": 7
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "binding editor: bind, map, format, unbind; simulated values match screen.render(simulateAtMs)",
+      "status": "PASS",
+      "durationMs": 8466,
+      "metrics": {
+        "bindingEditSteps": 9,
+        "simulatedFramesCompared": 5,
+        "distinctKnobFrames": 5
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "components: save selection, drag an instance from the library, instances are editable copies, undo",
+      "status": "PASS",
+      "durationMs": 6847,
+      "metrics": {
+        "componentUndoSteps": 5
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "tool parity: the same edits by hand and through screen.* / component.* tools give identical screens",
+      "status": "PASS",
+      "durationMs": 8360,
+      "metrics": {
+        "parityOperations": 15,
+        "operations": [
+          "move",
+          "resize",
+          "prop",
+          "align",
+          "z-order",
+          "visibility",
+          "lock",
+          "rename",
+          "bind",
+          "group",
+          "component.save",
+          "component.instantiate",
+          "copy-paste",
+          "duplicate",
+          "cut-paste"
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "layout spec becomes editable, bindable widgets; hardware focus order: auto, overlay, inspector",
+      "status": "PASS",
+      "durationMs": 7181,
+      "metrics": {
+        "layoutWidgets": 5,
+        "focusable": 4,
+        "focusOrder": [
+          "Cut",
+          "Res",
+          "Fader 4",
+          "List 5"
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
       "name": "hardware navigation preview: virtual encoder, buttons, push and Shift move focus and edit values (preview only)",
       "status": "PASS",
-      "durationMs": 12070,
+      "durationMs": 7896,
       "metrics": {
         "focusables": 4,
         "encoderDetentStep": 0.03125,
         "shiftDetentStep": 0.25
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "R8.10 image to interface: a reference image becomes an editable screen through the vision model",
+      "status": "BLOCKED",
+      "durationMs": 6240,
+      "metrics": {
+        "providers": 1,
+        "models": [
+          "qwen3:4b",
+          "llama3:8b",
+          "deepseek-r1:8b",
+          "deepseek-r1:14b"
+        ],
+        "visionModels": 0
+      },
+      "error": null,
+      "reason": "no vision-capable model available (providers: local-ollama reachable; models: qwen3:4b, llama3:8b, deepseek-r1:8b, deepseek-r1:14b). agent.imageToLayout refused with no_vision_model and changed nothing (checked). To run this test, pull a vision model (for example: ollama pull qwen2.5vl:3b) and re-run."
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "image import: a PNG imported in the library is drawn by an image widget, identical to screen.render",
+      "status": "PASS",
+      "durationMs": 7147,
+      "metrics": {
+        "imagePixelsExact": 384,
+        "assetBytes": 144
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "parameter binding: a knob bound to an instrument parameter follows instrument.setParam on the canvas",
+      "status": "PASS",
+      "durationMs": 7395,
+      "metrics": {
+        "param": "gr_mx4yestm5sg6g.cutoff",
+        "range": [
+          20,
+          20000
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "live MIDI from the Twin drives a bound knob on the canvas",
+      "status": "BLOCKED",
+      "durationMs": 6290,
+      "metrics": {},
+      "error": null,
+      "reason": "no Twin live-value source: none of twin.midiState / twin.liveValues is registered (twin tools: twin.audition, twin.bench, twin.capture.compare, twin.capture.devices, twin.capture.start, twin.capture.status, twin.capture.stop, twin.close, twin.compat, twin.compatBatch, twin.core.read, twin.file.read, twin.file.write, twin.hardware.capture, twin.hardware.devices, twin.input, twin.live.input, twin.live.screenshot, twin.live.start, twin.live.status, twin.live.stop, twin.midi.devices, twin.open, twin.package.read, twin.renderAudio, twin.screenshot, twin.snapshot.list, twin.snapshot.restore, twin.snapshot.save, twin.sources, twin.status). Needs CR-canvas-3 (twin package) before the canvas can subscribe."
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "OP-10: a screen studied in another firmware becomes an editable component on the canvas",
+      "status": "PASS",
+      "durationMs": 8423,
+      "metrics": {
+        "analyseMs": 538,
+        "studiedScreens": 24,
+        "convertibleElements": 68,
+        "copiedScreen": "overview",
+        "copiedWidgets": 9,
+        "positioned": 1,
+        "stacked": 8,
+        "paintedPixels": 5568,
+        "firmwaresCopiedFrom": 1
+      },
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "performance: drag frame time p50 / p95 on a 48-widget screen; edit-to-pixels latency",
+      "status": "PASS",
+      "durationMs": 10944,
+      "metrics": {
+        "widgets": 48,
+        "dragFrames": 90,
+        "dragFrameWorkP50Ms": 7,
+        "dragFrameWorkP95Ms": 8.9,
+        "dragFrameWorkMaxMs": 10.7,
+        "inputToCanvasP50Ms": 9.5,
+        "inputToCanvasP95Ms": 13.5,
+        "frameIntervalP50Ms": 5,
+        "frameIntervalP95Ms": 5.1,
+        "domMutationsOutsideCanvasDuringDrag": 151,
+        "mutatedOutside": [
+          "resource-bar",
+          "widget-inspector"
+        ],
+        "editorPanelUpdateBurstsDuringDrag": 1,
+        "pointerMovesDuringDrag": 90,
+        "editToPixelsMs": [
+          12.6,
+          8.7,
+          11.2
+        ],
+        "costEstimateMs": [
+          212.3,
+          209.9,
+          212.6,
+          212.2,
+          212.2
+        ],
+        "costEstimateP50Ms": 212.2,
+        "costEstimateP95Ms": 212.6,
+        "previewRenderMs": [
+          28,
+          22.3,
+          21.7,
+          24.2,
+          17.8,
+          17.6,
+          16.8
+        ],
+        "previewRenderP50Ms": 21.7,
+        "previewRenderP95Ms": 28,
+        "hardware": {
+          "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
+          "logicalCpus": 20,
+          "memoryGb": 64,
+          "platform": "win32 x64",
+          "gpu": {
+            "vendor": "Google Inc. (NVIDIA)",
+            "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x00002484) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+          },
+          "window": {
+            "width": 1584,
+            "height": 941,
+            "devicePixelRatio": 1
+          },
+          "canvasZoom": 2,
+          "note": "Latencies end when the canvas backing store holds the new pixels (getImageData / a frame after putImageData), not at on-screen presentation; frame intervals far below 16.7 ms mean the e2e window is not vsync-limited, so these are lower bounds on perceived feedback."
+        }
       },
       "error": null
     }

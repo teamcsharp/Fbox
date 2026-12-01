@@ -189,8 +189,11 @@ function definesBlock(plan: ExtractionPlan, el: CompositionElement): string[] {
   const opts = (el.options.defines ?? {}) as Record<string, string>;
   const out: string[] = [...namespaceBlock(plan, el)];
   for (const d of plan.requires.buildDefines) {
-    const v = opts[d.name] ?? d.default;
-    if (v !== null && v !== undefined) out.push(`#define ${d.name} ${v}    /* build-time define of the original (${d.where}); ${opts[d.name] !== undefined ? 'value from the element options' : 'the original default'} */`);
+    // a release build sets its version define from the release (e.g. Dinghy tools/build.py: -DAPP_VER="<version>"): inferred
+    const release = /(^|_)VER(SION)?$/i.test(d.name) && /^\d+(\.\d+)+/.test(plan.firmware.version) ? `"${plan.firmware.version}"` : null;
+    const v = opts[d.name] ?? release ?? d.default;
+    const why = opts[d.name] !== undefined ? 'value from the element options' : release ? `the analysed release version (inferred; the default is ${d.default ?? 'none'})` : 'the original default';
+    if (v !== null && v !== undefined) out.push(`#define ${d.name} ${v}    /* build-time define of the original (${d.where}); ${why} */`);
   }
   return out;
 }

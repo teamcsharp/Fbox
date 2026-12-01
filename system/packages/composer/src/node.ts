@@ -1,5 +1,5 @@
 /**
- * @fm1box/composer/node — main-process service and the composer.* tools.
+ * @fm1box/composer/node â€” main-process service and the composer.* tools.
  *
  * The composer reads analysed firmware through @fm1box/anatomy (the service when the app passes it, else the
  * anatomy.* tools), plans extractions with the pure planner, keeps the composition in project.settings.composer,
@@ -83,6 +83,7 @@ export class ComposerService {
     if (!r.ok) fail(r.error.code, `${name}: ${r.error.message}`, { hint: r.error.hint, details: r.error.details });
     return r.data;
   }
+  /** Is a tool registered (another package wired into this installation)? */
   has(name: string): boolean { return this.registry.has(name); }
 
   // ---- analyses ------------------------------------------------------------------------------------------
@@ -118,10 +119,12 @@ export class ComposerService {
     return hits[hits.length - 1]!.key;
   }
 
+  /** One anatomy entity in full. */
   async entity(key: string, id: string): Promise<Entity> {
     return this.options.anatomy ? this.options.anatomy.call<Entity>('entity', [key, id]) : this.tool<Entity>('anatomy.entity', { key, id });
   }
 
+  /** Compact anatomy entity rows of one analysis (optionally one kind). */
   async entities(key: string, kind?: string): Promise<Array<{ id: string; kind: string; name: string; confidence: string; where: string | null }>> {
     const r = this.options.anatomy
       ? await this.options.anatomy.call<{ items: Array<{ id: string; kind: string; name: string; confidence: string; where: string | null }> }>('entities', [key, { kind, limit: 500 }])
@@ -129,6 +132,7 @@ export class ComposerService {
     return r.items;
   }
 
+  /** Widget-study screens (drawing routines) of one analysis; empty when it has no study. */
   async widgetScreens(key: string): Promise<Array<{ id: string; name: string; entityId: string | null; elements: number; convertible: number; where: string }>> {
     try {
       const r = this.options.anatomy
@@ -248,12 +252,14 @@ export class ComposerService {
   private projectProfileId(): string { return this.host.getStore()?.project.hardwareProfileId ?? 'fm1'; }
 
   // ---- composition ----------------------------------------------------------------------------------------
+  /** The composition of the open project; fails with `invalid_composition` when the stored one does not validate. */
   composition(): ComposerSettings {
     const p = this.host.requireProject();
     const { composition, problem } = readComposition(p.settings);
     if (problem) fail('invalid_composition', problem, { hint: 'Fix or remove project.settings.composer (it is replaced by the next composer.add).' });
     return composition;
   }
+  /** Store the composition in project.settings.composer (one undoable command). */
   saveComposition(c: ComposerSettings, label: string, ctx?: Pick<ToolContext, 'source'>): void {
     const command = cmd.setSetting(COMPOSER_SETTINGS_KEY, ComposerSettings.parse(c));
     this.host.apply({ ...command, label }, ctx);
@@ -290,11 +296,17 @@ export class ComposerService {
     return out;
   }
 
+  /** packages/sdk/native: the option, FM1BOX_SDK_NATIVE_DIR, the bundled resources or the development checkout. */
+  sdkNativeDir(): string | null {
+    const env = this.options.env ?? process.env;
+    const dirs = [this.options.sdkNativeDir, env.FM1BOX_SDK_NATIVE_DIR, join(this.host.resourcesDir, 'sdk', 'native'), DEV_NATIVE_DIR, join(DEV_SYSTEM_DIR, 'packages', 'sdk', 'native')].filter((d): d is string => !!d);
+    return dirs.find((d) => existsSync(join(d, 'fm1box_hal_fm1.c'))) ?? null;
+  }
+
   /** Does the SDK glue call the fm1box_ext_* hooks of CR-SDK-COMPOSER-1? */
   sdkHasExtHooks(): boolean {
-    const dirs = [this.options.sdkNativeDir, join(this.host.resourcesDir, 'sdk', 'native'), DEV_NATIVE_DIR].filter((d): d is string => !!d);
-    for (const d of dirs) { const f = join(d, 'fm1box_main.c'); if (existsSync(f)) return /fm1box_ext_render/.test(readFileSync(f, 'utf8')); }
-    return false;
+    const d = this.sdkNativeDir();
+    return !!d && existsSync(join(d, 'fm1box_main.c')) && /fm1box_ext_render/.test(readFileSync(join(d, 'fm1box_main.c'), 'utf8'));
   }
 
   /** Measured size of the platform + a minimal app (system/tests/results/build-template.json), when present. */
@@ -309,6 +321,7 @@ export class ComposerService {
     return null;
   }
 
+  /** composer.analyze: conflicts, control table, licences and budget of the open project's composition. */
   async analyze(ctx?: Pick<ToolContext, 'signal'>): Promise<CompositionAnalysis & { planErrors: Record<string, string> }> {
     const p = this.host.requireProject();
     const c = this.composition();
@@ -320,6 +333,7 @@ export class ComposerService {
   }
 
   // ---- generation ------------------------------------------------------------------------------------------
+  /** composer.generateAdapters: generate and write (or list, dryRun) every file of the composition; removes files it no longer generates. */
   async generate(opts: { mode?: 'auto' | 'app' | 'ext'; dryRun?: boolean }, ctx?: Pick<ToolContext, 'source' | 'signal'>): Promise<GenerationReport & { written: string[]; removed: string[]; digest: string }> {
     const p = this.host.requireProject();
     const c = this.composition();
@@ -417,6 +431,14 @@ export class ComposerService {
         out.controlMappings = maps.mappings.map((m) => `${m.controlId} ${m.event} -> ${m.action.type} ${m.action.ref} ${m.action.value ?? ''}`.trim());
         out.controlsNotMapped = maps.skipped;
       }
+      if (e.role === 'animation') {
+        // a page change of the original becomes an FM1box motion; its timing is not in the source facts, so the
+        // motion is an instant cut until the transition is measured in the emulator (said in its name)
+        const motionId = `mo_${e.id}`;
+        if (!project.motions[motionId]) ops.push(...cmd.putMotion({ id: motionId, name: `${e.name} (after ${e.firmwareName}; timing not measured)`.slice(0, 80), kind: 'none', direction: 'left', durationMs: 0, easing: 'linear', tracks: [] }).ops);
+        out.motion = motionId;
+        out.motionNote = 'instant cut: the original\'s transition timing is not derivable from source facts; measure it in the emulator (twin.input + twin.screenshot) and edit the motion';
+      }
       // provenance + licences (one entry per element; replaced on a second copy)
       ops.push({ op: 'insert', path: ['provenance'], index: project.provenance.length, value: prov });
       if (ops.length) this.host.apply({ label: `Copy ${e.name} from ${e.firmwareName} into the project`, ops }, ctx);
@@ -430,7 +452,7 @@ export class ComposerService {
     return { copied: done, licences: this.host.requireProject().licenses.filter((l) => l.scope.startsWith('composer')) };
   }
 
-  /** KNOB1..4 parameter names of a Felucca engine_t (`.knob = {P_E.., …}`), from the copied record. */
+  /** KNOB1..4 parameter names of a Felucca engine_t (`.knob = {P_E.., â€¦}`), from the copied record. */
   private async engineKnobs(plan: ExtractionPlan): Promise<string[]> {
     const g = plan.members.find((m) => m.reason === 'seed' && m.kind === 'global');
     if (!g) return [];
@@ -488,7 +510,7 @@ export class ComposerService {
       for (const p of pulled) { entries.push({ spdx: spdxOf(p.licence === 'none' ? null : p.licence), scope: `composer/${e.id}: ${e.name} from ${e.firmwareName} ${e.version}${p.files.length ? ` (${p.files.length} file(s))` : ''}` }); items.push({ element: e.id, licence: p.licence === 'none' ? null : p.licence }); }
     }
     const combo = combineLicences(items);
-    if (entries.length) entries.push({ spdx: combo.conflicts.length ? 'NOASSERTION' : spdxOf(combo.result.replace(/ \(whole firmware\)/, '')), scope: `composer: licence of the composed firmware — ${combo.result}`, text: [...combo.conflicts, ...combo.notes].join(' ') || undefined });
+    if (entries.length) entries.push({ spdx: combo.conflicts.length ? 'NOASSERTION' : spdxOf(combo.result.replace(/ \(whole firmware\)/, '')), scope: `composer: licence of the composed firmware â€” ${combo.result}`, text: [...combo.conflicts, ...combo.notes].join(' ') || undefined });
     const keep = project.licenses.filter((l) => !l.scope.startsWith('composer'));
     const next = [...keep, ...entries];
     if (JSON.stringify(next) !== JSON.stringify(project.licenses)) this.host.apply({ label: 'Update licences (composer)', ops: [{ op: 'set', path: ['licenses'], value: next }] }, ctx);
@@ -496,6 +518,7 @@ export class ComposerService {
   }
 
   // ---- reimplementation ------------------------------------------------------------------------------------------
+  /** composer.reimplement: an FM1box-native replacement (DSP graph, canvas component, control map) instead of copied code. */
   async reimplement(id: string, ctx?: Pick<ToolContext, 'source' | 'signal'>): Promise<Record<string, unknown>> {
     const c = this.composition();
     const e = c.elements.find((x) => x.id === id) ?? fail('not_found', `No element ${id}.`);
@@ -533,6 +556,7 @@ export class ComposerService {
   }
 
   // ---- verification ----------------------------------------------------------------------------------------------------
+  /** The toolchain manager (the option, else one over the same roots as the SDK's). */
   toolchains(): ToolchainManager {
     if (this.options.toolchains) return this.options.toolchains;
     if (!this.toolchainManager) {
@@ -548,6 +572,7 @@ export class ComposerService {
     return this.toolchainManager;
   }
 
+  /** The zig executable for the WASI component tests, or null when it is not provisioned. */
   async zig(): Promise<string | null> {
     const env = this.options.env ?? process.env;
     let managed: string | null = null;
@@ -555,10 +580,12 @@ export class ComposerService {
     return findZig([this.options.zigPath, env.FM1BOX_ZIG, managed, join(DEV_SYSTEM_DIR, '.cache', 'toolchains', 'zig-0.17.1')]);
   }
 
+  /** composer.verify: component, integration and regression checks (see verify-run.ts). */
   async verify(opts: { ids?: string[]; elements?: string[]; levels?: Array<'component' | 'integration' | 'regression'>; record?: boolean; build?: boolean }, ctx: ToolContext): Promise<Record<string, unknown>> {
     return runVerification(this, opts, ctx);
   }
 
+  /** composer.status: the composition, the last generation / verification and which services are available. */
   status(): Record<string, unknown> {
     const p = this.host.getStore()?.project ?? null;
     const c = p ? readComposition(p.settings).composition : null;
@@ -674,6 +701,21 @@ export function composerTools(s: ComposerService): ToolDef[] {
         c.resolutions = c.resolutions.filter((r) => !r.conflictId.includes(i.elementId));
         s.saveComposition(c, `Remove ${gone!.name} from the composition`, ctx);
         return { removed: i.elementId, elements: c.elements.length };
+      },
+    }),
+    defineTool({
+      name: 'composer.setOptions', family: 'composer', version: '1.0.0', permissions: ['project.write'],
+      description: 'Set options of a composition element (merged; null removes one): originalPackage (.fwsc of the original firmware for the regression checks), originalNote, preset, voices, gainShift, mixGain, defines {NAME: value}, extraSeeds.',
+      input: z.object({ elementId: z.string(), options: z.record(z.string(), z.unknown()) }),
+      handler: (i, ctx) => {
+        const c = s.composition();
+        const e = c.elements.find((x) => x.id === i.elementId) ?? fail('not_found', `No element ${i.elementId}.`, { hint: 'composer.status lists them.' });
+        if (typeof i.options.originalPackage === 'string' && i.options.originalPackage && !existsSync(i.options.originalPackage as string)) fail('not_found', `No file at ${i.options.originalPackage}.`, { hint: 'Give the full path of a .fwsc package of the original firmware.' });
+        const next: Record<string, unknown> = { ...e.options };
+        for (const [k, v] of Object.entries(i.options)) { if (v === null) delete next[k]; else next[k] = v; }
+        e.options = next;
+        s.saveComposition(c, `Options of ${e.name}`, ctx);
+        return { element: e.id, options: e.options };
       },
     }),
     defineTool({

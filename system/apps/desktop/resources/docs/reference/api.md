@@ -6,7 +6,7 @@ version: 0.1.0
 
 # FM1box API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2458 of 3293 exports are documented (74.6%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2472 of 3299 exports are documented (74.9%).
 
 ## @fm1box/agent
 
@@ -3830,7 +3830,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/composer/src/index.ts
 
-- **PACKAGE** (const) — _undocumented_
+- **PACKAGE** (const) — Package name (for logs and registration origins).
   `const PACKAGE`
 
 ### packages/composer/src/licence.ts
@@ -3993,6 +3993,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **BudgetView** (function) — Budget impact bars (estimates are inferred until a build measures them).
   `function BudgetView({ b }: { b: AnalyzeResult['budget'] })`
 
+- **OriginalField** (function) — The original firmware package a source element is regression-tested against (Enter saves).
+  `function OriginalField({ element, onSave }: { element: CompositionElement; onSave: (path: string) => void })`
+
 - **ComposerPanel** (function) — Composer board: favourites, element browser, composition with conflicts, licences, budget and verification.
   `function ComposerPanel()`
 
@@ -4006,6 +4009,9 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **NOTE\_SCRIPT** (const) — The MIDI script every audio check plays: C4 held 0.8 s.
   `const NOTE_SCRIPT`
+
+- **ENVIRONMENT\_CODES** (const) — Tool error codes that mean "this installation cannot build / emulate", not "the composition is wrong".
+  `const ENVIRONMENT_CODES`
 
 - **SCREEN\_KEY** (const) — Panel key the screen regression holds (key.07 = C4 at octave 0).
   `const SCREEN_KEY`
@@ -6223,8 +6229,17 @@ Exported functions, types and constants of every package, with their docstrings 
 - **RenderTarget** (interface) — The display/memory facts the cost model needs, each with where it came from.
   `interface RenderTarget`
 
-- **DEFAULT\_ASSUMED\_REDRAW\_HZ** (const) — _undocumented_
+- **DEFAULT\_ASSUMED\_REDRAW\_HZ** (const) — App redraw rate assumed when neither the caller nor discovery establishes one.
   `const DEFAULT_ASSUMED_REDRAW_HZ`
+
+- **DEFAULT\_ASSUMED\_DISPLAY\_BUS\_HZ** (const) — Display SPI clock assumed for the frame-time estimate: 12 MHz, the \`baud\` 4 divider of the 60 MHz peripheral clock that M-VAVE's FM1 Open kit, felucca-bsp's default and the stock firmware use. Community measurement on that setting: "a 240x72 strip took 23 ms" (vendor/upstream/sbegueria\_\_fm1-dev-wiki/docs/Display.md:85-90), which is what 240\*72\*16 bit / 12 MHz predicts (23.04 ms). Firmwares that run the panel at \`baud\` 0 reach about 44 MHz effective.
+  `const DEFAULT_ASSUMED_DISPLAY_BUS_HZ`
+
+- **DEFAULT\_ASSUMED\_CPU\_HZ** (const) — CPU clock assumed when the profile does not establish one: 360 MHz, what the stock 015 bootloader and current m-bootloader hand the app (Clocks-and-Power.md:14-19; 320 MHz under the V16 boot area).
+  `const DEFAULT_ASSUMED_CPU_HZ`
+
+- **ASSUMED\_CYCLES\_PER\_PIXEL** (const) — CPU cycles per pixel of each kind of compositor work, for the frame-time estimate. NOT measured: chosen as plausible for a 32-bit core writing RGB565 from XIP flash/SRAM. \`render\` stands for the screen renderer producing a row pixel (its real cost depends on widget content), \`copy\` a 16-bit move, \`blend\` an RGB565 5-bit alpha mix.
+  `const ASSUMED_CYCLES_PER_PIXEL`
 
 - **renderTargetFromProfile** (function) — Derive the render target from a hardware profile. The band buffer is not a structured profile field: it is read from the profile note "NNNxMM-pixel band buffer" (verified-source for the FM-1). The app redraw rate is NOT established by discovery (the stock app redraws on events), so unless the caller supplies one the model assumes min(panel refresh, 30) fps and says so.
   `function renderTargetFromProfile(profile: HardwareProfile, opts: { redrawHz?: number } = {}): RenderTarget`
@@ -6232,7 +6247,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **spriteEnvOf** (function) — Sprite geometry (size of ONE frame) for a motion, from its asset; undefined when missing or incomplete. A sprite asset is a sheet as screen.importImage stores it: \`width\` x \`height\` is the whole PNG and the \`frames\` are stacked vertically, so a frame is \`width\` x \`height / frames\` (a height that does not divide by the frame count is not a valid sheet).
   `function spriteEnvOf(project: Pick<Project, 'assets'> | null | undefined, motion: Motion): MotionEnv['sprite']`
 
-- **motionEnvFor** (function) — MotionEnv for a project motion on a hardware profile.
+- **spriteSheetErrorOf** (function) — Why a motion's sprite asset is not a usable sheet although its size is known (height not divisible by the frame count); undefined when the sheet is fine or when the asset is missing / unsized (that is \`sprite\_missing\`).
+  `function spriteSheetErrorOf(project: Pick<Project, 'assets'> | null | undefined, motion: Motion): string | undefined`
+
+- **motionEnvFor** (function) — MotionEnv for a project motion on a hardware profile (with the reason when its sprite sheet is invalid).
   `function motionEnvFor(project: Pick<Project, 'assets'> | null | undefined, motion: Motion, size: { width: number; height: number }): MotionEnv`
 
 - **CostClass** (type) — _undocumented_
@@ -6250,7 +6268,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **TABLE\_BYTES** (const) — Bytes per table entry in the generated C (see emit.ts / fm1box\_flow.h).
   `const TABLE_BYTES`
 
-- **MotionCost** (interface) — _undocumented_
+- **MotionCost** (interface) — Estimated (inferred, never measured) cost of one motion on the render target, with its classification.
   `interface MotionCost`
 
 - **estimateMotionCost** (function) — Estimate what a motion costs on the target. \`project\` is used to size the sprite asset and to judge widget tracks; it may be omitted for a bare motion.
@@ -6666,7 +6684,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **applyWidgetOverrides** (function) — Apply sampled widget-track values to one screen: x/y/w/h replace the widget rectangle, \`frame\` replaces \`props.frame\`. Returns the same project when nothing on that screen is animated; otherwise a copy that shares everything untouched (so renderers can cache by identity).
   `function applyWidgetOverrides(project: Project, screenId: string, overrides: WidgetOverrides): Project`
 
-- **MotionFinding** (interface) — _undocumented_
+- **MotionFinding** (interface) — One problem checkMotion found; \`code\` is stable for tools and tests, \`message\` is for people.
   `interface MotionFinding`
 
 - **checkMotion** (function) — Problems a motion would have on the target. Errors mean "cannot be built as authored".
@@ -7656,7 +7674,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **AddEndpointInput** (interface) — _undocumented_
   `interface AddEndpointInput`
 
-- **createRuntimeService** (function) — _undocumented_
+- **createRuntimeService** (function) — Create the main-process runtime service. \`host\` supplies everything Electron-specific; \`deps\` the capabilities of other packages (each optional: a missing one is reported, never faked). Call \`init()\` once before use.
   `function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}): RuntimeService`
 
 - **createMemoryHost** (function) — Temp-dir host for tests and headless tools: secrets live in memory only.
@@ -7724,10 +7742,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **RedactedSecret** (class) — A credential that passed input validation. The tool registry hands the parsed input to its call log, to approval requests and to traces; this wrapper serialises as "\[redacted\]" there (JSON and string conversion), and the value lives in a private field that structured cloning does not copy. Only \`reveal()\` returns it, inside the handler that stores it in OS credential storage.
   `class RedactedSecret`
 
-- **runtimeTools** (function) — _undocumented_
+- **runtimeTools** (function) — Every tool of the runtime (system, settings, net, lan, models, provision, services, setup, app), bound to \`service\`.
   `function runtimeTools(service: RuntimeService): ToolDef[]`
 
-- **registerRuntimeTools** (function) — _undocumented_
+- **registerRuntimeTools** (function) — Register runtimeTools(service) in \`registry\` under the origin "@fm1box/runtime".
   `function registerRuntimeTools(registry: ToolRegistry, service: RuntimeService): void`
 
 ### packages/runtime/src/services.ts
@@ -8073,7 +8091,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **restoreWizardState** (function) — Load persisted wizard state after a restart. A step that was running is marked interrupted and must run again; an unreadable document starts setup over (reported through \`recovered\`).
   `function restoreWizardState(persisted: unknown, now: string = new Date().toISOString()):`
 
-- **WizardView** (interface) — _undocumented_
+- **WizardView** (interface) — UI-ready summary of the wizard state, computed by wizardView().
   `interface WizardView`
 
 - **wizardView** (function) — Derived, UI-ready view of the wizard state (progress, ready / degraded / unverified, what can be done).

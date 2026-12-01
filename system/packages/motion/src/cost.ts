@@ -39,9 +39,30 @@ export interface RenderTarget {
   panelRefreshHz: RenderTargetFact<number | null>;
   /** Frame rate the estimate is computed for. */
   redrawHz: RenderTargetFact<number>;
+  /** Display bus (SPI) clock in Hz the frame-time estimate assumes; not a profile field. */
+  displayBusHz: RenderTargetFact<number>;
+  /** CPU clock in Hz the frame-time estimate assumes (profile `cpu.mhz` when known). */
+  cpuHz: RenderTargetFact<number>;
 }
 
+/** App redraw rate assumed when neither the caller nor discovery establishes one. */
 export const DEFAULT_ASSUMED_REDRAW_HZ = 30;
+
+/**
+ * Display SPI clock assumed for the frame-time estimate: 12 MHz, the `baud` 4 divider of the 60 MHz peripheral
+ * clock that M-VAVE's FM1 Open kit, felucca-bsp's default and the stock firmware use. Community measurement on that
+ * setting: "a 240x72 strip took 23 ms" (vendor/upstream/sbegueria__fm1-dev-wiki/docs/Display.md:85-90), which is what
+ * 240*72*16 bit / 12 MHz predicts (23.04 ms). Firmwares that run the panel at `baud` 0 reach about 44 MHz effective.
+ */
+export const DEFAULT_ASSUMED_DISPLAY_BUS_HZ = 12_000_000;
+/** CPU clock assumed when the profile does not establish one: 360 MHz, what the stock 015 bootloader and current m-bootloader hand the app (Clocks-and-Power.md:14-19; 320 MHz under the V16 boot area). */
+export const DEFAULT_ASSUMED_CPU_HZ = 360_000_000;
+/**
+ * CPU cycles per pixel of each kind of compositor work, for the frame-time estimate. NOT measured: chosen as
+ * plausible for a 32-bit core writing RGB565 from XIP flash/SRAM. `render` stands for the screen renderer producing a
+ * row pixel (its real cost depends on widget content), `copy` a 16-bit move, `blend` an RGB565 5-bit alpha mix.
+ */
+export const ASSUMED_CYCLES_PER_PIXEL = { render: 12, copy: 2, blend: 10 } as const;
 
 function bytesPerPixelOf(format: string | null): number {
   switch ((format ?? '').toLowerCase()) {
@@ -87,6 +108,10 @@ export function renderTargetFromProfile(profile: HardwareProfile, opts: { redraw
     flashAppBytes: { value: profile.memory.flashAppBytes.value, confidence: profile.memory.flashAppBytes.confidence },
     panelRefreshHz: { value: refresh.value, confidence: refresh.confidence },
     redrawHz,
+    displayBusHz: { value: DEFAULT_ASSUMED_DISPLAY_BUS_HZ, confidence: 'inferred', note: 'assumed 12 MHz SPI (baud 4 of the 60 MHz peripheral clock, the FM1 Open default); fast-clock firmwares reach ~44 MHz' },
+    cpuHz: profile.cpu?.mhz?.value
+      ? { value: profile.cpu.mhz.value * 1e6, confidence: profile.cpu.mhz.confidence, note: 'from profile' }
+      : { value: DEFAULT_ASSUMED_CPU_HZ, confidence: 'inferred', note: 'profile CPU clock unknown; assumed 360 MHz (stock bootloader), 320 MHz under the V16 boot area' },
   };
 }
 
@@ -104,9 +129,23 @@ export function spriteEnvOf(project: Pick<Project, 'assets'> | null | undefined,
   return { frames, width: a.width, height: a.height / frames };
 }
 
-/** MotionEnv for a project motion on a hardware profile. */
+/**
+ * Why a motion's sprite asset is not a usable sheet although its size is known (height not divisible by the
+ * frame count); undefined when the sheet is fine or when the asset is missing / unsized (that is `sprite_missing`).
+ */
+export function spriteSheetErrorOf(project: Pick<Project, 'assets'> | null | undefined, motion: Motion): string | undefined {
+  const a = motion.spriteAssetId ? project?.assets[motion.spriteAssetId] : undefined;
+  if (!a || !a.width || !a.height) return undefined;
+  const frames = Math.max(1, a.frames ?? 1);
+  if (a.height % frames === 0) return undefined;
+  return `Sprite sheet "${a.id}" is ${a.width}x${a.height} px with ${frames} frames stacked vertically, but ${a.height} does not divide by ${frames}: the frames cannot be cut out. Re-import it with a frame count that divides the height (or pad the sheet to ${Math.ceil(a.height / frames) * frames} px).`;
+}
+
+/** MotionEnv for a project motion on a hardware profile (with the reason when its sprite sheet is invalid). */
 export function motionEnvFor(project: Pick<Project, 'assets'> | null | undefined, motion: Motion, size: { width: number; height: number }): MotionEnv {
-  return { width: size.width, height: size.height, sprite: spriteEnvOf(project, motion) };
+  const sprite = spriteEnvOf(project, motion);
+  const spriteSheetError = sprite ? undefined : spriteSheetErrorOf(project, motion);
+  return { width: size.width, height: size.height, sprite, ...(spriteSheetError ? { spriteSheetError } : {}) };
 }
 
 export type CostClass = 'ok' | 'expensive' | 'unsupported';
@@ -138,6 +177,7 @@ export const COST_WEIGHTS = { render: 1, push: 1, copy: 0.25, blend: 2 } as cons
 /** Bytes per table entry in the generated C (see emit.ts / fm1box_flow.h). */
 export const TABLE_BYTES = { motion: 6, track: 8, keyframe: 6, edge: 16, state: 6, variable: 4, action: 12, sprite: 6 } as const;
 
+/** Estimated (inferred, never measured) cost of one motion on the render target, with its classification. */
 export interface MotionCost {
   motionId: string;
   kind: MotionKind;
@@ -165,6 +205,19 @@ export interface MotionCost {
   cpuCostPerFrame: { mean: number; peak: number };
   /** Bytes sent to the panel per second at `redrawHz` (mean). */
   busBytesPerSecond: number;
+  /**
+   * Estimated wall time of one frame in ms (inferred, NOT measured): `pushMs` = changed pixels x bits per pixel /
+   * display bus clock; `cpuMs` = rendered/copied/blended pixels x ASSUMED_CYCLES_PER_PIXEL / CPU clock; `frameMs` =
+   * push + cpu (one band buffer: the next band is composed only after the previous band's DMA, so they do not
+   * overlap). Per-band command overhead and the widget content of the renderer are not modelled.
+   */
+  frameTimeMs: { mean: number; peak: number; pushMean: number; pushPeak: number; cpuMean: number; cpuPeak: number };
+  /** 1000 / redrawHz: the time a frame may take at the assumed redraw rate. */
+  frameBudgetMs: number;
+  /** Highest redraw rate the peak frame time allows (frames per second, rounded down); null for a cut. */
+  achievableHz: number | null;
+  /** Display bus and CPU clocks the frame time was computed with (both assumptions unless the profile knows them). */
+  timingBasis: { displayBusHz: number; cpuHz: number };
   classification: CostClass;
   /** One-line human reason for the classification. */
   reason: string;
@@ -234,6 +287,10 @@ export function estimateMotionCost(
   const names = spriteUsed ? (['from', 'to', 'sprite'] as const) : (['from', 'to'] as const);
 
   let sumPx = 0, peakPx = 0, sumRender = 0, peakRender = 0, sumBlend = 0, peakBlend = 0, sumBands = 0, peakBands = 0, sumCpu = 0, peakCpu = 0;
+  let sumPushMs = 0, peakPushMs = 0, sumCpuMs = 0, peakCpuMs = 0, sumFrameMs = 0, peakFrameMs = 0;
+  const bitsPerPixel = target.bytesPerPixel * 8;
+  const busHz = target.displayBusHz.value;
+  const cpuHz = target.cpuHz.value;
   let needsScratch = false;
   let prev = sampleTracks(tracks, 0, durationMs, env);
   // widget area touched per frame: bounding boxes of animated widgets, when the project knows them
@@ -322,6 +379,11 @@ export function estimateMotionCost(
     sumBlend += blended; peakBlend = Math.max(peakBlend, blended);
     sumBands += bands; peakBands = Math.max(peakBands, bands);
     sumCpu += cpu; peakCpu = Math.max(peakCpu, cpu);
+    const pushMs = (touched * bitsPerPixel * 1000) / busHz;
+    const cpuMs = ((rendered * ASSUMED_CYCLES_PER_PIXEL.render + copied * ASSUMED_CYCLES_PER_PIXEL.copy + blended * ASSUMED_CYCLES_PER_PIXEL.blend) * 1000) / cpuHz;
+    sumPushMs += pushMs; peakPushMs = Math.max(peakPushMs, pushMs);
+    sumCpuMs += cpuMs; peakCpuMs = Math.max(peakCpuMs, cpuMs);
+    sumFrameMs += pushMs + cpuMs; peakFrameMs = Math.max(peakFrameMs, pushMs + cpuMs);
     prev = cur;
   }
   const n = Math.max(1, frames);
@@ -330,6 +392,13 @@ export function estimateMotionCost(
 
   const spriteFlashBytes = spriteUsed && env.sprite ? Math.ceil(env.sprite.frames * sw * sh * target.bytesPerPixel) : 0;
   if (spriteFlashBytes > 0) assumptions.push('sprite frames stored as raw uncompressed pixels and drawn straight from flash');
+  const frameBudgetMs = round2(1000 / hz);
+  const peakFrameMsR = round2(peakFrameMs);
+  const achievableHz = frames === 0 ? null : peakFrameMs > 0 ? Math.floor(1000 / peakFrameMs) : null;
+  assumptions.push(`frame time from a ${busHz / 1e6} MHz display bus (${target.displayBusHz.note ?? target.displayBusHz.confidence}) and a ${cpuHz / 1e6} MHz CPU (${target.cpuHz.note ?? target.cpuHz.confidence}) at ${ASSUMED_CYCLES_PER_PIXEL.render}/${ASSUMED_CYCLES_PER_PIXEL.copy}/${ASSUMED_CYCLES_PER_PIXEL.blend} cycles per rendered/copied/blended pixel (not measured)`);
+  if (frames > 0 && peakFrameMs > 1000 / hz) {
+    assumptions.push(`estimated peak frame time ${peakFrameMsR} ms exceeds the ${frameBudgetMs} ms budget of ${hz} fps: the device would drop to about ${achievableHz ?? 0} fps at these clocks`);
+  }
   const keyCount = tracks.reduce((s, t) => s + t.keyframes.length, 0);
   const tableBytes = TABLE_BYTES.motion + tracks.length * TABLE_BYTES.track + keyCount * TABLE_BYTES.keyframe;
   const extraRamBytes = needsScratch ? bandBytes : 0;
@@ -405,6 +474,14 @@ export function estimateMotionCost(
     bandsPerFrame: { mean: round2(sumBands / n), peak: peakBands },
     cpuCostPerFrame: { mean: round2(meanCpu), peak: round2(peakCpu) },
     busBytesPerSecond: Math.round((sumPx / n) * target.bytesPerPixel * hz),
+    frameTimeMs: {
+      mean: round2(sumFrameMs / n), peak: peakFrameMsR,
+      pushMean: round2(sumPushMs / n), pushPeak: round2(peakPushMs),
+      cpuMean: round2(sumCpuMs / n), cpuPeak: round2(peakCpuMs),
+    },
+    frameBudgetMs,
+    achievableHz,
+    timingBasis: { displayBusHz: busHz, cpuHz },
     classification,
     reason,
     reasons,

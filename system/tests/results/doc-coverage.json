@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T17:09:04.702Z",
+  "generatedAt": "2026-12-01T17:22:14.570Z",
   "appVersion": "0.1.0",
   "extractor": "packages/docs/src/coverage.ts (TS-aware tokenizer; TypeScript 7 has no JS compiler API)",
   "packages": {
@@ -395,20 +395,18 @@
     },
     "@fm1box/composer": {
       "exports": {
-        "total": 99,
-        "documented": 98,
-        "missing": [
-          "packages/composer/src/index.ts:16 PACKAGE"
-        ]
+        "total": 101,
+        "documented": 101,
+        "missing": []
       },
       "tools": {
-        "total": 13,
-        "described": 13,
+        "total": 14,
+        "described": 14,
         "missing": []
       },
       "controls": {
-        "total": 12,
-        "withTooltip": 12,
+        "total": 16,
+        "withTooltip": 16,
         "missing": []
       }
     },
@@ -614,16 +612,14 @@
     },
     "@fm1box/motion": {
       "exports": {
-        "total": 202,
-        "documented": 108,
+        "total": 206,
+        "documented": 115,
         "missing": [
           "packages/motion/src/commands.ts:10 motionCmd",
           "packages/motion/src/cost.ts:25 RenderTargetFact",
-          "packages/motion/src/cost.ts:44 DEFAULT_ASSUMED_REDRAW_HZ",
-          "packages/motion/src/cost.ts:112 CostClass",
-          "packages/motion/src/cost.ts:114 CostThresholds",
-          "packages/motion/src/cost.ts:126 DEFAULT_COST_THRESHOLDS",
-          "packages/motion/src/cost.ts:141 MotionCost",
+          "packages/motion/src/cost.ts:151 CostClass",
+          "packages/motion/src/cost.ts:153 CostThresholds",
+          "packages/motion/src/cost.ts:165 DEFAULT_COST_THRESHOLDS",
           "packages/motion/src/easing.ts:12 Q15_ONE",
           "packages/motion/src/easing.ts:13 Q15_HALF",
           "packages/motion/src/easing.ts:22 TRACK_VALUE_MAX",
@@ -692,15 +688,14 @@
           "packages/motion/src/motion.ts:34 LayerTarget",
           "packages/motion/src/motion.ts:35 MAX_KEYFRAMES_PER_TRACK",
           "packages/motion/src/motion.ts:40 MotionEnv",
-          "packages/motion/src/motion.ts:48 LayerState",
-          "packages/motion/src/motion.ts:65 WidgetOverrides",
-          "packages/motion/src/motion.ts:67 MotionSample",
-          "packages/motion/src/motion.ts:77 isLayerTarget",
-          "packages/motion/src/motion.ts:252 MotionFinding",
-          "packages/motion/src/motion.ts:328 rgb565",
-          "packages/motion/src/motion.ts:342 solidFrame",
-          "packages/motion/src/motion.ts:447 TransitionFrameInput",
-          "packages/motion/src/motion.ts:463 TransitionBandInput",
+          "packages/motion/src/motion.ts:54 LayerState",
+          "packages/motion/src/motion.ts:71 WidgetOverrides",
+          "packages/motion/src/motion.ts:73 MotionSample",
+          "packages/motion/src/motion.ts:83 isLayerTarget",
+          "packages/motion/src/motion.ts:337 rgb565",
+          "packages/motion/src/motion.ts:351 solidFrame",
+          "packages/motion/src/motion.ts:456 TransitionFrameInput",
+          "packages/motion/src/motion.ts:472 TransitionBandInput",
           "packages/motion/src/native-runtime.ts:321 FM1BOX_FLOW_C",
           "packages/motion/src/node-png.ts:55 DecodedPng",
           "packages/motion/src/timeline.ts:16 TimelineLayout",
@@ -744,7 +739,7 @@
     "@fm1box/runtime": {
       "exports": {
         "total": 340,
-        "documented": 112,
+        "documented": 116,
         "missing": [
           "packages/runtime/src/catalog-data.ts:10 CATALOG_FETCHED_AT",
           "packages/runtime/src/catalog-data.ts:12 CATALOG_RECOMMENDED",
@@ -868,8 +863,7 @@
           "packages/runtime/src/node/service.ts:116 RuntimeError",
           "packages/runtime/src/node/service.ts:123 RuntimeService",
           "packages/runtime/src/node/service.ts:196 AddEndpointInput",
-          "packages/runtime/src/node/service.ts:214 createRuntimeService",
-          "packages/runtime/src/node/service.ts:1089 SettingsError",
+          "packages/runtime/src/node/service.ts:1094 SettingsError",
           "packages/runtime/src/node/settings-store.ts:15 SettingsStore",
           "packages/runtime/src/node/settings-store.ts:26 SettingsStoreOptions",
           "packages/runtime/src/node/settings-store.ts:34 createSettingsStore",
@@ -881,8 +875,6 @@
           "packages/runtime/src/node/supervisor.ts:56 Supervisor",
           "packages/runtime/src/node/supervisor.ts:92 SupervisorOptions",
           "packages/runtime/src/node/supervisor.ts:97 createSupervisor",
-          "packages/runtime/src/node/tools.ts:71 runtimeTools",
-          "packages/runtime/src/node/tools.ts:404 registerRuntimeTools",
           "packages/runtime/src/services.ts:12 AuditEntry",
           "packages/runtime/src/services.ts:41 ServiceState",
           "packages/runtime/src/services.ts:46 ServiceStatus",
@@ -962,18 +954,17 @@
           "packages/runtime/src/wizard.ts:61 WizardEvent",
           "packages/runtime/src/wizard.ts:74 WizardError",
           "packages/runtime/src/wizard.ts:83 initialWizardState",
-          "packages/runtime/src/wizard.ts:281 WizardView",
-          "packages/runtime/src/wizard.ts:332 SMOKE_CHECK_IDS",
-          "packages/runtime/src/wizard.ts:333 SmokeCheckId",
-          "packages/runtime/src/wizard.ts:337 SmokeCheckOutcome",
-          "packages/runtime/src/wizard.ts:344 SmokeCheckContext",
-          "packages/runtime/src/wizard.ts:349 SmokeCheck",
-          "packages/runtime/src/wizard.ts:353 SmokeCheckResult",
-          "packages/runtime/src/wizard.ts:360 SmokeReport",
-          "packages/runtime/src/wizard.ts:371 SMOKE_CHECK_INFO",
-          "packages/runtime/src/wizard.ts:477 LogLine",
-          "packages/runtime/src/wizard.ts:479 DiagnosticsInput",
-          "packages/runtime/src/wizard.ts:495 DiagnosticsBundle"
+          "packages/runtime/src/wizard.ts:333 SMOKE_CHECK_IDS",
+          "packages/runtime/src/wizard.ts:334 SmokeCheckId",
+          "packages/runtime/src/wizard.ts:338 SmokeCheckOutcome",
+          "packages/runtime/src/wizard.ts:345 SmokeCheckContext",
+          "packages/runtime/src/wizard.ts:350 SmokeCheck",
+          "packages/runtime/src/wizard.ts:354 SmokeCheckResult",
+          "packages/runtime/src/wizard.ts:361 SmokeReport",
+          "packages/runtime/src/wizard.ts:372 SMOKE_CHECK_INFO",
+          "packages/runtime/src/wizard.ts:478 LogLine",
+          "packages/runtime/src/wizard.ts:480 DiagnosticsInput",
+          "packages/runtime/src/wizard.ts:496 DiagnosticsBundle"
         ]
       },
       "tools": {
@@ -1179,11 +1170,11 @@
     }
   },
   "totals": {
-    "exports": 3293,
-    "documented": 2458,
-    "tools": 323,
-    "toolsDescribed": 323,
-    "controls": 509,
-    "controlsWithTooltip": 490
+    "exports": 3299,
+    "documented": 2472,
+    "tools": 324,
+    "toolsDescribed": 324,
+    "controls": 513,
+    "controlsWithTooltip": 494
   }
 }

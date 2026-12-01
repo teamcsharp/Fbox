@@ -8,12 +8,16 @@ import { fileURLToPath } from 'node:url';
 import { analyzeSourceTree, type Entity, type SourceContext, type SourceFileInput } from '@fm1box/anatomy';
 
 const here = dirname(fileURLToPath(import.meta.url));
+/** The monorepo's system/ directory. */
 export const SYSTEM_DIR = resolve(here, '../../..');
+/** The git-ignored vendor/ folder with the upstream trees and packages. */
 export const VENDOR = resolve(SYSTEM_DIR, '..', 'vendor');
+/** Upstream source trees the real-firmware tests use. */
 export const TREES = {
   engines: join(VENDOR, 'upstream', 'hugelton__Felucca-Engines'),
   dinghy: join(VENDOR, 'upstream', 'zvenson__dinghy'),
 };
+/** The managed zig toolchain of the development cache, or null. */
 export const ZIG = [join(SYSTEM_DIR, '.cache', 'toolchains', 'zig-0.17.1', process.platform === 'win32' ? 'zig.exe' : 'zig')].find((p) => existsSync(p)) ?? null;
 
 /** anatomy's source model of an in-memory tree. */

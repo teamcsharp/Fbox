@@ -22,6 +22,7 @@ import { registerInstrumentsTools } from '@fm1box/instruments/node';
 import { createBlenderService, registerBlenderTools } from '@fm1box/blender/node';
 import { registerSdkTools } from '@fm1box/sdk/node';
 import { registerTwinTools } from '@fm1box/twin/node';
+import { registerComposerTools } from '@fm1box/composer/node';
 import { createAnatomyService, registerAnatomyTools, targetFromHubRecord } from '@fm1box/anatomy/node';
 import { createAgentService, registerAgentTools } from '@fm1box/agent/node';
 import { registerDocsTools as registerDocsPackageTools } from '@fm1box/docs/node';
@@ -247,6 +248,7 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
     hubService = createHubService(host, { appVersion: app.getVersion() });
     registerHubTools(registry, hubService);
   });
+  let anatomyService: ReturnType<typeof createAnatomyService> | null = null;
   await wire(ctx, 'anatomy', () => {
     const a = createAnatomyService(host, {
       workerEntry: join(__dirname, 'anatomy-worker.js'),
@@ -256,8 +258,10 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
       },
     });
     registerAnatomyTools(registry, a);
+    anatomyService = a;
     ctx.onBeforeQuit(async () => { await a.dispose(); });
   });
+  await wire(ctx, 'composer', () => { registerComposerTools(registry, host, { anatomy: anatomyService }); });
   registerTestingTools(registry, host, { appVersion: app.getVersion() });
 
   await wire(ctx, 'agent', async () => {

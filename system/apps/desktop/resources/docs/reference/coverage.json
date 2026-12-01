@@ -1,12 +1,12 @@
 {
  "appVersion": "0.1.0",
  "totals": {
-  "exports": 3293,
-  "documented": 2458,
-  "tools": 323,
-  "toolsDescribed": 323,
-  "controls": 509,
-  "controlsWithTooltip": 490
+  "exports": 3299,
+  "documented": 2472,
+  "tools": 324,
+  "toolsDescribed": 324,
+  "controls": 513,
+  "controlsWithTooltip": 494
  },
  "packages": {
   "@fm1box/agent": {
@@ -95,16 +95,16 @@
   },
   "@fm1box/composer": {
    "exports": {
-    "total": 99,
-    "documented": 98
+    "total": 101,
+    "documented": 101
    },
    "tools": {
-    "total": 13,
-    "described": 13
+    "total": 14,
+    "described": 14
    },
    "controls": {
-    "total": 12,
-    "withTooltip": 12
+    "total": 16,
+    "withTooltip": 16
    }
   },
   "@fm1box/docs": {
@@ -165,8 +165,8 @@
   },
   "@fm1box/motion": {
    "exports": {
-    "total": 202,
-    "documented": 108
+    "total": 206,
+    "documented": 115
    },
    "tools": {
     "total": 15,
@@ -194,7 +194,7 @@
   "@fm1box/runtime": {
    "exports": {
     "total": 340,
-    "documented": 112
+    "documented": 116
    },
    "tools": {
     "total": 30,

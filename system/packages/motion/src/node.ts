@@ -147,6 +147,7 @@ function compactCost(c: MotionCost): Record<string, unknown> {
     motionId: c.motionId, classification: c.classification, reason: c.reason,
     frames: c.frames, redrawHz: c.redrawHz, extraRamBytes: c.extraRamBytes, flashBytes: c.flashBytes,
     pixelsPerFrame: c.pixelsPerFrame.mean, blendOpsPerFrame: c.blendOpsPerFrame.mean, cpuCostPerFrame: c.cpuCostPerFrame.mean,
+    frameMs: c.frameTimeMs.mean, peakFrameMs: c.frameTimeMs.peak, frameBudgetMs: c.frameBudgetMs, achievableHz: c.achievableHz,
     ...(c.alternative ? { alternative: c.alternative } : {}),
     confidence: c.confidence,
   };
@@ -499,7 +500,7 @@ export function registerMotionTools(registry: ToolRegistry, host: HostServices):
 
   registry.register(defineTool({
     name: 'motion.cost', family: 'motion', version: '1.0.0', readOnly: true, permissions: ['project.read'],
-    description: 'ESTIMATED cost of a motion on the device (frames, extra RAM, flash, pixels and blends per frame, relative CPU) with ok / expensive / unsupported, the reason and a cheaper alternative. Omit motionId for a summary of all motions. Not measured on hardware.',
+    description: 'ESTIMATED cost of a motion on the device (frames, extra RAM, flash, pixels and blends per frame, relative CPU, estimated frame time in ms from an assumed display-bus and CPU clock) with ok / expensive / unsupported, the reason and a cheaper alternative. Omit motionId for a summary of all motions. Not measured on hardware.',
     input: z.object({ motionId: z.string().optional(), redrawHz: z.number().min(1).max(120).optional().describe('assumed app redraw rate (default 30; the real rate is unknown)') }),
     handler: (input) => {
       const project = host.requireProject();
@@ -511,6 +512,7 @@ export function registerMotionTools(registry: ToolRegistry, host: HostServices):
         durationMs: c.durationMs, twoFullFramesBytes: c.twoFullFramesBytes, spriteFlashBytes: c.spriteFlashBytes, tableBytes: c.tableBytes,
         peak: { pixels: c.pixelsPerFrame.peak, blendOps: c.blendOpsPerFrame.peak, bands: c.bandsPerFrame.peak, cpuCost: c.cpuCostPerFrame.peak },
         busBytesPerSecond: c.busBytesPerSecond,
+        frameTimeMs: c.frameTimeMs, timingBasis: c.timingBasis,
         reasons: c.reasons, assumptions: c.assumptions,
         ...(c.findings.length ? { findings: c.findings.map((f) => ({ severity: f.severity, code: f.code, message: f.message })) } : {}),
       };

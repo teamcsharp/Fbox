@@ -140,6 +140,16 @@ export function BudgetView({ b }: { b: AnalyzeResult['budget'] }) {
   );
 }
 
+/** The original firmware package a source element is regression-tested against (Enter saves). */
+export function OriginalField({ element, onSave }: { element: CompositionElement; onSave: (path: string) => void }) {
+  return (
+    <div className="cmp-original" style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 4 }}>
+      <span className="cmp-muted">Original:</span>
+      <TextInput value={String(element.options.originalPackage ?? '')} onCommit={(d) => onSave(d.trim())} placeholder="path of the original .fwsc (regression)" aria-label={`Original package of ${element.name}`} title="The .fwsc of the original firmware this element is compared with in the emulator (Enter to save; empty = the analysed package, if any)" data-testid="composer-original" />
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------------------------
 // The board
 // ---------------------------------------------------------------------------------------------
@@ -153,6 +163,7 @@ export function ComposerPanel() {
   const [kind, setKind] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
+  const [together, setTogether] = useState<string[]>([]);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [verify, setVerify] = useState<VerifyResult | null>(null);
@@ -160,8 +171,10 @@ export function ComposerPanel() {
   const elements = useTool<ElementsResult>(fwKey ? 'composer.elements' : null, { key: fwKey, kind: kind || undefined, query: query || undefined, limit: 40 }, [fwKey, kind, query]);
   const plan = useTool<Record<string, any>>(fwKey && selected ? 'composer.plan' : null, { key: fwKey, entityId: selected }, [fwKey, selected]);
   const analysis = useTool<AnalyzeResult>(project && comp?.elements.length ? 'composer.analyze' : null, {}, [project?.id, JSON.stringify(comp?.elements.map((e) => [e.id, e.prefix, e.mode])), comp?.resolutions.length, project?.controlMap.length]);
+  const library = useTool<{ items: Array<{ id: string; name: string; packages?: Array<{ version: string; present: boolean }> }> }>(project ? 'hub.library' : null, {}, [project?.id]);
   const list = analyses.data?.analyses ?? [];
   const favs = list.filter((a) => comp?.favourites.includes(a.firmwareId));
+  const notAnalysed = (library.data?.items ?? []).filter((i) => !list.some((a) => a.firmwareId === i.id));
   useEffect(() => { if (!fwKey && list.length) setFwKey((favs[0] ?? list.find((a) => a.hasSource) ?? list[0])!.key); }, [list.length]);
 
   if (!project) return <EmptyState icon={<Blocks size={20} />} title="No project open">Open or create a project to compose firmware from analysed firmwares.</EmptyState>;
@@ -170,10 +183,12 @@ export function ComposerPanel() {
     setBusy(label);
     try { await f(); } catch (e) { toast(`${label} failed`, { kind: 'error', detail: (e as Error).message }); } finally { setBusy(null); }
   };
-  const add = (key: string, entityId: string): Promise<void> => run('Add element', async () => {
-    const r = await callTool<{ element: CompositionElement; verdict: string }>('composer.add', { key, entityId });
+  const add = (key: string, entityId: string, extraSeeds: string[] = []): Promise<void> => run('Add element', async () => {
+    const r = await callTool<{ element: CompositionElement; verdict: string }>('composer.add', { key, entityId, extraSeeds });
     toast(`Added ${r.element.name}: ${r.verdict}`, { kind: r.verdict === 'blocked' ? 'warn' : 'ok' });
   });
+  const selectedRow = elements.data?.items.find((x) => x.id === selected) ?? null;
+  const siblings = selectedRow && (selectedRow.kind === 'screen' || selectedRow.kind === 'widget') ? (elements.data?.items ?? []).filter((x) => x.id !== selected && x.kind === selectedRow.kind && x.where?.split(':')[0] === selectedRow.where?.split(':')[0]) : [];
   const onDrop = (e: DragEvent<HTMLDivElement>): void => {
     e.preventDefault();
     setOver(false);
@@ -200,6 +215,17 @@ export function ComposerPanel() {
               <Button variant="ghost" icon={<Star size={12} fill={comp?.favourites.includes(a.firmwareId) ? 'currentColor' : 'none'} />} onClick={() => favourite(a.firmwareId, !comp?.favourites.includes(a.firmwareId))} title={comp?.favourites.includes(a.firmwareId) ? 'Remove from favourites' : 'Add to favourites'} aria-label="Toggle favourite" />
             </div>
           ))}
+          {notAnalysed.length ? (
+            <div className="cmp-section" data-testid="composer-library">
+              <h4>Hub library, not analysed</h4>
+              {notAnalysed.map((i) => (
+                <div key={i.id} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <span className="cmp-grow" title={i.id}>{i.name}</span>
+                  <Button variant="ghost" icon={<RefreshCw size={12} />} disabled={!!busy} onClick={() => void run('Analyse', async () => { await callTool('anatomy.analyze', { firmwareId: i.id }); analyses.reload(); })} title={`Analyse ${i.name} so its elements can be composed (anatomy.analyze)`} data-testid="composer-analyse">Analyse</Button>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -215,7 +241,7 @@ export function ComposerPanel() {
         <div className="cmp-scroll">
           {elements.loading ? <ProgressBar value={null} label="Planning elements (closure, licences, verdicts)…" /> : null}
           {elements.error ? <div className="cmp-muted">{elements.error.message}</div> : null}
-          {(elements.data?.items ?? []).map((el) => <ElementCard key={el.id} el={el} firmwareKey={elements.data!.key} selected={selected === el.id} onSelect={() => setSelected(el.id)} onAdd={() => void add(elements.data!.key, el.id)} />)}
+          {(elements.data?.items ?? []).map((el) => <ElementCard key={el.id} el={el} firmwareKey={elements.data!.key} selected={selected === el.id} onSelect={() => { setSelected(el.id); setTogether([]); }} onAdd={() => void add(elements.data!.key, el.id)} />)}
           {selected && plan.data ? (
             <div className="cmp-plan cmp-section" data-testid="composer-plan">
               <h4>Extraction plan</h4>
@@ -228,6 +254,17 @@ export function ComposerPanel() {
               </div>
               <ul>{plan.data.reasons.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul>
               {plan.data.reimplementation ? <div className="cmp-muted">Alternative: {plan.data.reimplementation.why}</div> : null}
+              {siblings.length ? (
+                <div className="cmp-section" data-testid="composer-together">
+                  <h4>Extract together (one page)</h4>
+                  {siblings.map((s) => (
+                    <label key={s.id} style={{ display: 'block' }} title={`Also extract ${s.name} (${s.where ?? ''}) into the same element`}>
+                      <input type="checkbox" checked={together.includes(s.name)} onChange={(ev) => setTogether((t) => (ev.target.checked ? [...t, s.name] : t.filter((x) => x !== s.name)))} data-testid="composer-together-item" data-name={s.name} title={`Also extract ${s.name}`} /> {s.name}
+                    </label>
+                  ))}
+                  <Button icon={<Plus size={12} />} variant="primary" disabled={!!busy} onClick={() => void add(elements.data!.key, selected!, together).then(() => setTogether([]))} title="Add the selected routine and the ticked ones as one element (composer.add with extraSeeds)" data-testid="composer-add-together">Add together ({together.length + 1})</Button>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -249,6 +286,9 @@ export function ComposerPanel() {
               <div key={e.id} className="cmp-card" data-testid="composer-card" data-id={e.id} data-mode={e.mode}>
                 <div className="cmp-el-title"><span>{e.name}</span><Badge tone="muted" title="Role in the composition">{e.role}</Badge><Badge tone={verdictTone(e.verdict)} title={verdictTitle(e.verdict)}>{e.verdict}</Badge><Badge tone="default" title="Licence of the copied files">{e.licence ?? 'no licence'}</Badge><Badge tone={e.mode === 'reimplement' ? 'warn' : 'accent'} title="How it enters the project: copied source behind an adapter, canvas widgets, or a native reimplementation">{e.mode}</Badge></div>
                 <div className="cmp-el-why">{e.firmwareName} {e.version} · prefix {e.prefix}_ · {e.entityId}</div>
+                {e.mode === 'source' && ['instrument', 'dsp', 'effect', 'screen', 'widget'].includes(e.role) ? (
+                  <OriginalField element={e} onSave={(path) => run('Set original', async () => { await callTool('composer.setOptions', { elementId: e.id, options: { originalPackage: path || null } }); toast(path ? `Regression original of ${e.name}: ${path}` : `No regression original for ${e.name}`, { kind: 'ok' }); })} />
+                ) : null}
                 <div className="cmp-card-actions">
                   <Button variant="ghost" icon={<Copy size={12} />} onClick={() => void run('Copy to project', async () => { await callTool('composer.copyToProject', { elementIds: [e.id] }); toast(`${e.name} copied into the project with provenance`, { kind: 'ok' }); })} title="Copy it into the project: instrument / canvas component / control map, with provenance and licence (composer.copyToProject)" data-testid="composer-copy">Copy to project</Button>
                   <Button variant="ghost" icon={<Hammer size={12} />} onClick={() => void run('Reimplement', async () => { const r = await callTool<{ kind: string }>('composer.reimplement', { elementId: e.id }); toast(`Native ${r.kind} created`, { kind: 'ok' }); })} title="Create an FM1box-native replacement instead of copying code (composer.reimplement)" data-testid="composer-reimplement">Reimplement</Button>

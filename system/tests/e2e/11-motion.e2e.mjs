@@ -1,7 +1,7 @@
 // Screen-flow editor and motion timeline (§8 second paragraph; R8.5 R8.6 R8.7 R8.8 R17.1) in the real app.
 // Everything that claims interaction uses real pointer / keyboard input; tools are used for setup and as the oracle.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 
@@ -309,13 +309,28 @@ export const tests = {
       await a.shot('motion-flow-nodes');
 
       // live: an edit made elsewhere (tool) repaints the thumbnail without reopening the panel
+      // R17.1: preview feedback ≤ 100 ms. The clock starts in the page BEFORE the edit is sent (so the tool
+      // round trip, the project broadcast and the repaint all count) and stops on the first animation frame
+      // whose thumbnail pixels show the new background.
       const before = await thumbInfo(page, ids[1]);
-      ok(await a.tool('screen.rename', { screenId: ids[1], background: '#a00000' }), 'screen.rename');
-      await page.waitForFunction(([id, want]) => {
-        const c = document.querySelector(`[data-panel="motion.flowEditor"] [data-screen="${id}"] canvas.fm-motion-thumb`);
-        const d = c?.getContext('2d').getImageData(2, 2, 1, 1).data;
-        return d && d[0] === want[0] && d[1] === want[1] && d[2] === want[2];
-      }, [ids[1], expand565(rgb565('#a00000'))], { timeout: 5000 });
+      const repaintMs = [];
+      for (const bg of ['#a00000', '#00a000', '#a00000']) {
+        await page.evaluate(([id, want]) => {
+          const w = window;
+          w.__thumbT0 = performance.now(); w.__thumbMs = null;
+          const tick = () => {
+            const c = document.querySelector(`[data-panel="motion.flowEditor"] [data-screen="${id}"] canvas.fm-motion-thumb`);
+            const d = c?.getContext('2d').getImageData(2, 2, 1, 1).data;
+            if (d && d[0] === want[0] && d[1] === want[1] && d[2] === want[2]) w.__thumbMs = performance.now() - w.__thumbT0;
+            else if (performance.now() - w.__thumbT0 < 5000) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }, [ids[1], expand565(rgb565(bg))]);
+        ok(await a.tool('screen.rename', { screenId: ids[1], background: bg }), 'screen.rename');
+        await page.waitForFunction(() => window.__thumbMs != null, null, { timeout: 5000 });
+        repaintMs.push(Math.round(await page.evaluate(() => window.__thumbMs) * 10) / 10);
+      }
+      assert.ok(Math.max(...repaintMs) <= 100, `thumbnail repaints within 100 ms of a screen edit (R17.1): ${repaintMs.join(', ')} ms`);
       const after = await thumbInfo(page, ids[1]);
       assert.notEqual(after.hash, before.hash, 'thumbnail repainted');
       // a fourth screen appears as a fourth node; removing it removes the node
@@ -324,7 +339,7 @@ export const tests = {
       ok(await a.tool('screen.remove', { screenId: extra }), 'screen.remove');
       await flowNode(page, extra).waitFor({ state: 'detached', timeout: 5000 });
       await assertClean(a, errors);
-      return { metrics: { nodes: ids.length, thumbnailCssPx: after.cssW } };
+      return { metrics: { nodes: ids.length, thumbnailCssPx: after.cssW, thumbRepaintAfterEditMs: repaintMs.join('/') } };
     } finally { await a.cleanup(); }
   },
 
@@ -356,6 +371,9 @@ export const tests = {
         const deadline = Date.now() + 5000;
         do { const t = await thumbRgb(id); diff = diffRgb({ ...t, rgb: Uint8Array.from(t.rgb) }, want); if (!diff.mismatched) break; await page.waitForTimeout(100); } while (Date.now() < deadline);
         assert.equal(diff.mismatched, 0, `thumbnail of ${id} differs from screen.render in ${diff.mismatched} px (first ${JSON.stringify(diff.first)})`);
+        const thumb = `[data-panel="motion.flowEditor"] [data-screen="${id}"] canvas.fm-motion-thumb`;
+        assert.equal(await page.getAttribute(thumb, 'data-assets'), null, 'a thumbnail with its images loaded is not flagged');
+        assert.equal(await page.getAttribute(thumb, 'title'), null, 'and its tooltip carries no asset warning');
       }
       // the timeline preview of a transition between them
       const edgeId = ok(await a.tool('flow.addTransition', { from: home, to: menu, trigger: { type: 'button', ref: 'button.PLAY', event: 'press' } }), 'flow.addTransition').edgeId;
@@ -367,7 +385,46 @@ export const tests = {
       await page.mouse.click(g.xOf(110, 300), g.rulerY);
       await waitTlTime(page, 110);
       await oracle(motionId, 'scroll up with image widgets');
+      assert.equal(await page.locator(`${TL} [data-assets-issue]`).count(), 0, 'no asset warning in the preview once the images are drawn');
       await a.shot('motion-flow-images');
+      await assertClean(a, errors);
+    } finally { await a.cleanup(); }
+  },
+
+  async 'an image asset that cannot be loaded is called out on the thumbnail and in the preview, never shown as the real screen'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      const [home, menu] = await setup(a, 'Flow Broken Image', { workspace: false });
+      const pngPath = join(a.workspace, 'lost.png');
+      writePng(pngPath, 32, 32, (x, y) => [x * 8, y * 8, 128, 255]);
+      const imported = ok(await a.tool('screen.importImage', { path: pngPath, name: 'lost' }), 'screen.importImage');
+      ok(await a.tool('screen.addWidget', { screenId: home, type: 'image', x: 100, y: 100, w: 32, h: 32, props: { assetId: imported.assetId } }), 'screen.addWidget image');
+      // the imported file disappears from the project folder (e.g. deleted outside the app) before the Motion panels load it
+      const r = ok(await a.tool('screen.render', { screenId: menu, fileName: 'probe.png' }), 'screen.render (project folder)');
+      const projectDir = r.absolutePath.slice(0, r.absolutePath.length - r.path.length);
+      const assetFile = join(projectDir, imported.path);
+      assert.ok(existsSync(assetFile), `asset file exists before removal (${assetFile})`);
+      rmSync(assetFile);
+      const direct = await a.tool('screen.assetData', { assetId: imported.assetId });
+      assert.equal(direct.ok, false, 'the main process cannot load it either');
+      await openMotionWorkspace(a);
+      const thumb = `[data-panel="motion.flowEditor"] [data-screen="${home}"] canvas.fm-motion-thumb`;
+      await page.waitForFunction((sel) => document.querySelector(sel)?.dataset.assets === 'failed', thumb, { timeout: 5000 });
+      assert.match(await page.getAttribute(thumb, 'title'), /failed to load, drawn as magenta boxes/, 'the thumbnail tooltip says the picture is not the real screen');
+      assert.match(await page.getAttribute(thumb, 'title'), new RegExp(imported.assetId), 'and names the asset');
+      assert.equal(await page.getAttribute(`[data-panel="motion.flowEditor"] [data-screen="${menu}"] canvas.fm-motion-thumb`, 'data-assets'), null, 'a screen without the image is not flagged');
+      // the timeline preview of a transition from that screen says so too
+      const edgeId = ok(await a.tool('flow.addTransition', { from: home, to: menu, trigger: { type: 'button', ref: 'button.PLAY', event: 'press' } }), 'flow.addTransition').edgeId;
+      const motionId = ok(await a.tool('motion.create', { preset: 'slide', durationMs: 300, assignToEdgeId: edgeId }), 'motion.create').motionId;
+      await selectEdge(a, edgeId);
+      await page.waitForSelector(`${TL}[data-motion="${motionId}"]`);
+      const warn = page.locator(`${TL} .fm-motion-preview-info [data-assets-issue="failed"]`);
+      await warn.waitFor({ timeout: 5000 });
+      assert.match(await warn.textContent(), /image assets failed to load/);
+      assert.match(await warn.getAttribute('title'), /does not exist|cannot be decoded/, `the reason from the main process is shown (${await warn.getAttribute('title')})`);
+      await a.shot('motion-asset-failed');
       await assertClean(a, errors);
     } finally { await a.cleanup(); }
   },
@@ -404,6 +461,9 @@ export const tests = {
         drop = { box: await nodeBox(page, ids[0]), pos: await nodePos(page, ids[0]) };
         await page.mouse.up();
       });
+      // R17.1 editor feedback 16–33 ms: the frame interval while dragging stays within the 33 ms ceiling
+      assert.ok(frames.n >= 20, `frames were sampled during the drag (${frames.n})`);
+      assert.ok(frames.p95 <= 33, `node-drag frame interval p95 ≤ 33 ms (R17.1): p50 ${frames.p50}, p95 ${frames.p95}, max ${frames.max} ms`);
       // the node travels with the pointer (the library starts a drag after a 1 px threshold, i.e. one pointer step here)
       assert.ok(Math.abs(drop.box.x - (b0.x - 140)) <= 4 && Math.abs(drop.box.y - (b0.y + 90)) <= 4, `node travelled with the pointer (${JSON.stringify(drop.box)} from ${JSON.stringify(b0)})`);
       assert.ok(Math.abs(drop.pos.x - (pos0.x - 140 / zoom)) <= 4 / zoom && Math.abs(drop.pos.y - (pos0.y + 90 / zoom)) <= 4 / zoom, 'flow-space displacement = pointer displacement / zoom');
@@ -789,6 +849,10 @@ export const tests = {
       const eRec = await add(home, edit, { type: 'button', ref: 'button.REC', event: 'press' }, { condition: 'mode == 1' });
       const eMidi = await add(menu, home, { type: 'midi', ref: 'note:60', event: 'on' });
       const eKey = await add(edit, menu, { type: 'button', ref: 'key.03', event: 'press' });
+      // R8.6 state trigger (fires when a variable changes) and R8.5 modifier ("while EDIT is held")
+      ok(await a.tool('flow.setVariable', { name: 'level', initial: 0 }), 'flow.setVariable level');
+      const eState = await add(home, menu, { type: 'state', ref: 'level', event: 'change' });
+      const eMod = await add(menu, edit, { type: 'button', ref: 'button.HOME', event: 'press', modifier: 'button.EDIT' });
       const motionId = ok(await a.tool('motion.create', { preset: 'slide', durationMs: 1200, assignToEdgeId: ePlay, name: 'Slow slide' }), 'motion.create').motionId;
       const before = await projectDoc(a);
       const depth = await undoDepth(a);
@@ -893,6 +957,39 @@ export const tests = {
       await sim.locator('button[data-midi="note-on"]').click();
       await waitActive(home, 'MIDI note 60');
       assert.deepEqual(await activeEdges(), [eMidi]);
+
+      // state trigger: typing a new value of "level" into the simulator fires Home → Menu
+      const levelInput = sim.locator('input[aria-label="Simulated value of level"]');
+      await levelInput.scrollIntoViewIfNeeded();
+      await levelInput.click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('3');
+      await page.keyboard.press('Enter');
+      await waitActive(menu, 'state trigger on level');
+      assert.deepEqual(await activeEdges(), [eState], 'the state-triggered transition is the one taken');
+
+      // modifier: HOME alone does nothing on Menu; Shift+click latches EDIT (held), then HOME takes Menu → Edit
+      await press('button.HOME');
+      await page.waitForFunction(() => /button\.HOME press/.test(document.querySelector('.fm-motion-sim-log')?.textContent ?? ''));
+      assert.deepEqual(await activeScreens(), [menu], 'without the modifier held, HOME does not match');
+      const editBtn = sim.locator('button[data-control="button.EDIT"]');
+      await editBtn.scrollIntoViewIfNeeded();
+      const eb = await editBtn.boundingBox();
+      await page.mouse.move(eb.x + eb.width / 2, eb.y + eb.height / 2);
+      await page.keyboard.down('Shift');
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.keyboard.up('Shift');
+      await page.waitForTimeout(100);
+      assert.match(await editBtn.getAttribute('class'), /is-active/, 'Shift+click latches EDIT: it stays held after the pointer is released');
+      await press('button.HOME');
+      await waitActive(edit, 'HOME while EDIT is latched');
+      assert.deepEqual(await activeEdges(), [eMod], 'the modifier transition is the one taken');
+      // a plain click on the latched button releases it
+      await press('button.EDIT');
+      await page.waitForFunction(() => !document.querySelector('.fm-motion-sim button[data-control="button.EDIT"]')?.classList.contains('is-active'));
+      // the 1500 ms timer of Edit brings the flow back to Home
+      await waitActive(home, 'timer after the modifier transition');
       await a.shot('motion-simulate-walked');
 
       // a held button shows as held until the pointer is released
@@ -938,8 +1035,13 @@ export const tests = {
         { type: 'button', control: 'button.REC', action: 'press' }, { type: 'button', control: 'button.REC', action: 'release' },
         { type: 'button', control: 'key.03', action: 'press' }, { type: 'button', control: 'key.03', action: 'release' },
         { type: 'midi', kind: 'note', note: 61, on: true }, { type: 'midi', kind: 'note', note: 60, on: true },
+        { type: 'state', name: 'level', value: 3 },
+        { type: 'button', control: 'button.HOME', action: 'press' }, { type: 'button', control: 'button.HOME', action: 'release' },
+        { type: 'button', control: 'button.EDIT', action: 'press' },
+        { type: 'button', control: 'button.HOME', action: 'press' }, { type: 'button', control: 'button.HOME', action: 'release' },
+        { type: 'button', control: 'button.EDIT', action: 'release' }, { type: 'tick', ms: 1600 },
       ] }), 'flow.simulate');
-      assert.deepEqual(script.visited, [home, menu, edit, home, edit, menu, home], 'flow.simulate visits the same screens');
+      assert.deepEqual(script.visited, [home, menu, edit, home, edit, menu, home, menu, edit, home], 'flow.simulate visits the same screens');
       assert.equal(script.final.screen, home);
 
       await panel.getByRole('button', { name: 'Simulate' }).click();
@@ -1061,7 +1163,9 @@ export const tests = {
       });
       const lat = pct(await page.evaluate(() => window.__scrubLat));
       assert.ok(lat.n >= 300, `pointer moves were delivered (${lat.n})`);
-      assert.ok(ft.p95 < 50, `scrubbing keeps the frame interval p95 under 50 ms (${ft.p95} ms)`);
+      // R17.1 editor feedback 16–33 ms: both the frame interval and the pointer-to-frame latency
+      assert.ok(ft.p95 <= 33, `scrub frame interval p95 ≤ 33 ms (R17.1): p50 ${ft.p50}, p95 ${ft.p95}, max ${ft.max} ms`);
+      assert.ok(lat.p95 <= 33, `scrub pointer-to-frame latency p95 ≤ 33 ms (R17.1): p50 ${lat.p50}, p95 ${lat.p95} ms`);
 
       // playback: Play runs the playhead in real time (looping), Space on the track canvas pauses it
       const play = page.locator(`${TL} .fm-motion-toolbar button[aria-label="Play"]`);
@@ -1085,6 +1189,7 @@ export const tests = {
       assert.ok(firstCycle.length >= 3 && firstCycle.every((t, i) => i === 0 || t > firstCycle[i - 1]), `the playhead advances while playing (${seq.join(',')})`);
       assert.ok(seq.includes(d), `playback reaches the end (${d} ms) (${seq.join(',')})`);
       assert.ok(wrapped, `looping playback starts again (${seq.join(',')})`);
+      assert.ok(pb.p95 <= 33, `playback frame interval p95 ≤ 33 ms (R17.1): p50 ${pb.p50}, p95 ${pb.p95}, max ${pb.max} ms`);
       const seen = (await tlTime(page)).t;
       assert.ok(seen >= 0 && seen <= d, `playhead within the motion (${seen})`);
       await tlGrid(page).focus();
@@ -1293,7 +1398,7 @@ export const tests = {
     } finally { await a.cleanup(); }
   },
 
-  async 'cost badge: every preset classified like motion.cost; unsupported effects flagged with their reason; motion inspector offers the cheaper alternative'({ launchApp }) {
+  async 'cost badge mirrors motion.cost for every preset and updates within 500 ms of a keyboard preset change; unsupported effects flagged with their reason; frame-time estimate shown; motion inspector applies the cheaper alternative'({ launchApp }) {
     const a = await launchApp();
     const errors = watch(a.page);
     const { page } = a;
@@ -1321,10 +1426,42 @@ export const tests = {
           const title = await tlBadge.getAttribute('title');
           assert.ok(title.startsWith(c.reason ?? c.reasons?.[0] ?? ''), `tooltip starts with the reason (${title.slice(0, 120)} / ${JSON.stringify(c).slice(0, 200)})`);
           assert.match(title, /Estimate \(inferred, not measured\)/, 'the tooltip says it is an estimate');
+          assert.ok(title.includes(`frame time about ${c.frameMs} ms (peak ${c.peakFrameMs} ms, budget ${c.frameBudgetMs} ms)`), `the tooltip carries the estimated frame time of motion.cost (${title})`);
           assert.equal(await tlProblems.count(), 0);
           classes[`${kind}${dir ? `-${dir}` : ''}`] = c.classification;
         }
       }
+      // the model classifies these presets as follows (a regression in the model shows up here, not only in unit tests)
+      assert.equal(classes.none, 'ok');
+      assert.equal(classes['wipe-up'], 'ok');
+      assert.equal(classes.fade, 'expensive', 'full-screen blending is expensive');
+
+      // R17.1 cached resource estimates ≤ 500 ms: real keyboard input on the Preset select; the clock starts in
+      // the page before the key press and stops on the first frame whose badge tooltip has changed
+      const presetSel = page.locator(`${TL} .fm-motion-toolbar select[aria-label="Preset"]`);
+      await presetSel.focus();
+      const badgeMs = [];
+      for (const key of ['ArrowUp', 'ArrowDown', 'ArrowUp', 'ArrowDown']) {
+        await page.evaluate((sel) => {
+          const w = window;
+          const badge = () => [...document.querySelectorAll(`${sel} .fm-motion-toolbar .fm-badge`)].find((b) => / · est\.$/.test(b.textContent ?? ''));
+          const old = badge()?.getAttribute('title');
+          w.__badgeT0 = performance.now(); w.__badgeMs = null;
+          const tick = () => {
+            const t = badge()?.getAttribute('title');
+            if (t && t !== old) w.__badgeMs = performance.now() - w.__badgeT0;
+            else if (performance.now() - w.__badgeT0 < 5000) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }, TL);
+        await page.keyboard.press(key);
+        await page.waitForFunction(() => window.__badgeMs != null, null, { timeout: 5000 });
+        badgeMs.push(Math.round(await page.evaluate(() => window.__badgeMs) * 10) / 10);
+      }
+      assert.ok(Math.max(...badgeMs) <= 500, `cost badge updates within 500 ms of a preset change (R17.1): ${badgeMs.join(', ')} ms`);
+      await waitForProject(a, (p) => p.motions[motionId].kind === 'fade', 'back on fade after the key presses');
+      const fadeBadge = ok(await a.tool('motion.cost', { motionId }), 'motion.cost fade (keyboard)');
+      await waitBadge(fadeBadge.classification);
 
       // sprite preset without a sprite asset: unsupported, the problem is named, renderFrames refuses
       await page.locator(`${TL} .fm-motion-toolbar select[aria-label="Preset"]`).selectOption('sprite');
@@ -1369,24 +1506,31 @@ export const tests = {
       await page.locator(`${TL} .fm-motion-keybar input[aria-label="Keyframe time"]`).waitFor();
       assert.deepEqual(await untitledControls(page, `${TL}, [data-testid="inspector"] [data-inspector="motion"]`), [], 'controls without a tooltip');
 
-      // back to a preset from the motion inspector: fade; if it is not "ok", the inspector names a cheaper
-      // preset and one click applies it
+      // back to a preset from the motion inspector: fade is expensive (asserted above), so the inspector names a
+      // cheaper preset and one click applies it
       await mi.locator('select[aria-label="Motion kind"]').selectOption('fade');
       await waitForProject(a, (p) => p.motions[motionId].kind === 'fade' && p.motions[motionId].tracks.length === 0, 'fade from the inspector');
       const fade = ok(await a.tool('motion.cost', { motionId }), 'motion.cost fade');
+      assert.equal(fade.classification, 'expensive', 'fade is expensive, so the alternative path below must run');
       await page.waitForFunction((want) => document.querySelector('[data-inspector="motion"] .fm-badge')?.textContent === `${want} · est.`, fade.classification);
-      let alternative = null;
-      if (fade.classification !== 'ok') {
-        assert.ok(fade.alternative, `motion.cost suggests an alternative for ${fade.classification} (${JSON.stringify(fade).slice(0, 300)})`);
-        const use = mi.getByRole('button', { name: new RegExp(`^Use ${fade.alternative.kind}`) });
-        await use.click();
-        await waitForProject(a, (p) => p.motions[motionId].kind === fade.alternative.kind, 'alternative applied');
-        await page.waitForFunction(() => document.querySelector('[data-inspector="motion"] .fm-badge')?.textContent === 'ok · est.');
-        await waitBadge('ok');
-        alternative = `${fade.alternative.kind}${fade.alternative.direction ? `-${fade.alternative.direction}` : ''}`;
-      }
+      // the estimated frame time (R8.8 timing) is shown with its basis, labelled as an estimate
+      const ftRow = mi.locator('[data-testid="motion-cost-frametime"]');
+      await page.waitForFunction(([want]) => (document.querySelector('[data-inspector="motion"] [data-testid="motion-cost-frametime"]')?.textContent ?? '').includes(want), [`≈${fade.frameMs} ms mean, ${fade.peakFrameMs} ms peak (budget ${fade.frameBudgetMs} ms`]);
+      assert.match(await ftRow.textContent(), new RegExp(`≤${fade.achievableHz} fps\\) est\\.`));
+      assert.match(await ftRow.getAttribute('title'), /^Inferred, not measured: push .* at a 12 MHz display bus \+ compose .* at 360 MHz\. Both clocks and the cycles per pixel are assumptions\.$/);
+      const fadeFull = ok(await a.tool('motion.cost', { motionId }), 'motion.cost fade (full)');
+      assert.ok(fadeFull.frameTimeMs && fadeFull.frameTimeMs.peak === fade.peakFrameMs, 'motion.cost returns the frame-time breakdown');
+      assert.deepEqual(fadeFull.timingBasis, { displayBusHz: 12e6, cpuHz: 360e6 });
+      assert.ok(fadeFull.assumptions.some((s) => /12 MHz display bus .*\(not measured\)/.test(s)), 'the assumption behind the frame time is listed');
+      assert.ok(fade.alternative, `motion.cost suggests an alternative for ${fade.classification} (${JSON.stringify(fade).slice(0, 300)})`);
+      const use = mi.getByRole('button', { name: new RegExp(`^Use ${fade.alternative.kind}`) });
+      await use.click();
+      await waitForProject(a, (p) => p.motions[motionId].kind === fade.alternative.kind, 'alternative applied');
+      await page.waitForFunction(() => document.querySelector('[data-inspector="motion"] .fm-badge')?.textContent === 'ok · est.');
+      await waitBadge('ok');
+      const alternative = `${fade.alternative.kind}${fade.alternative.direction ? `-${fade.alternative.direction}` : ''}`;
       await assertClean(a, errors);
-      return { metrics: { classes: JSON.stringify(classes), fade: fade.classification, alternative } };
+      return { metrics: { classes: JSON.stringify(classes), fade: fade.classification, alternative, badgeUpdateAfterKeyMs: badgeMs.join('/'), fadeFrameMs: `${fade.frameMs} mean / ${fade.peakFrameMs} peak (est., budget ${fade.frameBudgetMs})` } };
     } finally { await a.cleanup(); }
   },
 
@@ -1441,14 +1585,40 @@ export const tests = {
       // the same flow editor is docked at the bottom of the Screens workspace
       await page.click('.fm-workspace-tabs [data-tab="screens"]');
       await page.waitForSelector('[data-testid="dock"][data-workspace="screens"]');
-      const flowTab = page.locator('.dv-tab', { hasText: /^Flow$/ });
-      if (await flowTab.count()) await flowTab.first().click();
+      // which panel instances are open is read from the dock itself: the Screens placements, not the Motion ones
+      // (both render the same component, so the data-panel attribute alone cannot tell them apart)
+      await page.waitForFunction(() => {
+        const ids = (document.querySelector('[data-testid="dock"]')?.getAttribute('data-panels') ?? '').split(' ');
+        return ids.includes('motion.flowEditor.screens') && ids.includes('motion.timeline.screens') && !ids.includes('motion.flowEditor') && !ids.includes('motion.timeline');
+      }, null, { timeout: 10000 });
+      const dockPanels = (await page.getAttribute('[data-testid="dock"]', 'data-panels')).split(' ');
+      const flowTab = page.locator('[data-testid="dock"] .dv-tab', { hasText: /^Flow$/ });
+      assert.equal(await flowTab.count(), 1, 'one Flow tab in the Screens workspace');
+      await flowTab.click();
       await page.waitForSelector('[data-panel="motion.flowEditor"] .react-flow__node', { timeout: 10000 });
+      assert.equal(await page.locator('[data-panel="motion.flowEditor"]').count(), 1, 'exactly one flow editor instance is mounted');
       assert.equal(await page.locator('[data-panel="motion.flowEditor"] .react-flow__node').count(), 3);
       assert.equal(await page.locator('[data-panel="motion.flowEditor"] .fm-motion-edge-label').count(), 3);
       await a.shot('motion-flow-in-screens-workspace');
+      // the Timeline tab of the Screens workspace: selecting a transition there shows its motion, preview drawn
+      await selectEdge(a, e1);
+      const tlTab = page.locator('[data-testid="dock"] .dv-tab', { hasText: /^Timeline$/ });
+      assert.equal(await tlTab.count(), 1, 'one Timeline tab in the Screens workspace');
+      await tlTab.click();
+      const e1Motion = (await projectDoc(a)).flow.edges.find((e) => e.id === e1).motionId;
+      await page.waitForSelector(`${TL}[data-motion="${e1Motion}"]`, { state: 'visible', timeout: 10000 });
+      assert.equal(await page.locator(TL).count(), 1, 'exactly one timeline instance is mounted');
+      const g = await tlGeometry(page);
+      const dur = (await tlTime(page)).d;
+      assert.ok(dur > 0, `the new motion has a duration (${dur} ms)`);
+      const half = Math.round(dur / 2);
+      await page.mouse.click(g.xOf(half, dur), g.rulerY);
+      await waitTlTime(page, half);
+      const oracle = await makeOracle(a, home, menu);
+      await oracle(e1Motion, 'Screens-workspace timeline preview');
+      await a.shot('motion-timeline-in-screens-workspace');
       await assertClean(a, errors);
-      return { metrics: { stats: JSON.stringify(out.stats).slice(0, 400), tablesLines: meta.lines, files: out.files.map((f) => `${f.path}:${f.bytes}`).join(' ') } };
+      return { metrics: { dockPanels: dockPanels.filter((d) => d.startsWith('motion.')).join(' '), stats: JSON.stringify(out.stats).slice(0, 400), tablesLines: meta.lines, files: out.files.map((f) => `${f.path}:${f.bytes}`).join(' ') } };
     } finally { await a.cleanup(); }
   },
 };

@@ -86,6 +86,29 @@ describe('motion cost estimates', () => {
     expect(fade.flashBytes).toBe(fade.tableBytes);
   });
 
+  it('estimates frame time in ms from the assumed display bus and CPU clocks, labelled as an assumption', () => {
+    expect(target.displayBusHz).toMatchObject({ value: 12_000_000, confidence: 'inferred' });
+    expect(target.cpuHz).toMatchObject({ value: 360_000_000, confidence: 'inferred' }); // profile cpu.mhz is unknown
+    // the model reproduces the community measurement it is calibrated on: a 240x72 strip at 12 MHz took 23 ms
+    expect((240 * 72 * 16 * 1000) / target.displayBusHz.value).toBeCloseTo(23.04, 2);
+    const strip = cost({ kind: 'wipe', direction: 'down', durationMs: 100 });
+    expect(strip.frameTimeMs.pushPeak).toBeCloseTo((strip.pixelsPerFrame.peak * 16 * 1000) / 12e6, 2);
+    const push = cost({ kind: 'scroll', direction: 'up', durationMs: 200 });
+    // full screen: push 57600 px x 16 bit / 12 MHz = 76.8 ms; render 57600 x 12 cycles / 360 MHz = 1.92 ms
+    expect(push.frameTimeMs).toMatchObject({ pushPeak: 76.8, cpuPeak: 1.92, peak: 78.72 });
+    expect(push.frameBudgetMs).toBe(33.33);
+    expect(push.achievableHz).toBe(12);
+    expect(push.timingBasis).toEqual({ displayBusHz: 12e6, cpuHz: 360e6 });
+    expect(push.assumptions.join('\n')).toMatch(/peak frame time 78.72 ms exceeds the 33.33 ms budget of 30 fps/);
+    expect(push.assumptions.join('\n')).toMatch(/12 MHz display bus .*\(not measured\)/);
+    const fade = cost({ kind: 'fade', durationMs: 200 });
+    expect(fade.frameTimeMs.cpuPeak).toBeGreaterThan(push.frameTimeMs.cpuPeak); // two renders + blends
+    const wipe = cost({ kind: 'wipe', direction: 'down', durationMs: 200 });
+    expect(wipe.frameTimeMs.peak).toBeLessThan(wipe.frameBudgetMs);
+    expect(wipe.assumptions.join('\n')).not.toMatch(/exceeds the .* budget/);
+    expect(cost({ kind: 'none' })).toMatchObject({ achievableHz: null, frameTimeMs: { mean: 0, peak: 0 } });
+  });
+
   it('classifies cheap presets ok, blending expensive, and suggests a cheaper preset the model itself rates ok', () => {
     expect(cost({ kind: 'slide', direction: 'left' }).classification).toBe('ok');
     expect(cost({ kind: 'slide', direction: 'up' }).classification).toBe('ok');
@@ -139,6 +162,12 @@ describe('motion cost estimates', () => {
     expect(spriteEnvOf(p, p.motions.s_nosize!)).toBeUndefined();
     // a sheet whose height does not divide by its frame count is not a valid sprite
     expect(spriteEnvOf({ assets: { odd: { ...p.assets.small!, id: 'odd', height: 250 } } }, motion('o', { kind: 'sprite', spriteAssetId: 'odd' }))).toBeUndefined();
+    // ... and is reported with its real cause, not the generic "no sprite asset"
+    const odd = estimateMotionCost(motion('o', { kind: 'sprite', spriteAssetId: 'odd' }), target, { project: { screens: {}, assets: { odd: { ...p.assets.small!, id: 'odd', height: 250 } } } });
+    expect(odd.findings.map((f) => f.code)).toEqual(['sprite_invalid_sheet']);
+    expect(odd.classification).toBe('unsupported');
+    expect(odd.reason).toMatch(/250 does not divide by 8/);
+    expect(estimateProjectMotionCost(p, 's_nosize', fm1).findings.map((f) => f.code)).toEqual(['sprite_missing']);
     const small = estimateProjectMotionCost(p, 's_small', fm1);
     expect(small).toMatchObject({ classification: 'ok', spriteFlashBytes: 8 * 32 * 32 * 2, extraRamBytes: 0 });
     expect(small.flashBytes).toBe(small.spriteFlashBytes + small.tableBytes);

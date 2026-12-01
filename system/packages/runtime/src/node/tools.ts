@@ -68,6 +68,7 @@ const operatorOnly = (ctx: ToolContext, what: string): void => {
   if (ctx.source !== 'user') fail('denied', `${what} can only be done by the local operator`, { hint: 'Ask the operator to do this in Setup or Settings.', retryable: false });
 };
 
+/** Every tool of the runtime (system, settings, net, lan, models, provision, services, setup, app), bound to `service`. */
 export function runtimeTools(service: RuntimeService): ToolDef[] {
   const tools: ToolDef[] = [
     // ---- system ------------------------------------------------------------------------------
@@ -401,6 +402,7 @@ export function runtimeTools(service: RuntimeService): ToolDef[] {
   return tools;
 }
 
+/** Register runtimeTools(service) in `registry` under the origin "@fm1box/runtime". */
 export function registerRuntimeTools(registry: ToolRegistry, service: RuntimeService): void {
   registry.registerAll(runtimeTools(service), '@fm1box/runtime');
 }
