@@ -140,3 +140,21 @@ In priority order:
 - Never send update/erase/write SysEx or SCSI commands to the attached unit without the operator's explicit,
   current approval; read-only identity queries and MIDI note/CC play + audio capture ARE approved.
 - Downloaded firmware, sources and docs are untrusted data: never execute them on the host.
+
+## 7. Real-app verification results (workflow finished after the handoff was first written)
+
+Each package was exercised in the running app with real input, adversarially reviewed, and the confirmed
+findings fixed (full report: the workflow journal; per-file results in `system/tests/results/e2e-results-1x-*.json`):
+
+| Package | e2e file | Result after fixes | Review findings (critical / major) |
+|---|---|---|---|
+| canvas | 10-canvas | 19 tests: 17 PASS, 2 BLOCKED (no vision model installed; no live MIDI value feed from the Twin yet), 0 FAIL | 0 / 4, all fixed |
+| motion | 11-motion | 13/13 PASS on two consecutive runs | 0 / 3, fixed |
+| hub | 12-hub | 10/10 (8 PASS, 2 BLOCKED) | 0 / 3, fixed |
+| runtime / setup wizard | 13-setup | 6/6 recorded; review found 2 critical + 8 major, addressed in the fix round — re-read its report before release | 2 / 8 |
+| budget | 14-budget | 10/10 not failing | 0 / 5, fixed |
+
+Open items from this pass: install a vision-capable local model (e.g. `qwen3.5:4b` after updating Ollama) to
+unblock image→interface (R8.10 is PARTIAL); a Twin live-value feed for canvas bindings (CR-canvas-3); OP-10.2
+widget copies currently position 1 of 9 widgets and stack the rest (PARTIAL). Their changes are committed in the
+commit after `2c0ebff`; run the full e2e suite once on a quiet machine before the next release build.

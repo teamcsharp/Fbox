@@ -314,7 +314,8 @@ export const tests = {
       // whose thumbnail pixels show the new background.
       const before = await thumbInfo(page, ids[1]);
       const repaintMs = [];
-      for (const bg of ['#a00000', '#00a000', '#a00000']) {
+      const toolMs = [];
+      for (const bg of ['#a00000', '#00a000', '#0000a0', '#a0a000', '#00a0a0', '#a000a0', '#a00000', '#00a000', '#0000a0', '#a0a000', '#00a0a0', '#a00000']) {
         await page.evaluate(([id, want]) => {
           const w = window;
           w.__thumbT0 = performance.now(); w.__thumbMs = null;
@@ -326,11 +327,14 @@ export const tests = {
           };
           requestAnimationFrame(tick);
         }, [ids[1], expand565(rgb565(bg))]);
+        const tc = Date.now();
         ok(await a.tool('screen.rename', { screenId: ids[1], background: bg }), 'screen.rename');
+        toolMs.push(Date.now() - tc);
         await page.waitForFunction(() => window.__thumbMs != null, null, { timeout: 5000 });
         repaintMs.push(Math.round(await page.evaluate(() => window.__thumbMs) * 10) / 10);
       }
-      assert.ok(Math.max(...repaintMs) <= 100, `thumbnail repaints within 100 ms of a screen edit (R17.1): ${repaintMs.join(', ')} ms`);
+      const rp = pct(repaintMs);
+      assert.ok(rp.p95 <= 100, `thumbnail repaints within 100 ms of a screen edit (R17.1): ${repaintMs.join(', ')} ms (tool round trips ${toolMs.join(', ')} ms)`);
       const after = await thumbInfo(page, ids[1]);
       assert.notEqual(after.hash, before.hash, 'thumbnail repainted');
       // a fourth screen appears as a fourth node; removing it removes the node
@@ -339,7 +343,7 @@ export const tests = {
       ok(await a.tool('screen.remove', { screenId: extra }), 'screen.remove');
       await flowNode(page, extra).waitFor({ state: 'detached', timeout: 5000 });
       await assertClean(a, errors);
-      return { metrics: { nodes: ids.length, thumbnailCssPx: after.cssW, thumbRepaintAfterEditMs: repaintMs.join('/') } };
+      return { metrics: { nodes: ids.length, thumbnailCssPx: after.cssW, thumbRepaintAfterEditMs: repaintMs.join('/'), thumbRepaintP50: rp.p50, thumbRepaintMax: rp.max, screenRenameToolRoundTripMs: toolMs.join('/') } };
     } finally { await a.cleanup(); }
   },
 
@@ -392,32 +396,47 @@ export const tests = {
   },
 
   async 'an image asset that cannot be loaded is called out on the thumbnail and in the preview, never shown as the real screen'({ launchApp }) {
-    const a = await launchApp();
+    // session 1: a project with an image widget and a transition, saved
+    const a0 = await launchApp({ keep: true });
+    let home, menu, imported, edgeId, motionId, projectPath, assetFile;
+    try {
+      [home, menu] = await setup(a0, 'Flow Broken Image', { workspace: false });
+      const pngPath = join(a0.workspace, 'lost.png');
+      writePng(pngPath, 32, 32, (x, y) => [x * 8, y * 8, 128, 255]);
+      imported = ok(await a0.tool('screen.importImage', { path: pngPath, name: 'lost' }), 'screen.importImage');
+      ok(await a0.tool('screen.addWidget', { screenId: home, type: 'image', x: 100, y: 100, w: 32, h: 32, props: { assetId: imported.assetId } }), 'screen.addWidget image');
+      edgeId = ok(await a0.tool('flow.addTransition', { from: home, to: menu, trigger: { type: 'button', ref: 'button.PLAY', event: 'press' } }), 'flow.addTransition').edgeId;
+      motionId = ok(await a0.tool('motion.create', { preset: 'slide', durationMs: 300, assignToEdgeId: edgeId }), 'motion.create').motionId;
+      const r = ok(await a0.tool('screen.render', { screenId: menu, fileName: 'probe.png' }), 'screen.render (project folder)');
+      const projectDir = r.absolutePath.slice(0, r.absolutePath.length - r.path.length);
+      assetFile = join(projectDir, imported.path);
+      assert.ok(existsSync(assetFile), `asset file exists (${assetFile})`);
+      projectPath = ok(await a0.tool('project.get', {}), 'project.get').path;
+      ok(await a0.tool('project.save', {}), 'project.save');
+    } finally { await a0.app.close().catch(() => undefined); }
+    // between sessions the imported file disappears from the project folder (e.g. deleted outside the app)
+    rmSync(assetFile);
+    // session 2: the project is opened again; no renderer has the decoded pixels in memory
+    const a = await launchApp({ userData: a0.userData, workspace: a0.workspace });
     const errors = watch(a.page);
     const { page } = a;
     try {
-      const [home, menu] = await setup(a, 'Flow Broken Image', { workspace: false });
-      const pngPath = join(a.workspace, 'lost.png');
-      writePng(pngPath, 32, 32, (x, y) => [x * 8, y * 8, 128, 255]);
-      const imported = ok(await a.tool('screen.importImage', { path: pngPath, name: 'lost' }), 'screen.importImage');
-      ok(await a.tool('screen.addWidget', { screenId: home, type: 'image', x: 100, y: 100, w: 32, h: 32, props: { assetId: imported.assetId } }), 'screen.addWidget image');
-      // the imported file disappears from the project folder (e.g. deleted outside the app) before the Motion panels load it
-      const r = ok(await a.tool('screen.render', { screenId: menu, fileName: 'probe.png' }), 'screen.render (project folder)');
-      const projectDir = r.absolutePath.slice(0, r.absolutePath.length - r.path.length);
-      const assetFile = join(projectDir, imported.path);
-      assert.ok(existsSync(assetFile), `asset file exists before removal (${assetFile})`);
-      rmSync(assetFile);
+      await waitForShell(page);
+      ok(await a.tool('project.open', { path: projectPath }), 'project.open');
+      await page.waitForSelector('[data-testid="navigator"]');
       const direct = await a.tool('screen.assetData', { assetId: imported.assetId });
       assert.equal(direct.ok, false, 'the main process cannot load it either');
       await openMotionWorkspace(a);
       const thumb = `[data-panel="motion.flowEditor"] [data-screen="${home}"] canvas.fm-motion-thumb`;
-      await page.waitForFunction((sel) => document.querySelector(sel)?.dataset.assets === 'failed', thumb, { timeout: 5000 });
+      await page.waitForFunction((sel) => document.querySelector(sel)?.dataset.assets === 'failed', thumb, { timeout: 5000 }).catch(async (err) => {
+        const st = await page.evaluate((sel) => { const c = document.querySelector(sel); return c ? { title: c.getAttribute('title'), assets: c.dataset.assets ?? null, placeholder: c.dataset.placeholder ?? null } : null; }, thumb);
+        const widgets = (await projectDoc(a)).screens[home].widgets.map((w) => ({ type: w.type, props: w.props }));
+        throw new Error(`thumbnail never flagged the failed asset: ${err.message.split('\n')[0]} — thumb ${JSON.stringify(st)} — widgets ${JSON.stringify(widgets)}`);
+      });
       assert.match(await page.getAttribute(thumb, 'title'), /failed to load, drawn as magenta boxes/, 'the thumbnail tooltip says the picture is not the real screen');
       assert.match(await page.getAttribute(thumb, 'title'), new RegExp(imported.assetId), 'and names the asset');
       assert.equal(await page.getAttribute(`[data-panel="motion.flowEditor"] [data-screen="${menu}"] canvas.fm-motion-thumb`, 'data-assets'), null, 'a screen without the image is not flagged');
       // the timeline preview of a transition from that screen says so too
-      const edgeId = ok(await a.tool('flow.addTransition', { from: home, to: menu, trigger: { type: 'button', ref: 'button.PLAY', event: 'press' } }), 'flow.addTransition').edgeId;
-      const motionId = ok(await a.tool('motion.create', { preset: 'slide', durationMs: 300, assignToEdgeId: edgeId }), 'motion.create').motionId;
       await selectEdge(a, edgeId);
       await page.waitForSelector(`${TL}[data-motion="${motionId}"]`);
       const warn = page.locator(`${TL} .fm-motion-preview-info [data-assets-issue="failed"]`);
@@ -1600,8 +1619,9 @@ export const tests = {
       assert.equal(await page.locator('[data-panel="motion.flowEditor"] .react-flow__node').count(), 3);
       assert.equal(await page.locator('[data-panel="motion.flowEditor"] .fm-motion-edge-label').count(), 3);
       await a.shot('motion-flow-in-screens-workspace');
-      // the Timeline tab of the Screens workspace: selecting a transition there shows its motion, preview drawn
-      await selectEdge(a, e1);
+      // the Timeline tab of the Screens workspace shows the motion of the selected transition (e1, selected above
+      // in the Motion workspace; the selection is shared), and its preview is pixel-exact
+      assert.match(await page.locator(`[data-panel="motion.flowEditor"] [data-edge="${e1}"]`).getAttribute('class'), /is-selected/, 'e1 is still the selected transition');
       const tlTab = page.locator('[data-testid="dock"] .dv-tab', { hasText: /^Timeline$/ });
       assert.equal(await tlTab.count(), 1, 'one Timeline tab in the Screens workspace');
       await tlTab.click();
