@@ -24,10 +24,6 @@ export interface Check {
 
 export type FlashMode = 'app-only' | 'full-restore';
 
-/** The phrase the operator must type for a full restore; it names the device so it cannot be reused blindly. */
-export function fullRestorePhrase(deviceIdentity: string | null): string {
-  return `OVERWRITE BOOT HEAD ON ${deviceIdentity ?? 'UNKNOWN DEVICE'}`;
-}
 
 export interface BackupFacts {
   id: string;
@@ -54,9 +50,12 @@ export interface StabilityFacts {
 }
 
 export interface PreflightContext {
+  /**
+   * `full-restore` lets the package's loader rewrite the boot head. There is no separate typed phrase (OP-18,
+   * 2026-12-01): the acknowledgement is the operator's own click on the per-call flash approval (policy `flash` =
+   * always ask), and an agent or extension can never select it (see `requestedBy`).
+   */
   mode: FlashMode;
-  /** Typed by the operator for full-restore; must equal fullRestorePhrase(device identity). */
-  fullRestoreConfirmation?: string | null;
   /** Who asked: a full restore can only be started by the operator in person. */
   requestedBy: 'user' | 'agent' | 'extension' | 'system';
   /** True when the target is the simulated device. */
@@ -221,14 +220,12 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
     } else if (perUnit.length) {
       checks.push(check('layout.protected', 'Protected regions are not written', 'fail', `Protected-region write refused: the image would overwrite per-unit data that no package can restore — ${perUnit.map((o) => `${o.name} ${hex(o.start)}–${hex(o.end - 1)}`).join('; ')}. This is refused in every mode.`));
     } else if (ctx.mode !== 'full-restore') {
-      checks.push(check('layout.protected', 'Protected regions are not written', 'fail', `Protected-region write refused: this package's update loader rewrites ${list}. ${p.writeSpan.detail} fBox does not write the boot head by default. If you intend to replace the bootloader, use the separate full-restore mode (operator only, typed confirmation).`));
+      checks.push(check('layout.protected', 'Protected regions are not written', 'fail', `Protected-region write refused: this package's update loader rewrites ${list}. ${p.writeSpan.detail} fBox does not write the boot head by default. If you intend to replace the bootloader, use full-restore mode (operator only; confirmed by your Flash click).`));
     } else if (ctx.requestedBy !== 'user') {
-      checks.push(check('layout.protected', 'Protected regions are not written', 'fail', 'Full restore rewrites the boot head and can only be started by the operator in the Device panel, never by the agent or an extension.'));
-    } else if ((ctx.fullRestoreConfirmation ?? '') !== fullRestorePhrase(d?.identityText ?? null)) {
-      checks.push(check('layout.protected', 'Protected regions are not written', 'fail', `Full restore needs the typed confirmation "${fullRestorePhrase(d?.identityText ?? null)}". It was not given or does not match.`));
+      checks.push(check('layout.protected', 'Protected regions are not written', 'fail', 'Full restore rewrites the boot head and can only be started by the operator in the app, never by the agent or an extension.'));
     } else {
       const same = ctx.backup && ctx.backup.kind === 'reference-package' ? ' Compare the boot head hash with your backup\'s before continuing.' : '';
-      checks.push(check('layout.protected', 'Protected regions are not written', 'pass', `FULL RESTORE confirmed by the operator: ${list} WILL be rewritten (boot head SHA-256 of the package ${p.bootHeadSha256.slice(0, 16)}…). A power loss while the boot head is written leaves only mask-ROM recovery.${same}`));
+      checks.push(check('layout.protected', 'Protected regions are not written', 'pass', `FULL RESTORE selected by the operator: ${list} WILL be rewritten (boot head SHA-256 of the package ${p.bootHeadSha256.slice(0, 16)}…). The operator's click on Flash (the per-call approval) confirms it. A power loss while the boot head is written leaves only mask-ROM recovery.${same}`));
     }
   }
 

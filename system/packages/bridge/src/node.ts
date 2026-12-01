@@ -23,7 +23,7 @@ import { getHardwareProfile } from '@fm1box/project-model';
 import { defineTool, fail, type HostServices, type ToolContext, type ToolRegistry } from '@fm1box/tools';
 import {
   BACKUP_SCHEMA, ExtractError, PRESERVES, READBACK_PATHS, ROM_RECOVERY_FEASIBILITY, SIM_MODEL_ASSUMPTIONS, SimulatedFm1, VALIDATION_STATEMENT,
-  analyzeImage, analyzePackage, describeOverwrite, deviceKey, engineEntry, examineImage, expectedLoaderIdentity, extractViaRom, fullRestorePhrase,
+  analyzeImage, analyzePackage, describeOverwrite, deviceKey, engineEntry, examineImage, expectedLoaderIdentity, extractViaRom,
   hardwareFacts, inspectBackupPayload, isSyntheticIdentity, observeState, packageFactsJson, preflightChecks, preflightVerdict, readDeviceIdentity,
   recoveryAfterFailure, recoveryGuide, runSimulatedUpdate, sha256Hex, simIdentify, simScan, simStability, verifyBackup, buildSyntheticFirmware,
   STOCK_V15_SHA256, interpretStage1Stop, planFlash, type FlashPlan,
@@ -89,15 +89,23 @@ const Ack = z.object({
   route: z.boolean().default(false).describe('The operator acknowledged the plan’s route warning (custom over custom, undocumented updater, unclassified loader).'),
   noReadback: z.boolean().default(false).describe('The operator acknowledged that no read-back exists over MIDI (no backup of what is on the unit can be made by fBox).'),
 }).default({ power: false, romFallback: false, route: false, noReadback: false });
+/**
+ * Set by the one-click flash dialog (ui.tsx `FlashDialog`): a random, single-use token the renderer's approval host
+ * matches to the operator's own click on Flash, so that click answers the approval this call raises instead of a second
+ * modal. It grants nothing here: the policy still asks for every `flash` call, and only a `user`-source request carrying
+ * a nonce the dialog armed moments before is answered that way (oneclick.ts).
+ */
+const ApprovalNonce = z.string().regex(/^[0-9a-f]{32}$/).optional().describe('Internal: correlates the approval request with the one-click flash dialog. Grants nothing.');
 
 const PackageInput = {
   packagePath: PathIn.optional().describe('Absolute path of the .fwsc package.'),
   expectedSha256: Sha.optional().describe('The SHA-256 the package must have (firmware library record or build output).'),
   buildId: Sha.optional().describe('FM1 Open only: build id from the SDK build (build-identity.json).'),
   packageOrigin: z.enum(['project-build', 'external']).default('project-build').describe('"external" = an official or community release that fBox did not build (no budget verdict applies).'),
-  mode: z.enum(['app-only', 'full-restore']).default('app-only'),
-  fullRestoreConfirmation: z.string().max(120).optional().describe('Typed by the operator for full-restore mode.'),
+  mode: z.enum(['app-only', 'full-restore']).default('app-only').describe('"full-restore" lets the package\'s loader rewrite the boot head: operator only (refused for the agent and extensions); confirmed by the operator\'s click on the flash approval.'),
+  fullRestoreConfirmation: z.string().max(120).optional().describe('Deprecated and ignored: the typed full-restore phrase was replaced by the operator\'s one-click flash approval (OP-18).'),
   acknowledge: Ack,
+  approvalNonce: ApprovalNonce,
 };
 
 const MAX_PACKAGE_BYTES = 2_097_152;
@@ -353,7 +361,7 @@ export class BridgeService {
 
   async gate(t: Target, input: {
     packagePath?: string; packageBytes?: Uint8Array; expectedSha256?: string; buildId?: string; packageOrigin: 'project-build' | 'external'; mode: FlashMode;
-    fullRestoreConfirmation?: string; acknowledge: { power: boolean; romFallback: boolean; route?: boolean; noReadback?: boolean }; midiInputId?: string; midiOutputId?: string;
+    acknowledge: { power: boolean; romFallback: boolean; route?: boolean; noReadback?: boolean }; midiInputId?: string; midiOutputId?: string;
   }, ctx: Pick<ToolContext, 'source'>): Promise<GateRun> {
     let bytes: Uint8Array | null = null;
     let analysis: (PackageAnalysis & { parsed?: FwscPackage }) | null = null;
@@ -371,7 +379,6 @@ export class BridgeService {
     const plan = analysis?.ok && device.identity.identityText ? planFlash(device.identity, packageFactsJson(analysis) as PackageFacts, { buildId, openReturnPins, simulated: t.simulated }) : null;
     const checks = preflightChecks({
       mode: input.mode,
-      fullRestoreConfirmation: input.fullRestoreConfirmation ?? null,
       requestedBy: ctx.source,
       simulated: t.simulated,
       hardware: this.hw,
@@ -408,7 +415,8 @@ export class BridgeService {
         : g.analysis ? { error: g.analysis.ok ? null : `${g.analysis.code}: ${g.analysis.message}`, sha256: g.analysis.sha256 } : null,
       overwrites: overwrite?.overwrites ?? [],
       notPreserved: overwrite?.notPreserved ?? [],
-      fullRestorePhrase: g.mode === 'full-restore' || (pkg && pkg.writeSpan.start < (this.hw.bootHeadEnd ?? 0x4000)) ? fullRestorePhrase(g.device.identity.identityText) : null,
+      /** True when this package's loader writes the boot head, so the flash needs full-restore mode (operator only). */
+      fullRestore: g.mode === 'full-restore' || !!(pkg && pkg.writeSpan.start < (this.hw.bootHeadEnd ?? 0x4000)),
       /** The cross-firmware route for this device and package (planner.ts): steps, risk, operator actions, recovery. */
       plan: g.plan,
       note: t.simulated ? 'SIMULATION: no hardware is involved.' : VALIDATION_STATEMENT,
@@ -1007,8 +1015,13 @@ export function registerBridgeTools(registry: ToolRegistry, host: HostServices, 
     }),
     defineTool({
       name: 'device.simulate.flash', family: 'device', version: '1.0.0', permissions: ['device.read', 'fs.read'], timeoutMs: 10 * 60_000,
-      description: 'Rehearsal: flash a package onto a SIMULATED device through the same gates and the same engine as device.flash. The result and the evidence file are marked as simulation; it is never a hardware flash and needs no flash approval.',
-      input: z.object({ sim: SimId, ...PackageInput, packagePath: PathIn, expectedSha256: Sha, expectDeviceIdentity: z.string().min(1).max(27) }),
+      description: 'Rehearsal: flash a package onto a SIMULATED device through the same gates and the same engine as device.flash. The result and the evidence file are marked as simulation; it is never a hardware flash and needs no flash approval — unless rehearseApproval is set, which makes the call carry the `flash` permission so the operator approval path is rehearsed too.',
+      input: z.object({
+        sim: SimId, ...PackageInput, packagePath: PathIn, expectedSha256: Sha, expectDeviceIdentity: z.string().min(1).max(27),
+        rehearseApproval: z.boolean().default(false).describe('Ask for the same per-call flash approval as device.flash (the one-click dialog rehearses its approval path this way).'),
+      }),
+      // A rehearsal of the approval path goes through the real policy: `flash` = always ask (and denied to extensions).
+      permissionsFor: (i) => (i.rehearseApproval ? ['flash'] : []),
       summarize: (i) => `SIMULATION: flash ${basename(i.packagePath)} onto simulated device ${i.sim} (no hardware involved)`,
       handler: (i, ctx) => s.runFlash(s.target(i.sim), 'device.simulate.flash', { ...i, packageLabel: basename(i.packagePath) }, ctx),
     }),

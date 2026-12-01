@@ -194,8 +194,8 @@ export function downloadModeEntry(u: UpdaterKind, line: FirmwareLine): string {
 
 function riskOf(loader: LoaderKind): FlashPlan['risk'] {
   if (loader === 'felucca-family') return { class: 'app-area', mode: 'app-only', detail: 'The package\'s Felucca-family loader writes the app area from 0x4000 only and never the boot head [felucca-bsp/loader/ldr_core.c:20-23].' };
-  if (loader === 'vendor') return { class: 'boot-head-rewrite', mode: 'full-restore', detail: 'M-VAVE\'s loader writes flash.bin from 0x00000, the boot head included [wiki Update-Protocol-and-Installers.md:60-62]: a FULL RESTORE (typed phrase, operator only). A power loss while 0x0000–0x3FFF is written leaves only mask-ROM recovery.' };
-  return { class: 'unknown-loader', mode: 'full-restore', detail: 'The package carries a loader fBox cannot classify: the whole image including the boot head is assumed to be written. FULL RESTORE (typed phrase, operator only).' };
+  if (loader === 'vendor') return { class: 'boot-head-rewrite', mode: 'full-restore', detail: 'M-VAVE\'s loader writes flash.bin from 0x00000, the boot head included [wiki Update-Protocol-and-Installers.md:60-62]: a FULL RESTORE (operator only, confirmed by the Flash click). A power loss while 0x0000–0x3FFF is written leaves only mask-ROM recovery.' };
+  return { class: 'unknown-loader', mode: 'full-restore', detail: 'The package carries a loader fBox cannot classify: the whole image including the boot head is assumed to be written. FULL RESTORE (operator only, confirmed by the Flash click).' };
 }
 
 /** The loader role of a package; synthetic simulation packages may play M-VAVE's loader (see package.ts). */
@@ -403,8 +403,8 @@ function finish(plan: FlashPlan, device: DeviceIdentity, pkg: PackageFacts, u: U
   ops.push('Charge the battery; connect the unit with a USB data cable directly to the computer; close every other MIDI program.');
   ops.push(`Prepare the mask-ROM fallback: MvaveFM1Unbricker set up and tested with \`info\`, stock V15 (and V16) packages at hand; know how to enter download mode — ${key}.`);
   if (plan.requiresRouteAcknowledgement) ops.push('Acknowledge the route warning (this route is not the community\'s recommended one, or its updater is undocumented).');
-  if (full) ops.push(`Select FULL RESTORE and type "OVERWRITE BOOT HEAD ON ${device.identityText ?? '<identity>'}" — the boot head will be written.`);
-  ops.push('Approve the flash by typing FLASH in the approval dialog (one attempt; no automatic retry).');
+  if (full) ops.push(`This route needs FULL RESTORE: the boot head of ${device.identityText ?? 'the unit'} will be written (the one-click dialog selects it and says so; your Flash click confirms it).`);
+  ops.push('Click Flash: that one click is the approval for this one attempt (no typed word; every attempt asks again; no automatic retry).');
   ops.push('Do not unplug or switch off the unit while it writes; never power-cycle it twice in a row in update mode.');
   ops.push('Afterwards: check sound, keys, encoders and display on the unit yourself.');
   if (plan.feasibility === 'direct') {

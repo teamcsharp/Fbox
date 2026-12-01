@@ -185,3 +185,17 @@ Open work, in priority order:
    synths, SLOOP-style UI) built from the anatomy + composer packages so a user can start a project from one,
    then dissect and examine it. Not started.
 6. Earlier open items in sections 4–7 (macOS build, firmware read-back, change requests, traceability rows).
+
+### What could not be finished in this session, and why
+
+| Item | Why it is not finished | What finishes it |
+|---|---|---|
+| First real flash of the attached FM-1 (gate G6, A21/A22) | Needs the operator present; the operator asked for a simpler one-click flow first (OP-18), which was still being built | Finish OP-18 (§8.1), rebuild `fbox.exe`, operator clicks Flash |
+| One-click flashing (OP-18) and Twin live-value feed | Engineers were mid-work when usage ran out; their partial changes are committed as-is | Check `git log`/tests for `packages/bridge`, `packages/hub/src/ui.tsx`, shell `ApprovalHost.tsx`, `packages/twin`, `packages/canvas`; finish and test |
+| `fbox --mcp` stdio server | Written, but the stdio test produced no output (see §8.3) | Fix pending-promise tracking + verify stdout from the Electron binary |
+| Pre-commit docs hook + `docs/conventions.md` (OP-19) | Not started (time) | §8.4 |
+| Starter templates from popular firmwares (OP-20) | Not started (time) | §8.5 |
+| Firmware read-back from the device | Deferred by the operator for v1 | Operator decision + ROM-mode session (§4.2) |
+| macOS build | No Mac available | A macOS host: `sh fbox.sh --package` |
+| `git push` | No remote was configured in this checkout; the operator is pushing it | `git remote add origin <url>` then `git push -u origin main`. A full-history bundle is at `system/distribution/artifacts/fbox-repo.bundle` (git-ignored; copy it manually) |
+| `fbox.exe` on another computer | Build outputs are git-ignored | Clone, then `cd system && pnpm install && pnpm dist:win` (see docs/README.md) |
