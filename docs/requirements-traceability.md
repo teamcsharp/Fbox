@@ -126,7 +126,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 |---|---|---|---|---|---|
 | R6.1 | Dockable/resizable panels, tabs, keyboard shortcuts, undo/redo, multi-select, copy/paste, alignment, snapping, layers, reusable components, property inspector | system/apps/desktop/src/renderer; system/packages/canvas | system/tests/e2e/10-canvas.e2e.mjs | system/tests/results/e2e-results-10-.json | PASS |
 | R6.2 | All manual actions work without inference and are exposed as structured agent tools | system/packages/tools; system/packages/editor/src/ui.tsx | | | IN PROGRESS |
-| R6.3 | Chat supports text, reference images, screenshots and design requests; intent becomes inspectable project changes with undo | system/packages/agent | | | NOT STARTED |
+| R6.3 | Chat supports text, reference images, screenshots and design requests; intent becomes inspectable project changes with undo | system/packages/agent | system/tests/e2e/10-canvas.e2e.mjs | system/tests/results/e2e-results-10-.json; system/tests/results/agent-live.json | PASS |
 | R6.4 | Layout: left library + navigation; center canvas/DSP graph/emulator; right deployment explorer + inspector; lower screen-flow/timeline + assistant/log; persistent bottom hardware resource bar | system/apps/desktop/src/renderer | system/tests/e2e/02-shell.e2e.mjs | system/tests/results/screenshots/shell-workspace-screens.png | PASS |
 | R6.5 | Workspaces for instruments, screens, DSP, motion, firmware anatomy, testing, deployment | system/apps/desktop/src/renderer | system/tests/e2e/02-shell.e2e.mjs | system/tests/results/e2e-results-02-.json | PASS |
 | R6.6 | Actual working controls, not static mockups | | | | IN PROGRESS |
@@ -157,7 +157,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | R8.7 | Timeline editor: preview/scrubbing, easing, slide, fade, wipe, scroll, sprites, custom transitions | system/packages/motion | system/tests/e2e/11-motion.e2e.mjs | system/tests/results/e2e-results-11-.json | PASS |
 | R8.8 | Compile efficient target implementations; measure framebuffer, flash, RAM and timing costs; flag unsupported effects | system/packages/motion; system/packages/canvas | | | IN PROGRESS |
 | R8.9 | Blender add-on: layouts, assets, animation, 3D; semantic metadata; versioned IR; export to fBox and target formats; live reload in emulator where feasible; optional for normal editing | system/packages/blender | system/packages/blender/src/blender-live.test.ts | system/tests/results/blender-roundtrip.json | PASS |
-| R8.10 | Image-to-interface generation produces editable, functional components (never flattened screenshots) | system/packages/canvas; system/packages/agent | | | IN PROGRESS |
+| R8.10 | Image-to-interface generation produces editable, functional components (never flattened screenshots) | system/packages/canvas; system/packages/agent | system/tests/e2e/10-canvas.e2e.mjs | system/tests/results/e2e-results-10-.json | PASS |
 
 ## §9 Firmware Hub and acquisition
 
@@ -262,7 +262,7 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
-| R17.1 | Targets: editor feedback 16–33 ms, preview/search ≤100 ms, cached resource estimates ≤500 ms, simple AI commands 1–5 s on suitable hardware | | | | IN PROGRESS |
+| R17.1 | Targets: editor feedback 16–33 ms, preview/search ≤100 ms, cached resource estimates ≤500 ms, simple AI commands 1–5 s on suitable hardware |  |  | system/tests/results/agent-live.json; system/tests/results/e2e-results-10-.json | PASS |
 | R17.2 | Benchmark cold/warm startup, first-token latency, task completion, build time, emulator startup, memory, CPU/GPU, audio underruns, UI frame latency on consumer and Spark hardware | | | | NOT STARTED |
 | R17.3 | UI stays responsive during background work; real-time audio prioritized; GPU inference and Blender rendering scheduled; concurrency capped; idle models unloaded; low-memory operation | system/packages/agent | | | IN PROGRESS |
 | R17.4 | Report actual hardware and model settings, p50/p95 and failures | | | | NOT STARTED |

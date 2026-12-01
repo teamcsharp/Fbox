@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-01T18:48:45.292Z",
+  "generatedAt": "2026-12-01T19:05:38.229Z",
   "total": 232,
   "counts": {
-    "PASS": 106,
-    "IN PROGRESS": 58,
+    "PASS": 109,
+    "IN PROGRESS": 56,
     "BLOCKED": 5,
-    "NOT STARTED": 63
+    "NOT STARTED": 62
   },
   "problems": [],
   "requirements": [
@@ -120,7 +120,7 @@
     {
       "id": "OP-9",
       "section": "Operator directives",
-      "requirement": "File menu command exports a customer-deployable zip of FM1box (app, launcher, docs, licences; no private data)",
+      "requirement": "File menu command exports a customer-deployable zip of fBox (app, launcher, docs, licences; no private data)",
       "implementation": [
         "system/apps/desktop/src/main/customer-copy.ts",
         "system/apps/desktop/src/renderer/src/shell/CustomerCopy.tsx"
@@ -599,7 +599,7 @@
     {
       "id": "R2.10",
       "section": "§2 Electron application and architecture",
-      "requirement": "Monorepo with the suggested packages; single product identity FM1box",
+      "requirement": "Monorepo with the suggested packages; single product identity fBox",
       "implementation": [
         "system/packages",
         "docs/architecture.md"
@@ -1159,9 +1159,14 @@
       "implementation": [
         "system/packages/agent"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/10-canvas.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json",
+        "system/tests/results/agent-live.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R6.4",
@@ -1414,7 +1419,7 @@
     {
       "id": "R8.9",
       "section": "§8 Screen design, transitions and Blender",
-      "requirement": "Blender add-on: layouts, assets, animation, 3D; semantic metadata; versioned IR; export to FM1box and target formats; live reload in emulator where feasible; optional for normal editing",
+      "requirement": "Blender add-on: layouts, assets, animation, 3D; semantic metadata; versioned IR; export to fBox and target formats; live reload in emulator where feasible; optional for normal editing",
       "implementation": [
         "system/packages/blender"
       ],
@@ -1434,9 +1439,13 @@
         "system/packages/canvas",
         "system/packages/agent"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/10-canvas.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R9.1",
@@ -1692,7 +1701,7 @@
     },
     {
       "id": "R12.1",
-      "section": "§12 FM1box Twin",
+      "section": "§12 fBox Twin",
       "requirement": "Integrated virtual FM-1: accurate display and physical controls, live input, screenshots, state snapshots, debugging, audio output; local and authorized network access",
       "implementation": [
         "system/packages/twin"
@@ -1707,7 +1716,7 @@
     },
     {
       "id": "R12.2",
-      "section": "§12 FM1box Twin",
+      "section": "§12 fBox Twin",
       "requirement": "Distinct, labelled fidelity tiers: native host simulation, optional WASM/browser preview, target-binary emulation where supported, hardware-in-loop",
       "implementation": [
         "system/packages/twin"
@@ -1720,7 +1729,7 @@
     },
     {
       "id": "R12.3",
-      "section": "§12 FM1box Twin",
+      "section": "§12 fBox Twin",
       "requirement": "Investigate existing emulators and reuse lawfully",
       "implementation": [],
       "tests": [],
@@ -1731,7 +1740,7 @@
     },
     {
       "id": "R12.4",
-      "section": "§12 FM1box Twin",
+      "section": "§12 fBox Twin",
       "requirement": "Target instruction emulation models CPU, timers, interrupts, memory, display, storage, MIDI and audio; validated against hardware traces",
       "implementation": [
         "system/packages/twin"
@@ -1742,7 +1751,7 @@
     },
     {
       "id": "R12.5",
-      "section": "§12 FM1box Twin",
+      "section": "§12 fBox Twin",
       "requirement": "MIDI: attached keyboards/controllers, virtual MIDI, note/velocity/CC, clock, transport, routing, recording, playback; authorized network MIDI where feasible",
       "implementation": [
         "system/packages/twin"
@@ -1755,7 +1764,7 @@
     },
     {
       "id": "R12.6",
-      "section": "§12 FM1box Twin",
+      "section": "§12 fBox Twin",
       "requirement": "Virtual keyboard, sequencer, metronome, monitoring, recording/export, waveform/spectrum, clipping and latency diagnostics",
       "implementation": [
         "system/packages/twin"
@@ -1766,7 +1775,7 @@
     },
     {
       "id": "R12.7",
-      "section": "§12 FM1box Twin",
+      "section": "§12 fBox Twin",
       "requirement": "DAW integration (Bitwig/Ableton) via standard MIDI/audio routes; plugin interfaces secondary",
       "implementation": [
         "system/packages/twin"
@@ -1777,7 +1786,7 @@
     },
     {
       "id": "R12.8",
-      "section": "§12 FM1box Twin",
+      "section": "§12 fBox Twin",
       "requirement": "Audio callback avoids blocking, allocation and AI inference",
       "implementation": [
         "system/packages/instruments",
@@ -1789,7 +1798,7 @@
     },
     {
       "id": "R12.9",
-      "section": "§12 FM1box Twin",
+      "section": "§12 fBox Twin",
       "requirement": "Make and test actual music; compare rendered audio; verify timing, voices, presets, controls, effects with reproducible MIDI sequences and golden audio tolerances",
       "implementation": [
         "system/packages/instruments",
@@ -2195,8 +2204,11 @@
       "requirement": "Targets: editor feedback 16–33 ms, preview/search ≤100 ms, cached resource estimates ≤500 ms, simple AI commands 1–5 s on suitable hardware",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/agent-live.json",
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R17.2",
