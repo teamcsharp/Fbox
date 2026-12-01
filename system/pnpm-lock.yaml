@@ -77,6 +77,9 @@ importers:
       minisearch:
         specifier: ^7.2.0
         version: 7.2.0
+      playwright:
+        specifier: ^1.65.1
+        version: 1.65.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -195,7 +198,17 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.3)(react@19.3.1)
 
-  packages/agent: {}
+  packages/agent:
+    dependencies:
+      '@fm1box/tools':
+        specifier: workspace:*
+        version: link:../tools
+      minisearch:
+        specifier: ^7.2.0
+        version: 7.2.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
   packages/anatomy: {}
 

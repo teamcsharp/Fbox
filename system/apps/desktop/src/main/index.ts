@@ -1,21 +1,176 @@
-import { app, BrowserWindow } from 'electron';
+/**
+ * FM1box main process: lifecycle, secure window, typed IPC, tool registry, project service and the
+ * registration point for every package service.
+ */
+import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { DEFAULT_POLICY_SETTINGS, DefaultPolicy, ToolRegistry, type ApprovalRequest, type PolicySettings, type ToolCallRecord, type ToolResult } from '@fm1box/tools';
+import type { BridgeEvents } from '@fm1box/editor';
+import { ProjectService, registerProjectTools } from './projects';
+import { registerServices } from './services';
+import { APP_ORIGIN, DEV_URL, SECURE_WEB_PREFERENCES, hardenApp, hardenSession, installAppProtocol, isAppUrl, registerAppScheme } from './security';
 
-async function createWindow(): Promise<void> {
-  const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    show: true,
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-    },
-  });
-  if (process.env.ELECTRON_RENDERER_URL) await win.loadURL(process.env.ELECTRON_RENDERER_URL);
-  else await win.loadFile(join(__dirname, '../renderer/index.html'));
+// Test / portable overrides must be applied before the app is ready.
+if (process.env.FM1BOX_USER_DATA) app.setPath('userData', process.env.FM1BOX_USER_DATA);
+
+registerAppScheme();
+hardenApp();
+
+let mainWindow: BrowserWindow | null = null;
+const logDir = () => join(app.getPath('userData'), 'logs');
+
+function emit<C extends keyof BridgeEvents>(channel: C, payload: BridgeEvents[C]): void {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('fm1box:event', channel, payload);
 }
 
-app.whenReady().then(createWindow);
-app.on('window-all-closed', () => app.quit());
+function log(level: 'debug' | 'info' | 'warn' | 'error', scope: string, message: string): void {
+  const at = new Date().toISOString();
+  emit('log', { level, scope, message, at });
+  void appendFile(join(logDir(), 'app.log'), `${at} ${level.toUpperCase()} [${scope}] ${message}\n`).catch(() => undefined);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tool registry, policy and approvals
+// ---------------------------------------------------------------------------------------------
+
+const policySettings: PolicySettings = { ...DEFAULT_POLICY_SETTINGS };
+const pendingApprovals = new Map<string, (approved: boolean) => void>();
+let approvalSeq = 0;
+
+function requestApproval(request: ApprovalRequest): Promise<boolean> {
+  if (!mainWindow || mainWindow.isDestroyed()) return Promise.resolve(false);
+  // Automated test runs can pre-answer approvals; never set in production launches.
+  if (process.env.FM1BOX_TEST_APPROVALS === 'deny') return Promise.resolve(false);
+  const id = `apr_${Date.now().toString(36)}_${++approvalSeq}`;
+  return new Promise<boolean>((resolvePromise) => {
+    const timer = setTimeout(() => { pendingApprovals.delete(id); resolvePromise(false); }, 10 * 60_000);
+    pendingApprovals.set(id, (approved) => { clearTimeout(timer); pendingApprovals.delete(id); resolvePromise(approved); });
+    emit('approval:request', { id, request });
+  });
+}
+
+function truncate(value: unknown, max = 2000): unknown {
+  try {
+    const s = JSON.stringify(value);
+    if (s === undefined) return undefined;
+    return s.length <= max ? value : { truncated: true, bytes: s.length, preview: s.slice(0, max) };
+  } catch { return '[unserializable]'; }
+}
+
+function recordCall(record: ToolCallRecord): void {
+  if (record.tool === 'project.apply' && record.ok) return; // high-frequency; project history.jsonl already records it
+  const line = JSON.stringify({ ...record, input: truncate(record.input), result: truncate(record.result) });
+  void appendFile(join(logDir(), 'tool-calls.jsonl'), line + '\n').catch(() => undefined);
+}
+
+const registry = new ToolRegistry({
+  policy: new DefaultPolicy(() => policySettings),
+  requestApproval,
+  onCall: recordCall,
+});
+
+const projects = new ProjectService({
+  getWorkspaceDir: () => process.env.FM1BOX_WORKSPACE ?? join(app.getPath('documents'), 'FM1box'),
+  emit,
+  log: (level, message) => log(level, 'project', message),
+});
+
+// ---------------------------------------------------------------------------------------------
+// IPC — one validated entry point; the sender must be the app's own top-level frame.
+// ---------------------------------------------------------------------------------------------
+
+const activeCalls = new Map<string, AbortController>();
+
+function assertTrustedSender(event: IpcMainInvokeEvent): void {
+  const frame = event.senderFrame;
+  if (!frame || frame !== event.sender.mainFrame || !isAppUrl(frame.url)) {
+    throw new Error('IPC rejected: untrusted sender');
+  }
+}
+
+function installIpc(): void {
+  ipcMain.handle('fm1box:tool:invoke', async (event, name: unknown, input: unknown, callId: unknown): Promise<ToolResult> => {
+    assertTrustedSender(event);
+    if (typeof name !== 'string' || name.length > 120) return { ok: false, error: { code: 'invalid_input', message: 'Tool name must be a string' } };
+    const id = typeof callId === 'string' && callId.length <= 80 ? callId : `ui_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    const controller = new AbortController();
+    activeCalls.set(id, controller);
+    try {
+      return await registry.invoke(name, input, {
+        source: 'user',
+        signal: controller.signal,
+        onProgress: (fraction, message) => emit('tool:progress', { callId: id, tool: name, fraction, message }),
+        onLog: (message, data) => emit('tool:log', { callId: id, tool: name, message, data }),
+      });
+    } finally {
+      activeCalls.delete(id);
+    }
+  });
+  ipcMain.handle('fm1box:tool:cancel', (event, callId: unknown) => {
+    assertTrustedSender(event);
+    if (typeof callId === 'string') activeCalls.get(callId)?.abort(new Error('cancelled by operator'));
+  });
+  ipcMain.handle('fm1box:tool:list', (event) => {
+    assertTrustedSender(event);
+    return registry.list();
+  });
+  ipcMain.handle('fm1box:approval:respond', (event, id: unknown, approved: unknown) => {
+    assertTrustedSender(event);
+    if (typeof id === 'string') pendingApprovals.get(id)?.(approved === true);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Window and lifecycle
+// ---------------------------------------------------------------------------------------------
+
+async function createWindow(): Promise<void> {
+  mainWindow = new BrowserWindow({
+    width: 1600,
+    height: 980,
+    minWidth: 1100,
+    minHeight: 700,
+    show: false,
+    backgroundColor: '#14161a',
+    title: 'FM1box',
+    autoHideMenuBar: true,
+    webPreferences: { ...SECURE_WEB_PREFERENCES, preload: join(__dirname, '../preload/index.js') },
+  });
+  mainWindow.once('ready-to-show', () => mainWindow?.show());
+  mainWindow.on('closed', () => { mainWindow = null; });
+  if (DEV_URL && !app.isPackaged) await mainWindow.loadURL(DEV_URL);
+  else await mainWindow.loadURL(`${APP_ORIGIN}/index.html`);
+}
+
+const gotLock = process.env.FM1BOX_ALLOW_MULTI === '1' || app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); }
+  });
+
+  app.whenReady().then(async () => {
+    await mkdir(logDir(), { recursive: true });
+    installAppProtocol(join(__dirname, '../renderer'));
+    hardenSession();
+    registerProjectTools(registry, projects);
+    await registerServices({ registry, projects, emit, log, policySettings, userData: app.getPath('userData'), getWindow: () => mainWindow });
+    installIpc();
+    await createWindow();
+    log('info', 'app', `FM1box ${app.getVersion()} started (${process.platform}/${process.arch}, electron ${process.versions.electron})`);
+  }).catch((err) => {
+    console.error('FM1box failed to start', err);
+    app.exit(1);
+  });
+
+  let quitting = false;
+  app.on('before-quit', (event) => {
+    if (quitting) return;
+    quitting = true;
+    event.preventDefault();
+    void projects.flush().catch(() => undefined).finally(() => app.quit());
+  });
+  app.on('window-all-closed', () => app.quit());
+}

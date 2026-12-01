@@ -1,0 +1,3495 @@
+{
+  "generatedAt": "2026-12-01",
+  "generator": "FM1box discovery (upstream inventory)",
+  "method": "Read-only inspection of 13 shallow clones under vendor/upstream (nothing built or executed); GitHub REST API (unauthenticated) for licence/fork/releases metadata, releases limited to the 5 most recent per repo. Entries tagged '(subagent)' come from delegated read-only sweeps whose citations were spot-checked but not all individually re-verified.",
+  "repos": [
+    {
+      "id": "m-vave__fm1_open",
+      "owner": "m-vave",
+      "repo": "fm1_open",
+      "url": "https://github.com/m-vave/fm1_open",
+      "commit": "4c7496daac04a95ff10d1afdcc8f9ead2dbabc41",
+      "lastCommitDate": "2026-10-21T02:26:09+00:00",
+      "license": "GPL-3.0-only WITH FM1-SDK-linking-exception (custom; GitHub API: NOASSERTION) for app/, web/, sdk/include; MIT for third_party/synth; proprietary binary terms for sdk/lib/libfm1_engine.a; Apache-2.0 for boot/update resources and FM-1_015.fwsc",
+      "licenseEvidence": [
+        "LICENSE.md:5",
+        "LICENSE.md:11",
+        "THIRD_PARTY.md:29-35",
+        "THIRD_PARTY.md:39",
+        "sdk/include/fm1.h:1",
+        "third_party/synth/engine.h:1"
+      ],
+      "kind": "official SDK + official open firmware APP (\"FM1 Open V14\") + browser workbench/simulator",
+      "forkOf": null,
+      "sourceAvailability": "partial source + proprietary blobs",
+      "proprietaryBlobs": [
+        {
+          "path": "sdk/lib/libfm1_engine.a",
+          "size": 1458600,
+          "note": "proprietary M-VAVE device engine + platform (ELF32 PI32v2, no bitcode/DWARF); FM1-devices-only redistribution grant",
+          "evidence": "THIRD_PARTY.md:29-35; sdk/synth.json:67"
+        },
+        {
+          "path": "sdk/lib/libc.a",
+          "size": 188626,
+          "note": "Newlib-derived, binary only",
+          "evidence": "THIRD_PARTY.md:14"
+        },
+        {
+          "path": "sdk/lib/libcompiler_rt.a",
+          "size": 114778,
+          "note": "compiler-rt, binary only",
+          "evidence": "THIRD_PARTY.md:15"
+        },
+        {
+          "path": "sdk/firmware/FM-1_015.fwsc",
+          "size": 699956,
+          "note": "stock V15 recovery firmware image, distributed by M-VAVE under Apache-2.0",
+          "evidence": "THIRD_PARTY.md:20,39"
+        },
+        {
+          "path": "sdk/tools/pack/uboot.boot",
+          "size": 14488,
+          "note": "boot resource, Apache-2.0",
+          "evidence": "THIRD_PARTY.md:39"
+        },
+        {
+          "path": "sdk/tools/pack/ota.bin",
+          "size": 19969,
+          "note": "update loader, Apache-2.0",
+          "evidence": "THIRD_PARTY.md:39"
+        },
+        {
+          "path": "sdk/tools/pack/cfg_tool.bin",
+          "size": 383,
+          "note": "JieLi config resource",
+          "evidence": "THIRD_PARTY.md:19"
+        },
+        {
+          "path": "sdk/tools/pack/boot-config.bin",
+          "size": 721,
+          "note": "boot config, Apache-2.0",
+          "evidence": "THIRD_PARTY.md:39"
+        }
+      ],
+      "languages": [
+        "C",
+        "PowerShell",
+        "JavaScript",
+        "C#"
+      ],
+      "buildSystem": "PowerShell (build.bat -> sdk/Build.ps1, tools/Build-Web.ps1). Firmware: JieLi Windows toolchain 2.5.3 (PI32v2 clang 4.0.1, -mcpu=r3), Windows x64 only, hash-pinned by sdk/manifest.json. Web: WASI SDK 27 clang with -DFM1_HOST_TEST -DFM1_OPEN_WEB.",
+      "buildEvidence": [
+        "README.md:40-42",
+        "sdk/Build.ps1:358-362",
+        "tools/Build-Web.ps1:44-52",
+        "tools/Build-Web.ps1:80",
+        "sdk/manifest.json:4"
+      ],
+      "releases": [
+        {
+          "tag": "V14",
+          "assets": [
+            {
+              "name": "FM1-Open-V14-Development-Kit.zip",
+              "size": 1751387,
+              "url": "https://github.com/m-vave/fm1_open/releases/download/V14/FM1-Open-V14-Development-Kit.zip"
+            },
+            {
+              "name": "FM1-Open-V14-Workbench.html",
+              "size": 2543243,
+              "url": "https://github.com/m-vave/fm1_open/releases/download/V14/FM1-Open-V14-Workbench.html"
+            },
+            {
+              "name": "SHA256SUMS-V14",
+              "size": 193,
+              "url": "https://github.com/m-vave/fm1_open/releases/download/V14/SHA256SUMS-V14"
+            }
+          ]
+        },
+        {
+          "tag": "V12",
+          "assets": [
+            {
+              "name": "FM1-Open-V12-Development-Kit.zip",
+              "size": 1675629,
+              "url": "https://github.com/m-vave/fm1_open/releases/download/V12/FM1-Open-V12-Development-Kit.zip"
+            },
+            {
+              "name": "FM1-Open-V12-Workbench.html",
+              "size": 2435522,
+              "url": "https://github.com/m-vave/fm1_open/releases/download/V12/FM1-Open-V12-Workbench.html"
+            },
+            {
+              "name": "SHA256SUMS-V12",
+              "size": 193,
+              "url": "https://github.com/m-vave/fm1_open/releases/download/V12/SHA256SUMS-V12"
+            }
+          ]
+        }
+      ],
+      "firmwareStyle": "FM1 Open V14 (official 8-track groovebox; internal symbol prefix groove_). Release id FM-1_8000014 (app/version.h:5-6).",
+      "instruments": [
+        {
+          "name": "DX7 FM",
+          "kind": "6-operator FM synth (MSFA/Dexed C port), 128-voice library + 16 factory programs",
+          "files": [
+            "web/synth/synth_dx7.h",
+            "web/synth/dx7synth.c",
+            "web/synth/dx7core.c",
+            "web/synth/dx7note.c",
+            "web/synth/dx7env.c",
+            "web/synth/dx7lfo.c",
+            "app/fm_library.c",
+            "app/fm_factory.c",
+            "app/fm_patch.h"
+          ],
+          "entry": [
+            "synth_dx7_create(uint8_t max_voices, uint32_t sample_rate, uint16_t block_samples)",
+            "synth_dx7_midi(...)",
+            "synth_dx7_render(synth_dx7_t*, int32_t *output, size_t samples)"
+          ],
+          "params": [
+            {
+              "name": "156-byte expanded DX7 patch (per-operator offsets: op6 at 0, op1 at 105)",
+              "min": 0,
+              "max": null,
+              "default": null,
+              "unit": "DX7 units"
+            },
+            {
+              "name": "ADSR attack/decay/sustain/release + enable",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            },
+            {
+              "name": "operator mask",
+              "min": 0,
+              "max": 63,
+              "default": null,
+              "unit": "bitmask"
+            },
+            {
+              "name": "mono",
+              "min": 0,
+              "max": 1,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "openSource": "open C source used for the web build only; device build uses the binary in libfm1_engine.a",
+          "evidence": "web/synth/synth_dx7.h:11-79; app/instrument.h:149-160; app/fm_patch.h:5-17; app/screen.c:138-148"
+        },
+        {
+          "name": "BASS 303",
+          "kind": "Open303-based acid bass, 4 voices, mono slide or poly",
+          "files": [
+            "third_party/synth/bass303.c",
+            "third_party/synth/bass303.h",
+            "web/synth/voices.c",
+            "app/synth/bass303.h"
+          ],
+          "entry": [
+            "bass303_bank_note(bass303_bank_t*, unsigned mono, unsigned note, unsigned velocity, int cents)",
+            "bass303_bank_render(bass303_bank_t*, unsigned mono, int32_t *out, int32_t *scratch)"
+          ],
+          "params": [
+            {
+              "name": "Cutoff",
+              "min": 0,
+              "max": 127,
+              "default": 64,
+              "unit": null
+            },
+            {
+              "name": "Reso",
+              "min": 0,
+              "max": 127,
+              "default": 64,
+              "unit": null
+            },
+            {
+              "name": "EnvMod",
+              "min": 0,
+              "max": 127,
+              "default": 64,
+              "unit": null
+            },
+            {
+              "name": "Decay",
+              "min": 0,
+              "max": 127,
+              "default": 64,
+              "unit": null
+            },
+            {
+              "name": "Accent",
+              "min": 0,
+              "max": 127,
+              "default": 64,
+              "unit": null
+            },
+            {
+              "name": "Wave",
+              "min": 0,
+              "max": 1,
+              "default": 0,
+              "unit": "enum"
+            },
+            {
+              "name": "Tune",
+              "min": 0,
+              "max": 127,
+              "default": 64,
+              "unit": null
+            },
+            {
+              "name": "Volume",
+              "min": 0,
+              "max": 127,
+              "default": 96,
+              "unit": null
+            },
+            {
+              "name": "Drive",
+              "min": 0,
+              "max": 127,
+              "default": 0,
+              "unit": null
+            },
+            {
+              "name": "DrvTyp",
+              "min": 0,
+              "max": 2,
+              "default": 1,
+              "unit": "enum OFF/SOFT/RAT"
+            },
+            {
+              "name": "Slide",
+              "min": 0,
+              "max": 127,
+              "default": 21,
+              "unit": null
+            },
+            {
+              "name": "AccDec",
+              "min": 0,
+              "max": 127,
+              "default": 7,
+              "unit": null
+            }
+          ],
+          "evidence": "third_party/synth/bass303.c:15-18; third_party/synth/bass303.h:9-36"
+        },
+        {
+          "name": "DRUM 808",
+          "kind": "DaisySP/Plaits-based drum synth, 11 parts + kit controls",
+          "files": [
+            "third_party/synth/drum808.c",
+            "third_party/synth/drum808.h",
+            "web/synth/voices.c",
+            "app/synth/drum808.h"
+          ],
+          "entry": [
+            "drum808_kit_trigger(drum808_kit_t*, int part, unsigned velocity)",
+            "drum808_kit_render_st(drum808_kit_t*, int32_t *left, int32_t *right, int32_t *rev, int32_t *dly)"
+          ],
+          "params": [
+            {
+              "name": "BD: Level,Tone,Decay,Tune,Attack,<dist>,Pan",
+              "min": 0,
+              "max": 127,
+              "default": null,
+              "unit": "defaults 64,42,87,64,24"
+            },
+            {
+              "name": "SD: Level,Tone,Snappy,Tune,Decay,<dist>,<send>",
+              "min": 0,
+              "max": 127,
+              "default": null,
+              "unit": "defaults 64,64,89,64,108"
+            },
+            {
+              "name": "LT/MT/HT: Level,Tune,Decay,Sound(TOM/CONGA)",
+              "min": 0,
+              "max": 127,
+              "default": null,
+              "unit": "decay defaults 68/56/53"
+            },
+            {
+              "name": "RS: Level,Tune,Decay,Sound(RIM/CLAVE)",
+              "min": 0,
+              "max": 127,
+              "default": null,
+              "unit": "decay 40"
+            },
+            {
+              "name": "CP: Level,Tune,Decay,Attack,Sound(CLAP/MARAC)",
+              "min": 0,
+              "max": 127,
+              "default": null,
+              "unit": "attack 32"
+            },
+            {
+              "name": "CB: Level,Tune,Decay",
+              "min": 0,
+              "max": 127,
+              "default": null,
+              "unit": "decay 62"
+            },
+            {
+              "name": "CY: Level,Decay,Tune",
+              "min": 0,
+              "max": 127,
+              "default": null,
+              "unit": "decay 70"
+            },
+            {
+              "name": "OH: Level,Decay,Tune",
+              "min": 0,
+              "max": 127,
+              "default": null,
+              "unit": "decay 74"
+            },
+            {
+              "name": "CH: Level,Tune,Decay",
+              "min": 0,
+              "max": 127,
+              "default": null,
+              "unit": "decay 47"
+            },
+            {
+              "name": "KIT: Level",
+              "min": 0,
+              "max": 127,
+              "default": 100,
+              "unit": null
+            },
+            {
+              "name": "KIT: Accent",
+              "min": 0,
+              "max": 127,
+              "default": 127,
+              "unit": null
+            },
+            {
+              "name": "KIT: Choke",
+              "min": 0,
+              "max": 2,
+              "default": 1,
+              "unit": "enum OFF/CH>OH/BOTH"
+            }
+          ],
+          "macros": "P(n,d) = {n,127,d,0}; DR = Drive (max 127, default 0) + Dist (max 6, default 0: DIODE,CLIP,SAT,BFZ,PDIST,FOLD,CRUSH); SEND = Rev (127,0), Dly (127,0), Pan (127,64); parameter counts per part 8,10,9,9,9,9,10,8,8,8,8 and kit 3",
+          "evidence": "third_party/synth/drum808.c:17-36; third_party/synth/drum808.h:8-38"
+        },
+        {
+          "name": "PSG",
+          "kind": "emu2149 (YM2149/AY-3-8910) chip synth, 8 voices over up to 3 chips",
+          "files": [
+            "web/synth/psg.c",
+            "third_party/synth/psg.h",
+            "third_party/synth/emu2149.c"
+          ],
+          "entry": [
+            "psg_note(psg_t*, unsigned note, unsigned velocity, int cents)",
+            "psg_render(psg_t*, int32_t *out, unsigned frames)"
+          ],
+          "params": [
+            {
+              "name": "MODE",
+              "min": 0,
+              "max": 3,
+              "default": 0,
+              "unit": "enum YM/AY/NOISE/MIX"
+            },
+            {
+              "name": "NOISE",
+              "min": 0,
+              "max": 31,
+              "default": 16,
+              "unit": null
+            },
+            {
+              "name": "TUNE",
+              "min": 0,
+              "max": 48,
+              "default": 24,
+              "unit": "semitones offset by 24"
+            },
+            {
+              "name": "RELEASE",
+              "min": 0,
+              "max": 127,
+              "default": 32,
+              "unit": null
+            }
+          ],
+          "evidence": "web/synth/psg.c:13-15; third_party/synth/psg.h:7-27"
+        },
+        {
+          "name": "PLUCK",
+          "kind": "DaisySP String (Karplus-Strong style) model, 8 voices",
+          "files": [
+            "third_party/synth/pluck.c",
+            "third_party/synth/pluck.h"
+          ],
+          "entry": [
+            "pluck_note(pluck_t*, unsigned note, unsigned velocity, int cents)",
+            "pluck_render(pluck_t*, int32_t *out, unsigned frames)"
+          ],
+          "params": [
+            {
+              "name": "DECAY",
+              "min": 0,
+              "max": 127,
+              "default": 90,
+              "unit": null
+            },
+            {
+              "name": "BRIGHT",
+              "min": 0,
+              "max": 127,
+              "default": 100,
+              "unit": null
+            },
+            {
+              "name": "TUNE",
+              "min": 0,
+              "max": 48,
+              "default": 24,
+              "unit": null
+            },
+            {
+              "name": "RELEASE",
+              "min": 0,
+              "max": 127,
+              "default": 35,
+              "unit": null
+            }
+          ],
+          "evidence": "third_party/synth/pluck.c:19-20; third_party/synth/pluck.h:7-23"
+        },
+        {
+          "name": "SAMPLER",
+          "kind": "8-pad sample drum, 24 voices, SEA5/SEA6-coded mono samples in a shared 466944-byte flash bank",
+          "files": [
+            "web/synth/sampledrum.c",
+            "third_party/synth/sampledrum.h",
+            "app/synth/sampledrum.h",
+            "app/samples.c",
+            "sdk/include/fm1_sea.h",
+            "web/synth/sea_decode.c"
+          ],
+          "entry": [
+            "sampledrum_trigger(sampledrum_t*, unsigned pad, unsigned velocity)",
+            "sampledrum_render(sampledrum_t*, int32_t *out, unsigned frames)",
+            "sampledrum_bind(unsigned pad, const uint8_t *data, unsigned bytes, unsigned frames, const char *name)"
+          ],
+          "params": [
+            {
+              "name": "Level",
+              "min": 0,
+              "max": 127,
+              "default": 100,
+              "unit": null
+            },
+            {
+              "name": "Tune",
+              "min": 0,
+              "max": 48,
+              "default": 24,
+              "unit": "semitones offset by 24"
+            },
+            {
+              "name": "Length",
+              "min": 0,
+              "max": 127,
+              "default": 127,
+              "unit": "1/128..128/128"
+            },
+            {
+              "name": "Choke",
+              "min": 0,
+              "max": 4,
+              "default": 0,
+              "unit": "0 off, 1..4 groups"
+            },
+            {
+              "name": "Variation",
+              "min": 0,
+              "max": 3,
+              "default": 1,
+              "unit": null
+            },
+            {
+              "name": "Vel LPF",
+              "min": 0,
+              "max": 127,
+              "default": 96,
+              "unit": null
+            }
+          ],
+          "evidence": "web/synth/sampledrum.c:48-50; app/synth/sampledrum.h:7-24; third_party/synth/sampledrum.h:14-35"
+        }
+      ],
+      "effects": [
+        {
+          "name": "Shared reverb + delay (send buses)",
+          "files": [
+            "web/engine/effects.c",
+            "web/synth/mixer.h",
+            "web/synth/mixer.c"
+          ],
+          "params": [
+            {
+              "name": "effects[0] reverb decay (REV TIME)",
+              "min": 0,
+              "max": null,
+              "default": null,
+              "unit": null
+            },
+            {
+              "name": "effects[1] delay time (0..127 legacy, 128..136 synced 1/32T..1/4, 137..253 free 360..2040 ms)",
+              "min": 0,
+              "max": 253,
+              "default": 134,
+              "unit": null
+            },
+            {
+              "name": "effects[2] delay feedback",
+              "min": 0,
+              "max": null,
+              "default": null,
+              "unit": null
+            },
+            {
+              "name": "effects[3] return level",
+              "min": 0,
+              "max": null,
+              "default": null,
+              "unit": null
+            },
+            {
+              "name": "per-track reverb send",
+              "min": 0,
+              "max": 15,
+              "default": null,
+              "unit": null
+            },
+            {
+              "name": "per-track delay send",
+              "min": 0,
+              "max": 15,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "app/instrument.h:169,180,248-263; web/synth/mixer.h:26-35; web/engine/effects.c:1-18; app/screen.c:1150-1153"
+        },
+        {
+          "name": "Master limiter",
+          "files": [
+            "web/synth/mixer.c"
+          ],
+          "params": [],
+          "evidence": "web/synth/mixer.h:18-24"
+        },
+        {
+          "name": "Per-track LFO (non-FM sources): rate/depth/target(volume|pan)/wave",
+          "files": [
+            "web/engine/sound.c"
+          ],
+          "params": [
+            {
+              "name": "rate",
+              "min": 0,
+              "max": 100,
+              "default": null,
+              "unit": "maps to 0.05..20 Hz"
+            },
+            {
+              "name": "depth",
+              "min": 0,
+              "max": 100,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "app/instrument.h:154-163; web/engine/sound.c:54; app/screen.c:821-822"
+        },
+        {
+          "name": "303 drive (OFF/SOFT/RAT) and 808 per-part distortion (DIODE,CLIP,SAT,BFZ,PDIST,FOLD,CRUSH)",
+          "files": [
+            "third_party/synth/bass303.c",
+            "third_party/synth/drum808.c"
+          ],
+          "params": [],
+          "evidence": "third_party/synth/bass303.h:15; third_party/synth/drum808.c:17"
+        }
+      ],
+      "sequencer": {
+        "summary": "8 tracks x 64 steps (16/32/48/64 loop lengths), chords (16), gate, probability, tie, alt tuning, 16 parameter locks, swing, metronome, count-in, step + realtime record, undo, copy/paste/clear/repeat, per-track arpeggiator, 16 project slots + 16 factory projects, tempo 30-300 BPM, tap tempo, internal/MIDI clock",
+        "files": [
+          "web/engine/sequencer.c",
+          "web/engine/edit.c",
+          "web/engine/sound.c",
+          "app/project.c",
+          "app/presets.c"
+        ],
+        "evidence": "app/instrument.h:10-18,38-53,98-126,193,232; README.md:13-16"
+      },
+      "screens": [
+        {
+          "name": "OVERVIEW",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "STEPS",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "FM_EDIT",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "FM_ENV",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "FM_LFO",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "TONE_EDIT",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "MIX",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "BLE",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "PROJECT",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "NAME",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "EFFECTS",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "SOURCE",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "ACTIONS",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "STEP_EDIT",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "RHYTHM",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "FM_QUICK",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "PRESET_BROWSER",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "ARP_EDIT",
+          "files": [
+            "app/screen.c"
+          ]
+        },
+        {
+          "name": "STARTUP",
+          "files": [
+            "app/screen.c"
+          ]
+        }
+      ],
+      "screensEvidence": "app/screen.c:126 (19 page ids); SEQ sub-pages 1/8..8/8 at app/screen.c:164; 11 FM edit pages at app/screen.c:138-148",
+      "drawing": "App-private software rasteriser in app/screen.c: 5x7 bitmap font (screen.c:17-29), paint_fill/text/frame/line/knob primitives composing 16-row RGB565 bands (PAINT_ROWS=16, 15 bands) that are sent with fm1_screen_submit(); dirty-rectangle tracking per band (screen.c:30-36,1649-1691). No general graphics library is exported by the SDK beyond fm1_screen_fill/blit/submit/pending.",
+      "midi": {
+        "ports": "DIN (TRS), USB and BLE input; USB/BLE output; enum FM1_MIDI_DIN/USB/BLE (sdk/include/fm1.h:29); README.md:20",
+        "channels": "default input channels 1-7 -> tracks 1-7, channel 10 -> track 8 (README.md:20; app/instrument.h:83)",
+        "messages": "note on/off, program change, CC1 (mod, non-DX7), CC7 volume, CC10 pan, CC11 expression, CC72/74/75 tone params, CC91 reverb send, CC120/121/123, pitch bend (303), clock F8, start/continue/stop FA/FB/FC, SPP F2 (web/engine/sound.c:730-865)",
+        "clock": "internal or external MIDI clock; clock out; MIDI thru routing (app/instrument.h:105-108,348-352)",
+        "sysex": "project transfer F0 7D 'F' 'M' 02 cmd token packed checksum F7; MMC F0 7F dev 06 cmd F7; DX7 single voice F0 43 0n 00 01 1B (163 bytes) (app/transfer.c:9-15,38-46)",
+        "bluetooth": "BLE MIDI peripheral/central + classic BT audio (sdk/include/fm1.h:45-93)"
+      },
+      "storage": {
+        "summary": "raw user flash partition via fm1_flash_*; 16 project slots (4064-byte v4 project, one 4 KiB sector each), sample bank at offset 69632 (466944 bytes), 4 DX7 bank sectors + tuning/preferences sector at the end; user_bytes=536576",
+        "evidence": "sdk/include/fm1.h:141-167; app/instrument.h:164-199,326-334; sdk/Build.ps1:346"
+      },
+      "sdkDependencies": [
+        "(this IS the SDK)"
+      ],
+      "buildsFromSource": "APP yes (Windows + JieLi 2.5.3) but must link proprietary libfm1_engine.a; web simulator builds fully from source (app + web/engine + web/synth + third_party/synth). Not built here.",
+      "notes": "Device engine (fm1_engine_render and all groove_* instrument functions) is binary-only on device; an open C implementation of the same API exists under web/ and third_party/synth and is what the WASM workbench runs. Build.ps1 requires obfuscated application callbacks (fm1_r_<hash>) to be present (sdk/Build.ps1:93-99), so the device-side control-loop entry symbol names are not documented in headers. README says '16 FX demos' (README.md:5) - only reverb+delay effects were found in source; meaning of that phrase UNKNOWN."
+    },
+    {
+      "id": "hugelton__Felucca",
+      "owner": "hugelton",
+      "repo": "Felucca",
+      "url": "https://github.com/hugelton/Felucca",
+      "commit": "a099e112dafc1654127ad5c9e560257dd0d31159",
+      "lastCommitDate": "2026-11-27T22:33:28+09:00",
+      "license": "GPL-3.0-only (firmware, tools, web); submodules: Felucca-Engines MIT, felucca-bsp MPL-2.0; ports: msfa Apache-2.0, DaisySP/Rings MIT, snes_spc LGPL-2.1-or-later (optional); samples CC0",
+      "licenseEvidence": [
+        "README.md:3",
+        "LICENSING.md:3-6",
+        "LICENSING.md:19-22",
+        "LICENSING.md:24-33",
+        "LICENSING.md:38-47"
+      ],
+      "kind": "community firmware (complete synth/groovebox); root of the 'Felucca family'",
+      "forkOf": null,
+      "sourceAvailability": "full source (2 git submodules required: hugelton/Felucca-Engines @9a304aa, hugelton/felucca-bsp @9670b5d - NOT present in this shallow clone); build additionally needs 3 Apache-2.0 JieLi AC79 SDK files fetched externally",
+      "proprietaryBlobs": [],
+      "externalBuildInputs": [
+        "JieLi pi32v2 clang 4.0.1 Linux toolchain",
+        "AC79 SDK cpu/wl82/tools/uboot.boot",
+        "cfg_tool.bin",
+        "cfg/eq_cfg_hw.bin"
+      ],
+      "languages": [
+        "C",
+        "Python",
+        "JavaScript",
+        "Assembly"
+      ],
+      "buildSystem": "build.sh -> tools/build.py (unity build of firmware/src/felucca.c); JieLi pi32v2 clang (Docker on macOS); optional emscripten browser demo web/emu",
+      "buildEvidence": [
+        "BUILDING.md:5-11",
+        "BUILDING.md:28-42",
+        "BUILDING.md:55-57"
+      ],
+      "releases": [
+        {
+          "tag": "v1.8.4",
+          "assets": [
+            {
+              "name": "felucca-1.8.4-app.bin",
+              "size": 518556,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.8.4/felucca-1.8.4-app.bin"
+            },
+            {
+              "name": "felucca-1.8.4-source.tar.gz",
+              "size": 5998804,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.8.4/felucca-1.8.4-source.tar.gz"
+            },
+            {
+              "name": "felucca-1.8.4.fwsc",
+              "size": 610286,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.8.4/felucca-1.8.4.fwsc"
+            }
+          ]
+        },
+        {
+          "tag": "v1.8.3",
+          "assets": [
+            {
+              "name": "felucca-1.8.3-app.bin",
+              "size": 518520,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.8.3/felucca-1.8.3-app.bin"
+            },
+            {
+              "name": "felucca-1.8.3-source.tar.gz",
+              "size": 5998480,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.8.3/felucca-1.8.3-source.tar.gz"
+            },
+            {
+              "name": "felucca-1.8.3.fwsc",
+              "size": 610286,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.8.3/felucca-1.8.3.fwsc"
+            }
+          ]
+        },
+        {
+          "tag": "v1.8.2",
+          "assets": [
+            {
+              "name": "felucca-1.8.2-app.bin",
+              "size": 517608,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.8.2/felucca-1.8.2-app.bin"
+            },
+            {
+              "name": "felucca-1.8.2-source.tar.gz",
+              "size": 5892832,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.8.2/felucca-1.8.2-source.tar.gz"
+            },
+            {
+              "name": "felucca-1.8.2.fwsc",
+              "size": 610286,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.8.2/felucca-1.8.2.fwsc"
+            }
+          ]
+        },
+        {
+          "tag": "v1.7.0",
+          "assets": [
+            {
+              "name": "felucca-1.7.0-app.bin",
+              "size": 513332,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.7.0/felucca-1.7.0-app.bin"
+            },
+            {
+              "name": "felucca-1.7.0-source.tar.gz",
+              "size": 5878041,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.7.0/felucca-1.7.0-source.tar.gz"
+            },
+            {
+              "name": "felucca-1.7.0.fwsc",
+              "size": 610286,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.7.0/felucca-1.7.0.fwsc"
+            }
+          ]
+        },
+        {
+          "tag": "v1.6.1",
+          "assets": [
+            {
+              "name": "felucca-1.6.1-app.bin",
+              "size": 511472,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.6.1/felucca-1.6.1-app.bin"
+            },
+            {
+              "name": "felucca-1.6.1-source.tar.gz",
+              "size": 5729664,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.6.1/felucca-1.6.1-source.tar.gz"
+            },
+            {
+              "name": "felucca-1.6.1.fwsc",
+              "size": 610090,
+              "url": "https://github.com/hugelton/Felucca/releases/download/v1.6.1/felucca-1.6.1.fwsc"
+            }
+          ]
+        }
+      ],
+      "firmwareStyle": "Felucca (v1.8.4) - README states 'not actively maintained', successor project named Fune (README.md:5)",
+      "instruments": [
+        {
+          "name": "ANALOG",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/engines/src/eng_analog.c (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "WAVE{SAW,SQR,TRI,SIN,PWM,SYNC,SUB}, DTN 0-127(10), MIX(64), NOIS(0), CUT(90), RES(30), DRV(0), KTR(64) - from web/editor.html:1699 (engine source in missing submodule)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "FM6",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/src/eng_fm6.c + fm6_core.c"
+          ],
+          "params": [
+            {
+              "name": "ALG 0-32, FB +-7, MLVL, MRAT +-16, MEG, VMOD +-7, DTUN, SLOT",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "PHASE",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/engines/src/eng_phase.c (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "source in missing submodule (Felucca-Engines)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "LOFI",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/engines/src/eng_lofi.c (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "CHIP, WAVE, DUTY, CRSH, SWP, VIB, ARP, TONE - from web/editor.html:1717 (source in missing submodule)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "SAMPLE",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/src/eng_sample.c"
+          ],
+          "params": [
+            {
+              "name": "SET, TUNE +-24, BITS, LOOP(1), CUT(127), DRV",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "VOICE",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/src/eng_formant.c"
+          ],
+          "params": [
+            {
+              "name": "VOWL, VOWL2(64), TALK, SHIFT +-12, BUZZ(64), BRTH(10), Q(64), RAND",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "TRIO",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/engines/src/eng_trio.c (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "WAVE, INT2, INT3, DTN, MODE, CUT, RES, PW - from web/editor.html:1730 (source in missing submodule)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "WHEEL",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/engines/src/eng_wheel.c (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "REG, SUB, BODY, TOP, PERC, CLICK, DRV, ROTR - from web/editor.html:1736 (source in missing submodule)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "GRAIN",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/src/eng_grain.c"
+          ],
+          "params": [
+            {
+              "name": "SRC, POS(32), SIZE(80), DENS(80), PTCH, SPRD(30), RAND(10), TONE(127)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "PHYS",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/src/eng_phys.c + phys_dsp.c + phys_symp.c"
+          ],
+          "params": [
+            {
+              "name": "MODEL, STRC, BRIT, DAMP, POS, ACC, BOW, EXC",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "NOISE",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/engines/src/eng_noise.c (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "MODE, COLR, FREQ, RES, TRK, DENS, DRFT, CRSH - from web/editor.html:1761 (source in missing submodule)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "SLICE",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/src/eng_slice.c"
+          ],
+          "params": [
+            {
+              "name": "SRC, DIV, START 0-31, PTCH, MODE, REV, DCAY, TONE",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "DRUM",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/src/eng_drum.c + drum_voice.c"
+          ],
+          "params": [
+            {
+              "name": "KIT, TUNE, TONE, DECY, SNAP, ACC(100), KICK, DRV",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        },
+        {
+          "name": "ADPCM",
+          "kind": "synth engine (engine_t with note_on/render, 8 edit params P_E0..P_E7)",
+          "files": [
+            "firmware/src/eng_adpcm.c + adpcm_dsp.c"
+          ],
+          "params": [
+            {
+              "name": "INST, TUNE, SR, NOISE, ECHO, DELAY, FDBK, FIR (built only with FELUCCA_ADPCM=1)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:29-76; params via subagent read of per-engine tables / web/editor.html (not individually re-verified)"
+        }
+      ],
+      "effects": [
+        {
+          "name": "DIST (per track)",
+          "files": [
+            "firmware/src/fx.c"
+          ],
+          "evidence": "firmware/src/fx.c; firmware/src/params.c (subagent)"
+        },
+        {
+          "name": "INSERT: OFF,SOFT,HARD,FOLD,FUZZ,CRUSH,PHASR,FLANG,CHOR",
+          "files": [
+            "firmware/src/fx.c"
+          ],
+          "evidence": "firmware/src/params.c (subagent)"
+        },
+        {
+          "name": "SLICER: OFF/GATE/STUT",
+          "files": [
+            "firmware/src/slicer.c"
+          ],
+          "evidence": "subagent"
+        },
+        {
+          "name": "Send buses: CHORUS, DELAY, REVERB (ROOM/SPRING/HALL)",
+          "files": [
+            "firmware/src/fx.c"
+          ],
+          "evidence": "subagent"
+        },
+        {
+          "name": "Performance FX: REPEAT 1/8,1/16,1/32, REVERSE, LPF, HPF, TAPE STOP, FREEZE, OCT UP/DN, FLANGER, PHASER, REV THROW, ECHO THROW",
+          "files": [
+            "firmware/src/perform.c"
+          ],
+          "evidence": "firmware/src/perform.c:48-49 (subagent)"
+        },
+        {
+          "name": "Mod matrix",
+          "files": [
+            "firmware/src/mod.c"
+          ],
+          "evidence": "subagent"
+        }
+      ],
+      "sequencer": {
+        "summary": "4 parts x 64 steps; step = up to 4 notes, accent, slide, ratchet, nudge, chance, conditions; motion recording (MOTION_MAX 128); song chain (CHAIN_ROWS 16); chords; 15 arp modes; MIDI clock",
+        "files": [
+          "firmware/src/seq.c",
+          "firmware/src/motion.c",
+          "firmware/src/song_chain.c",
+          "firmware/src/chord.c",
+          "firmware/src/midi_clock.c"
+        ],
+        "evidence": "firmware/src/core.h:11-15,165,239-248"
+      },
+      "screens": [
+        {
+          "name": "45 parameter pages (PAGES[] table)",
+          "files": [
+            "firmware/src/params.c"
+          ]
+        },
+        {
+          "name": "HOME / MENU / NAME / layer / splash / uboot / count-in / confirm (special screens)",
+          "files": [
+            "firmware/src/ui_draw.c",
+            "firmware/src/ui_menu.c",
+            "firmware/src/ui_name.c",
+            "firmware/src/ui_layer.c",
+            "firmware/src/ui_graph.c"
+          ]
+        }
+      ],
+      "screensEvidence": "firmware/src/params.c:457-513 (45 entries, counted)",
+      "drawing": "Own strip-canvas renderer (no full framebuffer): gfx.c cv_begin/cv_rect/cv_line/cv_pset/cv_text/cv_blit into a byte-swapped RGB565 canvas (240x124 max), flushed with lcd_blit()/lcd_fill() (lcd.c) to an ST7789-class 240x240 panel over SPI1+DMA; anti-aliased Inter Tight fonts generated at build time.",
+      "midi": {
+        "ports": "USB MIDI (class compliant, VID/PID 0x1209/0x0001 per SLOOP/FM-Stud1o copies), TRS MIDI IN via UART1; no Bluetooth/Wi-Fi (LICENSING.md:129, subagent)",
+        "clock": "INT/USB/TRS",
+        "cc": "CC5 glide, 7 level, 10 pan, 71 res, 72 rel, 73 atk, 74 cut, 75 dec, 91 rev, 93 cho, 94 dly (firmware/src/midi_control.c:216-219, subagent)",
+        "learn": "midi_learn.c",
+        "sysex": "editor protocol F0 7D 46 4C <cmd> ... F7 (web/EDITOR_PROTOCOL.md:79); F0 22 24 35 7D F7 enters UBOOT"
+      },
+      "storage": {
+        "summary": "A/B 4 KiB sectors magic 'FELU'; data 0x97000-0xE0000, globals 0xFC000, OTA staging 0xE0000-0xE5000; project formats FUN1..FUNA; user presets 'UPB1'; FM6 voice bank 'FM6V'",
+        "evidence": "firmware/src/storage.c:15-29; firmware/src/project.c:97-106 (subagent)"
+      },
+      "sdkDependencies": [
+        "NONE on m-vave/fm1_open (grep: no references)",
+        "hugelton/felucca-bsp (MPL-2.0) chip/ + boards/fm1/ : fm1_audio.h, fm1_lcd_hw.h, fm1_input.h, fm1_flash.h, fm1_usb, fm1_timer.h, fm1_irq.h, fm1_cpu1.h, crt0.S, libc.c, usb.c, ota.c",
+        "hugelton/Felucca-Engines (MIT): felucca_engine.h, dsp.c, 6 engines",
+        "JieLi AC79 SDK: uboot.boot, cfg_tool.bin, eq_cfg_hw.bin (Apache-2.0, external)"
+      ],
+      "buildsFromSource": "yes per BUILDING.md (requires submodules + JieLi toolchain + 3 SDK files); not built here",
+      "notes": "Engine constants: NVOICE 8, NPART 4, NSTEP 64, HALF_FRAMES 128 (core.h:11-15). Audio ISR fm1_alnk0_irq renders in CTL=32-sample control blocks, int32 Q15 engines -> 24-bit I2S. engine_t definition lives in the absent submodule; SLOOP's vendored copy (isod89__sloop-fm1/firmware/src/core.h:160-185) shows the same shape."
+    },
+    {
+      "id": "MPASTEAU__FM-Stud1o-FM-1-Firmware",
+      "owner": "MPASTEAU",
+      "repo": "FM-Stud1o-FM-1-Firmware",
+      "url": "https://github.com/MPASTEAU/FM-Stud1o-FM-1-Firmware",
+      "commit": "dc4e58b9a3ff65bdb5dedd74f7411186bfc01092",
+      "lastCommitDate": "2026-12-01T11:22:57+01:00",
+      "license": "GPL-3.0 (GitHub API); LICENSING.md is Felucca's (GPL-3.0-only) lightly edited; firmware/engines submodule MIT",
+      "licenseEvidence": [
+        "LICENSING.md:8",
+        "LICENSING.md:24-31",
+        "README.md:32-35"
+      ],
+      "kind": "community firmware (8-track groovebox), source-level fork of Felucca (not a GitHub fork)",
+      "forkOf": "hugelton/Felucca 1.6.1 (README.md:34) - GitHub fork flag is false",
+      "sourceAvailability": "full source (1 git submodule required: hugelton/Felucca-Engines - NOT present in this clone; hardware layer vendored in firmware/hal)",
+      "proprietaryBlobs": [],
+      "externalBuildInputs": [
+        "JieLi pi32v2 clang 4.0.1",
+        "AC79 SDK uboot.boot, cfg_tool.bin, eq_cfg_hw.bin (sha256-pinned, tools/build.py:45-50)"
+      ],
+      "languages": [
+        "C",
+        "Python",
+        "Kotlin",
+        "JavaScript",
+        "Assembly"
+      ],
+      "buildSystem": "build.sh -> tools/build.py; outputs fm-stud1o.bin, loader/ota.bin, fm-stud1o.fwsc; emscripten web/emu; Gradle Android companion app (android/)",
+      "buildEvidence": [
+        "tools/build.py:8-9",
+        "tools/build.py:42",
+        "web/emu/build.sh:18-21"
+      ],
+      "releases": [],
+      "firmwareStyle": "FM Stud1o (FW_NAME, firmware/src/core.h:11); version string v0.1 (firmware/src/felucca.c:55)",
+      "instruments": [
+        {
+          "name": "ANALOG",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/engines (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "UNKNOWN",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "DIGITAL (retired)",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_digital.c / fm4_convert.c"
+          ],
+          "params": [
+            {
+              "name": "ALG,R2,R3,R4,IDX,MDEC,FB",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "PHASE",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_phase.c"
+          ],
+          "params": [
+            {
+              "name": "WAVE 0-7, WAVE2 0-8, DCW(60), ENV(64), DTN, LINE{MIX,RING}, SUB, FOLD",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "LOFI",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/engines (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "UNKNOWN",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "SAMPLE",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_sample.c"
+          ],
+          "params": [
+            {
+              "name": "SET,TUNE,BITS,LOOP,CUT,DRV",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "VOICE",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_formant.c"
+          ],
+          "params": [
+            {
+              "name": "VOWL,VOWL2,TALK,SHIFT,BUZZ,BRTH,Q,RAND",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "TRIO",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/engines (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "UNKNOWN",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "WHEEL",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/engines (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "UNKNOWN",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "GRAIN",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_grain.c"
+          ],
+          "params": [
+            {
+              "name": "SRC,POS,SIZE,DENS,PTCH,SPRD,RAND,TONE",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "PHYS",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_phys.c"
+          ],
+          "params": [
+            {
+              "name": "MODEL,STRC,BRIT,DAMP,POS,ACC,BOW,EXC",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "DRUM",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_drum.c"
+          ],
+          "params": [
+            {
+              "name": "KIT,TUNE,TONE,DECY,SNAP,ACC,KICK,DRV",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "NOISE",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/engines (submodule, absent)"
+          ],
+          "params": [
+            {
+              "name": "UNKNOWN",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "FM6",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_fm6.c"
+          ],
+          "params": [
+            {
+              "name": "ALG 0-32,FB,MLVL,MRAT,MEG,VMOD,DTUN,SLOT",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "SLICE",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_slice.c"
+          ],
+          "params": [
+            {
+              "name": "SRC,DIV,START,PTCH,MODE,REV,DCAY,TONE",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        },
+        {
+          "name": "GROWL",
+          "kind": "synth engine (Felucca engine_t)",
+          "files": [
+            "firmware/src/eng_growl.c"
+          ],
+          "params": [
+            {
+              "name": "WAVE,RATIO,FM(60),FB,CUT,RES,DRV,SUB",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/engines.c:57-81 (subagent)"
+        }
+      ],
+      "effects": [
+        {
+          "name": "DIST (DRIVE, OUT, COLOR)",
+          "files": [
+            "firmware/src/fx.c"
+          ],
+          "evidence": "firmware/src/params.c:134-202 (subagent)"
+        },
+        {
+          "name": "INSERT (OFF,SOFT,HARD,FOLD,FUZZ,CRUSH,PHASR,FLANG,CHOR)",
+          "files": [
+            "firmware/src/fx.c"
+          ],
+          "evidence": "firmware/src/params.c:65,181-218 (subagent)"
+        },
+        {
+          "name": "SLICER",
+          "files": [
+            "firmware/src/slicer.c"
+          ],
+          "evidence": "subagent"
+        },
+        {
+          "name": "4-band EQ",
+          "files": [
+            "firmware/src/fx_eq.c"
+          ],
+          "evidence": "subagent"
+        },
+        {
+          "name": "Compressor (track + master)",
+          "files": [
+            "firmware/src/fx_comp.c"
+          ],
+          "evidence": "firmware/src/fx_comp.c:50,90 (subagent)"
+        },
+        {
+          "name": "Sidechain duck",
+          "files": [
+            "firmware/src/fx.c"
+          ],
+          "evidence": "firmware/src/fx.c:1300 (subagent)"
+        },
+        {
+          "name": "Chorus / Delay / Reverb sends; master chain; per-track FX ORDER (120 permutations)",
+          "files": [
+            "firmware/src/fx.c"
+          ],
+          "evidence": "firmware/src/params.c:69-79,226-252 (subagent)"
+        }
+      ],
+      "sequencer": {
+        "summary": "8 parts (parts 5-8 'light'), patterns up to 256 steps, 32 patterns per track (pstore.c), song chain, drum-lane grid, piano roll, motion",
+        "files": [
+          "firmware/src/seq.c",
+          "firmware/src/pstore.c",
+          "firmware/src/song_chain.c",
+          "firmware/src/motion.c",
+          "firmware/src/ui_pattern.c",
+          "firmware/src/ui_drumlane.c"
+        ],
+        "evidence": "firmware/src/core.h:26-36; firmware/src/pstore.c:16 (subagent)"
+      },
+      "screens": [
+        {
+          "name": "53 parameter pages (PAGES[] table)",
+          "files": [
+            "firmware/src/params.c"
+          ]
+        },
+        {
+          "name": "special screens (HOME, MENU, NAME, layer, list, splash, uboot, count-in, confirm)",
+          "files": [
+            "firmware/src/ui_draw.c",
+            "firmware/src/ui_graph.c",
+            "firmware/src/ui_menu.c",
+            "firmware/src/ui_name.c",
+            "firmware/src/ui_layer.c"
+          ]
+        }
+      ],
+      "screensEvidence": "firmware/src/params.c:492-565 (subagent count 53; not re-counted)",
+      "drawing": "Felucca's strip-canvas gfx.c (cv_* primitives incl. cv_frame/cv_rrect/cv_alpha/cv_keycap), canvas 240x142, panel driven in RGB444 (COLMOD 0x53) via lcd_blit -> fm1_lcd_send_data (firmware/src/gfx.c:253-801; firmware/src/lcd.c:13-17,102,164 - subagent)",
+      "midi": {
+        "ports": "USB MIDI + UAC1 audio in + CDC console (firmware/src/usb.c:3-20), TRS MIDI IN (UART1); no radio",
+        "cc": "CC5,7,10,91,92(mute),93,94; CC70-77 knobs; CC117-119 transport; CC102-104 mixer strip ch 9-16; program change (firmware/src/midi_control.c:242-449, subagent)",
+        "sysex": "Felucca editor protocol F0 7D 46 4C ...",
+        "companion": "android/ 'FM-1 Hub' Kotlin USB-MIDI hub + sampler uploader"
+      },
+      "storage": {
+        "summary": "Felucca store + projfs.c ('HPRJ' records at 0xB4000, 40 sectors, 32 ids); project formats FUNA/FUNX/FUNY",
+        "evidence": "firmware/src/projfs.c:13-17; firmware/src/project.c:97,381,454 (subagent)"
+      },
+      "sdkDependencies": [
+        "NONE on m-vave/fm1_open (grep: no references)",
+        "vendored Felucca-era HAL firmware/hal/fm1_*.h (GPL-3.0): fm1_audio_init(int32_t*, uint32_t half_words, void(*isr)(void), uint32_t prio), fm1_lcd_send_cmd/data, fm1_input_tick/edges/enc_take, fl_erase4k/fl_write, fm1_usb_*",
+        "hugelton/Felucca-Engines (MIT) submodule",
+        "JieLi AC79 SDK 3 files (external)"
+      ],
+      "buildsFromSource": "yes per tools/build.py (needs submodule + JieLi toolchain + SDK files); not built here",
+      "notes": "README says the firmware 'still reports' Felucca 1.6.1 while felucca.c:55 says v0.1 (inconsistent). No GitHub releases; no prebuilt firmware in repo. Contains android/gradle/wrapper/gradle-wrapper.jar (47505 B)."
+    },
+    {
+      "id": "isod89__sloop-fm1",
+      "owner": "isod89",
+      "repo": "sloop-fm1",
+      "url": "https://github.com/isod89/sloop-fm1",
+      "commit": "bac9c05ea7627449405aa10e48da21d75b6c8c56",
+      "lastCommitDate": "2026-11-03T21:35:21-05:00",
+      "license": "GPL-3.0-only code (LICENSING.md is Felucca's file); Felucca assets 'all rights reserved' with a GPL s.7 exception (LICENSING.md:5-9,29-41); msfa Apache-2.0; DaisySP/Rings MIT; CrispyZebra GPL-3.0 (eng_phase.c); samples CC0; Terminus OFL; Fukiai MIT",
+      "licenseEvidence": [
+        "README.md:4",
+        "LICENSING.md:1-9",
+        "LICENSING.md:45-54"
+      ],
+      "kind": "community firmware (live groovebox), source-level derivative of Felucca",
+      "forkOf": "hugelton/Felucca (README.md:4; firmware/src/felucca.c:3) - GitHub fork flag is false",
+      "sourceAvailability": "full source (all engines and HAL vendored in-tree; no submodules); build needs 3 Apache-2.0 JieLi AC79 SDK files externally. Prebuilt firmware + wasm also committed.",
+      "proprietaryBlobs": [],
+      "committedBinaries": [
+        {
+          "path": "docs/firmware/sloop-2.8.5.fwsc",
+          "size": 610076,
+          "note": "prebuilt firmware package (embeds JieLi uboot/cfg per build recipe)"
+        },
+        {
+          "path": "docs/webapp/editor/sloop-preview.wasm",
+          "size": 796155,
+          "note": "host-compiled preview of the engine for the web editor"
+        }
+      ],
+      "languages": [
+        "C",
+        "Python",
+        "JavaScript",
+        "PowerShell",
+        "Assembly"
+      ],
+      "buildSystem": "build.sh -> tools/build.py (-Os unity build); build-sloop.ps1 via WSL; tools/build_preview.py (emcc or clang/wasm-ld) for the wasm preview; host tests in tests/",
+      "buildEvidence": [
+        "build.sh:15-20",
+        "tools/build.py:40-50",
+        "BUILDING.md:7-9,35"
+      ],
+      "releases": [
+        {
+          "tag": "v2.8.5",
+          "assets": [
+            {
+              "name": "sloop-2.8.5.fwsc",
+              "size": 610076,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8.5/sloop-2.8.5.fwsc"
+            },
+            {
+              "name": "sloop-editor-2.8.5.html",
+              "size": 966079,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8.5/sloop-editor-2.8.5.html"
+            }
+          ]
+        },
+        {
+          "tag": "v2.8.4",
+          "assets": [
+            {
+              "name": "sloop-2.8.4.fwsc",
+              "size": 610052,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8.4/sloop-2.8.4.fwsc"
+            },
+            {
+              "name": "sloop-editor-2.8.4.html",
+              "size": 966079,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8.4/sloop-editor-2.8.4.html"
+            }
+          ]
+        },
+        {
+          "tag": "v2.8.3",
+          "assets": [
+            {
+              "name": "sloop-2.8.3.fwsc",
+              "size": 610052,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8.3/sloop-2.8.3.fwsc"
+            },
+            {
+              "name": "sloop-editor-2.8.3.html",
+              "size": 966079,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8.3/sloop-editor-2.8.3.html"
+            }
+          ]
+        },
+        {
+          "tag": "v2.8.1",
+          "assets": [
+            {
+              "name": "sloop-2.8.1.fwsc",
+              "size": 610035,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8.1/sloop-2.8.1.fwsc"
+            },
+            {
+              "name": "sloop-editor-2.8.1.html",
+              "size": 966079,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8.1/sloop-editor-2.8.1.html"
+            }
+          ]
+        },
+        {
+          "tag": "v2.8",
+          "assets": [
+            {
+              "name": "sloop-2.8.fwsc",
+              "size": 610035,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8/sloop-2.8.fwsc"
+            },
+            {
+              "name": "sloop-editor-2.8.html",
+              "size": 966079,
+              "url": "https://github.com/isod89/sloop-fm1/releases/download/v2.8/sloop-editor-2.8.html"
+            }
+          ]
+        }
+      ],
+      "firmwareStyle": "SLOOP 2.8.5 (firmware/src/ui.c:6); package id FM-1_900 (firmware/src/felucca.c:38)",
+      "instruments": [
+        {
+          "name": "ANALOG",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_analog.c:169"
+          ],
+          "params": [
+            {
+              "name": "WAVE 0-4, DTN 0-127(10), MIX(64), NOIS(0), CUT(90), RES(30), DRV(0), KTR(64)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_analog.c:169 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "DIGITAL",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_digital.c:156"
+          ],
+          "params": [
+            {
+              "name": "ALG 0-7, R2-R4 0-14(1), IDX(60), MDEC(60), FB(0)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_digital.c:156 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "PHASE",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_phase.c:194"
+          ],
+          "params": [
+            {
+              "name": "WAVE 0-7, WAVE2 0-8, DCW(60), ENV(64), DTN, LINE 0-1, SUB",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_phase.c:194 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "LOFI",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_lofi.c:229"
+          ],
+          "params": [
+            {
+              "name": "CHIP 0-4, WAVE 0-4, DUTY(64), CRSH, SWP, VIB, ARP 0-3, TONE(127)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_lofi.c:229 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "SAMPLE",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_sample.c:250"
+          ],
+          "params": [
+            {
+              "name": "SET, TUNE +-24, BITS, LOOP 0-1(1), CUT(127), DRV",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_sample.c:250 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "VOICE",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_formant.c:227"
+          ],
+          "params": [
+            {
+              "name": "VOWL, VOWL2(64), TALK, SHIFT +-12, BUZZ(64), BRTH(10), Q(64), RAND",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_formant.c:227 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "TRIO",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_trio.c:390"
+          ],
+          "params": [
+            {
+              "name": "WAVE 0-15, INT2 +-24, INT3 +-24(-12), DTN 0-50(6), MODE 0-3, CUT(80), RES(40), PW(64)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_trio.c:390 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "WHEEL",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_drawbar.c:287"
+          ],
+          "params": [
+            {
+              "name": "REG 0-15(4), SUB/BODY/TOP +-8, PERC 0-6, CLICK(40), DRV, ROTR 0-2(1)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_drawbar.c:287 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "GRAIN",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_grain.c:452"
+          ],
+          "params": [
+            {
+              "name": "SRC, POS(32), SIZE(80), DENS(80), PTCH +-24, SPRD(30), RAND(10), TONE(127)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_grain.c:452 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "FM6",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_fm6.c:397"
+          ],
+          "params": [
+            {
+              "name": "ALG 0-32, FB +-7, MLVL +-64, MRAT +-16, MEG, VMOD +-7, DTUN, PTCH",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_fm6.c:397 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "PHYS",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_phys.c:263"
+          ],
+          "params": [
+            {
+              "name": "MODEL, STRC(64), BRIT(80), DAMP(80), POS(20), ACC(90), BOW, EXC",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_phys.c:263 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "NOISE",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_noise.c:286"
+          ],
+          "params": [
+            {
+              "name": "MODE 0-3, COLR(64), FREQ(80), RES(30), TRK(64), DENS, DRFT, CRSH",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_noise.c:286 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "SLICE (not built by default)",
+          "kind": "synth engine",
+          "files": [
+            "firmware/src/eng_slice.c:403"
+          ],
+          "params": [
+            {
+              "name": "UNKNOWN",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/eng_slice.c:403 (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        },
+        {
+          "name": "DRUMS (GM sample kit + synthesised kits, 6 voices, 16 lanes)",
+          "kind": "drum machine",
+          "files": [
+            "firmware/src/drums.c:289,486; firmware/src/drum_synth.c"
+          ],
+          "params": [
+            {
+              "name": "drum_on(uint32_t note, uint32_t vel); drums_render(...)",
+              "min": null,
+              "max": null,
+              "default": null,
+              "unit": null
+            }
+          ],
+          "evidence": "firmware/src/drums.c:289,486; firmware/src/drum_synth.c (subagent read; engine_t shape verified at firmware/src/core.h:160-170)"
+        }
+      ],
+      "effects": [
+        {
+          "name": "Per-track DIST + INSERT (OFF,SOFT,HARD,FOLD,FUZZ,CRUSH,PHASR,FLANG,CHOR)",
+          "files": [
+            "firmware/src/fx.c"
+          ],
+          "evidence": "firmware/src/params.c:32 (subagent)"
+        },
+        {
+          "name": "Chorus, tempo delay (DLY_LEN 65536), FDN reverb send buses",
+          "files": [
+            "firmware/src/fx.c"
+          ],
+          "evidence": "firmware/src/fx.c:3-9,1178 (subagent)"
+        },
+        {
+          "name": "SLICER (OFF/GATE/STUT)",
+          "files": [
+            "firmware/src/slicer.c"
+          ],
+          "evidence": "subagent"
+        },
+        {
+          "name": "27 punch-in effects",
+          "files": [
+            "firmware/src/punch.c"
+          ],
+          "evidence": "firmware/src/punch.c:12,17-21 (subagent)"
+        },
+        {
+          "name": "MASTER: DUST, DUCK, FILT, ROLL; TEXTURE beds (VINYL, TAPE, RAIN...)",
+          "files": [
+            "firmware/src/params.c"
+          ],
+          "evidence": "firmware/src/params.c:16 (subagent)"
+        }
+      ],
+      "sequencer": {
+        "summary": "3 synth parts + drum track, 64 steps, 24 parameter locks, micro-timing -32..31, 15 arp modes, 16 scales, arranger (16 steps, 4 scenes), song sections A-D",
+        "files": [
+          "firmware/src/seq.c",
+          "firmware/src/arranger.h",
+          "firmware/src/ui_song.c"
+        ],
+        "evidence": "firmware/src/core.h:9-16,222-224 (core.h:9-16 verified)"
+      },
+      "screens": [
+        {
+          "name": "39 parameter pages (PAGES[]; families HOME, ENV, LFO, FX, SCL, EDIT, GLO, SAVE, ARP, SEQ, TRK)",
+          "files": [
+            "firmware/src/params.c"
+          ]
+        },
+        {
+          "name": "Studio (TRACKS, DRUMS GRID/KIT/SOUND, LAYERS, HOLD, REC)",
+          "files": [
+            "firmware/src/ui_studio.c"
+          ]
+        },
+        {
+          "name": "HOME-held menu",
+          "files": [
+            "firmware/src/ui_menu.c"
+          ]
+        },
+        {
+          "name": "12 visualiser styles",
+          "files": [
+            "firmware/src/ui_vis.c"
+          ]
+        },
+        {
+          "name": "splash",
+          "files": [
+            "firmware/src/splash.c"
+          ]
+        },
+        {
+          "name": "SLOOP USB RESCUE",
+          "files": [
+            "firmware/src/recovery.c"
+          ]
+        }
+      ],
+      "screensEvidence": "firmware/src/params.c:396-441 (subagent count 39)",
+      "drawing": "Felucca-derived strip canvas: cv_px[240*124] byte-swapped RGB565 with cv_begin/cv_rect/cv_line/cv_pset/cv_text/text_w/draw_text_box (firmware/src/gfx.c:184-309), flushed by cv_blit -> lcd_blit (firmware/src/lcd.c:68-111); Terminus 8x16 bold font; ST7789-class 240x240 on SPI1+DMA",
+      "midi": {
+        "ports": "USB class-compliant (VID 0x1209/PID 0x0001, firmware/src/usb.c:8), TRS via UART1 31250 baud (midi_uart.c:3-8); no Bluetooth/Wi-Fi (LICENSING.md:71)",
+        "clock": "MIDI clock in/out",
+        "cc": "CC map documented at README.md:386-399",
+        "sysex": "editor F0 7D 46 4C <cmd> ... F7, protocol v1-v12 (web/EDITOR_PROTOCOL.md:1-30); UBOOT F0 22 24 35 7D F7"
+      },
+      "storage": {
+        "summary": "A/B sectors with 32-byte header + CRC; settings 0xFC000, autosave 0x9F000/0xFE000, FM6 bank 0xE5000, user presets 0xDC000, projects from 0x97000; project magic 'FUN6'; flash ids 0x856014 (Puya P25Q80) / 0xB36014 (UC25HQ80)",
+        "evidence": "firmware/src/storage.c:55-66; firmware/hal/fm1_flash.h:39-48; firmware/hal/fm1_flash_id.h:4-9 (subagent)"
+      },
+      "sdkDependencies": [
+        "NONE on m-vave/fm1_open (grep: no references)",
+        "vendored Felucca-era HAL firmware/hal/fm1_*.h (20 files)",
+        "JieLi AC79 SDK uboot.boot, cfg_tool.bin, eq_cfg_hw.bin (external, sha256-pinned tools/build.py:45-47)"
+      ],
+      "buildsFromSource": "yes per BUILDING.md; not built here",
+      "notes": "Constants: NVOICE 8, NPART 3, NTRK 4, NSTEP 64, HALF_FRAMES 256 (core.h:9-16), FS 44100. Audio ISR fm1_alnk0_irq (firmware/src/audio.c:50). 'Felucca assets all rights reserved' clause is a licence wrinkle for reuse of icons/artwork."
+    },
+    {
+      "id": "zvenson__dinghy",
+      "owner": "zvenson",
+      "repo": "dinghy",
+      "url": "https://github.com/zvenson/dinghy",
+      "commit": "14cda7a85d867d9fce7fdc1359b811866cad360e",
+      "lastCommitDate": "2026-11-26T08:56:47+01:00",
+      "license": "GPL-3.0-only (LICENSING.md:1-3); firmware/src/screen_mirror MIT; Terminus font OFL; logo all rights reserved (LICENSING.md:29-30)",
+      "licenseEvidence": [
+        "LICENSING.md:1-3",
+        "LICENSING.md:11-17",
+        "LICENSING.md:23",
+        "firmware/src/screen_mirror/LICENSE:1-3"
+      ],
+      "kind": "community firmware template (minimal platform + sine synth)",
+      "forkOf": "Felucca platform as carried by SLOOP (README.md:22-24) - GitHub fork flag is false",
+      "sourceAvailability": "full source (HAL vendored; no submodules); build needs 3 JieLi AC79 SDK files externally. No prebuilt binaries in repo; .fwsc in releases.",
+      "proprietaryBlobs": [],
+      "languages": [
+        "C",
+        "Python",
+        "Assembly"
+      ],
+      "buildSystem": "build.sh -> tools/build.py (-Os); --board smk37 --model pro|elite|mke variants; host mode cc -DDINGHY_HOST tests/host.c (WAV + PPM output)",
+      "buildEvidence": [
+        "build.sh:15-20",
+        "tools/build.py:8-9,46,52-54,64",
+        "tests/host.c:1-12"
+      ],
+      "releases": [
+        {
+          "tag": "v0.6.1",
+          "assets": [
+            {
+              "name": "dinghy-0.6.1-smk37-elite.fwsc",
+              "size": 651327,
+              "url": "https://github.com/zvenson/dinghy/releases/download/v0.6.1/dinghy-0.6.1-smk37-elite.fwsc"
+            },
+            {
+              "name": "dinghy-0.6.1-smk37-mke.fwsc",
+              "size": 651323,
+              "url": "https://github.com/zvenson/dinghy/releases/download/v0.6.1/dinghy-0.6.1-smk37-mke.fwsc"
+            },
+            {
+              "name": "dinghy-0.6.1-smk37.fwsc",
+              "size": 651327,
+              "url": "https://github.com/zvenson/dinghy/releases/download/v0.6.1/dinghy-0.6.1-smk37.fwsc"
+            },
+            {
+              "name": "dinghy-0.6.1.fwsc",
+              "size": 612256,
+              "url": "https://github.com/zvenson/dinghy/releases/download/v0.6.1/dinghy-0.6.1.fwsc"
+            },
+            {
+              "name": "SHA256SUMS",
+              "size": 364,
+              "url": "https://github.com/zvenson/dinghy/releases/download/v0.6.1/SHA256SUMS"
+            }
+          ]
+        },
+        {
+          "tag": "v0.6",
+          "assets": [
+            {
+              "name": "dinghy-0.6.fwsc",
+              "size": 612218,
+              "url": "https://github.com/zvenson/dinghy/releases/download/v0.6/dinghy-0.6.fwsc"
+            },
+            {
+              "name": "(+3 smk37 variants, SHA256SUMS)",
+              "size": null,
+              "url": null
+            }
+          ]
+        },
+        {
+          "tag": "v0.5",
+          "assets": [
+            {
+              "name": "dinghy-0.5.fwsc",
+              "size": 612218,
+              "url": "https://github.com/zvenson/dinghy/releases/download/v0.5/dinghy-0.5.fwsc"
+            },
+            {
+              "name": "(+3 smk37 variants, SHA256SUMS)",
+              "size": null,
+              "url": null
+            }
+          ]
+        },
+        {
+          "tag": "v0.4",
+          "assets": [
+            {
+              "name": "dinghy-0.4.fwsc",
+              "size": 612195,
+              "url": "https://github.com/zvenson/dinghy/releases/download/v0.4/dinghy-0.4.fwsc"
+            },
+            {
+              "name": "(+3 smk37 variants, SHA256SUMS)",
+              "size": null,
+              "url": null
+            }
+          ]
+        },
+        {
+          "tag": "v0.3",
+          "assets": [
+            {
+              "name": "dinghy-0.3.fwsc",
+              "size": 610110,
+              "url": "https://github.com/zvenson/dinghy/releases/download/v0.3/dinghy-0.3.fwsc"
+            }
+          ]
+        }
+      ],
+      "firmwareStyle": "Dinghy 0.6.1 (CHANGELOG.md:7; APP_NAME 'DINGHY' firmware/src/platform.c:81; id FM-1_990 platform.c:87)",
+      "instruments": [
+        {
+          "name": "Sine (4 voices)",
+          "kind": "demo synth",
+          "files": [
+            "firmware/src/dinghy.c"
+          ],
+          "entry": [
+            "static void app_audio(int32_t *out, uint32_t n)  /* firmware/src/dinghy.c:76 */",
+            "app_main()"
+          ],
+          "params": [],
+          "evidence": "firmware/src/dinghy.c:35,76"
+        }
+      ],
+      "effects": [],
+      "sequencer": {
+        "summary": "none; kit_clock.h offers a 24 PPQN clock helper + click",
+        "files": [
+          "firmware/src/kit_clock.h"
+        ],
+        "evidence": "docs/API.md:299-322 (subagent)"
+      },
+      "screens": [
+        {
+          "name": "main view (head, note, keys, status, MIDI)",
+          "files": [
+            "firmware/src/dinghy.c"
+          ]
+        },
+        {
+          "name": "GLOBAL page",
+          "files": [
+            "firmware/src/dinghy.c"
+          ]
+        },
+        {
+          "name": "platform screens: crash, UBOOT (USB), USB rescue, OTA progress, loader screen",
+          "files": [
+            "firmware/src/platform.c",
+            "firmware/src/recovery.c",
+            "firmware/loader/ldr_screen.c"
+          ]
+        }
+      ],
+      "screensEvidence": "firmware/src/dinghy.c:210-265; firmware/src/platform.c:403,425 (subagent)",
+      "drawing": "lcd_fill(x,y,w,h,c) (firmware/src/lcd.c:87), lcd_blit(x,y,w,h,const uint16_t*) (lcd.c:109); canvas cv_begin(w,h,bg)/cv_rect/cv_line/cv_pset/cv_text(x,y,font,s,c)/text_w/cv_blit(x,y)/draw_text_box (firmware/src/gfx.c:58-171); RGB() macro; canvas default 240x64; fonts FONT_S 16px, FONT_L 32px (firmware/gen/felucca_font.h)",
+      "midi": {
+        "ports": "USB MIDI (VID/PID 0x1209/0x0001) + TRS; midi_get(&st,&d1,&d2) returns 1 USB / 2 TRS; midi_send(st,d1,d2) (firmware/src/platform.c:294,306)",
+        "clock": "MIDI_RT_HOOK for clock/transport",
+        "sysex": "backup F0 7D ..., mirror F0 7D 'F' 'S' (kit_backup.h:6, kit_mirror.h:75); SysEx goes to the updater, not the app (docs/API.md:175)"
+      },
+      "storage": {
+        "summary": "settings_load/save, blob_load/save (8 x 4 KB), slot_load/save (8 x 16 KB); STORE_MAGIC 'DNGY'; settings 0xFC000, blobs 0xF4000, slots 0x97000",
+        "evidence": "firmware/src/platform.c:244-252; firmware/src/store.h:21,39-41 (subagent)"
+      },
+      "sdkDependencies": [
+        "NONE on m-vave/fm1_open (grep: no references)",
+        "vendored HAL firmware/hal/fm1_*.h (19 files): fm1_audio_init(int32_t *buf, uint32_t half_words, void (*isr)(void), uint32_t prio) fm1_audio.h:43; fm1_lcd_send_cmd(uint8_t) fm1_lcd_hw.h:108; fm1_lcd_send_data(const void*, uint32_t) :116; fm1_input_edges(uint32_t *released) fm1_input.h:346; fm1_enc_take(e) :337; fl_erase4k/fl_write fm1_flash.h:215,223; fm1_timer5_start fm1_timer.h:19",
+        "JieLi AC79 SDK 3 files (external)"
+      ],
+      "buildsFromSource": "yes per tools/build.py; not built here",
+      "notes": "Best-documented third-party app contract: docs/API.md (app_audio/app_main, keys, LEDs, screen, MIDI, storage, memory budget 568 KB code / 96 KB RAM / 336 KB pool / 24 KB stack), docs/RULES.md (integers only, no FPU, ISR budget 5.8 ms per 256 frames). Audio: FS 44100, HALF_FRAMES 256 (platform.c:105-106), stereo interleaved Q15 then <<7 to 24-bit."
+    },
+    {
+      "id": "charlesvestal__fm1-base",
+      "owner": "charlesvestal",
+      "repo": "fm1-base",
+      "url": "https://github.com/charlesvestal/fm1-base",
+      "commit": "0a31f39f6cf4d263e34debda6ebf03375c799ffb",
+      "lastCommitDate": "2026-11-29T17:31:02+01:00",
+      "license": "MPL-2.0 file-by-file ('Your own files ... may use any licence, closed ones included', LICENSING.md:3-5); link/ (Ableton Link) GPL-3.0-only opt-in; BT/WiFi stack parts GPL-3.0-only OR MPL-2.0; FatFs BSD-style; AOSP SBC Apache-2.0; uECC BSD-2-Clause; fonts OFL-1.1; m-bootloader MIT",
+      "licenseEvidence": [
+        "LICENSING.md:3-5",
+        "LICENSING.md:18-22",
+        "LICENSING.md:58-60",
+        "LICENSING.md:82-86",
+        "LICENSING.md:117-123",
+        "CREDITS.md:3-5"
+      ],
+      "kind": "community platform/base + firmware template + host simulator + browser emulator",
+      "forkOf": "grew from Felucca; built on felucca-bsp (CREDITS.md:3-5) - GitHub fork flag is false",
+      "sourceAvailability": "full source for the base (bsp/ submodule hugelton/felucca-bsp required, NOT present in this clone); optional JieLi BT/WiFi binary libraries (btctrler.a, wl_wifi_sta_sfc.a ...) are external and 'never in this repository' (LICENSING.md:120-122)",
+      "proprietaryBlobs": [
+        {
+          "path": "(external, optional) JieLi btctrler.a / wl_wifi_sta_sfc.a",
+          "size": null,
+          "note": "needed only for the JieLi radio stacks; not committed",
+          "evidence": "LICENSING.md:120-122"
+        }
+      ],
+      "committedBinaries": [
+        {
+          "path": "web/m-bootloader/fm1-uboot-2.4.boot",
+          "size": 13760,
+          "note": "MIT (Julius Vitkauskas)"
+        },
+        {
+          "path": "web/m-bootloader/fm1-uboot-2.4.fwsc",
+          "size": 18676,
+          "note": "MIT"
+        }
+      ],
+      "languages": [
+        "C",
+        "Python",
+        "JavaScript"
+      ],
+      "buildSystem": "tools/build.py APP [--host|--web|--rfm1]; JieLi pi32v2 clang (Docker on macOS) or experimental open pi32v2-llvm; cc for host; emcc for web; fm1.toml per app; emits firmware.json",
+      "buildEvidence": [
+        "tools/build.py:6-16",
+        "tools/build.py:380-400",
+        "tools/build.py:454-456",
+        "template/README.md:24-28",
+        "docs/FIRMWARE-JSON.md:3-11"
+      ],
+      "releases": [],
+      "firmwareStyle": "fm1-base (platform; template app is a one-voice sine/triangle synth)",
+      "instruments": [
+        {
+          "name": "template voice (sine/triangle, velocity + pressure)",
+          "kind": "demo synth",
+          "files": [
+            "template/app.c",
+            "template/app.h"
+          ],
+          "entry": [
+            "void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)  /* template/app.h:30 */"
+          ],
+          "params": [],
+          "evidence": "template/app.c:3-7,21-30; template/app.h:29-35"
+        }
+      ],
+      "effects": [],
+      "sequencer": {
+        "summary": "none in base",
+        "files": [],
+        "evidence": "examples/ contain BLE, Link, SD, WiFi demos only (subagent)"
+      },
+      "screens": [
+        {
+          "name": "template UI",
+          "files": [
+            "template/app.c"
+          ]
+        }
+      ],
+      "screensEvidence": "not counted (UNKNOWN)",
+      "drawing": "device/lcd.c static lcd_fill(x,y,w,h,c):102 and lcd_blit(x,y,w,h,const uint16_t*):127; device/gfx.c strip canvas (default 240x144, byte-swapped RGB565): cv_begin:64, cv_band:83, cv_blit:89, cv_pset:98, cv_rect:105, cv_line:123, cv_text(x,y,font,s,c):216, text_w:297, draw_text_box:306; fonts from Terminus BDF + Barlow TTF",
+      "midi": {
+        "ports": "PORT_USB / PORT_BLE / PORT_TRS (TRS input only), 4-byte USB-MIDI packets (include/plat.h:109-118); plat_midi_in/plat_midi_send/plat_midi_out/plat_midi_rt (plat.h:119-140); USB MIDI host (plat.h:148-167)",
+        "sysex": "plat_sysex_send/_begin/_put/_end (plat.h:644-663); APP_SYSEX hook",
+        "bluetooth": "BLE MIDI peripheral+central (plat.h:169-289); A2DP out plat_bta_* (plat.h:291-346)",
+        "wifi": "plat.h:348-524; Ableton Link plat_link_* (plat.h:526-564)"
+      },
+      "storage": {
+        "summary": "raw flash plat_data/_erase/_write windows 0x97000..0xDFFFF; store objects plat_store_load/_save (3840 B max); files plat_file_*; SD + FatFs plat_sd_*; USB disk mode",
+        "evidence": "include/plat.h:600-640,800-810,847-857,895-985 (subagent)"
+      },
+      "sdkDependencies": [
+        "NONE on m-vave/fm1_open APIs (only two textual mentions: LICENSING.md:61 radio start-up tables credited to M-VAVE fm1_open; tools/bt/ble_rf_capture.py:643 URL)",
+        "hugelton/felucca-bsp (MPL-2.0) submodule bsp/",
+        "JieLi AC79 SDK uboot.boot, cfg_tool.bin, eq_cfg_hw.bin (sha256-pinned)"
+      ],
+      "buildsFromSource": "yes per README/tools/build.py (needs bsp submodule + toolchain); host/web builds need only cc/emcc; not built here",
+      "notes": "App contract: app_init, app_render(int32_t *lr, uint32_t n, uint32_t master_q12), app_panic, app_ui_init, app_frame (~60 Hz), app_input_only, app_say (template/app.h:29-35). Audio 44.1 kHz, APP_BLOCK 256 frames default, stereo interleaved 24-bit in int32. Input: plat_buttons()/plat_keys()/plat_enc(role)/plat_master() (plat.h:67-71), enum B_FX..B_OCTUP (14), EN_SELECT..EN_K4 (7), NKEYS 27 (plat.h:56-60). Own WiFi stack is stated to be 'not a clean-room implementation' (LICENSING.md:90-94). Credits Melodee (Kerem Kilic) for LZMA boot + store design and Groove OS (Peter Gombos, groove-os.com) for the browser idea 'no code from it' (CREDITS.md:8-13,33-34)."
+    },
+    {
+      "id": "Quixotic7__RemoteFM1",
+      "owner": "Quixotic7",
+      "repo": "RemoteFM1",
+      "url": "https://github.com/Quixotic7/RemoteFM1",
+      "commit": "59cdd25537396ac59719aab177a040241933d0be",
+      "lastCommitDate": "2026-11-30T19:56:22-08:00",
+      "license": "Mixed: root LICENSE GPL-3.0 (GitHub API: GPL-3.0); firmware/ and proto/rfm1.h MPL-2.0 from v0.2; host portable core MPL-2.0; rest (web site, macOS back ends, tools) GPL-3.0-only",
+      "licenseEvidence": [
+        "LICENSING.md:5-10",
+        "LICENSING.md:11-14",
+        "LICENSING.md:15-19"
+      ],
+      "kind": "remote-panel firmware + host library + web site (remote control protocol, browser engines, installer)",
+      "forkOf": null,
+      "sourceAvailability": "full source for RemoteFM1's own code (base/ = fm1-base submodule, not present); firmware links JieLi's Bluetooth library (Apache-2.0 binary, external; LICENSING.md:7-8); many prebuilt .fwsc/.rfm1/.wasm committed under web/",
+      "proprietaryBlobs": [
+        {
+          "path": "(external) JieLi Bluetooth library",
+          "size": null,
+          "note": "binary, Apache-2.0, linked by the firmware build; not in tree (LICENSING.md:49)",
+          "evidence": "LICENSING.md:7-8,49"
+        }
+      ],
+      "committedBinaries": [
+        {
+          "path": "web/installer/firmware/*.fwsc (24 files: remote-0.1.1 .. remote-wifi-0.4.0)",
+          "size": "610594-614938 each",
+          "note": "RemoteFM1's own firmware packages"
+        },
+        {
+          "path": "web/installer/smk37/firmware/*.fwsc (6)",
+          "size": "~653054-653062 each",
+          "note": "SMK-37 builds"
+        },
+        {
+          "path": "web/installer/smk37/emu/app.wasm",
+          "size": 248431,
+          "note": ""
+        },
+        {
+          "path": "web/site/fw/fizz-0.12.0-beta.19.rfm1",
+          "size": 1593432,
+          "note": "third-party FIZZ core, mixed licences (LICENSING.md:43)"
+        },
+        {
+          "path": "web/site/fw/s1vave-1.0.rfm1",
+          "size": 289265,
+          "note": "licence UNKNOWN"
+        },
+        {
+          "path": "web/engines/rfm1/fixtures/*.wasm, *.rfm1",
+          "size": "1.1-45 KB",
+          "note": "test fixtures"
+        }
+      ],
+      "languages": [
+        "C",
+        "JavaScript",
+        "C++",
+        "Python",
+        "Shell"
+      ],
+      "buildSystem": "build.sh patches a copy of base/ (fm1-base) with firmware/patches/{fm1-base,felucca-bsp} then builds via fm1-base tools; host lib C99 + C++17 tool; web engines via emcc / Rust (fm1-emu)",
+      "buildEvidence": [
+        "build.sh:4-7",
+        "firmware/fm1.toml:5-48",
+        "host/README.md:8,15"
+      ],
+      "releases": [
+        {
+          "tag": "v0.4.0",
+          "assets": [
+            {
+              "name": "remote-0.4.0.fwsc",
+              "size": 614938,
+              "url": "https://github.com/Quixotic7/RemoteFM1/releases/download/v0.4.0/remote-0.4.0.fwsc"
+            },
+            {
+              "name": "remote-usb-0.4.0.fwsc",
+              "size": 614938,
+              "url": "https://github.com/Quixotic7/RemoteFM1/releases/download/v0.4.0/remote-usb-0.4.0.fwsc"
+            },
+            {
+              "name": "remote-wifi-0.4.0.fwsc",
+              "size": 614938,
+              "url": "https://github.com/Quixotic7/RemoteFM1/releases/download/v0.4.0/remote-wifi-0.4.0.fwsc"
+            },
+            {
+              "name": "LICENSE",
+              "size": 35149,
+              "url": null
+            },
+            {
+              "name": "LICENSES.zip",
+              "size": 5645,
+              "url": null
+            },
+            {
+              "name": "LICENSING.md",
+              "size": 10377,
+              "url": null
+            },
+            {
+              "name": "SHA256SUMS",
+              "size": 261,
+              "url": null
+            }
+          ]
+        },
+        {
+          "tag": "v0.3.6",
+          "assets": [
+            {
+              "name": "remote-0.3.6.fwsc",
+              "size": 614938,
+              "url": null
+            },
+            {
+              "name": "remote-usb-0.3.6.fwsc",
+              "size": 614938,
+              "url": null
+            }
+          ]
+        },
+        {
+          "tag": "v0.3.5",
+          "assets": [
+            {
+              "name": "remote-0.3.5.fwsc",
+              "size": 614938,
+              "url": null
+            },
+            {
+              "name": "remote-usb-0.3.5.fwsc",
+              "size": 614938,
+              "url": null
+            }
+          ]
+        },
+        {
+          "tag": "v0.3.4",
+          "assets": [
+            {
+              "name": "remote-0.3.4.fwsc",
+              "size": 614938,
+              "url": null
+            },
+            {
+              "name": "remote-usb-0.3.4.fwsc",
+              "size": 614938,
+              "url": null
+            }
+          ]
+        },
+        {
+          "tag": "v0.3.3",
+          "assets": [
+            {
+              "name": "remote-0.3.3.fwsc",
+              "size": 611496,
+              "url": null
+            },
+            {
+              "name": "remote-usb-0.3.3.fwsc",
+              "size": 611496,
+              "url": null
+            }
+          ]
+        }
+      ],
+      "firmwareStyle": "RemoteFM1 0.4.0 (remote panel; standalone = DX7 + MIDI controller + looper); identity FM-1_72 (firmware/fm1.toml)",
+      "instruments": [
+        {
+          "name": "Standalone DX7 (saadet FM6)",
+          "kind": "6-op FM synth with arp, scales, looper, 16 user carts",
+          "files": [
+            "firmware/sa/sa_main.c"
+          ],
+          "params": [],
+          "evidence": "firmware/sa/sa_main.c:1-12; README.md:19,38-41,362-363 (subagent)"
+        }
+      ],
+      "effects": [],
+      "sequencer": {
+        "summary": "looper + arp in standalone mode",
+        "files": [
+          "firmware/sa/"
+        ],
+        "evidence": "README.md:38-41 (subagent)"
+      },
+      "screens": [
+        {
+          "name": "host-driven: screen content is streamed from the host as 16x16 tiles",
+          "files": [
+            "firmware/src/",
+            "proto/rfm1.h"
+          ]
+        }
+      ],
+      "screensEvidence": "standalone screen count UNKNOWN",
+      "drawing": "Device displays host frames: 240x240 sent as changed 16x16 tiles, encodings RAW/FILL/PAL/RLE/COPY (proto/rfm1.h:13-14,124-132)",
+      "midi": {
+        "panelOut": "keys = notes on ch 16 (note 53+k); buttons = notes on ch 15; encoders = CC16-22 at 64+-detents; MASTER = CC7/39 (proto/rfm1.h:164-170,193-194)",
+        "transports": "USB-MIDI SysEx F0 7D 52 46 <cmd> <7-in-8 body> F7; vendor bulk EP3 ('R''F' cmd 00 len16 seq32) via libusb/WebUSB; BLE-MIDI SysEx; Wi-Fi TCP 7740 / UDP 7741 (docs/PROTOCOL.md:15-24)",
+        "opcodes": "HELLO 0x01, SESSION 0x10, LEDS 0x11, TILES 0x12, PANEL_REQ 0x13, TOUCH 0x14, AUDIO_MODE 0x15, AUDIO 0x16, WIFI 0x17; replies HELLO_R 0x41, ACK 0x46, FRAME_ACK 0x52, PANEL_R 0x53, MIDI_IN 0x54, AUDIO_R 0x55, PANEL_EV 0x56, WIFI_R 0x57 (proto/rfm1.h:26-42, verified)"
+      },
+      "storage": {
+        "summary": "DX7 carts via SysEx in standalone; otherwise UNKNOWN",
+        "evidence": "LICENSING.md:54 (subagent)"
+      },
+      "sdkDependencies": [
+        "NONE on m-vave/fm1_open APIs (one catalog URL mention only)",
+        "charlesvestal/fm1-base (submodule base/, patched)",
+        "hugelton/felucca-bsp (patched)",
+        "joakimeriksson/fm1-emu and Quixotic7/FM1VST as web vendor submodules"
+      ],
+      "buildsFromSource": "yes per build.sh (needs submodules + toolchain + JieLi BT lib); not built here",
+      "notes": "Web engines: rfm1 (.rfm1 = FM1VST fm1core compiled to wasm), emu (fm1-emu: instruction-level AC791N/pi32v2 emulator with JIT to wasm, runs unmodified .fwsc), native (FM1VST cores compiled by emcc). The device does not run WASM. Release 0.1 answered the update protocol with stock identity FM-1_015; 0.2+ use their own (LICENSING.md:60-62)."
+    },
+    {
+      "id": "Quixotic7__FM1VST",
+      "owner": "Quixotic7",
+      "repo": "FM1VST",
+      "url": "https://github.com/Quixotic7/FM1VST",
+      "commit": "c6f8de7b233ef4ef0343e4421083a8286ce57768",
+      "lastCommitDate": "2026-11-25T00:20:43-08:00",
+      "license": "GPL-3.0 (LICENSE; GitHub API GPL-3.0); core-api/fm1core.h is GPL-3.0-only (fm1core.h:1); core-api/rfm1_ext.h MPL-2.0; third_party/wasm3 MIT; each firmware core keeps its own licence",
+      "licenseEvidence": [
+        "LICENSE:1-2",
+        "core-api/rfm1_ext.h:1-16",
+        "third_party/wasm3/LICENSE"
+      ],
+      "kind": "plugin (AU/VST3/Standalone, JUCE 8.0.15) hosting FM-1 firmwares as loadable 'cores'",
+      "forkOf": null,
+      "sourceAvailability": "full source for host + glue; the ~121 firmware cores are EMPTY git submodules in this clone (122 url lines in .gitmodules); no .fwsc/.bin/.wasm committed",
+      "proprietaryBlobs": [],
+      "languages": [
+        "C",
+        "C++",
+        "CMake",
+        "Python",
+        "Rust"
+      ],
+      "buildSystem": "CMake; JUCE 8.0.15 via FetchContent (CMakeLists.txt:147-152); juce_add_plugin FORMATS AU VST3 Standalone; Rust cdylib for core-glue/fm1emu; macOS arm64 releases only",
+      "buildEvidence": [
+        "CMakeLists.txt:147-152",
+        "README.md:4",
+        "core-glue/fm1emu/README.md:3-9"
+      ],
+      "releases": [
+        {
+          "tag": "v0.7.0",
+          "assets": [
+            {
+              "name": "FM1VST-0.7.0-macOS-arm64.pkg",
+              "size": 44403797,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.7.0/FM1VST-0.7.0-macOS-arm64.pkg"
+            },
+            {
+              "name": "FM1VST-0.7.0-macOS-arm64.zip",
+              "size": 45213964,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.7.0/FM1VST-0.7.0-macOS-arm64.zip"
+            },
+            {
+              "name": "SHA256SUMS",
+              "size": 190,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.7.0/SHA256SUMS"
+            }
+          ]
+        },
+        {
+          "tag": "v0.6.2",
+          "assets": [
+            {
+              "name": "FM1VST-0.6.2-macOS-arm64.pkg",
+              "size": 44095018,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.6.2/FM1VST-0.6.2-macOS-arm64.pkg"
+            },
+            {
+              "name": "FM1VST-0.6.2-macOS-arm64.zip",
+              "size": 44858893,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.6.2/FM1VST-0.6.2-macOS-arm64.zip"
+            },
+            {
+              "name": "SHA256SUMS",
+              "size": 190,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.6.2/SHA256SUMS"
+            }
+          ]
+        },
+        {
+          "tag": "v0.6.1",
+          "assets": [
+            {
+              "name": "FM1VST-0.6.1-macOS-arm64.pkg",
+              "size": 44070455,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.6.1/FM1VST-0.6.1-macOS-arm64.pkg"
+            },
+            {
+              "name": "FM1VST-0.6.1-macOS-arm64.zip",
+              "size": 44836047,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.6.1/FM1VST-0.6.1-macOS-arm64.zip"
+            },
+            {
+              "name": "SHA256SUMS",
+              "size": 190,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.6.1/SHA256SUMS"
+            }
+          ]
+        },
+        {
+          "tag": "v0.6.0",
+          "assets": [
+            {
+              "name": "FM1VST-0.6.0-macOS-arm64.pkg",
+              "size": 44066446,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.6.0/FM1VST-0.6.0-macOS-arm64.pkg"
+            },
+            {
+              "name": "FM1VST-0.6.0-macOS-arm64.zip",
+              "size": 44833292,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.6.0/FM1VST-0.6.0-macOS-arm64.zip"
+            },
+            {
+              "name": "SHA256SUMS",
+              "size": 190,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.6.0/SHA256SUMS"
+            }
+          ]
+        },
+        {
+          "tag": "v0.5.1",
+          "assets": [
+            {
+              "name": "FM1VST-0.5.1-macOS-arm64.pkg",
+              "size": 28377994,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.5.1/FM1VST-0.5.1-macOS-arm64.pkg"
+            },
+            {
+              "name": "FM1VST-0.5.1-macOS-arm64.zip",
+              "size": 28792109,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.5.1/FM1VST-0.5.1-macOS-arm64.zip"
+            },
+            {
+              "name": "SHA256SUMS",
+              "size": 190,
+              "url": "https://github.com/Quixotic7/FM1VST/releases/download/v0.5.1/SHA256SUMS"
+            }
+          ]
+        }
+      ],
+      "firmwareStyle": null,
+      "instruments": [],
+      "effects": [],
+      "screens": [],
+      "midi": {
+        "coreApi": "int (*midi_in)(uint32_t pkt); int (*midi_out_take)(uint32_t *pkt) (core-api/fm1core.h:204-205)"
+      },
+      "sdkDependencies": [
+        "core-glue/fm1open builds M-VAVE's fm1_open APP for the host using its open engine source + web/engine/Simulator.c in place of libfm1_engine.a (core-glue/fm1open/README.md:7-11)"
+      ],
+      "howItWorks": {
+        "hostRecompile": "main path: each firmware's own C source compiled natively against a glue/shim HAL into a *.fm1core module exporting fm1core_get (README.md:4,33,41)",
+        "instructionEmulation": "core-glue/fm1emu wraps joakimeriksson/fm1-emu (MIT, Rust): emulates the FM-1 SoC instruction by instruction and runs unmodified .fwsc packages (core-glue/fm1emu/README.md:3-6)",
+        "wasmInterpretation": ".rfm1 = a core compiled to WebAssembly + manifest, run with wasm3 (third_party/wasm3) on hosts such as RemoteFM1 for iOS (docs/RFM1.md:3-9)"
+      },
+      "coreApi": {
+        "constants": "FM1P_LCD_W/H 240, FM1P_FS 44100, FM1P_BLOCK 128, FM1P_NKEY 27, FM1P_NBTN 14, FM1P_NENC 7 (core-api/fm1core.h:49-58); FM1CORE_ABI 6 (fm1core.h:128)",
+        "entryPoints": [
+          "void (*init)(int demo)",
+          "void (*tick)(uint32_t ms)",
+          "void (*frame)(void)",
+          "void (*idle)(void)",
+          "void (*audio)(int16_t *stereo, uint32_t frames)",
+          "int (*midi_in)(uint32_t pkt)",
+          "int (*midi_out_take)(uint32_t *pkt)",
+          "const fm1core_t *fm1core_get(uint32_t abi_version)"
+        ],
+        "evidence": "core-api/fm1core.h:199-205,313 (verified); fm1panel_t at fm1core.h:103-126 (subagent)"
+      },
+      "namedStyles": {
+        "Felucca": "hugelton/Felucca",
+        "melodee": "keremimo/melodee (GPL-3.0-only per README.md:48)",
+        "skiff": "illuminus5/skiff (GPL-3.0-only, 'six-track groovebox' per README.md:53, CORES-PLAN.md:40)",
+        "sloop": "isod89/sloop-fm1; also isod89/sloop3-fm1, zvenson/dxsloop",
+        "dinghy": "glue family + hub entry zvenson/dinghy; no cores/dinghy submodule",
+        "Groove OS": "not present",
+        "FM-Stud1o": "not present"
+      },
+      "buildsFromSource": "n/a (host software); not built here",
+      "notes": ".gitmodules is effectively a catalogue of ~120 community firmware repo URLs. plugin/hub/fallback-catalog.json is a snapshot (2026-10-19, 43 entries) of https://thefirmwarehub.com/catalog.json with fields id, kind, name, author, repo, version, pkg, size, sha256, product, source, release, what, beta - no licence field."
+    },
+    {
+      "id": "Quixotic7__MvaveFM1Unbricker",
+      "owner": "Quixotic7",
+      "repo": "MvaveFM1Unbricker",
+      "url": "https://github.com/Quixotic7/MvaveFM1Unbricker",
+      "commit": "331f848c96842bd7e3d4ab4bcdc05604fe64f9a2",
+      "lastCommitDate": "2026-11-12T21:49:36-08:00",
+      "license": "MIT (LICENSE:1-3)",
+      "licenseEvidence": [
+        "LICENSE:1-3"
+      ],
+      "kind": "recovery/unbrick tool (Python)",
+      "forkOf": null,
+      "sourceAvailability": "full source; does not contain M-VAVE firmware ('this repository does not contain or redistribute it', README.md:197); JieLi wl82loader.bin is fetched at setup, not redistributed",
+      "proprietaryBlobs": [],
+      "committedBinaries": [
+        {
+          "path": "transporter/fm1_transporter-a632d92-placeholder.uf2",
+          "size": 210944,
+          "note": "RP2040 firmware with placeholder where JieLi loader is spliced in at setup"
+        }
+      ],
+      "languages": [
+        "Python"
+      ],
+      "buildSystem": "none (Python scripts; requirements.txt: crcmod, pyyaml, pycryptodomex, tqdm via jl-uboot-tool)",
+      "releases": [],
+      "firmwareStyle": null,
+      "instruments": [],
+      "effects": [],
+      "screens": [],
+      "midi": {
+        "softkey": "SysEx F0 22 24 35 7D F7 drops the unit to ROM boot (README.md:119-121, subagent)"
+      },
+      "sdkDependencies": [
+        "kagaimiq/jl-uboot-tool (MIT, fetched)"
+      ],
+      "howItWorks": "Uses the JieLi WL82 mask-ROM 'UBOOT1.00' USB mass-storage mode (VID 4C4A PID 8057) to back up and rewrite flash region 0x4000..0x92FFF from a user-supplied stock V15 FM-1.fwsc; optional Seeed XIAO RP2040 'transporter' hardware path (README.md:38-60,80-102; fm1_transporter_recover.py:8-22 - subagent)",
+      "buildsFromSource": "n/a",
+      "notes": "Flash ids accepted: 0x856014 or 0xB36014; chip key 0x980F."
+    },
+    {
+      "id": "AL-255__FM-1-RE",
+      "owner": "AL-255",
+      "repo": "FM-1-RE",
+      "url": "https://github.com/AL-255/FM-1-RE",
+      "commit": "ec832f281ca165a7d5e0722985f3acb1465046d5",
+      "lastCommitDate": "2026-09-08T15:29:42-04:00",
+      "license": "WTFPL v2 for the repo author's work (LICENSE:1-4); committed M-VAVE stock firmware images carry NO licence statement in the repo (status UNKNOWN / presumed proprietary)",
+      "licenseEvidence": [
+        "LICENSE:1-4",
+        "firmware-images/README.md:1-3"
+      ],
+      "kind": "reverse-engineering notes + disassembly + stock firmware images",
+      "forkOf": null,
+      "sourceAvailability": "docs + analysis; binary only for the firmware (stock M-VAVE images and decrypted app.bin committed)",
+      "proprietaryBlobs": [
+        {
+          "path": "firmware-images/v13/raw_fw/FM-1.fwsc",
+          "size": 704084,
+          "note": "stock M-VAVE firmware package"
+        },
+        {
+          "path": "firmware-images/v14/raw_fw/FM-1.fwsc",
+          "size": 704052,
+          "note": "stock M-VAVE firmware package"
+        },
+        {
+          "path": "firmware-images/v13/raw_fw/FM-1.fwsc_unpack/files/app.bin",
+          "size": 583068,
+          "note": "decrypted application"
+        },
+        {
+          "path": "firmware-images/v14/raw_fw/FM-1.fwsc_unpack/files/app.bin",
+          "size": 584956,
+          "note": "decrypted application"
+        },
+        {
+          "path": "firmware-images/v1{3,4}/raw_fw/FM-1.fwsc_unpack/decrypted.bin",
+          "size": 606208,
+          "note": "decrypted image (size per subagent for v13)"
+        },
+        {
+          "path": "analysis/reassembly/app_reassembled.bin",
+          "size": 583068,
+          "note": "byte-identical reassembly"
+        },
+        {
+          "path": "analysis/device/ota-loader/ota_stock.bin",
+          "size": 19969,
+          "note": "sha256 identical to m-vave__fm1_open/sdk/tools/pack/ota.bin (ef1f2db8...)"
+        },
+        {
+          "path": "analysis/device/ota-loader/usb_hid_ota.bin",
+          "size": 23324,
+          "note": ""
+        },
+        {
+          "path": "firmware-images/v1{3,4}/.../cfg_tool.bin, eq_cfg_hw.bin, uboot.boot",
+          "size": null,
+          "note": "JieLi resources; v14 cfg_tool.bin sha256 identical to the SDK's (27657995...)"
+        }
+      ],
+      "languages": [
+        "Assembly listings",
+        "Python",
+        "Java (Ghidra scripts)",
+        "C (decompilation)"
+      ],
+      "buildSystem": "none (analysis scripts; Ghidra + kagaimiq/ghidra-jieli; submodules kagaimiq/jl-misctools, jl-uboot-tool)",
+      "releases": [],
+      "firmwareStyle": "stock M-VAVE firmware V13 (FM-1_009) and V14 (FM-1_014) - analysed, not rebuilt",
+      "instruments": [
+        {
+          "name": "Stock DX7 engine (identified as msfa/Dexed-derived)",
+          "kind": "analysis only",
+          "files": [
+            "docs/03 (DX7 synth-core identification)",
+            "docs/io/04"
+          ],
+          "params": [],
+          "evidence": "README.md:3-7 (subagent)"
+        }
+      ],
+      "effects": [],
+      "screens": [],
+      "midi": {
+        "tool": "tools/fm1_ota.py USB-MIDI client for the M-UPGRADE two-stage update protocol (tools/README.md:61-73, subagent)"
+      },
+      "sdkDependencies": [],
+      "buildsFromSource": "no (binary analysis)",
+      "notes": "docs/io 01-12 cover boot, RTOS, audio/DAC, FM synth, MIDI, USB, input, display, storage, Bluetooth, OTA protocol, V15 reflash proof. Do not copy the firmware images or disassembly into FM1box."
+    },
+    {
+      "id": "sabliran__sloop-web-emu",
+      "owner": "sabliran",
+      "repo": "sloop-web-emu",
+      "url": "https://github.com/sabliran/sloop-web-emu",
+      "commit": "bbfd8e5b3bfc452520f61afb0d94e2fdfe93fd9d",
+      "lastCommitDate": "2026-10-07T15:54:24+03:00",
+      "license": "GPL-3.0-only (README 'License'; LICENSE; GitHub API GPL-3.0)",
+      "licenseEvidence": [
+        "LICENSE",
+        "README.md (License section)"
+      ],
+      "kind": "browser emulator (host recompile of SLOOP and Felucca firmware C sources to WebAssembly)",
+      "forkOf": null,
+      "sourceAvailability": "shim source only (src/sloop_wasm.c, src/felucca_wasm.c, web/); firmware sources are taken from sibling checkouts at build time (no pinned commit); prebuilt wasm committed",
+      "proprietaryBlobs": [],
+      "committedBinaries": [
+        {
+          "path": "docs/sloop.wasm",
+          "size": 1037422,
+          "note": "SLOOP (UI says 2.3) compiled to wasm; GPL-3.0 derivative"
+        },
+        {
+          "path": "docs/felucca.wasm",
+          "size": 982652,
+          "note": "Felucca (built as v1.0.3) compiled to wasm"
+        }
+      ],
+      "languages": [
+        "C",
+        "JavaScript"
+      ],
+      "buildSystem": "build.sh: system clang --target=wasm32 -ffreestanding -nostdlib (no emscripten)",
+      "buildEvidence": [
+        "build.sh:7-10,20-26",
+        "src/sloop_wasm.c:3-15,194-272"
+      ],
+      "releases": [],
+      "firmwareStyle": "SLOOP (2.3) and Felucca (1.0.3) builds",
+      "instruments": [],
+      "effects": [],
+      "screens": [],
+      "midi": {
+        "api": "emu_midi(pkt) export"
+      },
+      "sdkDependencies": [
+        "NONE on m-vave/fm1_open; replaces Felucca-era fm1_*.h HAL headers with a browser HAL"
+      ],
+      "howItWorks": "Host recompile: shim defines fm1_ticks, fm1_in, fm1_adc_read, an ST7789 command model (fm1_lcd_send_cmd/data parse CASET/RASET/RAMWR into emu_fb[240*240] RGB565), stub fm1_audio_*, RAM flash image; exports emu_init, emu_start, emu_frame, emu_render(n), emu_input(notes,buttons), emu_enc(e,steps), emu_adc_set, emu_midi(pkt), emu_fb_ptr, emu_audio_ptr, emu_led_ptr, emu_flash_ptr (src/sloop_wasm.c:108-216,305-396 - subagent)",
+      "buildsFromSource": "yes in principle (needs local SLOOP + Felucca checkouts); not built here",
+      "notes": "Upstream commits used for the committed wasm are UNKNOWN."
+    },
+    {
+      "id": "maxfridbe__mvave-fm1",
+      "owner": "maxfridbe",
+      "repo": "mvave-fm1",
+      "url": "https://github.com/maxfridbe/mvave-fm1",
+      "commit": "5607a600be7184f566dee46f0e53afb5595d0d48",
+      "lastCommitDate": "2026-10-22T12:59:43-05:00",
+      "license": "MIT",
+      "licenseEvidence": [
+        "LICENSE"
+      ],
+      "kind": "AI-agent skills + podman/Docker build container for FM-1 firmware",
+      "forkOf": null,
+      "sourceAvailability": "docs + scripts only (10 files); vendor toolchain/SDK files are hash-pinned and fetched, not committed (docker/vendor/README.md:3-11)",
+      "proprietaryBlobs": [],
+      "languages": [
+        "Shell",
+        "Markdown"
+      ],
+      "buildSystem": "mvave-build.sh (fetch-vendor, image, clone, build, run, shell, check)",
+      "releases": [],
+      "firmwareStyle": null,
+      "instruments": [],
+      "effects": [],
+      "screens": [],
+      "midi": {},
+      "sdkDependencies": [],
+      "catalogue": {
+        "licenceTable": "README.md:51-62 (verified): aroum/fm1-custom-fw none declared; hugelton/Felucca GPL-3.0; zvenson/dinghy GPL-3.0; dspaudio/orbit GPL-3.0; isod89/sloop-fm1 GPL-3.0; m-vave/fm1_open GPLv3+SDK linking exception; Keitark/fm1-nes Apache-2.0; Quixotic7/MvaveFM1Unbricker MIT; kagaimiq/jl-uboot-tool MIT; Quixotic7/RemoteFM1 GPL-3.0; Quixotic7/TransitFM1 GPL-3.0; w0ts/optimist GPL-3.0",
+        "lineages": "skills/mvave-fm1-software-development/SKILL.md:191-207: Felucca family (38, incl. Melodee, Skiff), SLOOP family (22, incl. ORBIT), Other instruments (60, incl. Groove OS - name only), Platforms/builders (incl. Dinghy), non-audio, V15 binary patchers, SMK-37"
+      },
+      "buildsFromSource": "n/a",
+      "notes": "Secondary source: its lineage lists are copied from a hub README, not independently verified here."
+    },
+    {
+      "id": "sbegueria__fm1-dev-wiki",
+      "owner": "sbegueria (GitHub now redirects to fm1-dev)",
+      "repo": "fm1-dev-wiki (now fm1-dev/wiki)",
+      "url": "https://github.com/fm1-dev/wiki",
+      "commit": "2b8de049d419ba60929058d49df67d395b3a93f7",
+      "lastCommitDate": "2026-12-01T11:10:28+01:00",
+      "license": "CC-BY-SA-4.0 for text; CC0-1.0 for code marked 'a sketch'; excerpts keep their own licences (LICENSE.md:1-7). GitHub API: NOASSERTION.",
+      "licenseEvidence": [
+        "LICENSE.md:1-7",
+        "docs/License.md:11-28"
+      ],
+      "kind": "community developer wiki (docs only)",
+      "forkOf": null,
+      "sourceAvailability": "docs only",
+      "proprietaryBlobs": [],
+      "languages": [
+        "Markdown"
+      ],
+      "buildSystem": "static docs (GitHub Pages, homepage https://fm1-dev.github.io/wiki/)",
+      "releases": [],
+      "firmwareStyle": null,
+      "instruments": [],
+      "effects": [],
+      "screens": [],
+      "midi": {},
+      "sdkDependencies": [],
+      "catalogue": {
+        "bases": "docs/Choosing-a-Base.md:16-25: felucca-bsp MPL-2.0; fm1-base MPL-2.0 (GPL-3.0 with Ableton Link); Felucca and forks GPL-3.0-only; Dinghy GPL-3.0-only; foma GPL-3.0-only; fm1-nes Apache-2.0; FM1 Open / smk37_open GPLv3 + SDK exception, binary engine, Windows only; Optimist GPL-3.0-only",
+        "emulators": "docs/Simulators-and-Emulators.md:61-73: fm1-emu MIT, FM1.Pocket MIT, fm1-emulator GPL-3.0, m-wave-fm1-browser-emulator GPL-3.0, FM1VST"
+      },
+      "buildsFromSource": "n/a",
+      "notes": "Repo was renamed/moved: API for sbegueria/fm1-dev-wiki returns 301 to repository id 1434578378 = fm1-dev/wiki. Default branch master."
+    }
+  ],
+  "sdkApi": {
+    "repo": "m-vave__fm1_open",
+    "constants": [
+      {
+        "name": "FM1_API_VERSION",
+        "prototype": "#define FM1_API_VERSION 1U",
+        "evidence": "sdk/include/fm1.h:8"
+      },
+      {
+        "name": "FM1_SAMPLE_RATE",
+        "prototype": "#define FM1_SAMPLE_RATE 44100",
+        "evidence": "sdk/include/fm1_block.h:5",
+        "note": "hardware rate constant FM1_AUDIO_HARDWARE_RATE 44118U at app/board/fm1_audio.h:19"
+      },
+      {
+        "name": "FM1_BLOCK_FRAMES",
+        "prototype": "#define FM1_BLOCK_FRAMES 128",
+        "evidence": "sdk/include/fm1_block.h:6"
+      },
+      {
+        "name": "FM1_CHANNELS",
+        "prototype": "#define FM1_CHANNELS 2",
+        "evidence": "sdk/include/fm1_block.h:7"
+      },
+      {
+        "name": "FM1_BLOCK_WORDS",
+        "prototype": "#define FM1_BLOCK_WORDS (FM1_BLOCK_FRAMES * FM1_CHANNELS)",
+        "evidence": "sdk/include/fm1_block.h:8"
+      },
+      {
+        "name": "FM1_AUDIO_CODE",
+        "prototype": "__attribute__((section(\".volatile_ram_code\"), noinline, used)) (empty when FM1_HOST_TEST)",
+        "evidence": "sdk/include/fm1.h:11-20"
+      },
+      {
+        "name": "FM1_AUDIO_DATA",
+        "prototype": "__attribute__((section(\".volatile_ram.fm1\"), aligned(4)))",
+        "evidence": "sdk/include/fm1.h:19"
+      },
+      {
+        "name": "FM1_SCREEN_WIDTH/HEIGHT",
+        "prototype": "#define FM1_SCREEN_WIDTH 240U / FM1_SCREEN_HEIGHT 240U",
+        "evidence": "sdk/include/fm1.h:109-110"
+      },
+      {
+        "name": "FM1_SCREEN_DMA_PIXELS",
+        "prototype": "#define FM1_SCREEN_DMA_PIXELS (240U * 16U)",
+        "evidence": "sdk/include/fm1.h:131"
+      },
+      {
+        "name": "FM1_FLASH_SECTOR_BYTES",
+        "prototype": "#define FM1_FLASH_SECTOR_BYTES 4096U",
+        "evidence": "sdk/include/fm1.h:154"
+      }
+    ],
+    "audio": [
+      {
+        "name": "fm1_engine_render",
+        "prototype": "FM1_AUDIO_CODE int fm1_engine_render(int32_t *output, unsigned frames);",
+        "evidence": "sdk/include/fm1_engine_control.h:5-10",
+        "note": "I2S/DMA interrupt only, once per block; fills FM1_BLOCK_FRAMES stereo frames of signed Q23 in int32, interleaved L/R; returns 0 or -1. Implemented in libfm1_engine.a on device and in web/engine/sound.c:1202 for the web build."
+      },
+      {
+        "name": "fm1_audio_irq",
+        "prototype": "FM1_AUDIO_CODE __attribute__((interrupt(\"\"))) void fm1_audio_irq(void)",
+        "evidence": "app/board/audio.c:27-64",
+        "note": "open-source ISR: calls fm1_engine_render(rendered, FM1_BLOCK_FRAMES) then fm1_output_mix(rendered), copies into the free DMA half"
+      },
+      {
+        "name": "fm1_output_mix",
+        "prototype": "FM1_AUDIO_CODE void fm1_output_mix(int32_t *output);",
+        "evidence": "app/audio_output.h:9; app/audio_output.c:19-48",
+        "note": "master gain ramp, USB + Bluetooth audio mixing, 24-bit clip, USB record"
+      },
+      {
+        "name": "fm1_output_reset",
+        "prototype": "void fm1_output_reset(void);",
+        "evidence": "app/audio_output.h:6"
+      },
+      {
+        "name": "fm1_audio_start",
+        "prototype": "int fm1_audio_start(void);",
+        "evidence": "app/board/fm1_audio.h:28; app/board/audio.c:82-112"
+      },
+      {
+        "name": "fm1_audio_suspend/resume",
+        "prototype": "void fm1_audio_suspend(void); void fm1_audio_resume(void);",
+        "evidence": "app/board/fm1_audio.h:29-30"
+      },
+      {
+        "name": "fm1_engine_pause/resume/stop",
+        "prototype": "void fm1_engine_pause(void); void fm1_engine_resume(void); void fm1_engine_stop(void);",
+        "evidence": "sdk/include/fm1_engine_control.h:11-15"
+      },
+      {
+        "name": "fm1_engine_output_level",
+        "prototype": "FM1_AUDIO_CODE unsigned fm1_engine_output_level(void);",
+        "evidence": "sdk/include/fm1_engine_control.h:16",
+        "note": "0..127 master level"
+      },
+      {
+        "name": "fm1_engine_stats_read",
+        "prototype": "void fm1_engine_stats_read(struct fm1_engine_stats *output);  /* { uint32_t submitted, completed, underruns, midi_dropped; } */",
+        "evidence": "sdk/include/fm1_engine_control.h:17-18"
+      },
+      {
+        "name": "fm1_audio_stats_read",
+        "prototype": "void fm1_audio_stats_read(struct fm1_audio_stats *stats);  /* { uint32_t blocks, short_intervals, overruns, peak_ticks; } */",
+        "evidence": "sdk/include/fm1.h:102-106"
+      },
+      {
+        "name": "fm1_usb_audio_read",
+        "prototype": "FM1_AUDIO_CODE int fm1_usb_audio_read(int32_t *pcm, unsigned frames, uint16_t gains_q7[2]);",
+        "evidence": "sdk/include/fm1_audio_io.h:12",
+        "note": "signed Q23; returns FM1_BLOCK_FRAMES, 0, -1 or -2"
+      },
+      {
+        "name": "fm1_bluetooth_audio_read",
+        "prototype": "FM1_AUDIO_CODE int fm1_bluetooth_audio_read(int16_t *pcm, unsigned frames);",
+        "evidence": "sdk/include/fm1_audio_io.h:13"
+      },
+      {
+        "name": "fm1_usb_audio_write",
+        "prototype": "FM1_AUDIO_CODE int fm1_usb_audio_write(const int32_t *pcm, unsigned frames);",
+        "evidence": "sdk/include/fm1_audio_io.h:21"
+      },
+      {
+        "name": "fm1_sea_decode",
+        "prototype": "int fm1_sea_decode(const uint8_t *chunk, size_t bytes, unsigned bits, const int16_t *dqt, int16_t pcm[FM1_SEA_FRAMES]);",
+        "evidence": "sdk/include/fm1_sea.h:17-18"
+      },
+      {
+        "name": "fm1_sea_decode_groups",
+        "prototype": "int fm1_sea_decode_groups(const uint8_t *chunk, size_t bytes, unsigned bits, const int16_t *dqt, unsigned first, unsigned last, int32_t state[8], int16_t pcm[FM1_SEA_GROUP]);",
+        "evidence": "sdk/include/fm1_sea.h:24-26"
+      }
+    ],
+    "display": [
+      {
+        "name": "fm1_screen_init",
+        "prototype": "void fm1_screen_init(void);",
+        "evidence": "sdk/include/fm1.h:125; app/board/lcd.inc:89-103",
+        "note": "ST7789 init, open source"
+      },
+      {
+        "name": "fm1_screen_fill",
+        "prototype": "void fm1_screen_fill(unsigned x, unsigned y, unsigned w, unsigned h, uint16_t rgb565);",
+        "evidence": "sdk/include/fm1.h:126; app/board/lcd.inc:35-44"
+      },
+      {
+        "name": "fm1_screen_blit",
+        "prototype": "int fm1_screen_blit(unsigned x, unsigned y, unsigned w, unsigned h, const uint16_t *pixels, size_t count);",
+        "evidence": "sdk/include/fm1.h:127-130; app/board/lcd.inc:45-57",
+        "note": "native-endian RGB565, blocking; 0 ok, -1 invalid, -2 transport error"
+      },
+      {
+        "name": "fm1_screen_submit",
+        "prototype": "int fm1_screen_submit(unsigned x, unsigned y, unsigned w, unsigned h, uint16_t *pixels, size_t count);",
+        "evidence": "sdk/include/fm1.h:132-137; app/board/lcd.inc:65-74",
+        "note": "non-blocking DMA band <= FM1_SCREEN_DMA_PIXELS; buffer byte-swapped in place and borrowed until pending()==0; returns 0, 1 busy, negative error"
+      },
+      {
+        "name": "fm1_screen_pending",
+        "prototype": "int fm1_screen_pending(void);",
+        "evidence": "sdk/include/fm1.h:138-139; app/board/lcd.inc:58-64",
+        "note": "1 while DMA runs, 0 idle, negative on timeout"
+      }
+    ],
+    "input": [
+      {
+        "name": "struct fm1_controls",
+        "prototype": "struct fm1_controls { uint32_t keys; /* bits 0..26: F3..G5 */ uint32_t buttons; /* physical panel buttons 0..13 */ int16_t encoders[7]; /* signed detents since the last read */ uint16_t knob, battery; /* ADC 0..1023 */ };",
+        "evidence": "sdk/include/fm1.h:111-116"
+      },
+      {
+        "name": "fm1_controls_init",
+        "prototype": "void fm1_controls_init(void);",
+        "evidence": "sdk/include/fm1.h:117; app/board/panel.c:13-26"
+      },
+      {
+        "name": "fm1_controls_read",
+        "prototype": "void fm1_controls_read(struct fm1_controls *state);",
+        "evidence": "sdk/include/fm1.h:118; app/board/panel.c:28-45",
+        "note": "polling snapshot, not an event queue; encoder deltas are cleared by the read"
+      },
+      {
+        "name": "fm1_led_set",
+        "prototype": "void fm1_led_set(unsigned key, int on); /* 0..13 buttons, 14..40 note keys */",
+        "evidence": "sdk/include/fm1.h:119; app/board/panel.c:47-50"
+      },
+      {
+        "name": "button index enum (official APP)",
+        "prototype": "enum { OCT_DOWN, OCT_UP, FX, SCL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC };",
+        "evidence": "app/screen.c:127",
+        "note": "encoder index -> panel role mapping in the official APP: UNKNOWN (not extracted)"
+      },
+      {
+        "name": "fm1_millis",
+        "prototype": "uint32_t fm1_millis(void);",
+        "evidence": "sdk/include/fm1.h:120-122"
+      },
+      {
+        "name": "fm1_control_request",
+        "prototype": "void fm1_control_request(void);",
+        "evidence": "sdk/include/fm1.h:123-124"
+      },
+      {
+        "name": "groove_screen_init / groove_screen_control",
+        "prototype": "void groove_screen_init(void); void groove_screen_control(void);",
+        "evidence": "app/instrument.h:279-280; app/screen.c:1754,2564",
+        "note": "official APP UI entry points; web build calls them from fm1_web_init/fm1_web_control (web/engine/sound.c:985-1051)"
+      }
+    ],
+    "storage": [
+      {
+        "name": "fm1_flash_size",
+        "prototype": "uint32_t fm1_flash_size(void);",
+        "evidence": "sdk/include/fm1.h:164"
+      },
+      {
+        "name": "fm1_flash_read",
+        "prototype": "int fm1_flash_read(uint32_t offset, void *data, size_t bytes);",
+        "evidence": "sdk/include/fm1.h:165"
+      },
+      {
+        "name": "fm1_flash_write",
+        "prototype": "int fm1_flash_write(uint32_t offset, const void *data, size_t bytes);",
+        "evidence": "sdk/include/fm1.h:166"
+      },
+      {
+        "name": "fm1_flash_erase",
+        "prototype": "int fm1_flash_erase(uint32_t offset);",
+        "evidence": "sdk/include/fm1.h:167",
+        "note": "one 4096-byte sector; results enum fm1_flash_result at fm1.h:155-163"
+      },
+      {
+        "name": "fm1_flash_map",
+        "prototype": "const uint8_t *fm1_flash_map(uint32_t offset, size_t bytes);",
+        "evidence": "sdk/include/fm1_device.h:28"
+      },
+      {
+        "name": "fm1_flash_invalidate",
+        "prototype": "int fm1_flash_invalidate(uint32_t offset, size_t bytes);",
+        "evidence": "sdk/include/fm1_device.h:29"
+      },
+      {
+        "name": "struct fm1_firmware_layout",
+        "prototype": "struct fm1_firmware_layout { uint32_t user_bytes; uint32_t update_family; }; extern const struct fm1_firmware_layout fm1_layout;",
+        "evidence": "sdk/config/layout.h:6-10",
+        "note": "release variant user_bytes=536576, update_family=7 (sdk/Build.ps1:346)"
+      }
+    ],
+    "midi": [
+      {
+        "name": "fm1_midi_send",
+        "prototype": "int fm1_midi_send(const uint8_t *message, size_t bytes);",
+        "evidence": "sdk/include/fm1.h:22-25"
+      },
+      {
+        "name": "port enum",
+        "prototype": "enum { FM1_MIDI_DIN, FM1_MIDI_USB, FM1_MIDI_BLE };",
+        "evidence": "sdk/include/fm1.h:29"
+      },
+      {
+        "name": "fm1_midi_output_ports / input_ports / ready_ports",
+        "prototype": "unsigned fm1_midi_output_ports(void); unsigned fm1_midi_input_ports(void); unsigned fm1_midi_ready_ports(void);",
+        "evidence": "sdk/include/fm1.h:30-32"
+      },
+      {
+        "name": "fm1_midi_send_port",
+        "prototype": "int fm1_midi_send_port(unsigned port, const uint8_t *message, size_t bytes);",
+        "evidence": "sdk/include/fm1.h:33"
+      },
+      {
+        "name": "fm1_app_midi_received",
+        "prototype": "void fm1_app_midi_received(unsigned source, const uint8_t *message, size_t bytes);",
+        "evidence": "sdk/include/fm1.h:34-36; app/midi_router.c:319",
+        "note": "application callback (routing task)"
+      },
+      {
+        "name": "fm1_midi_input_source",
+        "prototype": "unsigned fm1_midi_input_source(void);",
+        "evidence": "sdk/include/fm1.h:37-38"
+      },
+      {
+        "name": "fm1_midi_post",
+        "prototype": "int fm1_midi_post(const uint8_t *message, size_t bytes);",
+        "evidence": "sdk/include/fm1.h:40-44"
+      },
+      {
+        "name": "fm1_app_sysex",
+        "prototype": "void fm1_app_sysex(const uint8_t *message, size_t bytes);",
+        "evidence": "sdk/include/fm1.h:94-100; app/transfer.c:38",
+        "note": "application callback; complete frames incl. F0/F7, max 1024 bytes"
+      }
+    ],
+    "bluetooth": [
+      {
+        "name": "fm1_bluetooth_configure",
+        "prototype": "int fm1_bluetooth_configure(unsigned features);  /* FM1_BT_AUDIO = 1, FM1_BT_MIDI = 2 */",
+        "evidence": "sdk/include/fm1.h:49-53"
+      },
+      {
+        "name": "fm1_bluetooth_get_status",
+        "prototype": "void fm1_bluetooth_get_status(struct fm1_bluetooth_status *status);",
+        "evidence": "sdk/include/fm1.h:50-54"
+      },
+      {
+        "name": "fm1_ble_*",
+        "prototype": "int fm1_ble_set_role(enum fm1_ble_role role); int fm1_ble_scan(void); int fm1_ble_connect(unsigned index); int fm1_ble_disconnect(void); int fm1_ble_forget_bonds(void); void fm1_ble_get_status(struct fm1_ble_status *status); int fm1_ble_get_device(unsigned index, struct fm1_ble_device *device);",
+        "evidence": "sdk/include/fm1.h:64-93"
+      }
+    ],
+    "device": [
+      {
+        "name": "fm1_device_start",
+        "prototype": "void fm1_device_start(void (*scan)(void));",
+        "evidence": "sdk/include/fm1_device.h:8; app/board/device.c:10-25",
+        "note": "TIMER4 24 MHz timebase, TIMER5 10 kHz input scan"
+      },
+      {
+        "name": "fm1_device_ticks / delay / fence / adc",
+        "prototype": "uint32_t fm1_device_ticks(void); void fm1_device_delay(unsigned ms); void fm1_device_fence(void); int fm1_device_adc(unsigned channel);",
+        "evidence": "sdk/include/fm1_device.h:9-12"
+      },
+      {
+        "name": "fm1_device_irq_save / restore / attach",
+        "prototype": "uint32_t fm1_device_irq_save(void); void fm1_device_irq_restore(uint32_t state); void fm1_device_irq_attach(unsigned index, void (*handler)(void), unsigned priority);",
+        "evidence": "sdk/include/fm1_device.h:15-18"
+      },
+      {
+        "name": "fm1_device_clock / adc_register / usb_connected / recovery",
+        "prototype": "uint32_t fm1_device_clock(void); void fm1_device_adc_register(unsigned channel); int fm1_device_usb_connected(void); void fm1_device_recovery(void);",
+        "evidence": "sdk/include/fm1_device.h:19-24"
+      },
+      {
+        "name": "fm1_io_trs_midi_enabled",
+        "prototype": "uint8_t fm1_io_trs_midi_enabled(void);",
+        "evidence": "sdk/include/fm1_device.h:22; app/board/panel.c:11",
+        "note": "board hook implemented by the APP"
+      }
+    ],
+    "instrumentApi": [
+      {
+        "name": "fm1_param_t",
+        "prototype": "typedef struct { const char *name; uint8_t max; uint8_t def; const char *const *names; } fm1_param_t;",
+        "evidence": "app/synth/fm1_param.h:7-12",
+        "note": "all serialized controls are integers 0..max inclusive"
+      },
+      {
+        "name": "groove_source_set / groove_source_type",
+        "prototype": "int groove_source_set(unsigned track, unsigned type); FM1_DSP_CODE unsigned groove_source_type(unsigned track);  /* enum groove_source { GROOVE_DX7, GROOVE_303, GROOVE_808, GROOVE_PSG, GROOVE_PLUCK, GROOVE_SAMPLE } */",
+        "evidence": "app/instrument.h:19-31"
+      },
+      {
+        "name": "groove_tone_*",
+        "prototype": "unsigned groove_tone_count(unsigned track, unsigned part); const fm1_param_t *groove_tone_parameter(unsigned track, unsigned part, unsigned parameter); int groove_tone_copy(unsigned track, unsigned part, uint8_t values[GROOVE_TONE_PARAMS]); void groove_tone_edit(unsigned track, unsigned part, unsigned parameter, int delta);",
+        "evidence": "app/instrument.h:145-148"
+      },
+      {
+        "name": "groove_fm_*",
+        "prototype": "int groove_fm_copy(unsigned track, uint8_t patch[156], struct groove_fm_controls *controls); void groove_fm_edit(unsigned track, unsigned parameter, int delta); int groove_fm_import(unsigned track, const uint8_t patch[156]);",
+        "evidence": "app/instrument.h:246,264-265"
+      },
+      {
+        "name": "groove_project_*",
+        "prototype": "int groove_project_capture(struct groove_project *p); int groove_project_apply(const struct groove_project *p); int groove_project_save_slot(unsigned slot); int groove_project_load_slot(unsigned slot); int groove_project_import(const uint8_t *bytes, unsigned length); int groove_project_export(uint8_t *bytes, unsigned capacity);",
+        "evidence": "app/instrument.h:206-229",
+        "note": "struct groove_project is 4064 bytes (instrument.h:186)"
+      },
+      {
+        "name": "groove_sequence_*",
+        "prototype": "void groove_sequence_edit(unsigned track, unsigned step, unsigned note, unsigned velocity); void groove_sequence_length_set(unsigned track, unsigned steps); void groove_tempo_edit(int delta); int groove_tempo_tap(uint32_t now);",
+        "evidence": "app/instrument.h:113-126"
+      },
+      {
+        "name": "groove_effects_* / groove_sends_*",
+        "prototype": "void groove_effects_get(uint8_t values[4]); void groove_effects_edit(unsigned parameter, int delta); void groove_sends_get(unsigned track, uint8_t values[2]); void groove_sends_edit(unsigned track, unsigned parameter, int delta);",
+        "evidence": "app/instrument.h:258-262"
+      }
+    ],
+    "hostSimulation": {
+      "summary": "M-VAVE's own host layer: web/engine/Simulator.c implements every fm1_* platform function for WASM (in-memory 240x240 uint16 pixels, LED array, RAM flash, MIDI queue) and exports sim_* functions; sdk/Simulator.js is the JS front end.",
+      "exports": [
+        "sim_boot(unsigned clear)",
+        "sim_control(unsigned kind, unsigned index, int value)",
+        "sim_release()",
+        "sim_render() -> const float*",
+        "sim_pixels() -> const uint16_t*",
+        "sim_frame_revision()",
+        "sim_state()",
+        "sim_flash()",
+        "sim_midi(unsigned bytes)",
+        "sim_midi_from(unsigned source, unsigned bytes)",
+        "sim_export()",
+        "sim_import(unsigned bytes)",
+        "sim_block_frames()"
+      ],
+      "evidence": "web/engine/Simulator.c:39-175,214-473; tools/Build-Web.ps1:78-84"
+    },
+    "unknowns": [
+      "Device-side control-loop entry symbol names: Build.ps1 checks obfuscated callbacks fm1_r_<hash> (sdk/Build.ps1:93-99); the documented application callbacks are fm1_app_midi_received, fm1_app_sysex, fm1_io_trs_midi_enabled only.",
+      "Whether a custom APP may replace fm1_engine_render on device (sdk/synth.json has \"sealed_audio_api\": true) - UNKNOWN; not tested.",
+      "Encoder index -> physical knob mapping in the official APP - UNKNOWN (not extracted).",
+      "Meaning of README '16 FX demos' - UNKNOWN."
+    ]
+  },
+  "namedStyles": {
+    "Felucca": {
+      "located": true,
+      "repo": "hugelton/Felucca",
+      "inClone": true
+    },
+    "SLOOP": {
+      "located": true,
+      "repo": "isod89/sloop-fm1",
+      "inClone": true
+    },
+    "Dinghy": {
+      "located": true,
+      "repo": "zvenson/dinghy",
+      "inClone": true
+    },
+    "FM-Stud1o": {
+      "located": true,
+      "repo": "MPASTEAU/FM-Stud1o-FM-1-Firmware",
+      "inClone": true
+    },
+    "Skiff": {
+      "located": true,
+      "repo": "illuminus5/skiff",
+      "inClone": false,
+      "evidence": "Quixotic7__FM1VST/.gitmodules (cores/skiff); FM1VST README.md:53",
+      "contents": "UNKNOWN (not cloned)"
+    },
+    "Melodee": {
+      "located": true,
+      "repo": "keremimo/melodee",
+      "inClone": false,
+      "evidence": "Quixotic7__FM1VST/.gitmodules (cores/melodee); charlesvestal__fm1-base/CREDITS.md:8-13",
+      "contents": "UNKNOWN (not cloned)"
+    },
+    "Groove OS": {
+      "located": false,
+      "repo": null,
+      "inClone": false,
+      "evidence": "only a credit link https://www.groove-os.com/ by Peter Gombos (charlesvestal__fm1-base/CREDITS.md:33-34) and a name in maxfridbe__mvave-fm1 SKILL.md:199",
+      "contents": "UNKNOWN - no source repo found in the 13 clones"
+    }
+  }
+}

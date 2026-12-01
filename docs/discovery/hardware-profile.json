@@ -1,0 +1,1629 @@
+{
+  "_meta": {
+    "device": "M-VAVE FM-1",
+    "generated": "2026-12-01",
+    "report": "docs/discovery/hardware-and-toolchain.md",
+    "evidenceFormat": "repo-relative path:line from vendor/upstream/, or a URL",
+    "confidenceValues": {
+      "verified-source": "read in source code or build scripts at the cited line (official M-VAVE source unless the evidence names another repository)",
+      "observed": "measured: by this report (parsing a shipped binary, an HTTP header) or reported as measured on a unit by a community source",
+      "inferred": "follows from verified or observed facts, or asserted by a community source without a measurement",
+      "unknown": "not established; value is null"
+    },
+    "conventions": "Each object carries its own evidence and confidence. A field whose confidence differs from its parent is written as {value, evidence, confidence}. Numbers are decimal; addresses and USB IDs are hex strings.",
+    "notBuiltNotFlashed": "No firmware was built and no hardware was touched for this profile."
+  },
+  "mcu": {
+    "value": "JieLi AC791N (WL82 family, AC79 SDK)",
+    "vendor": "JieLi (Zhuhai Jieli Technology)",
+    "family": "AC791N / WL82",
+    "exactPart": {
+      "value": null,
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/Hardware-Overview.md:15",
+        "sbegueria__fm1-dev-wiki/docs/Open-Questions.md:73-80"
+      ],
+      "confidence": "unknown",
+      "note": "Community readings disagree (AC79118B, AC7911B; markings C156211-11B8, C188612-11B8); no part name is printed on the chip."
+    },
+    "package": {
+      "value": null,
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/Teardown.md:45",
+        "AL-255__FM-1-RE/docs/01-firmware-analysis.md:37-38"
+      ],
+      "confidence": "unknown",
+      "note": "48 contacts; LQFP-48 versus QFN-48 disputed."
+    },
+    "cores": {
+      "value": 2,
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/Hardware-Overview.md:17"
+      ],
+      "confidence": "inferred",
+      "note": "From the JieLi SDK's CPU_CORE_NUM 2, per the community wiki; not stated in M-VAVE's open source."
+    },
+    "crystalHz": {
+      "value": 24000000,
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/Teardown.md:46",
+        "m-vave__fm1_open/app/board/device.c:12"
+      ],
+      "confidence": "observed"
+    },
+    "systemClockHz": {
+      "value": null,
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/Clocks-and-Power.md:16-17",
+        "AL-255__FM-1-RE/docs/io/01-boot.md:208-209",
+        "m-vave__fm1_open/sdk/include/fm1_device.h:19"
+      ],
+      "confidence": "unknown",
+      "note": "Set by the bootloader: 360 MHz measured under the V15 boot area and 320 MHz under V16 on one unit; 240 MHz read statically from stock V13. The SDK reads it at run time."
+    },
+    "evidence": [
+      "m-vave__fm1_open/app/board/fm1_gpio.h:3",
+      "m-vave__fm1_open/app/board/fm1_lcd_hw.h:3",
+      "m-vave__fm1_open/sdk/Package.cs:84,126",
+      "m-vave__fm1_open/sdk/WebUpdate.js:72",
+      "parsed for this report: m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc (sha256 db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a): UFW chip name 'AC791N', flash header 'AC791N_STORY'"
+    ],
+    "confidence": "verified-source"
+  },
+  "arch": {
+    "value": "pi32v2",
+    "description": "JieLi proprietary 32-bit CPU architecture",
+    "bits": 32,
+    "endianness": "little",
+    "elfClass": "ELF32",
+    "elfMachine": 241,
+    "compilerTarget": "-target pi32v2 -mcpu=r3 -mfprev1",
+    "instructionWordBits": {
+      "value": 16,
+      "evidence": [
+        "AL-255__FM-1-RE/docs/01-firmware-analysis.md:40-42"
+      ],
+      "confidence": "observed"
+    },
+    "fpu": {
+      "value": "single-precision hardware FPU (fprev1); doubles in software",
+      "evidence": [
+        "m-vave__fm1_open/sdk/Build.ps1:358-362",
+        "sbegueria__fm1-dev-wiki/docs/Hardware-Overview.md:18",
+        "sbegueria__fm1-dev-wiki/docs/Programming-Guide.md:42-45"
+      ],
+      "confidence": "inferred",
+      "note": "The -mfprev1 flag is verified in the official build. That it means a hardware single-precision FPU is the wiki's reading; SLOOP/Dinghy documents say 'no FPU'."
+    },
+    "evidence": [
+      "m-vave__fm1_open/sdk/Build.ps1:176,358",
+      "m-vave__fm1_open/sdk/manifest.json:4-5",
+      "ELF headers of m-vave__fm1_open/sdk/lib/libfm1_engine.a, libc.a, libcompiler_rt.a read for this report: class 1, data 1, e_machine 241"
+    ],
+    "confidence": "verified-source"
+  },
+  "ramBytes": {
+    "value": 524288,
+    "base": "0x01C00000",
+    "end": "0x01C80000",
+    "linkableBytes": 523596,
+    "cacheRamBytes": 28672,
+    "cacheRamBase": "0x01F28000",
+    "externalRamBytes": 0,
+    "totalOnChipSramBytes": {
+      "value": null,
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/Hardware-Overview.md:21",
+        "sbegueria__fm1-dev-wiki/docs/Open-Questions.md:89-92"
+      ],
+      "confidence": "unknown",
+      "note": "The wiki quotes the JieLi SDK as saying 578 KB; not checked. Whether the package also holds SDRAM is an open community question."
+    },
+    "note": "512 KiB internal SRAM window used by firmware. linkableBytes is RAM0_SIZE in the official linker script (window minus boot info and update mailbox).",
+    "evidence": [
+      "m-vave__fm1_open/sdk/config/linker.ld.in:13-28",
+      "m-vave__fm1_open/sdk/Build.ps1:162,165"
+    ],
+    "confidence": "verified-source"
+  },
+  "flash": {
+    "physicalBytes": 1048576,
+    "type": "SPI NOR, executed in place (XIP)",
+    "xipBase": "0x02000000",
+    "xipMapping": "flash offset off (>= 0x4000) reads at 0x02000000 + off - 0x4000",
+    "appEntry": "0x02000120",
+    "sectorBytes": 4096,
+    "jedecIds": {
+      "value": [
+        "0x856014",
+        "0xB36014"
+      ],
+      "evidence": [
+        "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:96-98",
+        "charlesvestal__fm1-base/device/fm1_flash_ok.h:5-6",
+        "sbegueria__fm1-dev-wiki/docs/Hardware-Overview.md:29"
+      ],
+      "confidence": "observed",
+      "note": "Puya P25Q80 and UC25HQ80; both 1 MiB. Firmware must accept both."
+    },
+    "placement": {
+      "value": null,
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/Teardown.md:65-66",
+        "sbegueria__fm1-dev-wiki/docs/Open-Questions.md:81-88"
+      ],
+      "confidence": "unknown",
+      "note": "One teardown found no separate flash chip (die in the SoC package); other notes mention a SOIC-8."
+    },
+    "oneMiBObservation": "confirmed",
+    "appRegion": {
+      "start": 16384,
+      "size": 454656,
+      "startHex": "0x4000",
+      "maxEndHex": "0x73000",
+      "appBinOffsetHex": "0x4120",
+      "maxAppImageBytes": 453921,
+      "layout": "FM1 Open V14 (official SDK packer)",
+      "note": "size is the largest app area the official packer allows (0x4000..0x73000). The app image itself may be at most 453921 bytes and includes the closed engine. How much of that an official build already uses is unknown (no build was run).",
+      "evidence": [
+        "m-vave__fm1_open/sdk/Package.cs:12-13,141-144"
+      ],
+      "confidence": "verified-source"
+    },
+    "appRegionStockV15": {
+      "start": 16384,
+      "size": 585728,
+      "startHex": "0x4000",
+      "endHex": "0x93000",
+      "appBinBytes": 581564,
+      "evidence": [
+        "parsed for this report: m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc (sha256 db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a)",
+        "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:63-69",
+        "sbegueria__fm1-dev-wiki/docs/Flash-Storage.md:15-22"
+      ],
+      "confidence": "observed"
+    },
+    "regions": {
+      "fm1OpenV14": [
+        {
+          "name": "boot head",
+          "start": "0x00000",
+          "end": "0x04000"
+        },
+        {
+          "name": "app area",
+          "start": "0x04000",
+          "end": "image end, at most 0x73000"
+        },
+        {
+          "name": "VM",
+          "start": "image end",
+          "end": "0x7B000",
+          "minBytes": 32768
+        },
+        {
+          "name": "BTIF",
+          "start": "0x7B000",
+          "end": "0x7C000"
+        },
+        {
+          "name": "USER",
+          "start": "0x7C000",
+          "end": "0xFF000",
+          "bytes": 536576
+        },
+        {
+          "name": "key_mac",
+          "start": "0xFF000",
+          "end": "0x100000"
+        }
+      ],
+      "stockV15": [
+        {
+          "name": "boot head",
+          "start": "0x00000",
+          "end": "0x04000"
+        },
+        {
+          "name": "app area",
+          "start": "0x04000",
+          "end": "0x93000"
+        },
+        {
+          "name": "VM",
+          "start": "0x93000",
+          "end": "0xE9000"
+        },
+        {
+          "name": "BTIF",
+          "start": "0xE9000",
+          "end": "0xEA000"
+        },
+        {
+          "name": "USR",
+          "start": "0xEA000",
+          "end": "0xFC000"
+        },
+        {
+          "name": "undeclared (erased at factory)",
+          "start": "0xFC000",
+          "end": "0xFF000"
+        },
+        {
+          "name": "key_mac",
+          "start": "0xFF000",
+          "end": "0x100000"
+        }
+      ],
+      "evidence": [
+        "m-vave__fm1_open/sdk/Package.cs:12-13,95-105,141-153",
+        "parsed for this report: m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc (sha256 db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a)",
+        "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:63-79"
+      ],
+      "confidence": "verified-source"
+    },
+    "protected": [
+      {
+        "name": "boot head (flash header, directory, uboot.boot, isd_config)",
+        "start": 0,
+        "size": 16384,
+        "reason": "A bad boot head leaves only the mask-ROM download mode; recovery tools write it only in an explicit full-restore.",
+        "evidence": [
+          "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:66,625-633",
+          "m-vave__fm1_open/sdk/Package.cs:85-94"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "name": "BTIF (per-unit Bluetooth data), stock layout",
+        "start": 954368,
+        "size": 4096,
+        "reason": "Per-unit data; never written by recovery tools.",
+        "evidence": [
+          "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:75,82-83",
+          "parsed for this report: m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc (sha256 db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a)"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "name": "BTIF (per-unit Bluetooth data), FM1 Open V14 layout",
+        "start": 503808,
+        "size": 4096,
+        "reason": "Per-unit data.",
+        "evidence": [
+          "m-vave__fm1_open/sdk/Package.cs:102,143"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "name": "key_mac (per-unit reservation)",
+        "start": 1044480,
+        "size": 4096,
+        "reason": "Per-unit data; never written by recovery tools.",
+        "evidence": [
+          "m-vave__fm1_open/sdk/Package.cs:92",
+          "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:79,82-83",
+          "parsed for this report: m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc (sha256 db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a)"
+        ],
+        "confidence": "verified-source"
+      }
+    ],
+    "hardwareWriteProtection": {
+      "value": null,
+      "evidence": [],
+      "confidence": "unknown",
+      "note": "No OTP, efuse or flash status-register protection is mentioned in any source read."
+    },
+    "chipKey": {
+      "value": "0x980F",
+      "evidence": [
+        "m-vave__fm1_open/sdk/Package.cs:14,108",
+        "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:96"
+      ],
+      "confidence": "verified-source",
+      "note": "16-bit scrambling key for the app area; published in the open packer."
+    },
+    "evidence": [
+      "m-vave__fm1_open/sdk/config/linker.ld.in:24",
+      "m-vave__fm1_open/sdk/Package.cs:13,92,149",
+      "m-vave__fm1_open/sdk/Build.ps1:251",
+      "parsed for this report: m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc (sha256 db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a): key_mac record at 0xFF000 size 0x1000",
+      "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:63"
+    ],
+    "confidence": "verified-source"
+  },
+  "boot": {
+    "stages": [
+      {
+        "name": "mask ROM",
+        "location": "0xFFC00000 (chip ROM)",
+        "role": "reads the flash header; provides USB download mode (UBOOT)",
+        "evidence": [
+          "sbegueria__fm1-dev-wiki/docs/Boot-Chain-and-Bootloaders.md:18-19",
+          "sbegueria__fm1-dev-wiki/docs/Memory-Map.md:36"
+        ],
+        "confidence": "inferred"
+      },
+      {
+        "name": "uboot.boot (JieLi first-stage loader)",
+        "location": "flash 0xA0, runs from RAM",
+        "role": "sets the clock, reads the app directory, starts the app or the update loader",
+        "evidence": [
+          "m-vave__fm1_open/sdk/Package.cs:74,89,94",
+          "AL-255__FM-1-RE/analysis/device/uboot/README.md:8-10"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "name": "application",
+        "location": "XIP 0x02000120",
+        "role": "firmware",
+        "evidence": [
+          "m-vave__fm1_open/sdk/Build.ps1:178-181",
+          "m-vave__fm1_open/sdk/config/linker.ld.in:24,430"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "name": "ota.bin (update loader)",
+        "location": "carried in every package; runs from RAM",
+        "role": "pulls the package over USB-MIDI and writes the flash",
+        "evidence": [
+          "m-vave__fm1_open/sdk/Package.cs:111-116,146",
+          "m-vave__fm1_open/sdk/WebUpdate.js:92,427-433"
+        ],
+        "confidence": "verified-source"
+      }
+    ]
+  },
+  "display": {
+    "width": 240,
+    "height": 240,
+    "colorFormat": "RGB565",
+    "bitsPerPixel": 16,
+    "byteOrderOnWire": "big-endian (high byte first); API takes native-endian uint16_t and the driver swaps",
+    "controller": "ST7789",
+    "interface": "SPI1 (0x11D00), write-only, DMA; CS PC7, D/C PC8; backlight PA2",
+    "framebuffer": "no full framebuffer in the official app: one 240x16-pixel band buffer (7680 bytes), dirty-band tracking, non-blocking DMA per band (max 3840 pixels per transfer)",
+    "tearingEffectLine": {
+      "value": false,
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/Display.md:15"
+      ],
+      "confidence": "inferred"
+    },
+    "panelRefreshHz": {
+      "value": 60,
+      "evidence": [
+        "m-vave__fm1_open/app/board/lcd.inc:80",
+        "sbegueria__fm1-dev-wiki/docs/Display.md:50"
+      ],
+      "confidence": "inferred",
+      "note": "Register C6 = 0x0F is verified in source; 60 Hz is the wiki's reading of it."
+    },
+    "appRedrawRate": {
+      "value": null,
+      "evidence": [],
+      "confidence": "unknown",
+      "note": "Event-driven; no fixed rate found."
+    },
+    "touchscreen": {
+      "value": false,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:111-116"
+      ],
+      "confidence": "inferred",
+      "note": "The panel API exposes no touch input and no source or teardown mentions a touch controller."
+    },
+    "evidence": [
+      "m-vave__fm1_open/app/board/lcd.inc:3,34,58-74,83",
+      "m-vave__fm1_open/sdk/include/fm1.h:109-110,126-139",
+      "m-vave__fm1_open/app/board/fm1_lcd_hw.h:6-8,15-20,41-46",
+      "m-vave__fm1_open/app/screen.c:33-35,44"
+    ],
+    "confidence": "verified-source"
+  },
+  "controls": [
+    {
+      "id": "button.OCT_DOWN",
+      "type": "button",
+      "label": "OCT-",
+      "index": 0,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "OCT_DOWN",
+      "ledId": 0,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.OCT_UP",
+      "type": "button",
+      "label": "OCT+",
+      "index": 1,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "OCT_UP",
+      "ledId": 1,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.FX",
+      "type": "button",
+      "label": "FX",
+      "index": 2,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "FX",
+      "ledId": 2,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.SCL",
+      "type": "button",
+      "label": "SCL",
+      "index": 3,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "SCL",
+      "ledId": 3,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.ENV",
+      "type": "button",
+      "label": "ENV",
+      "index": 4,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "ENV",
+      "ledId": 4,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.LFO",
+      "type": "button",
+      "label": "LFO",
+      "index": 5,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "LFO",
+      "ledId": 5,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.EDIT",
+      "type": "button",
+      "label": "EDIT",
+      "index": 6,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "EDIT",
+      "ledId": 6,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.GLO",
+      "type": "button",
+      "label": "GLO",
+      "index": 7,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "GLO",
+      "ledId": 7,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.HOME",
+      "type": "button",
+      "label": "HOME",
+      "index": 8,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "HOME",
+      "ledId": 8,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.SAVE",
+      "type": "button",
+      "label": "SAVE",
+      "index": 9,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "SAVE",
+      "ledId": 9,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.ARP",
+      "type": "button",
+      "label": "ARP",
+      "index": 10,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "ARP",
+      "ledId": 10,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.SEQ",
+      "type": "button",
+      "label": "SEQ",
+      "index": 11,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "SEQ",
+      "ledId": 11,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.PLAY",
+      "type": "button",
+      "label": "PLAY",
+      "index": 12,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "PLAY",
+      "ledId": 12,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "button.REC",
+      "type": "button",
+      "label": "REC",
+      "index": 13,
+      "bitfield": "fm1_controls.buttons",
+      "sourceName": "REC",
+      "ledId": 13,
+      "evidence": [
+        "m-vave__fm1_open/app/screen.c:127",
+        "m-vave__fm1_open/sdk/include/fm1.h:113,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.00",
+      "type": "key",
+      "label": "F3",
+      "index": 0,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 14,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.01",
+      "type": "key",
+      "label": "F#3",
+      "index": 1,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 15,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.02",
+      "type": "key",
+      "label": "G3",
+      "index": 2,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 16,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.03",
+      "type": "key",
+      "label": "G#3",
+      "index": 3,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 17,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.04",
+      "type": "key",
+      "label": "A3",
+      "index": 4,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 18,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.05",
+      "type": "key",
+      "label": "A#3",
+      "index": 5,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 19,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.06",
+      "type": "key",
+      "label": "B3",
+      "index": 6,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 20,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.07",
+      "type": "key",
+      "label": "C4",
+      "index": 7,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 21,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.08",
+      "type": "key",
+      "label": "C#4",
+      "index": 8,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 22,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.09",
+      "type": "key",
+      "label": "D4",
+      "index": 9,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 23,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.10",
+      "type": "key",
+      "label": "D#4",
+      "index": 10,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 24,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.11",
+      "type": "key",
+      "label": "E4",
+      "index": 11,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 25,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.12",
+      "type": "key",
+      "label": "F4",
+      "index": 12,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 26,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.13",
+      "type": "key",
+      "label": "F#4",
+      "index": 13,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 27,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.14",
+      "type": "key",
+      "label": "G4",
+      "index": 14,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 28,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.15",
+      "type": "key",
+      "label": "G#4",
+      "index": 15,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 29,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.16",
+      "type": "key",
+      "label": "A4",
+      "index": 16,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 30,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.17",
+      "type": "key",
+      "label": "A#4",
+      "index": 17,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 31,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.18",
+      "type": "key",
+      "label": "B4",
+      "index": 18,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 32,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.19",
+      "type": "key",
+      "label": "C5",
+      "index": 19,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 33,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.20",
+      "type": "key",
+      "label": "C#5",
+      "index": 20,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 34,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.21",
+      "type": "key",
+      "label": "D5",
+      "index": 21,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 35,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.22",
+      "type": "key",
+      "label": "D#5",
+      "index": 22,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 36,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.23",
+      "type": "key",
+      "label": "E5",
+      "index": 23,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 37,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.24",
+      "type": "key",
+      "label": "F5",
+      "index": 24,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 38,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.25",
+      "type": "key",
+      "label": "F#5",
+      "index": 25,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 39,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "key.26",
+      "type": "key",
+      "label": "G5",
+      "index": 26,
+      "bitfield": "fm1_controls.keys",
+      "ledId": 40,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+      ],
+      "confidence": "verified-source"
+    },
+    {
+      "id": "encoder.0",
+      "type": "encoder",
+      "label": "SELECT",
+      "index": 0,
+      "field": "fm1_controls.encoders[0]",
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:114",
+        "m-vave__fm1_open/app/board/fm1_input.h:16-18",
+        "sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+      ],
+      "confidence": "verified-source",
+      "labelConfidence": "observed"
+    },
+    {
+      "id": "encoder.1",
+      "type": "encoder",
+      "label": "ALGORITHM",
+      "index": 1,
+      "field": "fm1_controls.encoders[1]",
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:114",
+        "m-vave__fm1_open/app/board/fm1_input.h:16-18",
+        "sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+      ],
+      "confidence": "verified-source",
+      "labelConfidence": "observed"
+    },
+    {
+      "id": "encoder.2",
+      "type": "encoder",
+      "label": "KNOB1",
+      "index": 2,
+      "field": "fm1_controls.encoders[2]",
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:114",
+        "m-vave__fm1_open/app/board/fm1_input.h:16-18",
+        "sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+      ],
+      "confidence": "verified-source",
+      "labelConfidence": "observed"
+    },
+    {
+      "id": "encoder.3",
+      "type": "encoder",
+      "label": "KNOB2",
+      "index": 3,
+      "field": "fm1_controls.encoders[3]",
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:114",
+        "m-vave__fm1_open/app/board/fm1_input.h:16-18",
+        "sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+      ],
+      "confidence": "verified-source",
+      "labelConfidence": "observed"
+    },
+    {
+      "id": "encoder.4",
+      "type": "encoder",
+      "label": "KNOB3",
+      "index": 4,
+      "field": "fm1_controls.encoders[4]",
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:114",
+        "m-vave__fm1_open/app/board/fm1_input.h:16-18",
+        "sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+      ],
+      "confidence": "verified-source",
+      "labelConfidence": "observed"
+    },
+    {
+      "id": "encoder.5",
+      "type": "encoder",
+      "label": "KNOB4",
+      "index": 5,
+      "field": "fm1_controls.encoders[5]",
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:114",
+        "m-vave__fm1_open/app/board/fm1_input.h:16-18",
+        "sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+      ],
+      "confidence": "verified-source",
+      "labelConfidence": "observed"
+    },
+    {
+      "id": "encoder.6",
+      "type": "encoder",
+      "label": "PRESETS",
+      "index": 6,
+      "field": "fm1_controls.encoders[6]",
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:114",
+        "m-vave__fm1_open/app/board/fm1_input.h:16-18",
+        "sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+      ],
+      "confidence": "verified-source",
+      "labelConfidence": "observed"
+    },
+    {
+      "id": "pot.MASTER",
+      "type": "pot",
+      "label": "MASTER",
+      "index": 0,
+      "field": "fm1_controls.knob",
+      "range": [
+        0,
+        1023
+      ],
+      "adcChannel": 4,
+      "pin": "PB6",
+      "evidence": [
+        "m-vave__fm1_open/app/board/panel.c:16,42",
+        "m-vave__fm1_open/sdk/include/fm1.h:115"
+      ],
+      "confidence": "verified-source"
+    }
+  ],
+  "controlSummary": {
+    "buttons": 14,
+    "keys": 27,
+    "encoders": 7,
+    "pots": 1,
+    "inputControls": 49,
+    "leds": "one LED per button (ids 0..13) and per key (ids 14..40), set with fm1_led_set(id, on)",
+    "keyRange": "F3..G5 (chromatic)",
+    "velocity": {
+      "value": false,
+      "evidence": [
+        "m-vave__fm1_open/sdk/include/fm1.h:111-116"
+      ],
+      "confidence": "inferred",
+      "note": "No velocity or pressure field in the official control structure."
+    },
+    "encoderPushSwitches": {
+      "value": null,
+      "evidence": [],
+      "confidence": "unknown",
+      "note": "None appears in any source read."
+    },
+    "scan": "one diode matrix: 11 columns via shift registers, 6 rows, scanned from a 10 kHz timer interrupt",
+    "evidence": [
+      "m-vave__fm1_open/app/board/fm1_input.h:9,31,112-131,151-156",
+      "m-vave__fm1_open/app/board/device.c:12,22-24",
+      "m-vave__fm1_open/sdk/include/fm1.h:111-119"
+    ],
+    "confidence": "verified-source"
+  },
+  "audio": {
+    "sampleRate": 44100,
+    "hardwareSampleRate": 44118,
+    "bitDepth": 24,
+    "sampleFormat": "signed Q23 in int32_t, interleaved L/R",
+    "blockSize": 128,
+    "channels": 2,
+    "interface": "I2S (SoC ALNK0, DMA double buffer): PC0 MCLK, PC1 SCLK, PC2 LRCLK, PC6 data",
+    "dac": {
+      "value": null,
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/Teardown.md:51",
+        "AL-255__FM-1-RE/docs/architecture.md:30"
+      ],
+      "confidence": "unknown",
+      "note": "Board marking read by a forum commenter as a Cirrus Logic CS4344 (external I2S DAC); not checked against a datasheet. Another source says 'internal audio DAC'."
+    },
+    "usbAudio": "host playback and recording, signed Q23",
+    "bluetoothAudio": "A2DP sink (SBC), 16-bit",
+    "note": "sampleRate is the SDK contract (FM1_SAMPLE_RATE). The board runs at about 44118 Hz (FM1_AUDIO_HARDWARE_RATE). Values are for FM1 Open V14; other firmwares choose their own block size.",
+    "evidence": [
+      "m-vave__fm1_open/sdk/include/fm1_block.h:5-8",
+      "m-vave__fm1_open/sdk/synth.json:6-7",
+      "m-vave__fm1_open/app/board/fm1_audio.h:7-9,19",
+      "m-vave__fm1_open/sdk/include/fm1_engine_control.h:6",
+      "m-vave__fm1_open/app/board/audio.c:9-11",
+      "m-vave__fm1_open/sdk/include/fm1_audio_io.h:12-21"
+    ],
+    "confidence": "verified-source"
+  },
+  "midi": {
+    "usb": {
+      "in": true,
+      "out": true
+    },
+    "din": {
+      "in": true,
+      "out": false,
+      "connector": "3.5 mm TRS",
+      "note": "Input only; UART1 RX on PH8 at 31250 baud per the community wiki."
+    },
+    "ble": {
+      "in": true,
+      "out": true,
+      "roles": [
+        "peripheral",
+        "central"
+      ],
+      "connections": 1
+    },
+    "clock": [
+      "MIDI Clock",
+      "Start",
+      "Continue",
+      "Stop",
+      "Song Position Pointer"
+    ],
+    "maxOutgoingMessageBytes": 128,
+    "maxSysexBytesToApp": 1024,
+    "sysex": [
+      {
+        "bytes": "F0 22 24 35 7F F7",
+        "meaning": "enter / continue firmware update",
+        "evidence": [
+          "m-vave__fm1_open/sdk/WebUpdate.js:427,432"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "bytes": "F0 22 24 35 7D F7",
+        "meaning": "soft key: stock V15 and Felucca-family firmware jump to mask-ROM download mode",
+        "evidence": [
+          "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:2037-2043"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "bytes": "F0 pack7(00 59 cmd lenLo lenHi 00 payload ~sum) F7",
+        "meaning": "update protocol frame; cmd 0x11 identity, 0x30 device read request / host answer, 0x31 capability (FM1 Open), 0x32 arm (FM1 Open)",
+        "evidence": [
+          "m-vave__fm1_open/sdk/WebUpdate.js:154-163,303,345-366,411-425"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "bytes": "F0 7D 46 4D 02 cmd tokLo tokHi packed checksum F7",
+        "meaning": "FM1 Open file transfer protocol, commands 0..22 (projects, timbres, DX7 voices and banks, samples, statistics)",
+        "evidence": [
+          "m-vave__fm1_open/app/transfer.c:9-14,95-233"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "bytes": "F0 43 0n 00 01 1B <155 bytes> checksum F7",
+        "meaning": "DX7 single-voice dump (163 bytes), imported on channel n",
+        "evidence": [
+          "m-vave__fm1_open/app/transfer.c:45,272-287"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "bytes": "F0 7F dev 06 code F7",
+        "meaning": "MIDI Machine Control (code 1 stop, others start)",
+        "evidence": [
+          "m-vave__fm1_open/app/transfer.c:44,265-270"
+        ],
+        "confidence": "verified-source"
+      }
+    ],
+    "stockFirmwareSysex": {
+      "value": null,
+      "evidence": [],
+      "confidence": "unknown",
+      "note": "The stock firmware's SysEx set beyond the update commands was not examined."
+    },
+    "evidence": [
+      "m-vave__fm1_open/README.md:20,26",
+      "m-vave__fm1_open/sdk/include/fm1.h:26-29,55-100",
+      "m-vave__fm1_open/app/board/panel.c:11",
+      "sbegueria__fm1-dev-wiki/docs/MIDI-and-USB.md:14-15"
+    ],
+    "confidence": "verified-source"
+  },
+  "storage": {
+    "sdCard": false,
+    "filesystem": null,
+    "model": "raw user flash partition, 4096-byte sectors, read/write/erase API, not transactional",
+    "userPartitionBytes": 536576,
+    "userPartitionFlashOffset": "0x7C000",
+    "presetFormat": {
+      "projects": "16 slots, one 4096-byte sector each (20-byte header: magic, generation, target, crc, commit; 4064-byte project), plus one shared staging sector; partition offsets 0..69632",
+      "samples": "one bank of 466944 bytes at partition offset 69632: 512-byte header with 16 entries, CRC, commit word; SEA-compressed audio; about 19.55 s",
+      "dx7Library": "four 4096-byte banks (128 voices) in the last five sectors, with one tuning/session sector",
+      "exportFile": "magic 'FM1P', version 3 or 4; 4064, 4080 or 4280 bytes",
+      "firmware": "FM1 Open V14"
+    },
+    "stockPresetFormat": {
+      "value": null,
+      "evidence": [
+        "parsed for this report: m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc (sha256 db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a)"
+      ],
+      "confidence": "unknown",
+      "note": "Stock firmware keeps settings in a JieLi 'VM' key/value region and voices in a 'USR' region; the format was not decoded. Formats are not interchangeable between firmwares."
+    },
+    "evidence": [
+      "sbegueria__fm1-dev-wiki/docs/Hardware-Overview.md:42",
+      "m-vave__fm1_open/sdk/Build.ps1:47-49,72,346",
+      "m-vave__fm1_open/sdk/include/fm1.h:141-167",
+      "m-vave__fm1_open/app/project.c:13-14,23,31",
+      "m-vave__fm1_open/app/samples.c:9-21",
+      "m-vave__fm1_open/app/instrument.h:193-194,327-334",
+      "m-vave__fm1_open/sdk/WebUpdate.js:573-574",
+      "m-vave__fm1_open/README.md:32,36"
+    ],
+    "confidence": "verified-source"
+  },
+  "usb": {
+    "normal": {
+      "vid": "0x4C4A",
+      "pid": "0xC755",
+      "firmware": "stock (V15)",
+      "classes": [
+        "USB-MIDI",
+        "USB Audio (UAC1)"
+      ],
+      "productName": "FM-1 MIDI 1 / FM-1 Midi",
+      "speed": "full speed",
+      "evidence": [
+        "AL-255__FM-1-RE/docs/io/11-ota-protocol.md:17",
+        "sbegueria__fm1-dev-wiki/docs/MIDI-and-USB.md:46"
+      ],
+      "confidence": "observed"
+    },
+    "normalFm1Open": {
+      "vid": null,
+      "pid": null,
+      "firmware": "FM1 Open V14",
+      "note": "Not in the open source; no matching device descriptor found in libfm1_engine.a. The official updater finds the device by MIDI port name.",
+      "evidence": [
+        "m-vave__fm1_open/sdk/WebUpdate.js:225-229"
+      ],
+      "confidence": "unknown"
+    },
+    "update": {
+      "vid": "0x4D4A",
+      "pid": "0x4155",
+      "mode": "stock update loader (ota.bin)",
+      "classes": [
+        "USB-MIDI"
+      ],
+      "identityReply": "ota-FM-1_015",
+      "evidence": [
+        "USB device descriptor found in m-vave__fm1_open/sdk/tools/pack/ota.bin for this report: 12 01 00 02 00 00 00 40 4A 4D 55 41 00 01",
+        "AL-255__FM-1-RE/docs/io/11-ota-protocol.md:18",
+        "m-vave__fm1_open/sdk/WebUpdate.js:149"
+      ],
+      "confidence": "observed"
+    },
+    "romDownload": {
+      "vid": "0x4C4A",
+      "pid": "0x8057",
+      "mode": "mask-ROM download mode (UBOOT)",
+      "classes": [
+        "USB Mass Storage (Bulk-Only Transport, vendor SCSI commands)"
+      ],
+      "scsiInquiry": {
+        "vendor": "WL82",
+        "product": "UBOOT1.00"
+      },
+      "evidence": [
+        "Quixotic7__MvaveFM1Unbricker/fm1_macusb.py:28-29,36-37",
+        "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:110-112",
+        "Quixotic7__MvaveFM1Unbricker/README.md:54"
+      ],
+      "confidence": "verified-source"
+    },
+    "communityFirmware": {
+      "normal": {
+        "vid": "0x1209",
+        "pid": "0x0001"
+      },
+      "update": {
+        "vid": "0x1209",
+        "pid": "0x0002"
+      },
+      "note": "Felucca-family firmware; pid.codes test IDs.",
+      "evidence": [
+        "sbegueria__fm1-dev-wiki/docs/MIDI-and-USB.md:48-50"
+      ],
+      "confidence": "inferred"
+    },
+    "detectionAdvice": "Detect by MIDI port name plus the identity query (cmd 0x11), not by VID:PID alone."
+  },
+  "firmwarePackage": {
+    "extension": ".fwsc",
+    "format": "JieLi UFW container wrapped with 20 identity marker bytes",
+    "outerWrapping": "first 940 bytes of the inner image split into 20 blocks of 47 bytes, each followed by one marker byte; character i = (marker - i - 1) & 0xFF, marker 125 = none",
+    "header": "64-byte UFW header (header CRC, entry-list CRC, total length, entry count, chip name 'AC791N'), 80-byte entries, payloads from offset 1024",
+    "entries": [
+      {
+        "type": 0,
+        "name": "flash.bin"
+      },
+      {
+        "type": 100,
+        "name": "ota.bin"
+      }
+    ],
+    "checksum": "CRC-16, polynomial 0x1021, initial value 0 (CRC-16/XMODEM)",
+    "encryption": "LFSR stream cipher (self-inverse): key 0xFFFF on headers and boot directory; key 0x980F ^ (offset >> 2) per 32-byte block on the app area. Both keys are public. Obfuscation, not security.",
+    "signature": null,
+    "productIdentity": {
+      "stock": [
+        "FM-1_015",
+        "FM-1_016"
+      ],
+      "fm1OpenPattern": "^FM-1_8[0-9]{6}$",
+      "fm1OpenV14": "FM-1_8000014"
+    },
+    "transport": "USB-MIDI SysEx; the device pulls the package (cmd 0x30), two steps ending at addresses 0xE0000000 and 0xF0000000",
+    "packer": "open source: sdk/Package.cs (MIT, C#, compiled at build time); no proprietary packer binary",
+    "knownPackages": [
+      {
+        "name": "stock V15",
+        "bytes": 699956,
+        "sha256": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+        "confidence": "observed"
+      },
+      {
+        "name": "stock V16",
+        "bytes": 718196,
+        "sha256": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+        "confidence": "inferred"
+      }
+    ],
+    "evidence": [
+      "m-vave__fm1_open/sdk/Package.cs:1-4,12-35,107-136,139",
+      "m-vave__fm1_open/sdk/WebUpdate.js:46-56,60-103,345-366,427-433",
+      "m-vave__fm1_open/sdk/Build.ps1:230,244-245",
+      "m-vave__fm1_open/app/version.h:6",
+      "parsed for this report: m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc (sha256 db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a): all header, entry and directory CRCs matched",
+      "Quixotic7__MvaveFM1Unbricker/fm1_unbrick.py:127"
+    ],
+    "confidence": "verified-source"
+  },
+  "toolchain": {
+    "name": "JieLi Windows toolchain (PI32v2 clang, r3 target)",
+    "version": "2.5.3 (clang 4.0.1)",
+    "hosts": [
+      "windows-x64"
+    ],
+    "downloadUrls": [
+      "https://jl-update.oss-cn-shenzhen.aliyuncs.com/2.5.3.exe"
+    ],
+    "downloadBytes": {
+      "value": 52860672,
+      "evidence": [
+        "HTTP HEAD https://jl-update.oss-cn-shenzhen.aliyuncs.com/2.5.3.exe on 2026-12-01 (Last-Modified 2026-10-09)"
+      ],
+      "confidence": "observed"
+    },
+    "installGuide": "https://doc.zh-jieli.com/Tools/zh-cn/dev_tools/dev_env/jl_toolchain.html",
+    "installPath": "C:\\JL\\pi32 (environment variable FM1_PI32_TOOLCHAIN)",
+    "pinning": "22 toolchain files checked by SHA-256 from sdk/manifest.json; bin/clang.exe sha256 d4bc97cf421c1ccc373dd8924ce88720ff7457b3f1478d15df4aeda6ae923bce",
+    "license": {
+      "value": null,
+      "evidence": [
+        "https://doc.zh-jieli.com/Tools/zh-cn/dev_tools/dev_env/jl_toolchain.html",
+        "maxfridbe__mvave-fm1/docker/vendor/README.md:3",
+        "sbegueria__fm1-dev-wiki/docs/Getting-Started.md:75-76"
+      ],
+      "confidence": "unknown",
+      "note": "No licence text found on JieLi's page. Community repositories say redistribution is not allowed but quote no text. Treat as download-on-setup, not bundled."
+    },
+    "buildSystem": "PowerShell scripts started from build.bat (no make, CMake or Code::Blocks)",
+    "buildCommands": [
+      "./sdk/Build.ps1 -FirmwareOnly -Toolchain 'C:\\JL\\pi32'",
+      ".\\tools\\Build-Web.ps1 -LocalPreview",
+      ".\\build.bat --web",
+      ".\\build.bat --package"
+    ],
+    "artifacts": [
+      "build/dx7/sdk.elf",
+      "build/dx7/sdk.map",
+      "build/dx7/generated/FM1_OFFICIAL_OPEN.fwsc",
+      "build/official-web/FM1-Official-Open-Source.html",
+      "build/preview/index.html"
+    ],
+    "binaryLibraries": [
+      {
+        "file": "sdk/lib/libfm1_engine.a",
+        "content": "closed engine, RTOS, USB, Bluetooth, flash and update code as one relocatable ELF object",
+        "license": "proprietary M-VAVE grant: FM1 devices only, binary redistribution allowed with notices"
+      },
+      {
+        "file": "sdk/lib/libc.a",
+        "content": "newlib-derived C library",
+        "license": "newlib notices"
+      },
+      {
+        "file": "sdk/lib/libcompiler_rt.a",
+        "content": "compiler-rt builtins",
+        "license": "MIT / UIUC-NCSA"
+      }
+    ],
+    "appLicense": "GPL-3.0-only WITH linking exception for the FM1 binary SDK",
+    "feasibility": {
+      "windows-x64": {
+        "value": "looks feasible (documented, supported host); not run for this profile",
+        "evidence": [
+          "m-vave__fm1_open/README.md:40-58"
+        ],
+        "confidence": "inferred"
+      },
+      "linux-x64": {
+        "value": "not supported as shipped (scripts call .exe tools, pin Windows binary hashes, use Windows path checks)",
+        "evidence": [
+          "m-vave__fm1_open/sdk/Build.ps1:306,334",
+          "maxfridbe__mvave-fm1/docker/Containerfile:3"
+        ],
+        "confidence": "inferred"
+      },
+      "linux-arm64": {
+        "value": "not feasible as shipped; no JieLi toolchain for ARM64",
+        "evidence": [
+          "m-vave__fm1_open/README.md:40",
+          "charlesvestal__fm1-base/tools/build.py:384-386",
+          "hugelton__Felucca/BUILDING.md:32-33"
+        ],
+        "confidence": "inferred"
+      }
+    },
+    "alternatives": [
+      {
+        "name": "JieLi Linux toolchain (clang 4.0.1, pi32v2)",
+        "version": "20250324.1 (pinned by community); 20260730.1 (current)",
+        "hosts": [
+          "linux-x64"
+        ],
+        "downloadUrls": [
+          "https://jl-update.oss-cn-shenzhen.aliyuncs.com/jieli-linux-toolchains-20250324.1.tar.xz",
+          "https://jl-update.oss-cn-shenzhen.aliyuncs.com/jieli-linux-toolchains-20260730.1.tar.xz",
+          "https://pkgman.jieliapp.com/s/linux-toolchain"
+        ],
+        "downloadBytes": {
+          "20250324.1": 26009040,
+          "20260730.1": 26027508
+        },
+        "sha256": {
+          "20250324.1": "f686586bcfb45e0f0bb27fd2b39c7a7f313cb4f0e88a66a14da621ffa8225958",
+          "20260730.1": "a1545cddbc451a06bac43eb5cd96d831470c42a97c5c0b1f98879a20fc7647bd"
+        },
+        "license": null,
+        "usedFor": "community bases (Felucca family, fm1-base); not usable with the official FM1 Open scripts as shipped",
+        "alsoNeeds": "uboot.boot, cfg_tool.bin, cfg/eq_cfg_hw.bin from https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK tag AC79NN_SDK_V1.2.1_2023-12-13 (Apache-2.0)",
+        "evidence": [
+          "maxfridbe__mvave-fm1/docker/vendor/README.md:8-11",
+          "charlesvestal__fm1-base/tools/toolchain.lock:9,12",
+          "charlesvestal__fm1-base/tools/build.py:384-386",
+          "hugelton__Felucca/BUILDING.md:32-52",
+          "HTTP HEAD on 2026-12-01"
+        ],
+        "confidence": "observed"
+      },
+      {
+        "name": "pi32v2-llvm (open LLVM port, experimental)",
+        "version": "pi32v2-23.1.6-2 (LLVM 23.1.6)",
+        "hosts": [
+          "linux-x64",
+          "linux-arm64",
+          "windows-x64",
+          "macos-arm64",
+          "macos-x64"
+        ],
+        "downloadUrls": [
+          "https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.6-2/pi32v2-llvm-23.1.6-2-linux-arm64.tar.xz",
+          "https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.6-2/pi32v2-llvm-23.1.6-2-linux-x64.tar.xz",
+          "https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.6-2/pi32v2-llvm-23.1.6-2-windows-x64.zip"
+        ],
+        "downloadBytes": {
+          "linux-arm64": 54085528,
+          "linux-x64": 61966580,
+          "windows-x64": 108518063,
+          "macos-arm64": 35517008,
+          "macos-x64": 40842960
+        },
+        "license": "Apache-2.0 WITH LLVM-exception",
+        "usedFor": "community bases without JieLi's Bluetooth/WiFi libraries; whether it can link libfm1_engine.a is unknown",
+        "evidence": [
+          "https://github.com/jvitkauskas/pi32v2-llvm",
+          "GitHub API releases/latest on 2026-12-01",
+          "charlesvestal__fm1-base/tools/build.py:392-399,2452-2453",
+          "sbegueria__fm1-dev-wiki/docs/Tools.md:18"
+        ],
+        "confidence": "observed"
+      }
+    ],
+    "evidence": [
+      "m-vave__fm1_open/README.md:40-60",
+      "m-vave__fm1_open/sdk/manifest.json:4,73-100",
+      "m-vave__fm1_open/sdk/Build.ps1:296-314,358-362,412-428",
+      "m-vave__fm1_open/build.bat:9,12,18",
+      "m-vave__fm1_open/THIRD_PARTY.md:14-20,27-41",
+      "m-vave__fm1_open/LICENSE.md:5,9-13"
+    ],
+    "confidence": "verified-source"
+  },
+  "emulation": {
+    "qemuTarget": {
+      "value": null,
+      "evidence": [
+        "web search 2026-12-01",
+        "Quixotic7__FM1VST/FM1-VST-PLAN.md:36-38"
+      ],
+      "confidence": "observed",
+      "note": "None found."
+    },
+    "unicornBackend": {
+      "value": null,
+      "evidence": [
+        "web search 2026-12-01"
+      ],
+      "confidence": "observed",
+      "note": "None found."
+    },
+    "instructionLevelEmulators": [
+      {
+        "name": "fm1-emu",
+        "url": "https://github.com/joakimeriksson/fm1-emu",
+        "language": "Rust",
+        "license": "MIT",
+        "scope": "AC791N SoC, both pi32v2 cores, interpreter and JIT; runs unmodified .fwsc in the browser (WebAssembly), natively and as a plugin",
+        "note": "Source not present in vendor/upstream (submodule folders are empty); FM1 Open support unknown.",
+        "evidence": [
+          "https://github.com/joakimeriksson/fm1-emu",
+          "Quixotic7__FM1VST/core-glue/fm1emu/README.md:3-6",
+          "sbegueria__fm1-dev-wiki/docs/Simulators-and-Emulators.md:70"
+        ],
+        "confidence": "observed"
+      }
+    ],
+    "vendoredProjects": [
+      {
+        "repo": "sabliran__sloop-web-emu",
+        "mechanism": "host recompile of firmware C to wasm32 (clang, no Emscripten)",
+        "evidence": [
+          "sabliran__sloop-web-emu/README.md:13,46",
+          "sabliran__sloop-web-emu/build.sh:11"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "repo": "Quixotic7__FM1VST",
+        "mechanism": "host recompile (native cores under JUCE; wasm modules in wasm3) plus one instruction-emulation core wrapping fm1-emu",
+        "evidence": [
+          "Quixotic7__FM1VST/README.md:3-5",
+          "Quixotic7__FM1VST/CMakeLists.txt:104,150,185",
+          "Quixotic7__FM1VST/core-glue/fm1emu/README.md:3-6"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "repo": "Quixotic7__RemoteFM1",
+        "mechanism": "remote-panel firmware plus host library; web player with host-recompiled, WASI and fm1-emu engines",
+        "evidence": [
+          "Quixotic7__RemoteFM1/README.md:15-17",
+          "Quixotic7__RemoteFM1/WEB-PLAN.md:13-18"
+        ],
+        "confidence": "verified-source"
+      },
+      {
+        "repo": "m-vave__fm1_open (browser simulator)",
+        "mechanism": "host recompile with WASI SDK 27 and an open engine in place of the closed one",
+        "evidence": [
+          "m-vave__fm1_open/tools/Build-Web.ps1:78-84",
+          "m-vave__fm1_open/README.md:60"
+        ],
+        "confidence": "verified-source"
+      }
+    ],
+    "ghidra": {
+      "module": "kagaimiq/ghidra-jieli",
+      "url": "https://github.com/kagaimiq/ghidra-jieli",
+      "license": "Apache-2.0",
+      "languageId": "pi32v2:LE:32:default",
+      "maturity": "author: 'very early stage'; last push 2024-02-06; mis-decodes the long call form; auto-analysis stalls",
+      "evidence": [
+        "AL-255__FM-1-RE/docs/02-disassembly.md:5-22",
+        "AL-255__FM-1-RE/scripts/run_ghidra.sh:13",
+        "sbegueria__fm1-dev-wiki/docs/Tools.md:66",
+        "GitHub API on 2026-12-01"
+      ],
+      "confidence": "observed"
+    }
+  }
+}

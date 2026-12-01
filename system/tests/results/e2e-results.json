@@ -1,0 +1,43 @@
+{
+  "ranAt": "2026-12-01T13:27:16.462Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "01-foundation.e2e.mjs",
+      "name": "app launches and exposes only the narrow bridge",
+      "status": "PASS",
+      "durationMs": 5134,
+      "metrics": {
+        "launchToBridgeMs": 4207,
+        "electron": "45.5.0",
+        "crossOriginIsolated": true
+      },
+      "error": null
+    },
+    {
+      "file": "01-foundation.e2e.mjs",
+      "name": "renderer cannot reach the network, navigate away or open windows",
+      "status": "PASS",
+      "durationMs": 6181,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "01-foundation.e2e.mjs",
+      "name": "malformed and unknown tool calls return structured errors",
+      "status": "PASS",
+      "durationMs": 5747,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "01-foundation.e2e.mjs",
+      "name": "project is created, edited, undone, autosaved and restored after restart",
+      "status": "PASS",
+      "durationMs": 12192,
+      "metrics": {},
+      "error": null
+    }
+  ]
+}
