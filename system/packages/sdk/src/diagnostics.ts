@@ -32,7 +32,7 @@ const CLANG_NOLOC = /^(?:clang(?:\.exe)?|[^\s:]*clang(?:\.exe)?): (fatal error|e
 const LD_AT = /^(.+?):(?:(\d+):)? ?(undefined reference to|multiple definition of) [`'"]([^`'"]+)[`'"]/;
 const LD_FUNC = /^((?:[A-Za-z]:)?[^:\n]+?)(?:\(([^)]*)\))?: [Ii]n function [`'"]([^`'"]+)[`'"]:?$/;
 const LD_LOC = /^((?:[A-Za-z]:)?[^:\n(]+?)(?::(\d+))?:?\(([^)]+)\): (.*)$/;
-const LD_GENERIC = /^(?:[^\s:]*[\\/])?(?:pi32v2-)?ld(?:\.lld)?(?:\.exe)?: (?:(error|warning): )?(.*)$/;
+const LD_GENERIC = /^(?:(?:[A-Za-z]:)?[^:\n]*[\\/])?(?:pi32v2-)?ld(?:\.lld)?(?:\.exe)?: (?:(error|warning): )?(.*)$/;
 
 interface Rule { test: RegExp; code: string; hint: (m: RegExpExecArray) => string; symbol?: number }
 

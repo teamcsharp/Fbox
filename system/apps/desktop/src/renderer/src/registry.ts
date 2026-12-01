@@ -21,7 +21,7 @@ import { registerBudgetUi, budgetCss } from '@fm1box/budget/ui';
 import { registerRuntimeUi, runtimeCss } from '@fm1box/runtime/ui';
 import { registerCanvasUi, canvasCss } from '@fm1box/canvas/ui';
 import { registerMotionUi, motionCss } from '@fm1box/motion/ui';
-// import { registerInstrumentsUi, instrumentsCss } from '@fm1box/instruments/ui';
+import { registerInstrumentsUi, instrumentsCss } from '@fm1box/instruments/ui';
 import { registerHubUi, hubCss } from '@fm1box/hub/ui';
 import { registerAgentUi, agentCss } from '@fm1box/agent/ui';
 // import { registerTwinUi, twinCss } from '@fm1box/twin/ui';
@@ -41,7 +41,7 @@ export const FEATURE_UI: readonly FeatureEntry[] = [
   ['runtime', registerRuntimeUi, runtimeCss],
   ['canvas', registerCanvasUi, canvasCss],
   ['motion', registerMotionUi, motionCss],
-  // ['instruments', registerInstrumentsUi, instrumentsCss],
+  ['instruments', registerInstrumentsUi, instrumentsCss],
   ['hub', registerHubUi, hubCss],
   ['agent', registerAgentUi, agentCss],
   // ['twin', registerTwinUi, twinCss],

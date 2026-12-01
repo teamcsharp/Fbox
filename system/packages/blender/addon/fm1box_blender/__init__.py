@@ -40,6 +40,7 @@ except ImportError:  # pragma: no cover - exercised by the plain-Python tests
 
 
 def register():
+    """Register the add-on's operators, panels and handlers (only possible inside Blender)."""
     if not HAVE_BPY:
         raise RuntimeError("The FM1box add-on can only be registered inside Blender")
     from . import ui
@@ -47,6 +48,7 @@ def register():
 
 
 def unregister():
+    """Unregister everything `register` added; a no-op outside Blender."""
     if HAVE_BPY:
         from . import ui
         ui.unregister()

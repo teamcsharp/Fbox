@@ -239,7 +239,30 @@ export function parseIr(raw: unknown): SceneIr {
     walk(s.widgets, `screen ${s.id}`);
   }
   for (const a of r.data.assets) safeRelativePath(a.path);
+  if (r.data.provenance.blendFile) r.data.provenance.blendFile = localPathToFileName(r.data.provenance.blendFile);
   return r.data;
+}
+
+/**
+ * The path rule for provenance (same as the add-on's): a path that names a place on the author's machine —
+ * drive letter, UNC share, leading `/` or `~` — is reduced to its file name, so user and directory names never
+ * enter a project or archive. Relative paths (e.g. a path inside an upstream repository) are kept as they are.
+ */
+export function localPathToFileName(path: string): string {
+  if (!/^(?:[a-zA-Z]:|[\\/]|~)/.test(path)) return path;
+  const name = path.split(/[\\/]+/).filter(Boolean).pop() ?? '';
+  return /^[a-zA-Z]:$/.test(name) || name === '~' ? '' : name;
+}
+
+/** `provenance` with any local absolute `path` reduced to a file name (see localPathToFileName). */
+export function scrubProvenance<T extends { path?: string } | undefined>(provenance: T): T {
+  if (!provenance || typeof provenance.path !== 'string') return provenance;
+  const path = localPathToFileName(provenance.path);
+  if (path === provenance.path) return provenance;
+  const out = { ...provenance } as { path?: string };
+  if (path) out.path = path;
+  else delete out.path;
+  return out as T;
 }
 
 /** Every path in an IR is untrusted: relative, forward slashes, no traversal, drive letters or device names. */
@@ -580,7 +603,7 @@ export function planIrImport(ir: SceneIr, project: Project, opts: ImportOptions 
     const path = existing && existing.path === a.path ? safeRelativePath(a.path) : safeAssetPath(a.path);
     const desired = Asset.parse(stripUndefined({
       id: a.id, name: a.name, kind: a.kind, path, bytes: a.bytes, sha256: a.sha256, width: a.width, height: a.height, frames: a.frames,
-      provenance: a.provenance ?? existing?.provenance,
+      provenance: scrubProvenance(a.provenance ?? existing?.provenance),
     }));
     if (!existing || !deepEqual(existing, desired)) { push(cmd.putAsset(desired)); mark(summary.assetsSaved, a.id); }
     const meta = stripUndefined({ targetFormat: a.targetFormat, role: a.role, renderedFrom: a.renderedFrom });
@@ -590,7 +613,7 @@ export function planIrImport(ir: SceneIr, project: Project, opts: ImportOptions 
 
   // ---- components -------------------------------------------------------------------------------
   for (const c of ir.components) {
-    const desired = Component.parse(stripUndefined({ id: c.id, name: c.name, root: irWidgetToWidget(c.root, warnings), provenance: c.provenance ?? P().components[c.id]?.provenance }));
+    const desired = Component.parse(stripUndefined({ id: c.id, name: c.name, root: irWidgetToWidget(c.root, warnings), provenance: scrubProvenance(c.provenance ?? P().components[c.id]?.provenance) }));
     const existing = P().components[c.id];
     if (!existing || !deepEqual(existing, desired)) { push(cmd.saveComponent(desired)); mark(summary.componentsSaved, c.id); }
   }

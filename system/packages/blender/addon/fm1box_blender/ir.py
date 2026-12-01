@@ -57,12 +57,15 @@ RESERVED_PREFIX = "fm1box_"
 
 
 class IrError(Exception):
+    """A Scene IR problem with a machine-readable `code` (invalid_ir, unsupported_version, unsafe_path, not_found ...)."""
     def __init__(self, code, message):
+        """Create the error with its `code` and human-readable `message`."""
         super().__init__(message)
         self.code = code
 
 
 def new_id(prefix):
+    """Fresh stable id with the given prefix, marked as created in Blender (e.g. w_bl0123456789)."""
     return "%s_bl%s" % (prefix, uuid.uuid4().hex[:10])
 
 
@@ -83,6 +86,7 @@ def pixel_to_blender(x, y):
 
 
 def blender_to_pixel(bx, by):
+    """Blender XY (y up) -> pixel coordinates (y down), float32 noise removed."""
     return (clean_number(bx), clean_number(-by))
 
 
@@ -105,6 +109,7 @@ def snap_rect(rect, outward=False):
 
 
 def is_integer_rect(rect, eps=1e-4):
+    """True when x, y, w and h of `rect` are whole pixels (within `eps`)."""
     return all(abs(float(rect[k]) - round(float(rect[k]))) <= eps for k in ("x", "y", "w", "h"))
 
 
@@ -113,6 +118,7 @@ def is_integer_rect(rect, eps=1e-4):
 # ---------------------------------------------------------------------------------------------
 
 def dumps_compact(value):
+    """Deterministic compact JSON (sorted keys, no spaces, unicode kept) for custom properties and hashing."""
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
@@ -130,6 +136,7 @@ def parse_props(text):
 
 
 def binding_to_text(binding):
+    """Binding dict -> compact JSON text stored in an fm1box_binding_<prop> custom property."""
     out = {"source": binding["source"], "ref": binding.get("ref", "")}
     if binding.get("map") is not None:
         out["map"] = binding["map"]
@@ -170,9 +177,11 @@ def text_to_binding(text):
 
 
 def flatten_widgets(widgets):
+    """Widgets depth-first, parents before their children."""
     out = []
 
     def walk(items):
+        """Append `items` and, recursively, their children to the output list."""
         for w in items:
             out.append(w)
             walk(w.get("children") or [])
@@ -189,6 +198,7 @@ def focus_order(widgets):
 
 
 def sort_by_z(widgets):
+    """Siblings ordered back to front by `z`; equal `z` keeps document order."""
     keyed = sorted(((w.get("z", 0), i) for i, w in enumerate(widgets)))
     return [widgets[i] for _, i in keyed]
 
@@ -224,6 +234,7 @@ def dedupe_ids(entries):
 # ---------------------------------------------------------------------------------------------
 
 def new_ir(project=None, display=None, source="blender", exported_at="", blender_version=None):
+    """Empty IR document with the current format, version and generator, ready to be filled by the exporter."""
     generator = {"tool": "fm1box-blender-addon", "version": ADDON_VERSION}
     if blender_version:
         generator["blenderVersion"] = blender_version
@@ -245,6 +256,7 @@ def new_ir(project=None, display=None, source="blender", exported_at="", blender
 
 
 def _is_number(value):
+    """True for int/float values that are not booleans."""
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
@@ -313,6 +325,7 @@ def check_ir(doc):
 
 
 def load_ir(path, max_bytes=32 * 1024 * 1024):
+    """Read, size-check and validate an IR file (version gate first). Raises IrError."""
     if os.path.getsize(path) > max_bytes:
         raise IrError("invalid_ir", "Scene IR file is larger than %d bytes" % max_bytes)
     with open(path, "r", encoding="utf-8") as handle:
@@ -335,6 +348,7 @@ def write_json_atomic(path, value):
 
 
 def sha256_file(path):
+    """Hex SHA-256 of a file, read in 64 KiB chunks."""
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 16), b""):

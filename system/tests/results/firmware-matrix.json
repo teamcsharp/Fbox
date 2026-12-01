@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generatedAt": "2026-12-01T15:11:56.180Z",
+ "generatedAt": "2026-12-01T15:26:31.032Z",
  "generator": "@fm1box/anatomy matrix run (packages/anatomy/src/node.test.ts)",
  "corpus": {
   "sourceTrees": 14,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cmd, createEmptyProject, getHardwareProfile, ProjectStore, Screen, type Widget } from '@fm1box/project-model';
-import { computeBudget, summarizeBudget, type BuildMeasurement } from './index';
+import { computeBudget, designFingerprint, summarizeBudget, type BuildMeasurement } from './index';
 
 const profile = getHardwareProfile('fm1');
 const widget = (id: string, type: Widget['type'], x: number, y: number, props: Record<string, unknown> = {}): Widget =>
@@ -63,7 +63,7 @@ describe('budget engine', () => {
     expect(estimateOnly.verdict.deployable).toBe(false);
     expect(estimateOnly.verdict.blockers.join(' ')).toMatch(/No measured build/);
 
-    const measured = computeBudget(store.project, profile, { revision: store.revision, measurements: { build: build({ projectRevision: store.revision }) } });
+    const measured = computeBudget(store.project, profile, { revision: store.revision, measurements: { build: build({ projectRevision: store.revision, designFingerprint: designFingerprint(store.project) }) } });
     const flash = measured.lines.find((l) => l.category === 'appFlash')!;
     expect(flash.source).toBe('measured');
     expect(flash.used).toBe(200_000);
@@ -71,8 +71,10 @@ describe('budget engine', () => {
     expect(measured.verdict.deployable).toBe(true);
 
     // design changed after the build → stale measurement blocks deployment again
-    store.apply(cmd.renameProject('changed'));
-    const stale = computeBudget(store.project, profile, { revision: store.revision, measurements: { build: build({ projectRevision: store.revision - 1 }) } });
+    const computeFingerprintBase = store.project;
+    store.apply(cmd.addScreen(store.project, Screen.parse({ id: 's_new', name: 'Added after build', widgets: [widget('nw', 'text', 0, 0, { text: 'x' })] })));
+    const builtFrom = designFingerprint(computeFingerprintBase);
+    const stale = computeBudget(store.project, profile, { revision: store.revision, measurements: { build: build({ projectRevision: store.revision - 1, designFingerprint: builtFrom }) } });
     expect(stale.verdict.deployable).toBe(false);
     expect(stale.verdict.blockers.join(' ')).toMatch(/rebuild/i);
   });
@@ -81,7 +83,7 @@ describe('budget engine', () => {
     const store = designProject();
     const over = computeBudget(store.project, profile, {
       revision: store.revision,
-      measurements: { build: build({ projectRevision: store.revision, appImageBytes: profile.memory.flashAppBytes.value! + 1, staticRamBytes: profile.memory.ramBytes.value! + 10 }) },
+      measurements: { build: build({ projectRevision: store.revision, designFingerprint: designFingerprint(store.project), appImageBytes: profile.memory.flashAppBytes.value! + 1, staticRamBytes: profile.memory.ramBytes.value! + 10 }) },
     });
     expect(over.lines.find((l) => l.category === 'appFlash')!.status).toBe('over');
     expect(over.ramTotal.status).toBe('over');

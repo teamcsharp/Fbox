@@ -13,6 +13,7 @@ ASSET_PROP_KEYS = ("assetId", "fontAssetId", "iconAssetId", "spriteAssetId")
 
 
 def _diag(code, message, target=None, severity="warning"):
+    """Build one diagnostic dict."""
     out = {"code": code, "severity": severity, "message": message}
     if target is not None:
         out["target"] = target
@@ -20,10 +21,12 @@ def _diag(code, message, target=None, severity="warning"):
 
 
 def _is_int(value):
+    """True when `value` is a whole number (within 1e-6)."""
     return abs(float(value) - round(float(value))) < 1e-6
 
 
 def validate_ir(ir, asset_byte_budget=None):
+    """Design warnings for an IR document: geometry, types, focus, missing assets, byte budget, keyframes."""
     out = []
     width, height = ir["display"]["width"], ir["display"]["height"]
     assets = {a["id"]: a for a in ir.get("assets", [])}
@@ -32,6 +35,7 @@ def validate_ir(ir, asset_byte_budget=None):
         focus = {}
 
         def walk(widgets, ox, oy):
+            """Check `widgets` (offset by their parent's origin) and recurse into children."""
             for w in widgets:
                 r = w["rect"]
                 name = w.get("name", w["id"])

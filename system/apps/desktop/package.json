@@ -21,6 +21,7 @@
     "@fm1box/budget": "workspace:*",
     "@fm1box/canvas": "workspace:*",
     "@fm1box/composer": "workspace:*",
+    "@fm1box/docs": "workspace:*",
     "@fm1box/editor": "workspace:*",
     "@fm1box/hub": "workspace:*",
     "@fm1box/instruments": "workspace:*",

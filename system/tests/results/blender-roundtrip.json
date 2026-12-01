@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T15:11:48.655Z",
+  "generatedAt": "2026-12-01T15:27:48.640Z",
   "skipped": false,
   "blender": {
     "path": "C:/Program Files/Blender Foundation/Blender 4.0/blender.exe",
@@ -21,37 +21,37 @@
   },
   "timings": {
     "roundTrip": {
-      "blenderProcessMs": 28800,
-      "importMs": 26.4,
-      "exportMs": 13.8,
-      "totalMs": 28861
+      "blenderProcessMs": 4826,
+      "importMs": 48.7,
+      "exportMs": 12.1,
+      "totalMs": 4858
     },
     "motionMaxAbsError": {
       "tMs": 0,
       "value": 0
     },
-    "blenderReimportMs": 256.3,
+    "blenderReimportMs": 207.8,
     "render": {
-      "blenderProcessMs": 17907,
-      "renderMs": 9125.6,
+      "blenderProcessMs": 7093,
+      "renderMs": 1246,
       "engine": "BLENDER_WORKBENCH"
     },
     "renderTool": {
-      "blenderProcessMs": 11044,
-      "exportMs": 6499.1
+      "blenderProcessMs": 6775,
+      "exportMs": 1224.9
     },
     "animation": {
-      "blenderProcessMs": 4362,
-      "scriptMs": 12
+      "blenderProcessMs": 3734,
+      "scriptMs": 11
     },
     "liveLink": {
-      "blenderImportMs": 23.1,
-      "blenderExportMs": 33.9,
+      "blenderImportMs": 17.2,
+      "blenderExportMs": 5.7,
       "blenderPollIntervalMs": 500,
       "blenderDebounceMs": 600,
       "fm1boxWatchDebounceMs": 250
     },
-    "installAddonMs": 14399
+    "installAddonMs": 11287
   },
   "assertions": [
     {
@@ -244,7 +244,7 @@
         ],
         "actions": 9,
         "sameSignature": true,
-        "totalMs": 256.3
+        "totalMs": 207.8
       }
     },
     {
@@ -318,7 +318,7 @@
         "meanError": 3.7399,
         "transparent": 524,
         "opaque": 1780,
-        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl55991c9981.rgb565.png",
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl3d8fe703f0.rgb565.png",
         "targetFormat": "rgb565"
       }
     },
@@ -493,10 +493,10 @@
     "roundtripBlenderReport": "tests/results/blender/roundtrip/blender.report.json",
     "roundtripSecondGeneration": "tests/results/blender/roundtrip/blender.second-generation.ir.json",
     "renderIr": "tests/results/blender/render/blender.ir.json",
-    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_bl55991c9981.png",
-    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bl6ba4fccdd7.png",
+    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_bl3d8fe703f0.png",
+    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bl4a334a1965.png",
     "renderBlend": "tests/results/blender/render/scene.blend",
-    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_bl55991c9981.rgb565.png",
+    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_bl3d8fe703f0.rgb565.png",
     "animIr": "tests/results/blender/anim/blender.ir.json",
     "operatorsIr": "tests/results/blender/operators/blender.ir.json"
   }

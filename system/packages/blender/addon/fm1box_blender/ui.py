@@ -29,6 +29,7 @@ _live = {"in_mtime": None, "dirty_at": 0.0, "busy": False, "signature": None, "s
 # ---------------------------------------------------------------------------------------------
 
 def _on_live_toggle(self, context):
+    """Live-link checkbox changed: start the polling timer or note that the link is off."""
     if self.live_link:
         _live["in_mtime"] = _mtime(_in_path(self))
         _live["dirty_at"] = 0.0
@@ -40,6 +41,7 @@ def _on_live_toggle(self, context):
 
 
 class FM1BoxSettings(bpy.types.PropertyGroup):
+    """Per-scene FM1box settings (exchange folder, live link, asset rendering, guides)."""
     exchange_dir: StringProperty(
         name="Exchange folder", subtype="DIR_PATH",
         description="The FM1box project's blender/exchange folder (FM1box shows the path in its Blender panel)")
@@ -54,8 +56,10 @@ class FM1BoxSettings(bpy.types.PropertyGroup):
     nearest: BoolProperty(name="Nearest filtering", default=True, description="Image textures of rendered objects are sampled without interpolation")
     quantize_preview: BoolProperty(name="RGB565 preview", default=True, description="Also write preview/<asset>.rgb565.png showing the colours the display can reproduce")
     asset_byte_budget: IntProperty(name="Asset budget (bytes)", default=0, min=0, description="0 = use the budget FM1box sent with the last import")
-    band_height: IntProperty(name="Band rows", default=16, min=1, max=240)
-    safe_margin: IntProperty(name="Safe margin", default=8, min=0, max=64)
+    band_height: IntProperty(name="Band rows", default=16, min=1, max=240,
+                             description="Height in pixels of the firmware's drawing bands, shown as guide lines")
+    safe_margin: IntProperty(name="Safe margin", default=8, min=0, max=64,
+                             description="Inset in pixels of the safe-area guide from the display edge")
 
 
 def _default(obj, key, value):
@@ -65,14 +69,17 @@ def _default(obj, key, value):
 
 
 def _exchange(settings):
+    """Absolute exchange folder of the settings ('' when unset)."""
     return bpy.path.abspath(settings.exchange_dir) if settings.exchange_dir else ""
 
 
 def _in_path(settings):
+    """Path of fm1box.ir.json in the exchange folder ('' when the folder is unset)."""
     return os.path.join(_exchange(settings), IR.FILE_FROM_FM1BOX) if settings.exchange_dir else ""
 
 
 def _mtime(path):
+    """Modification time of `path`, or None when it is missing."""
     try:
         return os.path.getmtime(path) if path else None
     except OSError:
@@ -84,6 +91,7 @@ def _mtime(path):
 # ---------------------------------------------------------------------------------------------
 
 def do_import(scene, prune=False):
+    """Import fm1box.ir.json from the exchange folder into `scene` (shared by the operator and the live link)."""
     settings = scene.fm1box
     path = _in_path(settings)
     if not path or not os.path.isfile(path):
@@ -100,6 +108,7 @@ def do_import(scene, prune=False):
 
 
 def do_export(scene, render=None, force=True):
+    """Export `scene` to blender.ir.json; with force=False an unchanged scene is not rewritten. Returns (doc, rendered, written)."""
     settings = scene.fm1box
     folder = _exchange(settings)
     if not folder:
@@ -124,6 +133,7 @@ def do_export(scene, render=None, force=True):
 # ---------------------------------------------------------------------------------------------
 
 def _live_tick():
+    """Live-link timer: import when FM1box rewrote its IR, export once scene edits have settled. Returns the next interval."""
     scene = bpy.context.scene
     settings = getattr(scene, "fm1box", None) if scene is not None else None
     if settings is None or not settings.live_link:
@@ -149,6 +159,7 @@ def _live_tick():
 
 @persistent
 def _on_depsgraph_update(scene, depsgraph=None):
+    """Scene changed: mark the live link dirty (ignored while the add-on itself is importing or exporting)."""
     settings = getattr(scene, "fm1box", None)
     if settings is None or not settings.live_link or _live["busy"] or time.monotonic() < _live["quiet_until"]:
         return
@@ -157,6 +168,7 @@ def _on_depsgraph_update(scene, depsgraph=None):
 
 @persistent
 def _on_load_post(*_args):
+    """A .blend was loaded: reset the live-link state and restart the timer if the file has the link on."""
     _live.update({"in_mtime": None, "dirty_at": 0.0, "busy": False, "signature": None})
     scene = bpy.context.scene
     settings = getattr(scene, "fm1box", None) if scene is not None else None
@@ -169,12 +181,14 @@ def _on_load_post(*_args):
 # ---------------------------------------------------------------------------------------------
 
 class FM1BOX_OT_setup_scene(bpy.types.Operator):
+    """Set up the scene for the FM-1 display: 1 unit = 1 pixel, orthographic camera, snapping, guides."""
     bl_idname = "fm1box.setup_scene"
     bl_label = "Set up FM-1 scene"
     bl_description = "Orthographic camera matching the display (1 unit = 1 pixel), pixel snapping, safe-area and band guides"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
+        """Apply the display settings and create a placeholder screen when there is none."""
         scene = context.scene
         display = S.display_of(scene)
         if not S.get_passthrough(scene).get("display"):
@@ -195,6 +209,7 @@ class FM1BOX_OT_setup_scene(bpy.types.Operator):
 
 
 class FM1BOX_OT_new_screen(bpy.types.Operator):
+    """Add an empty FM1box screen."""
     bl_idname = "fm1box.new_screen"
     bl_label = "Add screen"
     bl_description = "Add an empty FM1box screen next to the existing ones"
@@ -203,14 +218,17 @@ class FM1BOX_OT_new_screen(bpy.types.Operator):
     name: StringProperty(name="Name", default="Screen")
 
     def execute(self, context):
+        """Create the screen root next to the existing screens."""
         S.new_screen(context.scene, None, self.name)
         return {"FINISHED"}
 
     def invoke(self, context, event):
+        """Ask for the screen name first."""
         return context.window_manager.invoke_props_dialog(self)
 
 
 class FM1BOX_OT_import(bpy.types.Operator):
+    """Import fm1box.ir.json from the exchange folder."""
     bl_idname = "fm1box.import_ir"
     bl_label = "Import from FM1box"
     bl_description = "Build or update the scene from fm1box.ir.json (existing objects are matched by fm1box_id)"
@@ -219,6 +237,7 @@ class FM1BOX_OT_import(bpy.types.Operator):
     prune: BoolProperty(name="Delete objects FM1box no longer has", default=False)
 
     def execute(self, context):
+        """Run the import and report how many objects were created and updated."""
         try:
             result = do_import(context.scene, self.prune)
         except (IR.IrError, OSError) as err:
@@ -230,12 +249,14 @@ class FM1BOX_OT_import(bpy.types.Operator):
 
 
 class FM1BOX_OT_export(bpy.types.Operator):
+    """Export the scene to blender.ir.json."""
     bl_idname = "fm1box.export_ir"
     bl_label = "Export to FM1box"
     bl_description = "Write blender.ir.json (widgets stay editable widgets; marked objects are rendered to PNG assets)"
     bl_options = {"REGISTER"}
 
     def execute(self, context):
+        """Run the export (rendering marked objects if enabled) and report the counts."""
         try:
             doc, rendered, _written = do_export(context.scene)
         except (IR.IrError, OSError) as err:
@@ -248,11 +269,13 @@ class FM1BOX_OT_export(bpy.types.Operator):
 
 
 class FM1BOX_OT_validate(bpy.types.Operator):
+    """Validate the scene against the display and the asset budget."""
     bl_idname = "fm1box.validate"
     bl_label = "Validate"
     bl_description = "Check for off-screen or non-integer widgets, unsupported animation channels and assets over the byte budget"
 
     def execute(self, context):
+        """Run the checks and store the warnings for the Validation panel."""
         diagnostics = S.validate_scene(context.scene, context.scene.fm1box.asset_byte_budget or None)
         warnings = [d for d in diagnostics if d.get("severity") != "info"]
         self.report({"WARNING"} if warnings else {"INFO"}, "%d warnings, %d notes" % (len(warnings), len(diagnostics) - len(warnings)))
@@ -260,6 +283,7 @@ class FM1BOX_OT_validate(bpy.types.Operator):
 
 
 class FM1BOX_OT_set_type(bpy.types.Operator):
+    """Mark the selected objects as FM1box widgets of a type."""
     bl_idname = "fm1box.set_type"
     bl_label = "Mark as widget"
     bl_description = "Give the selected objects an FM1box widget type so they export as real, editable widgets"
@@ -268,6 +292,7 @@ class FM1BOX_OT_set_type(bpy.types.Operator):
     type: EnumProperty(name="Type", items=[(t, t, "") for t in IR.WIDGET_TYPES])
 
     def execute(self, context):
+        """Write the widget metadata defaults on every selected object."""
         for obj in context.selected_objects:
             if obj.get(IR.P_KIND) in S.NON_WIDGET_KINDS:
                 continue
@@ -282,12 +307,14 @@ class FM1BOX_OT_set_type(bpy.types.Operator):
 
 
 class FM1BOX_OT_clear_type(bpy.types.Operator):
+    """Remove FM1box metadata from the selected objects."""
     bl_idname = "fm1box.clear_type"
     bl_label = "Unmark"
     bl_description = "Remove the FM1box metadata from the selected objects (they stop being exported)"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
+        """Delete every fm1box_* custom property of the selected objects."""
         for obj in context.selected_objects:
             if obj.get(IR.P_KIND) in S.NON_WIDGET_KINDS:
                 continue
@@ -297,12 +324,14 @@ class FM1BOX_OT_clear_type(bpy.types.Operator):
 
 
 class FM1BOX_OT_toggle_render(bpy.types.Operator):
+    """Toggle 'render as asset' on the active object."""
     bl_idname = "fm1box.toggle_render_asset"
     bl_label = "Render as asset"
     bl_description = "Export this object as a PNG image asset (rendered at exact pixel size) shown by an image widget"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
+        """Set or clear the render mark (with image-widget defaults when setting it)."""
         obj = context.active_object
         if obj is None:
             return {"CANCELLED"}
@@ -320,6 +349,7 @@ class FM1BOX_OT_toggle_render(bpy.types.Operator):
 
 
 class FM1BOX_OT_add_binding(bpy.types.Operator):
+    """Add a data binding to the active widget."""
     bl_idname = "fm1box.add_binding"
     bl_label = "Add binding"
     bl_description = "Bind a widget property to a data source (stored as fm1box_binding_<property>)"
@@ -330,6 +360,7 @@ class FM1BOX_OT_add_binding(bpy.types.Operator):
     ref: StringProperty(name="Reference", description='param: "<graphId>.<paramId>", midi: "cc:74", device: "battery", state: variable name')
 
     def execute(self, context):
+        """Store the binding as fm1box_binding_<property>."""
         obj = context.active_object
         if obj is None or not self.prop.strip():
             return {"CANCELLED"}
@@ -337,10 +368,12 @@ class FM1BOX_OT_add_binding(bpy.types.Operator):
         return {"FINISHED"}
 
     def invoke(self, context, event):
+        """Ask for property, source and reference first."""
         return context.window_manager.invoke_props_dialog(self)
 
 
 class FM1BOX_OT_remove_binding(bpy.types.Operator):
+    """Remove one data binding from the active widget."""
     bl_idname = "fm1box.remove_binding"
     bl_label = "Remove binding"
     bl_options = {"REGISTER", "UNDO"}
@@ -348,6 +381,7 @@ class FM1BOX_OT_remove_binding(bpy.types.Operator):
     key: StringProperty()
 
     def execute(self, context):
+        """Delete the binding's custom property."""
         obj = context.active_object
         if obj is not None and self.key in obj:
             del obj[self.key]
@@ -355,12 +389,14 @@ class FM1BOX_OT_remove_binding(bpy.types.Operator):
 
 
 class FM1BOX_OT_snap_pixels(bpy.types.Operator):
+    """Snap the selected objects to whole pixels."""
     bl_idname = "fm1box.snap_pixels"
     bl_label = "Snap to pixels"
     bl_description = "Round the position (and, for FM1box quads, the size) of the selected objects to whole pixels"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
+        """Round positions (and FM1box quad sizes) to whole pixels."""
         count = 0
         for obj in context.selected_objects:
             obj.location.x = round(obj.location.x)
@@ -374,12 +410,14 @@ class FM1BOX_OT_snap_pixels(bpy.types.Operator):
 
 
 class FM1BOX_OT_nearest(bpy.types.Operator):
+    """Use nearest filtering for image textures of the selected objects."""
     bl_idname = "fm1box.nearest_filter"
     bl_label = "Nearest filtering"
     bl_description = "Set every image texture of the selected objects to 'Closest' so pixels are not blurred"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
+        """Set every image texture node to 'Closest'."""
         count = 0
         for obj in context.selected_objects:
             for slot in getattr(obj, "material_slots", []):
@@ -399,16 +437,19 @@ class FM1BOX_OT_nearest(bpy.types.Operator):
 # ---------------------------------------------------------------------------------------------
 
 class _Base:
+    """Common placement of the FM1box panels: 3D viewport sidebar, tab 'FM1box'."""
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "FM1box"
 
 
 class FM1BOX_PT_link(_Base, bpy.types.Panel):
+    """Exchange folder, scene setup, Import / Export / Validate and the live link."""
     bl_idname = "FM1BOX_PT_link"
     bl_label = "FM1box project"
 
     def draw(self, context):
+        """Draw the project panel."""
         layout = self.layout
         scene = context.scene
         settings = scene.fm1box
@@ -435,10 +476,12 @@ class FM1BOX_PT_link(_Base, bpy.types.Panel):
 
 
 class FM1BOX_PT_object(_Base, bpy.types.Panel):
+    """Semantic metadata of the active object: type, id, name, focus, props, bindings, render mark."""
     bl_idname = "FM1BOX_PT_object"
     bl_label = "Widget metadata"
 
     def draw(self, context):
+        """Draw the metadata editor for the active object."""
         layout = self.layout
         obj = context.active_object
         if obj is None:
@@ -478,11 +521,13 @@ class FM1BOX_PT_object(_Base, bpy.types.Panel):
 
 
 class FM1BOX_PT_render(_Base, bpy.types.Panel):
+    """Settings for rendering marked objects to assets."""
     bl_idname = "FM1BOX_PT_render"
     bl_label = "Asset rendering"
     bl_options = {"DEFAULT_CLOSED"}
 
     def draw(self, context):
+        """Draw the rendering settings."""
         layout = self.layout
         settings = context.scene.fm1box
         col = layout.column(align=True)
@@ -497,10 +542,12 @@ class FM1BOX_PT_render(_Base, bpy.types.Panel):
 
 
 class FM1BOX_PT_warnings(_Base, bpy.types.Panel):
+    """Warnings from the last Validate or Export."""
     bl_idname = "FM1BOX_PT_warnings"
     bl_label = "Validation"
 
     def draw(self, context):
+        """Draw up to 14 warnings with severity icons."""
         layout = self.layout
         try:
             diagnostics = json.loads(context.scene.get(S.WARNINGS, "") or "[]")
@@ -524,6 +571,7 @@ CLASSES = (
 
 
 def register():
+    """Register classes, the per-scene settings and the live-link handlers."""
     for cls in CLASSES:
         bpy.utils.register_class(cls)
     bpy.types.Scene.fm1box = PointerProperty(type=FM1BoxSettings)
@@ -534,6 +582,7 @@ def register():
 
 
 def unregister():
+    """Stop the live link and unregister everything `register` added."""
     if bpy.app.timers.is_registered(_live_tick):
         bpy.app.timers.unregister(_live_tick)
     for handlers, fn in ((bpy.app.handlers.depsgraph_update_post, _on_depsgraph_update), (bpy.app.handlers.load_post, _on_load_post)):

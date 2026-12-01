@@ -1,7 +1,7 @@
 {
   "what": "FM1box update engine vs. real firmware code in the vendored fm1-emu core (emulated USB-MIDI). Stage 1 (verification) only: the emulator does not model the boot into the staged update loader, so the write stage cannot run.",
   "notHardware": true,
-  "ranAt": "2026-12-01T15:03:10.143Z",
+  "ranAt": "2026-12-01T15:27:59.466Z",
   "probeWasmSha256": "2ca63b803646f51120e7443badfabc1daa233042671bea4c878672371f938f7c",
   "emulator": {
     "upstream": "https://github.com/joakimeriksson/fm1-emu",
@@ -362,7 +362,7 @@
         "name": "ota-FM-1_015"
       },
       "emulatedMs": 5826,
-      "wallMs": 28498,
+      "wallMs": 25007,
       "resets": 1,
       "sentLoaderKind": "felucca-family"
     },
@@ -694,7 +694,7 @@
         "name": "ota-FM-1_015"
       },
       "emulatedMs": 5454,
-      "wallMs": 23014,
+      "wallMs": 19097,
       "resets": 0,
       "sentLoaderKind": "felucca-family"
     },
@@ -1091,7 +1091,7 @@
         "name": "ota-FM-1_015"
       },
       "emulatedMs": 6285,
-      "wallMs": 15859,
+      "wallMs": 16881,
       "resets": 0,
       "sentLoaderKind": "vendor"
     }

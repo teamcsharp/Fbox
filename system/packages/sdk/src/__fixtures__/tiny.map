@@ -1,12 +1,14 @@
 
+Allocating common symbols
+Common symbol       size              file
+
+big_buffer          0x400             tiny.o
+
 Discarded input sections
 
  .text          0x00000000        0x0 tiny.o
- .text.helper   0x00000000       0x10 tiny.o
  .text.unused_function
                 0x00000000        0xc tiny.o
- .rodata        0x00000000       0xc0 tiny.o
- .data          0x00000000        0x4 tiny.o
 
 Memory Configuration
 
@@ -19,29 +21,39 @@ POOL             0x01c20000         0x00000400         rw
 Linker script and memory map
 
 
-.text           0x02000120        0xc
+.text           0x02000120      0x120
  *(.text.crt0)
- .text.crt0     0x02000120        0xc tiny.o
+ .text.crt0     0x02000120       0x4e tiny.o
                 0x02000120                _start
  *(.text*)
+ .text.helper   0x0200016e       0x10 tiny.o
+                0x0200016e                helper
  *(.rodata*)
-                0x0200012c                . = ALIGN (0x4)
-                0x0200012c                _etext = .
+ .rodata        0x0200017e       0xc0 tiny.o
+                0x0200017e                font_table
+                0x020001fe                sine_table
+                0x02000240                . = ALIGN (0x4)
+ *fill*         0x0200023e        0x2 
+                0x02000240                _etext = .
 
-.data           0x01c08000        0x0 load address 0x0200012c
+.data           0x01c08000        0x4 load address 0x02000240
                 0x01c08000                . = ALIGN (0x4)
                 0x01c08000                _data_start = .
  *(.data*)
-                0x01c08000                . = ALIGN (0x4)
-                0x01c08000                _data_end = .
-                0x0200012c                _data_load = LOADADDR (.data)
+ .data          0x01c08000        0x4 tiny.o
+                0x01c08000                counter
+                0x01c08004                . = ALIGN (0x4)
+                0x01c08004                _data_end = .
+                0x02000240                _data_load = LOADADDR (.data)
 
-.bss            0x01c08000        0x0 load address 0x0200012c
-                0x01c08000                _bss_start = .
+.bss            0x01c08004      0x400 load address 0x02000244
+                0x01c08004                _bss_start = .
  *(.bss*)
  *(COMMON)
-                0x01c08000                . = ALIGN (0x4)
-                0x01c08000                _bss_end = .
+ COMMON         0x01c08004      0x400 tiny.o
+                0x01c08004                big_buffer
+                0x01c08404                . = ALIGN (0x4)
+                0x01c08404                _bss_end = .
 
 .pool           0x01c20000      0x200
                 0x01c20000                _pool_start = .

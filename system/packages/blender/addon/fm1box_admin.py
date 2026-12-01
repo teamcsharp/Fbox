@@ -23,6 +23,7 @@ MODULE = "fm1box_blender"
 
 
 def same_dir(a, b):
+    """True when both paths exist and name the same directory (symlinks and case resolved by the OS)."""
     try:
         return os.path.isdir(a) and os.path.isdir(b) and os.path.samefile(a, b)
     except OSError:
@@ -30,6 +31,7 @@ def same_dir(a, b):
 
 
 def info():
+    """Collect the add-on directory, configuration directory and install/enable state as a JSON-ready dict."""
     addons_dir = bpy.utils.user_resource("SCRIPTS", path="addons")
     module = next((m for m in addon_utils.modules(refresh=True) if m.__name__ == MODULE), None)
     loaded_default, loaded_state = addon_utils.check(MODULE)
@@ -47,6 +49,7 @@ def info():
 
 
 def main():
+    """Parse the command after `--`, run it and print the single FM1BOX_JSON result line (exit code 1 on failure)."""
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     command = args[0] if args else "status"
     require = args[args.index("--require-config-dir") + 1] if "--require-config-dir" in args and len(args) > args.index("--require-config-dir") + 1 else None

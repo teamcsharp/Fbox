@@ -60,9 +60,11 @@ class _Saved:
     """Remember attribute values and put them back (even when a render fails)."""
 
     def __init__(self):
+        """Start with nothing remembered."""
         self.items = []
 
     def set(self, target, attr, value):
+        """Set `target.attr = value`, remembering the old value; False when the attribute does not exist or rejects it."""
         try:
             old = getattr(target, attr)
         except AttributeError:
@@ -75,6 +77,7 @@ class _Saved:
         return True
 
     def restore(self):
+        """Put every remembered value back, newest first; errors from deleted data are ignored."""
         for target, attr, old in reversed(self.items):
             try:
                 setattr(target, attr, old)
@@ -220,6 +223,7 @@ def write_quantize_preview(png_path, preview_path, target_format="rgb565"):
 
 
 def _safe_name(text):
+    """Text reduced to [A-Za-z0-9_-] (max. 80 characters) for asset ids and file names."""
     return re.sub(r"[^A-Za-z0-9_-]+", "_", text)[:80] or "asset"
 
 

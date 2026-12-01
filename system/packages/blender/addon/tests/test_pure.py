@@ -20,6 +20,7 @@ from fm1box_blender import validate as V
 
 
 def widget(wid, x=0, y=0, w=10, h=10, **extra):
+    """Minimal IR widget dict for tests."""
     out = {"id": wid, "type": "rect", "name": wid, "rect": {"x": x, "y": y, "w": w, "h": h}, "z": 0,
            "visible": True, "locked": False, "props": {}, "bindings": {}}
     out.update(extra)
@@ -27,6 +28,7 @@ def widget(wid, x=0, y=0, w=10, h=10, **extra):
 
 
 def doc(widgets=None, **extra):
+    """Minimal valid IR document for tests."""
     out = IR.new_ir({"id": "p", "name": "P"}, {"width": 240, "height": 240, "colorFormat": "rgb565"}, "fm1box", "2026-12-01T00:00:00.000Z")
     out["screens"] = [{"id": "s1", "name": "Main", "kind": "screen", "background": "#000000", "widgets": widgets or [], "focusOrder": []}]
     out.update(extra)
@@ -34,30 +36,37 @@ def doc(widgets=None, **extra):
 
 
 class ImportGuard(unittest.TestCase):
+    """The pure modules stay importable without Blender."""
     def test_pure_modules_do_not_need_bpy(self):
+        """Pure modules do not need bpy."""
         self.assertFalse(fm1box_blender.HAVE_BPY)
         self.assertNotIn("bpy", sys.modules)
         with self.assertRaises(RuntimeError):
             fm1box_blender.register()
 
     def test_bl_info_targets_blender_3_6(self):
+        """Bl info targets blender 3 6."""
         self.assertEqual(fm1box_blender.bl_info["blender"], (3, 6, 0))
         self.assertEqual(".".join(map(str, fm1box_blender.bl_info["version"])), IR.ADDON_VERSION)
 
 
 class IrHelpers(unittest.TestCase):
+    """ir.py: numbers, coordinates, bindings, ids, document checks, atomic files."""
     def test_clean_number_removes_float32_noise(self):
+        """Clean number removes float32 noise."""
         self.assertEqual(IR.clean_number(10.300000190734863), 10.3)
         self.assertIsInstance(IR.clean_number(12.0000001), int)
         self.assertEqual(IR.clean_number(-0.0), 0)
         self.assertEqual(IR.clean_number(float("nan")), 0)
 
     def test_coordinates_flip_y(self):
+        """Coordinates flip y."""
         self.assertEqual(IR.pixel_to_blender(10, 20), (10.0, -20.0))
         self.assertEqual(IR.blender_to_pixel(10.0, -20.0), (10, 20))
         self.assertEqual(IR.rect_from_bounds(10, 110, -60, -20), {"x": 10, "y": 20, "w": 100, "h": 40})
 
     def test_snap_rect(self):
+        """Snap rect."""
         self.assertEqual(IR.snap_rect({"x": 1.4, "y": 2.6, "w": 9.5, "h": 0.2}), {"x": 1, "y": 3, "w": 10, "h": 0})
         self.assertEqual(IR.snap_rect({"x": 1.4, "y": 2.6, "w": 9.5, "h": 0.2}, outward=True), {"x": 1, "y": 2, "w": 10, "h": 1})
         self.assertEqual(IR.snap_rect({"x": 76, "y": 36, "w": 48, "h": 48}, outward=True), {"x": 76, "y": 36, "w": 48, "h": 48})
@@ -65,12 +74,14 @@ class IrHelpers(unittest.TestCase):
         self.assertFalse(IR.is_integer_rect({"x": 1.5, "y": 2, "w": 3, "h": 4}))
 
     def test_binding_text_round_trip(self):
+        """Binding text round trip."""
         binding = {"source": "param", "ref": "g1.cutoff", "map": {"inMin": 0, "inMax": 1, "outMin": 0, "outMax": 127}, "format": "%d"}
         parsed, error = IR.text_to_binding(IR.binding_to_text(binding))
         self.assertIsNone(error)
         self.assertEqual(parsed, binding)
 
     def test_binding_short_form_and_errors(self):
+        """Binding short form and errors."""
         self.assertEqual(IR.text_to_binding("midi:cc:74")[0], {"source": "midi", "ref": "cc:74"})
         for bad in ("", "nonsense", "bogus:ref", '{"source":"param"}', "{not json", '{"source":"param","ref":"a","map":{"inMin":0}}'):
             parsed, error = IR.text_to_binding(bad)
@@ -78,18 +89,21 @@ class IrHelpers(unittest.TestCase):
             self.assertTrue(error)
 
     def test_parse_props_never_raises(self):
+        """Parse props never raises."""
         self.assertEqual(IR.parse_props('{"fill":"#fff"}'), ({"fill": "#fff"}, None))
         self.assertEqual(IR.parse_props("")[0], {})
         self.assertIsNotNone(IR.parse_props("[1,2]")[1])
         self.assertIsNotNone(IR.parse_props("{oops")[1])
 
     def test_focus_order_and_z_sort(self):
+        """Focus order and z sort."""
         widgets = [widget("a", focusIndex=2), widget("b", focusIndex=0, children=[widget("c", focusIndex=1)]), widget("d")]
         self.assertEqual(IR.focus_order(widgets), ["b", "c", "a"])
         ordered = IR.sort_by_z([dict(widget("x"), z=2), dict(widget("y"), z=0), dict(widget("z"), z=0)])
         self.assertEqual([w["id"] for w in ordered], ["y", "z", "x"])
 
     def test_dedupe_ids_keeps_the_original(self):
+        """Dedupe ids keeps the original."""
         ids = IR.dedupe_ids([("w1", False), ("w1", True), (None, False), ("w2", False)])
         self.assertEqual(ids[1], "w1")
         self.assertNotEqual(ids[0], "w1")
@@ -98,6 +112,7 @@ class IrHelpers(unittest.TestCase):
         self.assertEqual(IR.dedupe_ids([("w1", False), ("w1", False)])[0], "w1")
 
     def test_check_ir_rejects_versions_and_bad_documents(self):
+        """Check ir rejects versions and bad documents."""
         IR.check_ir(doc([widget("a")]))
         for mutate, code in (
             (lambda d: d.update(irVersion=IR.IR_VERSION + 1), "unsupported_version"),
@@ -116,6 +131,7 @@ class IrHelpers(unittest.TestCase):
             self.assertEqual(caught.exception.code, code)
 
     def test_asset_paths(self):
+        """Asset paths."""
         self.assertTrue(IR.is_safe_asset_path("assets/blender/a.png"))
         for bad in ("assets/../a.png", "/assets/a.png", "C:/assets/a.png", "assets\\a.png", "other/a.png", "assets", "assets/a.png.", "assets//a.png", "assets/a\x00.png", "~/assets/a"):
             self.assertFalse(IR.is_safe_asset_path(bad), bad)
@@ -125,6 +141,7 @@ class IrHelpers(unittest.TestCase):
         IR.check_ir(doc([widget("a")], assets=[{"id": "x", "path": "images/logo.png"}]))
 
     def test_atomic_write_and_load(self):
+        """Atomic write and load."""
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "nested", IR.FILE_FROM_BLENDER)
             IR.write_json_atomic(path, doc([widget("a")]))
@@ -137,6 +154,7 @@ class IrHelpers(unittest.TestCase):
                 IR.load_ir(path)
 
     def test_content_signature_ignores_volatile_fields(self):
+        """Content signature ignores volatile fields."""
         a, b = doc([widget("a")]), doc([widget("a")])
         b["provenance"]["exportedAt"] = "2030-01-01T00:00:00.000Z"
         b["diagnostics"] = [{"code": "x", "message": "y"}]
@@ -146,7 +164,9 @@ class IrHelpers(unittest.TestCase):
 
 
 class FCurves(unittest.TestCase):
+    """fcurves.py: time and easing mapping, channel mapping, motion assembly."""
     def test_time_conversion(self):
+        """Time conversion."""
         self.assertEqual(FC.ms_to_frame(0), 1)
         self.assertEqual(FC.ms_to_frame(200, 60), 13)
         for t in (0, 1, 33, 150, 200, 999, 60000):
@@ -154,6 +174,7 @@ class FCurves(unittest.TestCase):
             self.assertEqual(FC.frame_to_ms(FC.ms_to_frame(t, 24, 10), 24, 10), t)
 
     def test_every_easing_round_trips_exactly(self):
+        """Every easing round trips exactly."""
         for easing in ("linear", "easeIn", "easeOut", "easeInOut", "step", "bounce"):
             interpolation, blender_easing = FC.easing_to_blender(easing)
             back, note = FC.blender_to_easing(interpolation, blender_easing)
@@ -161,6 +182,7 @@ class FCurves(unittest.TestCase):
             self.assertIsNone(note)
 
     def test_blender_only_interpolations_are_approximated_with_a_note(self):
+        """Blender only interpolations are approximated with a note."""
         self.assertEqual(FC.blender_to_easing("BEZIER", "AUTO")[0], "easeInOut")
         self.assertIsNotNone(FC.blender_to_easing("BEZIER", "AUTO")[1])
         self.assertEqual(FC.blender_to_easing("CUBIC", "EASE_OUT")[0], "easeOut")
@@ -172,6 +194,7 @@ class FCurves(unittest.TestCase):
         self.assertEqual(FC.blender_to_easing("WHATEVER")[0], "linear")
 
     def test_channel_mapping(self):
+        """Channel mapping."""
         self.assertEqual(FC.channel_for("x"), ("location", 0, 1))
         self.assertEqual(FC.channel_for("y"), ("location", 1, -1))
         self.assertEqual(FC.channel_for("w"), ("scale", 0, 1))
@@ -186,6 +209,7 @@ class FCurves(unittest.TestCase):
         self.assertIsNone(FC.property_for("scale", 0, sized_by_scale=False)[0])
 
     def test_curves_to_tracks(self):
+        """Curves to tracks."""
         key = lambda f, v, i="LINEAR", e="AUTO": {"frame": f, "value": v, "interpolation": i, "easing": e}
         curves = [
             {"data_path": "location", "array_index": 0, "keys": [key(13, 10.0), key(1, 240.0, "QUAD", "EASE_OUT")]},
@@ -210,6 +234,7 @@ class FCurves(unittest.TestCase):
         self.assertTrue(all(d["target"] == "w1" for d in diagnostics))
 
     def test_tracks_survive_a_trip_through_curves(self):
+        """Tracks survive a trip through curves."""
         tracks = [
             {"target": "w1", "property": p, "keyframes": [
                 {"t": 0, "value": 240, "easing": "easeOut"}, {"t": 33, "value": -12, "easing": "step"},
@@ -224,6 +249,7 @@ class FCurves(unittest.TestCase):
         self.assertEqual(FC.tracks_duration_ms(tracks), 300)
 
     def test_keys_before_the_start_frame_and_collisions(self):
+        """Keys before the start frame and collisions."""
         curves = [{"data_path": "location", "array_index": 0, "keys": [
             {"frame": -5, "value": 1, "interpolation": "LINEAR", "easing": "AUTO"},
             {"frame": 7, "value": 2, "interpolation": "LINEAR", "easing": "AUTO"},
@@ -234,6 +260,7 @@ class FCurves(unittest.TestCase):
         self.assertEqual(sorted(d["code"] for d in diagnostics), ["keyframe_before_start", "keyframe_collision"])
 
     def test_assemble_motions(self):
+        """Assemble motions."""
         kf = lambda t, v: {"t": t, "value": v, "easing": "linear"}
         stored = [{"id": "m1", "name": "Slide", "kind": "custom", "direction": "left", "durationMs": 200, "easing": "easeOut", "tracks": [
             {"target": "w1", "property": "x", "keyframes": [kf(0, 0), kf(200, 10)]},
@@ -261,7 +288,9 @@ class FCurves(unittest.TestCase):
 
 
 class Quantize(unittest.TestCase):
+    """quantize.py: RGB565 / mono previews and device byte sizes."""
     def test_rgb565_packing(self):
+        """Rgb565 packing."""
         self.assertEqual(Q.rgb888_to_565(255, 255, 255), 0xFFFF)
         self.assertEqual(Q.rgb888_to_565(255, 0, 0), 0xF800)
         self.assertEqual(Q.rgb888_to_565(0, 255, 0), 0x07E0)
@@ -272,6 +301,7 @@ class Quantize(unittest.TestCase):
             self.assertEqual(Q.rgb888_to_565(*Q.rgb565_to_888(c)), c)
 
     def test_quantize_statistics(self):
+        """Quantize statistics."""
         rgba = bytes([255, 255, 255, 255, 10, 20, 30, 255, 11, 21, 31, 255, 200, 100, 50, 10])
         out, stats = Q.quantize_rgba_565(rgba)
         self.assertEqual(len(out), len(rgba))
@@ -287,6 +317,7 @@ class Quantize(unittest.TestCase):
         self.assertEqual(stats2["maxError"], 0)
 
     def test_mono_and_budgets(self):
+        """Mono and budgets."""
         out, stats = Q.quantize_rgba_mono1(bytes([250, 250, 250, 255, 5, 5, 5, 255, 255, 255, 255, 0]))
         self.assertEqual(out, bytes([255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 0]))
         self.assertEqual(stats["on"], 1)
@@ -320,20 +351,25 @@ def filtered_png(width, height, rgba, ftype):
 
 
 class Png(unittest.TestCase):
+    """pngio.py: encoding, decoding of every filter type, stitching."""
     def setUp(self):
+        """A small RGBA test image."""
         self.w, self.h = 7, 5
         self.rgba = bytes((x * 37 + y * 11 + c * 53) & 0xFF for y in range(self.h) for x in range(self.w) for c in range(4))
 
     def test_encode_decode_round_trip(self):
+        """Encode decode round trip."""
         data = pngio.encode_png(self.w, self.h, self.rgba)
         self.assertEqual(pngio.png_size(data), (self.w, self.h))
         self.assertEqual(pngio.decode_png(data), (self.w, self.h, self.rgba))
 
     def test_all_filter_types_decode(self):
+        """All filter types decode."""
         for ftype in range(5):
             self.assertEqual(pngio.decode_png(filtered_png(self.w, self.h, self.rgba, ftype))[2], self.rgba, "filter %d" % ftype)
 
     def test_errors(self):
+        """Errors."""
         with self.assertRaises(pngio.PngError):
             pngio.decode_png(b"not a png at all")
         with self.assertRaises(pngio.PngError):
@@ -342,6 +378,7 @@ class Png(unittest.TestCase):
             pngio.encode_png(2, 2, b"\x00" * 15)
 
     def test_stitch_and_files(self):
+        """Stitch and files."""
         red, blue = bytes([255, 0, 0, 255]) * 4, bytes([0, 0, 255, 255]) * 4
         w, h, strip = pngio.stitch_horizontal([red, blue], 2, 2)
         self.assertEqual((w, h), (4, 2))
@@ -357,19 +394,24 @@ class Png(unittest.TestCase):
 
 
 class Validate(unittest.TestCase):
+    """validate.py: design warnings."""
     def codes(self, document, budget=None):
+        """Diagnostic codes for `document` (optionally with a byte budget)."""
         return sorted(d["code"] for d in V.validate_ir(document, budget))
 
     def test_clean_document_has_no_warnings(self):
+        """Clean document has no warnings."""
         self.assertEqual(self.codes(doc([widget("a", 0, 0, 240, 240, focusIndex=0)])), [])
 
     def test_geometry_warnings(self):
+        """Geometry warnings."""
         widgets = [widget("off", 300, 10), widget("part", 235, 10), widget("frac", 1.5, 2), widget("empty", 5, 5, 0, 4),
                    widget("grp", 200, 200, 40, 40, type="group", children=[widget("child", 30, 0, 20, 10)])]
         codes = self.codes(doc(widgets))
         self.assertEqual(codes, ["empty_rect", "non_integer_rect", "off_screen", "partly_off_screen", "partly_off_screen"])
 
     def test_semantic_warnings(self):
+        """Semantic warnings."""
         widgets = [widget("a", focusIndex=1), widget("b", focusIndex=1), widget("c", type="sparkline"), widget("d", props={"assetId": "nope"})]
         self.assertEqual(self.codes(doc(widgets)), ["duplicate_focus", "missing_asset", "unknown_widget_type"])
         document = doc([widget("a", focusIndex=0)])
@@ -377,6 +419,7 @@ class Validate(unittest.TestCase):
         self.assertEqual(self.codes(document), ["focus_order_mismatch"])
 
     def test_asset_budget(self):
+        """Asset budget."""
         document = doc([widget("a")])
         document["assets"] = [
             {"id": "big", "name": "Big", "kind": "image", "path": "assets/big.png", "bytes": 10, "width": 240, "height": 240, "targetFormat": "rgb565"},
@@ -389,12 +432,14 @@ class Validate(unittest.TestCase):
         self.assertEqual(self.codes(document), ["assets_over_budget"])
 
     def test_motion_warnings(self):
+        """Motion warnings."""
         document = doc([widget("a")])
         document["motions"] = [{"id": "m", "name": "M", "durationMs": 100, "tracks": [
             {"target": "a", "property": "x", "keyframes": [{"t": 0, "value": 1.5, "easing": "linear"}, {"t": 250, "value": 2, "easing": "linear"}]}]}]
         self.assertEqual(self.codes(document), ["keyframe_out_of_range", "non_integer_keyframe"])
 
     def test_diagnostics_are_json_serialisable(self):
+        """Diagnostics are json serialisable."""
         json.dumps(V.validate_ir(doc([widget("off", 999, 999)])))
 
 

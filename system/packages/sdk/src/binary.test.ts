@@ -185,7 +185,9 @@ describe('packers', () => {
     expect([...lz4BlockDecompress(lz4BlockCompress(Uint8Array.from([1, 2, 3])))]).toEqual([1, 2, 3]);
     const ota = wrapLoader(src);
     expect(String.fromCharCode(...ota.subarray(16, 31))).toBe('usb_hid_ota.bin');
-    expect(ota[44] | (ota[45] << 8) | (ota[46] << 16) | (ota[47] << 24)).toBe(FM1.LOADER_LOAD); // inner head: load address
+    // outer head is 32 bytes; the inner head carries the image length at +4 and the load address at +8
+    expect(ota[36] | (ota[37] << 8) | (ota[38] << 16) | (ota[39] << 24)).toBe(src.length);
+    expect((ota[40] | (ota[41] << 8) | (ota[42] << 16) | (ota[43] << 24)) >>> 0).toBe(FM1.LOADER_LOAD); // inner head: load address
     expect(() => wrapLoader(new Uint8Array(0))).toThrow(PackError);
   });
 

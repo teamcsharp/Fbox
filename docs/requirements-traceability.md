@@ -26,6 +26,9 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | OP-11.3 | Markdown source with multiple rendering styles; first style modelled on the operator's ledger reference | system/apps/desktop/src/renderer/src | | | IN PROGRESS |
 | OP-12.1 | Release log viewable in the "groove" style (search, group chips, numbered groups, expandable rows) | system/apps/desktop/src/renderer/src | | | IN PROGRESS |
 | OP-12.2 | Changelog and product documentation displayable in many styles emulating the documentation of the various firmwares | system/apps/desktop/src/renderer/src | | | IN PROGRESS |
+| OP-13.1 | Functions, modules and tools carry docstrings; UI controls carry tooltips; a coverage report measures both | system/packages/docs | | | IN PROGRESS |
+| OP-13.2 | The app generates its own documentation (reference, hotkeys, guides) from tools, panels, commands and docstrings | system/packages/docs | | | IN PROGRESS |
+| OP-13.3 | The app generates documentation, how-to guides and a pitch for firmware created in it, in the styles of FM-1 firmware manuals | system/packages/docs | | | IN PROGRESS |
 | OP-10.1 | Any element (widget, function, feature, option, behaviour) of any acquired or extracted firmware can be catalogued, analysed and studied | system/packages/anatomy; system/packages/composer | | | NOT STARTED |
 | OP-10.2 | Widgets and other elements can be copied from firmware into custom projects as editable components | system/packages/composer | | | NOT STARTED |
 | OP-10.3 | Custom firmware can be built from amalgamated elements of several favourite firmwares | system/packages/composer; system/packages/sdk | | | NOT STARTED |

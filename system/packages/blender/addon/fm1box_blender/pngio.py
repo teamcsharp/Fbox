@@ -12,14 +12,17 @@ SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 class PngError(Exception):
+    """Raised for PNG data this module cannot read or write."""
     pass
 
 
 def _chunk(kind, data):
+    """One PNG chunk: length, type, data and CRC."""
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
 
 
 def encode_png(width, height, rgba):
+    """RGBA8 pixels -> PNG bytes (8-bit RGBA, no filter, no metadata chunks: deterministic output)."""
     rgba = bytes(rgba)
     if width <= 0 or height <= 0 or len(rgba) != width * height * 4:
         raise PngError("RGBA buffer does not match %dx%d" % (width, height))
@@ -33,6 +36,7 @@ def encode_png(width, height, rgba):
 
 
 def write_png(path, width, height, rgba):
+    """Encode RGBA8 pixels as PNG, write them to `path` and return the number of bytes written."""
     data = encode_png(width, height, rgba)
     with open(path, "wb") as handle:
         handle.write(data)
@@ -47,6 +51,7 @@ def png_size(data):
 
 
 def _paeth(a, b, c):
+    """The PNG Paeth predictor for one byte."""
     p = a + b - c
     pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
     if pa <= pb and pa <= pc:
@@ -124,6 +129,7 @@ def decode_png(data, max_pixels=4096 * 4096):
 
 
 def read_png(path):
+    """Read a PNG file -> (width, height, RGBA8 bytes)."""
     with open(path, "rb") as handle:
         return decode_png(handle.read())
 

@@ -233,8 +233,8 @@ function isFlashRegion(r: MapMemoryRegion): boolean {
   return /xip|rom|flash/i.test(r.name) || (r.origin >= 0x02000000 && r.origin < 0x03000000) || (!!r.attrs && !r.attrs.includes('w') && r.attrs.includes('x'));
 }
 
-function categorise(inp: MapInput, out: MapOutput, zero: boolean, ram: boolean, rules: CategoryRule[]): SizeCategory {
-  const sym = inp.symbols[0]?.name ?? inp.name.replace(/^\.(text|rodata|data|bss)\./, '');
+function categorise(inp: MapInput, out: MapOutput, zero: boolean, ram: boolean, rules: CategoryRule[], symbolName?: string): SizeCategory {
+  const sym = symbolName ?? inp.symbols[0]?.name ?? inp.name.replace(/^\.(text|rodata|data|bss)\./, '');
   for (const r of rules) {
     if (r.object && !r.object.test(inp.archive ? `${inp.archive}(${inp.object})` : inp.object)) continue;
     if (r.section && !r.section.test(inp.name)) continue;
@@ -287,39 +287,54 @@ export function sizeBreakdown(map: LinkMap, opts: { elf?: ElfFile; rules?: Categ
     }
     bySection.push({ key: out.name, flash, ram, address: out.address, loadAddress: out.loadAddress, kind: inFlash ? 'flash' : zero ? 'ram-zero' : 'ram-loaded' });
     let accounted = 0;
+    const addCat = (c: SizeCategory, bytes: number): void => {
+      if (bytes <= 0) return;
+      const cr = cat.get(c) ?? { key: c, flash: 0, ram: 0 };
+      cr.flash += zero ? 0 : bytes; cr.ram += inFlash ? 0 : bytes; cat.set(c, cr);
+    };
     for (const inp of out.inputs) {
       if (inp.size === 0) continue;
       accounted += inp.size;
       const c = categorise(inp, out, zero, !inFlash, rules);
       const f = zero ? 0 : inp.size, r = inFlash ? 0 : inp.size;
-      const cr = cat.get(c) ?? { key: c, flash: 0, ram: 0 };
-      cr.flash += f; cr.ram += r; cat.set(c, cr);
       const oname = inp.name === '*fill*' ? '*fill*' : inp.archive ? `${inp.archive.split('/').pop()}(${inp.object})` : inp.object;
       const or = obj.get(oname) ?? { key: oname, flash: 0, ram: 0, category: c };
       or.flash += f; or.ram += r; obj.set(oname, or);
-      if (inp.name === '*fill*') continue;
-      // symbols
+      if (inp.name === '*fill*') { addCat(c, inp.size); continue; }
+      // Symbols inside this input: from the ELF when given (exact sizes, statics included), else from the map (address gaps).
       const region2: 'flash' | 'ram' = inFlash ? 'flash' : 'ram';
-      let found = false;
+      const end = inp.address + inp.size;
+      let pieces: Array<{ name: string; size: number; address: number }> = [];
       if (opts.elf) {
-        for (let a = inp.address; a < inp.address + inp.size; a++) {
+        for (let a = inp.address; a < end; a++) {
           const list = elfSyms.get(a);
-          if (!list) continue;
-          for (const s of list) { symbols.push({ name: s.name, size: s.size, address: a, section: out.name, object: oname, category: c, region: region2 }); found = true; }
+          if (list) for (const s of list) pieces.push({ name: s.name, size: s.size, address: a });
         }
       }
-      if (!found) {
+      if (pieces.length === 0) {
         if (inp.symbols.length <= 1) {
-          const name = inp.symbols[0]?.name ?? inp.name.replace(/^\.(text|rodata|data|bss|sdata|sbss|ram_text)\./, '');
-          symbols.push({ name, size: inp.size, address: inp.address, section: out.name, object: oname, category: c, region: region2 });
+          pieces = [{ name: inp.symbols[0]?.name ?? inp.name.replace(/^\.(text|rodata|data|bss|sdata|sbss|ram_text)\./, ''), size: inp.size, address: inp.address }];
         } else {
           const sorted = [...inp.symbols].sort((x, y) => x.address - y.address);
           for (let k = 0; k < sorted.length; k++) {
-            const end = k + 1 < sorted.length ? sorted[k + 1].address : inp.address + inp.size;
-            if (end > sorted[k].address) symbols.push({ name: sorted[k].name, size: end - sorted[k].address, address: sorted[k].address, section: out.name, object: oname, category: c, region: region2 });
+            const e = k + 1 < sorted.length ? sorted[k + 1].address : end;
+            if (e > sorted[k].address) pieces.push({ name: sorted[k].name, size: e - sorted[k].address, address: sorted[k].address });
           }
         }
       }
+      // Data inputs (one .rodata/.data/.bss per object without -fdata-sections) hold unrelated tables: categorise each
+      // symbol on its own and give the rest (padding, unnamed literals) the input's category. Code stays whole.
+      const isCode = /^\.(text|ram_text|init|fini|vector)|code/.test(inp.name) || (/^\.(text|ram_text)$/.test(out.name) && !/data|bss|COMMON/.test(inp.name) && !/^\.?s?rodata/.test(inp.name));
+      let attributed = 0;
+      let lastEnd = inp.address;
+      for (const p of [...pieces].sort((x, y) => x.address - y.address || y.size - x.size)) {
+        const pc = isCode ? c : categorise(inp, out, zero, !inFlash, rules, p.name);
+        symbols.push({ name: p.name, size: p.size, address: p.address, section: out.name, object: oname, category: pc, region: region2 });
+        if (isCode) continue;
+        const from = Math.max(p.address, lastEnd), to = Math.min(p.address + p.size, end);
+        if (to > from) { addCat(pc, to - from); attributed += to - from; lastEnd = to; }
+      }
+      addCat(c, inp.size - attributed);
     }
     if (accounted < out.size) {
       const c: SizeCategory = zero ? 'bss' : 'other';

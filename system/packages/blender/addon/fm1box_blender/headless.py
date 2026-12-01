@@ -45,6 +45,7 @@ FLAGS = ("--render", "--antialias", "--no-preview", "--prune")
 
 
 def parse_args(argv):
+    """Split the arguments after `--` into (command, options); flags map to True. Exits on malformed input."""
     if "--" not in argv:
         raise SystemExit("headless.py: expected arguments after --")
     args = argv[argv.index("--") + 1:]
@@ -74,6 +75,7 @@ def empty_scene():
 
 
 def summarize(doc):
+    """Counts of screens, widgets, motions, tracks, assets, components and diagnostics in an IR document."""
     return {
         "screens": len(doc["screens"]),
         "widgets": sum(len(IR.flatten_widgets(s["widgets"])) for s in doc["screens"]),
@@ -86,6 +88,7 @@ def summarize(doc):
 
 
 def run(command, opts):
+    """Execute one headless command and return the JSON report (timings, files written, export summary)."""
     exchange = os.path.abspath(opts["exchange"]) if opts.get("exchange") else None
     report = {"ok": True, "command": command, "blenderVersion": bpy.app.version_string, "pythonVersion": sys.version.split()[0],
               "addonVersion": IR.ADDON_VERSION, "irVersion": IR.IR_VERSION, "timings": {}, "files": {}}
@@ -134,6 +137,7 @@ def run(command, opts):
 
 
 def main():
+    """Entry point: run the command, always write the report file, print FM1BOX_REPORT, exit 1 on failure."""
     command, opts = parse_args(sys.argv)
     report_path = opts.get("report") or (os.path.join(opts["exchange"], IR.FILE_REPORT) if opts.get("exchange") else None)
     try:

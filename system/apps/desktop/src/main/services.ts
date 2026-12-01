@@ -18,6 +18,7 @@ import { createRuntimeService, registerRuntimeTools, type RuntimeService } from 
 import { createHubService, registerHubTools } from '@fm1box/hub/node';
 import { registerCanvasTools } from '@fm1box/canvas/node';
 import { registerMotionTools } from '@fm1box/motion/node';
+import { registerInstrumentsTools } from '@fm1box/instruments/node';
 import { createAgentService, registerAgentTools } from '@fm1box/agent/node';
 
 export interface ServiceContext {
@@ -200,6 +201,7 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
 
   await wire(ctx, 'canvas', () => { registerCanvasTools(registry, host); });
   await wire(ctx, 'motion', () => { registerMotionTools(registry, host); });
+  await wire(ctx, 'instruments', () => { registerInstrumentsTools(registry, host); });
 
   await wire(ctx, 'hub', () => {
     registerHubTools(registry, createHubService(host, { appVersion: app.getVersion() }));

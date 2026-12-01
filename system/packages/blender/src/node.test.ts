@@ -169,7 +169,7 @@ describe('export / import through the exchange folder', () => {
     expect(existsSync(join(r.exchange, 'assets', 'logo.png'))).toBe(true);
     expect(r.host.store!.canUndo).toBe(false);
 
-    let png = new Uint8Array();
+    let png: Uint8Array = new Uint8Array();
     blenderWrites(r, (ir) => {
       widget(ir, 'w_title').rect.x = 20;
       widget(ir, 'w_cutoff').props.color = '#00FF00';

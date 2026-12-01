@@ -4,10 +4,12 @@
 
 
 def rgb888_to_565(r, g, b):
+    """Pack 8-bit RGB into one 16-bit RGB565 value (truncating the low bits, as the device does)."""
     return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
 
 
 def rgb565_to_888(c):
+    """Unpack RGB565 into 8-bit RGB with bit replication, so full scale stays full scale."""
     r, g, b = (c >> 11) & 0x1F, (c >> 5) & 0x3F, c & 0x1F
     # Bit replication: 0x1F -> 0xFF, so white stays white.
     return ((r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2))
@@ -80,5 +82,6 @@ def target_bytes(width, height, frames, target_format, file_bytes=0):
 
 
 def count_opaque(rgba, alpha_threshold=1):
+    """Number of pixels whose alpha is at least `alpha_threshold`."""
     src = bytes(rgba)
     return sum(1 for i in range(3, len(src), 4) if src[i] >= alpha_threshold)

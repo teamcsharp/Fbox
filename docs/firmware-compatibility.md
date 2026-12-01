@@ -1,6 +1,6 @@
 # Firmware compatibility and coverage matrix
 
-Generated 2026-12-01T15:11:56.180Z by @fm1box/anatomy matrix run (packages/anatomy/src/node.test.ts) from `system/tests/results/firmware-matrix.json` (do not edit by hand: regenerate with the `anatomy.matrix` tool).
+Generated 2026-12-01T15:26:31.032Z by @fm1box/anatomy matrix run (packages/anatomy/src/node.test.ts) from `system/tests/results/firmware-matrix.json` (do not edit by hand: regenerate with the `anatomy.matrix` tool).
 
 This table lists every FM-1 firmware release FM1box knows about and what was actually done with it. The five capabilities are separate: a release can be inspectable as a binary without being importable as source, and neither says it runs in the emulator. A release that was not downloaded is listed as not analysed.
 

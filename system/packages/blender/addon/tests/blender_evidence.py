@@ -32,12 +32,14 @@ from fm1box_blender.headless import empty_scene  # noqa: E402
 
 
 def material(name, rgba):
+    """Flat material with the given linear RGBA colour."""
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = rgba
     return mat
 
 
 def solid(name, kind, radius, coll, mat):
+    """A UV sphere or cube of `radius` pixels in `coll` with material `mat`."""
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
     if kind == "sphere":
@@ -53,6 +55,7 @@ def solid(name, kind, radius, coll, mat):
 
 
 def mode_render(exchange):
+    """Evidence (b): a marked 3D object, a 4-frame sprite and a semantic meter; render, export, save the .blend."""
     scene = empty_scene()
     S.setup_scene(scene, 240, 240)
     root = S.new_screen(scene, "scr_render", "Render test", 0)
@@ -96,6 +99,7 @@ def mode_render(exchange):
 
 
 def mode_anim(exchange):
+    """Evidence (c): author F-curves with Blender's API and export them as motion tracks."""
     scene = empty_scene()
     S.setup_scene(scene, 240, 240)
     root = S.new_screen(scene, "scr_anim", "Anim test", 0)
@@ -111,6 +115,7 @@ def mode_anim(exchange):
     obj["fm1box_opacity"] = 255.0
 
     def key(path, index, frame, value, interpolation, easing="AUTO"):
+        """Insert one keyframe with the given interpolation and easing."""
         if path == "location":
             obj.location[index] = value
         elif path == "scale":
@@ -172,6 +177,7 @@ def mode_anim(exchange):
 
 
 def mode_reimport(exchange):
+    """Evidence (idempotency, Blender side): import the same IR twice and compare object identity and signatures."""
     scene = empty_scene()
     doc = IR.load_ir(os.path.join(exchange, IR.FILE_FROM_FM1BOX))
     first = S.import_ir(scene, doc, exchange)
@@ -266,6 +272,7 @@ def mode_operators(exchange):
 
 
 def main():
+    """Run the evidence mode named on the command line and write evidence.report.json."""
     args = sys.argv[sys.argv.index("--") + 1:]
     mode, exchange = args[0], os.path.abspath(args[1])
     os.makedirs(exchange, exist_ok=True)

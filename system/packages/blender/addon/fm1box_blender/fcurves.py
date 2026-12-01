@@ -34,14 +34,17 @@ _DIRECTION = {"EASE_IN": "easeIn", "EASE_OUT": "easeOut", "EASE_IN_OUT": "easeIn
 
 
 def ms_to_frame(t_ms, fps=DEFAULT_FPS, frame_start=FRAME_START):
+    """Milliseconds from the motion start -> (fractional) Blender frame number."""
     return frame_start + float(t_ms) * fps / 1000.0
 
 
 def frame_to_ms(frame, fps=DEFAULT_FPS, frame_start=FRAME_START):
+    """Blender frame number -> whole milliseconds from the motion start (the FM1box convention)."""
     return int(round((float(frame) - frame_start) * 1000.0 / fps))
 
 
 def easing_to_blender(easing):
+    """FM1box easing -> (Blender interpolation, Blender easing); unknown easings fall back to linear."""
     return EASING_TO_BLENDER.get(easing, EASING_TO_BLENDER["linear"])
 
 
@@ -70,6 +73,7 @@ def blender_to_easing(interpolation, easing="AUTO"):
 
 
 def anim_prop_path(prop):
+    """Data path of the custom property that animates motion property `prop` (e.g. ["fm1box_opacity"])."""
     return '["%s%s"]' % (ANIM_PREFIX, prop)
 
 
@@ -182,6 +186,7 @@ def tracks_to_curves(tracks, fps=DEFAULT_FPS, frame_start=FRAME_START, sized_by_
 
 
 def tracks_duration_ms(tracks):
+    """Time of the latest keyframe over all tracks, in milliseconds (0 when there are none)."""
     longest = 0
     for track in tracks:
         for k in track.get("keyframes", []):

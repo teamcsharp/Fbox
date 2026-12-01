@@ -9,11 +9,16 @@
  * (macro-wrapped definitions, K&R parameter lists, declarators it could not name) is flagged `approximate`.
  */
 
-export const CSCAN_VERSION = 4;
+export const CSCAN_VERSION = 5;
 
 export interface CInclude { target: string; system: boolean; line: number }
 export interface CMacro { name: string; params: string[] | null; body: string; line: number; value: number | null }
-export interface CCallSite { name: string; line: number }
+/**
+ * One direct call. `args` holds the top-level argument texts (whitespace-normalised, each capped at 64 characters,
+ * at most 10) when the argument list is short enough to keep; it is absent for long or unbalanced lists.
+ * `depth` is the brace depth inside the function body (0 = top level), `loop` is true inside a for / while / do body.
+ */
+export interface CCallSite { name: string; line: number; args?: string[]; depth?: number; loop?: boolean }
 export interface CControlUse {
   /** Control constant as written, e.g. `BTN_PLAY`, `EN_K1`, `ENC_KNOB3`. */
   control: string;
@@ -559,13 +564,18 @@ export function scanC(source: string): CScanResult {
   const analyseBody = (fn: CFunction, from: number, to: number): void => {
     const calls = fn.calls, refs = new Set<string>();
     let parenIf: { until: number; controls: Array<{ control: string; line: number }> } | null = null;
+    let depth = 0;
+    const loopEnds: number[] = [];
     for (let i = from; i < to; i++) {
       const t = code[i]!;
+      while (loopEnds.length && loopEnds[loopEnds.length - 1]! < i) loopEnds.pop();
       if (t.t === T_STR) {
         if (fn.strings.length < MAX_STRINGS && t.s.length >= 2 && t.s.length <= 120) fn.strings.push({ text: t.s, line: t.line });
         continue;
       }
       if (t.t === T_PUN) {
+        if (t.s === '{') depth++;
+        else if (t.s === '}') depth = Math.max(0, depth - 1);
         if (t.s === '(' && i > from) {
           const prev = code[i - 1]!;
           if (prev.t === T_PUN && (prev.s === ')' || prev.s === ']')) {
@@ -584,6 +594,15 @@ export function scanC(source: string): CScanResult {
       if ((t.s === 'for' && next?.s === '(' && code[i + 2]?.s === ';' && code[i + 3]?.s === ';' && code[i + 4]?.s === ')') ||
           (t.s === 'while' && next?.s === '(' && code[i + 2]?.t === T_NUM && code[i + 2]?.s !== '0' && code[i + 3]?.s === ')' && code[i + 4]?.s !== ';')) {
         if (fn.loopLine === null) fn.loopLine = t.line;
+      }
+      if ((t.s === 'for' || t.s === 'while') && next?.s === '(' || (t.s === 'do' && next?.s === '{')) {
+        // extent of the loop body, so calls inside it can be marked as repeated
+        const bodyAt = t.s === 'do' ? i + 1 : matchClose(code, i + 1) + 1;
+        let end = bodyAt;
+        if (code[bodyAt]?.s === '{') end = Math.min(closeBrace(bodyAt), to);
+        else if (code[bodyAt]?.s !== ';') { let d = 0; while (end < to) { const x = code[end]!; if (x.t === T_PUN) { if (x.s === '(' || x.s === '{') d++; else if (x.s === ')' || x.s === '}') d--; else if (x.s === ';' && d <= 0) break; } end++; } }
+        if (end > i && (!loopEnds.length || end <= loopEnds[loopEnds.length - 1]!)) loopEnds.push(end);
+        else if (end > i) { loopEnds.push(end); loopEnds.sort((a, b) => b - a); }
       }
       if (t.s === 'if' && next?.s === '(') {
         const e = matchClose(code, i + 1);

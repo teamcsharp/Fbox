@@ -4,8 +4,8 @@
  * platform APIs it touches are timers.
  */
 import { UpdateEngine, type EnginePort, type UpdateEngineOptions, type UpdateProgress, type UpdateResult } from './engine';
-import { pairPorts, portNameMatches, readDeviceIdentity, type DeviceIdentity, type MidiPortInfo, type PortPair } from './identity';
-import { CMD, decodeCapability, decodeFrame, decodeIdentityReply, encodeCapabilityQuery, encodeIdentityQuery, type Capability, type IdentityReply } from './protocol';
+import { classifyIdentityText, pairPorts, portNameMatches, readDeviceIdentity, type DeviceIdentity, type MidiPortInfo, type PortPair } from './identity';
+import { CMD, decodeCapability, decodeFrame, decodeIdentityReply, describeMessage, encodeCapabilityQuery, encodeIdentityQuery, type Capability, type IdentityReply } from './protocol';
 import type { StabilityFacts } from './gates';
 
 export interface WebMidiPortLike {
@@ -37,6 +37,16 @@ export class MidiError extends Error {
   }
 }
 
+/** One message on the wire during an identity exchange (evidence: exactly what was sent and received). */
+export interface WireEntry {
+  /** Milliseconds since the exchange started. */
+  t: number;
+  dir: 'tx' | 'rx';
+  hex: string;
+  summary: string;
+}
+const toHex = (b: ArrayLike<number>): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
+
 const info = (p: WebMidiPortLike): MidiPortInfo => ({ id: p.id, name: p.name ?? '', manufacturer: p.manufacturer ?? undefined, state: p.state === 'disconnected' ? 'disconnected' : 'connected' });
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -49,11 +59,24 @@ export class MidiLink {
   readonly name: string;
   private listeners = new Set<(bytes: Uint8Array) => void>();
   private closed = false;
+  private wire: WireEntry[] | null = null;
+  private wireStart = 0;
   private readonly onEvent = (e: { data: Uint8Array | null }): void => {
     if (this.closed || !e.data) return;
     const bytes = Uint8Array.from(e.data);
+    this.record('rx', bytes);
     for (const l of this.listeners) l(bytes);
   };
+  private record(dir: 'tx' | 'rx', bytes: Uint8Array): void {
+    if (!this.wire || this.wire.length >= 64) return;
+    this.wire.push({ t: Date.now() - this.wireStart, dir, hex: toHex(bytes.subarray(0, 96)) + (bytes.length > 96 ? ' …' : ''), summary: describeMessage(bytes).summary });
+  }
+  /** Start recording every message sent and received on this link (at most 64); returns the live log. */
+  recordWire(): WireEntry[] {
+    this.wire = [];
+    this.wireStart = Date.now();
+    return this.wire;
+  }
   constructor(private readonly access: WebMidiAccessLike, readonly input: WebMidiInputLike, readonly output: WebMidiOutputLike) {
     this.name = input.name ?? output.name ?? '';
     // A listener, not the onmidimessage property: another part of the app may have its own handler on this port.

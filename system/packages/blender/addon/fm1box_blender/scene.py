@@ -47,6 +47,7 @@ NON_WIDGET_KINDS = ("screen", "layer", "guide", "decoration")
 # ---------------------------------------------------------------------------------------------
 
 def get_passthrough(scene):
+    """The scene's fm1box_passthrough JSON (data FM1box sent that has no 3D form) as a dict; {} when absent or broken."""
     try:
         data = json.loads(scene.get(PASSTHROUGH, "") or "{}")
     except ValueError:
@@ -55,10 +56,12 @@ def get_passthrough(scene):
 
 
 def set_passthrough(scene, data):
+    """Store `data` as the scene's fm1box_passthrough JSON."""
     scene[PASSTHROUGH] = IR.dumps_compact(data)
 
 
 def display_of(scene):
+    """Target display {width, height, colorFormat}: from the last import, else from the render resolution."""
     display = get_passthrough(scene).get("display")
     if isinstance(display, dict) and display.get("width") and display.get("height"):
         return display
@@ -66,12 +69,14 @@ def display_of(scene):
 
 
 def is_widget(obj):
+    """True for objects that export as widgets: an fm1box_type or the render-as-asset mark, and not a screen/layer/guide/decoration."""
     if obj.get(IR.P_KIND) in NON_WIDGET_KINDS:
         return False
     return bool(obj.get(IR.P_TYPE)) or bool(obj.get(IR.P_RENDER))
 
 
 def ensure_collection(scene, name, parent=None):
+    """The collection `name`, created if needed and linked under `parent` (default: the scene collection)."""
     coll = bpy.data.collections.get(name)
     if coll is None:
         coll = bpy.data.collections.new(name)
@@ -85,6 +90,7 @@ def ensure_collection(scene, name, parent=None):
 
 
 def _link_only(obj, coll):
+    """Make `coll` the only collection that holds `obj`."""
     for other in list(obj.users_collection):
         if other != coll:
             other.objects.unlink(obj)
@@ -93,6 +99,7 @@ def _link_only(obj, coll):
 
 
 def _srgb_to_linear(c):
+    """sRGB channel value (0..1) -> linear, for Blender material colours."""
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
@@ -113,6 +120,7 @@ def parse_hex(text):
 
 
 def _color_material(hex_color):
+    """Shared flat-colour material for a '#RRGGBB' string (None when the text is not a colour)."""
     rgba = parse_hex(hex_color)
     if rgba is None:
         return None
@@ -125,6 +133,7 @@ def _color_material(hex_color):
 
 
 def _image_material(asset, exchange_dir):
+    """Material showing an image asset from the exchange folder with nearest filtering (None when the file is missing)."""
     path = os.path.join(exchange_dir or "", *asset["path"].split("/")) if exchange_dir else ""
     if not path or not os.path.isfile(path):
         return None
@@ -155,6 +164,7 @@ def _image_material(asset, exchange_dir):
 
 
 def _quad_mesh(name, ellipse=False):
+    """Unit quad (or 32-sided ellipse) whose origin is the top-left corner, extending to +X / -Y, with UVs."""
     mesh = bpy.data.meshes.new(name)
     if ellipse:
         import math
@@ -171,6 +181,7 @@ def _quad_mesh(name, ellipse=False):
 
 
 def _set_material(obj, mat):
+    """Put `mat` into the first material slot of a mesh object (no-op for None or non-meshes)."""
     if mat is None or obj.type != "MESH":
         return
     if len(obj.data.materials) == 0:
@@ -202,6 +213,7 @@ def _sized_by_scale(obj):
 # ---------------------------------------------------------------------------------------------
 
 def _edge_object(name, points, edges, coll, parent=None):
+    """Wire-only guide object built from points and edges (never rendered, never selectable)."""
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(points, edges, [])
     mesh.update()
@@ -282,15 +294,18 @@ def setup_scene(scene, width=240, height=240, color_format="rgb565", band_height
 
 
 def screen_roots(scene):
+    """Screen root Empties of the scene in screen order."""
     roots = [o for o in scene.objects if o.get(IR.P_KIND) == "screen"]
     return sorted(roots, key=lambda o: (int(o.get(IR.P_ORDER, 0)), o.location.x, o.name))
 
 
 def has_widgets(root):
+    """True when any object below the screen root is a widget."""
     return any(is_widget(o) for o in root.children_recursive)
 
 
 def new_screen(scene, screen_id=None, name="Screen", index=None, auto=False):
+    """Create a screen root Empty (with guides) to the right of the existing screens and return it."""
     display = display_of(scene)
     roots = screen_roots(scene)
     index = len(roots) if index is None else index
@@ -314,6 +329,7 @@ def new_screen(scene, screen_id=None, name="Screen", index=None, auto=False):
 
 
 def screen_root_of(obj):
+    """The screen root an object belongs to (walking up its parents), or None."""
     cur = obj
     while cur is not None:
         if cur.get(IR.P_KIND) == "screen":
@@ -327,6 +343,7 @@ def screen_root_of(obj):
 # ---------------------------------------------------------------------------------------------
 
 def action_fcurves(action):
+    """All F-curves of an Action (legacy actions, and the channel bags of layered actions in Blender 5)."""
     curves = getattr(action, "fcurves", None)
     if curves is not None:
         return list(curves)
@@ -339,6 +356,7 @@ def action_fcurves(action):
 
 
 def object_actions(obj):
+    """Actions used by an object: the active one first, then those on its NLA strips."""
     out = []
     ad = obj.animation_data
     if ad is None:
@@ -353,6 +371,7 @@ def object_actions(obj):
 
 
 def _write_curves(action, obj, curves):
+    """Replace an Action's F-curves with the given channel descriptions (creating custom properties they animate)."""
     for fc in action_fcurves(action):
         action.fcurves.remove(fc)
     for curve in curves:
@@ -373,6 +392,7 @@ def _write_curves(action, obj, curves):
 
 
 def _attach_action(obj, action, motion_id, frame_start):
+    """Make the Action the object's active one, or store it on a muted NLA track when another is active."""
     if action in object_actions(obj):
         return
     ad = obj.animation_data_create()
@@ -386,6 +406,7 @@ def _attach_action(obj, action, motion_id, frame_start):
 
 
 def _detach_action(obj, action):
+    """Remove the Action from the object (active slot and any NLA track that uses it)."""
     ad = obj.animation_data
     if ad is None:
         return
@@ -397,6 +418,7 @@ def _detach_action(obj, action):
 
 
 def _read_curves(action):
+    """An Action's F-curves as plain channel descriptions for fcurves.curves_to_tracks."""
     curves = []
     for fc in action_fcurves(action):
         keys = [{"frame": p.co[0], "value": p.co[1], "interpolation": p.interpolation, "easing": p.easing} for p in fc.keyframe_points]
@@ -405,6 +427,7 @@ def _read_curves(action):
 
 
 def ensure_layer(scene, target):
+    """The proxy Empty for a motion layer target (from / to / sprite), created on first use."""
     for obj in scene.objects:
         if obj.get(IR.P_KIND) == "layer" and obj.get(IR.P_ID) == target:
             return obj
@@ -426,7 +449,9 @@ def ensure_layer(scene, target):
 # ---------------------------------------------------------------------------------------------
 
 class _ImportCtx:
+    """State of one import: the IR, objects matched by fm1box_id, what was created or updated."""
     def __init__(self, scene, doc, exchange_dir):
+        """Index the scene's existing screens and widgets by id and note which widgets are animated."""
         self.scene = scene
         self.doc = doc
         self.exchange_dir = exchange_dir
@@ -448,6 +473,7 @@ class _ImportCtx:
 
 
 def _apply_metadata(obj, w):
+    """Write a widget's semantic metadata (type, id, name, props, focus, component, bindings, visible/locked) to custom properties."""
     obj[IR.P_KIND] = "widget"
     obj[IR.P_TYPE] = w["type"]
     obj[IR.P_ID] = w["id"]
@@ -501,6 +527,7 @@ def _sync_text_decoration(ctx, obj, w, coll):
 
 
 def _sync_widget(ctx, w, parent, coll, index, depth):
+    """Create or update the object for IR widget `w` (and its children) under `parent`; returns the object."""
     obj = ctx.widgets.get(w["id"])
     block = w.get("blender") or {}
     rect = w["rect"]
@@ -580,6 +607,7 @@ def _sync_widget(ctx, w, parent, coll, index, depth):
 
 
 def _apply_motions(ctx, fps, frame_start):
+    """Write each motion's tracks into one Action per (motion, target) and detach Actions of deleted motions."""
     wanted = {}
     for motion in ctx.doc.get("motions", []):
         for track in motion.get("tracks", []):
@@ -678,6 +706,7 @@ def import_ir(scene, doc, exchange_dir=None, prune=False):
 # ---------------------------------------------------------------------------------------------
 
 def _corners(obj):
+    """Bounding-box corners of an object in its local space (mesh vertices when cheap, else bound_box)."""
     if obj.type == "MESH" and len(obj.data.vertices) <= 20000:
         if len(obj.data.vertices) == 0:
             return [Vector((0, 0, 0))]
@@ -737,6 +766,7 @@ def measure_rect(obj, animated, derived_tracks, include_children=False, evaluate
 
 
 def _widget_bindings(obj, diagnostics):
+    """Bindings stored in fm1box_binding_* properties; invalid ones are skipped with a diagnostic."""
     out = {}
     for key in sorted(k for k in obj.keys() if k.startswith(IR.BINDING_PREFIX)):
         binding, error = IR.text_to_binding(obj[key] if isinstance(obj[key], str) else "")
@@ -749,6 +779,7 @@ def _widget_bindings(obj, diagnostics):
 
 
 def _blender_block(obj):
+    """Opaque Blender-side state of a widget object (name, material, rotation, render mark, extra custom properties)."""
     block = {"object": obj.name}
     if obj.type == "MESH" and obj.data.materials and obj.data.materials[0] is not None:
         block["material"] = obj.data.materials[0].name
@@ -772,7 +803,9 @@ def _blender_block(obj):
 
 
 class _ExportCtx:
+    """State of one export: options, diagnostics, animation read from Actions, assets and rendered files."""
     def __init__(self, scene, exchange_dir, options):
+        """Start an export of `scene` into `exchange_dir` with the given options."""
         self.scene = scene
         self.exchange_dir = exchange_dir
         self.options = options
@@ -807,6 +840,7 @@ def _collect_animation(ctx, obj, target, baked=False):
 
 
 def _export_widget(ctx, obj, wid, root, siblings_index):
+    """IR widget for one object: type, measured rect, props, bindings, focus, children, rendered asset."""
     marked = bool(obj.get(IR.P_RENDER))
     sprite_frames = max(1, int(obj.get(IR.P_FRAMES, 1) or 1)) if marked else 1
     tracks = _collect_animation(ctx, obj, wid, baked=sprite_frames > 1)
@@ -860,6 +894,7 @@ def _export_widget(ctx, obj, wid, root, siblings_index):
 
 
 def _export_children(ctx, parent, root):
+    """IR widgets for the widget children of `parent`, ordered back to front by their local Z."""
     kids = [c for c in parent.children if is_widget(c)]
     kids.sort(key=lambda o: (round(R.local_matrix(o).translation.z, 5), o.name))
     out = []
@@ -869,6 +904,7 @@ def _export_children(ctx, parent, root):
 
 
 def _assign_ids(scene):
+    """Give every widget object a unique fm1box_id (duplicates from Shift+D get fresh ones); returns {object name: id}."""
     widgets = [o for o in scene.objects if is_widget(o)]
     widgets.sort(key=lambda o: o.name)
     entries = [(o.get(IR.P_ID) or None, o.get(IR.P_OBJNAME) == o.name) for o in widgets]
