@@ -431,11 +431,10 @@ describe('setup wizard through tools', () => {
     const bin = path.join(dir, 'bin');
     await fsp.mkdir(bin, { recursive: true });
     const fakeGit = path.join(bin, process.platform === 'win32' ? 'git.exe' : 'git');
-    await fsp.writeFile(fakeGit, '', { mode: 0o755 });
+    await fsp.writeFile(fakeGit, 'not a real program', { mode: 0o755 }); // zero-byte files are skipped as Store stubs
     let blockNext: Promise<void> | null = null;
     let blocked = 0;
     const runner: Runner = async (command, args, opts) => {
-      console.log('RUNNER', command, args.join(' '));
       // compared by name: discovery resolves the path (8.3 short names, symlinks)
       const gate = path.basename(command).toLowerCase() === path.basename(fakeGit).toLowerCase() ? blockNext : null;
       if (gate) {
@@ -450,8 +449,7 @@ describe('setup wizard through tools', () => {
     let open1!: () => void;
     blockNext = new Promise<void>((r) => { open1 = r; });
     const run1 = call<SetupView>('setup.advance', { action: 'run' });
-    for (let i = 0; i < 2000 && blocked < 1; i++) await new Promise((r) => setTimeout(r, 5));
-    console.log('RUNNER waited', blocked, JSON.stringify((await ok<SetupView>('setup.state')).state.steps.discover));
+    for (let i = 0; i < 400 && blocked < 1; i++) await new Promise((r) => setTimeout(r, 5));
     expect(blocked).toBe(1);
     expect((await ok<SetupView>('setup.state')).state.steps.discover).toMatchObject({ status: 'active', attempts: 1 });
     await ok('setup.advance', { action: 'cancel' });

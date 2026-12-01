@@ -6,7 +6,7 @@ version: 0.1.0
 
 # FM1box API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2447 of 3282 exports are documented (74.6%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2457 of 3292 exports are documented (74.6%).
 
 ## @fm1box/agent
 
@@ -3969,6 +3969,38 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **registerComposerTools** (function) — Register the composer.\* tools; returns the service.
   `function registerComposerTools(registry: ToolRegistry, host: HostServices, options: ComposerOptions = {}): ComposerService`
+
+### packages/composer/src/ui.tsx
+
+- **composerCss** (const) — Stylesheet of the composer panels (injected once by the shell).
+  `const composerCss`
+
+- **DRAG\_TYPE** (const) — Drag payload of an element (dataTransfer type).
+  `const DRAG_TYPE`
+
+- **verdictTone** (function) — Badge tone of a portability verdict.
+  `function verdictTone(v: string | null | undefined): BadgeTone`
+
+- **verdictTitle** (function) — One-line meaning of a verdict, for tooltips.
+  `function verdictTitle(v: string | null | undefined): string`
+
+- **ElementCard** (function) — One extractable element: name, kind, licence and verdict badges; draggable onto the board.
+  `function ElementCard({ el, firmwareKey, selected, onSelect, onAdd }: { el: ElementRow; firmwareKey: string; selected?: boolean; onSelect?: () => void; onAdd?: () => void })`
+
+- **ConflictRow** (function) — A conflict with its one-click resolutions.
+  `function ConflictRow({ c, onResolve }: { c: Conflict; onResolve: (action: string, value?: string | number) => void })`
+
+- **BudgetView** (function) — Budget impact bars (estimates are inferred until a build measures them).
+  `function BudgetView({ b }: { b: AnalyzeResult['budget'] })`
+
+- **ComposerPanel** (function) — Composer board: favourites, element browser, composition with conflicts, licences, budget and verification.
+  `function ComposerPanel()`
+
+- **ComposeTab** (function) — Workbench tab "Compose": the firmware's extractable elements with "Add to composition".
+  `function ComposeTab({ firmwareId }: { firmwareId: string })`
+
+- **registerComposerUi** (function) — Register the composer board (deployment workspace, centre) and the Firmware Workbench tab "Compose".
+  `function registerComposerUi(): void`
 
 ### packages/composer/src/verify-run.ts
 

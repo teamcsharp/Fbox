@@ -1759,7 +1759,7 @@
     {
      "name": "registerCanvasTools",
      "kind": "function",
-     "line": 599,
+     "line": 609,
      "documented": true,
      "summary": "Register the screen / component tools. Called once by the desktop main process.",
      "signature": "function registerCanvasTools(registry: ToolRegistry, host: HostServices): void",

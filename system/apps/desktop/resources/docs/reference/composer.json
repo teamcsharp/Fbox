@@ -682,6 +682,101 @@
    ]
   },
   {
+   "file": "packages/composer/src/ui.tsx",
+   "symbols": [
+    {
+     "name": "composerCss",
+     "kind": "const",
+     "line": 18,
+     "documented": true,
+     "summary": "Stylesheet of the composer panels (injected once by the shell).",
+     "signature": "const composerCss",
+     "tags": []
+    },
+    {
+     "name": "DRAG_TYPE",
+     "kind": "const",
+     "line": 63,
+     "documented": true,
+     "summary": "Drag payload of an element (dataTransfer type).",
+     "signature": "const DRAG_TYPE",
+     "tags": []
+    },
+    {
+     "name": "verdictTone",
+     "kind": "function",
+     "line": 66,
+     "documented": true,
+     "summary": "Badge tone of a portability verdict.",
+     "signature": "function verdictTone(v: string | null | undefined): BadgeTone",
+     "tags": []
+    },
+    {
+     "name": "verdictTitle",
+     "kind": "function",
+     "line": 70,
+     "documented": true,
+     "summary": "One-line meaning of a verdict, for tooltips.",
+     "signature": "function verdictTitle(v: string | null | undefined): string",
+     "tags": []
+    },
+    {
+     "name": "ElementCard",
+     "kind": "function",
+     "line": 92,
+     "documented": true,
+     "summary": "One extractable element: name, kind, licence and verdict badges; draggable onto the board.",
+     "signature": "function ElementCard({ el, firmwareKey, selected, onSelect, onAdd }: { el: ElementRow; firmwareKey: string; selected?: boolean; onSelect?: () => void; onAdd?: () => void })",
+     "tags": []
+    },
+    {
+     "name": "ConflictRow",
+     "kind": "function",
+     "line": 114,
+     "documented": true,
+     "summary": "A conflict with its one-click resolutions.",
+     "signature": "function ConflictRow({ c, onResolve }: { c: Conflict; onResolve: (action: string, value?: string | number) => void })",
+     "tags": []
+    },
+    {
+     "name": "BudgetView",
+     "kind": "function",
+     "line": 127,
+     "documented": true,
+     "summary": "Budget impact bars (estimates are inferred until a build measures them).",
+     "signature": "function BudgetView({ b }: { b: AnalyzeResult['budget'] })",
+     "tags": []
+    },
+    {
+     "name": "ComposerPanel",
+     "kind": "function",
+     "line": 148,
+     "documented": true,
+     "summary": "Composer board: favourites, element browser, composition with conflicts, licences, budget and verification.",
+     "signature": "function ComposerPanel()",
+     "tags": []
+    },
+    {
+     "name": "ComposeTab",
+     "kind": "function",
+     "line": 303,
+     "documented": true,
+     "summary": "Workbench tab \"Compose\": the firmware's extractable elements with \"Add to composition\".",
+     "signature": "function ComposeTab({ firmwareId }: { firmwareId: string })",
+     "tags": []
+    },
+    {
+     "name": "registerComposerUi",
+     "kind": "function",
+     "line": 322,
+     "documented": true,
+     "summary": "Register the composer board (deployment workspace, centre) and the Firmware Workbench tab \"Compose\".",
+     "signature": "function registerComposerUi(): void",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "packages/composer/src/verify-run.ts",
    "symbols": [
     {

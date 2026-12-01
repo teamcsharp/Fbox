@@ -101,7 +101,7 @@ export function spriteEnvOf(project: Pick<Project, 'assets'> | null | undefined,
   if (!a || !a.width || !a.height) return undefined;
   const frames = Math.max(1, a.frames ?? 1);
   if (a.height % frames !== 0) return undefined;
-  return { frames, width: a.width, height: a.height };
+  return { frames, width: a.width, height: a.height / frames };
 }
 
 /** MotionEnv for a project motion on a hardware profile. */

@@ -20,12 +20,15 @@ const AUDIO = new Set(['instrument', 'dsp', 'effect']);
 const SCREEN = new Set(['screen', 'widget']);
 /** The MIDI script every audio check plays: C4 held 0.8 s. */
 export const NOTE_SCRIPT = { note: 60, onMs: 200, offMs: 1000, durationMs: 2000, expectedHz: 261.63 };
+/** Panel key the screen regression holds (key.07 = C4 at octave 0). */
+export const SCREEN_KEY = 'key.07';
 /** Tolerances (explicit, recorded with every result). */
 export const TOLERANCES = {
   pitchRel: 0.01,          // fundamental within 1 % (~17 cents) of the expected / original
   minRms: 0.005,           // a held note is audible (linear RMS)
-  tailRms: 0.002,          // silence after the release
-  levelDb: 12,             // composed vs original RMS level: different hosts / gain staging, so only a coarse bound
+  tailRms: 0.002,          // silence after the release (composed / harness only: the original's effects ring on)
+  onsets: 'equal',         // the same number of note onsets in original and composed
+  level: 'reported, not gated: the output gain belongs to each host (Felucca: MASTER pot, track LEVEL, mixer; composer: the element options gainShift / mixGain)',
   lcdRatio: 0.999,         // LCD regression: at most 0.1 % of the pixels may differ
 };
 
@@ -78,10 +81,11 @@ export async function runVerification(s: ComposerService, opts: { ids?: string[]
     const id = await emu.open(pkg, label);
     try {
       const out: Record<string, { img: ReturnType<typeof decodePng>; path: string; sha256: string }> = {};
+      // panel input, as a player would: hold the C4 key (key.07), release it, press OCT+
       out.boot = await emu.shot(id, `${label}-boot`);
-      await emu.input(id, [{ atMs: 0, midi: [0x90, NOTE_SCRIPT.note, 100] }], 400);
-      out.note = await emu.shot(id, `${label}-note-held`);
-      await emu.input(id, [{ atMs: 0, midi: [0x80, NOTE_SCRIPT.note, 0] }, { atMs: 100, control: 'button.OCT_UP', action: 'tap', holdMs: 80 }], 600);
+      await emu.input(id, [{ atMs: 0, control: SCREEN_KEY, action: 'press' }], 400);
+      out.note = await emu.shot(id, `${label}-key-held`);
+      await emu.input(id, [{ atMs: 0, control: SCREEN_KEY, action: 'release' }, { atMs: 150, control: 'button.OCT_UP', action: 'tap', holdMs: 80 }], 700);
       out.control = await emu.shot(id, `${label}-oct-up`);
       return out;
     } finally { await emu.close(id); }
@@ -228,15 +232,21 @@ export async function runVerification(s: ComposerService, opts: { ids?: string[]
       const fo = o.held.fundamentalHz, fn = n.held.fundamentalHz;
       const pitchRatio = fo && fn ? fn / fo : null;
       const levelDb = o.held.rms > 0 && n.held.rms > 0 ? 20 * Math.log10(n.held.rms / o.held.rms) : null;
-      const pass = pitchRatio !== null && Math.abs(pitchRatio - 1) <= TOLERANCES.pitchRel && o.held.rms >= TOLERANCES.minRms && n.held.rms >= TOLERANCES.minRms && levelDb !== null && Math.abs(levelDb) <= TOLERANCES.levelDb;
+      const onsetsOk = o.whole.onsets.length === n.whole.onsets.length && n.whole.onsets.length >= 1;
+      const pass = pitchRatio !== null && Math.abs(pitchRatio - 1) <= TOLERANCES.pitchRel && o.held.rms >= TOLERANCES.minRms && n.held.rms >= TOLERANCES.minRms && onsetsOk;
       return {
         status: pass ? 'PASS' : 'FAIL',
-        measured: { original: { fundamentalHz: fo, rms: +o.held.rms.toFixed(5), spectralPeakHz: o.held.spectralPeakHz, onsets: o.whole.onsets.length, rmsTail: +o.tail.rms.toFixed(5) }, composed: { fundamentalHz: fn, rms: +n.held.rms.toFixed(5), spectralPeakHz: n.held.spectralPeakHz, onsets: n.whole.onsets.length, rmsTail: +n.tail.rms.toFixed(5) }, pitchRatio: pitchRatio === null ? null : +pitchRatio.toFixed(5), levelDifferenceDb: levelDb === null ? null : +levelDb.toFixed(2), note: why },
-        tolerances: { pitchRel: TOLERANCES.pitchRel, levelDb: TOLERANCES.levelDb, minRms: TOLERANCES.minRms, notCompared: 'timbre / sample values: the original plays the engine through its own voice host, envelopes and effects; the composed firmware through the composer\'s reference voice host' },
+        measured: {
+          original: { fundamentalHz: fo, rms: +o.held.rms.toFixed(5), spectralPeakHz: o.held.spectralPeakHz, onsets: o.whole.onsets, rmsTail: +o.tail.rms.toFixed(5) },
+          composed: { fundamentalHz: fn, rms: +n.held.rms.toFixed(5), spectralPeakHz: n.held.spectralPeakHz, onsets: n.whole.onsets, rmsTail: +n.tail.rms.toFixed(5) },
+          pitchRatio: pitchRatio === null ? null : +pitchRatio.toFixed(5), pitchCents: pitchRatio === null ? null : +(1200 * Math.log2(pitchRatio)).toFixed(2), levelDifferenceDb: levelDb === null ? null : +levelDb.toFixed(2),
+          levelMatchGain: levelDb === null ? null : `mixGain ${(10 ** (-levelDb / 20)).toFixed(3)} would match the original's level`, note: why,
+        },
+        tolerances: { pitchRel: TOLERANCES.pitchRel, minRms: TOLERANCES.minRms, onsets: TOLERANCES.onsets, level: TOLERANCES.level, notCompared: 'timbre and sample values: the original plays the engine through its own voice host (ADSR, filter envelope, LFO, effects), the composed firmware through the composer\'s reference voice host; the engine code itself is held bit-exact by component:<el>:upstream-test' },
         evidence: [o.path, n.path],
       };
     } });
-    if (SCREEN.has(e.role)) for (const state of ['boot', 'note', 'control'] as const) specs.push({ id: `regression:${e.id}:screen:${state}`, level: 'regression', element: e.id, what: `LCD of the original and the composed firmware, ${state === 'boot' ? 'after power-on' : state === 'note' ? `with note ${NOTE_SCRIPT.note} held` : 'after OCT+'}`, run: async () => {
+    if (SCREEN.has(e.role)) for (const state of ['boot', 'note', 'control'] as const) specs.push({ id: `regression:${e.id}:screen:${state}`, level: 'regression', element: e.id, what: `LCD of the original and the composed firmware, ${state === 'boot' ? 'after power-on' : state === 'note' ? `with the panel key ${SCREEN_KEY} (C4) held` : `after releasing ${SCREEN_KEY} and pressing OCT+`}`, run: async () => {
       if (!original || !existsSync(original)) return { status: 'BLOCKED', measured: {}, tolerances: {}, evidence: [], reason: 'no package of the original firmware: set the element option originalPackage' };
       if (!twin) return { status: 'BLOCKED', measured: {}, tolerances: {}, evidence: [], reason: noTwin };
       const b = await projectBuild();
