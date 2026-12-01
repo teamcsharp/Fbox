@@ -38,7 +38,16 @@ export const cmd = {
   renameProject: (name: string): Command => ({ label: 'Rename project', ops: [{ op: 'set', path: ['name'], value: name }] }),
   setSetting: (key: string, value: unknown): Command => ({ label: `Set ${key}`, ops: [{ op: 'set', path: ['settings', key], value }] }),
 
+  setDescription: (description: string): Command => ({ label: 'Edit description', coalesceKey: 'project-description', ops: [{ op: 'set', path: ['description'], value: description }] }),
+
   // -- screens ---------------------------------------------------------------------------------
+  moveScreen: (project: Project, screenId: string, toIndex: number): Command => {
+    const from = project.screenOrder.indexOf(screenId);
+    if (from < 0) throw new Error(`Screen "${screenId}" not found`);
+    const to = Math.max(0, Math.min(project.screenOrder.length - 1, toIndex));
+    return { label: 'Reorder screens', ops: from === to ? [] : [{ op: 'move', path: ['screenOrder'], from, to }] };
+  },
+  renameScreen: (screenId: string, name: string): Command => ({ label: 'Rename screen', ops: [{ op: 'set', path: ['screens', screenId, 'name'], value: name }] }),
   addScreen: (project: Project, screen: Screen): Command => ({
     label: `Add screen "${screen.name}"`,
     ops: [
@@ -216,6 +225,11 @@ export const cmd = {
     const idx = project.controlMap.findIndex((m) => m.id === id);
     if (idx < 0) throw new Error(`Mapping "${id}" not found`);
     return { label: 'Unmap control', ops: [{ op: 'remove', path: ['controlMap'], index: idx }] };
+  },
+  removeFirmwareRef: (project: Project, id: string): Command => {
+    const idx = project.firmware.findIndex((f) => f.id === id);
+    if (idx < 0) throw new Error(`Firmware reference "${id}" not found`);
+    return { label: 'Remove firmware reference', ops: [{ op: 'remove', path: ['firmware'], index: idx }] };
   },
   addFirmwareRef: (project: Project, ref: FirmwareRef): Command => ({
     label: `Reference firmware "${ref.name}"`, ops: [{ op: 'insert', path: ['firmware'], index: project.firmware.length, value: ref }],

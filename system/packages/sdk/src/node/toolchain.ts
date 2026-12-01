@@ -53,6 +53,8 @@ export interface ProvisionResult {
 }
 
 const LOCK_NAME = '.fm1box-toolchain.json';
+/** Windows: scanners hold handles on new files briefly; let rm retry instead of failing with EPERM. */
+const RM_TREE = { recursive: true, force: true, maxRetries: 40, retryDelay: 500 } as const;
 
 interface InstallLock {
   id: string;
@@ -204,14 +206,14 @@ export async function extractTarXz(tarPath: string, destRoot: string, opts: { st
   if (names.length > MAX_FILES) fail('extract_failed', `Archive has more than ${MAX_FILES} entries.`);
   for (const n of names) safeArchivePath(n, opts.stripPrefix); // throws UnsafeArchivePathError
   const stage = root + '.stage';
-  rmSync(stage, { recursive: true, force: true });
+  rmSync(stage, RM_TREE);
   mkdirSync(stage, { recursive: true });
   const x = await runProcess('tar', ['-xJf', tarPath, '-C', stage, '--no-same-owner'], { cwd: dirname(tarPath), signal: opts.signal, timeoutMs: 900_000 });
-  if (x.code !== 0) { rmSync(stage, { recursive: true, force: true }); fail('extract_failed', `tar failed: ${x.stderr.slice(0, 400)}`); }
+  if (x.code !== 0) { rmSync(stage, RM_TREE); fail('extract_failed', `tar failed: ${x.stderr.slice(0, 400)}`); }
   const from = opts.stripPrefix ? join(stage, opts.stripPrefix) : stage;
-  rmSync(root, { recursive: true, force: true });
+  rmSync(root, RM_TREE);
   renameSync(from, root);
-  rmSync(stage, { recursive: true, force: true });
+  rmSync(stage, RM_TREE);
   const files: Record<string, string> = {};
   let totalBytes = 0;
   for (const rel of walk(root)) {
@@ -220,6 +222,21 @@ export async function extractTarXz(tarPath: string, destRoot: string, opts: { st
     totalBytes += statSync(p).size;
   }
   return { files, totalBytes };
+}
+
+/**
+ * Rename a freshly written directory. On Windows a virus scanner or the search indexer can hold handles on
+ * new files for a moment, which makes the rename fail with EPERM/EBUSY/EACCES; retry for up to ~20 s.
+ */
+async function renameWithRetry(from: string, to: string): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try { renameSync(from, to); return; }
+    catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (attempt >= 40 || (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES')) throw e;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
 }
 
 function walk(root: string, rel = ''): string[] {
@@ -439,7 +456,7 @@ export class ToolchainManager {
 
     const dest = join(this.installRoot, def.id);
     const stage = `${dest}.installing`;
-    rmSync(stage, { recursive: true, force: true });
+    rmSync(stage, RM_TREE);
     let installerLog: string | undefined;
     if (archive.kind === 'inno-setup') {
       // The vendor ships an Inno Setup installer only. Run it silently, confined to the staging directory:
@@ -474,8 +491,8 @@ export class ToolchainManager {
       writeFileSync(join(stage, LOCK_NAME), JSON.stringify(lock, null, 2));
       log('extract', `${lock.fileCount} files, ${lock.totalBytes} bytes, tree digest ${lock.treeDigest}`);
     }
-    rmSync(dest, { recursive: true, force: true });
-    renameSync(stage, dest);
+    rmSync(dest, RM_TREE);
+    await renameWithRetry(stage, dest);
     this.hashCache.clear();
     o.onProgress?.(0.95, 'Verifying');
     const status = await this.status(id);

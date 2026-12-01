@@ -23,7 +23,7 @@ function richProject() {
       kind: 'custom', durationMs: 150,
       tracks: [
         { target: 'to', property: 'y', keyframes: [{ t: 0, value: -240, easing: 'bounce' }, { t: 150, value: 0, easing: 'linear' }] },
-        { target: 'w_title', property: 'opacity', keyframes: [{ t: 0, value: 0, easing: 'easeIn' }, { t: 75, value: 128, easing: 'step' }, { t: 150, value: 255, easing: 'linear' }] },
+        { target: 'w_title', property: 'x', keyframes: [{ t: 0, value: 0, easing: 'easeIn' }, { t: 75, value: 128, easing: 'step' }, { t: 150, value: 255, easing: 'linear' }] },
       ],
     });
     p.motions.m_unused = motion('m_unused', { kind: 'wipe' });
@@ -80,7 +80,7 @@ describe('flow tables', () => {
     const custom = t.motions[3]!;
     expect(t.tracks.slice(custom.firstTrack, custom.firstTrack + 2)).toEqual([
       { target: LAYER_TARGETS.indexOf('to'), prop: MOTION_PROPERTIES.indexOf('y'), widget: NONE16, firstKey: expect.any(Number), keyCount: 2 },
-      { target: 3, prop: MOTION_PROPERTIES.indexOf('opacity'), widget: 0, firstKey: expect.any(Number), keyCount: 3 },
+      { target: 3, prop: MOTION_PROPERTIES.indexOf('x'), widget: 0, firstKey: expect.any(Number), keyCount: 3 },
     ]);
     const k = t.tracks[custom.firstTrack + 1]!;
     expect(t.keys.slice(k.firstKey, k.firstKey + 3)).toEqual([

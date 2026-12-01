@@ -120,27 +120,36 @@ export function estimateFundamental(signal: ArrayLike<number>, sampleRate: numbe
   return sampleRate / (pick + shift);
 }
 
-/** Onset times in seconds: frames where short-time RMS jumps well above its recent average. */
-export function detectOnsets(signal: ArrayLike<number>, sampleRate: number, opts: { hop?: number; ratio?: number; floor?: number; minGap?: number } = {}): number[] {
-  const hop = opts.hop ?? 64, ratio = opts.ratio ?? 2.5, minGap = opts.minGap ?? 0.04;
+/**
+ * Onset times in seconds (amplitude onsets). A peak envelope over a sliding window (default ~23 ms, long
+ * enough to span a period of a low bass note) is compared with its value one window earlier; an onset is
+ * where it rises by `ratio`. Resolution is `hop` frames.
+ */
+export function detectOnsets(signal: ArrayLike<number>, sampleRate: number, opts: { hop?: number; window?: number; ratio?: number; floor?: number; minGap?: number } = {}): number[] {
+  const hop = opts.hop ?? 64, ratio = opts.ratio ?? 1.8, minGap = opts.minGap ?? 0.04;
+  const span = Math.max(1, Math.round((opts.window ?? 1024) / hop));
   const frames = Math.floor(signal.length / hop);
-  const rms = new Float64Array(frames);
+  const hopPeak = new Float64Array(frames);
   let peak = 0;
   for (let f = 0; f < frames; f++) {
-    let s = 0;
-    for (let i = 0; i < hop; i++) { const x = signal[f * hop + i] as number; s += x * x; }
-    rms[f] = Math.sqrt(s / hop);
-    if (rms[f]! > peak) peak = rms[f]!;
+    let m = 0;
+    for (let i = 0; i < hop; i++) { const x = Math.abs(signal[f * hop + i] as number); if (x > m) m = x; }
+    hopPeak[f] = m;
+    if (m > peak) peak = m;
+  }
+  const env = new Float64Array(frames);
+  for (let f = 0; f < frames; f++) {
+    let m = 0;
+    for (let k = Math.max(0, f - span + 1); k <= f; k++) if (hopPeak[k]! > m) m = hopPeak[k]!;
+    env[f] = m;
   }
   const floor = opts.floor ?? Math.max(1e-4, peak * 0.05);
   const onsets: number[] = [];
   let last = -Infinity;
   for (let f = 0; f < frames; f++) {
-    let prev = 0;
-    for (let k = 1; k <= 4; k++) prev += f - k >= 0 ? rms[f - k]! : 0;
-    prev /= 4;
+    const before = f - span >= 0 ? env[f - span]! : 0;
     const t = (f * hop) / sampleRate;
-    if (rms[f]! > floor && rms[f]! > prev * ratio && t - last >= minGap) {
+    if (env[f]! > floor && env[f]! > before * ratio && hopPeak[f]! >= env[f]! && t - last >= minGap) {
       onsets.push(t);
       last = t;
     }

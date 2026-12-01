@@ -43,7 +43,7 @@ afterEach(async () => {
 
 async function boot(extra: RuntimeDeps = {}) {
   const host = createMemoryHost(dir);
-  const service = createRuntimeService(host, { runner: noPrograms, env: { PATH: '', OLLAMA_HOST: `127.0.0.1:${ollama.port}` }, ...extra });
+  const service = createRuntimeService(host, { runner: noPrograms, env: { PATH: '', OLLAMA_HOST: `127.0.0.1:${ollama.port}` }, scanDefaultLocations: false, ...extra });
   live.push(service);
   const init = await service.init();
   const registry = new ToolRegistry({

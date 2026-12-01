@@ -124,6 +124,17 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
     }),
   ]);
 
+  if (process.env.FM1BOX_E2E === '1' && !app.isPackaged) {
+    // Test-only tools (never registered in packaged builds): exercise the approval path end to end.
+    registry.register(defineTool({
+      name: 'e2e.fakeFlash', family: 'e2e', version: '1.0.0', permissions: ['flash', 'device.write'],
+      description: 'TEST ONLY: requires the flash approval and then does nothing.',
+      input: z.object({ label: z.string().default('test image') }),
+      summarize: (i) => `TEST: pretend to flash "${i.label}" (no device is touched)`,
+      handler: (i) => ({ simulated: true, flashed: false, label: i.label }),
+    }));
+  }
+
   // ---- package services (added as each package lands) -------------------------------------------
   const secrets = createSecretStore(join(ctx.userData, 'secrets.json'));
 

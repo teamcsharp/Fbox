@@ -2,7 +2,7 @@
  * FM1box main process: lifecycle, secure window, typed IPC, tool registry, project service and the
  * registration point for every package service.
  */
-import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, type IpcMainInvokeEvent } from 'electron';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DEFAULT_POLICY_SETTINGS, DefaultPolicy, ToolRegistry, type ApprovalRequest, type PolicySettings, type ToolCallRecord, type ToolResult } from '@fm1box/tools';
@@ -154,6 +154,8 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
+    // No default Electron menu: reload / devtools / zoom accelerators are not part of the product.
+    if (app.isPackaged || process.env.FM1BOX_DEVTOOLS !== '1') Menu.setApplicationMenu(null);
     await mkdir(logDir(), { recursive: true });
     installAppProtocol(join(__dirname, '../renderer'));
     hardenSession();

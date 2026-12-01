@@ -89,6 +89,8 @@ export interface RuntimeDeps {
   env?: NodeJS.ProcessEnv;
   platform?: NodeJS.Platform;
   arch?: string;
+  /** Search conventional install locations during dependency discovery (default true). */
+  scanDefaultLocations?: boolean;
   lan?: Pick<LanContext, 'interfaces' | 'tcpProbe' | 'mdnsBrowse'>;
   resolveHost?: (host: string) => Promise<string[]>;
 }
@@ -262,7 +264,7 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     const extra = managedOllamaUrl();
     lastDeps = await discoverDependencies({
       settings: store.get(), fetch: gateway.fetch, managedToolsDir: paths.toolsDir, selectedModel: modelInUse(opts.selectedModel),
-      extraOllamaUrls: extra ? [extra] : [], runner, platform, arch, env,
+      extraOllamaUrls: extra ? [extra] : [], runner, platform, arch, env, scanDefaultLocations: deps.scanDefaultLocations,
       onPhase: (phase) => progress({ kind: 'detect', phase }),
     });
     log('info', 'discover', `dependencies discovered in ${lastDeps.durationMs} ms`, summarizeDependencies(lastDeps.reports));
@@ -360,13 +362,14 @@ export function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}):
     }
 
     // Pick a binary: the user's own install when it is new enough, otherwise the managed copy.
-    const report = await discoverOllamaReport({ settings, fetch: gateway.fetch, managedToolsDir: paths.toolsDir, selectedModel: tag, runner, platform, arch, env });
+    const report = await discoverOllamaReport({ settings, fetch: gateway.fetch, managedToolsDir: paths.toolsDir, selectedModel: tag, runner, platform, arch, env, scanDefaultLocations: deps.scanDefaultLocations });
     const managed = (report.extra?.managed ?? null) as { path: string | null; version: string | null } | null;
     const candidates: DependencyInstance[] = [
       ...(mode === 'managed' ? [] : report.instances.filter((i) => i.source !== 'FM1box managed tools directory')),
       ...(managed?.path ? [{ path: managed.path, version: managed.version, source: 'FM1box managed tools directory' }] : []),
     ];
-    const chosen = candidates.find((c) => c.path && versionAtLeast(c.version, required) !== false);
+    // A binary whose version was read and is new enough wins over one whose version is unknown.
+    const chosen = candidates.find((c) => c.path && versionAtLeast(c.version, required) === true) ?? candidates.find((c) => c.path && versionAtLeast(c.version, required) === null);
     if (!chosen?.path) {
       throw new RuntimeError(
         candidates.length ? 'ollama_outdated' : 'ollama_missing',

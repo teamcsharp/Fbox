@@ -194,6 +194,7 @@ export class Fm1Emulator {
   private shortRenders = 0;
   private framesRendered = 0;
   private potValue = 900;
+  private budgetScale = 1;
 
   // cached views (rebuilt when the wasm memory grows)
   private memBuffer: ArrayBufferLike | null = null;
@@ -365,8 +366,16 @@ export class Fm1Emulator {
 
   /** Run budget (cpu0 instructions) for one real-time quantum: generous while booting, 1.5 quanta once audio plays (upstream worklet.js). */
   realtimeBudget(frames: number): number {
-    return this.playing && this.aheadFrames > 0 ? Math.ceil(this.mhzNow * 1e6 * 1.5 * frames / EMU_SAMPLE_RATE) : this.mhzNow * 1e6 * 0.02;
+    const full = this.playing && this.aheadFrames > 0 ? Math.ceil(this.mhzNow * 1e6 * 1.5 * frames / EMU_SAMPLE_RATE) : this.mhzNow * 1e6 * 0.02;
+    return this.budgetScale >= 1 ? full : Math.max(20000, Math.floor(full * this.budgetScale));
   }
+  /**
+   * Scale the real-time run budget (0..1]. A host that cannot emulate in real time lowers it so a quantum
+   * returns in time with a short render (an audible gap that is counted) instead of stalling the audio thread.
+   */
+  setBudgetScale(scale: number): void { this.budgetScale = scale > 1 ? 1 : scale < 0.05 ? 0.05 : scale; }
+  /** Bytes of WebAssembly linear memory currently committed by the core. */
+  memoryBytes(): number { return this.x.memory.buffer.byteLength; }
 
   /** The 240x240 RGB565 framebuffer (a live view: copy it if it must outlive the next render). */
   lcd(): Uint16Array {

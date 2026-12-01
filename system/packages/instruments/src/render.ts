@@ -163,3 +163,22 @@ export function decodeWav(bytes: Uint8Array): StereoBuffer {
   }
   return { left, right, sampleRate };
 }
+
+/**
+ * Convert to the device block format: interleaved stereo, signed Q23 in int32 (rounded to nearest,
+ * saturated). Mirrors `fm1box_q23()` in the emitted C exactly.
+ */
+export function toQ23Interleaved(buf: StereoBuffer): Int32Array {
+  const frames = buf.left.length, out = new Int32Array(frames * 2);
+  for (let i = 0; i < frames; i++) {
+    out[2 * i] = q23(buf.left[i]!);
+    out[2 * i + 1] = q23(buf.right[i]!);
+  }
+  return out;
+}
+function q23(x: number): number {
+  const y = Math.fround(x * 8388608);
+  if (!(y > -8388608)) return -8388608;
+  if (y >= 8388607) return 8388607;
+  return Math.trunc(Math.fround(y + (y >= 0 ? 0.5 : -0.5)));
+}

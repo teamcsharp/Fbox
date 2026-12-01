@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T14:09:15.699Z",
+  "ranAt": "2026-12-01T14:12:17.233Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,9 +7,9 @@
       "file": "01-foundation.e2e.mjs",
       "name": "app launches and exposes only the narrow bridge",
       "status": "PASS",
-      "durationMs": 4772,
+      "durationMs": 5460,
       "metrics": {
-        "launchToBridgeMs": 3920,
+        "launchToBridgeMs": 4239,
         "electron": "45.5.0",
         "crossOriginIsolated": true
       },
@@ -19,7 +19,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "renderer cannot reach the network, navigate away or open windows",
       "status": "PASS",
-      "durationMs": 4812,
+      "durationMs": 8065,
       "metrics": {},
       "error": null
     },
@@ -27,7 +27,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "malformed and unknown tool calls return structured errors",
       "status": "PASS",
-      "durationMs": 5582,
+      "durationMs": 6380,
       "metrics": {},
       "error": null
     },
@@ -35,7 +35,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "project is created, edited, undone, autosaved and restored after restart",
       "status": "PASS",
-      "durationMs": 9795,
+      "durationMs": 11254,
       "metrics": {},
       "error": null
     },
@@ -43,12 +43,13 @@
       "file": "02-shell.e2e.mjs",
       "name": "welcome → create project → navigator shows it",
       "status": "PASS",
-      "durationMs": 5709,
+      "durationMs": 5617,
       "metrics": {
-        "shellFirstRenderMs": 131.3,
-        "firstRenderSinceNavigationMs": 432.2,
-        "registrationMs": 1.9,
-        "mirrorReadyMs": 21.8
+        "shellFirstCommitMs": 21.1,
+        "shellFirstRenderMs": 129.8,
+        "firstRenderSinceNavigationMs": 429.1,
+        "registrationMs": 1.3,
+        "mirrorReadyMs": 21.6
       },
       "error": null
     },
@@ -56,7 +57,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo",
       "status": "PASS",
-      "durationMs": 8716,
+      "durationMs": 8509,
       "metrics": {},
       "error": null
     },
@@ -64,7 +65,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "workspace switching changes panels, layouts persist per workspace and across relaunch",
       "status": "PASS",
-      "durationMs": 12656,
+      "durationMs": 15162,
       "metrics": {},
       "error": null
     },
@@ -72,7 +73,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "command palette opens, filters and runs commands; shortcuts stay out of text fields",
       "status": "PASS",
-      "durationMs": 7438,
+      "durationMs": 7471,
       "metrics": {},
       "error": null
     },
@@ -80,12 +81,12 @@
       "file": "02-shell.e2e.mjs",
       "name": "editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step",
       "status": "PASS",
-      "durationMs": 9841,
+      "durationMs": 9572,
       "metrics": {
-        "scrubFrames": 176,
-        "scrubMaxFrameMs": 5.2,
+        "scrubFrames": 160,
+        "scrubMaxFrameMs": 5.3,
         "scrubMeanFrameMs": 5,
-        "typingMaxFrameMs": 40
+        "typingMaxFrameMs": 35
       },
       "error": null
     },
@@ -93,7 +94,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "approval modal: queue, details, Deny and Approve answer the request; flash needs a typed confirmation",
       "status": "PASS",
-      "durationMs": 6780,
+      "durationMs": 6898,
       "metrics": {
         "approvalPath": "approval:request emitted by the main process in-test; decisions observed at the fm1box:approval:respond IPC handler (no approval-requiring tool is registered, so no tool call was resolved end to end)"
       },
@@ -103,9 +104,9 @@
       "file": "03-archives.e2e.mjs",
       "name": "project exports on one machine and imports intact on another",
       "status": "PASS",
-      "durationMs": 12106,
+      "durationMs": 11132,
       "metrics": {
-        "archiveBytes": 1587
+        "archiveBytes": 1582
       },
       "error": null
     },
@@ -113,7 +114,7 @@
       "file": "03-archives.e2e.mjs",
       "name": "element archives round-trip into another project as one undo step",
       "status": "PASS",
-      "durationMs": 6651,
+      "durationMs": 5229,
       "metrics": {},
       "error": null
     },
@@ -121,7 +122,7 @@
       "file": "03-archives.e2e.mjs",
       "name": "unsafe and corrupted archives are rejected and nothing is written",
       "status": "PASS",
-      "durationMs": 4601,
+      "durationMs": 5145,
       "metrics": {},
       "error": null
     }

@@ -214,6 +214,8 @@ export interface SelectionState {
   focus: 'widget' | 'screen' | 'node' | 'graph' | 'instrument' | 'flowEdge' | 'motion' | 'asset' | 'file' | null;
   /** Deployment explorer selection (path or artifact id). */
   fileRef: string | null;
+  assetId: string | null;
+  selectAsset: (id: string | null) => void;
   selectScreen: (id: string | null) => void;
   selectWidgets: (ids: string[], additive?: boolean) => void;
   selectGraph: (id: string | null) => void;
@@ -225,7 +227,8 @@ export interface SelectionState {
 }
 
 export const useSelection = create<SelectionState>((set) => ({
-  screenId: null, widgetIds: [], graphId: null, nodeIds: [], instrumentId: null, flowEdgeId: null, motionId: null, focus: null, fileRef: null,
+  screenId: null, widgetIds: [], graphId: null, nodeIds: [], instrumentId: null, flowEdgeId: null, motionId: null, focus: null, fileRef: null, assetId: null,
+  selectAsset: (id) => set({ assetId: id, focus: id ? 'asset' : null }),
   selectScreen: (id) => set({ screenId: id, widgetIds: [], focus: id ? 'screen' : null }),
   selectWidgets: (ids, additive) => set((s) => {
     const next = additive ? [...new Set([...s.widgetIds.filter((w) => !ids.includes(w)), ...ids.filter((w) => !s.widgetIds.includes(w))])] : ids;

@@ -24,6 +24,8 @@ const OP_CTL = 1, OP_MIX = 2, OP_RUN = 3;
 const RELEASE_SILENCE_SECONDS = 0.02;
 const SILENCE = 3e-5;
 const NOTE_STACK = 16;
+/** Routing arithmetic is rounded to float32 at every step, exactly like the emitted C. */
+const fr = Math.fround;
 
 export interface Tap {
   id: string;
@@ -338,13 +340,13 @@ export class GraphProcessor {
           const dst = sumAudio[k]!, src = sumAudio[k + 1]! + aBase, gain = consts[sumAudio[k + 2]!]!;
           for (let i = 0; i < n; i++) {
             const x = A[src + i]!;
-            A[dst + i] = A[dst + i]! + x * gain;
+            A[dst + i] = A[dst + i]! + fr(x * gain);
             const ax = x < 0 ? -x : x;
             if (ax > pk) pk = ax;
           }
         }
         peak[v] = pk;
-        for (let k = 0; k < sumCtl.length; k += 3) C[sumCtl[k]!] = C[sumCtl[k]!]! + C[sumCtl[k + 1]! + cBase]! * consts[sumCtl[k + 2]!]!;
+        for (let k = 0; k < sumCtl.length; k += 3) C[sumCtl[k]!] = C[sumCtl[k]!]! + fr(C[sumCtl[k + 1]! + cBase]! * consts[sumCtl[k + 2]!]!);
       }
     }
     // free released voices once they have been silent for a while
@@ -378,7 +380,7 @@ export class GraphProcessor {
         const dst = prog[pc + 1]! + (prog[pc + 2] === 1 ? cBase : 0), bi = prog[pc + 3]!, clamp = prog[pc + 4]!, k = prog[pc + 5]!, terms = prog[pc + 6]!;
         pc += 7;
         let x = bi >= 0 ? base[bi]! : 0;
-        for (let t = 0; t < terms; t++, pc += 3) x += C[prog[pc]! + (prog[pc + 1] === 1 ? cBase : 0)]! * consts[prog[pc + 2]!]!;
+        for (let t = 0; t < terms; t++, pc += 3) x = fr(x + fr(C[prog[pc]! + (prog[pc + 1] === 1 ? cBase : 0)]! * consts[prog[pc + 2]!]!));
         if (clamp === 1) {
           const lo = consts[k]!, hi = consts[k + 1]!;
           x = x > lo ? x : lo; // also maps NaN to the minimum
@@ -391,7 +393,7 @@ export class GraphProcessor {
         for (let t = 0; t < terms; t++, pc += 3) {
           const src = prog[pc]! + (prog[pc + 1] === 1 ? aBase : 0), gain = consts[prog[pc + 2]!]!;
           if (t === 0 && acc === 0) for (let i = 0; i < n; i++) A[dst + i] = A[src + i]! * gain;
-          else for (let i = 0; i < n; i++) A[dst + i] = A[dst + i]! + A[src + i]! * gain;
+          else for (let i = 0; i < n; i++) A[dst + i] = A[dst + i]! + fr(A[src + i]! * gain);
         }
       }
     }

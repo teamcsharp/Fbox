@@ -23,7 +23,7 @@ export type MdBlock =
 export function inlineText(s: string): string {
   return s
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, (_m, alt: string) => (alt ? `[image: ${alt}]` : '[image]'))
-    .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_m, t: string, u: string) => (/^https?:/i.test(u) ? `${t} (${u})` : t))
+    .replace(/\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/g, (_m, t: string, u: string) => (/^https?:/i.test(u) ? `${t} (${u})` : t))
     .replace(/<\/?[a-zA-Z][^>]*>/g, '')
     .replace(/(\*\*|__)(.+?)\1/g, '$2')
     .replace(/(^|[\s(])[*_]([^*_\n]+)[*_](?=[\s).,;:!?]|$)/g, '$1$2')
@@ -36,6 +36,7 @@ export function normalizeHeading(title: string): string {
   return inlineText(title)
     .toLowerCase()
     .normalize('NFKD')
+    .replace(/^[#\s]+/, '')
     .replace(/^[\d.)\s]+(?=\D)/, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();

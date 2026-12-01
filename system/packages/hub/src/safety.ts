@@ -246,7 +246,9 @@ export function readZipEntry(bytes: Uint8Array, e: ZipEntry): Uint8Array {
   if (e.method !== 8) throw new ArchiveError('unsupported_compression', `Unsupported compression method ${e.method}.`);
   let out: Uint8Array;
   try {
-    out = inflateSync(data, { out: new Uint8Array(e.size) });
+    // One spare byte: a member that inflates past its declared size fills it and is caught below, while memory
+    // stays bounded by the (already validated) declared size.
+    out = inflateSync(data, { out: new Uint8Array(e.size + 1) });
   } catch {
     throw new ArchiveError('corrupt_archive', `Member "${e.name}" does not inflate to its declared size (${e.size} bytes).`);
   }

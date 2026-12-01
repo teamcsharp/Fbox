@@ -16,7 +16,7 @@
  * a time (`renderTransitionBand`) — which is the only way the FM-1 firmware can draw (it has a
  * 240x16 band buffer and no full framebuffer).
  */
-import type { Easing, Motion, MotionTrack } from '@fm1box/project-model';
+import type { Easing, Motion, MotionTrack, Project, Widget } from '@fm1box/project-model';
 import { clampTrackValue, easeQ15, lerpQ15, MAX_MOTION_MS, timeToQ15 } from './easing';
 
 export type MotionProperty = MotionTrack['property'];
@@ -33,6 +33,9 @@ export const MOTION_DIRECTIONS: readonly MotionDirection[] = ['left', 'right', '
 export const LAYER_TARGETS = ['from', 'to', 'sprite'] as const;
 export type LayerTarget = (typeof LAYER_TARGETS)[number];
 export const MAX_KEYFRAMES_PER_TRACK = 255;
+
+/** Properties a track may animate on a widget: its rectangle (Widget.x/y/w/h) and its `frame` prop. */
+export const WIDGET_TRACK_PROPERTIES = ['x', 'y', 'w', 'h', 'frame'] as const;
 
 export interface MotionEnv {
   /** Display size in pixels. */
@@ -210,6 +213,38 @@ export function motionRequirements(motion: Motion, env: MotionEnv): { widgetTarg
   return { widgetTargets, sprite };
 }
 
+/**
+ * Apply sampled widget-track values to one screen: x/y/w/h replace the widget rectangle, `frame`
+ * replaces `props.frame`. Returns the same project when nothing on that screen is animated;
+ * otherwise a copy that shares everything untouched (so renderers can cache by identity).
+ */
+export function applyWidgetOverrides(project: Project, screenId: string, overrides: WidgetOverrides): Project {
+  const screen = project.screens[screenId];
+  if (!screen || Object.keys(overrides).length === 0) return project;
+  const patch = (widgets: Widget[]): Widget[] => {
+    let changed = false;
+    const next = widgets.map((w) => {
+      let out = w;
+      const o = Object.prototype.hasOwnProperty.call(overrides, w.id) ? overrides[w.id] : undefined;
+      if (o) {
+        out = { ...w };
+        for (const k of ['x', 'y', 'w', 'h'] as const) if (o[k] !== undefined) out[k] = o[k]!;
+        if (o.frame !== undefined) out.props = { ...w.props, frame: o.frame };
+      }
+      if (w.children) {
+        const kids = patch(w.children);
+        if (kids !== w.children) out = { ...out, children: kids };
+      }
+      if (out !== w) changed = true;
+      return out;
+    });
+    return changed ? next : widgets;
+  };
+  const widgets = patch(screen.widgets);
+  if (widgets === screen.widgets) return project;
+  return { ...project, screens: { ...project.screens, [screenId]: { ...screen, widgets } } };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Static checks
 // ---------------------------------------------------------------------------------------------
@@ -219,7 +254,7 @@ export interface MotionFinding {
   code:
     | 'layer_scale_unsupported' | 'duration_too_long' | 'too_many_keyframes' | 'sprite_missing'
     | 'opacity_out_of_range' | 'opacity_looks_normalised' | 'keyframe_outside_duration' | 'value_clamped'
-    | 'end_state_mismatch' | 'duplicate_track' | 'frame_out_of_range' | 'empty_custom';
+    | 'end_state_mismatch' | 'duplicate_track' | 'frame_out_of_range' | 'empty_custom' | 'widget_property_unsupported';
   message: string;
   track?: number;
 }
@@ -255,6 +290,9 @@ export function checkMotion(motion: Motion, env: MotionEnv): MotionFinding[] {
       } else if (vals.every((v) => v <= 1) && vals.some((v) => v > 0)) {
         out.push({ severity: 'warning', code: 'opacity_looks_normalised', track: i, message: `Opacity on ${tr.target} only uses 0..1 — opacity is 0..255 here, so this layer stays invisible.` });
       }
+    }
+    if (!isLayerTarget(tr.target) && !(WIDGET_TRACK_PROPERTIES as readonly string[]).includes(tr.property)) {
+      out.push({ severity: 'error', code: 'widget_property_unsupported', track: i, message: `Track ${tr.target}.${tr.property}: widgets can only animate ${WIDGET_TRACK_PROPERTIES.join(', ')} (the screen renderer has no per-widget ${tr.property}). Animate the whole screen layer ("from"/"to") instead.` });
     }
     if (isLayerTarget(tr.target) && (tr.property === 'w' || tr.property === 'h')) {
       out.push({ severity: 'error', code: 'layer_scale_unsupported', track: i, message: `Track ${tr.target}.${tr.property} would scale a whole layer; the device has no scaler. Use clipW/clipH (reveal) or x/y (move).` });

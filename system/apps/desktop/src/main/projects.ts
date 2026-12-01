@@ -238,7 +238,7 @@ export function registerProjectTools(registry: ToolRegistry, service: ProjectSer
       handler: (input) => {
         const s = service.getStore();
         return {
-          canUndo: s?.canUndo ?? false, canRedo: s?.canRedo ?? false, revision: s?.revision ?? 0,
+          canUndo: s?.canUndo ?? false, canRedo: s?.canRedo ?? false, revision: s?.revision ?? 0, dirty: s?.dirty ?? false,
           recent: s ? s.history().slice(-input.limit || s.history().length).slice(-input.limit).map((h) => ({ label: h.label, source: h.source, at: h.at })) : [],
         };
       },

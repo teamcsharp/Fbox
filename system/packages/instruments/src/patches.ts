@@ -109,7 +109,7 @@ export const INSTRUMENT_TEMPLATES: InstrumentTemplate[] = [
       .connect('envAmp.out', 'amp.a').connect('note.vel', 'amp.b')
       .connect('note.pitch', 'mod.pitch').connect('note.pitch', 'car.pitch')
       .connect('envMod.out', 'mod.env').connect('amp.out', 'car.env')
-      .connect('mod.out', 'car.pm', 0.8)
+      .connect('mod.out', 'car.pm', 0.4)
       .connect('car.out', 'bus.in').connect('bus.out', 'out.in')
       .expose('ratio', 'Mod ratio', ['mod.ratio'], { cc: 20 })
       .expose('index', 'Mod level', ['mod.level'], { cc: 74 })

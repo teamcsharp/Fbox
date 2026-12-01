@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T14:07:25.176Z",
+  "generatedAt": "2026-12-01T14:12:00.372Z",
   "host": {
     "platform": "win32",
     "arch": "x64",
@@ -42,13 +42,13 @@
       "name": "Zig 0.17.1 (host C compiler: zig cc)",
       "version": "0.17.1",
       "role": "host-compiler",
-      "state": "missing",
-      "origin": null,
-      "root": null,
-      "filesChecked": 0,
-      "filesMatched": 0,
+      "state": "found",
+      "origin": "managed",
+      "root": "system/.cache/toolchains/zig-0.17.1",
+      "filesChecked": 1,
+      "filesMatched": 1,
       "mismatches": [],
-      "identity": null,
+      "identity": "25bc4fdbade3d5c5e6ced30d45b13d649acd5b117eebeacea454aa60be5ac044",
       "contractFrom": "install-lock",
       "contractEvidence": "Archive sha256 from https://ziglang.org/download/index.json (fetched 2026-12-01). Per-file hashes are written to .fm1box-toolchain.json from the verified archive when it is unpacked.",
       "archive": {
@@ -66,7 +66,7 @@
         "note": "Zig is MIT-licensed; the bundled LLVM/clang, musl and libc headers carry their own permissive licences, shipped in the archive.",
         "evidence": "https://ziglang.org/download/index.json (2026-12-01); LICENSE in each archive"
       },
-      "remediation": "Not installed. Call toolchain.provision with id=\"zig-0.17.1\" (Downloads the official archive for this host, verifies its sha256 against the index and unpacks it with a path-traversal guard.) or, if you already have it, set FM1BOX_ZIG, or call toolchain.setPath with id=\"zig-0.17.1\"."
+      "remediation": null
     },
     {
       "id": "pi32v2-llvm-23.1.6-2",
@@ -136,6 +136,30 @@
           "detail": "3 files from C:\\_tools\\Fbox\\vendor\\hub-samples\\dinghy-0.6.1\\dinghy-0.6.1.fwsc, all sha256 match the upstream pin"
         }
       ]
+    },
+    "zig-0.17.1": {
+      "at": "2026-12-01T14:12:00.355Z",
+      "steps": [
+        {
+          "step": "download",
+          "detail": "https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip -> 100343666 bytes, sha256 b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e (matches the vendor index), resumed from byte 100343666"
+        },
+        {
+          "step": "extract",
+          "detail": "19520 files, 378964486 bytes, tree digest 248749a5f749da328aa82525694cde9c2a88737380b7db58bfed42ba3c21d056"
+        },
+        {
+          "step": "verify",
+          "detail": "1/1 contracted files match (install-lock); identity 25bc4fdbade3d5c5e6ced30d45b13d649acd5b117eebeacea454aa60be5ac044"
+        }
+      ],
+      "download": {
+        "url": "https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip",
+        "bytes": 100343666,
+        "sha256": "b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e",
+        "resumedFrom": 100343666
+      },
+      "installerLog": null
     }
   }
 }

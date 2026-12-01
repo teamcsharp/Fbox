@@ -30,6 +30,11 @@ export interface DiscoverOptions {
   selectedModel?: string | null;
   /** Additional Ollama base URLs to check (e.g. the managed instance on its own port). */
   extraOllamaUrls?: string[];
+  /**
+   * Look in the conventional install locations (Program Files, /opt, /usr/local/bin, ~ …) in addition
+   * to PATH, settings and environment variables. Default true; tests turn it off to be machine-independent.
+   */
+  scanDefaultLocations?: boolean;
   onPhase?: (phase: string) => void;
   runner?: Runner;
   platform?: NodeJS.Platform;
@@ -49,6 +54,7 @@ interface Ctx {
   arch: string;
   env: NodeJS.ProcessEnv;
   settings: Settings;
+  scanDefaults: boolean;
   /** macOS: /usr/bin developer-tool shims open an install dialog when the Command Line Tools are absent. */
   macShimsUsable: boolean;
 }
@@ -157,7 +163,7 @@ async function discoverOllama(ctx: Ctx, fetch: GatewayFetch, opts: DiscoverOptio
       : ['/usr/local/bin/ollama', '/usr/bin/ollama', path.join(home, '.local', 'bin', 'ollama')];
   const onPath = await findOnPath('ollama', ctx.env, ctx.platform);
   const configured = ctx.settings.toolchains.ollamaPath;
-  const candidates = await uniquePaths([configured, ...onPath, ...defaults]);
+  const candidates = await uniquePaths([configured, ...onPath, ...(ctx.scanDefaults ? defaults : [])]);
   const instances: DependencyInstance[] = [];
   await Promise.all(candidates.map(async (file) => {
     // `ollama --version` only prints versions (it does not start a server).
@@ -208,7 +214,9 @@ async function discoverBlender(ctx: Ctx): Promise<DependencyReport> {
   };
   if (ctx.settings.toolchains.blenderPath) sourceOf.set(ctx.settings.toolchains.blenderPath, 'settings (toolchains.blenderPath)');
   for (const p of await findOnPath('blender', ctx.env, ctx.platform)) add(p, 'PATH');
-  if (ctx.platform === 'win32') {
+  if (!ctx.scanDefaults) {
+    /* only PATH and the configured path */
+  } else if (ctx.platform === 'win32') {
     for (const pf of [ctx.env.ProgramFiles, ctx.env['ProgramFiles(x86)']]) {
       if (!pf) continue;
       for (const dir of await listDirs(path.join(pf, 'Blender Foundation'), /^blender/i)) add(path.join(dir, 'blender.exe'), 'Program Files\\Blender Foundation');
@@ -282,7 +290,7 @@ async function discoverGhidra(ctx: Ctx, java: { major: number | null; version: s
     : ctx.platform === 'darwin' ? ['/Applications', home, '/opt', '/usr/local'] : ['/opt', home, '/usr/share', '/usr/local', path.join(home, 'tools')];
   const dirs: [string, string][] = [];
   for (const [d, source] of explicit) if (d) dirs.push([d, source]);
-  for (const root of roots) if (root) for (const d of await listDirs(root, /^ghidra/i)) dirs.push([d, `found under ${root}`]);
+  if (ctx.scanDefaults) for (const root of roots) if (root) for (const d of await listDirs(root, /^ghidra/i)) dirs.push([d, `found under ${root}`]);
   const instances: DependencyInstance[] = [];
   const seen = new Set<string>();
   for (const [dir, source] of dirs) {
@@ -346,7 +354,7 @@ async function discoverPython(ctx: Ctx): Promise<DependencyReport> {
 
 async function discoverCCompilers(ctx: Ctx, zigFound: boolean): Promise<DependencyReport> {
   const instances: DependencyInstance[] = [];
-  if (ctx.platform === 'win32') {
+  if (ctx.platform === 'win32' && ctx.scanDefaults) {
     const pf86 = ctx.env['ProgramFiles(x86)'];
     const vswhere = pf86 ? path.join(pf86, 'Microsoft Visual Studio', 'Installer', 'vswhere.exe') : null;
     if (vswhere && (await isFile(vswhere))) {
@@ -396,7 +404,7 @@ async function discoverJieli(ctx: Ctx): Promise<DependencyReport> {
   const dirs: [string, string][] = ctx.settings.toolchains.jieliDirs.map((d) => [d, 'settings (toolchains.jieliDirs)']);
   if (ctx.env.FM1_PI32_TOOLCHAIN) dirs.push([ctx.env.FM1_PI32_TOOLCHAIN, 'FM1_PI32_TOOLCHAIN environment variable']);
   // The location the official SDK README names; only reported when it actually exists.
-  if (ctx.platform === 'win32' && (await isDirectory('C:\\JL\\pi32'))) dirs.push(['C:\\JL\\pi32', 'default install location named by the official SDK']);
+  if (ctx.scanDefaults && ctx.platform === 'win32' && (await isDirectory('C:\\JL\\pi32'))) dirs.push(['C:\\JL\\pi32', 'default install location named by the official SDK']);
   const obs: JieliDirObservation[] = [];
   const seen = new Set<string>();
   for (const [dir, source] of dirs) {
@@ -415,7 +423,7 @@ async function makeCtx(opts: DiscoverOptions): Promise<{ ctx: Ctx; fetch: Gatewa
   const settings = opts.settings ?? defaultSettings();
   const platform = opts.platform ?? process.platform;
   const runner = opts.runner ?? run;
-  const ctx: Ctx = { runner, platform, arch: opts.arch ?? process.arch, env: opts.env ?? process.env, settings, macShimsUsable: true };
+  const ctx: Ctx = { runner, platform, arch: opts.arch ?? process.arch, env: opts.env ?? process.env, settings, scanDefaults: opts.scanDefaultLocations !== false, macShimsUsable: true };
   if (platform === 'darwin') ctx.macShimsUsable = (await runner('xcode-select', ['-p'], { timeoutMs: 4000 })).ok;
   const fetch = opts.fetch ?? createNetGateway({ getSettings: () => settings, log: () => undefined }).fetch;
   return { ctx, fetch };
