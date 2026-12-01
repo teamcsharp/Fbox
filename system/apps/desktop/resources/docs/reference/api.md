@@ -6,7 +6,7 @@ version: 0.1.0
 
 # FM1box API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2534 of 3367 exports are documented (75.3%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2560 of 3387 exports are documented (75.6%).
 
 ## @fm1box/agent
 
@@ -4491,6 +4491,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **BASE\_CSS** (const) — Shared base stylesheet (every exported page includes it).
   `const BASE_CSS`
 
+- **FirmwareCardMedia** (interface) — What the firmware hub can tell this style about a firmware it names: the maker's cached hero, logo and accent colour (raster data URIs, in the app only — exported files never embed maker imagery) and a credit with the source.
+  `interface FirmwareCardMedia`
+
 ### packages/docs/src/ui.tsx
 
 - **DocSource** (interface) — Source of a document for the docs.\* tools (mirrors the zod schema in node.ts).
@@ -5205,6 +5208,67 @@ Exported functions, types and constants of every package, with their docstrings 
 - **resumableDownload** (function) — _undocumented_
   `async function resumableDownload(lib: Library, req: DownloadRequest): Promise<DownloadResult>`
 
+### packages/hub/src/media-node.ts
+
+- **MediaServiceOptions** (interface) — Options of the media cache.
+  `interface MediaServiceOptions`
+
+- **MediaJob** (interface) — State of the background refresh job.
+  `interface MediaJob`
+
+- **fixtureRewrite** (function) — Build the test rewrite pair for a fixture base URL (\`FM1BOX\_HUB\_MEDIA\_BASE\`, honoured only when FM1BOX\_E2E=1).
+  `function fixtureRewrite(base: string):`
+
+- **MediaService** (class) — The maker imagery cache and fetcher.
+  `class MediaService`
+
+### packages/hub/src/media-ui.tsx
+
+- **MediaJobState** (interface) — Background refresh progress as reported by hub.media.list.
+  `interface MediaJobState`
+
+- **MediaThumbs** (interface) — Downscaled pictures and the accent of one firmware.
+  `interface MediaThumbs`
+
+- **HubMediaState** (interface) — Renderer state of the maker imagery.
+  `interface HubMediaState`
+
+- **useHubMedia** (const) — Store of the maker imagery shown in the renderer (shared by the browser, the workbench and the docs lookup).
+  `const useHubMedia`
+
+- **shrinkImage** (function) — Downscale a picture to at most \`max\` pixels on its long side (PNG keeps a logo's transparency, WebP otherwise) and, when asked, read its dominant accent colour. SVG always comes back as PNG, so documents get a raster image.
+  `async function shrinkImage(dataUrl: string, max: number, opts: { keepAlpha?: boolean; accent?: boolean } = {}): Promise<{ url: string; accent: string | null }>`
+
+- **loadMediaList** (function) — Read the cached media of every firmware (or some) and the background job.
+  `async function loadMediaList(ids?: string[]): Promise<void>`
+
+- **loadMediaThumbs** (function) — Load and downscale the hero and logo of one firmware from the cache, and work out its accent colour.
+  `async function loadMediaThumbs(id: string): Promise<void>`
+
+- **refreshMedia** (function) — Fetch the maker imagery of one firmware now (network; refused under strict offline). Returns an error message or null.
+  `async function refreshMedia(id: string, force = false): Promise<string | null>`
+
+- **refreshMediaInBackground** (function) — Fetch the maker imagery of many firmwares in the background (the main process caps concurrency); progress is polled.
+  `async function refreshMediaInBackground(ids: string[], force = false): Promise<string | null>`
+
+- **Credit** (function) — "© maker · source" credit; the source opens in the system browser.
+  `function Credit({ maker, href, what }: { maker: string; href: string | null; what?: string })`
+
+- **MediaThumb** (function) — Thumbnail (hero) with the maker's logo on a card / list row / header; falls back to the given element.
+  `function MediaThumb({ id, name, small, fallback }: { id: string; name: string; small?: boolean; fallback: ReactNode })`
+
+- **MediaRefreshButton** (function) — Button that fetches maker imagery for the visible firmwares in the background.
+  `function MediaRefreshButton({ ids, offline }: { ids: string[]; offline: boolean })`
+
+- **ProductPage** (function) — The maker-style product page at the top of the Workbench Overview: header in the maker's accent colour with logo, name and tagline, hero picture with a gallery, the maker's own description and README; every picture and text block credited. FM1box's own facts follow it in the Overview.
+  `function ProductPage({ fw, offline, badges }: { fw: FirmwareRecord; offline: boolean; badges?: ReactNode })`
+
+- **installDocsMediaLookup** (function) — Let the docs \`firmware-card\` style show a firmware's (or donor's) cached hero, logo and accent in the app.
+  `function installDocsMediaLookup(): void`
+
+- **mediaCss** (const) — Styles of the maker imagery (no remote resources: pictures are data URLs).
+  `const mediaCss`
+
 ### packages/hub/src/media.ts
 
 - **MediaRole** (type) — What a picture is used for on the product page.
@@ -5216,7 +5280,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ImageType** (type) — Image formats FM1box shows (recognised by content, never by extension).
   `type ImageType`
 
-- **IMAGE\_MIME** (const) — _undocumented_
+- **IMAGE\_MIME** (const) — MIME type served for each recognised image format.
   `const IMAGE_MIME: Readonly<Record<ImageType, string>> = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' }; /** One cached picture. */ export interface MediaItem { /** SHA-256 of the source `
 
 - **MediaItem** (interface) — One cached picture.
@@ -5255,13 +5319,13 @@ Exported functions, types and constants of every package, with their docstrings 
 - **isMakerHosted** (function) — True when a picture URL is hosted by the maker (their repository, their GitHub uploads, their Pages site or website).
   `function isMakerHosted(url: string, m: MakerHosts): boolean`
 
-- **RobotsRule** (interface) — _undocumented_
+- **RobotsRule** (interface) — One Allow / Disallow line of a robots.txt group.
   `interface RobotsRule`
 
-- **RobotsGroup** (interface) — _undocumented_
+- **RobotsGroup** (interface) — User-agent lines sharing one set of rules.
   `interface RobotsGroup`
 
-- **Robots** (interface) — _undocumented_
+- **Robots** (interface) — A parsed robots.txt (and its Content-Signal line, recorded for the notes).
   `interface Robots`
 
 - **parseRobots** (function) — Parse robots.txt text into groups (consecutive user-agent lines share one group).
@@ -5300,14 +5364,14 @@ Exported functions, types and constants of every package, with their docstrings 
 - **readmeTagline** (function) — The README's first real paragraph as one plain line (the maker's own tagline), or null.
   `function readmeTagline(markdown: string): string | null`
 
-- **Rgb** (type) — _undocumented_
+- **Rgb** (type) — An sRGB colour, 0..255 per channel.
   `type Rgb`
 
 - **parseCssColor** (function) — Parse \#rgb, \#rrggbb, rgb()/rgba() and a few colour names; null otherwise.
   `function parseCssColor(input: string): Rgb | null`
 
-- **toHex** (const) — _undocumented_
-  `const toHex`
+- **colorHex** (const) — \#rrggbb of a colour (channels clamped and rounded).
+  `const colorHex`
 
 - **relativeLuminance** (function) — WCAG relative luminance.
   `function relativeLuminance(c: Rgb): number`
@@ -5675,7 +5739,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **loadRecord** (function) — _undocumented_
   `async function loadRecord(id: string, force = false): Promise<void>`
 
-- **loadShot** (function) — One picture per user selection — browsing a grid never triggers a request per card.
+- **loadShot** (function) — The catalogue picture from the older picture cache (cache only, works offline). New pictures are fetched by hub.media.refresh, which also reads the maker's README, logo and website; browsing a grid never sends a request per card.
   `async function loadShot(id: string): Promise<void>`
 
 - **runJob** (function) — Run a long tool call with progress + cancel. \`key\` identifies the job in the UI (usually the firmware id).

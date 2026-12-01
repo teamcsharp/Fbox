@@ -26,6 +26,7 @@ export type MediaSource = 'catalog-picture' | 'fm1-editor-listing' | 'readme' | 
 /** Image formats FM1box shows (recognised by content, never by extension). */
 export type ImageType = 'png' | 'jpeg' | 'gif' | 'webp' | 'svg';
 
+/** MIME type served for each recognised image format. */
 export const IMAGE_MIME: Readonly<Record<ImageType, string>> = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
 
 /** One cached picture. */
@@ -164,8 +165,11 @@ export function isMakerHosted(url: string, m: MakerHosts): boolean {
 // robots.txt (RFC 9309)
 // ---------------------------------------------------------------------------------------------
 
+/** One Allow / Disallow line of a robots.txt group. */
 export interface RobotsRule { allow: boolean; path: string }
+/** User-agent lines sharing one set of rules. */
 export interface RobotsGroup { agents: string[]; rules: RobotsRule[]; crawlDelay: number | null }
+/** A parsed robots.txt (and its Content-Signal line, recorded for the notes). */
 export interface Robots { groups: RobotsGroup[]; contentSignal: string | null }
 
 /** Parse robots.txt text into groups (consecutive user-agent lines share one group). */
@@ -517,10 +521,15 @@ export function readmeTagline(markdown: string): string | null {
   const body = readmeForDisplay(markdown).replace(/```[\s\S]*?```/g, '');
   for (const para of body.split(/\n\s*\n/)) {
     const p = para.trim();
-    if (!p || /^(#|!\[|\||-{3,}|\*{3,}|>?\s*\[!|<)/.test(p) || /^[-*+]\s/.test(p) || /^\d+\.\s/.test(p)) {
-      if (p.startsWith('>') && !p.startsWith('> [!')) { const q = p.replace(/^>\s?/gm, '').trim(); if (q.length > 20) return plainLine(q); }
+    if (p.startsWith('>')) {
+      if (/^>\s*\[!/.test(p)) continue; // GitHub alert boxes ("> [!NOTE]") are not taglines
+      const q = plainLine(p.replace(/^>\s?/gm, ''));
+      if (q.length >= 20) return q;
       continue;
     }
+    if (!p || /^(#|!\[|\||-{3,}|\*{3,}|<)/.test(p) || /^[-*+]\s/.test(p) || /^\d+\.\s/.test(p)) continue;
+    // Install hints and admonitions are not taglines.
+    if (/^\W*(tl;?dr|note|warning|important|caution|tip)\b/i.test(p)) continue;
     const line = plainLine(p);
     if (line.length >= 20) return line;
   }
@@ -535,6 +544,7 @@ function plainLine(s: string): string {
 // Colour: dominant accent, contrast
 // ---------------------------------------------------------------------------------------------
 
+/** An sRGB colour, 0..255 per channel. */
 export type Rgb = [number, number, number];
 
 /** Parse #rgb, #rrggbb, rgb()/rgba() and a few colour names; null otherwise. */
@@ -549,6 +559,7 @@ export function parseCssColor(input: string): Rgb | null {
   const named: Record<string, Rgb> = { black: [0, 0, 0], white: [255, 255, 255], red: [255, 0, 0], blue: [0, 0, 255], green: [0, 128, 0], orange: [255, 165, 0], purple: [128, 0, 128] };
   return named[s] ?? null;
 }
+/** #rrggbb of a colour (channels clamped and rounded). */
 export const colorHex = (c: Rgb): string => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
 
 /** WCAG relative luminance. */

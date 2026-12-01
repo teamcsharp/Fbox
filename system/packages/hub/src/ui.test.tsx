@@ -9,6 +9,7 @@ import { randomBytes, readBytes, SAMPLES, skipReason } from './test-helpers';
 import {
   combineImportOutcomes, importTypedPath, CompareView, DocsView, FirmwareHubPanel, FirmwareWorkbench, FlashMap, hubCss, HUB_WORKBENCH_TABS, MarkdownView, PackageView, registerHubUi, useHubUi, useWorkbench, workbenchTabsFor,
 } from './ui';
+import { useHubMedia } from './media-ui';
 
 const catalog = normalizeHubCatalog({
   firmwares: [
@@ -188,6 +189,20 @@ describe('FirmwareWorkbench (renderToString smoke)', () => {
     // an unknown firmware id still renders a frame instead of throwing
     expect(renderToString(<FirmwareWorkbench props={{ firmwareId: 'hub:unknown' }} />)).toContain('Loading…');
     expect(renderToString(<FirmwareWorkbench />)).toContain('No firmware selected');
+  });
+
+  it('the Overview opens with the maker\'s product page: tagline, credits, ownership note, view-on-maker link', () => {
+    const item = { key: 'k', url: 'https://raw.githubusercontent.com/hugelton/Felucca/HEAD/card.png', role: 'hero' as const, source: 'catalog-picture' as const, sourcePage: 'https://github.com/hugelton/Felucca', ref: null, alt: 'Felucca', type: 'png' as const, mime: 'image/png', bytes: 10, width: 16, height: 9, sha256: 'x', fetchedAt: '2026-12-01T00:00:00Z', maker: 'Hügelton Instruments', note: '© Hügelton Instruments' };
+    useHubMedia.setState({ media: { 'hub:felucca': { id: 'hub:felucca', name: 'Felucca', maker: 'Hügelton Instruments', fetchedAt: '2026-12-01T00:00:00Z', items: [item], tagline: 'The groove firmware <b>others</b> build on.', taglineSource: 'https://github.com/hugelton/Felucca#readme', themeColor: '#e65014', readme: null, refused: [], notes: [], viewOnMakerSite: 'https://www.baudgirl.com/fm1/' } }, thumbs: {}, busy: {}, job: null, error: null });
+    const html = renderToString(<FirmwareWorkbench props={{ firmwareId: 'hub:felucca', tab: 'hub.overview' }} />);
+    expect(html).toContain('data-testid="hub-product-page"');
+    expect(html).toContain('The groove firmware &lt;b&gt;others&lt;/b&gt; build on.'); // maker text stays text
+    expect(html).toContain('data-credit="Hügelton Instruments"');
+    expect(html).toContain('Names, logos, pictures and descriptions belong to their makers');
+    expect(html).toContain('View on the maker&#x27;s site');
+    expect(html).toContain('data-accent="#');
+    expect(html).toContain('FM1box facts');
+    expect(html.indexOf('hub-product-page')).toBeLessThan(html.indexOf('Capability: '));
   });
 
   it('a tab that throws is contained by the frame', () => {

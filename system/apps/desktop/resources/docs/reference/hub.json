@@ -151,7 +151,7 @@
     {
      "name": "parseFm1EditorHtml",
      "kind": "function",
-     "line": 399,
+     "line": 401,
      "documented": true,
      "summary": "Parse the pre-rendered listing page. Rules from docs/discovery/firmware-sources.md §2.2: one `<article class=\"firmware-entry\" id=...>` per firmware; closing tags may be wrapped (`</a\\n>`); HTML comments contain example markup and are stripped first. The watch list (`li.firmware-watch-item`) is returned separately.",
      "signature": "function parseFm1EditorHtml(html: string):",
@@ -160,7 +160,7 @@
     {
      "name": "pickFwscAsset",
      "kind": "function",
-     "line": 459,
+     "line": 467,
      "documented": true,
      "summary": "Pick the FM-1 `.fwsc` among release asset names (other devices' builds are filtered by name, §2.5).",
      "signature": "function pickFwscAsset<T extends { name: string }>(assets: readonly T[], pattern?: string | null): T | null",
@@ -169,7 +169,7 @@
     {
      "name": "normalizeFm1Editor",
      "kind": "function",
-     "line": 578,
+     "line": 587,
      "documented": false,
      "summary": "",
      "signature": "function normalizeFm1Editor(input: { items: readonly unknown[]; watchList?: readonly unknown[] }, fetchedAt: string, snapshot = false): CatalogEntry[]",
@@ -178,7 +178,7 @@
     {
      "name": "findMvaveDataScript",
      "kind": "function",
-     "line": 599,
+     "line": 608,
      "documented": true,
      "summary": "Find the generated data script in /download (its file name carries a content hash).",
      "signature": "function findMvaveDataScript(html: string, base = MVAVE_DOWNLOAD_URL): string | null",
@@ -187,7 +187,7 @@
     {
      "name": "parseMvaveDownloadsScript",
      "kind": "function",
-     "line": 634,
+     "line": 643,
      "documented": true,
      "summary": "The script defines `const SOFTWARE_DOWNLOADS = [...]` and `const FIRMWARE_DOWNLOADS = [...]`, both valid JSON arrays. Never evaluated.",
      "signature": "function parseMvaveDownloadsScript(js: string):",
@@ -196,7 +196,7 @@
     {
      "name": "normalizeMvaveDownloads",
      "kind": "function",
-     "line": 692,
+     "line": 701,
      "documented": true,
      "summary": "Records for the FM-1 items of the live data script (`supports` contains \"fm-1\").",
      "signature": "function normalizeMvaveDownloads(data: { firmware: Array<Record<string, any>>; software: Array<Record<string, any>> }, fetchedAt: string): CatalogEntry[] { const supports = (x: Record<string, any>): boolean => Array.isArray(x.supports) && x",
@@ -205,7 +205,7 @@
     {
      "name": "normalizeMvaveSnapshot",
      "kind": "function",
-     "line": 722,
+     "line": 731,
      "documented": true,
      "summary": "Records from the discovery snapshot (firmware-sources-catalog.json, sources[id=m-vave].items).",
      "signature": "function normalizeMvaveSnapshot(items: readonly unknown[], fetchedAt: string): CatalogEntry[]",
@@ -214,7 +214,7 @@
     {
      "name": "normalizeSourcesSnapshot",
      "kind": "function",
-     "line": 768,
+     "line": 777,
      "documented": true,
      "summary": "Split the discovery `firmware-sources-catalog.json` into per-source catalogues.",
      "signature": "function normalizeSourcesSnapshot(input: unknown):",
@@ -846,6 +846,187 @@
    ]
   },
   {
+   "file": "packages/hub/src/media-node.ts",
+   "symbols": [
+    {
+     "name": "MediaServiceOptions",
+     "kind": "interface",
+     "line": 35,
+     "documented": true,
+     "summary": "Options of the media cache.",
+     "signature": "interface MediaServiceOptions",
+     "tags": []
+    },
+    {
+     "name": "MediaJob",
+     "kind": "interface",
+     "line": 57,
+     "documented": true,
+     "summary": "State of the background refresh job.",
+     "signature": "interface MediaJob",
+     "tags": []
+    },
+    {
+     "name": "fixtureRewrite",
+     "kind": "function",
+     "line": 60,
+     "documented": true,
+     "summary": "Build the test rewrite pair for a fixture base URL (`FM1BOX_HUB_MEDIA_BASE`, honoured only when FM1BOX_E2E=1).",
+     "signature": "function fixtureRewrite(base: string):",
+     "tags": []
+    },
+    {
+     "name": "MediaService",
+     "kind": "class",
+     "line": 69,
+     "documented": true,
+     "summary": "The maker imagery cache and fetcher.",
+     "signature": "class MediaService",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/hub/src/media-ui.tsx",
+   "symbols": [
+    {
+     "name": "MediaJobState",
+     "kind": "interface",
+     "line": 20,
+     "documented": true,
+     "summary": "Background refresh progress as reported by hub.media.list.",
+     "signature": "interface MediaJobState",
+     "tags": []
+    },
+    {
+     "name": "MediaThumbs",
+     "kind": "interface",
+     "line": 22,
+     "documented": true,
+     "summary": "Downscaled pictures and the accent of one firmware.",
+     "signature": "interface MediaThumbs",
+     "tags": []
+    },
+    {
+     "name": "HubMediaState",
+     "kind": "interface",
+     "line": 26,
+     "documented": true,
+     "summary": "Renderer state of the maker imagery.",
+     "signature": "interface HubMediaState",
+     "tags": []
+    },
+    {
+     "name": "useHubMedia",
+     "kind": "const",
+     "line": 37,
+     "documented": true,
+     "summary": "Store of the maker imagery shown in the renderer (shared by the browser, the workbench and the docs lookup).",
+     "signature": "const useHubMedia",
+     "tags": []
+    },
+    {
+     "name": "shrinkImage",
+     "kind": "function",
+     "line": 56,
+     "documented": true,
+     "summary": "Downscale a picture to at most `max` pixels on its long side (PNG keeps a logo's transparency, WebP otherwise) and, when asked, read its dominant accent colour. SVG always comes back as PNG, so documents get a raster image.",
+     "signature": "async function shrinkImage(dataUrl: string, max: number, opts: { keepAlpha?: boolean; accent?: boolean } = {}): Promise<{ url: string; accent: string | null }>",
+     "tags": []
+    },
+    {
+     "name": "loadMediaList",
+     "kind": "function",
+     "line": 75,
+     "documented": true,
+     "summary": "Read the cached media of every firmware (or some) and the background job.",
+     "signature": "async function loadMediaList(ids?: string[]): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "loadMediaThumbs",
+     "kind": "function",
+     "line": 91,
+     "documented": true,
+     "summary": "Load and downscale the hero and logo of one firmware from the cache, and work out its accent colour.",
+     "signature": "async function loadMediaThumbs(id: string): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "refreshMedia",
+     "kind": "function",
+     "line": 111,
+     "documented": true,
+     "summary": "Fetch the maker imagery of one firmware now (network; refused under strict offline). Returns an error message or null.",
+     "signature": "async function refreshMedia(id: string, force = false): Promise<string | null>",
+     "tags": []
+    },
+    {
+     "name": "refreshMediaInBackground",
+     "kind": "function",
+     "line": 127,
+     "documented": true,
+     "summary": "Fetch the maker imagery of many firmwares in the background (the main process caps concurrency); progress is polled.",
+     "signature": "async function refreshMediaInBackground(ids: string[], force = false): Promise<string | null>",
+     "tags": []
+    },
+    {
+     "name": "Credit",
+     "kind": "function",
+     "line": 148,
+     "documented": true,
+     "summary": "\"© maker · source\" credit; the source opens in the system browser.",
+     "signature": "function Credit({ maker, href, what }: { maker: string; href: string | null; what?: string })",
+     "tags": []
+    },
+    {
+     "name": "MediaThumb",
+     "kind": "function",
+     "line": 158,
+     "documented": true,
+     "summary": "Thumbnail (hero) with the maker's logo on a card / list row / header; falls back to the given element.",
+     "signature": "function MediaThumb({ id, name, small, fallback }: { id: string; name: string; small?: boolean; fallback: ReactNode })",
+     "tags": []
+    },
+    {
+     "name": "MediaRefreshButton",
+     "kind": "function",
+     "line": 184,
+     "documented": true,
+     "summary": "Button that fetches maker imagery for the visible firmwares in the background.",
+     "signature": "function MediaRefreshButton({ ids, offline }: { ids: string[]; offline: boolean })",
+     "tags": []
+    },
+    {
+     "name": "ProductPage",
+     "kind": "function",
+     "line": 216,
+     "documented": true,
+     "summary": "The maker-style product page at the top of the Workbench Overview: header in the maker's accent colour with logo, name and tagline, hero picture with a gallery, the maker's own description and README; every picture and text block credited. FM1box's own facts follow it in the Overview.",
+     "signature": "function ProductPage({ fw, offline, badges }: { fw: FirmwareRecord; offline: boolean; badges?: ReactNode })",
+     "tags": []
+    },
+    {
+     "name": "installDocsMediaLookup",
+     "kind": "function",
+     "line": 318,
+     "documented": true,
+     "summary": "Let the docs `firmware-card` style show a firmware's (or donor's) cached hero, logo and accent in the app.",
+     "signature": "function installDocsMediaLookup(): void",
+     "tags": []
+    },
+    {
+     "name": "mediaCss",
+     "kind": "const",
+     "line": 334,
+     "documented": true,
+     "summary": "Styles of the maker imagery (no remote resources: pictures are data URLs).",
+     "signature": "const mediaCss",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "packages/hub/src/media.ts",
    "symbols": [
     {
@@ -878,16 +1059,16 @@
     {
      "name": "IMAGE_MIME",
      "kind": "const",
-     "line": 29,
-     "documented": false,
-     "summary": "",
+     "line": 30,
+     "documented": true,
+     "summary": "MIME type served for each recognised image format.",
      "signature": "const IMAGE_MIME: Readonly<Record<ImageType, string>> = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' }; /** One cached picture. */ export interface MediaItem { /** SHA-256 of the source ",
      "tags": []
     },
     {
      "name": "MediaItem",
      "kind": "interface",
-     "line": 32,
+     "line": 33,
      "documented": true,
      "summary": "One cached picture.",
      "signature": "interface MediaItem",
@@ -896,7 +1077,7 @@
     {
      "name": "MediaRefusal",
      "kind": "interface",
-     "line": 58,
+     "line": 59,
      "documented": true,
      "summary": "A URL FM1box decided not to fetch, with the reason.",
      "signature": "interface MediaRefusal",
@@ -905,7 +1086,7 @@
     {
      "name": "FirmwareMedia",
      "kind": "interface",
-     "line": 61,
+     "line": 62,
      "documented": true,
      "summary": "Everything cached for one firmware.",
      "signature": "interface FirmwareMedia",
@@ -914,7 +1095,7 @@
     {
      "name": "MEDIA_LIMITS",
      "kind": "const",
-     "line": 82,
+     "line": 83,
      "documented": true,
      "summary": "Caps for everything fetched for imagery.",
      "signature": "const MEDIA_LIMITS",
@@ -923,7 +1104,7 @@
     {
      "name": "mediaCredit",
      "kind": "function",
-     "line": 95,
+     "line": 96,
      "documented": true,
      "summary": "Credit line shown with a picture or text block.",
      "signature": "function mediaCredit(maker: string, sourcePage: string | null): string",
@@ -932,7 +1113,7 @@
     {
      "name": "MAKER_OWNERSHIP_NOTE",
      "kind": "const",
-     "line": 102,
+     "line": 103,
      "documented": true,
      "summary": "The ownership note FM1box shows next to maker imagery and text.",
      "signature": "const MAKER_OWNERSHIP_NOTE",
@@ -941,7 +1122,7 @@
     {
      "name": "isDeniedHost",
      "kind": "function",
-     "line": 109,
+     "line": 110,
      "documented": true,
      "summary": "True when the URL is on a host in DENIED_HOSTS (or a subdomain).",
      "signature": "function isDeniedHost(url: string, deny: Readonly<Record<string, string>> = DENIED_HOSTS): boolean { try { const h = new URL(url).hostname.toLowerCase(); return Object.keys(deny).some((d) => h === d || h.endsWith('.' + d)); } catch { return",
@@ -950,7 +1131,7 @@
     {
      "name": "mediaUrlRefusal",
      "kind": "function",
-     "line": 120,
+     "line": 121,
      "documented": true,
      "summary": "Why a picture / page URL must not be requested for imagery, or null. Adds to forbiddenUrlReason (hub mirrors, denied hosts, non-http schemes): credentials in the URL, and any page of The Firmware Hub (its catalogue is not a picture).",
      "signature": "function mediaUrlRefusal(url: string, deny: Readonly<Record<string, string>> = DENIED_HOSTS): string | null { const base = forbiddenUrlReason(url, deny); if (base) return base; const u = new URL(url); if (u.username || u.password) return 'U",
@@ -959,7 +1140,7 @@
     {
      "name": "githubFileToRaw",
      "kind": "function",
-     "line": 131,
+     "line": 132,
      "documented": true,
      "summary": "github.com/<o>/<r>/(blob|raw)/<ref>/<path> (and `?raw=true`) -> the same file on raw.githubusercontent.com.",
      "signature": "function githubFileToRaw(url: string): string",
@@ -968,7 +1149,7 @@
     {
      "name": "isBadge",
      "kind": "function",
-     "line": 138,
+     "line": 139,
      "documented": true,
      "summary": "True for status badges, donation buttons and similar (not maker artwork).",
      "signature": "function isBadge(url: string, alt = ''): boolean",
@@ -977,7 +1158,7 @@
     {
      "name": "MakerHosts",
      "kind": "interface",
-     "line": 148,
+     "line": 149,
      "documented": true,
      "summary": "The hosts that count as the maker's own for pictures referenced from a README or site.",
      "signature": "interface MakerHosts",
@@ -986,7 +1167,7 @@
     {
      "name": "isMakerHosted",
      "kind": "function",
-     "line": 151,
+     "line": 152,
      "documented": true,
      "summary": "True when a picture URL is hosted by the maker (their repository, their GitHub uploads, their Pages site or website).",
      "signature": "function isMakerHosted(url: string, m: MakerHosts): boolean",
@@ -995,34 +1176,34 @@
     {
      "name": "RobotsRule",
      "kind": "interface",
-     "line": 167,
-     "documented": false,
-     "summary": "",
+     "line": 169,
+     "documented": true,
+     "summary": "One Allow / Disallow line of a robots.txt group.",
      "signature": "interface RobotsRule",
      "tags": []
     },
     {
      "name": "RobotsGroup",
      "kind": "interface",
-     "line": 168,
-     "documented": false,
-     "summary": "",
+     "line": 171,
+     "documented": true,
+     "summary": "User-agent lines sharing one set of rules.",
      "signature": "interface RobotsGroup",
      "tags": []
     },
     {
      "name": "Robots",
      "kind": "interface",
-     "line": 169,
-     "documented": false,
-     "summary": "",
+     "line": 173,
+     "documented": true,
+     "summary": "A parsed robots.txt (and its Content-Signal line, recorded for the notes).",
      "signature": "interface Robots",
      "tags": []
     },
     {
      "name": "parseRobots",
      "kind": "function",
-     "line": 172,
+     "line": 176,
      "documented": true,
      "summary": "Parse robots.txt text into groups (consecutive user-agent lines share one group).",
      "signature": "function parseRobots(text: string): Robots",
@@ -1031,7 +1212,7 @@
     {
      "name": "robotsAllows",
      "kind": "function",
-     "line": 215,
+     "line": 219,
      "documented": true,
      "summary": "Whether `pathAndQuery` may be fetched by `agent` (its product token, e.g. \"FM1box\"). The most specific group wins (a group naming the token, else `*`); within it the longest matching rule wins and Allow wins a tie.",
      "signature": "function robotsAllows(robots: Robots, agent: string, pathAndQuery: string):",
@@ -1040,7 +1221,7 @@
     {
      "name": "robotsFromResponse",
      "kind": "function",
-     "line": 236,
+     "line": 240,
      "documented": true,
      "summary": "What a robots.txt answer means (RFC 9309 §2.3.1): 2xx with text = its rules; 2xx with something that is not text, or any 4xx = no restrictions; 5xx or a network failure = the host is unreachable, so nothing may be fetched.",
      "signature": "function robotsFromResponse(status: number | null, body: Uint8Array | null): Robots | 'unreachable'",
@@ -1049,7 +1230,7 @@
     {
      "name": "sniffImage",
      "kind": "function",
-     "line": 258,
+     "line": 262,
      "documented": true,
      "summary": "Recognise a supported image by its bytes (never by extension or Content-Type). SVG must be text whose root element is <svg>.",
      "signature": "function sniffImage(bytes: Uint8Array): ImageType | null",
@@ -1058,7 +1239,7 @@
     {
      "name": "imageSize",
      "kind": "function",
-     "line": 273,
+     "line": 277,
      "documented": true,
      "summary": "Pixel size from the header of a PNG / GIF / JPEG / WebP, or null when it cannot be read.",
      "signature": "function imageSize(bytes: Uint8Array, type: ImageType):",
@@ -1067,7 +1248,7 @@
     {
      "name": "sanitizeSvg",
      "kind": "function",
-     "line": 343,
+     "line": 347,
      "documented": true,
      "summary": "Reduce an SVG to static shapes: only shape / gradient / text elements and presentation attributes survive; scripts, styles sheets, event handlers, links, embedded images, animation, foreignObject, external references, DOCTYPE and entity declarations are removed. Returns null when no `<svg>` root survives or the input is too large.",
      "signature": "function sanitizeSvg(input: string): string | null",
@@ -1076,7 +1257,7 @@
     {
      "name": "PageMeta",
      "kind": "interface",
-     "line": 417,
+     "line": 421,
      "documented": true,
      "summary": "What a maker's web page says about itself: its social picture, logos / icons, brand colour and one-line description.",
      "signature": "interface PageMeta",
@@ -1085,7 +1266,7 @@
     {
      "name": "extractPageMeta",
      "kind": "function",
-     "line": 426,
+     "line": 430,
      "documented": true,
      "summary": "Read og:image / twitter:image, logos (apple-touch-icon, SVG / PNG icons, `<img>` named logo), theme-color and description.",
      "signature": "function extractPageMeta(html: string, baseUrl: string): PageMeta",
@@ -1094,7 +1275,7 @@
     {
      "name": "ReadmeImage",
      "kind": "interface",
-     "line": 470,
+     "line": 474,
      "documented": true,
      "summary": "A picture referenced from a README.",
      "signature": "interface ReadmeImage",
@@ -1103,7 +1284,7 @@
     {
      "name": "readmeImages",
      "kind": "function",
-     "line": 473,
+     "line": 477,
      "documented": true,
      "summary": "Pictures referenced from a README (markdown and inline HTML), resolved against the file's raw location.",
      "signature": "function readmeImages(markdown: string, rawBase: string): ReadmeImage[]",
@@ -1112,7 +1293,7 @@
     {
      "name": "readmeForDisplay",
      "kind": "function",
-     "line": 498,
+     "line": 502,
      "documented": true,
      "summary": "A README made fit for the safe markdown renderer of @fm1box/docs: `<img>` becomes a markdown image, badges and other HTML tags are removed (their text stays), so the maker's text reads as text and never as markup.",
      "signature": "function readmeForDisplay(markdown: string): string",
@@ -1121,7 +1302,7 @@
     {
      "name": "readmeTagline",
      "kind": "function",
-     "line": 516,
+     "line": 520,
      "documented": true,
      "summary": "The README's first real paragraph as one plain line (the maker's own tagline), or null.",
      "signature": "function readmeTagline(markdown: string): string | null",
@@ -1130,34 +1311,34 @@
     {
      "name": "Rgb",
      "kind": "type",
-     "line": 538,
-     "documented": false,
-     "summary": "",
+     "line": 548,
+     "documented": true,
+     "summary": "An sRGB colour, 0..255 per channel.",
      "signature": "type Rgb",
      "tags": []
     },
     {
      "name": "parseCssColor",
      "kind": "function",
-     "line": 541,
+     "line": 551,
      "documented": true,
      "summary": "Parse #rgb, #rrggbb, rgb()/rgba() and a few colour names; null otherwise.",
      "signature": "function parseCssColor(input: string): Rgb | null",
      "tags": []
     },
     {
-     "name": "toHex",
+     "name": "colorHex",
      "kind": "const",
-     "line": 552,
-     "documented": false,
-     "summary": "",
-     "signature": "const toHex",
+     "line": 563,
+     "documented": true,
+     "summary": "#rrggbb of a colour (channels clamped and rounded).",
+     "signature": "const colorHex",
      "tags": []
     },
     {
      "name": "relativeLuminance",
      "kind": "function",
-     "line": 555,
+     "line": 566,
      "documented": true,
      "summary": "WCAG relative luminance.",
      "signature": "function relativeLuminance(c: Rgb): number",
@@ -1166,7 +1347,7 @@
     {
      "name": "contrastRatio",
      "kind": "function",
-     "line": 560,
+     "line": 571,
      "documented": true,
      "summary": "WCAG contrast ratio of two colours (1..21).",
      "signature": "function contrastRatio(a: Rgb, b: Rgb): number",
@@ -1175,7 +1356,7 @@
     {
      "name": "accentFromPixels",
      "kind": "function",
-     "line": 581,
+     "line": 592,
      "documented": true,
      "summary": "The dominant accent colour of an RGBA pixel buffer (e.g. a canvas of the maker's logo): opaque pixels are binned (4 bits per channel); near-white, near-black and grey pixels count little, so a logo's brand colour wins over its background. Returns null when the picture has no colour to speak of (all transparent / grey).",
      "signature": "function accentFromPixels(rgba: ArrayLike<number>, opts: { minSaturation?: number } = {}): string | null",
@@ -1184,7 +1365,7 @@
     {
      "name": "svgPalette",
      "kind": "function",
-     "line": 615,
+     "line": 626,
      "documented": true,
      "summary": "Colours named in an SVG's fill / stroke / stop-color (a static logo's palette), most used first.",
      "signature": "function svgPalette(svg: string): string[]",
@@ -1193,7 +1374,7 @@
     {
      "name": "headerColors",
      "kind": "function",
-     "line": 630,
+     "line": 641,
      "documented": true,
      "summary": "Colours for a header painted in the maker's accent: the background is the accent, darkened or lightened just enough that the text colour (white or near-black, whichever reads better) reaches `minRatio` (WCAG AA: 4.5).",
      "signature": "function headerColors(accent: string, minRatio = 4.5):",
@@ -1202,7 +1383,7 @@
     {
      "name": "chooseAccent",
      "kind": "function",
-     "line": 645,
+     "line": 656,
      "documented": true,
      "summary": "The accent to use: the maker's declared theme colour when it has colour, else the extracted one.",
      "signature": "function chooseAccent(themeColor: string | null, extracted: string | null): string | null",
@@ -1211,7 +1392,7 @@
     {
      "name": "FirmwareCardMedia",
      "kind": "interface",
-     "line": 656,
+     "line": 667,
      "documented": true,
      "summary": "What the `firmware-card` doc style can show for a firmware it names (see @fm1box/docs styles).",
      "signature": "interface FirmwareCardMedia",
@@ -1220,7 +1401,7 @@
     {
      "name": "FIRMWARE_MEDIA_LOOKUP_KEY",
      "kind": "const",
-     "line": 669,
+     "line": 680,
      "documented": true,
      "summary": "Global key the hub uses to hand firmware imagery to the docs `firmware-card` style without a package dependency.",
      "signature": "const FIRMWARE_MEDIA_LOOKUP_KEY",
@@ -1229,7 +1410,7 @@
     {
      "name": "setFirmwareMediaLookup",
      "kind": "function",
-     "line": 672,
+     "line": 683,
      "documented": true,
      "summary": "Install (or clear) the lookup the docs `firmware-card` style consults for a firmware name or id.",
      "signature": "function setFirmwareMediaLookup(fn: ((nameOrId: string) => FirmwareCardMedia | null) | null): void",
@@ -1626,7 +1807,7 @@
     {
      "name": "HubServiceOptions",
      "kind": "interface",
-     "line": 33,
+     "line": 35,
      "documented": false,
      "summary": "",
      "signature": "interface HubServiceOptions",
@@ -1635,7 +1816,7 @@
     {
      "name": "HubService",
      "kind": "class",
-     "line": 99,
+     "line": 103,
      "documented": false,
      "summary": "",
      "signature": "class HubService",
@@ -1644,7 +1825,7 @@
     {
      "name": "createHubService",
      "kind": "function",
-     "line": 1134,
+     "line": 1145,
      "documented": false,
      "summary": "",
      "signature": "function createHubService(host: HostServices, options: HubServiceOptions = {}): HubService",
@@ -1653,7 +1834,7 @@
     {
      "name": "hubTools",
      "kind": "function",
-     "line": 1164,
+     "line": 1175,
      "documented": false,
      "summary": "",
      "signature": "function hubTools(service: HubService): ToolDef[]",
@@ -1662,7 +1843,7 @@
     {
      "name": "registerHubTools",
      "kind": "function",
-     "line": 1340,
+     "line": 1378,
      "documented": false,
      "summary": "",
      "signature": "function registerHubTools(registry: ToolRegistry, service: HubService): void",
@@ -2177,7 +2358,7 @@
     {
      "name": "HubFilters",
      "kind": "interface",
-     "line": 20,
+     "line": 21,
      "documented": false,
      "summary": "",
      "signature": "interface HubFilters",
@@ -2186,7 +2367,7 @@
     {
      "name": "HubUiState",
      "kind": "interface",
-     "line": 45,
+     "line": 46,
      "documented": false,
      "summary": "",
      "signature": "interface HubUiState",
@@ -2195,7 +2376,7 @@
     {
      "name": "HUB_PAGE",
      "kind": "const",
-     "line": 69,
+     "line": 70,
      "documented": true,
      "summary": "Rows rendered at first; a catalogue of a thousand entries is paged, never rendered whole on every keystroke.",
      "signature": "const HUB_PAGE",
@@ -2204,7 +2385,7 @@
     {
      "name": "useHubUi",
      "kind": "const",
-     "line": 73,
+     "line": 74,
      "documented": false,
      "summary": "",
      "signature": "const useHubUi",
@@ -2213,7 +2394,7 @@
     {
      "name": "useWorkbench",
      "kind": "const",
-     "line": 78,
+     "line": 79,
      "documented": true,
      "summary": "Shared by every Firmware Workbench tab (including those other packages register): which firmware and version are open.",
      "signature": "const useWorkbench",
@@ -2222,7 +2403,7 @@
     {
      "name": "runSearch",
      "kind": "function",
-     "line": 99,
+     "line": 100,
      "documented": false,
      "summary": "",
      "signature": "async function runSearch(): Promise<void>",
@@ -2231,7 +2412,7 @@
     {
      "name": "loadSources",
      "kind": "function",
-     "line": 114,
+     "line": 115,
      "documented": false,
      "summary": "",
      "signature": "async function loadSources(): Promise<void>",
@@ -2240,7 +2421,7 @@
     {
      "name": "loadRecord",
      "kind": "function",
-     "line": 119,
+     "line": 120,
      "documented": false,
      "summary": "",
      "signature": "async function loadRecord(id: string, force = false): Promise<void>",
@@ -2249,16 +2430,16 @@
     {
      "name": "loadShot",
      "kind": "function",
-     "line": 127,
+     "line": 131,
      "documented": true,
-     "summary": "One picture per user selection — browsing a grid never triggers a request per card.",
+     "summary": "The catalogue picture from the older picture cache (cache only, works offline). New pictures are fetched by hub.media.refresh, which also reads the maker's README, logo and website; browsing a grid never sends a request per card.",
      "signature": "async function loadShot(id: string): Promise<void>",
      "tags": []
     },
     {
      "name": "runJob",
      "kind": "function",
-     "line": 150,
+     "line": 149,
      "documented": true,
      "summary": "Run a long tool call with progress + cancel. `key` identifies the job in the UI (usually the firmware id).",
      "signature": "async function runJob<T>(key: string, tool: string, input: unknown, label: string): Promise<T | null>",
@@ -2267,7 +2448,7 @@
     {
      "name": "cancelJob",
      "kind": "function",
-     "line": 161,
+     "line": 160,
      "documented": false,
      "summary": "",
      "signature": "function cancelJob(key: string): void",
@@ -2276,7 +2457,7 @@
     {
      "name": "downloadFirmware",
      "kind": "function",
-     "line": 166,
+     "line": 165,
      "documented": false,
      "summary": "",
      "signature": "async function downloadFirmware(id: string, version?: string | null): Promise<void>",
@@ -2285,7 +2466,7 @@
     {
      "name": "cleanPath",
      "kind": "function",
-     "line": 182,
+     "line": 181,
      "documented": true,
      "summary": "A typed or pasted path: trimmed, and without the quotes Windows' \"Copy as path\" puts around it.",
      "signature": "function cleanPath(text: string | undefined): string",
@@ -2294,7 +2475,7 @@
     {
      "name": "ImportOutcome",
      "kind": "interface",
-     "line": 190,
+     "line": 189,
      "documented": true,
      "summary": "What one import did: the notice it would show, and the library id when it landed there.",
      "signature": "interface ImportOutcome",
@@ -2303,7 +2484,7 @@
     {
      "name": "importLocal",
      "kind": "function",
-     "line": 239,
+     "line": 238,
      "documented": true,
      "summary": "Import one local file (dropped bytes or a path) or folder (path) and show the result. Returns true when it landed in the library.",
      "signature": "async function importLocal(input: { path?: string; file?: File; attachTo?: string; authorizedBackup?: boolean }): Promise<boolean>",
@@ -2312,7 +2493,7 @@
     {
      "name": "combineImportOutcomes",
      "kind": "function",
-     "line": 251,
+     "line": 250,
      "documented": true,
      "summary": "One notice for several imports: counts first, then every file that failed or was flagged, so an early failure is never hidden by a later success. Danger when any file was refused or failed its integrity checks.",
      "signature": "function combineImportOutcomes(outcomes: readonly ImportOutcome[]):",
@@ -2321,7 +2502,7 @@
     {
      "name": "importDropped",
      "kind": "function",
-     "line": 263,
+     "line": 262,
      "documented": true,
      "summary": "Import everything in a drop, one after the other (each file is hashed, sniffed and filed on its own), then show one combined notice.",
      "signature": "async function importDropped(dt: DataTransfer | null, authorizedBackup: boolean): Promise<void>",
@@ -2330,7 +2511,7 @@
     {
      "name": "openWorkbench",
      "kind": "function",
-     "line": 290,
+     "line": 289,
      "documented": false,
      "summary": "",
      "signature": "function openWorkbench(firmwareId: string, tab?: string): void",
@@ -2339,7 +2520,7 @@
     {
      "name": "localTypeOf",
      "kind": "function",
-     "line": 328,
+     "line": 327,
      "documented": false,
      "summary": "",
      "signature": "function localTypeOf(tags: readonly string[] | undefined):",
@@ -2348,7 +2529,7 @@
     {
      "name": "FirmwareBadges",
      "kind": "function",
-     "line": 335,
+     "line": 334,
      "documented": false,
      "summary": "",
      "signature": "function FirmwareBadges({ fw }: { fw: BadgeFields })",
@@ -2357,7 +2538,7 @@
     {
      "name": "selectFirmware",
      "kind": "function",
-     "line": 388,
+     "line": 390,
      "documented": false,
      "summary": "",
      "signature": "function selectFirmware(id: string): void",
@@ -2366,7 +2547,7 @@
     {
      "name": "VerifiedBadge",
      "kind": "function",
-     "line": 432,
+     "line": 436,
      "documented": true,
      "summary": "How a package in the library was checked — never \"verified\" for a file nothing vouches for. A match with a hash FM1box recorded itself is shown as such, not as a verification. `origin` (where the hash came from) goes in the tooltip.",
      "signature": "function VerifiedBadge({ by, origin }: { by: string; origin?: { source: string; at: string | null } | null })",
@@ -2375,7 +2556,7 @@
     {
      "name": "importTypedPath",
      "kind": "function",
-     "line": 631,
+     "line": 642,
      "documented": true,
      "summary": "Import the path typed into the import field. The field is cleared after a successful import only if it still holds that path: the notice appears before the list refresh that follows an import finishes, and a path typed meanwhile for the next import must not be wiped (it was, which made a second typed import silently do nothing).",
      "signature": "async function importTypedPath(authorizedBackup = false): Promise<boolean>",
@@ -2384,7 +2565,7 @@
     {
      "name": "FirmwareHubPanel",
      "kind": "function",
-     "line": 671,
+     "line": 682,
      "documented": false,
      "summary": "",
      "signature": "function FirmwareHubPanel()",
@@ -2393,7 +2574,7 @@
     {
      "name": "FEATURE_TAB_MATCH",
      "kind": "const",
-     "line": 731,
+     "line": 742,
      "documented": true,
      "summary": "Workbench tabs that deliver each capability in the running app. A package plugs a feature into the workbench by registering a tab whose id matches: `twin.emulate` for Emulate; an id ending in `.modify`, `.patch` or `.source` for Modify; an id starting with `composer.` or ending in `.compose` for Compose.",
      "signature": "const FEATURE_TAB_MATCH: Record<'emulate' | 'modify' | 'compose', (tabId: string) => boolean>",
@@ -2402,7 +2583,7 @@
     {
      "name": "featureTab",
      "kind": "function",
-     "line": 742,
+     "line": 753,
      "documented": true,
      "summary": "The workbench tab that delivers `feature`, or null when none is plugged in. With `fw`, only tabs that apply to that firmware count (a tab's `appliesTo` may hide it, e.g. Emulate for a host tool), so the Overview never calls a feature available that the workbench of this firmware does not show.",
      "signature": "function featureTab(feature: keyof typeof FEATURE_TAB_MATCH, fw?: { capability?: string; kind?: string }): WorkbenchTab | null",
@@ -2411,7 +2592,7 @@
     {
      "name": "FlashMap",
      "kind": "function",
-     "line": 900,
+     "line": 914,
      "documented": true,
      "summary": "The 1 MiB flash drawn to scale: what the package writes, what its directory declares, and what must not be touched.",
      "signature": "function FlashMap({ data }: { data: Inspect })",
@@ -2420,7 +2601,7 @@
     {
      "name": "HexPager",
      "kind": "function",
-     "line": 952,
+     "line": 966,
      "documented": true,
      "summary": "One page of bytes with paging and a hex offset field. The page is fetched by a tool; nothing is held in the window.",
      "signature": "function HexPager({ hexData, offset, onOffset, children }: { hexData: HexData | undefined; offset: number; onOffset: (o: number) => void; children?: ReactNode })",
@@ -2429,7 +2610,7 @@
     {
      "name": "PackageView",
      "kind": "function",
-     "line": 1026,
+     "line": 1040,
      "documented": false,
      "summary": "",
      "signature": "function PackageView({ data, target, offset, extracted, onTarget, onOffset, onExtract }: { data: Inspect; target: string; offset: number; extracted: string | null; onTarget: (t: string) => void; onOffset: (o: number) => void; onExtract: () ",
@@ -2438,7 +2619,7 @@
     {
      "name": "MarkdownView",
      "kind": "function",
-     "line": 1075,
+     "line": 1089,
      "documented": true,
      "summary": "Render parsed Markdown blocks as React text nodes (never HTML).",
      "signature": "function MarkdownView({ blocks, highlight }: { blocks: readonly MdBlock[]; highlight?: string })",
@@ -2447,7 +2628,7 @@
     {
      "name": "CompareView",
      "kind": "function",
-     "line": 1110,
+     "line": 1124,
      "documented": false,
      "summary": "",
      "signature": "function CompareView({ cmp }: { cmp: Compare })",
@@ -2456,7 +2637,7 @@
     {
      "name": "DocsNote",
      "kind": "type",
-     "line": 1171,
+     "line": 1185,
      "documented": true,
      "summary": "A message under the Documentation toolbar; a plain string is shown as a warning.",
      "signature": "type DocsNote",
@@ -2465,7 +2646,7 @@
     {
      "name": "DocsView",
      "kind": "function",
-     "line": 1177,
+     "line": 1191,
      "documented": true,
      "summary": "The Documentation tab's view: document list with outline, reader with find highlighting, export into the project's reports/ folder, and the side-by-side comparison with another firmware's documentation.",
      "signature": "function DocsView(p: { docs: DocRow[] | null; docId: string | null; doc: DocRead | null; blocks: readonly MdBlock[]; find: string; hits: number; note: DocsNote | string | null; other: string; matches: FirmwareSummary[]; cmp: Compare | null;",
@@ -2474,7 +2655,7 @@
     {
      "name": "workbenchTabsFor",
      "kind": "function",
-     "line": 1240,
+     "line": 1254,
      "documented": true,
      "summary": "Tabs that apply to a firmware, in order. Exported for tests and for shells that render the frame themselves.",
      "signature": "function workbenchTabsFor(fw: { capability?: string; kind?: string } | undefined): WorkbenchTab[]",
@@ -2483,7 +2664,7 @@
     {
      "name": "FirmwareWorkbench",
      "kind": "function",
-     "line": 1248,
+     "line": 1262,
      "documented": true,
      "summary": "The popup for working with ONE firmware of any type: header, version picker, and tabs contributed by every package.",
      "signature": "function FirmwareWorkbench({ props }: { props?: { firmwareId?: string; tab?: string; version?: string } })",
@@ -2492,7 +2673,7 @@
     {
      "name": "HUB_WORKBENCH_TABS",
      "kind": "const",
-     "line": 1303,
+     "line": 1317,
      "documented": false,
      "summary": "",
      "signature": "const HUB_WORKBENCH_TABS: WorkbenchTab[]",
@@ -2501,7 +2682,7 @@
     {
      "name": "registerHubUi",
      "kind": "function",
-     "line": 1310,
+     "line": 1324,
      "documented": false,
      "summary": "",
      "signature": "function registerHubUi(): void",
@@ -2510,7 +2691,7 @@
     {
      "name": "hubCss",
      "kind": "const",
-     "line": 1319,
+     "line": 1334,
      "documented": false,
      "summary": "",
      "signature": "const hubCss",

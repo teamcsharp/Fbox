@@ -100,3 +100,34 @@ describe('doc styles', () => {
     }
   });
 });
+
+describe('firmware-card: maker imagery from the hub', () => {
+  const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  const md = '---\nkind: firmware-page\nfirmware: hub:skiff\n---\n# My synth\n\nA tiny synth.\n\n## Features\n\n- **Loud** - very\n\n## Licences\n\n| Firmware | Version | Role |\n|---|---|---|\n| Felucca | 1.8.4 | base |\n| Unknown FW | 1 | donor |\n';
+  const lookup = (n: string) => (/^(hub:skiff|felucca)$/i.test(n) ? { id: n === 'Felucca' ? 'hub:felucca' : 'hub:skiff', name: n, maker: n === 'Felucca' ? 'Hügelton Instruments' : 'illuminus5', hero: PNG, logo: LOGO, accent: '#1e88e5', sourceUrl: 'https://github.com/hugelton/Felucca', credit: '© Hügelton Instruments · github.com' } : null);
+  it('shows the firmware\'s hero, logo and accent and the donors with credits in the app; exports keep only text credits', () => {
+    const key = Symbol.for('fm1box.firmwareMedia');
+    (globalThis as Record<symbol, unknown>)[key] = lookup;
+    try {
+      const s = listDocStyles().find((x) => x.id === 'firmware-card')!;
+      const doc = buildDocModel(md, { kind: 'firmware-page' });
+      const app = renderToString(<s.Component doc={doc} mode="app" />);
+      expect(app).toContain('--fmd-fc-accent:#1e88e5');
+      expect(app).toContain(LOGO);
+      expect(app).toContain('Built on');
+      expect(app).toContain('data-firmware="hub:felucca"');
+      expect(app).toContain('© Hügelton Instruments · github.com');
+      expect(app).toContain('belong to their makers');
+      expect(app).not.toContain('Unknown FW</strong>');
+      const exp = renderToString(<s.Component doc={doc} mode="export" />);
+      expect(exp).not.toContain(LOGO);
+      expect(exp).not.toContain(PNG.slice(30));
+      expect(exp).toContain('© Hügelton Instruments · github.com');
+      expect(exp).toContain('exported files do not include them');
+    } finally { delete (globalThis as Record<symbol, unknown>)[key]; }
+    // without the hub the style renders as before
+    const Card = listDocStyles().find((x) => x.id === 'firmware-card')!.Component;
+    const plain = renderToString(<Card doc={buildDocModel(md, { kind: 'firmware-page' })} mode="app" />);
+    expect(plain).not.toContain('Built on');
+  });
+});

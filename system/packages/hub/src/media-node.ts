@@ -76,6 +76,7 @@ export class MediaService {
   private lastAt = new Map<string, number>();
   private robotsInFlight = new Map<string, Promise<Robots | 'unreachable'>>();
   private job: MediaJob | null = null;
+  private storing = new Map<string, Promise<MediaItem>>();
 
   constructor(private host: Pick<HostServices, 'fetch' | 'isOffline' | 'log' | 'cacheDir'>, options: MediaServiceOptions) {
     this.root = host.cacheDir('hub-media');
@@ -158,7 +159,7 @@ export class MediaService {
     await run;
   }
 
-  private async send(url: string, accept: string, maxBytes: number, what: string): Promise<{ status: number; bytes: Uint8Array; finalUrl: string; type: string | null }> {
+  private async send(url: string, accept: string, maxBytes: number, what: string, truncate = false): Promise<{ status: number; bytes: Uint8Array; finalUrl: string; type: string | null }> {
     const target = this.opts.rewrite ? this.opts.rewrite(url) : url;
     let res: Response;
     try {
@@ -171,7 +172,7 @@ export class MediaService {
       if (r) { try { await res.body?.cancel(); } catch { /* ignore */ } throw new HubError('forbidden_source', `${what} redirected to a host FM1box does not fetch from: ${r}`, { retryable: false }); }
     }
     const len = Number(res.headers.get('content-length') ?? 0);
-    if (len > maxBytes) { try { await res.body?.cancel(); } catch { /* ignore */ } throw new HubError('too_large', `${what} is ${len} bytes, more than the ${maxBytes}-byte cap.`, { retryable: false }); }
+    if (len > maxBytes && !truncate) { try { await res.body?.cancel(); } catch { /* ignore */ } throw new HubError('too_large', `${what} is ${len} bytes, more than the ${maxBytes}-byte cap.`, { retryable: false }); }
     const chunks: Uint8Array[] = [];
     let total = 0;
     const reader = res.body?.getReader();
@@ -180,7 +181,12 @@ export class MediaService {
         const { done, value } = await reader.read();
         if (done) break;
         total += value.length;
-        if (total > maxBytes) { try { await reader.cancel(); } catch { /* ignore */ } throw new HubError('too_large', `${what} is larger than the ${maxBytes}-byte cap.`, { retryable: false }); }
+        if (total > maxBytes) {
+          try { await reader.cancel(); } catch { /* ignore */ }
+          // Pages are read only up to the cap: what FM1box needs (og:image, logo, theme colour) is in the head.
+          if (truncate) { chunks.push(value.subarray(0, value.length - (total - maxBytes))); total = maxBytes; break; }
+          throw new HubError('too_large', `${what} is larger than the ${maxBytes}-byte cap.`, { retryable: false });
+        }
         chunks.push(value);
       }
     }
@@ -219,7 +225,7 @@ export class MediaService {
    * Fetch one URL for imagery under every rule: not offline, not refused (hub mirrors / deny list), allowed by the
    * host's robots.txt, one request per host per interval (or its Crawl-delay), capped in size.
    */
-  async fetchAllowed(url: string, accept: string, maxBytes: number, what: string): Promise<{ status: number; bytes: Uint8Array; finalUrl: string; type: string | null }> {
+  async fetchAllowed(url: string, accept: string, maxBytes: number, what: string, truncate = false): Promise<{ status: number; bytes: Uint8Array; finalUrl: string; type: string | null }> {
     this.refuseOffline(what);
     const refusal = mediaUrlRefusal(url);
     if (refusal) throw new HubError('forbidden_source', `${what}: ${refusal}`, { retryable: false, details: { url } });
@@ -235,11 +241,11 @@ export class MediaService {
     }
     await this.throttle(u.host, delay);
     this.refuseOffline(what);
-    return this.send(url, accept, maxBytes, what);
+    return this.send(url, accept, maxBytes, what, truncate);
   }
 
   private async fetchText(url: string, maxBytes: number, what: string): Promise<string | null> {
-    const r = await this.fetchAllowed(url, 'text/html, text/plain, text/markdown, */*;q=0.5', maxBytes, what);
+    const r = await this.fetchAllowed(url, 'text/html, text/plain, text/markdown, */*;q=0.5', maxBytes, what, true);
     if (r.status === 404 || r.status === 410) return null;
     if (r.status < 200 || r.status >= 300) throw new HubError('http_error', `${what}: HTTP ${r.status}.`, { retryable: r.status >= 500 });
     return new TextDecoder('utf-8', { fatal: false }).decode(r.bytes);
@@ -389,8 +395,18 @@ export class MediaService {
   private async store(c: Candidate, maker: string, rec: FirmwareRecord, force: boolean): Promise<MediaItem> {
     const key = sha(c.url);
     const note = `© ${maker}. Shown to identify ${rec.name}; not covered by FM1box's licence${rec.license ? ` (the repository's ${rec.license} licence may not cover artwork)` : ''}. Source: ${c.sourcePage}`;
+    const own = (it: MediaItem): MediaItem => ({ ...it, role: c.role, source: c.source, sourcePage: c.sourcePage, ref: c.ref, alt: c.alt, maker, note });
     const have = this.index[key];
-    if (have && !force && existsSync(this.blobPath(have))) return { ...have, role: c.role, source: c.source, sourcePage: c.sourcePage, ref: c.ref, alt: c.alt, maker, note };
+    if (have && !force && existsSync(this.blobPath(have))) return own(have);
+    // Several firmwares refreshed at once often share a picture (a maker's logo): fetch it once.
+    const pending = this.storing.get(key);
+    if (pending) return own(await pending);
+    const p = this.download(c, key, maker, note, rec);
+    this.storing.set(key, p);
+    try { return await p; } finally { this.storing.delete(key); }
+  }
+
+  private async download(c: Candidate, key: string, maker: string, note: string, rec: FirmwareRecord): Promise<MediaItem> {
     const r = await this.fetchAllowed(c.url, 'image/png, image/jpeg, image/gif, image/webp, image/svg+xml;q=0.9', MEDIA_LIMITS.maxImageBytes, `Picture of ${rec.name}`);
     if (r.status < 200 || r.status >= 300) throw new HubError(r.status === 404 ? 'not_found' : 'http_error', `HTTP ${r.status}`, { retryable: r.status >= 500 });
     const type = sniffImage(r.bytes);

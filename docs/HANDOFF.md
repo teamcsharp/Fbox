@@ -96,9 +96,11 @@ Check what is running with the harness's agent list; uncommitted changes from th
 3. **Linux sandbox:** on Ubuntu 24.04 (the Spark) Chromium's sandbox needs root setup (`chrome-sandbox` owned by
    root, mode 4755) or an AppArmor profile allowing user namespaces; the acceptance run used `--no-sandbox`. Needs
    the operator's sudo, or ship an AppArmor profile + installer step in a Linux package (deb/AppImage) — decide.
-4. **Newer Ollama:** the installed 0.22.1 cannot pull the recommended `qwen3.5:4b-q4_K_M`; `qwen3:4b` is used.
-   Measured "simple command" latency: structured mode p50 1.1 s total (meets the 1–5 s target); native mode with
-   thinking ignored by 0.22.1 is 5.8 s (does not). Updating Ollama would fix that.
+4. **Ollama updated by the operator to 0.40.19**; `qwen3.5:4b-q4_K_M` (vision + tools) pulled. Simple-command latency
+   with `qwen3:4b` now meets the 1–5 s target in both modes: native p50 4.3 s, structured p50 0.63 s
+   (`system/tests/results/agent-live.json`). `qwen3.5:4b` passed a real tool call but its first token took 186 s
+   on a cold run (model load + thinking) — set it as the vision role only; re-measure warm. Re-run the canvas
+   image→interface e2e (R8.10) now that a vision model exists.
 5. **FM1box's own licence** is not chosen (affects the SPDX headers in `packages/sdk/native` etc.).
 6. **References for two doc styles:** a copy of the BeatLab PDF manual (the given link was an expired signed URL)
    and a screenshot of jakehandy.com/h1#hotkeys (the page did not render for the fetcher).

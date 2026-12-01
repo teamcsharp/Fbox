@@ -1044,6 +1044,15 @@
      "summary": "Shared base stylesheet (every exported page includes it).",
      "signature": "const BASE_CSS",
      "tags": []
+    },
+    {
+     "name": "FirmwareCardMedia",
+     "kind": "interface",
+     "line": 459,
+     "documented": true,
+     "summary": "What the firmware hub can tell this style about a firmware it names: the maker's cached hero, logo and accent colour (raster data URIs, in the app only — exported files never embed maker imagery) and a credit with the source.",
+     "signature": "interface FirmwareCardMedia",
+     "tags": []
     }
    ]
   },

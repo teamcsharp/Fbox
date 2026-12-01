@@ -1,20 +1,20 @@
 {
-  "generatedAt": "2026-12-01T16:54:50.185Z",
+  "generatedAt": "2026-12-01T18:29:25.383Z",
   "note": "Measured by packages/agent/src/live.test.ts against real servers. totalMs is wall time for the whole task (all model calls + tool execution); firstTokenMs is the first model call; tokensPerSecond is the mean of the server-reported generation speed per call.",
   "endpoints": {
     "local": {
       "url": "http://127.0.0.1:11434",
       "state": "reachable",
-      "version": "0.22.1",
-      "latencyMs": 141,
-      "models": 4,
+      "version": "0.40.19",
+      "latencyMs": 48,
+      "models": 6,
       "down": null
     },
     "lan": {
       "url": "http://10.89.1.246:11434",
       "state": "reachable",
       "version": "0.35.1",
-      "latencyMs": 24,
+      "latencyMs": 36,
       "models": 49,
       "down": null
     }
@@ -24,30 +24,30 @@
     {
       "test": "local tool-call round trip",
       "endpoint": "http://127.0.0.1:11434",
-      "serverVersion": "0.22.1",
-      "model": "qwen3:4b",
-      "strategy": "structured",
+      "serverVersion": "0.40.19",
+      "model": "qwen3.5:4b-q4_K_M",
+      "strategy": "native",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 9126,
-      "totalMs": 15150,
-      "tokensPerSecond": 75.4,
+      "firstTokenMs": 185962,
+      "totalMs": 186592,
+      "tokensPerSecond": 62.7,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
-      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Preset slot 3 is named 'Aurora Shimmer'."
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: The preset in slot 3 is named \"Aurora Shimmer\" and uses the \"plate reverb\" algorithm."
     },
     {
       "test": "local tool-call round trip (structured fallback, no native tools)",
       "endpoint": "http://127.0.0.1:11434",
-      "serverVersion": "0.22.1",
+      "serverVersion": "0.40.19",
       "model": "llama3:8b",
       "strategy": "structured",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 10392,
-      "totalMs": 15298,
-      "tokensPerSecond": 14.5,
+      "firstTokenMs": 44909,
+      "totalMs": 47240,
+      "tokensPerSecond": 14.8,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
@@ -67,7 +67,10 @@
       "modelCalls": null,
       "toolCalls": null,
       "repairs": null,
-      "detail": "requires_newer_server: Model \"qwen3.5:4b-q4_K_M\" requires a newer Ollama than Ollama 0.22.1 at http://127.0.0.1:11434. | hint: Update Ollama on that host (https://ollama.com/download), or choose a model that this version supports."
+      "detail": "requires_newer_server: Model \"qwen3.5:4b-q4_K_M\" requires a newer Ollama than Ollama 0.22.1 at http://127.0.0.1:11434. | hint: Update Ollama on that host (https://ollama.com/download), or choose a model that this version supports.",
+      "carriedOver": true,
+      "measuredAt": "2026-12-01T16:54:50.185Z",
+      "skippedNow": "local Ollama is v0.40.19, which is new enough for qwen3.5:4b-q4_K_M; nothing to verify"
     },
     {
       "test": "LAN verifyToolCalling",
@@ -169,7 +172,7 @@
     {
       "test": "local simple command (native)",
       "endpoint": "http://127.0.0.1:11434",
-      "serverVersion": "0.22.1",
+      "serverVersion": "0.40.19",
       "model": "qwen3:4b",
       "strategy": "native",
       "thinkRequested": false,
@@ -178,27 +181,27 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 411,
-        "p95": 435,
-        "min": 273,
-        "max": 439
+        "p50": 43,
+        "p95": 49,
+        "min": 39,
+        "max": 51
       },
       "totalMs": {
-        "p50": 6087,
-        "p95": 19163,
-        "min": 5851,
-        "max": 22402
+        "p50": 4341,
+        "p95": 4414,
+        "min": 4154,
+        "max": 4425
       },
-      "modelCallsPerRun": 1.4,
-      "completionTokensP50": 398,
-      "tokensPerSecond": 73.6,
-      "withinTarget": false,
-      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=22402,5851,5991,6207,6087"
+      "modelCallsPerRun": 1,
+      "completionTokensP50": 330,
+      "tokensPerSecond": 77.3,
+      "withinTarget": true,
+      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=4154,4315,4341,4425,4372"
     },
     {
       "test": "local simple command (structured)",
       "endpoint": "http://127.0.0.1:11434",
-      "serverVersion": "0.22.1",
+      "serverVersion": "0.40.19",
       "model": "qwen3:4b",
       "strategy": "structured",
       "thinkRequested": false,
@@ -207,22 +210,22 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 682,
-        "p95": 733,
-        "min": 548,
-        "max": 738
+        "p50": 63,
+        "p95": 67,
+        "min": 60,
+        "max": 68
       },
       "totalMs": {
-        "p50": 1330,
-        "p95": 1368,
-        "min": 1138,
-        "max": 1376
+        "p50": 634,
+        "p95": 657,
+        "min": 612,
+        "max": 663
       },
       "modelCallsPerRun": 1,
-      "completionTokensP50": 38,
-      "tokensPerSecond": 78.6,
+      "completionTokensP50": 39,
+      "tokensPerSecond": 69,
       "withinTarget": true,
-      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=1138,1229,1334,1330,1376"
+      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=634,634,663,612,620"
     },
     {
       "test": "LAN simple command (native, thinking disabled)",

@@ -1,0 +1,32 @@
+{
+  "ranAt": "2026-12-01T18:28:44.132Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "15-hub-media.e2e.mjs",
+      "name": "maker imagery: cards, product page, credits, deny list, robots.txt, offline cache, nothing in projects or exports",
+      "status": "PASS",
+      "durationMs": 21396,
+      "metrics": {
+        "requests": 33,
+        "skiffPictures": 3,
+        "sloopPictures": 3,
+        "refusedForSkiff": 2,
+        "accent": "#1e88e5",
+        "cachedBlobs": 6,
+        "exportBytes": 9282
+      },
+      "error": null
+    },
+    {
+      "file": "15-hub-media.e2e.mjs",
+      "name": "MANUAL real run: maker imagery of the 10 most popular FM-1 firmwares from the real sources (FM1BOX_REAL_MEDIA=1)",
+      "status": "SKIPPED",
+      "durationMs": 0,
+      "metrics": {},
+      "error": null,
+      "reason": "manual run only: reaches the internet (set FM1BOX_REAL_MEDIA=1); tests never do by default"
+    }
+  ]
+}

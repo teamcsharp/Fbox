@@ -12,6 +12,7 @@ import { HUB_ATTRIBUTION } from './catalog';
 import { parseMarkdown, type DocsComparison, type MdBlock, type OutlineItem } from './docs';
 import type { FwscSummary } from './fwsc';
 import { CAPABILITY_INFO, SOURCE_LABEL, type CapabilityInfo, type FirmwareRecord, type FirmwareSummary, type SourceId } from './model';
+import { installDocsMediaLookup, loadMediaList, mediaCss, MediaRefreshButton, MediaThumb, ProductPage, refreshMedia, useHubMedia } from './media-ui';
 
 // ---------------------------------------------------------------------------------------------
 // State
@@ -123,17 +124,15 @@ export async function loadRecord(id: string, force = false): Promise<void> {
   else useHubUi.setState({ notice: { tone: 'danger', text: r.error.message } });
 }
 
-/** One picture per user selection — browsing a grid never triggers a request per card. */
+/**
+ * The catalogue picture from the older picture cache (cache only, works offline). New pictures are fetched by
+ * hub.media.refresh, which also reads the maker's README, logo and website; browsing a grid never sends a request per card.
+ */
 export async function loadShot(id: string): Promise<void> {
   const s = useHubUi.getState();
   if (s.shots[id] || !s.records[id]?.firmware.screenshots.length) return;
-  // Cache first (works offline); the network tool is only called when the picture has never been fetched.
   const cached = await invokeTool<{ dataUrl: string | null }>('hub.screenshot', { id, index: 0 });
-  let url = cached.ok ? cached.data.dataUrl : null;
-  if (!url && cached.ok && !useHubUi.getState().offline) {
-    const fetched = await invokeTool<{ dataUrl: string | null }>('hub.fetchScreenshot', { id, index: 0 });
-    url = fetched.ok ? fetched.data.dataUrl : null;
-  }
+  const url = cached.ok ? cached.data.dataUrl : null;
   useHubUi.setState((st) => ({ shots: { ...st.shots, [id]: url ?? 'none' } }));
 }
 
@@ -374,11 +373,14 @@ function JobBar({ id }: { id: string }) {
   );
 }
 
+/** The firmware's picture: the maker's cached hero and logo when there are any, else the catalogue picture, else initials. */
 function Shot({ id, name, small }: { id: string; name: string; small?: boolean }) {
   const shot = useHub((s) => s.shots[id]);
   const credit = useHub((s) => s.records[id]?.firmware.screenshots[0]?.credit);
-  if (shot && shot !== 'none') return <img className={cx('hub-shot', small && 'hub-shot-small')} src={shot} alt={`${name} (picture by ${credit ?? 'its maker'})`} title={credit ? `Picture: ${credit}` : undefined} />;
-  return <div className={cx('hub-shot hub-shot-empty', small && 'hub-shot-small')} aria-hidden="true">{name.slice(0, 2).toUpperCase()}</div>;
+  const fallback = shot && shot !== 'none'
+    ? <img className={cx('hub-shot', small && 'hub-shot-small')} src={shot} alt={`${name} (picture by ${credit ?? 'its maker'})`} title={credit ? `Picture © ${credit}` : undefined} />
+    : <div className={cx('hub-shot hub-shot-empty', small && 'hub-shot-small')} aria-hidden="true">{name.slice(0, 2).toUpperCase()}</div>;
+  return <MediaThumb id={id} name={name} small={small} fallback={fallback} />;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -388,6 +390,8 @@ function Shot({ id, name, small }: { id: string; name: string; small?: boolean }
 export function selectFirmware(id: string): void {
   if (useHubUi.getState().selectedId !== id) useHubUi.setState({ selectedId: id });
   void loadRecord(id).then(() => loadShot(id));
+  // One selection fetches that firmware's maker imagery once (cached for a day; never under strict offline).
+  if (!useHubMedia.getState().media[id] && !useHubMedia.getState().busy[id] && !useHubUi.getState().offline) void refreshMedia(id);
 }
 
 const sameList = (a: readonly string[] | undefined, b: readonly string[] | undefined): boolean => (a ?? []).join('\n') === (b ?? []).join('\n');
@@ -400,7 +404,7 @@ const Card = memo(function Card({ fw, selected, view }: { fw: FirmwareSummary; s
       className={cx(view === 'grid' ? 'hub-card' : 'fm-list-item hub-row', selected && 'is-selected')}
       onClick={() => selectFirmware(fw.id)} onDoubleClick={() => openWorkbench(fw.id)}
     >
-      <Shot id={fw.id} name={fw.name} small />
+      <Shot id={fw.id} name={fw.name} small={view === 'list'} />
       <div className="hub-card-body">
         <div className="hub-card-title"><span className="fm-ellipsis hub-card-name" title={fw.name}>{fw.name}</span><span className="fm-muted hub-version" title={fw.version ? `Version ${fw.version}` : 'The listing names no version'}>{fw.version ?? 'no version'}</span></div>
         <div className="fm-muted fm-ellipsis hub-card-by">{fw.author} · {SOURCE_LABEL[fw.source]}{fw.style.length ? ` · ${fw.style.join(', ')}` : ''}</div>
@@ -545,8 +549,15 @@ function Toolbar() {
           <RefreshCw size={14} /> Refresh
         </button>
       )}
+      <VisibleMediaButton offline={offline} />
     </div>
   );
+}
+
+function VisibleMediaButton({ offline }: { offline: boolean }) {
+  const items = useHub((s) => s.results?.items);
+  const ids = useMemo(() => (items ?? []).map((x) => x.id), [items]);
+  return <MediaRefreshButton ids={ids} offline={offline} />;
 }
 
 function Chips() {
@@ -675,7 +686,7 @@ export function FirmwareHubPanel() {
   const depth = useRef(0);
   const dialogOpen = useDialog((s) => !!s.open);
 
-  useEffect(() => { void runSearch(); }, []);
+  useEffect(() => { void runSearch(); void loadMediaList(); }, []);
   // Strict offline can be switched in the title bar or in Settings: re-read it when a dialog closes and when the policy logs a change.
   useEffect(() => { if (!dialogOpen) void loadSources(); }, [dialogOpen]);
   useBridgeEvent('log', (line) => { if (line.scope === 'policy') void loadSources(); });
@@ -769,6 +780,7 @@ function FeatureRow({ feature, text, fw }: { feature: keyof typeof FEATURE_TAB_M
 
 function OverviewTab({ firmwareId }: { firmwareId: string }) {
   const rec = useRecord(firmwareId);
+  const offline = useHub((s) => s.offline);
   const [note, setNote] = useState<string | null>(null);
   if (!rec) return <div className="fm-empty">Loading…</div>;
   const fw = rec.firmware;
@@ -782,6 +794,8 @@ function OverviewTab({ firmwareId }: { firmwareId: string }) {
   const links = Object.entries(fw.links).filter(([, u]) => !!u) as Array<[string, string]>;
   return (
     <div className="hub-tab fm-col">
+      <ProductPage fw={fw} offline={offline} badges={<FirmwareBadges fw={{ ...fw, flashChip: fw.compatibility.flashChip, beta: !!fw.versions[0]?.beta }} />} />
+      <div className="hub-facts-title" title="What FM1box itself knows and checked about this firmware">FM1box facts</div>
       <section className="fm-section"><div className="fm-section-title">About</div>
         <p className="hub-text">{fw.description || 'The listing gives no description.'}</p>
         <table className="fm-table hub-facts"><tbody>
@@ -1314,9 +1328,10 @@ export function registerHubUi(): void {
   ]);
   registerDialog('firmware.workbench', { title: 'Firmware Workbench', component: FirmwareWorkbench, width: 1180, height: 780 });
   for (const t of HUB_WORKBENCH_TABS) registerWorkbenchTab(t);
+  installDocsMediaLookup();
 }
 
-export const hubCss = `
+export const hubCss = mediaCss + `
 .hub-panel { height: 100%; min-height: 0; gap: var(--fm-space-2); padding: var(--fm-space-2); container-type: inline-size; }
 .hub-panel.is-dragging { outline: 2px dashed var(--fm-accent); outline-offset: -4px; }
 .hub-sources { flex-wrap: wrap; }
@@ -1346,7 +1361,7 @@ export const hubCss = `
 .hub-badges { display: flex; flex-wrap: wrap; gap: 3px; }
 .hub-shot { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--fm-radius-sm); background: var(--fm-panel-3); flex: none; }
 .hub-shot-small { width: 44px; height: 44px; aspect-ratio: auto; }
-.hub-details-head .hub-shot { width: 120px; }
+.hub-details-head .hub-thumb { width: 160px; }
 .hub-shot-empty { display: flex; align-items: center; justify-content: center; color: var(--fm-faint); font-weight: 700; letter-spacing: 0.06em; }
 .hub-details, .hub-tab { gap: var(--fm-space-3); padding: var(--fm-space-2); }
 .hub-details-title { font-size: var(--fm-font-size-lg); font-weight: 600; color: var(--fm-text-strong); }

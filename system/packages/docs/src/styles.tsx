@@ -7,7 +7,7 @@
  * in tests. Each display name says which documentation tradition the layout emulates; no text, logo,
  * image or font of those products is used.
  */
-import { useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Blocks, DocEnvContext, DocImage, DocLink, Inlines, type DocRenderEnv, type RenderMode } from './blocks';
 import { inlineText, type Block } from './markdown';
 import { docCounts, firstSentence, itemMatches, queryTerms, summaryRest, type DocGroup, type DocItem, type DocKind, type DocModel } from './model';
@@ -452,8 +452,49 @@ const INSTALL_RE = /install|quick ?start|getting started|60 seconds|setup|flash/
 const SPECS_RE = /spec|technical|at a glance|hardware/i;
 const FEATURES_RE = /feature|highlight|what.?s new|headline/i;
 
+/**
+ * What the firmware hub can tell this style about a firmware it names: the maker's cached hero, logo and accent
+ * colour (raster data URIs, in the app only — exported files never embed maker imagery) and a credit with the source.
+ */
+export interface FirmwareCardMedia { id: string; name: string; maker: string; hero: string | null; logo: string | null; accent: string | null; sourceUrl: string | null; credit: string }
+
+/** Ask the hub (if it installed its lookup under Symbol.for('fm1box.firmwareMedia')) about a firmware name or id. */
+function firmwareMedia(nameOrId: string): FirmwareCardMedia | null {
+  const fn = (globalThis as Record<symbol, unknown>)[Symbol.for('fm1box.firmwareMedia')];
+  if (typeof fn !== 'function' || !nameOrId.trim()) return null;
+  try { return (fn as (n: string) => FirmwareCardMedia | null)(nameOrId) ?? null; } catch { return null; }
+}
+
+/** Firmwares a document references in a "Firmware | … | Role" table (the generated provenance section): name and role. */
+function referencedFirmware(doc: DocModel): Array<{ name: string; role: string }> {
+  const out: Array<{ name: string; role: string }> = [];
+  const walk = (blocks: readonly Block[]): void => {
+    for (const b of blocks) {
+      if (b.t === 'table') {
+        const head = b.head.map((h) => inlineText(h).trim().toLowerCase());
+        const fi = head.indexOf('firmware');
+        const ri = head.indexOf('role');
+        if (fi < 0) continue;
+        for (const row of b.rows) {
+          const name = inlineText(row[fi] ?? []).trim();
+          if (name && !out.some((x) => x.name === name)) out.push({ name, role: ri >= 0 ? inlineText(row[ri] ?? []).trim() : '' });
+        }
+      } else if (b.t === 'blockquote') walk(b.blocks);
+      else if (b.t === 'list') for (const it of b.items) walk(it.blocks);
+    }
+  };
+  walk(doc.intro);
+  for (const g of doc.groups) walk(g.blocks);
+  return out;
+}
+
 function FirmwareCard(p: DocStyleProps) {
   const { doc } = p;
+  const app = p.mode === 'app';
+  // The firmware this page is about (front matter `firmware: hub:felucca`) and the donor / base firmwares it names.
+  const self = doc.frontMatter.firmware ? firmwareMedia(doc.frontMatter.firmware) : null;
+  const donors = referencedFirmware(doc).map((r) => ({ ...r, media: firmwareMedia(r.name) })).filter((r): r is { name: string; role: string; media: FirmwareCardMedia } => !!r.media);
+  const accentStyle = self?.accent && /^#[0-9a-f]{6}$/i.test(self.accent) ? ({ ['--fmd-fc-accent' as string]: self.accent } as CSSProperties) : undefined;
   const install = doc.groups.find((g) => INSTALL_RE.test(g.title));
   const specs = doc.groups.find((g) => SPECS_RE.test(g.title) && g.blocks.some((b) => b.t === 'table'));
   const featureGroup = doc.groups.find((g) => FEATURES_RE.test(g.title));
@@ -463,9 +504,12 @@ function FirmwareCard(p: DocStyleProps) {
   const hero = doc.groups.find((g) => g.hero)?.hero ?? null;
   return (
     <Root id="firmware-card" env={envOf(p)} label={doc.title}>
-      <header className="fmd-fc-hero">
-        {hero ? <div className="fmd-fc-shot"><DocImage src={hero.src} alt={hero.alt} /></div> : null}
+      <header className="fmd-fc-hero" style={accentStyle}>
+        {hero ? <div className="fmd-fc-shot"><DocImage src={hero.src} alt={hero.alt} /></div> : app && self && (self.hero || self.logo) ? (
+          <figure className="fmd-fc-shot fmd-fc-maker-shot"><DocImage src={(self.hero ?? self.logo)!} alt={`${self.name} (picture by ${self.maker})`} /><figcaption>{self.sourceUrl ? <DocLink href={self.sourceUrl}>{self.credit}</DocLink> : self.credit}</figcaption></figure>
+        ) : null}
         <div className="fmd-fc-heading">
+          {app && self?.logo && self.hero ? <img className="fmd-fc-logo" src={self.logo} alt={`${self.name} logo`} title={self.credit} /> : null}
           <h1>{doc.title}</h1>
           {doc.subtitle ? <p className="fmd-fc-sub">{doc.subtitle}</p> : null}
           <div className="fmd-fc-badges">{badges.map((b) => <span key={b} className="fmd-fc-badge">{b}</span>)}</div>
@@ -476,7 +520,7 @@ function FirmwareCard(p: DocStyleProps) {
           </div>
         </div>
       </header>
-      <div className="fmd-fc-body">
+      <div className="fmd-fc-body" style={accentStyle}>
         <main className="fmd-fc-main">
           {features.length ? (
             <section id="fmd-fc-features" className="fmd-fc-section">
@@ -512,6 +556,17 @@ function FirmwareCard(p: DocStyleProps) {
             </section>
           )}
           {install ? <section id={install.id} className="fmd-fc-box fmd-fc-install"><h3>{install.title}</h3><Blocks blocks={install.blocks} /></section> : null}
+          {donors.length ? (
+            <section className="fmd-fc-box fmd-fc-donors" data-donors={donors.length}><h3>Built on</h3>
+              <ul>{donors.map((d) => (
+                <li key={d.name} data-firmware={d.media.id}>
+                  {app && (d.media.logo ?? d.media.hero) ? <DocImage src={(d.media.logo ?? d.media.hero)!} alt={`${d.name} (by ${d.media.maker})`} className="fmd-fc-donor-img" /> : null}
+                  <span><strong>{d.name}</strong>{d.role ? <em> · {d.role}</em> : null}<br /><small>{d.media.sourceUrl ? <DocLink href={d.media.sourceUrl}>{d.media.credit}</DocLink> : d.media.credit}</small></span>
+                </li>
+              ))}</ul>
+              <p className="fmd-fc-credit-note">Names, logos and pictures belong to their makers and are shown only to identify the firmware{app ? '' : '; exported files do not include them'}.</p>
+            </section>
+          ) : null}
         </aside>
       </div>
     </Root>
@@ -522,20 +577,20 @@ const FIRMWARE_CARD_CSS = `
 .fmd-firmware-card { background: #fbfbfd; color: #1f1f24; font-family: "Inter", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif; padding: 40px 48px 80px; min-height: 100%; font-size: 14.5px; line-height: 1.6; }
 .fmd-fc-hero { display: flex; gap: 32px; align-items: flex-end; padding-bottom: 26px; border-bottom: 1px solid #e3e1ea; }
 .fmd-fc-shot img { width: 180px; border-radius: 6px; border: 1px solid #e3e1ea; background: #000; }
-.fmd-fc-heading h1 { font-size: 40px; line-height: 1.1; margin: 0; padding-bottom: 8px; border-bottom: 3px solid #7a5cc4; display: inline-block; letter-spacing: -.01em; }
+.fmd-fc-heading h1 { font-size: 40px; line-height: 1.1; margin: 0; padding-bottom: 8px; border-bottom: 3px solid var(--fmd-fc-accent, #7a5cc4); display: inline-block; letter-spacing: -.01em; }
 .fmd-fc-sub { font-size: 17px; color: #55525f; margin: 12px 0 14px; max-width: 46em; }
 .fmd-fc-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .fmd-fc-badge { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5b4796; background: #efeaf9; border-radius: 999px; padding: 3px 10px; }
 .fmd-fc-pills { display: flex; gap: 8px; flex-wrap: wrap; }
 .fmd-fc-pill { display: inline-block; border: 1px solid #c9c2dd; border-radius: 999px; padding: 6px 16px; text-decoration: none; font-weight: 600; font-size: 13px; color: #3c3557; }
-.fmd-fc-pill.is-primary { background: #7a5cc4; border-color: #7a5cc4; color: #fff; }
+.fmd-fc-pill.is-primary { background: var(--fmd-fc-accent, #7a5cc4); border-color: var(--fmd-fc-accent, #7a5cc4); color: #fff; }
 .fmd-fc-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; margin-top: 30px; }
 .fmd-fc-section { margin-bottom: 34px; }
 .fmd-fc-section h2 { font-size: 20px; margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e3e1ea; }
 .fmd-fc-date { color: #8a8696; font-weight: 400; font-size: 15px; }
 .fmd-fc-features { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 22px; }
 .fmd-fc-features li { padding-left: 16px; position: relative; }
-.fmd-fc-features li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: #7a5cc4; }
+.fmd-fc-features li::before { content: ""; position: absolute; left: 0; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--fmd-fc-accent, #7a5cc4); }
 .fmd-fc-features strong { display: block; }
 .fmd-fc-features span { color: #5f5b6b; font-size: 13.5px; }
 .fmd-fc-lead { color: #55525f; }
@@ -546,10 +601,18 @@ const FIRMWARE_CARD_CSS = `
 .fmd-fc-box { background: #fff; border: 1px solid #e3e1ea; border-radius: 10px; padding: 16px 18px; margin-bottom: 18px; font-size: 13.5px; }
 .fmd-fc-box h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #5b4796; }
 .fmd-fc-box table.fmd-table th, .fmd-fc-box table.fmd-table td { padding: 4px 6px; border-bottom: 1px solid #f0eef5; }
-.fmd-fc-install { border-color: #7a5cc4; background: #f7f4fd; }
+.fmd-fc-install { border-color: var(--fmd-fc-accent, #7a5cc4); background: #f7f4fd; }
 .fmd-fc-install ol { padding-left: 20px; }
 .fmd-firmware-card pre.fmd-code { background: #f3f1f8; }
 .fmd-firmware-card table.fmd-table th, .fmd-firmware-card table.fmd-table td { border-bottom: 1px solid #ece9f3; }
+.fmd-fc-maker-shot { margin: 0; }
+.fmd-fc-maker-shot img { width: 240px; max-height: 180px; object-fit: cover; }
+.fmd-fc-maker-shot figcaption, .fmd-fc-credit-note { font-size: 11px; color: #8a8696; margin-top: 4px; }
+.fmd-fc-logo { width: 56px; height: 56px; object-fit: contain; display: block; margin-bottom: 8px; }
+.fmd-fc-donors ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fmd-fc-donors li { display: flex; gap: 10px; align-items: center; }
+.fmd-fc-donor-img { width: 40px; height: 40px; object-fit: contain; border-radius: 6px; background: #fff; border: 1px solid #ece9f3; flex: none; }
+.fmd-fc-donors small a { color: inherit; }
 @media (max-width: 900px) { .fmd-fc-body { grid-template-columns: 1fr; } }
 `;
 

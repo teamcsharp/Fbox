@@ -46,8 +46,8 @@
   {
    "package": "@fm1box/docs",
    "file": "docs.json",
-   "exports": 121,
-   "documented": 121
+   "exports": 122,
+   "documented": 122
   },
   {
    "package": "@fm1box/editor",
@@ -58,8 +58,8 @@
   {
    "package": "@fm1box/hub",
    "file": "hub.json",
-   "exports": 271,
-   "documented": 136
+   "exports": 290,
+   "documented": 161
   },
   {
    "package": "@fm1box/instruments",
