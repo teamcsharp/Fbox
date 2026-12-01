@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T16:57:19.771Z",
+  "ranAt": "2026-12-01T18:37:43.950Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,7 +7,7 @@
       "file": "12-hub.e2e.mjs",
       "name": "browser: three seeded catalogs, search under 100 ms, source tabs, chips, availability filter, grid/list, keyboard, details",
       "status": "PASS",
-      "durationMs": 30047,
+      "durationMs": 15352,
       "metrics": {
         "sourceCounts": {
           "firmware-hub": 360,
@@ -15,9 +15,9 @@
           "m-vave": 3
         },
         "allTotal": 1072,
-        "searchMsMax": 21.7,
-        "keystrokeMsMax": 129.8,
-        "toolTookMs": 0.76,
+        "searchMsMax": 13.1,
+        "keystrokeMsMax": 59.9,
+        "toolTookMs": 0.5,
         "searchResults": {
           "felucca": 120,
           "sloop": 98,
@@ -43,14 +43,14 @@
       "file": "12-hub.e2e.mjs",
       "name": "import by typed path: official package, community package, raw binary, zip of sources, source folder; the workbench handles each",
       "status": "PASS",
-      "durationMs": 55066,
+      "durationMs": 30770,
       "metrics": {
         "official": {
           "id": "mvave:fm-1-stock-firmware",
           "verified": [
             "verified: known-hash"
           ],
-          "tabs": 7
+          "tabs": 9
         },
         "package": {
           "identity": "FM-1_015",
@@ -78,25 +78,25 @@
           "verified": [
             "verified: hub-catalog"
           ],
-          "tabs": 7
+          "tabs": 9
         },
         "raw": {
           "id": "local:4e2bbe9349f1",
           "verified": [
             "not verified (local file)"
           ],
-          "tabs": 7
+          "tabs": 9
         },
         "zip": {
           "id": "local:1b17bf93c34b",
           "verified": [],
-          "tabs": 7,
+          "tabs": 9,
           "docs": 5
         },
         "folder": {
           "id": "local:hugelton-felucca-engines-9aaac186f661",
           "verified": [],
-          "tabs": 7,
+          "tabs": 9,
           "docs": 3
         },
         "auditEntries": 0,
@@ -109,12 +109,12 @@
       "file": "12-hub.e2e.mjs",
       "name": "import by dropping real files (DataTransfer with File bytes): official, community, raw binary, zip; several files in one drop",
       "status": "PASS",
-      "durationMs": 28354,
+      "durationMs": 15177,
       "metrics": {
         "official": {
           "id": "mvave:fm-1-stock-firmware",
           "bytes": 718196,
-          "ms": 775,
+          "ms": 598,
           "verified": [
             "matches FM1box record"
           ]
@@ -122,7 +122,7 @@
         "community": {
           "id": "hub:sloop",
           "bytes": 610076,
-          "ms": 943,
+          "ms": 556,
           "verified": [
             "verified: hub-catalog"
           ]
@@ -130,7 +130,7 @@
         "raw": {
           "id": "local:4e2bbe9349f1",
           "bytes": 518556,
-          "ms": 1099,
+          "ms": 591,
           "verified": [
             "not verified (local file)"
           ]
@@ -138,7 +138,7 @@
         "zip": {
           "id": "local:6324230590b8",
           "bytes": 1751387,
-          "ms": 1827,
+          "ms": 972,
           "verified": []
         },
         "multi": {
@@ -158,7 +158,7 @@
       "file": "12-hub.e2e.mjs",
       "name": "all official versions on disk import, verify by hash and parse; results written to hub-official-versions.json",
       "status": "PASS",
-      "durationMs": 59970,
+      "durationMs": 30525,
       "metrics": {
         "imported": 5,
         "missing": [],
@@ -179,11 +179,11 @@
       "file": "12-hub.e2e.mjs",
       "name": "integrity: corrupted and truncated packages show errors and are never filed as verified; garbage is classed as raw binary, never as a package; unsafe archives are refused (N1, N9)",
       "status": "PASS",
-      "durationMs": 39924,
+      "durationMs": 18307,
       "metrics": {
         "corrupt": {
           "badEntries": 1,
-          "notice": "Integrity error in \"C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-WmW9wn\\FM-1_015-corrupt.fwsc\": Package fails strict verification: Entry \"flash.bin\" CRC m"
+          "notice": "Integrity error in \"C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-ySsRxP\\FM-1_015-corrupt.fwsc\": Package fails strict verification: Entry \"flash.bin\" CRC m"
         },
         "truncated": {
           "filed": 0,
@@ -201,7 +201,7 @@
       "file": "12-hub.e2e.mjs",
       "name": "import by typed path: an ELF file, and a 1 MiB hardware backup refused until \"backup of my own device\" is ticked with the mouse (R9.4)",
       "status": "PASS",
-      "durationMs": 25825,
+      "durationMs": 13714,
       "metrics": {
         "elf": "imported, badge ELF",
         "backupBytes": 1048576,
@@ -217,7 +217,7 @@
       "file": "12-hub.e2e.mjs",
       "name": "strict offline: switched on from the title bar, refresh and download are refused in the UI while browsing keeps working",
       "status": "PASS",
-      "durationMs": 23424,
+      "durationMs": 12298,
       "metrics": {
         "onlineRefreshTitle": "FM1box reads only catalog.json, at most once every 24 hours, with an identifying User-Agent. Pages, pictures and the hub's package and source mirrors are never requested.",
         "downloadRefusal": "hub.download is not permitted: strict offline mode is on (no external data transmission)\nDismiss",
@@ -229,12 +229,14 @@
             "Documentation",
             "Anatomy",
             "Compare",
+            "Emulate",
+            "Compose",
             "Deploy"
           ],
           "editor:baud-girl features": [
-            "emulate:not in this build",
+            "emulate:available",
             "modify:not in this build",
-            "compose:not in this build"
+            "compose:available"
           ],
           "hub:felucca": [
             "Overview",
@@ -243,23 +245,26 @@
             "Documentation",
             "Anatomy",
             "Compare",
+            "Emulate",
+            "Compose",
             "Deploy"
           ],
           "hub:felucca features": [
-            "emulate:not in this build",
+            "emulate:available",
             "modify:not in this build",
-            "compose:not in this build"
+            "compose:available"
           ],
           "mvave:m-upgrade": [
             "Overview",
             "Versions",
             "Documentation",
-            "Anatomy"
+            "Anatomy",
+            "Compose"
           ],
           "mvave:m-upgrade features": [
             "emulate:not in this build",
             "modify:not in this build",
-            "compose:not in this build"
+            "compose:available"
           ]
         },
         "auditEntries": 0,
@@ -271,8 +276,8 @@
     {
       "file": "12-hub.e2e.mjs",
       "name": "OP-5 / OP-3: the workbench of a library firmware offers Emulate, and the Overview says so",
-      "status": "BLOCKED",
-      "durationMs": 23197,
+      "status": "PASS",
+      "durationMs": 11012,
       "metrics": {
         "tabs": [
           "Overview",
@@ -281,22 +286,23 @@
           "Documentation",
           "Anatomy",
           "Compare",
+          "Emulate",
+          "Compose",
           "Deploy"
         ],
-        "emulateRow": false,
+        "emulateRow": true,
         "modifyRow": false,
         "auditEntries": 0,
         "contacted": 0,
         "auditControlDenied": 1
       },
-      "error": null,
-      "reason": "OP-5 \"emulate each firmware\": no Emulate tab in the running app — registerTwinUi is commented out in apps/desktop/src/renderer/src/registry.ts (shared file; change request filed). The Overview correctly says \"not available in this build\". OP-3 \"modify\": no workbench tab edits or patches firmware yet."
+      "error": null
     },
     {
       "file": "12-hub.e2e.mjs",
       "name": "R9.3 / N5 / R9.2 pictures: download, resume after an interrupted transfer, quarantine on hash mismatch, live catalogue refresh and screenshot fetch through the UI",
       "status": "BLOCKED",
-      "durationMs": 1,
+      "durationMs": 0,
       "metrics": {},
       "error": null,
       "reason": "Covered by unit tests only (packages/hub/src/node.test.ts, fake fetch + loopback fixture). A real-app test needs the app to reach a local loopback server for github.com / thefirmwarehub.com / m-vave.com, and the app has no configurable source base URL or upstream proxy: the runtime gateway connects to the DNS-resolved addresses itself (packages/runtime/src/node/gateway.ts send(), agent:false), so HTTPS_PROXY / NODE_USE_ENV_PROXY are ignored, and editing the OS hosts file is out of bounds. Change request filed: an operator-configurable upstream HTTP(S) proxy in the runtime gateway (a real need behind corporate proxies), after which this test serves catalogue, release assets and pictures from a loopback MITM proxy trusted via NODE_EXTRA_CA_CERTS and drives Download, Cancel/resume, Pin and the picture through the UI."
@@ -305,7 +311,7 @@
       "file": "12-hub.e2e.mjs",
       "name": "documentation: outline, find, export into reports/ as folder and zip, side-by-side comparison of two firmwares",
       "status": "PASS",
-      "durationMs": 29557,
+      "durationMs": 16737,
       "metrics": {
         "project": "Docs",
         "documents": 5,

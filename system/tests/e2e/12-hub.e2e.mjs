@@ -143,9 +143,17 @@ async function dismissNotice(page) {
 async function importByTypedPath(page, path) {
   await dismissNotice(page);
   const input = page.locator(`${HUB} input[aria-label="Path to import"]`);
-  await input.click();
-  await page.keyboard.press('Control+A');
-  await page.keyboard.type(path, { delay: 0 });
+  // The test window is opened without OS focus; when the window is activated mid-typing the dock moves keyboard focus to
+  // a panel container (observed: focusout INPUT -> DIV.dv-content-container) and the rest of the keystrokes land there.
+  // Typing is then repeated — only when focus demonstrably left the field — and the field must hold the exact path.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await input.click();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.type(path, { delay: 0 });
+    if (await input.inputValue() === path) break;
+    const focused = await input.evaluate((el) => document.activeElement === el);
+    assert.equal(focused, false, `the import field lost typed characters while it kept focus (${await input.inputValue()})`);
+  }
   // The field must hold exactly what was typed when Enter is pressed (it was once wiped by the previous import finishing).
   assert.equal(await input.inputValue(), path, 'the import field holds the typed path');
   await page.keyboard.press('Enter');
