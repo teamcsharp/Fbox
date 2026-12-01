@@ -25,6 +25,19 @@ say() { printf '%s\n' "fbox: $*"; }
 die() { printf '%s\n' "fbox: error: $*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+linux_sandbox_check() {
+  # Chromium's sandbox needs either unprivileged user namespaces or a root-owned SUID chrome-sandbox.
+  # Ubuntu 24.04+ restricts user namespaces through AppArmor; FM1box never silently runs unsandboxed.
+  APPDIR="$(dirname "$1")"; SB="$APPDIR/chrome-sandbox"
+  restricted="$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)"
+  if [ "$restricted" = "1" ] && [ -f "$SB" ] && ! { [ "$(stat -c %u "$SB" 2>/dev/null)" = "0" ] && [ -u "$SB" ]; }; then
+    printf '%s\n' "fbox: this system restricts the sandbox FM1box uses (Ubuntu 24.04 or later)." \
+      "fbox: run this once, then start FM1box again:" \
+      "  sudo chown root:root '$SB' && sudo chmod 4755 '$SB'" >&2
+    exit 3
+  fi
+}
+
 find_packaged() {
   # Prints the path of a runnable packaged build for this OS/arch, if any.
   case "$OS" in
@@ -104,7 +117,7 @@ case "$MODE" in
     run_from_source "$@"
     ;;
   run)
-    if P="$(find_packaged)"; then exec "$P" "$@"; fi
+    if P="$(find_packaged)"; then [ "$OS" = "Linux" ] && linux_sandbox_check "$P"; exec "$P" "$@"; fi
     say "no packaged build for $OS/$ARCH found; running from source"
     run_from_source "$@"
     ;;

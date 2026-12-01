@@ -17,6 +17,8 @@ back to a cloud service. Everything below happens on your own computer.
 
 - **Windows:** run `fbox.exe`. It is a single portable file; it does not install anything system-wide.
 - **Linux / macOS:** run `sh fbox.sh`. It starts the build for your machine (unpacking it on first use).
+  On Ubuntu 24.04 and later the launcher may ask you to run one command with `sudo` (it makes the bundled
+  `chrome-sandbox` helper root-owned) — FM1box does not run without its security sandbox.
 
 Your data lives in your user profile (`%APPDATA%\FM1box` on Windows, `~/.config/FM1box` on Linux) and your
 projects in `Documents/FM1box` unless you choose another workspace. Deleting the application never deletes

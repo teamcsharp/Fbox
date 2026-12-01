@@ -105,6 +105,11 @@ case "$OS" in
       # archives built on Windows carry no Unix permission bits
       chmod +x "$DEST/fbox" "$DEST/chrome_crashpad_handler" 2>/dev/null || true
     fi
+    SB="$DEST/chrome-sandbox"
+    if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = "1" ] && ! { [ "$(stat -c %u "$SB" 2>/dev/null)" = "0" ] && [ -u "$SB" ]; }; then
+      printf '%s
+' "fbox: this system restricts the sandbox FM1box uses (Ubuntu 24.04 or later). Run once, then start again:" "  sudo chown root:root '$SB' && sudo chmod 4755 '$SB'" >&2; exit 3
+    fi
     exec "$DEST/fbox" "$@" ;;
   Darwin)
     DEST="$ROOT/app-mac-$ARCH"

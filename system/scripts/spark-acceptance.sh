@@ -23,6 +23,8 @@ $SSH "$HOST" "set -e; cd ~/fm1box-acceptance; rm -rf '$NAME'; mkdir '$NAME'; tar
   # 1st attempt: with the Chromium OS sandbox (the default the product ships with)
   if xvfb-run -a -s '-screen 0 1600x1000x24' timeout 300 ./fbox --self-test=\"\$PWD/report.json\" > run.log 2>&1; then echo sandbox=on > mode.txt;
   else echo \"exit=\$?\" > first-attempt.txt; tail -n 40 run.log > first-attempt.log;
+    # Documented in docs/setup.md: the launcher tells users to run the one-time sudo fix. For an unattended
+    # acceptance run without root, retry unsandboxed and record that it happened (mode.txt).
     # 2nd attempt only if the OS refused the sandbox (Ubuntu 24.04 restricts unprivileged user namespaces)
     if grep -qiE 'sandbox|namespace' run.log; then echo sandbox=off-retry > mode.txt;
       xvfb-run -a -s '-screen 0 1600x1000x24' timeout 300 ./fbox --no-sandbox --self-test=\"\$PWD/report.json\" > run.log 2>&1 || true; fi; fi"
