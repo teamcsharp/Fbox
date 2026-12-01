@@ -17,6 +17,7 @@
   "devDependencies": {
     "@fm1box/agent": "workspace:*",
     "@fm1box/anatomy": "workspace:*",
+    "@fm1box/blender": "workspace:*",
     "@fm1box/bridge": "workspace:*",
     "@fm1box/budget": "workspace:*",
     "@fm1box/canvas": "workspace:*",

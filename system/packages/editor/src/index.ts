@@ -23,6 +23,8 @@ export interface BridgeEvents {
   'setup:progress': unknown;
   /** Device hot-plug and bridge status. Payload defined by @fm1box/bridge. */
   'device:event': unknown;
+  /** Main asks a renderer-only service (Web MIDI, live audio, device view) to do something. See renderer-services.ts. */
+  'renderer:call': { id: string; service: string; payload: unknown };
   /** Generic application log line. */
   log: { level: 'debug' | 'info' | 'warn' | 'error'; scope: string; message: string; at: string };
 }
@@ -52,5 +54,5 @@ export interface Fm1boxBridge {
 
 export const BRIDGE_CHANNELS: readonly BridgeChannel[] = [
   'project:changed', 'project:opened', 'tool:progress', 'tool:log', 'approval:request', 'agent:event',
-  'service:status', 'setup:progress', 'device:event', 'log',
+  'service:status', 'setup:progress', 'device:event', 'renderer:call', 'log',
 ];

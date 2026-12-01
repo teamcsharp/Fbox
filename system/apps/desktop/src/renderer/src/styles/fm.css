@@ -288,7 +288,7 @@ textarea.fm-input { height: auto; min-height: 52px; padding: 5px 7px; resize: ve
 .fm-badge-accent { background: var(--fm-accent-soft); color: var(--fm-accent-hover); }
 .fm-badge-muted { background: rgba(255, 255, 255, 0.06); color: var(--fm-muted); }
 .fm-confidence { text-transform: lowercase; }
-.fm-confidence-compact { width: 16px; padding: 0; justify-content: center; }
+.fm-confidence-compact { width: 16px; padding: 0; justify-content: center; text-transform: uppercase; }
 
 .fm-kbd {
   display: inline-flex; align-items: center; height: 18px; padding: 0 5px;

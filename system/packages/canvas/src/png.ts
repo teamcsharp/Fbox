@@ -280,3 +280,63 @@ export function rasterBytes(img: RasterImage): number {
 }
 
 export { rgb565 };
+
+// ---------------------------------------------------------------------------------------------
+// Transport of converted images between the main process and the renderer
+// ---------------------------------------------------------------------------------------------
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+export function base64Encode(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i]!, b = bytes[i + 1], c = bytes[i + 2];
+    out += B64[a >> 2]! + B64[((a & 3) << 4) | ((b ?? 0) >> 4)]! + (b === undefined ? '=' : B64[((b & 15) << 2) | ((c ?? 0) >> 6)]!) + (c === undefined ? '=' : B64[c & 63]!);
+  }
+  return out;
+}
+export function base64Decode(text: string): Uint8Array {
+  const clean = text.replace(/[^A-Za-z0-9+/]/g, '');
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let o = 0;
+  for (let i = 0; i < clean.length; i += 4) {
+    const v = [0, 1, 2, 3].map((k) => (i + k < clean.length ? B64.indexOf(clean[i + k]!) : 0));
+    const n = (v[0]! << 18) | (v[1]! << 12) | (v[2]! << 6) | v[3]!;
+    if (o < out.length) out[o++] = (n >> 16) & 0xff;
+    if (o < out.length) out[o++] = (n >> 8) & 0xff;
+    if (o < out.length) out[o++] = n & 0xff;
+  }
+  return out;
+}
+
+/** JSON-safe form of a RasterImage (rgb565 words are little-endian). */
+export interface WireImage { w: number; h: number; format: 'rgb565' | 'mono1'; key: number; frames: number; data: string }
+
+export function rasterToWire(img: RasterImage): WireImage {
+  let bytes: Uint8Array;
+  if (img.format === 'rgb565') {
+    bytes = new Uint8Array(img.data.length * 2);
+    for (let i = 0; i < img.data.length; i++) { bytes[i * 2] = img.data[i]! & 0xff; bytes[i * 2 + 1] = img.data[i]! >> 8; }
+  } else bytes = img.data as Uint8Array;
+  return { w: img.w, h: img.h, format: img.format, key: img.key, frames: img.frames, data: base64Encode(bytes) };
+}
+export function rasterFromWire(wire: WireImage): RasterImage {
+  const bytes = base64Decode(wire.data);
+  if (wire.format === 'mono1') {
+    if (bytes.length < ((wire.w + 7) >> 3) * wire.h) throw new Error('rasterFromWire: 1-bit image data is too short');
+    return { w: wire.w, h: wire.h, format: 'mono1', data: bytes, key: -1, frames: Math.max(1, wire.frames) };
+  }
+  if (bytes.length < wire.w * wire.h * 2) throw new Error('rasterFromWire: RGB565 image data is too short');
+  const data = new Uint16Array(wire.w * wire.h);
+  for (let i = 0; i < data.length; i++) data[i] = bytes[i * 2]! | (bytes[i * 2 + 1]! << 8);
+  return { w: wire.w, h: wire.h, format: 'rgb565', data, key: wire.key, frames: Math.max(1, wire.frames) };
+}
+
+/** Project setting that stores per-asset conversion options: Record<assetId, ConvertOptions>. */
+export const ASSET_OPTIONS_SETTING = 'canvas.assetOptions';
+
+/** Conversion options for an asset: explicit project setting, else by asset kind (icons are 1-bit). */
+export function assetConvertOptions(project: { settings: Record<string, unknown>; assets: Record<string, { kind: string; frames?: number }> }, assetId: string): ConvertOptions {
+  const asset = project.assets[assetId];
+  const stored = (project.settings[ASSET_OPTIONS_SETTING] as Record<string, ConvertOptions> | undefined)?.[assetId] ?? {};
+  return { format: asset?.kind === 'icon' ? 'mono1' : 'rgb565', transparency: 'auto', dither: 'none', ...stored, frames: asset?.frames ?? stored.frames ?? 1 };
+}

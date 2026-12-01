@@ -86,6 +86,7 @@ export function createHostServices(deps: {
   emit: (channel: string, payload: unknown) => void;
   log: HostServices['log'];
   gateway: () => NetGateway;
+  callRenderer: HostServices['callRenderer'];
 }): HostServices {
   const userDataDir = app.getPath('userData');
   const resourcesDir = app.isPackaged ? join(process.resourcesPath, 'fm1box') : join(__dirname, '../../resources');
@@ -110,6 +111,7 @@ export function createHostServices(deps: {
     resourcesDir,
     fetch: (url, init, opts) => deps.gateway().fetch(url, init, opts),
     isOffline: () => deps.policySettings.offline,
+    callRenderer: deps.callRenderer,
     emit: deps.emit,
     log: deps.log,
   };

@@ -275,8 +275,13 @@ export function parseExpandedAssets(html: string, repo: string): ReleaseAsset[] 
     try { name = decodeURIComponent(m[2]); } catch { name = m[2]; }
     if (!hits.some((h) => h.path === m![1])) hits.push({ at: m.index, path: m[1], name });
   }
+  // A digest belongs to an asset only when it appears before the next download link of any repository.
+  const bounds: number[] = [];
+  const any = /href="\/[^"/]+\/[^"/]+\/releases\/download\//gi;
+  for (let m = any.exec(html); m; m = any.exec(html)) bounds.push(m.index);
   for (let i = 0; i < hits.length; i++) {
-    const chunk = html.slice(hits[i].at, i + 1 < hits.length ? hits[i + 1].at : html.length);
+    const next = bounds.find((b) => b > hits[i].at) ?? html.length;
+    const chunk = html.slice(hits[i].at, Math.min(next, hits[i].at + 4000));
     const d = /sha256:([0-9a-f]{64})/i.exec(chunk);
     out.push({ name: hits[i].name, url: `https://github.com${hits[i].path}`, sha256: d ? d[1].toLowerCase() : null, size: null });
   }

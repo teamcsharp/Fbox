@@ -94,4 +94,19 @@ describe('ToolRegistry', () => {
     const res = await r.invoke('test.fail', {}, { source: 'agent' });
     expect(res).toEqual({ ok: false, error: { code: 'not_found', message: 'No such screen', hint: 'Call screen.list' } });
   });
+
+  it('input-dependent permissions are enforced (loopback allowed, public host blocked offline)', async () => {
+    const settings = { ...DEFAULT_POLICY_SETTINGS, offline: true };
+    const r = new ToolRegistry({ policy: new DefaultPolicy(() => settings) });
+    r.register(defineTool({
+      name: 'agent.probe', family: 'agent', version: '1.0.0', description: 'Probe an endpoint', permissions: [],
+      input: z.object({ url: z.string() }),
+      permissionsFor: (i) => (/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(i.url) ? [] : ['network']),
+      handler: (i) => ({ probed: i.url }),
+    }));
+    expect((await r.invoke('agent.probe', { url: 'http://127.0.0.1:11434' }, { source: 'agent' })).ok).toBe(true);
+    const blocked = await r.invoke('agent.probe', { url: 'https://api.example.com' }, { source: 'agent' });
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) expect(blocked.error.code).toBe('denied');
+  });
 });

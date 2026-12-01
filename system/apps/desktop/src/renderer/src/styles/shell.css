@@ -30,6 +30,20 @@
 .fm-palette-button { gap: var(--fm-space-3); color: var(--fm-muted); border-color: var(--fm-border); background: #0f1115; padding: 0 6px 0 8px; margin-right: var(--fm-space-2); }
 .fm-palette-button .fm-kbd { height: 16px; }
 
+/* narrow windows (minimum is 1100 px): drop labels before anything is clipped */
+@media (max-width: 1500px) {
+  .fm-palette-button > span { display: none; }
+  .fm-titlebar-name { max-width: 180px; }
+}
+@media (max-width: 1320px) {
+  .fm-save-state > span { display: none; }
+  .fm-workspace-tabs .fm-tab { padding: 0 7px; }
+  .fm-status-chip > span { display: none; }
+  .fm-status-chip { padding: 0 6px; }
+  .fm-titlebar-name { max-width: 120px; }
+  .fm-menubar-item { padding: 0 6px; }
+}
+
 .fm-status-area { display: flex; align-items: center; gap: var(--fm-space-2); flex: none; margin-right: var(--fm-space-2); }
 .fm-status-chip {
   display: inline-flex; align-items: center; gap: 5px; height: 22px; max-width: 200px; padding: 0 8px;
@@ -89,6 +103,7 @@ body .dockview-theme-dark {
   --dv-floating-box-shadow: var(--fm-shadow);
   --dv-floating-border: 1px solid var(--fm-border-strong);
   --dv-paneview-active-outline-color: var(--fm-accent);
+  --dv-tab-close-icon-size: 11px;
   font-family: var(--fm-font);
 }
 .fm-dock .dv-tabs-and-actions-container { border-bottom: 1px solid var(--fm-border); }

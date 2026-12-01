@@ -313,7 +313,6 @@ export class AgentSession {
   private modelAbort: AbortController | null = null;
   private pauseRequested = false;
   private cancelRequested = false;
-  private lease: ModelLease | null = null;
   private views: ToolView[] = [];
   private format: { level: FormatLevel } = { level: 'strict' };
   private phase: 'plan' | 'act' | 'verify' | 'idle' = 'idle';
@@ -596,12 +595,7 @@ export class AgentSession {
       await this.setStatus('running');
       if (!t.plan.length) await this.makePlan();
 
-      this.lease = await this.deps.acquireModel(t.role, this.abort!.signal);
-      const { provider, slot } = this.lease;
-      if (!t.mode || t.model?.providerId !== slot.providerId || t.model.model !== slot.model) {
-        t.mode = await this.deps.toolModeFor(provider, slot);
-        t.model = { providerId: slot.providerId, model: slot.model };
-      }
+      (await this.acquire()).release(); // fail early (role unset, provider gone) and negotiate the strategy
       if (this.twoStage && !t.families.length) {
         this.loadFamilies(routeFamilies(`${t.goal} ${t.plan.map((s) => s.title).join(' ')}`, this.views, { max: 2 }));
       }
@@ -621,16 +615,36 @@ export class AgentSession {
     } catch (err) {
       await this.handleStop(err);
     } finally {
-      this.lease?.release();
-      this.lease = null;
       this.phase = 'idle';
       this.deps.emit({ type: 'metrics', taskId: t.id, scope: 'task', totals: { ...t.metrics } });
     }
     return t;
   }
 
+  /**
+   * Reserve the task's model for ONE model turn and (re)negotiate the tool-call strategy when the model behind
+   * the role changed. The lease is deliberately not held across tool calls: on a constrained system a tool that
+   * needs another model (vision, embedding) must be able to load it while this task waits for the tool.
+   */
+  private async acquire(): Promise<ModelLease> {
+    const t = this.task;
+    const lease = await this.deps.acquireModel(t.role, this.abort!.signal);
+    try {
+      if (!t.mode || t.model?.providerId !== lease.slot.providerId || t.model.model !== lease.slot.model) {
+        t.mode = await this.deps.toolModeFor(lease.provider, lease.slot);
+        t.model = { providerId: lease.slot.providerId, model: lease.slot.model };
+      }
+    } catch (err) {
+      lease.release();
+      throw err;
+    }
+    return lease;
+  }
+
   private async handleStop(err: unknown): Promise<void> {
     const t = this.task;
+    // A cancelled wait (e.g. for a model slot) is the operator's pause/cancel, not a provider fault.
+    if (err instanceof ProviderError && err.code === 'cancelled') err = new Stop(this.cancelRequested || !this.pauseRequested ? 'cancelled' : 'paused');
     try {
       if (err instanceof Stop) {
         if (err.why === 'paused') await this.setStatus('paused', 'paused by the operator');
@@ -723,7 +737,6 @@ export class AgentSession {
   private async runStep(step: PlanStep): Promise<void> {
     const t = this.task;
     const index = t.plan.indexOf(step);
-    const lease = this.lease!;
     this.phase = 'act';
     const stepIntro = `STEP ${index + 1}/${t.plan.length}: ${step.title}`;
     // A step already marked running was interrupted (pause / crash): its intro is in the history or its summary.
@@ -755,10 +768,10 @@ export class AgentSession {
         for (const msg of t.inbox.splice(0)) t.messages.push({ role: 'user', content: `OPERATOR MESSAGE: ${msg}` });
         await this.persist();
       }
-      this.maybeCompact(lease.slot);
-
+      const lease = await this.acquire();
       let outcome: TurnOutcome;
       try {
+        this.maybeCompact(lease.slot);
         outcome = await this.withModelRetries((signal) => runModelTurn({
           provider: lease.provider, model: lease.slot.model, mode: t.mode!, system: this.systemPrompt(), history: this.history(),
           tools: this.activeTools(), resolver: this.resolver(), options: this.modelOptions(lease.slot), think: lease.slot.think ?? false,
@@ -778,6 +791,8 @@ export class AgentSession {
           continue;
         }
         throw err;
+      } finally {
+        lease.release();
       }
 
       if (outcome.kind === 'malformed') {
@@ -799,6 +814,8 @@ export class AgentSession {
           continue;
         }
         this.phase = 'verify';
+        // Structured replies stream as raw JSON; give the UI the parsed result as displayable content.
+        if (t.mode === 'structured') this.deps.emit({ type: 'token', taskId: t.id, text: outcome.text, channel: 'content' });
         const verdict = (await this.deps.verifyStep?.({ task: t, step, result: outcome.text })) ?? { ok: true };
         t.messages.push(outcome.assistant);
         if (!verdict.ok) {

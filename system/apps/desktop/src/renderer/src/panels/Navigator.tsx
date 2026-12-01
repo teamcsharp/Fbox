@@ -25,7 +25,7 @@ interface NavData {
   screens: { id: string; name: string; kind: string; widgets: number; initial: boolean }[];
   instruments: { id: string; name: string; category: string }[];
   graphs: { id: string; name: string; nodes: number }[];
-  motions: { id: string; name: string; kind: string; ms: number }[];
+  motions: { id: string; name: string; kind: string }[];
   assets: { id: string; name: string; kind: string }[];
   firmware: { id: string; name: string; role: string; capability: string; confidence: string }[];
 }
@@ -40,7 +40,8 @@ function deriveNav(p: Project): NavData {
     }),
     instruments: Object.values(p.instruments).map((i) => ({ id: i.id, name: i.name, category: i.category })).sort(byName),
     graphs: Object.values(p.graphs).map((g) => ({ id: g.id, name: g.name, nodes: g.nodes.length })).sort(byName),
-    motions: Object.values(p.motions).map((m) => ({ id: m.id, name: m.name, kind: m.kind, ms: m.durationMs })).sort(byName),
+    // Only fields that change rarely: values edited by dragging (durations, positions) stay out of the tree.
+    motions: Object.values(p.motions).map((m) => ({ id: m.id, name: m.name, kind: m.kind })).sort(byName),
     assets: Object.values(p.assets).map((a) => ({ id: a.id, name: a.name, kind: a.kind })).sort(byName),
     firmware: p.firmware.map((f) => ({ id: f.id, name: f.name, role: f.role, capability: f.capability, confidence: f.provenance.confidence })),
   };
@@ -187,7 +188,7 @@ export function NavigatorPanel() {
         id: `graph:${g.id}`, label: g.name, icon: <Workflow size={13} />, badge: <span>{g.nodes} node{g.nodes === 1 ? '' : 's'}</span>,
       })), 'No DSP graphs yet', true),
       group('motion', 'Motions', data.motions.map((m) => ({
-        id: `motion:${m.id}`, label: m.name, icon: <Clapperboard size={13} />, badge: <span>{m.kind} · {m.ms} ms</span>,
+        id: `motion:${m.id}`, label: m.name, icon: <Clapperboard size={13} />, badge: <span>{m.kind}</span>,
       })), 'No motions yet', true),
       group('asset', 'Assets', data.assets.map((a) => ({
         id: `asset:${a.id}`, label: a.name, icon: a.kind === 'sample' || a.kind === 'midi' ? <AudioWaveform size={13} /> : <Image size={13} />, badge: <span>{a.kind}</span>,

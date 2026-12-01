@@ -197,7 +197,7 @@ function directRender(st: LayerState, lw: number, W: number, a5: number): boolea
  */
 export function estimateMotionCost(
   motion: Motion, target: RenderTarget,
-  opts: { project?: Pick<Project, 'assets' | 'screens'> | null; thresholds?: Partial<CostThresholds> } = {},
+  opts: { project?: Pick<Project, 'assets' | 'screens'> | null; thresholds?: Partial<CostThresholds>; suggest?: boolean } = {},
 ): MotionCost {
   const th = { ...DEFAULT_COST_THRESHOLDS, ...opts.thresholds };
   const W = target.width;
@@ -329,7 +329,6 @@ export function estimateMotionCost(
 
   const reasons: string[] = [];
   let classification: CostClass = 'ok';
-  let alternative: MotionCost['alternative'];
   const raise = (c: CostClass, reason: string): void => {
     if (c === 'unsupported') { if (classification !== 'unsupported') reasons.unshift(reason); else reasons.push(reason); classification = 'unsupported'; return; }
     reasons.push(reason);
@@ -342,22 +341,41 @@ export function estimateMotionCost(
   else if (ram != null && extraRamBytes > ram * th.expensiveRamFraction) raise('expensive', `Needs ${extraRamBytes} bytes of extra RAM (${(extraRamBytes / ram * 100).toFixed(1)} % of RAM).`);
   if (flash != null && spriteFlashBytes > flash * th.unsupportedFlashFraction) {
     raise('unsupported', `Sprite frames need ${spriteFlashBytes} bytes of flash, more than ${Math.round(th.unsupportedFlashFraction * 100)} % of the ${flash}-byte application area.`);
-    alternative = { kind: 'wipe', direction: motion.direction, note: 'A wipe needs no stored frames. Otherwise use a smaller sprite or fewer frames.' };
   } else if (flash != null && spriteFlashBytes > flash * th.expensiveFlashFraction) {
     raise('expensive', `Sprite frames need ${spriteFlashBytes} bytes of flash (${(spriteFlashBytes / flash * 100).toFixed(1)} % of the application area).`);
-    alternative = { kind: 'wipe', direction: motion.direction, note: 'A wipe needs no stored frames. Otherwise use a smaller sprite or fewer frames.' };
   }
   if (peakBlend > screenPx * th.expensiveBlendFraction) {
     raise('expensive', `Blends up to ${peakBlend} pixels per frame (${Math.round(peakBlend / screenPx * 100)} % of the display): both screens are re-rendered per band and mixed pixel by pixel, using a second ${bandBytes}-byte band buffer.`);
-    alternative ??= { kind: 'wipe', direction: motion.direction, note: 'A wipe reveals the new screen without blending: no second band buffer and only the newly revealed strip is redrawn each frame. (A dithered dissolve is not available in the motion schema.)' };
   }
   const meanCpu = sumCpu / n;
   if (meanCpu > th.expensiveCpu && !reasons.some((r) => r.startsWith('Blends'))) {
     raise('expensive', `Redraw work per frame is about ${round2(meanCpu)}x a plain full-screen redraw.`);
-    alternative ??= { kind: 'wipe', direction: motion.direction, note: 'A wipe only redraws the newly revealed strip each frame.' };
   }
   if (classification === 'ok' && widgetTargets.length > 0 && widgetPx >= screenPx) {
     raise('expensive', 'Animates widgets whose size is unknown; assumed to redraw the whole screen every frame.');
+  }
+  // Suggest the cheapest preset that this same model rates "ok" and cheaper than the motion.
+  let alternative: MotionCost['alternative'];
+  if (classification !== 'ok' && opts.suggest !== false) {
+    const vertical: MotionDirection = motion.direction === 'up' || motion.direction === 'down' ? motion.direction : 'down';
+    const candidates: { kind: MotionKind; direction: MotionDirection }[] = [];
+    if ((motion.kind === 'slide' || motion.kind === 'scroll') && motion.tracks.length === 0 && vertical !== motion.direction) candidates.push({ kind: motion.kind, direction: vertical });
+    if (motion.kind === 'scroll' && motion.tracks.length === 0) candidates.push({ kind: 'slide', direction: motion.direction });
+    candidates.push({ kind: 'wipe', direction: vertical });
+    let best: { c: MotionCost; kind: MotionKind; direction: MotionDirection } | null = null;
+    for (const cand of candidates) {
+      const c = estimateMotionCost({ ...motion, kind: cand.kind, direction: cand.direction, tracks: [], spriteAssetId: undefined }, target, { ...opts, suggest: false });
+      if (c.classification !== 'ok') continue;
+      if (classification === 'expensive' && c.cpuCostPerFrame.mean >= meanCpu) continue;
+      if (!best || c.cpuCostPerFrame.mean < best.c.cpuCostPerFrame.mean) best = { c, ...cand };
+    }
+    if (best) {
+      const why = peakBlend > 0 ? ' No per-pixel blending. (A dithered dissolve is not available in the motion schema.)' : '';
+      alternative = {
+        kind: best.kind, direction: best.direction,
+        note: `${best.kind} ${best.direction}: about ${best.c.cpuCostPerFrame.mean}x a full redraw per frame and ${best.c.extraRamBytes} bytes of extra RAM (estimate), instead of ${round2(meanCpu)}x and ${extraRamBytes} bytes.${why}`,
+      };
+    }
   }
   const reason = classification === 'ok'
     ? (frames === 0 ? 'Instant cut: nothing to animate.' : `About ${round2(meanCpu)}x a full redraw per frame, ${extraRamBytes} bytes extra RAM (estimate).`)
@@ -383,7 +401,7 @@ export function estimateMotionCost(
     classification,
     reason,
     reasons,
-    ...(alternative && classification !== 'ok' ? { alternative } : {}),
+    ...(alternative ? { alternative } : {}),
     findings,
     confidence: 'inferred',
     assumptions,

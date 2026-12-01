@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-01T13:57:13.177Z",
+  "generatedAt": "2026-12-01T14:07:46.868Z",
   "note": "Measured by packages/agent/src/live.test.ts against real servers. totalMs is wall time for the whole task (all model calls + tool execution); firstTokenMs is the first model call; tokensPerSecond is the mean of the server-reported generation speed per call.",
   "endpoints": {
     "local": {
       "url": "http://127.0.0.1:11434",
       "state": "reachable",
       "version": "0.22.1",
-      "latencyMs": 49,
+      "latencyMs": 65,
       "models": 4,
       "down": null
     },
@@ -14,7 +14,7 @@
       "url": "http://10.89.1.246:11434",
       "state": "reachable",
       "version": "0.35.1",
-      "latencyMs": 34,
+      "latencyMs": 39,
       "models": 49,
       "down": null
     }
@@ -28,13 +28,29 @@
       "strategy": "native",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 23656,
-      "totalMs": 31063,
-      "tokensPerSecond": 83.6,
-      "modelCalls": 3,
+      "firstTokenMs": 5861,
+      "totalMs": 16469,
+      "tokensPerSecond": 74.4,
+      "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
-      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Okay, let me process this. The user asked to read preset slot 3 using the preset_get tool. I called the tool with slot 3, and the response came back with the na"
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: The preset name for slot 3 is Aurora Shimmer."
+    },
+    {
+      "test": "local tool-call round trip (structured fallback, no native tools)",
+      "endpoint": "http://127.0.0.1:11434",
+      "serverVersion": "0.22.1",
+      "model": "llama3:8b",
+      "strategy": "structured",
+      "pass": true,
+      "skipped": null,
+      "firstTokenMs": 6292,
+      "totalMs": 12873,
+      "tokensPerSecond": 13.8,
+      "modelCalls": 2,
+      "toolCalls": 1,
+      "repairs": 0,
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Read preset slot 3: Aurora Shimmer"
     },
     {
       "test": "local pull on outdated server",
@@ -60,9 +76,9 @@
       "strategy": "native",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 104,
-      "totalMs": 4539,
-      "tokensPerSecond": 19.8,
+      "firstTokenMs": 127,
+      "totalMs": 4534,
+      "tokensPerSecond": 20,
       "modelCalls": 1,
       "toolCalls": null,
       "repairs": null,
@@ -76,13 +92,13 @@
       "strategy": "native",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 93,
-      "totalMs": 5129,
-      "tokensPerSecond": 20.7,
-      "modelCalls": 4,
+      "firstTokenMs": 1878,
+      "totalMs": 2888,
+      "tokensPerSecond": 19.2,
+      "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
-      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Preset slot 3 contains the preset named \"Aurora Shimmer\"."
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: The preset in slot 3 is named **Aurora Shimmer**."
     },
     {
       "test": "LAN tool-call round trip (structured fallback)",
@@ -90,15 +106,31 @@
       "serverVersion": "0.35.1",
       "model": "hf.co/webAI-Official/TwIL-LM3-Pro:Q8_0",
       "strategy": "structured",
-      "pass": false,
+      "pass": true,
       "skipped": null,
-      "firstTokenMs": 72,
-      "totalMs": 5978,
-      "tokensPerSecond": 20.3,
-      "modelCalls": 4,
-      "toolCalls": 0,
+      "firstTokenMs": 127,
+      "totalMs": 2093,
+      "tokensPerSecond": 19.5,
+      "modelCalls": 2,
+      "toolCalls": 1,
       "repairs": 0,
-      "detail": "status=done; final=\"Preset name not yet known. Need to read preset slot 3 using preset_get tool.\"; blocker=none"
+      "detail": "status=done; final=\"Aurora Shimmer\"; blocker=none"
+    },
+    {
+      "test": "LAN verifyVision",
+      "endpoint": "http://10.89.1.246:11434",
+      "serverVersion": "0.35.1",
+      "model": "qwen3.5:2b",
+      "strategy": null,
+      "pass": true,
+      "skipped": null,
+      "firstTokenMs": 106,
+      "totalMs": 3813,
+      "tokensPerSecond": 20.4,
+      "modelCalls": 1,
+      "toolCalls": null,
+      "repairs": null,
+      "detail": "Identified the test image colour: \"Red\"."
     },
     {
       "test": "LAN benchmark",
@@ -109,12 +141,12 @@
       "pass": true,
       "skipped": null,
       "firstTokenMs": 81,
-      "totalMs": 3202,
-      "tokensPerSecond": 20.5,
+      "totalMs": 3269,
+      "tokensPerSecond": 20,
       "modelCalls": 3,
       "toolCalls": null,
       "repairs": null,
-      "detail": "coldLoadMs=2323; firstTokenMs p50/p95=81/81.9; tokens/s p50/p95=20.5/20.6; runs=3"
+      "detail": "coldLoadMs=2635; firstTokenMs p50/p95=81/100.8; tokens/s p50/p95=20/20.3; runs=3"
     }
   ]
 }

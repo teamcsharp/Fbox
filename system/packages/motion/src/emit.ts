@@ -315,7 +315,8 @@ export function cIdentifiers(ids: readonly string[]): string[] {
   });
 }
 
-const comment = (text: string): string => `/* ${text.replace(/\*\//g, '* /').replace(/[\r\n]+/g, ' ')} */`;
+/** ASCII-only C comment (ids may contain anything; the exact text is in the debug name tables). */
+const comment = (text: string): string => `/* ${text.replace(/[^\x20-\x7e]/g, '?').replace(/\*\//g, '* /').replace(/\/\*/g, '/ *')} */`;
 
 function rows(type: string, name: string, items: number[][], notes: string[]): string {
   const n = Math.max(1, items.length);

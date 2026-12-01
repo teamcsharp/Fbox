@@ -1,0 +1,141 @@
+{
+  "generatedAt": "2026-12-01T14:07:25.176Z",
+  "host": {
+    "platform": "win32",
+    "arch": "x64",
+    "node": "v24.14.1"
+  },
+  "managedRoot": "system/.cache/toolchains (git-ignored; never committed or redistributed)",
+  "toolchains": [
+    {
+      "id": "jieli-pi32v2-2.5.3",
+      "name": "JieLi Windows toolchain 2.5.3 (PI32v2 clang 4.0.1, r3)",
+      "version": "2.5.3",
+      "role": "target-compiler",
+      "state": "missing",
+      "origin": null,
+      "root": null,
+      "filesChecked": 0,
+      "filesMatched": 0,
+      "mismatches": [],
+      "identity": null,
+      "contractFrom": "vendor-manifest",
+      "contractEvidence": "m-vave/fm1_open@4c7496da sdk/manifest.json:73-100 (external_toolchain.files), enforced by sdk/Build.ps1:304-314; download URL from README.md:40",
+      "archive": {
+        "host": "win32-x64",
+        "url": "https://jl-update.oss-cn-shenzhen.aliyuncs.com/2.5.3.exe",
+        "size": 52860672,
+        "sha256": "399bd518a28e47a7a0394506cebd5bf658748a58cd6b7c02512e24b4b88c5a5e",
+        "pinnedBy": "observed",
+        "kind": "inno-setup"
+      },
+      "redistributable": false,
+      "licence": {
+        "spdx": null,
+        "note": "No licence text is published with the toolchain. FM1box never bundles, commits or redistributes it: it is downloaded from JieLi on the user's machine, or the user points FM1box at an existing installation.",
+        "evidence": "docs/discovery/hardware-and-toolchain.md §4.2 (licence row: UNKNOWN); the installer is Authenticode-signed by \"ZhuHai JieLi Technology Co.,Ltd\" (checked 2026-12-01)."
+      },
+      "remediation": "Not installed. Call toolchain.provision with id=\"jieli-pi32v2-2.5.3\" (Downloads JieLi's installer (Inno Setup 5.5.7), checks its signature-era hash, runs it silently into the FM1box toolchain cache (no Start-menu entries) and then verifies all 22 contracted files.) or, if you already have it, set FM1_PI32_TOOLCHAIN, or call toolchain.setPath with id=\"jieli-pi32v2-2.5.3\"."
+    },
+    {
+      "id": "zig-0.17.1",
+      "name": "Zig 0.17.1 (host C compiler: zig cc)",
+      "version": "0.17.1",
+      "role": "host-compiler",
+      "state": "missing",
+      "origin": null,
+      "root": null,
+      "filesChecked": 0,
+      "filesMatched": 0,
+      "mismatches": [],
+      "identity": null,
+      "contractFrom": "install-lock",
+      "contractEvidence": "Archive sha256 from https://ziglang.org/download/index.json (fetched 2026-12-01). Per-file hashes are written to .fm1box-toolchain.json from the verified archive when it is unpacked.",
+      "archive": {
+        "host": "win32-x64",
+        "url": "https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip",
+        "size": 100343666,
+        "sha256": "b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e",
+        "pinnedBy": "vendor-index",
+        "kind": "zip",
+        "stripPrefix": "zig-x86_64-windows-0.17.1"
+      },
+      "redistributable": true,
+      "licence": {
+        "spdx": "MIT",
+        "note": "Zig is MIT-licensed; the bundled LLVM/clang, musl and libc headers carry their own permissive licences, shipped in the archive.",
+        "evidence": "https://ziglang.org/download/index.json (2026-12-01); LICENSE in each archive"
+      },
+      "remediation": "Not installed. Call toolchain.provision with id=\"zig-0.17.1\" (Downloads the official archive for this host, verifies its sha256 against the index and unpacks it with a path-traversal guard.) or, if you already have it, set FM1BOX_ZIG, or call toolchain.setPath with id=\"zig-0.17.1\"."
+    },
+    {
+      "id": "pi32v2-llvm-23.1.6-2",
+      "name": "pi32v2-llvm 23.1.6-2 (open LLVM with an experimental pi32v2 target)",
+      "version": "23.1.6-2",
+      "role": "target-compiler",
+      "state": "missing",
+      "origin": null,
+      "root": null,
+      "filesChecked": 0,
+      "filesMatched": 0,
+      "mismatches": [],
+      "identity": null,
+      "contractFrom": "install-lock",
+      "contractEvidence": "No hash is pinned: the archives were not downloaded for this evaluation. Sizes are from the GitHub API on 2026-12-01 (hardware-and-toolchain.md §4.6).",
+      "archive": {
+        "host": "win32-x64",
+        "url": "https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.6-2/pi32v2-llvm-23.1.6-2-windows-x64.zip",
+        "size": 108518063,
+        "sha256": null,
+        "pinnedBy": "none",
+        "kind": "zip"
+      },
+      "redistributable": true,
+      "licence": {
+        "spdx": "Apache-2.0 WITH LLVM-exception",
+        "note": "Reported as Apache-2.0 with LLVM exceptions; the licence file inside the release archives was NOT inspected (nothing was downloaded).",
+        "evidence": "docs/discovery/hardware-and-toolchain.md §4.6; https://github.com/jvitkauskas/pi32v2-llvm (project page, 2026-12-01)"
+      },
+      "remediation": "Not installed. Not provisioned automatically: no archive hash is pinned and the operator has not approved the download. Point FM1B_OPEN_TC (or toolchain.setPath) at an unpacked release. Then set FM1B_OPEN_TC, or call toolchain.setPath with id=\"pi32v2-llvm-23.1.6-2\"."
+    },
+    {
+      "id": "ac79-pack-1.2.1",
+      "name": "JieLi AC79 SDK packaging files (uboot.boot, cfg_tool.bin, eq_cfg_hw.bin), SDK V1.2.1",
+      "version": "AC79NN_SDK_V1.2.1_2023-12-13",
+      "role": "pack-resources",
+      "state": "found",
+      "origin": "managed",
+      "root": "system/.cache/toolchains/ac79-pack-1.2.1",
+      "filesChecked": 3,
+      "filesMatched": 3,
+      "mismatches": [],
+      "identity": "a0fc69cd900a78faff2e3b5c1e4183b5a4818f098e075b394fa4dca1c3ff5944",
+      "contractFrom": "upstream-pin",
+      "contractEvidence": "zvenson/dinghy tools/build.py:51-55; charlesvestal/fm1-base tools/toolchain.lock (ac79-sdk tag AC79NN_SDK_V1.2.1_2023-12-13)",
+      "contract": {
+        "uboot.boot": "4e3b4c220dc96641cb5a723f41e68ce41d5261ae9434bb33fbd7f2c59976ded4",
+        "cfg_tool.bin": "276579954f076886a6a7694f65dc71c034a63a2c204b76749065c0ac7b010d1b",
+        "cfg/eq_cfg_hw.bin": "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d"
+      },
+      "archive": null,
+      "redistributable": true,
+      "licence": {
+        "spdx": "Apache-2.0",
+        "note": "The AC79 SDK is declared Apache-2.0 as a whole; ship LICENSES/Apache-2.0.txt with every package that contains these files.",
+        "evidence": "hugelton/felucca-bsp LICENSING.md (\"Tools\"); m-vave/fm1_open THIRD_PARTY.md:19-20,39"
+      },
+      "remediation": null
+    }
+  ],
+  "provisioning": {
+    "ac79-pack-1.2.1": {
+      "at": "2026-12-01T14:07:25.170Z",
+      "steps": [
+        {
+          "step": "harvest",
+          "detail": "3 files from C:\\_tools\\Fbox\\vendor\\hub-samples\\dinghy-0.6.1\\dinghy-0.6.1.fwsc, all sha256 match the upstream pin"
+        }
+      ]
+    }
+  }
+}

@@ -14,6 +14,9 @@ importers:
       '@fm1box/anatomy':
         specifier: workspace:*
         version: link:packages/anatomy
+      '@fm1box/blender':
+        specifier: workspace:*
+        version: link:packages/blender
       '@fm1box/bridge':
         specifier: workspace:*
         version: link:packages/bridge
@@ -107,6 +110,9 @@ importers:
       '@fm1box/anatomy':
         specifier: workspace:*
         version: link:../../packages/anatomy
+      '@fm1box/blender':
+        specifier: workspace:*
+        version: link:../../packages/blender
       '@fm1box/bridge':
         specifier: workspace:*
         version: link:../../packages/bridge
@@ -212,6 +218,8 @@ importers:
 
   packages/anatomy: {}
 
+  packages/blender: {}
+
   packages/bridge: {}
 
   packages/budget: {}
@@ -230,6 +238,9 @@ importers:
 
   packages/project-model:
     dependencies:
+      fflate:
+        specifier: ^0.8.3
+        version: 0.8.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7

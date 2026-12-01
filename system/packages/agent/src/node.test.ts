@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { DEFAULT_POLICY_SETTINGS, DefaultPolicy, defineTool, ToolRegistry, type ApprovalRequest, type ToolCallRecord } from '@fm1box/tools';
 import { createAgentService, registerAgentTools, type AgentService, type AgentServiceEvent, type AgentServiceSettings } from './node';
-import type { TaskRecord } from './session';
+import type { SessionOptions, TaskRecord } from './session';
 import { fakeOllama, ollamaReply, type FakeOllama, type FakeOllamaOptions } from './testing-http';
 import type { FetchLike } from './types';
 
@@ -46,7 +46,7 @@ interface World {
   raw: (name: string, input: unknown, source?: 'user' | 'agent') => ReturnType<ToolRegistry['invoke']>;
 }
 
-function world(opts: { dataDir?: string; fake?: FakeOllamaOptions; fetch?: (inner: FetchLike) => FetchLike; approve?: boolean } = {}): World {
+function world(opts: { dataDir?: string; fake?: FakeOllamaOptions; fetch?: (inner: FetchLike) => FetchLike; approve?: boolean; sessionOptions?: Partial<SessionOptions> } = {}): World {
   const dataDir = opts.dataDir ?? tempDir();
   const settings: AgentServiceSettings = { ...DEFAULT_POLICY_SETTINGS, sequentialLoading: true, idleUnloadMs: 0 };
   const records: ToolCallRecord[] = [];
@@ -67,7 +67,7 @@ function world(opts: { dataDir?: string; fake?: FakeOllamaOptions; fetch?: (inne
   const service = createAgentService({
     registry, dataDir, fetch: opts.fetch ? opts.fetch(fake.fetch) : fake.fetch, getSettings: () => settings,
     emit: (channel, payload) => { expect(channel).toBe('agent:event'); events.push(payload); },
-    getProjectRevision: () => 12,
+    getProjectRevision: () => 12, sessionOptions: opts.sessionOptions,
   });
   services.push(service);
   registerAgentTools(registry, service);
@@ -303,8 +303,8 @@ describe('tasks through the service', () => {
 
   it('negotiates the structured strategy for a model without the tools capability', async () => {
     const w = world({ fake: { models: MODELS, tagsHaveCapabilities: true, chat: [
-      ollamaReply({ content: '{"thought":"read it","tool":"preset_get","arguments":{"slot":3}}' }),
-      ollamaReply({ content: '{"final":"Warm Keys"}' }),
+      ollamaReply({ content: '{"action":"preset_get","action_input":{"slot":3}}' }),
+      ollamaReply({ content: '{"action":"final","action_input":"Warm Keys"}' }),
     ] } });
     await w.user('agent.addProvider', { baseUrl: LOCAL, kind: 'ollama', id: 'local' });
     await w.user('agent.setRole', { role: 'coding', providerId: 'local', model: 'plain:8b' });
@@ -384,7 +384,7 @@ describe('tasks through the service', () => {
       }
       return inner(url, init);
     };
-    const w = world({ fetch: hanging, fake: { models: MODELS, tagsHaveCapabilities: true, chat: [ollamaReply({ content: 'Warm Keys' })] } });
+    const w = world({ fetch: hanging, sessionOptions: { challengeUngroundedFinal: false }, fake: { models: MODELS, tagsHaveCapabilities: true, chat: [ollamaReply({ content: 'Warm Keys' })] } });
     await w.user('agent.addProvider', { baseUrl: LOCAL, kind: 'ollama', id: 'local' });
     await w.user('agent.setRole', { role: 'coding', providerId: 'local', model: 'toolsy:4b' });
     const { taskId } = await w.user('agent.startTask', { goal: 'What is preset 3 called?' });

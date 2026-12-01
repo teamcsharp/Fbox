@@ -529,9 +529,17 @@ export async function runModelTurn(p: TurnParams): Promise<TurnOutcome> {
         else errors.push(check.message);
       });
       if (!errors.length && calls.length) {
-        const toolCalls: ToolCall[] = calls.map((c) => ({ id: c.id, name: c.name, arguments: (c.input ?? {}) as Record<string, unknown> }));
+        // Small models sometimes stutter the same call twice in one reply (seen live with qwen3:4b): run it once.
+        const seen = new Set<string>();
+        const unique = calls.filter((c) => {
+          const key = `${c.name}\u0000${JSON.stringify(c.input)}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+        const toolCalls: ToolCall[] = unique.map((c) => ({ id: c.id, name: c.name, arguments: (c.input ?? {}) as Record<string, unknown> }));
         const assistant: ChatMessage = { role: 'assistant', content: p.mode === 'native' ? stripped.text : (thought ?? ''), toolCalls };
-        return { kind: 'tool_calls', assistant, calls, repairs: attempt };
+        return { kind: 'tool_calls', assistant, calls: unique, repairs: attempt };
       }
     }
 

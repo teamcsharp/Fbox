@@ -411,6 +411,7 @@ export function compileGraph(graph: DspGraph, opts: CompileOptions = {}): Compil
   const pending = new Set(live);
   const segNodes: { scope: 'voice' | 'global'; nodes: NodeInfo[] }[] = [];
   let scope: 'voice' | 'global' = 'global';
+  let stalled = 0;
   while (pending.size) {
     const seg: NodeInfo[] = [];
     for (let progress = true; progress;) {
@@ -426,6 +427,9 @@ export function compileGraph(graph: DspGraph, opts: CompileOptions = {}): Compil
     if (seg.length) {
       for (const n of seg) n.seg = segNodes.length;
       segNodes.push({ scope, nodes: seg });
+      stalled = 0;
+    } else if (++stalled > 2) {
+      throw new Error(`graph scheduler made no progress (${[...pending].map((n) => n.id).join(', ')}); this is a compiler bug`);
     }
     scope = scope === 'global' ? 'voice' : 'global';
   }

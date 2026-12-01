@@ -667,6 +667,13 @@ export function parseFwsc(bytes: Uint8Array, opts: ParseFwscOptions = {}): FwscP
   if (bytes.length > FWSC.MAX_PACKAGE) throw new FwscError('too_large', `Package is ${bytes.length} bytes; the maximum is ${FWSC.MAX_PACKAGE}.`);
   const warnings: string[] = [];
 
+  const inner = fwscInnerImage(bytes);
+  const head = inner.slice(0, FWSC.HEADER_SIZE);
+  lfsrCipher(head, 0, FWSC.HEADER_SIZE, FWSC.KEY_HEADER);
+  const headerCrc = u16(head, 0);
+  if (crc16Xmodem(head, 2, FWSC.HEADER_SIZE - 2) !== headerCrc) {
+    throw new FwscError('bad_header_crc', 'Header CRC does not match: not an FM-1 .fwsc package, or the first bytes are damaged.', 0);
+  }
   const markers = readFwscMarkers(bytes);
   let identity = decodeFwscIdentity(markers);
   if (identity === null || identity.length === 0) {
@@ -675,13 +682,6 @@ export function parseFwsc(bytes: Uint8Array, opts: ParseFwscOptions = {}): FwscP
     identity = '';
   }
 
-  const inner = fwscInnerImage(bytes);
-  const head = inner.slice(0, FWSC.HEADER_SIZE);
-  lfsrCipher(head, 0, FWSC.HEADER_SIZE, FWSC.KEY_HEADER);
-  const headerCrc = u16(head, 0);
-  if (crc16Xmodem(head, 2, FWSC.HEADER_SIZE - 2) !== headerCrc) {
-    throw new FwscError('bad_header_crc', 'Header CRC does not match: not an FM-1 .fwsc package, or the first bytes are damaged.', 0);
-  }
   const chip = cstr(head, 16, 16);
   if (chip !== FWSC.CHIP) throw new FwscError('wrong_chip', `Package is for chip "${chip}", expected "${FWSC.CHIP}".`, 16);
   const totalLength = u32(head, 4);

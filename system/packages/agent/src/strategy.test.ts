@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DESCRIBE_TOOL, buildCatalog, checkCall, coerceArgs, compactSchema, describeToolView, envelopeSchema, extractJson, parseEnvelope,
-  resolveToolName, routeFamilies, runModelTurn, toolSignature, wireName, wrapToolOutput,
+  resolveToolName, routeFamilies, runModelTurn, stripThink, toolSignature, wireName, wrapToolOutput,
   type ToolResolver, type ToolView,
 } from './strategy';
 import { ScriptedProvider } from './testing';
@@ -72,11 +72,14 @@ describe('tool exposure', () => {
   it('builds strict and loose envelope schemas', () => {
     const strict = envelopeSchema(TOOLS.slice(0, 2), 'strict') as { anyOf: any[] };
     expect(strict.anyOf).toHaveLength(3);
-    expect(strict.anyOf[0].properties.tool).toEqual({ const: 'preset_get' });
-    expect(strict.anyOf[0].properties.arguments).toBe(TOOLS[0]!.schema);
-    expect(strict.anyOf[2]).toEqual({ type: 'object', properties: { final: { type: 'string' } }, required: ['final'] });
+    expect(strict.anyOf[0].properties.action).toEqual({ const: 'preset_get' });
+    expect(strict.anyOf[0].properties.action_input).toBe(TOOLS[0]!.schema);
+    expect(strict.anyOf[2]).toEqual({ type: 'object', properties: { action: { const: 'final' }, action_input: { type: 'string' } }, required: ['action', 'action_input'] });
+    // Key names sort alphabetically into generation order (Ollama emits grammar keys alphabetically).
+    for (const variant of strict.anyOf) expect(Object.keys(variant.properties)).toEqual(Object.keys(variant.properties).sort());
     const loose = envelopeSchema(TOOLS.slice(0, 2), 'loose') as { anyOf: any[] };
-    expect(loose.anyOf[0].properties.tool.enum).toEqual(['preset_get', 'preset_rename']);
+    expect(loose.anyOf[0].properties.action.enum).toEqual(['preset_get', 'preset_rename']);
+    expect(loose.anyOf[0].properties.action_input).toEqual({ type: 'object' });
   });
 });
 
@@ -87,14 +90,22 @@ describe('parsing and validation', () => {
     expect(extractJson('I will call the tool now').error).toBe('the reply contained no JSON object');
     expect(extractJson('{"tool":"a_b","arguments":{"slot":').error).toContain('cut off');
     expect(extractJson('   ').error).toBe('the reply was empty');
+    // Seen live (qwen3 on Ollama 0.22.1): the template opens <think> in the prompt, so only the closing tag arrives.
+    expect(stripThink('Okay, the user wants the name.\n</think>\n\nThe preset is Aurora Shimmer.')).toEqual({ text: 'The preset is Aurora Shimmer.', thinking: 'Okay, the user wants the name.' });
+    expect(stripThink('<think>cut off mid thou').text).toBe('');
   });
 
   it('accepts the envelope and the usual small-model key variants', () => {
+    expect(parseEnvelope('{"action":"preset_get","action_input":{"slot":1}}')).toEqual({ kind: 'tool', tool: 'preset_get', arguments: { slot: 1 }, thought: undefined });
+    expect(parseEnvelope('{"action":"final","action_input":"done"}')).toEqual({ kind: 'final', text: 'done', thought: undefined });
+    expect(parseEnvelope('{"action":"Final Answer","action_input":{"name":"x"}}')).toMatchObject({ kind: 'final', text: '{"name":"x"}' });
+    expect(parseEnvelope('{"action":"call","tool":"preset_get","tool_input":{"slot":1}}')).toMatchObject({ kind: 'tool', tool: 'preset_get', arguments: { slot: 1 } });
+    expect(parseEnvelope('{"action":"preset_get","action_input":"slot three"}')).toEqual({ kind: 'invalid', error: '"action_input" must be a JSON object with the arguments of preset_get, not a string' });
     expect(parseEnvelope('{"thought":"t","tool":"preset_get","arguments":{"slot":1}}')).toEqual({ kind: 'tool', tool: 'preset_get', arguments: { slot: 1 }, thought: 't' });
     expect(parseEnvelope('{"name":"preset_get","parameters":{"slot":1}}')).toMatchObject({ kind: 'tool', tool: 'preset_get', arguments: { slot: 1 } });
     expect(parseEnvelope('{"tool":"preset_get","arguments":"{\\"slot\\":1}"}')).toMatchObject({ kind: 'tool', arguments: { slot: 1 } });
     expect(parseEnvelope('{"final":"done"}')).toEqual({ kind: 'final', text: 'done', thought: undefined });
-    expect(parseEnvelope('{"thought":"hmm"}')).toEqual({ kind: 'invalid', error: 'the JSON object must have either "tool" + "arguments" or "final"' });
+    expect(parseEnvelope('{"thought":"hmm"}')).toEqual({ kind: 'invalid', error: 'the JSON object must have "action" (a tool name or "final") and "action_input"' });
     expect(parseEnvelope('[1,2]')).toEqual({ kind: 'invalid', error: 'the reply must be one JSON object' });
   });
 
@@ -137,6 +148,17 @@ describe('runModelTurn', () => {
     expect(req.messages[0]).toEqual({ role: 'system', content: 'RULES' });
   });
 
+  it('native: an identical call repeated in one reply runs once; distinct parallel calls are kept', async () => {
+    const provider = new ScriptedProvider('p', [{ toolCalls: [
+      { id: 'a', name: 'preset_get', arguments: { slot: 3 } },
+      { id: 'b', name: 'preset_get', arguments: { slot: 3 } },
+      { id: 'c', name: 'preset_get', arguments: { slot: 4 } },
+    ] }]);
+    const out = await runModelTurn({ ...base, provider, mode: 'native', format: { level: 'strict' } });
+    expect(out).toMatchObject({ kind: 'tool_calls', calls: [{ id: 'a', input: { slot: 3 } }, { id: 'c', input: { slot: 4 } }] });
+    expect((out as { assistant: { toolCalls: unknown[] } }).assistant.toolCalls).toHaveLength(2);
+  });
+
   it('native: salvages a call written as JSON text and accepts plain text as the final answer', async () => {
     const provider = new ScriptedProvider('p', [{ content: '{"name":"preset_get","arguments":{"slot":3}}' }, { content: '<think>ok</think>Preset 3 is Warm Keys.' }]);
     expect(await runModelTurn({ ...base, provider, mode: 'native', format: { level: 'strict' } })).toMatchObject({ kind: 'tool_calls', calls: [{ name: 'preset.get', input: { slot: 3 } }] });
@@ -144,14 +166,14 @@ describe('runModelTurn', () => {
   });
 
   it('structured: constrains with a JSON schema, lists loaded tools in the prompt and parses the envelope', async () => {
-    const provider = new ScriptedProvider('p', [{ content: '{"thought":"read it","tool":"preset_get","arguments":{"slot":3}}' }]);
+    const provider = new ScriptedProvider('p', [{ content: '{"action":"preset_get","action_input":{"slot":3}}' }]);
     const out = await runModelTurn({ ...base, provider, mode: 'structured', format: { level: 'strict' } });
     expect(out).toMatchObject({ kind: 'tool_calls', calls: [{ name: 'preset.get', input: { slot: 3 } }] });
     const req = provider.requests[0]!;
     expect(req.tools).toBeUndefined();
     expect((req.format as { anyOf: unknown[] }).anyOf).toHaveLength(3);
     expect(req.messages[0]!.content).toContain('LOADED TOOLS:\n- preset_get({slot: integer})');
-    expect(req.messages[0]!.content).toContain('{"final":"<result>"}');
+    expect(req.messages[0]!.content).toContain('{"action":"final","action_input":"<result>"}');
   });
 
   it('structured: repairs malformed output by feeding back the exact validation error (max 2 repairs)', async () => {
@@ -194,13 +216,13 @@ describe('runModelTurn', () => {
 
   it('steps the output format down (strict → loose → json) when the server rejects the schema, and remembers it', async () => {
     const reject = new ProviderError('bad_request', 'failed to parse grammar', { status: 400 });
-    const provider = new ScriptedProvider('p', [{ error: reject }, { error: reject }, { content: '{"final":"ok"}' }, { content: '{"final":"again"}' }]);
+    const provider = new ScriptedProvider('p', [{ error: reject }, { error: reject }, { content: '{"action":"final","action_input":"ok"}' }, { content: '{"final":"again"}' }]);
     const format = { level: 'strict' as const };
     const downgrades: string[] = [];
     const out = await runModelTurn({ ...base, provider, mode: 'structured', format, onFormatDowngrade: (from, to) => downgrades.push(`${from}>${to}`) });
     expect(out).toMatchObject({ kind: 'final', text: 'ok' });
     expect(downgrades).toEqual(['strict>loose', 'loose>json']);
-    expect(provider.requests.map((r) => (typeof r.format === 'string' ? r.format : (r.format as any).anyOf[0].properties.tool.const ? 'strict' : 'loose'))).toEqual(['strict', 'loose', 'json']);
+    expect(provider.requests.map((r) => (typeof r.format === 'string' ? r.format : (r.format as any).anyOf[0].properties.action.const ? 'strict' : 'loose'))).toEqual(['strict', 'loose', 'json']);
     await runModelTurn({ ...base, provider, mode: 'structured', format });
     expect(provider.requests[3]!.format).toBe('json');
   });

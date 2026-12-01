@@ -13,6 +13,9 @@ import { create } from 'zustand';
 import { ProjectStore, type Command, type Project } from '@fm1box/project-model';
 import type { ToolResult } from '@fm1box/tools';
 import type { BridgeChannel, BridgeEvents, Fm1boxBridge, ProjectSnapshot } from './index';
+import { attachRendererServices } from './renderer-services';
+
+export { registerRendererService, listRendererServices, type RendererServiceHandler } from './renderer-services';
 
 // ---------------------------------------------------------------------------------------------
 // Bridge access
@@ -116,6 +119,7 @@ export async function connectProjectMirror(): Promise<void> {
   if (connected) return;
   connected = true;
   const bridge = getBridge();
+  attachRendererServices(bridge);
   bridge.on('project:opened', () => { void resyncProject(); });
   bridge.on('project:changed', ({ event, origin }) => {
     if (origin && pendingOrigins.delete(origin)) {

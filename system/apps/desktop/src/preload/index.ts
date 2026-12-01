@@ -6,7 +6,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 
 const CHANNELS = new Set([
   'project:changed', 'project:opened', 'tool:progress', 'tool:log', 'approval:request', 'agent:event',
-  'service:status', 'setup:progress', 'device:event', 'log',
+  'service:status', 'setup:progress', 'device:event', 'renderer:call', 'log',
 ]);
 
 type Listener = (payload: unknown) => void;

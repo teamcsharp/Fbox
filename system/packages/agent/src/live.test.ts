@@ -170,6 +170,23 @@ describe('live: local Ollama', () => {
     expect(r.pass, r.detail).toBe(true);
   }, 600_000);
 
+  it('structured fallback round trip on a model without the tools capability', async (ctx) => {
+    const name = 'local tool-call round trip (structured fallback, no native tools)';
+    if (e.down) { results.push({ ...blank(name, e.url), skipped: e.down }); ctx.skip(e.down); }
+    const candidates = e.info!.models.filter((m) => m.capabilities.tools === false && m.capabilities.embedding !== true && !m.remote);
+    const model = candidates.find((m) => m.id === 'llama3:8b')?.id ?? candidates.sort((a, b) => (a.sizeBytes ?? 0) - (b.sizeBytes ?? 0))[0]?.id;
+    if (!model) {
+      const reason = `${e.label} at ${e.url} (v${e.info!.version}) has no chat model without native tool calling, so the negotiated fallback cannot be exercised here`;
+      results.push({ ...blank(name, e.url), serverVersion: e.info!.version, skipped: reason });
+      ctx.skip(reason);
+    }
+    const r = await serviceRoundTrip(name, e, model!);
+    results.push(r);
+    console.info(`[live] ${name}: ${JSON.stringify(r)}`);
+    expect(r.strategy).toBe('structured'); // negotiated from /api/show capabilities, not assumed
+    expect(r.pass, r.detail).toBe(true);
+  }, 600_000);
+
   it('reports "model requires newer Ollama" as a distinct actionable error on an old server', async (ctx) => {
     const name = 'local pull on outdated server';
     if (e.down) { results.push({ ...blank(name, e.url), skipped: e.down }); ctx.skip(e.down); }
@@ -269,6 +286,23 @@ describe('live: LAN Ollama', () => {
     console.info(`[live] ${name}: ${JSON.stringify(r)}`);
     expect(r.pass, r.detail).toBe(true);
   }, 600_000);
+
+  it('verifyVision exercises a real vision model with a real image', async (ctx) => {
+    const name = 'LAN verifyVision';
+    if (e.down) { results.push({ ...blank(name, e.url), skipped: e.down }); ctx.skip(e.down); }
+    const vision = e.info!.models.filter((m) => m.capabilities.vision === true && !m.remote && (m.sizeBytes ?? Infinity) < 8e9);
+    const model = vision.find((m) => m.id === 'qwen3.5:2b')?.id ?? vision.sort((a, b) => (a.sizeBytes ?? 0) - (b.sizeBytes ?? 0))[0]?.id;
+    if (!model) {
+      const reason = `${e.label} at ${e.url} has no local vision-capable model under 8 GB`;
+      results.push({ ...blank(name, e.url), serverVersion: e.info!.version, skipped: reason });
+      ctx.skip(reason);
+    }
+    const provider = new OllamaProvider({ id: 'lan', baseUrl: e.url, fetch: realFetch });
+    const check = await provider.verifyVision(model!, { options: { num_ctx: 2048 } });
+    results.push({ ...blank(name, e.url), serverVersion: e.info!.version, model: model!, pass: check.ok, firstTokenMs: check.metrics?.firstTokenMs ?? null, totalMs: check.metrics?.totalMs ?? null, tokensPerSecond: check.metrics?.tokensPerSecond ?? null, modelCalls: 1, detail: check.detail });
+    console.info(`[live] ${name} (${model}): ${check.detail}`);
+    expect(check.ok, check.detail).toBe(true);
+  }, 300_000);
 
   it('benchmark: cold load, first token, tokens/s (p50/p95)', async (ctx) => {
     const name = 'LAN benchmark';

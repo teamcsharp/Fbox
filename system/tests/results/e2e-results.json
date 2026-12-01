@@ -1,47 +1,129 @@
 {
-  "ranAt": "2026-12-01T14:01:14.876Z",
+  "ranAt": "2026-12-01T14:09:15.699Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
     {
+      "file": "01-foundation.e2e.mjs",
+      "name": "app launches and exposes only the narrow bridge",
+      "status": "PASS",
+      "durationMs": 4772,
+      "metrics": {
+        "launchToBridgeMs": 3920,
+        "electron": "45.5.0",
+        "crossOriginIsolated": true
+      },
+      "error": null
+    },
+    {
+      "file": "01-foundation.e2e.mjs",
+      "name": "renderer cannot reach the network, navigate away or open windows",
+      "status": "PASS",
+      "durationMs": 4812,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "01-foundation.e2e.mjs",
+      "name": "malformed and unknown tool calls return structured errors",
+      "status": "PASS",
+      "durationMs": 5582,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "01-foundation.e2e.mjs",
+      "name": "project is created, edited, undone, autosaved and restored after restart",
+      "status": "PASS",
+      "durationMs": 9795,
+      "metrics": {},
+      "error": null
+    },
+    {
       "file": "02-shell.e2e.mjs",
       "name": "welcome → create project → navigator shows it",
-      "status": "FAIL",
-      "durationMs": 6419,
-      "metrics": {},
-      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'shell.centerPlaceholder',\n-   'shell.history',\n    'shell.inspector',\n    'shell.log',\n    'shell.navigator'\n  ]\n\n    at welcome → create project → navigator shows it (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:81:14)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "status": "PASS",
+      "durationMs": 5709,
+      "metrics": {
+        "shellFirstRenderMs": 131.3,
+        "firstRenderSinceNavigationMs": 432.2,
+        "registrationMs": 1.9,
+        "mirrorReadyMs": 21.8
+      },
+      "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo",
-      "status": "FAIL",
-      "durationMs": 38005,
+      "status": "PASS",
+      "durationMs": 8716,
       "metrics": {},
-      "error": "page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"project-name-input\"]')\u001b[22m\n\n    at screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo (c:\\_tools\\Fbox\\system\\tests\\e2e\\02-shell.e2e.mjs:189:18)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "workspace switching changes panels, layouts persist per workspace and across relaunch",
-      "status": "FAIL",
-      "durationMs": 7285,
+      "status": "PASS",
+      "durationMs": 12656,
       "metrics": {},
-      "error": "AssertionError [ERR_ASSERTION]: no CSP violations\n+ actual - expected\n\n+ [\n+   'CSP blocked script-src eval'\n+ ]\n- []\n\n    at assertClean (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:18:10)\n    at async workspace switching changes panels, layouts persist per workspace and across relaunch (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:232:7)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "command palette opens, filters and runs commands; shortcuts stay out of text fields",
-      "status": "FAIL",
-      "durationMs": 6358,
+      "status": "PASS",
+      "durationMs": 7438,
       "metrics": {},
-      "error": "AssertionError [ERR_ASSERTION]: log shows the main-process project line (got 2 lines)\n    at command palette opens, filters and runs commands; shortcuts stay out of text fields (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:311:14)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "error": null
+    },
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step",
+      "status": "PASS",
+      "durationMs": 9841,
+      "metrics": {
+        "scrubFrames": 176,
+        "scrubMaxFrameMs": 5.2,
+        "scrubMeanFrameMs": 5,
+        "typingMaxFrameMs": 40
+      },
+      "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "approval modal: queue, details, Deny and Approve answer the request; flash needs a typed confirmation",
-      "status": "FAIL",
-      "durationMs": 5876,
+      "status": "PASS",
+      "durationMs": 6780,
+      "metrics": {
+        "approvalPath": "approval:request emitted by the main process in-test; decisions observed at the fm1box:approval:respond IPC handler (no approval-requiring tool is registered, so no tool call was resolved end to end)"
+      },
+      "error": null
+    },
+    {
+      "file": "03-archives.e2e.mjs",
+      "name": "project exports on one machine and imports intact on another",
+      "status": "PASS",
+      "durationMs": 12106,
+      "metrics": {
+        "archiveBytes": 1587
+      },
+      "error": null
+    },
+    {
+      "file": "03-archives.e2e.mjs",
+      "name": "element archives round-trip into another project as one undo step",
+      "status": "PASS",
+      "durationMs": 6651,
       "metrics": {},
-      "error": "AssertionError [ERR_ASSERTION]: no CSP violations\n+ actual - expected\n\n+ [\n+   'CSP blocked script-src eval'\n+ ]\n- []\n\n    at assertClean (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:18:10)\n    at async approval modal: queue, details, Deny and Approve answer the request; flash needs a typed confirmation (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:407:7)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "error": null
+    },
+    {
+      "file": "03-archives.e2e.mjs",
+      "name": "unsafe and corrupted archives are rejected and nothing is written",
+      "status": "PASS",
+      "durationMs": 4601,
+      "metrics": {},
+      "error": null
     }
   ]
 }

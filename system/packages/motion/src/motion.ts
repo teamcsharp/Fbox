@@ -305,6 +305,25 @@ export function solidFrame(color565: number, width: number, height: number): Uin
   return new Uint16Array(width * height).fill(color565 & 0xffff);
 }
 
+/**
+ * A deterministic, clearly synthetic RGB565 test image (gradient + 8 px checker; differs per seed).
+ * Used where no rendered screen is available (tool test frames, labelled placeholders, tests).
+ */
+export function testPatternFrame(seed: number, width: number, height: number): Uint16Array {
+  const out = new Uint16Array(width * height);
+  const wd = Math.max(1, width - 1);
+  const hd = Math.max(1, height - 1);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const r = (x * 31 / wd + seed * 7) & 31;
+      const g = ((y * 63 / hd) ^ (seed * 21)) & 63;
+      const b = ((((x >> 3) ^ (y >> 3)) & 1) * 31 + seed * 3) & 31;
+      out[y * width + x] = (r << 11) | (g << 5) | b;
+    }
+  }
+  return out;
+}
+
 /** Expand RGB565 to RGBA8888 (for a canvas ImageData or a PNG). `out` must hold 4 bytes per pixel. */
 export function rgb565ToRgba(pixels: Uint16Array, out: Uint8ClampedArray | Uint8Array): void {
   for (let i = 0, o = 0; i < pixels.length; i++, o += 4) {

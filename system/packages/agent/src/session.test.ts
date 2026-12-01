@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { DEFAULT_POLICY_SETTINGS, DefaultPolicy, defineTool, ToolRegistry, type PolicySettings, type ToolDef } from '@fm1box/tools';
+import { ModelRouter } from './routing';
 import { AgentSession, compactHistory, estimateTokens, type AgentEvent, type SessionDeps, type SessionOptions, type TaskRecord } from './session';
 import type { ToolMode } from './strategy';
 import { MemoryTaskStore, ScriptedProvider, type ScriptEntry } from './testing';
@@ -86,6 +87,8 @@ const until = async (cond: () => boolean, ms = 2000) => {
 };
 const statuses = (events: AgentEvent[]) => events.filter((e) => e.type === 'status').map((e) => (e as { status: string }).status);
 const fastFail: Partial<SessionOptions> = { maxStepRetries: 0 };
+/** For tests that are not about grounding: accept a result even though no tool ran. */
+const plain: Partial<SessionOptions> = { challengeUngroundedFinal: false };
 
 describe('AgentSession: tool-call strategies', () => {
   it('native tool-call round trip: model asks, registry executes, model answers', async () => {
@@ -107,6 +110,7 @@ describe('AgentSession: tool-call strategies', () => {
     expect(first!.tools!.map((t) => t.name)).toContain('preset_get');
     expect(first!.tools!.some((t) => t.name.startsWith('agent'))).toBe(false);
     expect(first!.messages[1]!.content).toBe('GOAL: What is the name of preset 3?\n\nSTEP 1/1: What is the name of preset 3?');
+    expect(h.provider.requests).toHaveLength(2); // no planning call for a short goal
     expect(first!.options).toMatchObject({ num_ctx: 4096 });
     expect(first!.keepAliveSec).toBe(300);
     const toolMsg = second!.messages.at(-1)!;
@@ -121,17 +125,17 @@ describe('AgentSession: tool-call strategies', () => {
   });
 
   it('structured fallback: schema-constrained envelope, validated, executed, answered', async () => {
-    const h = harness([{ content: '{"thought":"read slot 3","tool":"preset_get","arguments":{"slot":3}}' }, { content: '{"final":"Preset 3 is Warm Keys."}' }], { mode: 'structured' });
+    const h = harness([{ content: '{"action":"preset_get","action_input":{"slot":3}}' }, { content: '{"action":"final","action_input":"Preset 3 is Warm Keys."}' }], { mode: 'structured' });
     const task = await AgentSession.create(h.deps, { goal: 'What is the name of preset 3?' }).start();
     expect(task).toMatchObject({ status: 'done', final: 'Preset 3 is Warm Keys.', mode: 'structured' });
     expect(h.calls).toEqual([{ tool: 'preset.get', input: { slot: 3 } }]);
     const [first, second] = h.provider.requests;
     expect(first!.tools).toBeUndefined();
-    expect((first!.format as { anyOf: any[] }).anyOf.some((v) => v.properties?.tool?.const === 'preset_get')).toBe(true);
+    expect((first!.format as { anyOf: any[] }).anyOf.some((v) => v.properties?.action?.const === 'preset_get')).toBe(true);
     expect(first!.messages[0]!.content).toContain('- preset_get({slot: integer}) — Read one preset slot');
     // No tool role in structured mode: the call is replayed as assistant JSON, the result as a user message.
     expect(second!.messages.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
-    expect(second!.messages[2]!.content).toBe('{"tool":"preset_get","arguments":{"slot":3}}');
+    expect(second!.messages[2]!.content).toBe('{"action":"preset_get","action_input":{"slot":3}}');
     expect(second!.messages[3]!.content).toContain('<tool_output tool="preset_get">');
   });
 
@@ -161,6 +165,25 @@ describe('AgentSession: tool-call strategies', () => {
     expect(h.provider.requests).toHaveLength(9); // 3 step attempts x (1 try + 2 repairs)
     expect(h.provider.remaining).toBe(0);
     expect(h.events.find((e) => e.type === 'blocked')).toMatchObject({ code: 'malformed_output' });
+  });
+
+  it('challenges a result that is claimed before any tool ran — once, with a precise message', async () => {
+    // Observed live on a 3.66B model: it "reports" the tool call instead of making it.
+    const h = harness([
+      { content: '{"final":"Tool call made to preset_get for slot 3."}' },
+      { content: '{"action":"preset_get","action_input":{"slot":3}}' },
+      { content: '{"action":"final","action_input":"Preset 3 is Warm Keys."}' },
+    ], { mode: 'structured' });
+    const task = await AgentSession.create(h.deps, { goal: 'Name of preset 3?' }).start();
+    expect(task).toMatchObject({ status: 'done', final: 'Preset 3 is Warm Keys.', challenged: true });
+    expect(h.calls).toHaveLength(1);
+    expect(h.provider.requests[1]!.messages.at(-1)!.content).toContain('CHECK: no tool has been called yet');
+
+    // A goal that truly needs no tool costs one extra turn, never a loop.
+    const chat = harness([{ content: 'Hello! How can I help with your FM-1?' }, { content: 'Hello! How can I help with your FM-1?' }]);
+    const hello = await AgentSession.create(chat.deps, { goal: 'Say hello' }).start();
+    expect(hello).toMatchObject({ status: 'done', final: 'Hello! How can I help with your FM-1?' });
+    expect(chat.provider.requests).toHaveLength(2);
   });
 
   it('recovers from an unknown tool name', async () => {
@@ -323,7 +346,7 @@ describe('AgentSession: control, persistence and recovery', () => {
   it('retries a transient provider failure a bounded number of times', async () => {
     const offline = new ProviderError('offline', 'Cannot reach http://127.0.0.1:1: ECONNREFUSED', { hint: 'Start Ollama.' });
     const ok = harness([{ error: offline }, { content: 'Warm Keys' }]);
-    expect((await AgentSession.create(ok.deps, { goal: 'Name of preset 3?' }).start()).status).toBe('done');
+    expect((await AgentSession.create(ok.deps, { goal: 'Name of preset 3?' }, plain).start()).status).toBe('done');
 
     const down = harness([{ error: offline }, { error: offline }, { error: offline }, { content: 'unused' }]);
     const task = await AgentSession.create(down.deps, { goal: 'Name of preset 3?' }).start();
@@ -334,7 +357,7 @@ describe('AgentSession: control, persistence and recovery', () => {
 
   it('blocks immediately on a non-transient provider error with the actionable reason', async () => {
     const h = harness([{ error: new ProviderError('requires_newer_server', 'Model "qwen3.5:4b-q4_K_M" requires a newer Ollama than Ollama 0.22.1 at http://127.0.0.1:11434.', { hint: 'Update Ollama on that host.' }) }, { content: 'unused' }]);
-    const s = AgentSession.create(h.deps, { goal: 'Name of preset 3?' });
+    const s = AgentSession.create(h.deps, { goal: 'Name of preset 3?' }, plain);
     const task = await s.start();
     expect(task.blocker).toMatchObject({ code: 'requires_newer_server', requiredAction: 'Update Ollama on that host.' });
     expect(h.provider.requests).toHaveLength(1);
@@ -357,7 +380,7 @@ describe('AgentSession: control, persistence and recovery', () => {
     const h = harness([{ content: 'Done (not really).' }, call('preset_rename', { slot: 3, name: 'Soft Pad' }), { content: 'Renamed to Soft Pad.' }]);
     let checks = 0;
     h.deps.verifyStep = ({ result }) => { checks++; return result.includes('Soft Pad') ? { ok: true } : { ok: false, reason: 'preset 3 still has its old name' }; };
-    const task = await AgentSession.create(h.deps, { goal: 'Rename preset 3 to Soft Pad' }).start();
+    const task = await AgentSession.create(h.deps, { goal: 'Rename preset 3 to Soft Pad' }, plain).start();
     expect(task.status).toBe('done');
     expect(checks).toBe(2);
     expect(task.plan[0]!.attempts).toBe(2);
@@ -373,7 +396,7 @@ describe('AgentSession: control, persistence and recovery', () => {
       call('preset_get', { slot: 3 }), { content: 'It is Warm Keys.' },
       call('preset_rename', { slot: 3, name: 'Soft Pad' }), { content: 'Preset 3 was Warm Keys and is now Soft Pad.' },
     ]);
-    const task = await AgentSession.create(h.deps, { goal: 'Read preset 3, then rename it to Soft Pad' }).start();
+    const task = await AgentSession.create(h.deps, { goal: 'Read preset 3, then rename it to Soft Pad' }, { planning: 'model' }).start();
     expect(task.status).toBe('done');
     expect(task.planSource).toBe('model');
     expect(task.plan.map((p) => [p.title, p.status])).toEqual([['Read preset 3', 'done'], ['Rename it to Soft Pad', 'done']]);
@@ -400,6 +423,31 @@ describe('AgentSession: control, persistence and recovery', () => {
     await until(() => s.task.status === 'done' && s.task.plan.length === 2);
     expect(s.task.final).toBe('Glass Bell');
     expect(s.task.plan[1]).toMatchObject({ title: 'Follow-up: And preset 4?', status: 'done' });
+  });
+});
+
+describe('AgentSession: model routing', () => {
+  it('does not hold its model across a tool call, so a tool can load another model on a constrained system', async () => {
+    const coder = new ScriptedProvider('coder', [call('vision_describe', { image: 'front-panel.png' }, 'c1'), { content: 'The panel shows a 128x64 display.' }]);
+    const seer = new ScriptedProvider('seer', [{ content: 'A pedal with a small display.' }]);
+    const router = new ModelRouter({ getProvider: (id) => (id === 'coder' ? coder : seer), sequential: () => true });
+    router.setRole('coding', { providerId: 'coder', model: 'coder:4b', contextLimit: 4096, options: {} });
+    router.setRole('vision', { providerId: 'seer', model: 'seer:4b', contextLimit: 4096, options: {} });
+    const describe = defineTool({
+      name: 'vision.describe', family: 'vision', version: '1.0.0', description: 'Describe an image with the vision model', permissions: ['project.read'], readOnly: true,
+      input: z.object({ image: z.string() }),
+      handler: async () => {
+        const lease = await router.acquire('vision'); // would wait forever if the session still held "coding"
+        try { return (await lease.provider.chat({ model: lease.slot.model, messages: [{ role: 'user', content: 'describe' }] })).message.content; } finally { lease.release(); }
+      },
+    });
+    const h = harness([], { extraTools: [describe] });
+    h.deps.acquireModel = (role, signal) => router.acquire(role, { signal });
+    const task = await AgentSession.create(h.deps, { goal: 'Describe the front panel image' }).start();
+    expect(task).toMatchObject({ status: 'done', final: 'The panel shows a 128x64 display.' });
+    expect(coder.unloaded).toEqual(['coder:4b']); // sequential loading: unloaded for the vision model…
+    expect(seer.unloaded).toEqual(['seer:4b']);   // …and the vision model unloaded again for the next coding turn
+    router.dispose();
   });
 });
 

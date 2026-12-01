@@ -43,6 +43,14 @@ export interface HostServices {
   fetch(url: string, init?: RequestInit, opts?: { purpose?: NetPurpose }): Promise<Response>;
   isOffline(): boolean;
 
+  // ---- renderer services ------------------------------------------------------------------------
+  /**
+   * Ask a renderer-only service (Web MIDI, live audio engine, on-screen device) to do something and wait
+   * for its answer. Fails the tool call with "renderer_unavailable" (no window), "renderer_service_unavailable"
+   * or "timeout". Services are registered in the renderer with registerRendererService() from @fm1box/editor/ui.
+   */
+  callRenderer<T = unknown>(service: string, payload?: unknown, opts?: { timeoutMs?: number; signal?: AbortSignal }): Promise<T>;
+
   // ---- events & logging --------------------------------------------------------------------------
   /** Push an event to the renderer (channels are declared in @fm1box/editor BridgeEvents). */
   emit(channel: string, payload: unknown): void;

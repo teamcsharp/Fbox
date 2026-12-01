@@ -1,4 +1,5 @@
 /** Deterministic fixtures shared by this package's tests (not exported from the package entry). */
+import { testPatternFrame } from './motion';
 import { Project, createEmptyProject, type FlowEdge, type Motion, type Screen, type Trigger } from '@fm1box/project-model';
 
 export function screen(id: string, name = id, kind: Screen['kind'] = 'screen'): Screen {
@@ -40,18 +41,9 @@ export function makeProject(mutate?: (p: Project) => void): Project {
   return Project.parse(p);
 }
 
-/** A deterministic, non-trivial RGB565 test image (gradient + checker, different per seed). */
+/** Deterministic RGB565 test image (see testPatternFrame). */
 export function testFrame(seed: number, width: number, height: number): Uint16Array {
-  const out = new Uint16Array(width * height);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const r = (x * 31 / (width - 1) + seed * 7) & 31;
-      const g = ((y * 63 / (height - 1)) ^ (seed * 21)) & 63;
-      const b = ((((x >> 3) ^ (y >> 3)) & 1) * 31 + seed * 3) & 31;
-      out[y * width + x] = (r << 11) | (g << 5) | b;
-    }
-  }
-  return out;
+  return testPatternFrame(seed, width, height);
 }
 
 /** Small deterministic PRNG (LCG) for property-style tests. */

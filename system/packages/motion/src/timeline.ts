@@ -42,7 +42,7 @@ export function timeToX(tMs: number, layout: TimelineLayout): number {
 export function xToTime(x: number, layout: TimelineLayout): number {
   const d = layout.durationMs;
   if (!(d > 0)) return 0;
-  const t = ((x - layout.labelWidth) / span(layout)) * d;
+  const t = ((x - layout.labelWidth) * d) / span(layout); // multiply first: exact for integer pixels
   return Math.min(d, Math.max(0, Math.round(t)));
 }
 

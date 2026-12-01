@@ -11,6 +11,8 @@ import { defineTool, fail, type HostServices, type PolicySettings, type ToolRegi
 import type { BridgeEvents } from '@fm1box/editor';
 import type { ProjectService } from './projects';
 import { createBuiltinGateway, createHostServices, type NetGateway } from './host';
+import { createSecretStore } from './secrets';
+import { createAgentService, registerAgentTools } from '@fm1box/agent/node';
 
 export interface ServiceContext {
   registry: ToolRegistry;
@@ -39,12 +41,30 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
     () => ctx.policySettings,
     (line) => { void appendFile(join(ctx.userData, 'logs', 'net-audit.jsonl'), JSON.stringify(line) + '\n').catch(() => undefined); },
   );
+  const pendingRenderer = new Map<string, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>();
+  let rendererSeq = 0;
+  const callRenderer: HostServices['callRenderer'] = (service, payload, opts) => {
+    const win = ctx.getWindow();
+    if (!win || win.isDestroyed()) return Promise.reject(Object.assign(new Error('No application window is open'), { code: 'renderer_unavailable' }));
+    const id = `rc_${Date.now().toString(36)}_${++rendererSeq}`;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { pendingRenderer.delete(id); reject(Object.assign(new Error(`Renderer service "${service}" timed out`), { code: 'timeout' })); }, opts?.timeoutMs ?? 30_000);
+      const done = (fn: (v: any) => void) => (v: unknown) => { clearTimeout(timer); pendingRenderer.delete(id); fn(v); };
+      pendingRenderer.set(id, { resolve: done(resolve as (v: unknown) => void), reject: done(reject) });
+      opts?.signal?.addEventListener('abort', () => pendingRenderer.get(id)?.reject(Object.assign(new Error('cancelled'), { code: 'cancelled' })), { once: true });
+      ctx.emit('renderer:call', { id, service, payload });
+    });
+  };
   const host = createHostServices({
     projects: ctx.projects,
     policySettings: ctx.policySettings,
     emit: (channel, payload) => ctx.emit(channel as keyof BridgeEvents, payload as never),
     log: ctx.log,
     gateway: () => gateway,
+    callRenderer: async (service, payload, opts) => {
+      try { return await callRenderer(service, payload, opts) as never; }
+      catch (err) { const e = err as { code?: string; message?: string; hint?: string }; return fail(e.code ?? 'renderer_service_error', e.message ?? String(err), { hint: e.hint }); }
+    },
   });
   void gateway; // replaced by the runtime package's gateway once wired
 
@@ -64,6 +84,18 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
       description: 'List registered tools (name, family, description, permissions).',
       input: z.object({ family: z.string().optional() }),
       handler: (input) => registry.list(input.family ? { family: input.family } : undefined).map((t) => ({ name: t.name, family: t.family, description: t.description, permissions: t.permissions })),
+    }),
+    defineTool({
+      name: 'renderer.reply', family: 'renderer', version: '1.0.0', permissions: [],
+      description: 'Internal: the renderer answers a renderer-service call. Not for agent use.',
+      input: z.object({ id: z.string(), ok: z.boolean(), data: z.unknown().optional(), error: z.object({ code: z.string(), message: z.string(), hint: z.string().optional() }).optional() }),
+      handler: (input, toolCtx) => {
+        if (toolCtx.source !== 'user') fail('denied', 'renderer.reply can only be sent by the application window');
+        const p = pendingRenderer.get(input.id);
+        if (!p) return { delivered: false };
+        if (input.ok) p.resolve(input.data); else p.reject(input.error ?? { code: 'renderer_service_error', message: 'unknown error' });
+        return { delivered: true };
+      },
     }),
     defineTool({
       name: 'hardware.profile', family: 'hardware', version: '1.0.0', readOnly: true, permissions: [],
@@ -93,7 +125,22 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
   ]);
 
   // ---- package services (added as each package lands) -------------------------------------------
-  void wire; void host;
+  const secrets = createSecretStore(join(ctx.userData, 'secrets.json'));
+
+  await wire(ctx, 'agent', async () => {
+    const agent = createAgentService({
+      registry,
+      dataDir: join(ctx.userData, 'agent'),
+      fetch: ((url: string, init?: RequestInit) => gateway.fetch(String(url), init, { purpose: 'inference' })) as never,
+      getSettings: () => ({ ...ctx.policySettings }),
+      emit: (channel, payload) => ctx.emit(channel, payload),
+      getProjectRevision: () => ctx.projects.getStore()?.revision ?? null,
+      secrets,
+    });
+    registerAgentTools(registry, agent);
+    await agent.ready;
+  });
+  void host;
 
   return host;
 }

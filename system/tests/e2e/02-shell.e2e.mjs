@@ -105,7 +105,7 @@ export const tests = {
       await a.page.waitForSelector('[data-testid="navigator"]');
       assert.equal(await a.page.textContent('[data-testid="project-name"]'), 'Shell Synth');
       await assertClean(a, errors);
-      return { metrics: { shellFirstRenderMs: perf.firstRenderMs, firstRenderSinceNavigationMs: perf.firstRenderSinceNavigationMs, registrationMs: perf.registeredMs, mirrorReadyMs: perf.mirrorReadyMs } };
+      return { metrics: { shellFirstCommitMs: perf.firstCommitMs, shellFirstRenderMs: perf.firstRenderMs, firstRenderSinceNavigationMs: perf.firstRenderSinceNavigationMs, registrationMs: perf.registeredMs, mirrorReadyMs: perf.mirrorReadyMs } };
     } finally { await a.cleanup(); }
   },
 
@@ -168,6 +168,10 @@ export const tests = {
       await page.click('[data-menu-id="move-up"]');
       await waitForProject(a, (p) => orderedScreenNames(p).join('|') === 'Main Menu|Main Menu copy|Screen 2', 'move up');
       assert.deepEqual(await screenNames(page), ['Main Menu', 'Main Menu copy', 'Screen 2']);
+      // drag and drop: drop the last screen on the upper half of the first row → it becomes the first screen
+      await screenRows(page).nth(2).dragTo(screenRows(page).nth(0), { targetPosition: { x: 60, y: 3 } });
+      await waitForProject(a, (p) => orderedScreenNames(p).join('|') === 'Screen 2|Main Menu|Main Menu copy', 'drag reorder');
+      assert.deepEqual(await screenNames(page), ['Screen 2', 'Main Menu', 'Main Menu copy']);
 
       // other entity kinds: instrument (+ its graph), motion — add, then delete via the context menu
       await page.click('[data-testid="nav-add-instrument"]');
@@ -329,6 +333,96 @@ export const tests = {
       await page.waitForSelector('[data-toast="ok"]');
       await a.shot('shell-log');
       await assertClean(a, errors);
+    } finally { await a.cleanup(); }
+  },
+
+  async 'editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      await openDock(a, 'Perf');
+      await page.click('[data-testid="nav-add-screen"]');
+      await page.click('[data-testid="nav-add-motion"]');
+      await waitForProject(a, (p) => Object.keys(p.motions).length === 1, 'one motion');
+      assert.equal(await page.getAttribute('[data-testid="inspector"]', 'data-focus'), 'motion');
+      await page.waitForSelector('[data-testid="project-title"][data-save-state="saved"]');
+      const motionId = Object.keys((await projectDoc(a)).motions)[0];
+      assert.equal((await projectDoc(a)).motions[motionId].durationMs, 200);
+
+      // Observe DOM mutations in the parts of the shell that have nothing to do with the edit, and frame times.
+      const observe = (regions) => page.evaluate((list) => {
+        window.__observers?.forEach((o) => o.disconnect());
+        window.__mutations = {};
+        window.__observers = list.map(([name, selector]) => {
+          const el = document.querySelector(selector);
+          if (!el) throw new Error('no element for ' + selector);
+          window.__mutations[name] = 0;
+          const o = new MutationObserver((records) => { window.__mutations[name] += records.length; });
+          o.observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
+          return o;
+        });
+        window.__frames = [];
+        cancelAnimationFrame(window.__raf);
+        let last = performance.now();
+        const tick = (t) => { window.__frames.push(t - last); last = t; window.__raf = requestAnimationFrame(tick); };
+        window.__raf = requestAnimationFrame(tick);
+      }, regions);
+      const readObserved = () => page.evaluate(() => {
+        cancelAnimationFrame(window.__raf);
+        const frames = window.__frames.slice(1);
+        return {
+          mutations: window.__mutations, frames: frames.length, maxFrameMs: Math.round(Math.max(0, ...frames) * 10) / 10,
+          meanFrameMs: frames.length ? Math.round((frames.reduce((x, y) => x + y, 0) / frames.length) * 10) / 10 : 0,
+        };
+      });
+
+      // 1) drag-to-scrub the motion duration: 60 pointer moves, 4 px each = +600 ms
+      await observe([['menubar', '.fm-menubar'], ['workspaceTabs', '.fm-workspace-tabs'], ['navigator', '[data-testid="navigator"]'], ['resourceBar', '[data-testid="resource-bar"]'], ['statusArea', '[data-testid="status-area"]'], ['log', '[data-testid="log-panel"]']]);
+      const box = await page.locator('[data-testid="inspector"] input[aria-label="Duration"]').boundingBox();
+      const x = box.x + 12, y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 60; i++) await page.mouse.move(x + i * 4, y);
+      await page.mouse.up();
+      await waitForProject(a, (p) => p.motions[motionId].durationMs === 800, 'scrubbed duration');
+      assert.equal(await page.inputValue('[data-testid="inspector"] input[aria-label="Duration"]'), '800');
+      const scrub = await readObserved();
+      assert.deepEqual(scrub.mutations, { menubar: 0, workspaceTabs: 0, navigator: 0, resourceBar: 0, statusArea: 0, log: 0 }, 'a scrub re-renders nothing outside the inspector, undo buttons and save indicator');
+      assert.ok(scrub.maxFrameMs < 120, 'no long frame while scrubbing (max ' + scrub.maxFrameMs + ' ms)');
+      // the whole gesture is one undo step
+      await page.locator('[data-testid="navigator"] .fm-tree').focus();
+      await page.keyboard.press('Control+z');
+      await waitForProject(a, (p) => p.motions[motionId].durationMs === 200, 'one undo reverts the whole scrub');
+      assert.equal(Object.keys((await projectDoc(a)).motions).length, 1, 'the undo did not reach past the scrub');
+
+      // 2) typing in a shell panel (log filter): the title bar, navigator, inspector and resource bar stay untouched
+      await page.waitForSelector('[data-testid="project-title"][data-save-state="saved"]');
+      await page.waitForTimeout(200);
+      await observe([['titlebar', '[data-testid="titlebar"]'], ['navigator', '[data-testid="navigator"]'], ['inspector', '[data-testid="inspector"]'], ['resourceBar', '[data-testid="resource-bar"]']]);
+      await page.click('[data-testid="log-panel"] .fm-log-search');
+      await page.keyboard.type('no such log line, forty characters long');
+      await page.waitForTimeout(100);
+      const typing = await readObserved();
+      assert.deepEqual(typing.mutations, { titlebar: 0, navigator: 0, inspector: 0, resourceBar: 0 }, 'typing re-renders only the panel being typed in');
+      assert.match(await page.textContent('[data-testid="log-count"]'), /^0 of \d+$/);
+
+      // minimum window size: nothing in the chrome is clipped
+      await a.app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows()[0].setSize(1100, 700); });
+      await page.waitForFunction(() => window.innerWidth <= 1100);
+      await page.waitForTimeout(250);
+      const clipped = await page.evaluate(() => {
+        const bar = document.querySelector('[data-testid="titlebar"]').getBoundingClientRect();
+        return [...document.querySelectorAll('.fm-workspace-tabs .fm-tab, [data-testid="tb-settings"], [data-testid="status-area"]')]
+          .filter((el) => { const r = el.getBoundingClientRect(); return r.left < bar.left - 0.5 || r.right > bar.right + 0.5; })
+          .map((el) => el.textContent || el.getAttribute('data-testid'));
+      });
+      const center = await page.evaluate(() => { const c = document.querySelector('.fm-titlebar-center'); return { scroll: c.scrollWidth, client: c.clientWidth }; });
+      assert.deepEqual(clipped, [], 'title bar controls stay inside the window at minimum width');
+      assert.ok(center.scroll <= center.client + 1, 'workspace switcher fits at minimum width (' + center.scroll + ' > ' + center.client + ')');
+      await a.shot('shell-min-size');
+      await assertClean(a, errors);
+      return { metrics: { scrubFrames: scrub.frames, scrubMaxFrameMs: scrub.maxFrameMs, scrubMeanFrameMs: scrub.meanFrameMs, typingMaxFrameMs: typing.maxFrameMs } };
     } finally { await a.cleanup(); }
   },
 

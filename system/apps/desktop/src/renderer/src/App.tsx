@@ -2,8 +2,8 @@
  * Application shell. App itself subscribes to two booleans (mirror ready, project open); everything that
  * changes while the operator works lives in leaf components with their own narrow subscriptions.
  */
-import { useEffect, useRef } from 'react';
-import { ContextMenuHost, ToastHost, getProject, installShortcutListener, useProjectMeta, useProjectSelector } from '@fm1box/editor/ui';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { ContextMenuHost, ToastHost, getProject, installShortcutListener, useProjectMeta, useProjectSelector, useSelection } from '@fm1box/editor/ui';
 import { ApprovalHost } from './shell/ApprovalHost';
 import { CommandPalette } from './shell/CommandPalette';
 import { DialogHost, openSetupIfNeeded } from './shell/Dialogs';
@@ -31,9 +31,10 @@ function SaveStateTracker() {
   useEffect(() => {
     if (!open) { baseline.current = { path: null, revision: 0 }; setDirty(false); return; }
     if (baseline.current.path !== path) {
-      // a different project was opened: it is clean by definition
+      // a different project was opened: it is clean by definition, and ids selected in the previous one mean nothing here
       baseline.current = { path, revision };
       setDirty(false);
+      useSelection.setState({ screenId: null, widgetIds: [], graphId: null, nodeIds: [], instrumentId: null, flowEdgeId: null, motionId: null, focus: null, fileRef: null });
       const name = getProject()?.name;
       if (path && name) addRecent({ name, path });
       return;
@@ -78,14 +79,16 @@ export function App() {
   // first run: open the setup wizard when the runtime package reports setup incomplete
   useEffect(() => { if (ready) void openSetupIfNeeded(); }, [ready]);
 
-  // first-render metric for the e2e report
-  useEffect(() => {
+  // First-render metrics for the e2e report: `firstCommitMs` is script start → first React commit of the
+  // shell (DOM built); `firstRenderMs` is script start → first animation frame after it (pixels on screen;
+  // this waits for the window to be shown, which the main process does on ready-to-show).
+  useLayoutEffect(() => {
+    const perf = (window as unknown as { __fm1boxPerf?: Record<string, number> }).__fm1boxPerf;
+    if (!perf || perf.firstCommitMs !== undefined) return;
+    perf.firstCommitMs = Math.round((performance.now() - perf.bootAt!) * 10) / 10;
     requestAnimationFrame(() => {
-      const perf = (window as unknown as { __fm1boxPerf?: Record<string, number> }).__fm1boxPerf;
-      if (perf && perf.firstRenderMs === undefined) {
-        perf.firstRenderMs = Math.round((performance.now() - perf.bootAt!) * 10) / 10;
-        perf.firstRenderSinceNavigationMs = Math.round(performance.now() * 10) / 10;
-      }
+      perf.firstRenderMs = Math.round((performance.now() - perf.bootAt!) * 10) / 10;
+      perf.firstRenderSinceNavigationMs = Math.round(performance.now() * 10) / 10;
     });
   }, []);
 

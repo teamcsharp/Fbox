@@ -350,7 +350,7 @@ export function createSupervisor(options: SupervisorOptions = {}): Supervisor {
         return { ...e.status };
       }
       e.desired = 'running';
-      update(e, { restarts: 0, lastError: null });
+      e.status = { ...e.status, restarts: 0, lastError: null }; // published with the "starting" event
       spawnService(e);
       await settled(e);
       return { ...e.status };
@@ -366,7 +366,7 @@ export function createSupervisor(options: SupervisorOptions = {}): Supervisor {
       if (!e.spec) throw new ServiceError('external_service', `"${e.status.name}" was not started by FM1box and will not be restarted by it`, 'Restart it yourself.');
       await stopEntry(e);
       e.desired = 'running';
-      update(e, { restarts: 0, lastError: null });
+      e.status = { ...e.status, restarts: 0, lastError: null }; // published with the "starting" event
       spawnService(e);
       await settled(e);
       return { ...e.status };

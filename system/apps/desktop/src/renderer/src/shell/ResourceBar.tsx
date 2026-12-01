@@ -30,7 +30,7 @@ function Limit<T>({ label, fact, format }: { label: string; fact: { value: T | n
     <span className="fm-resource-limit" title={fact.evidence}>
       <span className="fm-muted">{label}</span>
       <span className={known ? undefined : 'fm-muted'}>{known ? format(fact.value as T) : 'unknown'}</span>
-      <ConfidenceBadge level={known ? fact.confidence : 'unknown'} evidence={fact.evidence} compact />
+      <ConfidenceBadge level={known ? fact.confidence : 'unknown'} evidence={fact.evidence} />
     </span>
   );
 }

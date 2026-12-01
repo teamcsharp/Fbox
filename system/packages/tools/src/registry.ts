@@ -73,6 +73,11 @@ export interface ToolDef<I = any, O = any> {
   description: string;
   input: z.ZodType<I>;
   permissions: Permission[];
+  /**
+   * Extra permissions that depend on the validated input (e.g. `network` only when the target host is
+   * not loopback). Added to `permissions` for the policy decision and the approval prompt.
+   */
+  permissionsFor?: (input: I) => Permission[];
   timeoutMs?: number;
   /** Side-effect free tools may be retried and run in parallel. */
   readOnly?: boolean;
@@ -217,14 +222,22 @@ export class ToolRegistry {
     }
     const input = parsed.data;
 
-    const decision = this.opts.policy?.evaluate(def, input, options.source) ?? { action: 'allow' as const };
+    let effective: ToolDef = def;
+    if (def.permissionsFor) {
+      let extra: Permission[];
+      try { extra = def.permissionsFor(input); } catch (e) {
+        return finish({ ok: false, error: { code: 'invalid_input', message: `Cannot determine permissions for ${name}: ${(e as Error).message}`, retryable: false } }, input, def.version);
+      }
+      effective = { ...def, permissions: [...new Set([...def.permissions, ...extra])] };
+    }
+    const decision = this.opts.policy?.evaluate(effective, input, options.source) ?? { action: 'allow' as const };
     if (decision.action === 'deny') {
       return finish({ ok: false, error: { code: 'denied', message: `${name} is not permitted: ${decision.reason ?? 'blocked by policy'}`, retryable: false } }, input, def.version);
     }
     if (decision.action === 'ask') {
       const summary = def.summarize?.(input) ?? `${def.description}`;
       const approved = this.opts.requestApproval
-        ? await this.opts.requestApproval({ tool: name, source: options.source, permissions: def.permissions, summary, input }).catch(() => false)
+        ? await this.opts.requestApproval({ tool: name, source: options.source, permissions: effective.permissions, summary, input }).catch(() => false)
         : false;
       if (!approved) {
         return finish({ ok: false, error: { code: 'not_approved', message: `The operator did not approve ${name}${decision.reason ? ` (${decision.reason})` : ''}.`, hint: 'Do not retry automatically; ask the operator.', retryable: false } }, input, def.version);

@@ -199,7 +199,12 @@ class DockController {
     try {
       api.fromJSON(saved.layout);
       // Panels whose package is no longer registered disappear; panels registered since the layout was saved appear.
-      for (const p of [...api.panels]) if (p.id !== PLACEHOLDER_PANEL && !panelDef(p.id)) api.removePanel(p);
+      for (const p of [...api.panels]) {
+        if (p.id === PLACEHOLDER_PANEL) continue;
+        const def = panelDef(p.id);
+        if (!def) api.removePanel(p);
+        else if (p.title !== def.title) p.api.setTitle(def.title); // the saved layout carries the title it was saved with
+      }
       const known = new Set(saved.known ?? []);
       for (const def of panelsForWorkspace(ws)) if (!known.has(def.id) && !api.getPanel(def.id)) this.addToExisting(api, def, true);
       this.dropPlaceholderIfCovered(api);
