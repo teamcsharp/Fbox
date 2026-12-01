@@ -13,7 +13,7 @@
  *
  * Pure: no DOM, no node:.
  */
-import { AudioCapture, LevelMeter, analyzeAudio, type AudioAnalysis } from './audio.ts';
+import { AudioCapture, LevelMeter, analyzeAudio, encodeWav, type AudioAnalysis } from './audio.ts';
 import { CORE_LED_COUNT, FM1_CONTROL_BINDINGS, type ControlBinding } from './controls.ts';
 import { LCD_HEIGHT, LCD_WIDTH, MAX_RENDER_FRAMES, type AudioBlock, type Fm1Snapshot } from './emulator.ts';
 import { MidiRecorder, writeSmf } from './midi.ts';
@@ -53,8 +53,11 @@ export interface HardwareIo {
    * The buffer is only valid during the call. Returns an unsubscribe function.
    */
   onAudio(listener: (interleaved: Float32Array, frames: number) => void): () => void;
-  /** Send MIDI to the device (its USB-MIDI OUT endpoint / MIDI IN jack). */
-  sendMidi(bytes: ArrayLike<number>): void;
+  /**
+   * Send MIDI to the device (its USB-MIDI OUT endpoint / MIDI IN jack). An implementation may refuse a
+   * message (the capture path's allowlist); it then returns false and nothing is sent.
+   */
+  sendMidi(bytes: ArrayLike<number>): void | boolean;
   /** MIDI coming from the device. `timeMs` is the implementation's monotonic clock. */
   onMidi(listener: (bytes: Uint8Array, timeMs: number) => void): () => void;
   close(): Promise<void>;
@@ -91,6 +94,8 @@ export class HardwareSession implements TwinSession {
   /** Control events that could not be delivered (no remote panel protocol). */
   undeliverable = 0;
   midiSent = 0;
+  /** Messages the HardwareIo refused to send (its allowlist). */
+  midiRefused = 0;
   midiReceived = 0;
 
   private readonly io: HardwareIo;
@@ -198,7 +203,7 @@ export class HardwareSession implements TwinSession {
   }
   midi(bytes: ArrayLike<number>): void {
     if (this.closed || bytes.length === 0) return;
-    this.io.sendMidi(bytes);
+    if (this.io.sendMidi(bytes) === false) { this.midiRefused++; return; }
     this.midiSent++;
     this.midiLog?.push(bytes, this.clock());
   }
@@ -212,13 +217,13 @@ export class HardwareSession implements TwinSession {
     this.midiLog.start(this.clock());
   }
   /** Stop and return the device audio as WAV plus every MIDI message sent to / received from it as SMF. */
-  stopRecording(format: 'pcm16' | 'float32' = 'pcm16'): { wav: Uint8Array; smf: Uint8Array; frames: number; midiEvents: number; analysis: AudioAnalysis } | null {
+  stopRecording(format: 'pcm16' | 'float32' = 'pcm16'): { wav: Uint8Array; smf: Uint8Array; frames: number; midiEvents: number; analysis: AudioAnalysis; l: Float32Array; r: Float32Array } | null {
     const cap = this.capture, log = this.midiLog;
     if (!cap || !log) return null;
     this.capture = null; this.midiLog = null;
     log.stop();
     const [l, r] = cap.channels();
-    return { wav: cap.toWav(format), smf: writeSmf(log.toSmf()), frames: cap.frames, midiEvents: log.count, analysis: analyzeAudio(l, r, this.sampleRate) };
+    return { wav: encodeWav([l, r], this.sampleRate, format), smf: writeSmf(log.toSmf()), frames: cap.frames, midiEvents: log.count, analysis: analyzeAudio(l, r, this.sampleRate), l, r };
   }
 
   reset(): void { throw new TwinUnavailableError('hardware', 'A physical FM-1 cannot be power-cycled by the Twin.', 'not_supported'); }

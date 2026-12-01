@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { callTool, registerPanels, useBridgeEvent, useProjectMeta } from '@fm1box/editor/ui';
 import type { IrChange, IrDiagnostic } from './index';
 
+/** Stylesheet of the Blender panel (inject once via the renderer's feature registry). */
 export const blenderCss = `
 .fm-blender { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; overflow: auto; padding: 8px; font-size: 12px; color: var(--fm-text); }
 .fm-blender .fm-row { flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -24,6 +25,7 @@ export const blenderCss = `
 // View model (mirrors the JSON the blender.* tools return)
 // ---------------------------------------------------------------------------------------------
 
+/** A Blender install as the panel shows it (subset of blender.detect's `BlenderInstall`). */
 export interface UiInstall {
   path: string;
   version: string | null;
@@ -32,6 +34,7 @@ export interface UiInstall {
   note: string | null;
   addon: { dir: string | null; installed: boolean; version: string | null; upToDate: boolean; enabled: boolean | 'unknown' };
 }
+/** blender.detect result as the panel uses it. */
 export interface UiDetect {
   status: 'ok' | 'blender_not_found';
   installs: UiInstall[];
@@ -39,9 +42,12 @@ export interface UiDetect {
   addon: { version: string | null; available: boolean; irVersion: number };
   remediation: string | null;
 }
+/** Last sync between FM1box and Blender (from blender.status or the `service:status` event). */
 export interface UiSync { at: string; ok: boolean; direction: 'export' | 'import'; trigger: 'manual' | 'watch'; applied: boolean; opCount: number; changedScreenIds: string[]; message: string }
+/** blender.status result as the panel uses it. */
 export interface UiStatus { exchangeDir: string | null; watching: boolean; lastSync: UiSync | null; fromFm1box: { modifiedAt: string } | null; fromBlender: { modifiedAt: string } | null; blend: boolean }
 interface Count { count: number; ids: string[] }
+/** blender.importScene result as the panel uses it. */
 export interface UiImport {
   applied: boolean;
   dryRun: boolean;
@@ -50,6 +56,7 @@ export interface UiImport {
   warningCount: number;
   assetsCopied: string[];
 }
+/** blender.roundTrip result as the panel uses it. */
 export interface UiRoundTrip {
   equal: boolean;
   counts: { added: number; removed: number; changed: number };
@@ -62,6 +69,7 @@ export interface UiRoundTrip {
   lossy: string[];
 }
 
+/** State of the Blender panel. */
 export interface BlenderUiState {
   detect: UiDetect | null;
   status: UiStatus | null;
@@ -74,11 +82,14 @@ export interface BlenderUiState {
   roundTrip: UiRoundTrip | null;
 }
 const INITIAL: BlenderUiState = { detect: null, status: null, selectedPath: null, removeMissing: false, busy: null, error: null, notice: null, lastImport: null, roundTrip: null };
+/** Zustand store of the Blender panel. */
 export const useBlenderUi = create<BlenderUiState>(() => ({ ...INITIAL }));
+/** Reset the panel state (tests, project switch). */
 export function resetBlenderUi(): void {
   useBlenderUi.setState({ ...INITIAL });
 }
 
+/** Everything the panel can do; each action is one `blender.*` tool call. */
 export interface BlenderActions {
   detect(refresh?: boolean): void;
   select(path: string): void;
@@ -111,6 +122,7 @@ async function refreshStatus(): Promise<void> {
 }
 const chosen = (): string | undefined => useBlenderUi.getState().selectedPath ?? undefined;
 
+/** Default actions: call the tools over the bridge and store the results in `useBlenderUi`. */
 export const blenderActions: BlenderActions = {
   detect: (refresh = false) => void act<UiDetect>('Looking for Blender…', 'blender.detect', { refresh }, (detect) => ({ detect, selectedPath: useBlenderUi.getState().selectedPath ?? detect.selected?.path ?? null })),
   select: (path) => useBlenderUi.setState({ selectedPath: path }),
@@ -151,6 +163,7 @@ function AddonBadge({ install, sourceVersion }: { install: UiInstall; sourceVers
   return <span className="fm-badge fm-badge-ok" title={a.dir ?? undefined}>add-on {a.version ?? ''}{a.enabled === true ? ' · enabled' : a.enabled === 'unknown' ? ' · enabled state unknown' : ''}</span>;
 }
 
+/** Pure view of the Blender panel (state + actions in, markup out). */
 export function BlenderPanelView({ state, actions, projectOpen }: { state: BlenderUiState; actions: BlenderActions; projectOpen: boolean }) {
   const { detect, status, busy, error, notice, lastImport, roundTrip } = state;
   const installs = detect?.installs ?? [];
@@ -170,7 +183,7 @@ export function BlenderPanelView({ state, actions, projectOpen }: { state: Blend
       <section className="fm-section">
         <div className="fm-section-title">
           <span>Blender (optional)</span>
-          <button type="button" className="fm-btn fm-btn-ghost" disabled={!!busy} onClick={() => actions.detect(true)}>Rescan</button>
+          <button type="button" className="fm-btn fm-btn-ghost" disabled={!!busy} onClick={() => actions.detect(true)} title="Search this machine for Blender again (configured path, PATH, standard install folders)">Rescan</button>
         </div>
         {!detect ? <div className="fm-empty">Looking for Blender…</div> : installs.length === 0 ? (
           <div className="fm-empty" data-status="blender_not_found">
@@ -193,7 +206,7 @@ export function BlenderPanelView({ state, actions, projectOpen }: { state: Blend
         )}
         {current ? (
           <div className="fm-row">
-            <button type="button" className="fm-btn" disabled={!!busy || !detect?.addon.available} onClick={actions.installAddon}>
+            <button type="button" className="fm-btn" disabled={!!busy || !detect?.addon.available} onClick={actions.installAddon} title="Copy the FM1box add-on into this Blender's user add-ons and enable it (saves Blender's preferences)">
               {current.addon.installed ? (current.addon.upToDate ? 'Reinstall add-on' : 'Update add-on') : 'Install add-on'}
             </button>
             <span className="fm-blender-note">Scene IR v{detect?.addon.irVersion} · add-on {detect?.addon.version ?? 'missing'} · the add-on is a separate GPL program that only exchanges files</span>
@@ -206,17 +219,17 @@ export function BlenderPanelView({ state, actions, projectOpen }: { state: Blend
         {!projectOpen ? <div className="fm-empty">Open a project to exchange scenes with Blender.</div> : (
           <div className="fm-col">
             <div className="fm-row">
-              <button type="button" className="fm-btn" disabled={!ready} onClick={actions.exportScene}>Export</button>
-              <button type="button" className="fm-btn fm-btn-primary" disabled={!ready} onClick={actions.openInBlender}>Open in Blender</button>
-              <button type="button" className="fm-btn" disabled={!ready} onClick={() => actions.importScene(false)}>Import</button>
-              <button type="button" className="fm-btn fm-btn-ghost" disabled={!ready} onClick={() => actions.importScene(true)}>Preview import</button>
-              <button type="button" className={`fm-btn${status?.watching ? ' is-active' : ''}`} aria-pressed={status?.watching === true} disabled={!ready} onClick={actions.toggleLiveLink}>
+              <button type="button" className="fm-btn" disabled={!ready} onClick={actions.exportScene} title="Write the project as Scene IR plus image assets into the exchange folder for the add-on">Export</button>
+              <button type="button" className="fm-btn fm-btn-primary" disabled={!ready} onClick={actions.openInBlender} title="Export, then start Blender with the scene loaded and linked to this project">Open in Blender</button>
+              <button type="button" className="fm-btn" disabled={!ready} onClick={() => actions.importScene(false)} title="Bring Blender's export into the project as editable widgets, motions and assets (one undo step)">Import</button>
+              <button type="button" className="fm-btn fm-btn-ghost" disabled={!ready} onClick={() => actions.importScene(true)} title="Show what an import would change without changing the project">Preview import</button>
+              <button type="button" className={`fm-btn${status?.watching ? ' is-active' : ''}`} aria-pressed={status?.watching === true} disabled={!ready} onClick={actions.toggleLiveLink} title="Live reload: import automatically whenever Blender exports to the exchange folder">
                 {status?.watching ? 'Live link: on' : 'Live link: off'}
               </button>
             </div>
             <label className="fm-field">
               <span className="fm-label">Delete widgets removed in Blender</span>
-              <input type="checkbox" checked={state.removeMissing} onChange={(e) => actions.setRemoveMissing(e.target.checked)} />
+              <input type="checkbox" title="When importing, delete widgets of imported screens that no longer exist in Blender (default: keep them)" checked={state.removeMissing} onChange={(e) => actions.setRemoveMissing(e.target.checked)} />
             </label>
             {status?.exchangeDir ? <code className="fm-code" title="Give this folder to the add-on (FM1box panel in Blender)">{status.exchangeDir}</code> : null}
             <div className="fm-blender-note" data-testid="blender-last-sync">
@@ -311,6 +324,7 @@ export function BlenderPanel() {
   return <BlenderPanelView state={state} actions={blenderActions} projectOpen={meta.open} />;
 }
 
+/** Register the `blender.link` dock panel (bottom dock, motion and screens workspaces). */
 export function registerBlenderUi(): void {
   registerPanels([{ id: 'blender.link', title: 'Blender', component: BlenderPanel, location: 'bottom', workspaces: ['motion', 'screens'], order: 80 }]);
 }

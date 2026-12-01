@@ -81,7 +81,7 @@ export interface PreflightContext {
   lastSuccessfulFlashAt: string | null;
   /** The operator confirmed the mask-ROM fallback is prepared (external tool + stock package + data cable). */
   romFallbackAcknowledged: boolean;
-  /** A native mask-ROM transport is available in this build (then FM1box can read/restore in ROM mode itself). */
+  /** A native mask-ROM transport is available in this build. It can READ (full dump) only; it never satisfies the recovery-path gate. */
   romTransportAvailable: boolean;
   /** The operator confirmed the battery is charged and the device is on a direct, stable USB port. */
   powerAcknowledged: boolean;
@@ -288,13 +288,14 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
     const backupOk = checks[checks.length - 1]!.status === 'pass';
     const paths: string[] = [];
     if (d?.loaderState === 'app' || d?.loaderState === 'update-loader') paths.push('(A) while the update loader answers: flash the same package or the backup package again over SysEx');
-    paths.push(ctx.romTransportAvailable
-      ? '(B) mask-ROM download mode: FM1box\'s ROM transport can read and restore the flash'
-      : '(B) mask-ROM download mode (USB disk "WL82 UBOOT1.00"): the external MvaveFM1Unbricker tool with M-VAVE\'s stock package — FM1box cannot do this step itself');
+    // FM1box's mask-ROM helper is READ-ONLY by construction (docs/device-io-design.md §1.2, §3.6): it can make a
+    // full dump but never restore one. So it never satisfies this gate on its own; the external restore tool must
+    // be confirmed by the operator in every case.
+    paths.push(`(B) mask-ROM download mode (USB disk "WL82 UBOOT1.00"): the external MvaveFM1Unbricker tool with M-VAVE's stock package writes the flash — FM1box cannot do this step itself${ctx.romTransportAvailable ? ' (its read-only ROM helper can make a full dump first)' : ''}`);
     if (!d || d.loaderState === 'unknown') checks.push(check('recovery.path', 'Recovery path is available', 'unknown', 'The device state is unknown, so no recovery path can be named.'));
     else if (d.loaderState === 'rom') checks.push(check('recovery.path', 'Recovery path is available', 'fail', 'The device is already in mask-ROM mode: recover it first (recovery guide); do not flash.'));
     else if (!backupOk) checks.push(check('recovery.path', 'Recovery path is available', 'fail', 'There is no verified backup to recover to.'));
-    else if (!ctx.romFallbackAcknowledged && !ctx.romTransportAvailable) checks.push(check('recovery.path', 'Recovery path is available', 'unknown', `Path ${paths.join('; ')}. Path B needs preparation that FM1box cannot verify: the operator must confirm that the unbricker tool, the stock package and a direct data cable are at hand (docs/recovery.md, "Prerequisites").`));
+    else if (!ctx.romFallbackAcknowledged) checks.push(check('recovery.path', 'Recovery path is available', 'unknown', `Path ${paths.join('; ')}. Path B needs preparation that FM1box cannot verify: the operator must confirm that the unbricker tool, the stock package and a direct data cable are at hand (docs/recovery.md, "Prerequisites").`));
     else checks.push(check('recovery.path', 'Recovery path is available', 'pass', `For a device in state "${d.loaderState}": ${paths.join('; ')}.${d.flashJedecId === 0xb36014 ? ' Note: older recovery tools only know flash part 0x856014; use a current version.' : ''} A unit with no USB at all needs a USB_KEY dongle (hardware).`));
   }
 

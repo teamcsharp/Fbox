@@ -1,0 +1,19 @@
+{
+  "ranAt": "2026-12-01T15:33:38.874Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "22-bridge-hardware.e2e.mjs",
+      "name": "FM-1 detection and read-only identity (real hardware)",
+      "status": "PASS",
+      "durationMs": 16670,
+      "metrics": {
+        "replies": 4,
+        "candidates": 1
+      },
+      "error": null,
+      "reason": "\"FM-1_727\" answered on \"Felucca\": unknown (Optimist / PERF-1 range), app, confidence high."
+    }
+  ]
+}

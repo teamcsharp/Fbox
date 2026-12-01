@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T15:22:49.445Z",
+  "ranAt": "2026-12-01T15:46:26.469Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,9 +7,9 @@
       "file": "01-foundation.e2e.mjs",
       "name": "app launches and exposes only the narrow bridge",
       "status": "PASS",
-      "durationMs": 5848,
+      "durationMs": 5734,
       "metrics": {
-        "launchToBridgeMs": 5151,
+        "launchToBridgeMs": 4811,
         "electron": "45.5.0",
         "crossOriginIsolated": true
       },
@@ -19,7 +19,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "renderer cannot reach the network, navigate away or open windows",
       "status": "PASS",
-      "durationMs": 5980,
+      "durationMs": 6850,
       "metrics": {},
       "error": null
     },
@@ -27,7 +27,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "malformed and unknown tool calls return structured errors",
       "status": "PASS",
-      "durationMs": 5089,
+      "durationMs": 5549,
       "metrics": {},
       "error": null
     },
@@ -35,7 +35,7 @@
       "file": "01-foundation.e2e.mjs",
       "name": "project is created, edited, undone, autosaved and restored after restart",
       "status": "PASS",
-      "durationMs": 9800,
+      "durationMs": 14447,
       "metrics": {},
       "error": null
     },
@@ -43,13 +43,13 @@
       "file": "02-shell.e2e.mjs",
       "name": "welcome → create project → navigator shows it",
       "status": "PASS",
-      "durationMs": 6578,
+      "durationMs": 8045,
       "metrics": {
-        "shellFirstCommitMs": 130.9,
-        "shellFirstRenderMs": 133.8,
-        "firstRenderSinceNavigationMs": 548.3,
-        "registrationMs": 6.8,
-        "mirrorReadyMs": 9.4
+        "shellFirstCommitMs": 137.6,
+        "shellFirstRenderMs": 138,
+        "firstRenderSinceNavigationMs": 672.7,
+        "registrationMs": 7.4,
+        "mirrorReadyMs": 11.6
       },
       "error": null
     },
@@ -57,7 +57,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo",
       "status": "PASS",
-      "durationMs": 8617,
+      "durationMs": 10490,
       "metrics": {},
       "error": null
     },
@@ -65,7 +65,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "workspace switching changes panels, layouts persist per workspace and across relaunch",
       "status": "PASS",
-      "durationMs": 14997,
+      "durationMs": 16217,
       "metrics": {},
       "error": null
     },
@@ -73,23 +73,28 @@
       "file": "02-shell.e2e.mjs",
       "name": "command palette opens, filters and runs commands; shortcuts stay out of text fields",
       "status": "PASS",
-      "durationMs": 7383,
+      "durationMs": 8036,
       "metrics": {},
       "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step",
-      "status": "FAIL",
-      "durationMs": 13482,
-      "metrics": {},
-      "error": "AssertionError [ERR_ASSERTION]: authoritative project never reached: scrubbed duration (screens: [\"Screen 1\"])\n    at waitForProject (file:///C:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:47:10)\n    at async editing stays local: a scrub or typing does not touch the rest of the shell; one scrub is one undo step (file:///C:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:407:7)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "status": "PASS",
+      "durationMs": 10592,
+      "metrics": {
+        "scrubFrames": 194,
+        "scrubMaxFrameMs": 15,
+        "scrubMeanFrameMs": 6.5,
+        "typingMaxFrameMs": 12
+      },
+      "error": null
     },
     {
       "file": "02-shell.e2e.mjs",
       "name": "approval (real tool call): flash needs the typed word; Deny → not_approved; Approve runs the tool; every call asks again",
       "status": "PASS",
-      "durationMs": 6186,
+      "durationMs": 7241,
       "metrics": {
         "prompts": 4,
         "denied": 2,
@@ -101,7 +106,7 @@
       "file": "02-shell.e2e.mjs",
       "name": "approval modal variants (agent / extension sources, non-flash, queue) answer through the respond IPC",
       "status": "PASS",
-      "durationMs": 6470,
+      "durationMs": 6768,
       "metrics": {
         "approvalPath": "main-emitted approval:request events; decisions observed at the respond IPC handler"
       },
@@ -111,7 +116,7 @@
       "file": "03-archives.e2e.mjs",
       "name": "project exports on one machine and imports intact on another",
       "status": "PASS",
-      "durationMs": 10488,
+      "durationMs": 11461,
       "metrics": {
         "archiveBytes": 1581
       },
@@ -121,7 +126,7 @@
       "file": "03-archives.e2e.mjs",
       "name": "element archives round-trip into another project as one undo step",
       "status": "PASS",
-      "durationMs": 5403,
+      "durationMs": 7042,
       "metrics": {},
       "error": null
     },
@@ -129,7 +134,7 @@
       "file": "03-archives.e2e.mjs",
       "name": "unsafe and corrupted archives are rejected and nothing is written",
       "status": "PASS",
-      "durationMs": 4664,
+      "durationMs": 6817,
       "metrics": {},
       "error": null
     },
@@ -137,7 +142,7 @@
       "file": "04-security-negative.e2e.mjs",
       "name": "frames other than the app top frame have no bridge; IPC from a sub-frame is rejected; data: navigation is blocked",
       "status": "PASS",
-      "durationMs": 7088,
+      "durationMs": 7439,
       "metrics": {
         "childFramesChecked": 3,
         "mainGuardExercised": true
@@ -148,7 +153,7 @@
       "file": "04-security-negative.e2e.mjs",
       "name": "renderer.reply cannot be spoofed: an unknown call id is not delivered",
       "status": "PASS",
-      "durationMs": 5365,
+      "durationMs": 6148,
       "metrics": {},
       "error": null
     },
@@ -156,7 +161,7 @@
       "file": "04-security-negative.e2e.mjs",
       "name": "strict offline (toggled in the UI) denies network-permission tools",
       "status": "PASS",
-      "durationMs": 5667,
+      "durationMs": 6342,
       "metrics": {
         "pullModel": "denied",
         "addProvider": "denied"
@@ -167,10 +172,10 @@
       "file": "05-resource-bar.e2e.mjs",
       "name": "resource bar: 8 segments + verdict, evidence-based flash limit, follows edits, computes fast",
       "status": "PASS",
-      "durationMs": 5604,
+      "durationMs": 6494,
       "metrics": {
-        "firstComputeMs": 0.1,
-        "recomputeMs": 2.7,
+        "firstComputeMs": 0.2,
+        "recomputeMs": 2,
         "appFlashEmpty": "App flashestimate0 B / 443 KiB",
         "appFlashWithScreen": "App flashestimate1.3 KiB / 443 KiB",
         "changedCategories": [
@@ -185,13 +190,13 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "hub: seeded catalogs from all three sources are searchable offline, closed-source entries are kept",
       "status": "PASS",
-      "durationMs": 5046,
+      "durationMs": 5661,
       "metrics": {
         "catalogTotal": 1072,
         "hubEntries": 360,
         "closedSource": 7,
         "official": 8,
-        "searchMsMax": 191,
+        "searchMsMax": 215,
         "named": {
           "Felucca": 159,
           "Melodee": 16,
@@ -206,7 +211,7 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "hub: a real official package imports, verifies by published hash, parses with valid CRCs; garbage is refused",
       "status": "PASS",
-      "durationMs": 5128,
+      "durationMs": 5513,
       "metrics": {
         "importedSha256": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
         "garbageImport": "accepted as bin",
@@ -219,7 +224,7 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "hub UI: browser panel lists firmware and the Firmware Workbench popup opens for one",
       "status": "PASS",
-      "durationMs": 6059,
+      "durationMs": 6472,
       "metrics": {},
       "error": null
     },
@@ -227,7 +232,7 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "runtime: real system detection, dependency discovery, settings persistence and policy coupling",
       "status": "PASS",
-      "durationMs": 16975,
+      "durationMs": 18200,
       "metrics": {
         "os": "Windows 11 Pro (10.0.22621)",
         "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
@@ -255,7 +260,7 @@
       "file": "06-hub-runtime.e2e.mjs",
       "name": "runtime: first launch opens the graphical setup wizard; it detects the system and survives a restart mid-way",
       "status": "PASS",
-      "durationMs": 15260,
+      "durationMs": 19663,
       "metrics": {},
       "error": null
     },
@@ -263,17 +268,17 @@
       "file": "07-customer-copy.e2e.mjs",
       "name": "customer copy: plan is honest about platforms; the zip holds app + docs + manifest and nothing private",
       "status": "PASS",
-      "durationMs": 7090,
+      "durationMs": 13126,
       "metrics": {
-        "zipBytes": 102539721,
-        "files": 10,
-        "exportMs": 1288,
+        "zipBytes": 341769163,
+        "files": 13,
+        "exportMs": 3514,
         "platforms": [
-          "win-x64"
+          "win-x64",
+          "linux-x64",
+          "linux-arm64"
         ],
         "notIncluded": [
-          "linux-x64",
-          "linux-arm64",
           "mac-arm64",
           "mac-x64"
         ]
@@ -284,7 +289,7 @@
       "file": "07-customer-copy.e2e.mjs",
       "name": "customer copy: File menu opens the dialog, shows inclusions and exclusions, exports with progress",
       "status": "PASS",
-      "durationMs": 7233,
+      "durationMs": 9357,
       "metrics": {},
       "error": null
     },
@@ -292,7 +297,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "create screens; drag a widget type from the library and drop it at a chosen pixel",
       "status": "PASS",
-      "durationMs": 7119,
+      "durationMs": 7606,
       "metrics": {},
       "error": null
     },
@@ -300,7 +305,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "select, drag-move as one undo step, resize with handles, snapping guides",
       "status": "PASS",
-      "durationMs": 8291,
+      "durationMs": 10534,
       "metrics": {},
       "error": null
     },
@@ -308,7 +313,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "marquee and shift-click multi-select, arrow-key nudge, copy / paste / duplicate / cut / delete",
       "status": "PASS",
-      "durationMs": 7756,
+      "durationMs": 10250,
       "metrics": {
         "undoRedoSteps": 10
       },
@@ -318,7 +323,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "align, distribute, group / ungroup, z-order",
       "status": "PASS",
-      "durationMs": 7952,
+      "durationMs": 10438,
       "metrics": {},
       "error": null
     },
@@ -326,7 +331,7 @@
       "file": "10-canvas.e2e.mjs",
       "name": "layers panel: select, drag to reorder, visibility, lock, rename, delete",
       "status": "PASS",
-      "durationMs": 7527,
+      "durationMs": 10018,
       "metrics": {},
       "error": null
     },
@@ -334,15 +339,15 @@
       "file": "10-canvas.e2e.mjs",
       "name": "zoom and pan, pixel grid at high zoom, 16-row band overlay, pixel-exact magnification",
       "status": "FAIL",
-      "durationMs": 5841,
+      "durationMs": 7462,
       "metrics": {},
-      "error": "AssertionError [ERR_ASSERTION]: the compared region is inside the viewport\n    at file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:841:12\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:237:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "error": "AssertionError [ERR_ASSERTION]: the compared region is inside the viewport\n    at file:///c:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:841:12\n    at async file:///c:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:237:19\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     },
     {
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: one node per screen with a live thumbnail of the real rasterizer output",
       "status": "PASS",
-      "durationMs": 6078,
+      "durationMs": 8051,
       "metrics": {
         "nodes": 3,
         "thumbnailCssPx": 163.125
@@ -353,13 +358,13 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: dragging a node persists its layout and is one undo step per drag",
       "status": "PASS",
-      "durationMs": 12259,
+      "durationMs": 16396,
       "metrics": {
         "zoom": 1.35938,
-        "dragFrameMsP50": 5,
-        "dragFrameMsP95": 5.08,
-        "dragFrameMsMax": 9.98,
-        "dragFrames": 109
+        "dragFrameMsP50": 5.01,
+        "dragFrameMsP95": 5.13,
+        "dragFrameMsMax": 9.99,
+        "dragFrames": 175
       },
       "error": null
     },
@@ -367,7 +372,7 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: dragging from a handle to another node creates a transition (one undo step), Delete removes it",
       "status": "PASS",
-      "durationMs": 6975,
+      "durationMs": 8149,
       "metrics": {
         "defaultTriggers": [
           "button.OCT_DOWN",
@@ -380,7 +385,7 @@
       "file": "11-motion.e2e.mjs",
       "name": "transition inspector: trigger types with controls from the FM-1 profile, live guard errors, motion assignment",
       "status": "PASS",
-      "durationMs": 7670,
+      "durationMs": 9557,
       "metrics": {
         "buttonControls": 14,
         "keyControls": 27,
@@ -392,7 +397,7 @@
       "file": "11-motion.e2e.mjs",
       "name": "flow editor: start screen marker and validation badges (unreachable screen, ambiguous trigger)",
       "status": "PASS",
-      "durationMs": 6526,
+      "durationMs": 8010,
       "metrics": {},
       "error": null
     },
@@ -400,15 +405,15 @@
       "file": "11-motion.e2e.mjs",
       "name": "simulate mode: virtual hardware controls walk the state machine and highlight the active screen and transition",
       "status": "FAIL",
-      "durationMs": 13050,
+      "durationMs": 17413,
       "metrics": {},
-      "error": "Error: REC with mode == 1: screen never became active — page.waitForFunction: Timeout 4000ms exceeded.\n    at file:///C:/_tools/Fbox/system/tests/e2e/11-motion.e2e.mjs:621:33\n    at async simulate mode: virtual hardware controls walk the state machine and highlight the active screen and transition (file:///C:/_tools/Fbox/system/tests/e2e/11-motion.e2e.mjs:687:7)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "error": "Error: REC with mode == 1: screen never became active — page.waitForFunction: Timeout 4000ms exceeded.\n    at file:///c:/_tools/Fbox/system/tests/e2e/11-motion.e2e.mjs:621:33\n    at async simulate mode: virtual hardware controls walk the state machine and highlight the active screen and transition (file:///c:/_tools/Fbox/system/tests/e2e/11-motion.e2e.mjs:687:7)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     },
     {
       "file": "12-hub.e2e.mjs",
       "name": "explore",
       "status": "PASS",
-      "durationMs": 12269,
+      "durationMs": 13771,
       "metrics": {},
       "error": null
     },
@@ -416,7 +421,7 @@
       "file": "13-setup.e2e.mjs",
       "name": "wizard: opens on first run and walks detect → discover → profile → LAN → inference → tooling → configure → smoke test → ready with real results",
       "status": "PASS",
-      "durationMs": 29442,
+      "durationMs": 35293,
       "metrics": {
         "ollamaVersion": "0.22.1",
         "ollamaModels": [
@@ -425,8 +430,8 @@
           "deepseek-r1:8b",
           "deepseek-r1:14b"
         ],
-        "wizardVisibleMs": 483,
-        "detectMs": 5416,
+        "wizardVisibleMs": 581,
+        "detectMs": 5970,
         "system": {
           "os": "Windows 11 Pro (10.0.22621)",
           "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
@@ -449,8 +454,8 @@
           "usbDevices": 37,
           "disks": 4
         },
-        "stepSwitchMs": 74,
-        "discoverMs": 1403,
+        "stepSwitchMs": 123,
+        "discoverMs": 2486,
         "dependencies": {
           "ollama": "outdated 0.22.1",
           "blender": "found 5.4.0",
@@ -463,8 +468,8 @@
           "docker": "found 27.4.0",
           "jieli-toolchain": "missing"
         },
-        "probeOfflineMs": 107,
-        "probeIncompatibleMs": 95,
+        "probeOfflineMs": 127,
+        "probeIncompatibleMs": 172,
         "probeReachableMs": 883,
         "lanLatency": "10 ms",
         "lanModels": 6,
@@ -475,7 +480,7 @@
           "reachable: rgb(63, 185, 122)"
         ],
         "assistantModel": "qwen3:4b",
-        "smokeMs": 101,
+        "smokeMs": 126,
         "smoke": {
           "localInference": "blocked",
           "toolCall": "blocked",
@@ -488,6 +493,18 @@
         "smokeFailure": "Smoke test did not pass: Local inference — blocked; Model tool call — blocked"
       },
       "error": null
+    },
+    {
+      "file": "22-bridge-hardware.e2e.mjs",
+      "name": "FM-1 detection and read-only identity (real hardware)",
+      "status": "PASS",
+      "durationMs": 12072,
+      "metrics": {
+        "replies": 4,
+        "candidates": 1
+      },
+      "error": null,
+      "reason": "\"FM-1_727\" answered on \"Felucca\": unknown (Optimist (own firmware)), app, confidence high."
     }
   ]
 }

@@ -13,7 +13,9 @@ import { FwscError, decodeFlashImage, parseFwsc } from '../../hub/src/fwsc.ts';
 import { analyzeCode, applyMapSymbols, buildRegions, carveAssets, diffBinaries, flashToCpu, fnLabel, functionAt, linkAssetRefs, parseLinkerMap, previewAsset, FM1_TARGET } from './binary.ts';
 import type { BinaryDiff, CarvedAsset, CodeAnalysis, LayoutLike, PackageLike, RegionInfo } from './binary.ts';
 import { blockersOf, capabilityClassOf, computeCapabilities } from './capability.ts';
-import { CardIndex, buildCards } from './cards.ts';
+import { CardIndex, buildCards, uiCards } from './cards.ts';
+import { UI_STUDY_VERSION, studyBinaryUi, studySourceUi } from './uistudy.ts';
+import type { UiElement, UiScreen, UiStudy } from './uistudy.ts';
 import { Disassembler, formatListingLine, InsnKind, SweepTable } from './disasm.ts';
 import type { ListingLine } from './disasm.ts';
 import { ANATOMY_SCHEMA, countBy, slugify } from './model.ts';
@@ -69,6 +71,8 @@ interface Loaded {
   source: SourceModel | null;
   binary: StoredBinary | null;
   code: Uint8Array | null;
+  /** undefined: not read yet; null: the analysis has no widget study. */
+  ui?: UiStudy | null;
 }
 
 export interface StoredBinary {
@@ -96,17 +100,20 @@ export class AnatomyEngine {
     this.cfg = cfg;
     mkdirSync(join(cfg.cacheDir, 'analyses'), { recursive: true });
     mkdirSync(join(cfg.cacheDir, 'facts'), { recursive: true });
+    mkdirSync(join(cfg.cacheDir, 'index'), { recursive: true });
   }
 
   // -- index ---------------------------------------------------------------------------------
-  private indexPath(): string { return join(this.cfg.cacheDir, 'index.json'); }
-  list(): IndexEntry[] { return readJson<IndexEntry[]>(this.indexPath()) ?? []; }
-  private upsertIndex(e: IndexEntry): void {
-    const all = this.list().filter((x) => x.key !== e.key);
-    all.push(e);
-    all.sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version) || a.analyzedAt.localeCompare(b.analyzedAt));
-    writeAtomic(this.indexPath(), JSON.stringify(all));
+  // One file per analysis, so several workers (the matrix pool) can add analyses without a lost update.
+  private indexDir(): string { return join(this.cfg.cacheDir, 'index'); }
+  list(): IndexEntry[] {
+    const all: IndexEntry[] = [];
+    let names: string[] = [];
+    try { names = readdirSync(this.indexDir()); } catch { /* empty cache */ }
+    for (const n of names) if (n.endsWith('.json')) { const e = readJson<IndexEntry>(join(this.indexDir(), n)); if (e?.key) all.push(e); }
+    return all.sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version) || a.analyzedAt.localeCompare(b.analyzedAt));
   }
+  private upsertIndex(e: IndexEntry): void { writeAtomic(join(this.indexDir(), `${e.key}.json`), JSON.stringify(e)); }
   private dirOf(key: string): string { return join(this.cfg.cacheDir, 'analyses', key); }
 
   /** Resolve an analysis by key, or by firmware id (+ optional version): the most recent matching analysis. */
@@ -185,7 +192,7 @@ export class AnatomyEngine {
     const mapText = target.mapPath && existsSync(target.mapPath) ? readFileSync(target.mapPath, 'utf8') : null;
     const obsDigest = opts.observations?.length ? sha(JSON.stringify(opts.observations)) : '';
     const probeDigest = target.emuProbe ? sha(JSON.stringify(target.emuProbe)) : '';
-    const contentHash = sha([ANATOMY_SCHEMA, SEMANTIC_VERSION, SOURCE_FACTS_VERSION, pkgSha, mapText ? sha(mapText) : '', obsDigest, probeDigest, this.cfg.wasmPath && existsSync(this.cfg.wasmPath) ? 'wasm' : 'nowasm', ...inputs.map((f) => `${f.path}\u0000${f.hash}`)].join('\n'), 'sha256');
+    const contentHash = sha([ANATOMY_SCHEMA, SEMANTIC_VERSION, SOURCE_FACTS_VERSION, UI_STUDY_VERSION, pkgSha, mapText ? sha(mapText) : '', obsDigest, probeDigest, this.cfg.wasmPath && existsSync(this.cfg.wasmPath) ? 'wasm' : 'nowasm', ...inputs.map((f) => `${f.path}\u0000${f.hash}`)].join('\n'), 'sha256');
     const key = `${slugify(target.firmwareId, 40)}@${slugify(target.version || 'unversioned', 24)}-${contentHash.slice(0, 12)}`;
     const dir = this.dirOf(key);
     if (!opts.force && existsSync(join(dir, 'summary.json'))) {
@@ -199,6 +206,7 @@ export class AnatomyEngine {
     let world: ApiWorld = 'unknown';
     let worldEvidence: string[] = [];
     let incremental: AnalyzeResult['incremental'] = null;
+    let ui: UiStudy | null = null;
     const entryPoints: string[] = [], closedSymbols: string[] = [], missingIncludes: string[] = [], binaryLibraries: string[] = [];
 
     // ---- source ----------------------------------------------------------------------------
@@ -222,7 +230,9 @@ export class AnatomyEngine {
       sourceModel = ctx.model;
       world = sem.world; worldEvidence = sem.worldEvidence;
       entities = sem.entities;
-      incremental = { scanned: ctx.model.stats.scanned, reused: ctx.model.stats.reused, reextractedUnits: sem.reextracted.length, reusedUnits: sem.reusedUnits, scannedPaths: ctx.model.scannedPaths.slice(0, 200) };
+      progress(0.48, 'studying widgets');
+      ui = studySourceUi({ ctx, world, entities });
+      incremental ={ scanned: ctx.model.stats.scanned, reused: ctx.model.stats.reused, reextractedUnits: sem.reextracted.length, reusedUnits: sem.reusedUnits, scannedPaths: ctx.model.scannedPaths.slice(0, 200) };
       // keep the fact file bounded to what this tree uses (plus nothing else: other versions re-scan what changed)
       for (const h of Object.keys(factFile.facts)) if (!usedFacts.has(h)) delete factFile.facts[h];
       for (const k of Object.keys(factFile.units)) if (!usedUnits.has(k)) delete factFile.units[k];
@@ -335,6 +345,7 @@ export class AnatomyEngine {
         }
         const binEntities = extractBinaryEntities({ code: codeAn, assets, regions, identity: pkg?.identity || null, flashBytes: flash?.length ?? code.length, appBytes: code.length, binaryOnly: !inputs.length, world });
         entities = mergeEntities(entities, binEntities);
+        if (!ui || !ui.elements.length) { const bu = studyBinaryUi(codeAn, world, binEntities); if (bu.elements.length || !ui) ui = bu; }
       }
     }
     if (!inputs.length && !stored && !packageProblem) packageProblem = 'no application image';
@@ -360,10 +371,12 @@ export class AnatomyEngine {
       schema: ANATOMY_SCHEMA, key, firmwareId: target.firmwareId, name: target.name, version: target.version || 'unversioned', family: target.family ?? null, analyzedAt: new Date().toISOString(), contentHash, durationMs: 0,
       world, worldEvidence, license: licence, licenseEvidence: licenceEvidence, origin: target.origin ?? null, revision: target.revision ?? null, hasSource: !!sourceModel, hasBinary: !!stored,
       capabilities, capabilityClass: capabilityClassOf(capabilities, world), source: sourceModel?.stats ?? null, binary: binStats,
-      entities: { total: entities.length, byKind: countBy(entities, (e) => e.kind), byConfidence: countBy(entities, (e) => e.confidence) }, cards: 0, findings, blockers, nextSteps,
+      entities: { total: entities.length, byKind: countBy(entities, (e) => e.kind), byConfidence: countBy(entities, (e) => e.confidence) },
+      ui: ui ? { primitives: ui.totals.primitives, screens: ui.totals.screens, elements: ui.totals.elements, withGeometry: ui.totals.withGeometry, convertible: ui.totals.convertible, source: ui.elements.some((e) => e.primitive === 'string-table') ? 'binary' : 'source' } : null,
+      cards: 0, findings, blockers, nextSteps,
     };
     progress(0.9, 'writing cards');
-    const cards = buildCards(summary, entities);
+    const cards = [...buildCards(summary, entities), ...(ui ? uiCards(summary, ui) : [])];
     summary.cards = cards.length;
     summary.durationMs = Date.now() - t0;
 
@@ -374,6 +387,7 @@ export class AnatomyEngine {
     writeAtomic(join(dir, 'cards.json'), JSON.stringify(cards));
     if (sourceModel) writeAtomic(join(dir, 'source.json'), JSON.stringify(sourceModel));
     if (stored) writeAtomic(join(dir, 'binary.json'), JSON.stringify(stored));
+    if (ui) writeAtomic(join(dir, 'ui.json'), JSON.stringify(ui));
     if (codeBytes) writeAtomic(join(dir, 'image.bin'), codeBytes);
     if (flashBytes && flashBytes !== codeBytes) writeAtomic(join(dir, 'flash.bin'), flashBytes);
     if (sweepRec) writeAtomic(join(dir, 'sweep.bin'), sweepRec);
@@ -537,7 +551,17 @@ export class AnatomyEngine {
     return { total: bin.assets.length, note: 'Every item is a heuristic hit (confidence: inferred). Compressed assets are not found.', items: bin.assets.map((a) => { const p = join(dir, `${a.id}.png`); return { ...a, previewPath: existsSync(p) ? p : null, confidence: 'inferred' as const }; }) };
   }
 
-  regions(key: string): { identity: string | null; packageKind: string; entries: StoredBinary['entries']; regions: RegionInfo[]; xip: string } {
+  /** PNG preview of one carved asset as base64 (for the sandboxed renderer, which cannot read cache paths). */
+  assetPreview(key: string, id: string): { id: string; mime: 'image/png'; base64: string; bytes: number; heuristic: string; width: number | null; height: number | null } {
+    const bin = this.binary(key);
+    const a = bin.assets.find((x) => x.id === id);
+    if (!a) throw new EngineError('not_found', `No carved asset "${id}".`, 'List assets with anatomy.assets.');
+    let png: Buffer;
+    try { png = readFileSync(join(this.dirOf(key), 'assets', `${a.id}.png`)); } catch { throw new EngineError('no_preview', `Asset ${id} (${a.kind}) has no image preview: only image-like carvings are rendered.`); }
+    return { id, mime: 'image/png', base64: png.toString('base64'), bytes: a.bytes, heuristic: a.heuristic, width: a.width ?? null, height: a.height ?? null };
+  }
+
+  regions(key: string):{ identity: string | null; packageKind: string; entries: StoredBinary['entries']; regions: RegionInfo[]; xip: string } {
     const bin = this.binary(key);
     return { identity: bin.identity, packageKind: bin.packageKind, entries: bin.entries, regions: bin.regions, xip: `flash offset off reads at 0x${FM1_TARGET.flashXipBase.toString(16)} + off - 0x${FM1_TARGET.appAreaFlashOffset.toString(16)} (${FM1_TARGET.evidence})` };
   }
@@ -647,13 +671,59 @@ export class AnatomyEngine {
     };
   }
 
+  private uiOf(key: string): UiStudy | null {
+    const l = this.load(key);
+    if (l.ui === undefined) l.ui = readJson<UiStudy>(join(this.dirOf(key), 'ui.json'));
+    return l.ui;
+  }
+
+  /**
+   * Widget study (OP-10). Without `screenId`: the studied drawing routines / name tables (paged, filterable by text).
+   * With `screenId`: that screen's elements in full.
+   */
+  widgets(key: string, f: { screenId?: string; query?: string; withGeometry?: boolean; offset?: number; limit?: number } = {}): { totals: UiStudy['totals'] | null; notes: string[]; primitives: Array<{ name: string; kind: string; direct: boolean; declaredOnly: boolean; where: string }>; total: number; offset: number; screens: Array<Pick<UiScreen, 'id' | 'name' | 'entityId' | 'elements' | 'withGeometry' | 'convertible' | 'inputs'> & { where: string }>; screen: (UiScreen & { items: UiElement[] }) | null } {
+    const ui = this.uiOf(key);
+    const s = this.load(key).summary;
+    if (!ui) throw new EngineError('no_widget_study', `${s.name} ${s.version} has no widget study (analysed before the study existed, or nothing to study).`, 'Run anatomy.analyze again with force: true.');
+    const where = (r: UiElement['routine']): string => (r.file ? `${r.file}:${r.line}-${r.endLine}` : r.address !== undefined ? `0x${r.address.toString(16)}` : '');
+    if (f.screenId) {
+      const sc = ui.screens.find((x) => x.id === f.screenId);
+      if (!sc) throw new EngineError('not_found', `No studied screen "${f.screenId}".`, 'List screens with anatomy.widgets (no screenId).');
+      return { totals: ui.totals, notes: ui.notes, primitives: [], total: 1, offset: 0, screens: [], screen: { ...sc, items: ui.elements.filter((e) => e.screenId === sc.id) } };
+    }
+    let screens = ui.screens;
+    if (f.query) { const q = f.query.toLowerCase(); const hit = new Set(ui.elements.filter((e) => (e.text ?? '').toLowerCase().includes(q) || e.primitive.toLowerCase().includes(q)).map((e) => e.screenId)); screens = screens.filter((x) => x.name.toLowerCase().includes(q) || (x.routine.file ?? '').toLowerCase().includes(q) || hit.has(x.id)); }
+    if (f.withGeometry) screens = screens.filter((x) => x.withGeometry > 0);
+    const offset = f.offset ?? 0, limit = Math.min(f.limit ?? 40, 300);
+    return {
+      totals: ui.totals, notes: ui.notes, primitives: ui.primitives.slice(0, 60).map((p) => ({ name: p.name, kind: p.kind, direct: p.direct, declaredOnly: p.declaredOnly, where: `${p.file}:${p.line}` })),
+      total: screens.length, offset, screens: screens.slice(offset, offset + limit).map((x) => ({ id: x.id, name: x.name, entityId: x.entityId, elements: x.elements, withGeometry: x.withGeometry, convertible: x.convertible, inputs: x.inputs.slice(0, 8), where: where(x.routine) })), screen: null,
+    };
+  }
+
+  /** Full element records for conversion (one screen, or a list of element ids). */
+  uiElements(key: string, sel: { screenId?: string; elementIds?: string[] }): { screen: UiScreen | null; elements: UiElement[] } {
+    const ui = this.uiOf(key);
+    if (!ui) throw new EngineError('no_widget_study', 'This analysis has no widget study.', 'Run anatomy.analyze again with force: true.');
+    if (sel.elementIds?.length) {
+      const want = new Set(sel.elementIds);
+      const els = ui.elements.filter((e) => want.has(e.id));
+      if (!els.length) throw new EngineError('not_found', 'None of the element ids exist in this analysis.', 'Element ids come from anatomy.widgets with a screenId.');
+      return { screen: ui.screens.find((s) => s.id === els[0]!.screenId) ?? null, elements: els };
+    }
+    const sc = ui.screens.find((s) => s.id === sel.screenId);
+    if (!sc) throw new EngineError('not_found', `No studied screen "${sel.screenId}".`, 'List screens with anatomy.widgets.');
+    return { screen: sc, elements: ui.elements.filter((e) => e.screenId === sc.id) };
+  }
+
   /** Add runtime observations to an existing analysis (marks entities `observed`, rewrites cards). */
   observe(key: string, observations: RuntimeObservation[]): AnalysisSummary {
     const l = this.load(key);
     const bin = l.summary.hasBinary ? this.binary(key) : null;
     const entities = applyObservations(l.entities, bin?.code ?? null, observations, l.summary.world);
     const summary: AnalysisSummary = { ...l.summary, entities: { total: entities.length, byKind: countBy(entities, (e) => e.kind), byConfidence: countBy(entities, (e) => e.confidence) } };
-    const cards = buildCards(summary, entities);
+    const ui = this.uiOf(key);
+    const cards = [...buildCards(summary, entities), ...(ui ? uiCards(summary, ui) : [])];
     summary.cards = cards.length;
     const dir = this.dirOf(key);
     writeAtomic(join(dir, 'entities.json'), JSON.stringify(entities));
@@ -666,7 +736,7 @@ export class AnatomyEngine {
   /** Remove one analysis from the cache. */
   drop(key: string): void {
     rmSync(this.dirOf(key), { recursive: true, force: true });
-    writeAtomic(this.indexPath(), JSON.stringify(this.list().filter((e) => e.key !== key)));
+    rmSync(join(this.indexDir(), `${key}.json`), { force: true });
     this.loaded.delete(key);
     if (this.disFor === key) this.disFor = null;
   }

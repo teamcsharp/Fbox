@@ -29,7 +29,7 @@ import { registerAgentUi, agentCss } from '@fm1box/agent/ui';
 // import { registerAnatomyUi, anatomyCss } from '@fm1box/anatomy/ui';
 // import { registerComposerUi } from '@fm1box/composer/ui';
 // import { registerBridgeUi, bridgeCss } from '@fm1box/bridge/ui';
-// import { registerBlenderUi, blenderCss } from '@fm1box/blender/ui';
+import { registerBlenderUi, blenderCss } from '@fm1box/blender/ui';
 
 export type FeatureEntry = readonly [name: string, register: () => void, css?: string];
 
@@ -49,7 +49,7 @@ export const FEATURE_UI: readonly FeatureEntry[] = [
   // ['anatomy', registerAnatomyUi, anatomyCss],
   // ['composer', registerComposerUi],
   // ['bridge', registerBridgeUi, bridgeCss],
-  // ['blender', registerBlenderUi, blenderCss],
+  ['blender', registerBlenderUi, blenderCss],
 ];
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 

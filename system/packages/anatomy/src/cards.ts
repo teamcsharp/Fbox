@@ -6,6 +6,7 @@ import MiniSearch from 'minisearch';
 import type { Confidence } from '@fm1box/project-model';
 import { CAPABILITY_LABEL, ENTITY_KINDS, evidenceLabel } from './model.ts';
 import type { AnalysisSummary, Entity, KnowledgeCard } from './model.ts';
+import type { UiElement, UiStudy } from './uistudy.ts';
 
 export const CARD_WORD_LIMIT = 120;
 const KIND_LABEL = new Map<string, string>(ENTITY_KINDS.map((k) => [k.id, k.label]));
@@ -56,6 +57,27 @@ export function buildCards(summary: AnalysisSummary, entities: readonly Entity[]
   }
   for (const e of entities) out.push(entityCard(summary, e));
   return out;
+}
+
+/**
+ * One card per studied drawing routine / name table (widget study, OP-10): what it draws, where, and the id to copy
+ * it with `anatomy.widgetToComponent`. At most `max` cards, largest screens first.
+ */
+export function uiCards(summary: Pick<AnalysisSummary, 'key' | 'firmwareId' | 'name' | 'version'>, study: UiStudy, max = 300): KnowledgeCard[] {
+  const byScreen = new Map<string, UiElement[]>();
+  for (const e of study.elements) (byScreen.get(e.screenId) ?? byScreen.set(e.screenId, []).get(e.screenId)!).push(e);
+  const fw = `Firmware: ${summary.name} ${summary.version}.`;
+  return [...study.screens].sort((a, b) => b.elements - a.elements).slice(0, max).map((s) => {
+    const els = byScreen.get(s.id) ?? [];
+    const kinds = new Map<string, number>();
+    for (const e of els) kinds.set(e.kind, (kinds.get(e.kind) ?? 0) + 1);
+    const texts = [...new Set(els.map((e) => e.text).filter((t): t is string => !!t))].slice(0, 8);
+    const bound = [...new Set(els.flatMap((e) => e.bound.flatMap((b) => b.symbols)))].slice(0, 6);
+    const where = s.routine.file ? `${s.routine.file}:${s.routine.line}-${s.routine.endLine}` : s.routine.address !== undefined ? `0x${s.routine.address.toString(16)}` : '';
+    const body = `UI elements drawn by ${s.routine.name}${where ? ` (${where})` : ''}: ${s.elements} element(s) — ${[...kinds].map(([k, n]) => `${n} ${k}`).join(', ')}. ${texts.length ? `Text: ${texts.map((t) => `"${t}"`).join(', ')}. ` : ''}${s.withGeometry} with constant geometry, ${s.convertible} map to editable canvas widgets.${s.inputs.length ? ` Controls tested in the routine: ${s.inputs.slice(0, 6).join(', ')}.` : ''}${bound.length ? ` Bound to: ${bound.join(', ')}.` : ''}`;
+    const conf: Confidence = study.elements.length && els[0]?.confidence === 'verified-source' ? 'verified-source' : 'inferred';
+    return card(summary, `ui-${s.id}`, `Widgets: ${s.name}`, body, `Copy: anatomy.widgetToComponent screenId ${s.id}. Confidence: ${conf} (widget mapping inferred). ${fw}`, conf, 'widget', s.entityId, where, s.routine.line !== null && s.routine.endLine !== null ? [s.routine.line, s.routine.endLine] : null);
+  });
 }
 
 // ---------------------------------------------------------------------------------------------

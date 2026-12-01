@@ -78,3 +78,50 @@ export const MINI_TREE: Record<string, string> = {
   'firmware/src/main.c': '/* SPDX-License-Identifier: GPL-3.0-only */\n#include "synth.h"\n#include "../hal/fm1_hw.h"\nenum { PG_HOME, PG_EDIT, PG_GLOBAL, PG_COUNT };\nstatic unsigned page;\nstatic void clock_toggle(void) {}\nstatic void settings_load(void *p, unsigned n) { (void)p; (void)n; }\nstatic void draw_home(void) { lcd_fill(0, 0, 240, 240, 0); }\nstatic void draw_edit(void) { lcd_fill(0, 0, 240, 120, 0x1F); }\nstatic void app_audio(int32_t *out, uint32_t n)\n{\n    synth_render(out, n);\n}\nstatic void app_main(void)\n{\n    uint32_t rel, b;\n    settings_load(&page, sizeof page);\n    draw_home();\n    for (;;) {\n        b = fm1_input_edges(&rel);\n        if (b & (1u << BTN_PLAY)) clock_toggle();\n        if (b & (1u << BTN_HOME)) { page = PG_HOME; draw_home(); }\n        if (b & (1u << ENC_KNOB1)) { page = PG_EDIT; draw_edit(); }\n    }\n}\nvoid fm1_cstart(void)\n{\n    app_main();\n    (void)app_audio;\n}\n',
   'tests/host.c': '#include <stdio.h>\nint main(void) { printf("host test\\n"); return 0; }\n',
 };
+
+/** A small Felucca-style UI (strip canvas + direct LCD fills) for the widget study. Line numbers are asserted. */
+export const UI_TREE: Record<string, string> = {
+  'LICENSE': 'GNU GENERAL PUBLIC LICENSE Version 3\n',
+  'firmware/src/ui.c': [
+    '/* SPDX-License-Identifier: GPL-3.0-only */', //  1
+    '#include <stdint.h>', //  2
+    'typedef struct { int h; } aafont_t;', //  3
+    '#define COL_BG 0x0000', //  4
+    '#define COL_ACCENT 0xF800', //  5
+    '#define BTN_PLAY 12', //  6
+    'const aafont_t F14 = { 14 };', //  7
+    'static uint16_t cv_px[240 * 40];', //  8
+    'static uint32_t cv_w, cv_h;', //  9
+    'static int bpm = 120;', // 10
+    'static const char *mode_name = "SEQ";', // 11
+    'static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c) { (void)x; (void)y; (void)w; (void)h; (void)c; }', // 12
+    'static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px) { (void)x; (void)y; (void)w; (void)h; (void)px; }', // 13
+    'static void cv_begin(uint32_t w, uint32_t h, uint16_t bg) { cv_w = w; cv_h = h; cv_px[0] = bg; }', // 14
+    'static void cv_blit(uint32_t x, uint32_t y) { lcd_blit(x, y, cv_w, cv_h, cv_px); }', // 15
+    'static void cv_rect(int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c) { cv_px[x + y + w + h] = c; }', // 16
+    'static void cv_rrect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t r, uint16_t c, uint16_t under) { cv_px[x + y + w + h + r] = c | under; }', // 17
+    'static int32_t cv_text(int32_t x, int32_t y, const aafont_t *f, const char *s, uint16_t fg) { (void)f; (void)s; return x + y + fg; }', // 18
+    'static void cv_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint16_t c) { cv_px[x0 + y0 + x1 + y1] = c; }', // 19
+    'static int32_t cv_icon_on(int32_t x, int32_t y, uint32_t size, uint32_t id, uint16_t fg, uint16_t bg) { return x + y + size + id + fg + bg; }', // 20
+    'static void ui_header(void)', // 21
+    '{', // 22
+    '    cv_begin(240, 24, COL_BG);', // 23
+    '    cv_rect(0, 0, 240, 24, COL_BG);', // 24
+    '    cv_text(4, 5, &F14, "TEMPO", 0xFFFF);', // 25
+    '    cv_text(80, 5, &F14, mode_name, COL_ACCENT);', // 26
+    '    cv_line(0, 23, 239, 23, 0x7BEF);', // 27
+    '    cv_blit(0, 0);', // 28
+    '}', // 29
+    'static void ui_steps(int playing)', // 30
+    '{', // 31
+    '    cv_begin(240, 40, COL_BG);', // 32
+    '    for (int i = 0; i < 8; i++) cv_rrect(i * 30, 4, 26, 32, 4, COL_ACCENT, COL_BG);', // 33
+    '    cv_icon_on(100, 10, 16, 3, 0xFFFF, COL_BG);', // 34
+    '    cv_rect(0, 38, bpm, 2, 0x07E0);', // 35
+    '    cv_blit(0, 100);', // 36
+    '    if (playing & (1 << BTN_PLAY)) lcd_fill(0, 200, 240, 40, 0x001F);', // 37
+    '}', // 38
+    'void app_frame(int playing) { ui_header(); ui_steps(playing); }', // 39
+    '',
+  ].join('\n'),
+};

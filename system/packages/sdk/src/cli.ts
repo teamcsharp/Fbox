@@ -6,6 +6,7 @@
  *   pnpm exec jiti packages/sdk/src/cli.ts harvest <package.fwsc>
  *   pnpm exec jiti packages/sdk/src/cli.ts reference <dinghy|hwtest|fm1-open|all>
  *   pnpm exec jiti packages/sdk/src/cli.ts template
+ *   pnpm exec jiti packages/sdk/src/cli.ts project     (designed project: screens + transition + instrument)
  *
  * Toolchains live in system/.cache/toolchains (git-ignored); evidence goes to system/tests/results/.
  */
@@ -81,7 +82,11 @@ async function main(argv: string[]): Promise<number> {
     const mod = await import('./node/reference-cli');
     return mod.run(cmd, rest, manager);
   }
-  console.error('usage: cli.ts status | provision <id> [--force] | harvest <fwsc> | reference <name> | template');
+  if (cmd === 'project') {
+    const mod = await import('./node/project-cli');
+    return mod.run(rest, manager);
+  }
+  console.error('usage: cli.ts status | provision <id> [--force] | harvest <fwsc> | reference <name> | template | project');
   return 2;
 }
 

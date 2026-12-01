@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Project, ProjectStore, WidgetType, createEmptyProject, type Widget } from '@fm1box/project-model';
 import {
   BLENDER_SETTINGS_KEY, IR_FORMAT, IR_VERSION, IrError, KNOWN_LOSSY, deepEqual, diffIr, estimateAssetBytes, flattenIrWidgets, focusOrderOf, irToProjectCommands, irWidgetToWidget,
-  mergeCommands, parseIr, planIrImport, projectToIr, safeAssetPath, serializeIr, summarizeIr, validateIr,
+  localPathToFileName, mergeCommands, parseIr, planIrImport, projectToIr, safeAssetPath, scrubProvenance, serializeIr, summarizeIr, validateIr,
   type IrWidget, type SceneIr,
 } from './index';
 import { PACKAGE_DIR, sampleProject, w } from './test-helpers';
@@ -418,3 +418,43 @@ describe('validateIr and helpers', () => {
     expect(KNOWN_LOSSY.length).toBeGreaterThan(5);
   });
 });
+
+describe('path rule: no local paths enter the project', () => {
+  it('reduces absolute provenance paths to file names and keeps relative ones', () => {
+    expect(localPathToFileName('C:\\Users\\me\\Desktop\\scene.blend')).toBe('scene.blend');
+    expect(localPathToFileName('c:/Users/me/scene.blend')).toBe('scene.blend');
+    expect(localPathToFileName('\\\\server\\share\\art\\orb.blend')).toBe('orb.blend');
+    expect(localPathToFileName('/home/me/art/orb.blend')).toBe('orb.blend');
+    expect(localPathToFileName('~/art/orb.blend')).toBe('orb.blend');
+    expect(localPathToFileName('C:\\')).toBe('');
+    expect(localPathToFileName('scene.blend')).toBe('scene.blend');
+    expect(localPathToFileName('upstream/assets/logo.png')).toBe('upstream/assets/logo.png');
+    expect(scrubProvenance(undefined)).toBeUndefined();
+    const keep = { origin: 'hub:x', path: 'a/b.png' };
+    expect(scrubProvenance(keep)).toBe(keep);
+    expect(scrubProvenance({ origin: 'blender:render', path: 'D:/' })).toEqual({ origin: 'blender:render' });
+  });
+
+  it('scrubs blendFile, asset and component provenance on import, idempotently', () => {
+    const project = sampleProject();
+    const raw = clone(toIr(project)) as any;
+    raw.provenance = { source: 'blender', exportedAt: NOW.toISOString(), blendFile: 'C:\\Users\\me\\Documents\\scene.blend' };
+    raw.assets[0].provenance = { origin: 'blender:render', confidence: 'unknown', path: 'C:\\Users\\me\\Documents\\scene.blend' };
+    raw.components = [{ id: 'cmp_x', name: 'X', root: irWidgetToIr(w('cx', 'rect', 0, 0, 4, 4)), provenance: { origin: 'user', confidence: 'unknown', path: '/home/me/x.json' } }];
+    const ir = parseIr(raw);
+    expect(ir.provenance.blendFile).toBe('scene.blend');
+    const plan = planIrImport(ir, project);
+    const store = new ProjectStore(project);
+    store.apply(mergeCommands(plan.commands, 'Import from Blender'));
+    const after = store.project;
+    expect(after.assets[ir.assets[0]!.id]!.provenance).toMatchObject({ origin: 'blender:render', path: 'scene.blend' });
+    expect(after.components.cmp_x!.provenance).toMatchObject({ path: 'x.json' });
+    expect(JSON.stringify(after)).not.toMatch(/Users|home[\\/]me/);
+    expect(planIrImport(ir, after).commands).toEqual([]);
+  });
+});
+
+/** Minimal IR widget for a project widget (top level, z 0). */
+function irWidgetToIr(x: Widget): IrWidget {
+  return { id: x.id, type: x.type, name: x.name, rect: { x: x.x, y: x.y, w: x.w, h: x.h }, z: 0, visible: true, locked: false, props: { ...x.props }, bindings: {} };
+}

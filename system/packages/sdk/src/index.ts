@@ -10,7 +10,8 @@
  *   flashlayout   physical flash map from an image directory + hardware profile, image diff by region
  *   diagnostics   clang / ld output -> structured diagnostics with hints, -MD dependency files
  *   plan          explicit build plans (reference firmwares and FM1box projects)
- *   project       FM1box project -> generated sources -> build plan (target platform: felucca-bsp, MPL-2.0)
+ *   project       FM1box project -> generated sources (editors' emitters + bindings) -> build plan (felucca-bsp, MPL-2.0)
+ *   measure       measured sizes of a build in the shape of budget.recordBuild
  *
  * `./node` runs toolchains and builds and registers the tools; `./ui` has the Deployment Explorer and Build Log.
  */
@@ -26,3 +27,4 @@ export * from './flashlayout';
 export * from './diagnostics';
 export * from './plan';
 export * from './project';
+export * from './measure';

@@ -1,0 +1,12 @@
+{
+  "proto": 1,
+  "commands": ["ping", "describe", "selftest", "list", "identify", "open", "read", "verify", "status", "cancel", "close", "quit", "elevate"],
+  "error_codes": [
+    "E_BAD_REQUEST", "E_UNKNOWN_CMD", "E_LINE_TOO_LONG", "E_BUSY", "E_NO_SESSION", "E_CANCELLED", "E_INTERNAL",
+    "E_UNSUPPORTED_OS", "E_NO_SG_DRIVER", "E_PRIVILEGE", "E_PRIVILEGE_RAWIO", "E_ELEVATION_DECLINED", "E_ELEVATION_UNSUPPORTED", "E_ELEVATION_FAILED", "E_SELF_HASH",
+    "E_NO_DEVICE", "E_AMBIGUOUS_DEVICE", "E_PATH_REJECTED", "E_NOT_USB_FM1", "E_OPEN_FAILED", "E_DEVICE_BUSY", "E_IDENTITY_MISMATCH", "E_IDENTITY_CHANGED", "E_LOADER_REJECTED", "E_LOADER_START", "E_ECHO_MISMATCH", "E_CHIP_KEY", "E_FLASH_ID",
+    "E_RANGE", "E_CHUNK", "E_SHORT_READ", "E_IO", "E_SCSI_STATUS", "E_TIMEOUT", "E_DEVICE_LOST", "E_VERIFY_MISMATCH", "E_OPCODE_FORBIDDEN",
+    "E_SIM_ONLY", "E_SIM_BUILD", "E_WRITE_NOT_COMPILED"
+  ],
+  "opcodes": ["00", "12", "FB06", "FB08", "FC09", "FC0A", "FD05"]
+}

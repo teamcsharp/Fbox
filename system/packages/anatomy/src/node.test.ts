@@ -9,7 +9,7 @@ import { AnatomyService, createAnatomyService, discoverLocalCorpus, registerAnat
 import { renderMatrixMarkdown } from './matrix.ts';
 import type { FirmwareMatrix } from './matrix.ts';
 import { mapControlConstant } from './reconstruct.ts';
-import { DISCOVERY_DIR, MINI_TREE, REPO_ROOT, STOCK_V15, STOCK_V16, SYSTEM_ROOT, WASM_PATH, createFakeHost, skipNote, vendorPath, vendorRoot, writeTree } from './test-helpers.ts';
+import { DISCOVERY_DIR, MINI_TREE, STOCK_V15, STOCK_V16, SYSTEM_ROOT, UI_TREE, WASM_PATH, createFakeHost, skipNote, vendorPath, vendorRoot, writeTree } from './test-helpers.ts';
 import type { FakeHost } from './test-helpers.ts';
 
 const hasWasm = existsSync(WASM_PATH);
@@ -32,8 +32,10 @@ afterAll(async () => { await service.dispose(); host.cleanup(); });
 describe('anatomy tools through a real ToolRegistry and the worker thread', () => {
   it('registers the tool family with schemas and permissions', () => {
     const names = registry.list({ family: 'anatomy' }).map((t) => t.name);
-    expect(names).toEqual(expect.arrayContaining(['anatomy.analyze', 'anatomy.status', 'anatomy.summary', 'anatomy.entities', 'anatomy.entity', 'anatomy.search', 'anatomy.source.read', 'anatomy.callers', 'anatomy.callees', 'anatomy.disassemble', 'anatomy.functions', 'anatomy.strings', 'anatomy.assets', 'anatomy.compare', 'anatomy.matrix', 'anatomy.importToProject', 'anatomy.ghidra.status', 'anatomy.ghidra.run', 'anatomy.chunks']));
+    expect(names).toEqual(expect.arrayContaining(['anatomy.analyze', 'anatomy.status', 'anatomy.summary', 'anatomy.entities', 'anatomy.entity', 'anatomy.search', 'anatomy.source.read', 'anatomy.callers', 'anatomy.callees', 'anatomy.disassemble', 'anatomy.functions', 'anatomy.strings', 'anatomy.assets', 'anatomy.compare', 'anatomy.matrix', 'anatomy.importToProject', 'anatomy.ghidra.status', 'anatomy.ghidra.run', 'anatomy.chunks', 'anatomy.widgets', 'anatomy.widgetToComponent']));
     const perms = (n: string) => registry.get(n)!.permissions;
+    expect(perms('anatomy.widgetToComponent')).toEqual(['project.write']);
+    for (const t of registry.list({ family: 'anatomy' })) expect(t.description.length, t.name).toBeGreaterThan(40);
     expect(perms('anatomy.analyze')).toContain('exec');
     expect(perms('anatomy.importToProject')).toEqual(['project.write']);
     expect(perms('anatomy.ghidra.run')).toContain('exec');
@@ -175,6 +177,10 @@ describe('binary-only firmware through the tools', () => {
     const names = await ok('anatomy.entities', { ...ref, extractor: 'binary.string-pointer-table', limit: 100 });
     expect(names.items.some((e: any) => /Reverb/.test(e.name) && e.confidence === 'inferred')).toBe(true);
 
+    // widget study of a binary: name tables as labels, no geometry
+    const wl = await ok('anatomy.widgets', ref);
+    expect(wl.totals.elements).toBeGreaterThan(10);
+    expect(wl.notes.join(' ')).toMatch(/Binary only/);
     // source views and editable import do not apply — and say why
     expect(await run('anatomy.source.read', { ...ref, file: 'x.c' })).toMatchObject({ ok: false, error: { code: 'no_source' } });
     const imp = await ok('anatomy.importToProject', ref);
@@ -314,35 +320,77 @@ describe('capability matrix', () => {
     await svc2.dispose();
   });
 
+  it('marks a package it could not open as failed, keeping the analysis that says why', async () => {
+    const junk = join(host.root, 'junk', 'junk-1.0.fwsc');
+    mkdirSync(join(host.root, 'junk'), { recursive: true });
+    writeFileSync(junk, 'not a firmware package');
+    const m = await service.runMatrix({ targets: [{ target: { firmwareId: 'local:junk', name: 'Junk', version: '1.0', packagePath: junk }, family: 'Junk' }], catalogRows: [], corpus: { sourceTrees: 0, packages: 1, catalogEntries: 0, catalogs: [] }, gaps: [], notes: [] }, { jsonPath: join(host.root, 'matrix', 'j.json'), markdownPath: join(host.root, 'matrix', 'j.md') });
+    expect(m.rows[0]).toMatchObject({ status: 'analysis-failed', sourceAnalysed: false, package: { present: false } });
+    expect(m.rows[0]!.analysisKey).toBeTruthy();
+    expect(m.rows[0]!.statusNote).toMatch(/^analysis failed: The package could not be parsed/);
+    expect(m.totals).toMatchObject({ analysed: 0, failed: 1 });
+  });
+
+  // The full-corpus regeneration is an opt-in evidence run (see scripts/firmware-matrix.mjs); here only the discovery
+  // over the local corpus is checked, which needs no analysis.
   const vendor = vendorRoot();
-  it.skipIf(!vendor || !hasWasm)(`generates the matrix over the whole local corpus and renders docs/firmware-compatibility.md${skipNote('vendor/', vendor)}`, async () => {
-    // a persistent cache keeps re-runs fast: analyses are keyed by content hash
-    const persistent = new AnatomyService({ ...host, cacheDir: (name: string) => { const d = join(SYSTEM_ROOT, '.cache', 'anatomy-matrix', name); mkdirSync(d, { recursive: true }); return d; } });
-    try {
-      const corpus = discoverLocalCorpus(vendor!, DISCOVERY_DIR);
-      expect(corpus.targets.length).toBeGreaterThan(20);
-      expect(corpus.catalogRows.length).toBeGreaterThan(500);
-      const jsonPath = join(SYSTEM_ROOT, 'tests', 'results', 'firmware-matrix.json'), markdownPath = join(REPO_ROOT, 'docs', 'firmware-compatibility.md');
-      const m = await persistent.runMatrix(corpus, { jsonPath, markdownPath, generator: '@fm1box/anatomy matrix run (packages/anatomy/src/node.test.ts)' });
-      expect(m.totals.rows).toBe(m.rows.length);
-      expect(m.totals.analysed).toBeGreaterThan(20);
-      expect(m.totals.notDownloaded).toBeGreaterThan(100);
-      for (const r of m.rows) {
-        if (r.status === 'analysed') { expect(r.analysisKey).toBeTruthy(); expect(r.capabilities).toBeTruthy(); expect(r.entities!.total).toBeGreaterThan(0); }
-        else { expect(r.analysisKey).toBeNull(); expect(r.capabilities).toBeNull(); expect(r.entities).toBeNull(); expect(r.disassembly).toBeNull(); }
-      }
-      const stock = m.rows.filter((r) => r.firmwareId === 'mvave:fm-1-stock-firmware' && r.status === 'analysed');
-      expect(stock.map((r) => r.version).sort()).toEqual(expect.arrayContaining(['V14', 'V15', 'V16']));
-      for (const r of stock) { expect(r.package).toMatchObject({ parsed: true, crcOk: true }); expect(r.disassembly!.reachedPct).toBeGreaterThan(50); expect(r.capabilities!['full-source-import']).toBe('unavailable'); }
-      const open = m.rows.find((r) => r.firmwareId === 'github:m-vave/fm1_open' && r.version === 'V14')!;
-      expect(open).toMatchObject({ status: 'analysed', sourceAnalysed: true, world: 'official-sdk' });
-      expect(open.capabilities).toMatchObject({ 'partial-source-sdk': 'available', 'full-source-import': 'unavailable', 'binary-inspection': 'available' });
-      expect(m.rows.find((r) => r.firmwareId === 'github:zvenson/dinghy')!.capabilities!['full-source-import']).toBe('available');
-      expect(existsSync(markdownPath)).toBe(true);
-      const md = readFileSync(markdownPath, 'utf8');
-      expect(md).toContain('## Gap list');
-      expect(md).toContain('## Catalogue releases not analysed');
-      console.log(`[anatomy] matrix: ${m.totals.rows} rows — ${m.totals.analysed} analysed (${m.totals.withSource} with source, ${m.totals.withBinary} with a package), ${m.totals.failed} failed, ${m.totals.notDownloaded} not downloaded, ${m.totals.linkOnly} link-only`);
-    } finally { await persistent.dispose(); }
-  }, 45 * 60_000);
+  it.skipIf(!vendor)(`discovers the local corpus: source trees, distinct packages, every catalogue entry${skipNote('vendor/', vendor)}`, () => {
+    const t0 = performance.now();
+    const corpus = discoverLocalCorpus(vendor!, DISCOVERY_DIR);
+    expect(corpus.targets.length).toBeGreaterThan(20);
+    expect(corpus.catalogRows.length).toBeGreaterThan(500);
+    expect(new Set(corpus.targets.map((t) => `${t.target.firmwareId}@${t.target.version}`)).size).toBe(corpus.targets.length);
+    // a bootloader update package is not a stock firmware release, whatever its identity says
+    expect(corpus.targets.some((t) => t.target.firmwareId === 'mvave:fm-1-stock-firmware' && /uboot/i.test(t.target.packagePath ?? ''))).toBe(false);
+    expect(performance.now() - t0).toBeLessThan(20_000);
+  });
+});
+
+describe('widget study → editable component (OP-10) through the tools', () => {
+  let uiRoot = '';
+  beforeAll(() => { uiRoot = writeTree(join(host.root, 'trees', 'ui'), UI_TREE); });
+
+  it('lists studied screens and copies one into the project as canvas widgets with provenance', async () => {
+    await ok('anatomy.analyze', { firmwareId: 'local:ui', name: 'UI fixture', version: '1', sourceDir: uiRoot, license: 'GPL-3.0-only' });
+    const list = await ok('anatomy.widgets', { firmwareId: 'local:ui' });
+    expect(list.totals).toMatchObject({ screens: 2, elements: 8, convertible: 8 });
+    const one = await ok('anatomy.widgets', { firmwareId: 'local:ui', screenId: 'ui:firmware-src-ui-ui-header' });
+    expect(one.items.map((i: any) => [i.kind, i.line, i.widget])).toEqual([['rect', 24, 'rect'], ['text', 25, 'text'], ['text', 26, 'text'], ['line', 27, 'line']]);
+    expect(JSON.stringify(one).length).toBeLessThan(6000);
+
+    const dry = await ok('anatomy.widgetToComponent', { firmwareId: 'local:ui', screenId: 'ui:firmware-src-ui-ui-header', dryRun: true });
+    expect(dry).toMatchObject({ applied: false, widgets: 4, positioned: 4, stacked: 0, licence: 'GPL-3.0-only', mappingConfidence: 'inferred' });
+    expect(host.store!.project.components).toEqual({});
+
+    const r = await ok('anatomy.widgetToComponent', { firmwareId: 'local:ui', screenId: 'ui:firmware-src-ui-ui-steps', addScreen: true });
+    expect(r).toMatchObject({ applied: true, widgets: 4, positioned: 3, stacked: 1, unmappedTotal: 0 });
+    const p = host.store!.project;
+    expect(() => Project.parse(p)).not.toThrow();
+    const comp = p.components[r.componentId]!;
+    expect(comp.root.type).toBe('group');
+    expect(comp.root.children!.map((c) => c.type)).toEqual(['rect', 'icon', 'rect', 'rect']);
+    expect(comp.root.children!.every((c) => c.type !== 'image')).toBe(true);
+    expect(comp.provenance).toMatchObject({ origin: 'anatomy:local:ui', path: 'firmware/src/ui.c:30-38', license: 'GPL-3.0-only', confidence: 'inferred' });
+    expect(comp.provenance!.note).toMatch(/4 widget\(s\) from 4 element\(s\) drawn by ui_steps.*3 positioned from constant arguments, 1 stacked.*verified-source.*inferred/s);
+    const lcd = comp.root.children![3]!;
+    expect([lcd.x + comp.root.x, lcd.y + comp.root.y, lcd.w, lcd.h, lcd.props.fill]).toEqual([0, 200, 240, 40, '#0000FF']);
+    const bar = comp.root.children![2]!;
+    expect(bar.props.fill).toBe('#00FF00');
+    expect(p.screens[r.screenId].widgets).toHaveLength(4);
+    expect(p.screens[r.screenId].notes).toMatch(/Licence of the original: GPL-3\.0-only/);
+    host.store!.undo();
+    expect(host.store!.project.components).toEqual({});
+  });
+
+  it('refuses an unlicensed firmware unless told to accept it, and validates input', async () => {
+    await ok('anatomy.analyze', { firmwareId: 'local:ui-nolic', name: 'UI no licence', version: '1', sourceDir: uiRoot, license: null });
+    const s = await ok('anatomy.summary', { firmwareId: 'local:ui-nolic' });
+    if (!s.licence) {
+      expect(await run('anatomy.widgetToComponent', { firmwareId: 'local:ui-nolic', screenId: 'ui:firmware-src-ui-ui-header' })).toMatchObject({ ok: false, error: { code: 'licence_unknown' } });
+    }
+    const forced = await ok('anatomy.widgetToComponent', { firmwareId: 'local:ui-nolic', screenId: 'ui:firmware-src-ui-ui-header', acceptUnlicensed: true, dryRun: true });
+    expect(forced.licence).toMatch(s.licence ? /GPL/ : /NOASSERTION/);
+    expect(await run('anatomy.widgetToComponent', { firmwareId: 'local:ui' })).toMatchObject({ ok: false, error: { code: 'invalid_input' } });
+    expect(await run('anatomy.widgets', { firmwareId: 'local:ui', screenId: 'ui:nope' })).toMatchObject({ ok: false, error: { code: 'not_found' } });
+  });
 });

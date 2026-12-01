@@ -16,15 +16,17 @@ import { parseElf32 } from './elf';
 import { buildFlashMap, diffImages, flashSourceFromBytes, type FlashMap } from './flashlayout';
 import { parseLinkMap, sizeBreakdown, type SizeBreakdown } from './linkmap';
 import { TOOLCHAINS, getToolchainDef } from './toolchains';
+import { firmwareKind } from './project';
 import type { BuildManifest, StepRecord } from './node/engine';
 import { runProcess, sha256Hex } from './node/exec';
-import { DEV_NATIVE_DIR, buildProject, locatePlatform, scaffoldProject } from './node/project-build';
+import { buildMeasurement, type BuildMeasurement } from './measure';
+import { DEV_CANVAS_NATIVE_DIR, DEV_NATIVE_DIR, buildProject, locatePlatform, scaffoldProject } from './node/project-build';
 import { ToolchainManager } from './node/toolchain';
 
 export { ToolchainManager, downloadResumable, extractZip, extractTarXz } from './node/toolchain';
 export { BuildEngine } from './node/engine';
 export type { BuildManifest, StepRecord, ImageResult, FileRef } from './node/engine';
-export { buildProject, locatePlatform, scaffoldProject, bspDigest, FELUCCA_BSP_DIGEST, DEV_NATIVE_DIR } from './node/project-build';
+export { buildProject, locatePlatform, scaffoldProject, bspDigest, FELUCCA_BSP_DIGEST, DEV_NATIVE_DIR, DEV_CANVAS_NATIVE_DIR } from './node/project-build';
 export { emuCheck, measureAudio, lcdToBmp } from './node/emucheck';
 export { runProcess, sha256File, sha256Hex } from './node/exec';
 
@@ -33,6 +35,8 @@ export interface SdkOptions {
   toolchainRoots?: string[];
   /** Directory with the platform adapter sources (default: <resources>/sdk/native, else packages/sdk/native). */
   nativeDir?: string;
+  /** Directory with the canvas band renderer fm1box_gfx.c (default: <resources>/canvas/native, else packages/canvas/native). */
+  canvasNativeDir?: string;
   /** Executable used for git.* (default "git" on PATH). */
   gitPath?: string;
   env?: NodeJS.ProcessEnv;
@@ -86,6 +90,8 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
   });
   const bundledNative = join(host.resourcesDir, 'sdk', 'native');
   const nativeDir = opts.nativeDir ?? (existsSync(join(bundledNative, 'fm1box_hal_fm1.c')) ? bundledNative : DEV_NATIVE_DIR);
+  const bundledCanvas = join(host.resourcesDir, 'canvas', 'native');
+  const canvasNativeDir = opts.canvasNativeDir ?? (existsSync(join(bundledCanvas, 'fm1box_gfx.c')) ? bundledCanvas : DEV_CANVAS_NATIVE_DIR);
   const states = new Map<string, BuildState>();
   const stateFor = (dir: string): BuildState => {
     let s = states.get(dir);
@@ -122,6 +128,35 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
     const map = parseLinkMap(readFileSync(join(dir, app.map.path), 'utf8'));
     const elf = parseElf32(new Uint8Array(readFileSync(join(dir, app.elf.path))));
     return { b: sizeBreakdown(map, { elf }), m };
+  };
+
+  // ---- budget: measured sizes after every successful build -------------------------------------
+  type Design = { fingerprint: string; revision: number } | null;
+  const designAtStart = async (ctx: ToolContext): Promise<Design> => {
+    if (!registry.has('budget.designFingerprint')) return null;
+    const r = await registry.invoke<{ fingerprint: string; revision: number }>('budget.designFingerprint', {}, { source: ctx.source, taskId: ctx.taskId, signal: ctx.signal });
+    return r.ok ? r.data : null;
+  };
+  /** Measure the build (linker map + ELF + package) and hand it to budget.recordBuild when the budget service exists. */
+  const recordBudget = async (dir: string, m: BuildManifest, design: Design, ctx: ToolContext): Promise<Record<string, unknown>> => {
+    const app = m.images.find((i) => i.name === 'app');
+    if (!m.package || !app?.map || !app.elf) return { recorded: false, reason: 'the build has no package or linker map' };
+    let measurement: BuildMeasurement;
+    try {
+      const map = parseLinkMap(readFileSync(join(dir, app.map.path), 'utf8'));
+      const elf = parseElf32(new Uint8Array(readFileSync(join(dir, app.elf.path))));
+      measurement = buildMeasurement({
+        target: `${getHardwareProfile(host.getStore()?.project.hardwareProfileId ?? 'fm1').id}/${m.meta.platform}`, appImageBytes: m.package.appBytes, packageSha256: m.package.sha256,
+        breakdown: sizeBreakdown(map, { elf }), at: new Date().toISOString(),
+        ...(design ? { designFingerprint: design.fingerprint, projectRevision: design.revision } : {}),
+      });
+    } catch (e) {
+      return { recorded: false, reason: `the linker map could not be read: ${e instanceof Error ? e.message : String(e)}` };
+    }
+    const brief = { appImageBytes: measurement.appImageBytes, staticRamBytes: measurement.staticRamBytes, stackBytes: measurement.stackBytes };
+    if (!registry.has('budget.recordBuild')) return { recorded: false, reason: 'the budget service is not running', ...brief };
+    const r = await registry.invoke('budget.recordBuild', measurement, { source: ctx.source, taskId: ctx.taskId, signal: ctx.signal });
+    return r.ok ? { recorded: true, ...brief } : { recorded: false, reason: `${r.error.code}: ${r.error.message}`, ...brief };
   };
 
   // ---- toolchains --------------------------------------------------------------------------
@@ -186,9 +221,11 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
       ctx.signal.addEventListener('abort', onAbort, { once: true });
       Object.assign(st, { running: true, startedAt: new Date().toISOString(), step: 'preparing', done: 0, total: 0, controller });
       try {
+        // The design this build is made from, taken when the build STARTS (an edit during the build makes it stale).
+        const design = await designAtStart(ctx);
         const platform = locatePlatform({ resourcesDir: host.resourcesDir, env });
         const r = await buildProject(project, {
-          projectDir: dir, toolchains, cacheDir: host.cacheDir('sdk-build'), platform, nativeDir, profile: getHardwareProfile(project.hardwareProfileId),
+          projectDir: dir, toolchains, cacheDir: host.cacheDir('sdk-build'), platform, nativeDir, canvasNativeDir, profile: getHardwareProfile(project.hardwareProfileId),
           signal: controller.signal, noCache: i.noCache,
           onStep: (s: StepRecord, phase, done, total) => {
             st.step = s.label; st.done = done; st.total = total;
@@ -198,7 +235,15 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
         });
         st.manifest = r.manifest;
         ctx.progress(1, r.manifest.ok ? 'Build finished' : 'Build failed');
-        return { ...buildSummary(r.manifest), scaffolded: r.scaffolded.length ? r.scaffolded : undefined, sources: r.userSources.length };
+        const budget = r.manifest.ok ? await recordBudget(dir, r.manifest, design, ctx) : undefined;
+        const p = r.parts;
+        return {
+          ...buildSummary(r.manifest), scaffolded: r.scaffolded.length ? r.scaffolded : undefined, sources: r.userSources.length,
+          firmware: p.kind === 'designed'
+            ? { kind: p.kind, screens: p.screens.map((s) => s.name), flow: p.flow ? `${p.flow.states} states, ${p.flow.edges} transitions` : null, instrument: p.instrument ? `${p.instrument.graphId} (${p.instrument.voices} voices)` : null, warnings: p.warnings.slice(0, 5) }
+            : { kind: p.kind, application: 'src/' },
+          budget,
+        };
       } finally {
         ctx.signal.removeEventListener('abort', onAbort);
         Object.assign(st, { running: false, controller: null, step: null });
@@ -396,7 +441,11 @@ export function registerSdkTools(registry: ToolRegistry, host: HostServices, opt
       walkSources(dir, 'build/gen', gen, 'generated');
       const m = loadManifest(dir);
       const platform = m ? m.images.flatMap((im) => im.objects.filter((o) => o.role?.startsWith('platform') || im.name === 'loader').map((o) => ({ file: o.src.split('/').slice(-2).join('/'), role: o.role ?? 'update loader', image: im.name }))) : [];
-      return { user, generated: gen, platform, note: user.length ? undefined : 'src/ is empty: build.run copies the template application to src/app.c.' };
+      const designed = firmwareKind(host.requireProject()) === 'designed';
+      return {
+        user, generated: gen, platform, firmware: designed ? 'designed: the application is FM1box glue over build/gen/ (screens, flow, instrument)' : 'template: the application is src/',
+        note: designed || user.length ? undefined : 'src/ is empty: build.run copies the template application to src/app.c.',
+      };
     },
   }));
   registry.register(defineTool({

@@ -101,6 +101,8 @@ export interface RomTransport {
   identify(): Promise<RomIdentity>;
   readFlash(offset: number, length: number, onProgress?: (done: number, total: number) => void): Promise<Uint8Array>;
   writeFlash?(offset: number, data: Uint8Array, onProgress?: (done: number, total: number) => void): Promise<void>;
+  /** End the session (CR-B3). extractViaRom calls it in `finally`; a transport without sessions may omit it. */
+  close?(): Promise<void>;
 }
 
 export const ROM_EXPECTED = { vendor: 'WL82', product: 'UBOOT1.00' } as const;
@@ -207,6 +209,14 @@ export async function extractViaRom(transport: RomTransport | null | undefined, 
       'Read the flash with the external unbricker (`python fm1_unbrick.py backup <dir>`) and import the resulting 1 MiB file with device.backup, or install the optional native ROM helper.');
   }
   const size = opts.flashBytes ?? 0x100000;
+  try {
+    return await extractOnce(transport, size, opts);
+  } finally {
+    await transport.close?.().catch(() => undefined);
+  }
+}
+
+async function extractOnce(transport: RomTransport, size: number, opts: { allowUnknownFlashPart?: boolean; onProgress?: (fraction: number, message: string) => void }): Promise<ExtractedImage> {
   const rom = await transport.identify();
   if (rom.vendor.trim() !== ROM_EXPECTED.vendor || rom.product.trim() !== ROM_EXPECTED.product) {
     throw new ExtractError('not_rom_device', `The device answers as "${rom.vendor} ${rom.product}", not "${ROM_EXPECTED.vendor} ${ROM_EXPECTED.product}". It is not an FM-1 in mask-ROM download mode.`);
@@ -253,8 +263,12 @@ export interface ReleaseMatch {
   name: string;
   identity: string;
   packageSha256: string | null;
-  /** 'exact-firmware' = every firmware-region byte equal; 'exact-boot-head' = the boot head equals; 'similar' = by sector ratio. */
-  match: 'exact-firmware' | 'exact-boot-head' | 'similar' | 'hash-table';
+  /**
+   * 'exact-app-area' = the SHA-256 of the decoded app area equals the candidate's (authoritative release match);
+   * 'exact-firmware' = every firmware sector equal; 'exact-boot-head' = the boot head equals; 'similar' = by sector ratio
+   * (a LABELLED similarity, not an identification); 'hash-table' = a region hash equals a value published by a third party.
+   */
+  match: 'exact-app-area' | 'exact-firmware' | 'exact-boot-head' | 'similar' | 'hash-table';
   /** Share of 4 KiB firmware sectors that are byte-identical (0..1); null for hash-table matches. */
   similarity: number | null;
   bootHeadEqual: boolean | null;
@@ -278,6 +292,17 @@ export function examineImage(image: Uint8Array, candidates: readonly ReleaseCand
     }
   }
   for (const c of candidates) {
+    // 1. Release match by app-area SHA-256 (both decoded with the same layout decoder).
+    if (analysis.firmwareSha256) {
+      const ca = analyzeImage(c.flashRaw, bootHeadEnd);
+      if (ca.firmwareSha256 && ca.firmwareSha256 === analysis.firmwareSha256 && ca.appAreaEnd === analysis.appAreaEnd) {
+        let headEq = true;
+        for (let i = 0; i < bootHeadEnd; i++) if (image[i] !== c.flashRaw[i]) { headEq = false; break; }
+        matches.push({ name: c.name, identity: c.identity, packageSha256: c.sha256, match: 'exact-app-area', similarity: 1, bootHeadEqual: headEq, detail: `the app area 0x${bootHeadEnd.toString(16)}-0x${(analysis.appAreaEnd ?? 0).toString(16)} has the same SHA-256 (${analysis.firmwareSha256.slice(0, 16)}…) as ${c.name}${headEq ? ', boot head equal too' : '; the boot head differs'}` });
+        continue;
+      }
+    }
+    // 2. Otherwise a labelled sector similarity.
     const n = Math.min(c.flashRaw.length, image.length);
     if (n <= bootHeadEnd) continue;
     let same = 0;
@@ -295,7 +320,7 @@ export function examineImage(image: Uint8Array, candidates: readonly ReleaseCand
     else if (similarity >= 0.5) matches.push({ name: c.name, identity: c.identity, packageSha256: c.sha256, match: 'similar', similarity: Math.round(similarity * 1000) / 1000, bootHeadEqual: headEq, detail: `${same} of ${total} firmware sectors equal ${c.name}` });
     else if (headEq) matches.push({ name: c.name, identity: c.identity, packageSha256: c.sha256, match: 'exact-boot-head', similarity: Math.round(similarity * 1000) / 1000, bootHeadEqual: true, detail: `the boot head equals ${c.name}'s; the firmware does not` });
   }
-  const rank = (m: ReleaseMatch): number => (m.match === 'exact-firmware' ? 4 : m.match === 'hash-table' ? 3 : m.match === 'similar' ? 1 + (m.similarity ?? 0) : 0.5);
+  const rank = (m: ReleaseMatch): number => (m.match === 'exact-app-area' ? 5 : m.match === 'exact-firmware' ? 4 : m.match === 'hash-table' ? 3 : m.match === 'similar' ? 1 + (m.similarity ?? 0) : 0.5);
   matches.sort((x, y) => rank(y) - rank(x));
   return { analysis, matches, best: matches[0] ?? null };
 }

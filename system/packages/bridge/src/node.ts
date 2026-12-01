@@ -15,7 +15,7 @@
  * MIDI is reachable only in the renderer (Web MIDI), so hardware access goes through renderer services
  * (host.callRenderer); see services.ts and ui.tsx.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { parseFwsc, type FwscPackage } from '@fm1box/hub';
@@ -32,10 +32,11 @@ import {
   type UpdateEngineOptions, type UpdateProgress, type UpdateResult,
 } from './index';
 import {
-  BRIDGE_SERVICES, type DeviceEvent, type FlashServiceRequest, type IdentifyServiceResult, type MidiPortRef, type ScanServiceResult,
+  BRIDGE_SERVICES, type DeviceEvent, type FlashServiceRequest, type IdentifyServiceResult, type MidiPortRef, type ScanServiceResult, type WireRecord,
   type StabilityServiceResult,
 } from './services';
 import type { ProbeResult } from './webmidi';
+import { classifyDump, redactForReport, sectorDiffMap } from './romhelper/dumpmap';
 
 export interface BridgeDeps {
   /** Native mask-ROM transport, when a helper is installed. Without it ROM-mode reads answer rom_transport_unavailable. */
@@ -53,6 +54,8 @@ interface DeviceView {
   audioInputLabel: string | null;
   usb: { vid: number; pid: number } | null;
   matchingPorts: number;
+  /** Messages exchanged during identification (hardware only), as evidence of exactly what was sent. */
+  wire?: WireRecord[] | null;
 }
 
 interface Target {
@@ -139,9 +142,9 @@ export class BridgeService {
         const d = r.devices[0];
         if (!d) {
           const silent = r.silent[0];
-          return { simulated: false, identity: readDeviceIdentity({ portName: silent?.name ?? null, reply: null }), port: silent ? { inputId: silent.inputId, outputId: silent.outputId, name: silent.name } : null, audioInputLabel: null, usb: null, matchingPorts: r.candidates };
+          return { simulated: false, identity: readDeviceIdentity({ portName: silent?.name ?? null, reply: null }), port: silent ? { inputId: silent.inputId, outputId: silent.outputId, name: silent.name } : null, audioInputLabel: null, usb: null, matchingPorts: r.candidates, wire: silent?.wire ?? null };
         }
-        return { simulated: false, identity: d.identity, port: d.port, audioInputLabel: d.audioInput?.label ?? null, usb: null, matchingPorts: r.candidates };
+        return { simulated: false, identity: d.identity, port: d.port, audioInputLabel: d.audioInput?.label ?? null, usb: null, matchingPorts: r.candidates, wire: d.wire ?? null };
       },
       async stability(port, attempts) {
         const r = await host.callRenderer<StabilityServiceResult>(BRIDGE_SERVICES.stability, { port, attempts }, { timeoutMs: 30_000 });
@@ -272,7 +275,14 @@ export class BridgeService {
     const dir = join(this.backupsRoot(t), key, id);
     mkdirSync(dir, { recursive: true });
     const file = check.kind === 'reference-package' ? 'package.fwsc' : 'flash.bin';
-    writeFileSync(join(dir, file), bytes);
+    // CR-B5: write to a temporary file, rename, then re-read and re-hash before the record exists.
+    writeFileSync(join(dir, `${file}.tmp`), bytes);
+    renameSync(join(dir, `${file}.tmp`), join(dir, file));
+    const reread = sha256Hex(new Uint8Array(readFileSync(join(dir, file))));
+    if (reread !== check.sha256) {
+      try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+      fail('backup_write_failed', `The stored backup reads back with SHA-256 ${reread}, not ${check.sha256}. Nothing was recorded.`, { hint: 'Check the disk, then try again.' });
+    }
     const record: BackupRecord = {
       schema: 1, id, kind: check.kind, deviceKey: key,
       device: { identityText: device?.identityText ?? null, product: device?.product ?? check.product, family: device?.firmwareFamily ?? check.family, portName: device?.portName ?? null },
@@ -445,6 +455,8 @@ export class BridgeService {
     };
     step('engine', `one attempt, entry "${engine.entry}", image ${pkg.parsed.inner.length} bytes, expected loader ${engine.expectedLoaderIdentity ?? 'any ota- of this product'}`);
     let result: UpdateResult;
+    // CR-B7: tell the renderer (capture module) before the port is opened, so it can release its MIDI ports.
+    this.emit({ type: 'flash-starting', simulated: t.simulated });
     try {
       result = await t.flash(g.bytes!, pkg.sha256, engine, pkg.parsed.inner, g.device.port!, ctx);
     } catch (err) {
@@ -645,7 +657,7 @@ export function registerBridgeTools(registry: ToolRegistry, host: HostServices, 
         const t = s.target(i.sim);
         const v = await t.identify(i.midiInputId && i.midiOutputId ? { inputId: i.midiInputId, outputId: i.midiOutputId } : undefined);
         s.recordSeen(v);
-        return { simulated: t.simulated, ...deviceSummary(v), state: observe(v), capability: v.identity.capability, readBack: 'This firmware family offers no flash read-back over MIDI (see device.extract).' };
+        return { simulated: t.simulated, ...deviceSummary(v), state: observe(v), capability: v.identity.capability, wire: v.wire ?? null, readBack: 'This firmware family offers no flash read-back over MIDI (see device.extract).' };
       },
     }),
     defineTool({
@@ -811,9 +823,11 @@ export function registerBridgeTools(registry: ToolRegistry, host: HostServices, 
     }),
     defineTool({
       name: 'device.extract', family: 'device', version: '1.0.0', permissions: ['device.read', 'fs.write'], timeoutMs: 20 * 60_000,
+      // CR-B2: on a real device the ROM path runs JieLi's RAM loader on the chip: that is a device write (not a flash write).
+      permissionsFor: (i) => (i.method === 'rom' && !i.sim ? ['device.write'] : []),
       description: 'Read the firmware out of a device. The SysEx update protocol has NO read-back (stock, FM1 Open, Felucca family), so the only full read is mask-ROM download mode through a native ROM transport: the whole 1 MiB flash is read twice, compared, hashed, analysed and stored with the backups. Answers rom_transport_unavailable when no transport is installed. method "paths" lists every read-back path with evidence.',
       input: z.object({ ...Sim, method: z.enum(['rom', 'paths']).default('rom'), label: z.string().max(80).default(''), allowUnknownFlashPart: z.boolean().default(false) }),
-      summarize: (i) => (i.method === 'paths' ? 'List the ways firmware can be read from an FM-1' : `Read the whole flash of the ${i.sim ? 'SIMULATED ' : ''}device in mask-ROM mode and store it as a backup (read-only)`),
+      summarize: (i) => (i.method === 'paths' ? 'List the ways firmware can be read from an FM-1' : i.sim ? `Read the whole flash of SIMULATED device ${i.sim} in mask-ROM mode and store it as a simulation backup` : 'Read the whole 1 MiB flash in mask-ROM download mode through the read-only ROM helper: uses the consent armed by device.rom.prepare to upload and RUN JieLi\'s RAM loader on the single USB 4C4A:8057 device (that identity is the chip family, not the FM-1), reads twice, compares, stores the image with the backups. Flash is not written. Power-cycle the unit afterwards.'),
       handler: async (i, ctx) => {
         const t = s.target(i.sim);
         if (i.method === 'paths') return { simulated: t.simulated, paths: READBACK_PATHS, romTransportAvailable: t.simulated ? true : s.romAvailable() };
@@ -853,7 +867,13 @@ export function registerBridgeTools(registry: ToolRegistry, host: HostServices, 
         if (!bytes) return fail('not_found', 'The image could not be read.');
         const isPackage = bytes.length !== 1048576 && analyzePackage(bytes).ok;
         const image = isPackage ? parseFwsc(bytes).flashRaw : bytes;
-        const ex = examineImage(image, s.candidates(scope, i.compareWith), s.hw.bootHeadEnd ?? 0x4000);
+        const candidates = s.candidates(scope, i.compareWith);
+        const ex = examineImage(image, candidates, s.hw.bootHeadEnd ?? 0x4000);
+        // CR-B8: region map of a raw dump (profile first, third-party table for the rest), per-unit regions redacted to
+        // name, range and hash; sector map against the best-matching package.
+        const regionMap = !isPackage ? redactForReport(classifyDump(image, s.hw, ex.analysis)) : null;
+        const bestCandidate = ex.best?.packageSha256 ? candidates.find((c) => c.sha256 === ex.best!.packageSha256) ?? null : null;
+        const diff = bestCandidate ? sectorDiffMap(image, bestCandidate.flashRaw) : null;
         const handoff: Array<{ tool: string; registered: boolean; ok?: boolean; summary?: unknown; note?: string }> = [];
         if (isPackage && i.inspectWithHub) {
           const registered = registry.has('hub.inspectPackage');
@@ -869,8 +889,13 @@ export function registerBridgeTools(registry: ToolRegistry, host: HostServices, 
           sha256: sha256Hex(bytes), size: bytes.length,
           analysis: { layoutRecognized: ex.analysis.layoutRecognized, bootHeadValid: ex.analysis.bootHeadValid, appValid: ex.analysis.appValid, chipKey: ex.analysis.chipKey, appAreaEnd: ex.analysis.appAreaEnd, bootHeadSha256: ex.analysis.bootHeadSha256, firmwareSha256: ex.analysis.firmwareSha256, warnings: ex.analysis.warnings.slice(0, 6) },
           regions: ex.analysis.regions.slice(0, 16),
+          regionMap: regionMap?.map((r) => ({ name: r.name, start: r.start, end: r.end, kind: r.kind, perUnit: r.perUnit, shareable: r.shareable, source: r.source, sha256: r.sha256, erased: r.erased })) ?? null,
+          sectorDiff: diff && bestCandidate ? { against: bestCandidate.name, ...diff, different: diff.different.slice(0, 64) } : null,
           bestMatch: ex.best, matches: ex.matches.slice(0, 8),
-          verdict: ex.best ? `${ex.best.match}: ${ex.best.name} (${ex.best.identity}) — ${ex.best.detail}` : 'No known release matches. The firmware region hash is given above for manual comparison.',
+          verdict: ex.best
+            ? `${ex.best.match === 'similar' ? `SIMILAR, not identified (${Math.round((ex.best.similarity ?? 0) * 100)}% of firmware sectors equal)` : ex.best.match}: ${ex.best.name} (${ex.best.identity}) — ${ex.best.detail}`
+            : 'No known release matches. The firmware region hash is given above for manual comparison.',
+          dataWarning: isPackage ? null : 'A raw dump contains this unit\'s user data and per-unit data (Bluetooth pairing, key_mac). It stays in the app cache; per-unit regions are shown as hashes only. Do not share the file.',
           handoff,
         };
       },

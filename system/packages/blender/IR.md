@@ -119,7 +119,10 @@ Binding `source` is one of `param audio midi device storage state const` (projec
 ```
 
 Paths are untrusted. They must be relative, use `/`, and contain no `..`, drive letters, colons, control
-characters or device names. An import only **creates or moves** files under `assets/`; an asset the project
+characters or device names. Provenance paths follow the *path rule*: an absolute local path (drive letter, UNC
+share, leading `/` or `~`) in `provenance.blendFile` or in an asset's / component's `provenance.path` is reduced
+to its file name — by the add-on when it writes the IR and again by FM1box when it parses / imports it
+(`localPathToFileName`, `scrubProvenance`) — so user and directory names never enter a project or archive. An import only **creates or moves** files under `assets/`; an asset the project
 already keeps elsewhere may be mentioned unchanged. Rendered files must match `sha256`, be regular files inside
 the exchange directory (no symlinks) and stay under the size caps (16 MiB each, 128 MiB in total).
 
@@ -230,3 +233,4 @@ See `KNOWN_LOSSY` in `src/index.ts`; measured results are in `system/tests/resul
 - Channels with no FM1box equivalent are not exported (and reported).
 - Components are carried, not editable in Blender.
 - 3D source geometry of rendered assets lives only in the `.blend`.
+- Absolute local provenance paths are reduced to file names (the path rule above).

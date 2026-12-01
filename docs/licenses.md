@@ -28,7 +28,8 @@ texts, not legal advice. The machine-readable SBOM is generated at packaging tim
 | Zig toolchain | MIT | allowed | official ziglang.org archives verified by sha256 |
 | JieLi pi32v2 toolchain 2.5.3 (clang 4.0.1) | **terms unknown** — no licence text found on the vendor page; community sources claim redistribution is forbidden (unverified) | **no** | downloaded at setup with consent from the vendor's own URL, or user-provided path; verified against the per-file hashes in M-VAVE's `sdk/manifest.json`; never committed, cached only on the user's machine |
 | Ghidra | Apache-2.0 | allowed, but large | optional, user-provided or downloaded on request; needs a JDK |
-| Blender | GPL (runs as a separate program) | not bundled | optional, existing installs are located; the FM1box add-on is a separate script |
+| Blender | GPL (runs as a separate program) | not bundled | optional, existing installs are located |
+| FM1box Blender add-on (`packages/blender/addon`) | GPL-3.0-or-later (it imports `bpy`) | shipped as separate script files, run only inside Blender | communicates with FM1box only through files (IR exchange directory) |
 
 ## 3. Firmware sources and what may be done with them
 

@@ -35,9 +35,16 @@ export interface IdentifyServiceRequest {
   inputId?: string;
   outputId?: string;
 }
+/** One message of an identity exchange, as recorded on the wire (see webmidi.ts `WireEntry`). */
+export interface WireRecord {
+  t: number;
+  dir: 'tx' | 'rx';
+  hex: string;
+  summary: string;
+}
 export interface IdentifyServiceResult {
-  devices: Array<{ identity: DeviceIdentity; port: MidiPortRef; audioInput: { deviceId: string; label: string } | null }>;
-  silent: Array<MidiPortRef & { error?: string }>;
+  devices: Array<{ identity: DeviceIdentity; port: MidiPortRef; audioInput: { deviceId: string; label: string } | null; wire?: WireRecord[] }>;
+  silent: Array<MidiPortRef & { error?: string; wire?: WireRecord[] }>;
   candidates: number;
 }
 
@@ -62,6 +69,8 @@ export interface ProbeServiceRequest {
 
 /** Payload of the `device:event` bridge channel. */
 export type DeviceEvent =
+  /** Sent immediately before the flashing service opens the MIDI port (CR-B7: capture releases its ports). */
+  | { type: 'flash-starting'; simulated: boolean }
   | { type: 'flash-progress'; simulated: boolean; progress: UpdateProgress }
   | { type: 'flash-finished'; simulated: boolean; ok: boolean; failure: string | null; evidencePath: string | null }
   | { type: 'backups-changed'; simulated: boolean }

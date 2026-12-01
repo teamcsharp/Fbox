@@ -12,6 +12,7 @@
  *   matrix      per-release capability matrix + Markdown rendering
  *   reconstruct mapping of source entities into the project model
  *   ghidra      optional Ghidra headless integration (command line, exporter script, output parser)
+ *   uistudy     widget study (OP-10): drawing primitives learned from the tree, UI elements, canvas mapping plan
  *
  * The service, the worker and the tools are in `@fm1box/anatomy/node`; panels in `@fm1box/anatomy/ui`.
  */
@@ -28,4 +29,5 @@ export * from './cards.ts';
 export * from './matrix.ts';
 export * from './reconstruct.ts';
 export * from './ghidra.ts';
+export * from './uistudy.ts';
 export { encodePng } from './png.ts';

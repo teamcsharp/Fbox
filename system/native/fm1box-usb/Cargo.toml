@@ -1,0 +1,33 @@
+# fm1box-usb: FM1box's read-only helper for the JieLi mask-ROM download mode (USB 4C4A:8057).
+# Spec: docs/device-io-design.md section 3. Own workspace; std plus direct OS FFI; no third-party crates.
+[workspace]
+
+[package]
+name = "fm1box-usb"
+description = "Read-only SCSI pass-through helper that reads an FM-1's flash in JieLi download mode"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+sim = []            # test-only simulator; never set for the shipped binary
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "fm1box-usb"          # shipped: real OS backend only
+path = "src/bin/real.rs"
+
+[[bin]]
+name = "fm1box-usb-sim"      # tests only: simulator only
+path = "src/bin/sim.rs"
+required-features = ["sim"]
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

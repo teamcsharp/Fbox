@@ -28,7 +28,17 @@ export interface EmuCheckOptions {
   /** Where to write a 24-bit BMP of the LCD after boot. */
   screenshotPath?: string;
   jit?: boolean;
+  /**
+   * After the audio tests: press and release a panel button (matrix id, e.g. 8 = HOME), capture the LCD
+   * `midSeconds` after the press (inside a transition) and again after `settleSeconds`.
+   */
+  navigate?: { keyId: number; holdSeconds?: number; midSeconds: number; settleSeconds: number; midScreenshotPath?: string; screenshotPath?: string };
+  /** Receives each captured LCD frame ("boot", "navigate-mid", "navigate-settled"), e.g. to compare pixels. */
+  onFrame?: (name: string, lcd: Uint16Array) => void;
 }
+
+/** One captured LCD frame. */
+export interface LcdCapture { litPixels: number; distinctColours: number; sha256: string; screenshot: string | null }
 
 export interface AudioMeasure { rms: number; peak: number; /** Fundamental estimated from positive-going zero crossings; null when silent. */ hz: number | null }
 
@@ -42,8 +52,20 @@ export interface EmuCheckResult {
   quiet: AudioMeasure;
   midiNote: { note: number; expectedHz: number; held: AudioMeasure; afterRelease: AudioMeasure };
   key: { id: number; held: AudioMeasure } | null;
+  /** Result of the `navigate` step, when requested. */
+  navigation: { keyId: number; mid: LcdCapture; settled: LcdCapture; changed: boolean } | null;
   wallMs: number;
   screenshot: string | null;
+}
+
+function capture(x: Emu, name: string, path: string | undefined, onFrame?: (name: string, lcd: Uint16Array) => void): LcdCapture {
+  const lcd = new Uint16Array(x.memory.buffer, x.fm1_lcd(), 240 * 240).slice();
+  let lit = 0;
+  const colours = new Set<number>();
+  for (let i = 0; i < lcd.length; i++) { if (lcd[i]) lit++; colours.add(lcd[i]); }
+  onFrame?.(name, lcd);
+  if (path) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, lcdToBmp(lcd)); }
+  return { litPixels: lit, distinctColours: colours.size, sha256: sha256Hex(new Uint8Array(lcd.buffer)), screenshot: path ?? null };
 }
 
 async function boot(o: EmuCheckOptions): Promise<Emu> {
@@ -133,6 +155,7 @@ export async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult> {
   const budget = (ms: number): number => performance.now() + ms;
   const bootRun = render(x, o.bootSeconds ?? 3, budget(20_000));
   const lcd = new Uint16Array(x.memory.buffer, x.fm1_lcd(), 240 * 240).slice();
+  o.onFrame?.('boot', lcd);
   let lit = 0;
   const colours = new Set<number>();
   for (let i = 0; i < lcd.length; i++) { if (lcd[i]) lit++; colours.add(lcd[i]); }
@@ -152,6 +175,20 @@ export async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult> {
     x.fm1_key(o.keyId, 0);
     render(x, 0.2, budget(1000));
   }
+  let navigation: EmuCheckResult['navigation'] = null;
+  if (o.navigate) {
+    const n = o.navigate;
+    const hold = Math.min(n.holdSeconds ?? 0.06, n.midSeconds);
+    const before = new Uint16Array(x.memory.buffer, x.fm1_lcd(), 240 * 240).slice();
+    x.fm1_key(n.keyId, 1);
+    render(x, hold, budget(2000));
+    x.fm1_key(n.keyId, 0);
+    if (n.midSeconds > hold) render(x, n.midSeconds - hold, budget(3000));
+    const mid = capture(x, 'navigate-mid', n.midScreenshotPath, o.onFrame);
+    render(x, Math.max(0, n.settleSeconds - n.midSeconds), budget(10_000));
+    const settled = capture(x, 'navigate-settled', n.screenshotPath, o.onFrame);
+    navigation = { keyId: n.keyId, mid, settled, changed: settled.sha256 !== sha256Hex(new Uint8Array(before.buffer)) };
+  }
   let screenshot: string | null = null;
   if (o.screenshotPath) {
     mkdirSync(dirname(o.screenshotPath), { recursive: true });
@@ -161,7 +198,7 @@ export async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult> {
   return {
     booted: true, halted: x.fm1_halted() !== 0, audioFramesDuringBoot: bootRun.frames, audioRunning: !bootRun.starved,
     lcd: { litPixels: lit, distinctColours: colours.size, sha256: sha256Hex(new Uint8Array(lcd.buffer)) },
-    quiet, midiNote: { note, expectedHz: +(440 * 2 ** ((note - 69) / 12)).toFixed(2), held, afterRelease }, key,
+    quiet, midiNote: { note, expectedHz: +(440 * 2 ** ((note - 69) / 12)).toFixed(2), held, afterRelease }, key, navigation,
     wallMs: Math.round(performance.now() - t0), screenshot,
   };
 }

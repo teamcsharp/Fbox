@@ -268,8 +268,8 @@ function FlashView({ hasPackage, reloadKey }: { hasPackage: boolean; reloadKey: 
           <div className="fm-sdk-card">
             <div className="fm-sdk-card-title">Compare with an installed or backup image</div>
             <div className="fm-sdk-inline">
-              <TextInput value={reference} onChange={setReference} placeholder="Project-relative path, e.g. backups/device.bin or firmware/stock.fwsc" aria-label="Reference image path" />
-              <Button onClick={() => void runDiff()} disabled={!reference.trim() || diff.loading}>Diff</Button>
+              <TextInput value={reference} onChange={setReference} placeholder="Project-relative path, e.g. backups/device.bin or firmware/stock.fwsc" aria-label="Reference image path" title="Installed firmware package or device backup dump to compare the build against (path inside the project)" />
+              <Button onClick={() => void runDiff()} disabled={!reference.trim() || diff.loading} title="Compare the reference image with the build output, region by region (changes in protected regions are flagged)">Diff</Button>
             </div>
             {diff.error && <div className="fm-sdk-msg is-error">{diff.error}</div>}
             {diff.data && (
@@ -409,7 +409,7 @@ export function BuildLogPanel() {
         {last ? (last.ok ? <Badge tone="ok">build ok</Badge> : <Badge tone="danger">build failed</Badge>) : <Badge tone="muted">not built</Badge>}
         {last && <span className="fm-sdk-dim">{last.errors} error(s), {last.warnings} warning(s) · {last.durationMs} ms · {last.executed.compiled} compiled / {last.executed.compileCached} cached</span>}
         <span className="fm-sdk-spacer" />
-        <Button onClick={() => setReloadKey((k) => k + 1)}>Refresh</Button>
+        <Button onClick={() => setReloadKey((k) => k + 1)} title="Reload the build status and diagnostics">Refresh</Button>
       </div>
       {progress && <ProgressBar value={progress.fraction} label={progress.message} />}
       <div className="fm-sdk-logbody">

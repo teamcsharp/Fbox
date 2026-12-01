@@ -32,6 +32,7 @@ import {
 // Process helpers (no shell, argument arrays, timeouts)
 // ---------------------------------------------------------------------------------------------
 
+/** Outcome of one external process run (never thrown: inspect `code`, `timedOut` and `error`). */
 export interface RunResult {
   code: number | null;
   stdout: string;
@@ -41,7 +42,9 @@ export interface RunResult {
   error: string | null;
   durationMs: number;
 }
+/** Runs a program with an explicit argument array (no shell) and a timeout. Injectable for tests. */
 export type Runner = (command: string, args: string[], opts: { timeoutMs: number; env?: NodeJS.ProcessEnv; cwd?: string; signal?: AbortSignal }) => Promise<RunResult>;
+/** Starts a GUI program that outlives the tool call. Injectable for tests. */
 export type DetachedSpawner = (command: string, args: string[], opts: { env?: NodeJS.ProcessEnv; cwd?: string }) => Promise<{ pid: number | null }>;
 
 /** Run a program and capture its output. Never rejects. */
@@ -100,8 +103,10 @@ function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
 // Types
 // ---------------------------------------------------------------------------------------------
 
+/** Blender versions the add-on targets: 3.6 up to the last 4.x. */
 export const SUPPORTED_BLENDER = { min: [3, 6] as const, maxMajor: 4 };
 
+/** State of the FM1box add-on inside one Blender install. */
 export interface AddonState {
   /** Conventional user add-on directory for this Blender (not verified by running Blender). */
   dir: string | null;
@@ -113,6 +118,7 @@ export interface AddonState {
   enabled: boolean | 'unknown';
 }
 
+/** A Blender executable found on this machine. */
 export interface BlenderInstall {
   path: string;
   version: string | null;
@@ -126,6 +132,7 @@ export interface BlenderInstall {
   addon: AddonState;
 }
 
+/** Result of blender.detect. */
 export interface DetectResult {
   status: 'ok' | 'blender_not_found';
   installs: BlenderInstall[];
@@ -135,6 +142,7 @@ export interface DetectResult {
   remediation: string | null;
 }
 
+/** The last export/import between FM1box and Blender (also sent in the `service:status` event). */
 export interface SyncInfo {
   at: string;
   ok: boolean;
@@ -146,6 +154,7 @@ export interface SyncInfo {
   message: string;
 }
 
+/** Options for `createBlenderService`; everything that touches the machine can be injected for tests. */
 export interface BlenderServiceOptions {
   /** User-configured Blender executable (Settings → Dependencies, `toolchains.blenderPath`). */
   configuredPath?: () => string | null | undefined;
@@ -209,6 +218,7 @@ function guard<T>(fn: () => T): T {
 // Service
 // ---------------------------------------------------------------------------------------------
 
+/** Main-process Blender integration: discovery, add-on install, exchange folder, headless runs, live reload. */
 export class BlenderService {
   private readonly run: Runner;
   private readonly spawner: DetachedSpawner;
@@ -216,6 +226,7 @@ export class BlenderService {
   private readonly platform: NodeJS.Platform;
   private readonly home: string;
   private readonly now: () => Date;
+  /** Directory holding `fm1box_blender/` and `fm1box_admin.py` (the add-on shipped with this FM1box). */
   readonly addonDir: string;
   private detected: DetectResult | null = null;
   private enabledIn = new Map<string, boolean>();
@@ -223,6 +234,7 @@ export class BlenderService {
   private watching: { dir: string; watcher: FSWatcher | null; poll: ReturnType<typeof setInterval>; timer: ReturnType<typeof setTimeout> | null; mtimeMs: number; size: number; removeMissing: boolean; startedAt: string } | null = null;
   private lastIr: SceneIr | null = null;
 
+  /** Create the service; nothing is started or detected until a tool asks. */
   constructor(readonly host: HostServices, private readonly opts: BlenderServiceOptions = {}) {
     this.run = opts.run ?? runProcess;
     this.spawner = opts.spawnDetached ?? spawnDetached;
@@ -308,6 +320,7 @@ export class BlenderService {
     return out;
   }
 
+  /** `ADDON_VERSION` of the add-on in `dir` (default: the shipped one), or null when it cannot be read. */
   addonVersion(dir = join(this.addonDir, 'fm1box_blender')): string | null {
     try {
       return /^ADDON_VERSION\s*=\s*"([^"]+)"/m.exec(readFileSync(join(dir, 'ir.py'), 'utf8'))?.[1] ?? null;
@@ -332,6 +345,7 @@ export class BlenderService {
     return { dir: dir ? slash(dir) : null, installed, version: installed ? this.addonVersion(target!) : null, upToDate, enabled: installed && known !== undefined ? known : installed ? 'unknown' : false };
   }
 
+  /** Find Blender installs (cached after the first run unless `refresh` or an explicit `path`), with versions and add-on state. */
   async detect(input: { path?: string; refresh?: boolean } = {}, signal?: AbortSignal): Promise<DetectResult> {
     if (this.detected && !input.refresh && !input.path) return this.refreshAddonState(this.detected);
     const all = [...this.candidates(input.path), ...(await this.registryCandidates())];
@@ -398,6 +412,7 @@ export class BlenderService {
 
   // ---- exchange directory --------------------------------------------------------------------------
 
+  /** Absolute `<project>/blender/exchange` of the open project (throws a tool failure when no project is open). */
   exchangeDir(): string {
     return this.host.resolveInProject(EXCHANGE.dir);
   }
@@ -438,6 +453,7 @@ export class BlenderService {
     }));
   }
 
+  /** Project (or `screenIds`) → `fm1box.ir.json` + copies of the image assets in the exchange folder. */
   exportScene(input: { screenIds?: string[]; assetByteBudget?: number } = {}) {
     const ir = this.buildIr(input);
     const dir = this.exchangeDir();
@@ -774,6 +790,7 @@ export class BlenderService {
     });
   }
 
+  /** Exchange folder files, live-link state and the last sync (works without a project: fields are null). */
   status() {
     let dir: string | null = null;
     try { dir = this.exchangeDir(); } catch { dir = null; }
@@ -833,6 +850,7 @@ export class BlenderService {
     return this.status();
   }
 
+  /** Stop the live-link watcher (no-op when it is not running) and return the status. */
   unwatch() {
     const w = this.watching;
     if (w) {
@@ -845,11 +863,13 @@ export class BlenderService {
     return this.status();
   }
 
+  /** Release timers and file watchers (call on app quit). */
   dispose(): void {
     this.unwatch();
   }
 }
 
+/** Create the Blender service for a host (one per app; call `dispose()` on quit to stop the live-link watcher). */
 export function createBlenderService(host: HostServices, opts: BlenderServiceOptions = {}): BlenderService {
   return new BlenderService(host, opts);
 }
@@ -861,21 +881,25 @@ export function createBlenderService(host: HostServices, opts: BlenderServiceOpt
 const ScreenIds = z.array(z.string().min(1)).max(200).optional().describe('Screens to include (default: all).');
 const BlenderPath = z.string().min(1).max(1024).optional().describe('Blender executable to use (default: the configured or newest supported install).');
 
+/** Register the `blender.*` tools (family "blender") on a tool registry. */
 export function registerBlenderTools(registry: ToolRegistry, service: BlenderService): void {
   const needBlender = async (ctx: ToolContext) => { await service.requireBlender(undefined, ctx.signal); };
   registry.registerAll([
+    /** Tool blender.detect: find Blender installs and the add-on state (read-only; starts `blender --version`). */
     defineTool({
       name: 'blender.detect', family: 'blender', version: '1.0.0', readOnly: true, permissions: ['fs.read', 'exec'], timeoutMs: 90_000,
       description: 'Find Blender installs (configured path, PATH, registry / Program Files, /Applications, Linux paths) with versions and whether the FM1box add-on is installed. Blender is optional; status "blender_not_found" comes with a remediation.',
       input: z.object({ path: BlenderPath, refresh: z.boolean().default(false) }),
       handler: (input, ctx) => service.detect(input, ctx.signal),
     }),
+    /** Tool blender.status: exchange folder files, live-link state and last sync (read-only). */
     defineTool({
       name: 'blender.status', family: 'blender', version: '1.0.0', readOnly: true, permissions: ['project.read'],
       description: 'Exchange folder state: files present, live-link watching, last sync.',
       input: z.object({}),
       handler: () => service.status(),
     }),
+    /** Tool blender.installAddon: copy the add-on into Blender's user add-ons and enable it (operator approval for agents). */
     defineTool({
       name: 'blender.installAddon', family: 'blender', version: '1.0.0', permissions: ['fs.write', 'exec'], timeoutMs: 240_000,
       description: 'Copy the FM1box add-on into the chosen Blender\'s user add-on directory and enable it with a headless Blender run. Returns every file written.',
@@ -883,12 +907,14 @@ export function registerBlenderTools(registry: ToolRegistry, service: BlenderSer
       summarize: (i) => `Install the FM1box add-on into ${i.path ?? 'the detected Blender'}'s user add-ons and ${i.enable ? 'enable it (saves Blender preferences)' : 'leave it disabled'}`,
       handler: (input, ctx) => service.installAddon(input, ctx.signal),
     }),
+    /** Tool blender.exportScene: project → Scene IR + image assets in the exchange folder. */
     defineTool({
       name: 'blender.exportScene', family: 'blender', version: '1.0.0', permissions: ['project.read', 'project.write'], timeoutMs: 60_000,
       description: 'Write the project (or selected screens) as FM1box Scene IR plus image assets into <project>/blender/exchange/ for the Blender add-on.',
       input: z.object({ screenIds: ScreenIds, assetByteBudget: z.number().int().positive().optional().describe('Asset byte budget handed to the add-on\'s Validate.') }),
       handler: async (input, ctx) => { await needBlender(ctx); return service.exportScene(input); },
     }),
+    /** Tool blender.openInBlender: export, then launch the Blender GUI linked to the exchange folder (operator action). */
     defineTool({
       name: 'blender.openInBlender', family: 'blender', version: '1.0.0', permissions: ['project.read', 'project.write', 'fs.write', 'exec'], timeoutMs: 120_000,
       description: 'Export the project and launch the Blender GUI with the scene loaded and linked (operator action: starts a desktop application).',
@@ -896,6 +922,7 @@ export function registerBlenderTools(registry: ToolRegistry, service: BlenderSer
       summarize: (i) => `Launch the Blender application${i.path ? ` (${i.path})` : ''} with this project's scene`,
       handler: (input, ctx) => service.openInBlender(input, ctx.signal),
     }),
+    /** Tool blender.importScene: blender.ir.json → validated, asset paths checked, applied as ONE undo step. */
     defineTool({
       name: 'blender.importScene', family: 'blender', version: '1.0.0', permissions: ['project.read', 'project.write'], timeoutMs: 120_000,
       description: 'Import blender.ir.json from the exchange folder: validates it, copies rendered assets into assets/, and updates/creates editable widgets, motions and assets as ONE undo step. Returns a change summary and warnings.',
@@ -906,12 +933,14 @@ export function registerBlenderTools(registry: ToolRegistry, service: BlenderSer
       }),
       handler: async (input, ctx) => { await needBlender(ctx); return service.importScene(input, ctx); },
     }),
+    /** Tool blender.roundTrip: headless export → Blender → export → diff; the project is not changed. */
     defineTool({
       name: 'blender.roundTrip', family: 'blender', version: '1.0.0', permissions: ['project.read', 'project.write', 'exec'], timeoutMs: 180_000,
       description: 'Round-trip check (headless): export IR → Blender builds the scene → Blender exports it again → structural diff. Returns the diff and evidence file paths; the project is not changed.',
       input: z.object({ screenIds: ScreenIds, path: BlenderPath, tolerance: z.number().min(0).max(1).default(0) }),
       handler: (input, ctx) => service.roundTrip(input, ctx.signal),
     }),
+    /** Tool blender.render: headless exact-size render of marked objects in the project's .blend. */
     defineTool({
       name: 'blender.render', family: 'blender', version: '1.0.0', permissions: ['project.read', 'project.write', 'exec'], timeoutMs: 600_000,
       description: 'Headless render of every object marked "render as asset" (and sprite sequences) in the project\'s .blend to exact-size PNGs in the exchange folder, with RGB565 previews.',
@@ -922,12 +951,14 @@ export function registerBlenderTools(registry: ToolRegistry, service: BlenderSer
       }),
       handler: (input, ctx) => service.render(input, ctx, ctx.signal),
     }),
+    /** Tool blender.watch: live reload — import whenever Blender rewrites blender.ir.json. */
     defineTool({
       name: 'blender.watch', family: 'blender', version: '1.0.0', permissions: ['project.read', 'project.write'],
       description: 'Live reload: watch the exchange folder and import whenever Blender exports; emits a service:status event (id "blender-link") with the changed screens.',
       input: z.object({ removeMissing: z.boolean().default(false) }),
       handler: async (input, ctx) => { await needBlender(ctx); return service.watch(input); },
     }),
+    /** Tool blender.unwatch: stop the live reload watcher. */
     defineTool({
       name: 'blender.unwatch', family: 'blender', version: '1.0.0', permissions: ['project.read'],
       description: 'Stop the live reload watcher.',

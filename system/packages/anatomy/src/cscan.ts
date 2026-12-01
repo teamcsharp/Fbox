@@ -336,15 +336,22 @@ const CONTROL_RE = /^(?:BTN|BUTTON|BUT|B|EN|ENC|ENCODER|KNOB|KEY|K|PAD|SW|POT)_[
 const STATE_VARS = new Set(['page', 'screen', 'mode', 'view', 'ui_page', 'cur_page', 'ui_mode', 'layer', 'menu', 'state', 'ui_state', 'screen_id', 'page_id', 'current_page', 'ui_screen']);
 const MAX_CALLS = 600, MAX_REFS = 120, MAX_STRINGS = 60, MAX_CONTROLS = 200, MAX_INIT_TEXT = 6000, MAX_INIT_REFS = 400;
 
-const text = (toks: readonly Tok[], from = 0, to = toks.length): string => {
-  let s = '';
+// Joins token texts. Pieces are collected in an array and the last character is tracked separately: reading the end
+// of a growing concatenated string flattens it every time, which made a 2 MB table (FatFs ffunicode.c) take 30 s.
+// Callers that keep only a prefix pass `maxLen`; the walk stops once that many characters exist.
+const text = (toks: readonly Tok[], from = 0, to = toks.length, maxLen = Infinity): string => {
+  const parts: string[] = [];
+  let len = 0, last = -1;
   for (let i = from; i < to; i++) {
     const t = toks[i]!;
     const piece = t.t === T_STR ? `"${t.s}"` : t.t === T_CHR ? `'${t.s}'` : t.s;
-    if (s && needsSpace(s.charCodeAt(s.length - 1), piece.charCodeAt(0))) s += ' ';
-    s += piece;
+    if (last >= 0 && needsSpace(last, piece.charCodeAt(0))) { parts.push(' '); len++; }
+    parts.push(piece);
+    len += piece.length;
+    last = piece.charCodeAt(piece.length - 1);
+    if (len > maxLen) break;
   }
-  return s;
+  return parts.join('');
 };
 function needsSpace(a: number, b: number): boolean {
   const wa = isIdPart(a) || a === 34 || a === 39, wb = isIdPart(b) || b === 34 || b === 39;
@@ -478,7 +485,7 @@ function summariseInit(init: Tok[], env: ConstEnv): CGlobalInit {
     const v = evalConstExpr(init, env);
     if (v !== null) { numeric = true; preview.push(v); }
   }
-  let s = text(init);
+  let s = text(init, 0, init.length, MAX_INIT_TEXT);
   const truncated = s.length > MAX_INIT_TEXT;
   if (truncated) s = s.slice(0, MAX_INIT_TEXT);
   return { count, numeric, preview, text: s, truncated, refs };
@@ -631,7 +638,30 @@ export function scanC(source: string): CScanResult {
       if (KEYWORDS.has(t.s)) continue;
       if (next && next.t === T_PUN && next.s === '(') {
         if (prev && prev.t === T_PUN && (prev.s === '.' || prev.s === '->')) { fn.indirectCalls++; continue; }
-        if (calls.length < MAX_CALLS) calls.push({ name: t.s, line: t.line });
+        if (calls.length < MAX_CALLS) {
+          const site: CCallSite = { name: t.s, line: t.line };
+          const close = matchClose(code, i + 1);
+          if (close < to && close - i <= 160) {
+            const args: string[] = [];
+            let d = 0, s0 = i + 2, ok = true;
+            for (let j = i + 2; j <= close; j++) {
+              const x = code[j]!;
+              if (x.t === T_PUN) {
+                if (x.s === '(' || x.s === '[' || x.s === '{') d++;
+                else if ((x.s === ')' || x.s === ']' || x.s === '}') && j < close) d--;
+                if ((x.s === ',' && d === 0) || j === close) {
+                  if (j > s0) { let a = text(code, s0, j); if (a.length > 64) a = a.slice(0, 61) + '...'; args.push(a); }
+                  s0 = j + 1;
+                  if (args.length > 10) { ok = false; break; }
+                }
+              }
+            }
+            if (ok) site.args = args;
+          }
+          if (depth) site.depth = depth;
+          if (loopEnds.length) site.loop = true;
+          calls.push(site);
+        }
         // control constant passed straight into a call: `plat_enc(EN_K1)`, `link_enc_take(ENC_KNOB1)`
         const a = code[i + 2], b = code[i + 3];
         if (a && a.t === T_ID && CONTROL_RE.test(a.s) && b && (b.s === ')' || b.s === ',') && fn.controls.length < MAX_CONTROLS) {

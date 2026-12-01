@@ -31,6 +31,8 @@ export interface MatrixRow {
   source: { files: number; sourceFiles: number; functions: number; callEdges: number; approximateFunctions: number } | null;
   entities: { total: number; byConfidence: Record<string, number>; byKind: Record<string, number> } | null;
   capabilities: Record<CapabilityId, CapabilityStatus> | null;
+  /** Widget study (OP-10): drawing routines / name tables, UI elements, elements with constant geometry, elements that map to canvas widgets. */
+  ui: { screens: number; elements: number; withGeometry: number; convertible: number; from: 'source' | 'binary' } | null;
   emulation: { probed: boolean; result: string };
   blockers: string[];
   nextSteps: string[];
@@ -43,7 +45,7 @@ export interface FirmwareMatrix {
   generator: string;
   /** What the run looked at. */
   corpus: { sourceTrees: number; packages: number; catalogEntries: number; catalogs: Array<{ id: string; entries: number; fetchedAt: string | null }> };
-  totals: { rows: number; analysed: number; failed: number; notDownloaded: number; linkOnly: number; withSource: number; withBinary: number; emulationProbed: number };
+  totals: { rows: number; analysed: number; failed: number; notDownloaded: number; linkOnly: number; withSource: number; withBinary: number; emulationProbed: number; uiElements: number; uiConvertible: number };
   rows: MatrixRow[];
   /** Explicit gap list (what is not covered and why). */
   gaps: string[];
@@ -69,9 +71,12 @@ export function rowFromSummary(s: AnalysisSummary, extra: { family: string; auth
   const caps = Object.fromEntries(CAPABILITY_IDS.map((id) => [id, s.capabilities.find((c) => c.id === id)?.status ?? 'unavailable'])) as Record<CapabilityId, CapabilityStatus>;
   const emu = s.capabilities.find((c) => c.id === 'binary-emulation');
   const unsupported = s.findings.find((f) => f.id === 'unsupported-on-path');
+  // nothing analysable (an unparsed package, or a package without an application image): a failure, never "analysed"
+  const nothing = !s.hasSource && !s.hasBinary;
+  const why = s.findings.find((f) => f.severity === 'blocker' && f.area === 'package')?.message ?? s.findings.find((f) => f.id === 'no-app-image')?.message ?? s.blockers[0] ?? 'nothing analysable in the package';
   return {
     id: `${s.firmwareId}@${s.version}`, firmwareId: s.firmwareId, name: s.name, version: s.version, family: extra.family, author: extra.author ?? null, listedBy: extra.listedBy ?? [],
-    status: 'analysed', statusNote: `analysed ${s.analyzedAt.slice(0, 10)}${s.hasSource && s.hasBinary ? ' (source + package)' : s.hasSource ? ' (source only: no package of this version is local)' : ' (package only)'}`,
+    status: nothing ? 'analysis-failed' : 'analysed', statusNote: nothing ? `analysis failed: ${why}` : `analysed ${s.analyzedAt.slice(0, 10)}${s.hasSource && s.hasBinary ? ' (source + package)' : s.hasSource ? ' (source only: no package of this version is local)' : ' (package only)'}`,
     analysisKey: s.key,
     sourceAvailability: extra.sourceAvailability ?? (s.hasSource ? (s.world === 'official-sdk' ? 'partial' : 'open') : 'unknown'), sourceAnalysed: s.hasSource, licence: s.license, world: s.world,
     package: { present: s.hasBinary, path: extra.packagePath ?? null, bytes: b?.packageBytes ?? null, identity: b?.identity ?? null, parsed: b ? b.parsed : null, crcOk: b ? b.crcOk : null },
@@ -79,6 +84,7 @@ export function rowFromSummary(s: AnalysisSummary, extra: { family: string; auth
     source: s.source ? { files: s.source.files, sourceFiles: s.source.sourceFiles, functions: s.source.functions, callEdges: s.source.callEdges, approximateFunctions: s.source.approximateFunctions } : null,
     entities: { total: s.entities.total, byConfidence: s.entities.byConfidence, byKind: s.entities.byKind },
     capabilities: caps,
+    ui: s.ui ? { screens: s.ui.screens, elements: s.ui.elements, withGeometry: s.ui.withGeometry, convertible: s.ui.convertible, from: s.ui.source } : null,
     emulation: { probed: !!emu && emu.status !== 'not-probed' && emu.status !== 'unavailable', result: emu ? `${emu.status}${emu.status === 'not-probed' ? ' (no twin.compat result supplied)' : ''}` : 'unavailable' },
     blockers: s.blockers, nextSteps: s.nextSteps, durationMs: s.durationMs,
   };
@@ -90,7 +96,7 @@ export function rowNotAnalysed(c: CatalogRowInput): MatrixRow {
     id: `${c.firmwareId}@${c.version}`, firmwareId: c.firmwareId, name: c.name, version: c.version, family: c.family ?? c.name, author: c.author ?? null, listedBy: [c.listedBy],
     status, statusNote: c.note ?? (c.linkOnly ? 'not analysed (no automated download: the maker\'s own page installs it)' : 'not analysed (not downloaded)'),
     analysisKey: null, sourceAvailability: c.sourceAvailability, sourceAnalysed: false, licence: c.licence, world: null,
-    package: { present: false, path: null, bytes: null, identity: null, parsed: null, crcOk: null }, disassembly: null, source: null, entities: null, capabilities: null,
+    package: { present: false, path: null, bytes: null, identity: null, parsed: null, crcOk: null }, disassembly: null, source: null, entities: null, capabilities: null, ui: null,
     emulation: { probed: false, result: 'not run' }, blockers: [], nextSteps: [c.linkOnly ? 'Import the package by hand (hub.import) and analyse it.' : 'Download the package in the Firmware Hub, then run anatomy.analyze.'], durationMs: null,
   };
 }
@@ -99,7 +105,7 @@ export function rowFailed(t: { firmwareId: string; name: string; version: string
   return {
     id: `${t.firmwareId}@${t.version}`, firmwareId: t.firmwareId, name: t.name, version: t.version, family: t.family, author: null, listedBy: t.listedBy ?? [], status: 'analysis-failed', statusNote: `analysis failed: ${error}`,
     analysisKey: null, sourceAvailability: 'unknown', sourceAnalysed: false, licence: null, world: null, package: { present: !!t.packagePath, path: t.packagePath ?? null, bytes: null, identity: null, parsed: false, crcOk: null },
-    disassembly: null, source: null, entities: null, capabilities: null, emulation: { probed: false, result: 'not run' }, blockers: [error], nextSteps: ['Inspect the package with hub.inspectPackage; extend the codec if the container variant is new.'], durationMs: null,
+    disassembly: null, source: null, entities: null, capabilities: null, ui: null, emulation: { probed: false, result: 'not run' }, blockers: [error], nextSteps: ['Inspect the package with hub.inspectPackage; extend the codec if the container variant is new.'], durationMs: null,
   };
 }
 
@@ -111,6 +117,7 @@ export function finishMatrix(rows: MatrixRow[], corpus: FirmwareMatrix['corpus']
     rows: rows.length, analysed: analysed.length, failed: rows.filter((r) => r.status === 'analysis-failed').length,
     notDownloaded: rows.filter((r) => r.status === 'not-analysed-not-downloaded' || r.status === 'not-analysed-no-package').length, linkOnly: rows.filter((r) => r.status === 'not-analysed-link-only').length,
     withSource: analysed.filter((r) => r.sourceAnalysed).length, withBinary: analysed.filter((r) => r.package.present).length, emulationProbed: analysed.filter((r) => r.emulation.probed).length,
+    uiElements: analysed.reduce((s, r) => s + (r.ui?.elements ?? 0), 0), uiConvertible: analysed.reduce((s, r) => s + (r.ui?.convertible ?? 0), 0),
   };
   const gaps: string[] = [...extraGaps];
   if (totals.notDownloaded) gaps.push(`${totals.notDownloaded} catalogue release(s) are listed but not downloaded: no analysis exists for them.`);
@@ -146,23 +153,25 @@ export function renderMatrixMarkdown(m: FirmwareMatrix): string {
   out.push('## Totals', '');
   out.push(`- Rows: **${m.totals.rows}** — analysed: **${m.totals.analysed}** (${m.totals.withSource} with a source tree, ${m.totals.withBinary} with a package), failed: ${m.totals.failed}, not downloaded: **${m.totals.notDownloaded}**, link-only: ${m.totals.linkOnly}.`);
   out.push(`- Corpus of this run: ${m.corpus.sourceTrees} source trees, ${m.corpus.packages} distinct packages, ${m.corpus.catalogEntries} catalogue entries (${m.corpus.catalogs.map((c) => `${c.id}: ${c.entries}${c.fetchedAt ? ` as of ${c.fetchedAt.slice(0, 10)}` : ''}`).join('; ')}).`);
-  out.push(`- Emulator probe results in this matrix: ${m.totals.emulationProbed} of ${m.totals.withBinary} analysed packages.`, '');
+  out.push(`- Emulator probe results in this matrix: ${m.totals.emulationProbed} of ${m.totals.withBinary} analysed packages.`);
+  out.push(`- Widget study: ${m.totals.uiElements ?? 0} UI elements extracted, ${m.totals.uiConvertible ?? 0} of them map to editable canvas widgets (anatomy.widgetToComponent).`, '');
   for (const n of m.notes) out.push(`> ${n}`, '');
 
   out.push('## Legend', '');
   out.push('- **Capability status** — `available`: established by this run · `partial`: works with stated gaps · `candidate`: possible in principle, nothing built · `not-probed`: needs the Twin\'s probe result · `unavailable`: the inputs do not exist · `blocked`: an external blocker stands in the way.');
   out.push(`- Capabilities: ${CAPABILITY_IDS.map((id) => `${CAP_SHORT[id]} = ${CAPABILITY_LABEL[id]}`).join('; ')}.`);
   out.push('- **Reached %** — share of the application image (without padding) that control-flow traversal from the entry point reaches. **Linear %** — upper bound when the rest is decoded linearly (data can decode by accident).');
-  out.push('- **Entities** — items of the semantic model by confidence: vs = verified-source, de = decompiled, me = measured, ob = observed, in = inferred, un = unknown (open question with a next step).', '');
+  out.push('- **Entities** — items of the semantic model by confidence: vs = verified-source, de = decompiled, me = measured, ob = observed, in = inferred, un = unknown (open question with a next step).');
+  out.push('- **UI elements** — widget study (OP-10): calls of the firmware\'s own drawing primitives found in its drawing routines (source), or entries of menu / page name tables ("labels", binary only). geo = with geometry from compile-time constants; conv = mapped to an editable canvas widget (the mapping is always inferred).', '');
 
   out.push('## Analysed releases', '');
-  out.push('| Firmware | Version | Source | Licence | API world | Package | CRC | Reached % | Linear % | Functions | Undecoded on path | Entities (vs/de/me/ob/in/un) | ' + CAPABILITY_IDS.map((id) => CAP_SHORT[id]).join(' | ') + ' |');
-  out.push('|---|---|---|---|---|---|---|---|---|---|---|---|' + CAPABILITY_IDS.map(() => '---').join('|') + '|');
+  out.push('| Firmware | Version | Source | Licence | API world | Package | CRC | Reached % | Linear % | Functions | Undecoded on path | Entities (vs/de/me/ob/in/un) | UI elements (geo/conv) | ' + CAPABILITY_IDS.map((id) => CAP_SHORT[id]).join(' | ') + ' |');
+  out.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|' + CAPABILITY_IDS.map(() => '---').join('|') + '|');
   for (const r of analysed) {
     const e = r.entities?.byConfidence ?? {};
     const ent = r.entities ? `${r.entities.total} (${e['verified-source'] ?? 0}/${e.decompiled ?? 0}/${e.measured ?? 0}/${e.observed ?? 0}/${e.inferred ?? 0}/${e.unknown ?? 0})` : '–';
     const d = r.disassembly;
-    out.push(`| ${esc(r.name)} | ${esc(r.version)} | ${r.sourceAnalysed ? `analysed (${r.source!.sourceFiles} files, ${r.source!.functions} fn)` : r.sourceAvailability === 'closed' ? 'closed' : 'not analysed'} | ${esc(r.licence) || 'not stated'} | ${r.world ?? '–'} | ${r.package.present ? `${esc(r.package.identity) || 'no identity'}, ${r.package.bytes} B` : 'none local'} | ${r.package.present ? yn(r.package.crcOk) : '–'} | ${d?.reachedPct ?? '–'} | ${d?.linearPct ?? '–'} | ${d?.functions ?? '–'} | ${d ? d.unsupportedOnPath : '–'} | ${ent} | ${CAPABILITY_IDS.map((id) => r.capabilities?.[id] ?? '–').join(' | ')} |`);
+    out.push(`| ${esc(r.name)} | ${esc(r.version)} | ${r.sourceAnalysed ? `analysed (${r.source!.sourceFiles} files, ${r.source!.functions} fn)` : r.sourceAvailability === 'closed' ? 'closed' : 'not analysed'} | ${esc(r.licence) || 'not stated'} | ${r.world ?? '–'} | ${r.package.present ? `${esc(r.package.identity) || 'no identity'}, ${r.package.bytes} B` : 'none local'} | ${r.package.present ? yn(r.package.crcOk) : '–'} | ${d?.reachedPct ?? '–'} | ${d?.linearPct ?? '–'} | ${d?.functions ?? '–'} | ${d ? d.unsupportedOnPath : '–'} | ${ent} | ${r.ui ? `${r.ui.elements} (${r.ui.withGeometry}/${r.ui.convertible})${r.ui.from === 'binary' ? ' labels' : ''}` : '–'} | ${CAPABILITY_IDS.map((id) => r.capabilities?.[id] ?? '–').join(' | ')} |`);
   }
   out.push('');
 

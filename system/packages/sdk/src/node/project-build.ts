@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fail } from '@fm1box/tools';
 import { getHardwareProfile, type HardwareProfile, type Project } from '@fm1box/project-model';
-import { FELUCCA_BSP_COMMIT, PROJECT_SCAFFOLD, ProjectBuildError, projectPlan } from '../project';
+import { FELUCCA_BSP_COMMIT, PROJECT_SCAFFOLD, ProjectBuildError, firmwareKind, generateFirmwareSources, projectPlan, type FirmwareParts } from '../project';
 import { BuildEngine, type BuildManifest, type RunOptions } from './engine';
 import { sha256Hex } from './exec';
 import type { ToolchainManager } from './toolchain';
@@ -15,6 +15,8 @@ import type { ToolchainManager } from './toolchain';
 const here = dirname(fileURLToPath(import.meta.url));
 /** packages/sdk/native when running from source. */
 export const DEV_NATIVE_DIR = resolve(here, '../../native');
+/** packages/canvas/native (the band renderer fm1box_gfx.c) when running from source. */
+export const DEV_CANVAS_NATIVE_DIR = resolve(here, '../../../canvas/native');
 
 /**
  * sha256 over "path:sha256(content without CR)" of every file under chip/, boards/fm1/ and loader/ of
@@ -83,15 +85,20 @@ export interface BuildProjectOptions extends RunOptions {
   cacheDir: string;
   platform: PlatformLocation;
   nativeDir?: string;
+  /** packages/canvas/native (defaults to the development checkout). */
+  canvasNativeDir?: string;
   profile?: HardwareProfile;
   jobs?: number;
 }
 
+/** Result of buildProject(): the manifest plus what was generated and scaffolded. */
 export interface ProjectBuildResult {
   manifest: BuildManifest;
-  /** Files created in src/ because the project had no sources yet. */
+  /** Files created in src/ because the template project had no sources yet. */
   scaffolded: string[];
   userSources: string[];
+  /** What the firmware contains (screens, flow, instrument) and the emitters' warnings. */
+  parts: FirmwareParts;
 }
 
 /** Copy the template application into a project that has no sources. Never overwrites. */
@@ -108,19 +115,28 @@ export function scaffoldProject(projectDir: string, nativeDir: string = DEV_NATI
   return made;
 }
 
+/**
+ * Build an FM1box project: generate (tables; for a designed project the screens, flow and instrument emitters and
+ * the bindings) -> compile -> link -> map -> image -> package -> manifest, through the content-addressed cache.
+ * A template project (no screens, no graphs) gets src/app.c scaffolded on its first build.
+ */
 export async function buildProject(project: Project, o: BuildProjectOptions): Promise<ProjectBuildResult> {
   const projectDir = resolve(o.projectDir);
   if (!existsSync(projectDir) || !statSync(projectDir).isDirectory()) fail('no_project_dir', `Project directory "${projectDir}" does not exist.`);
   const nativeDir = o.nativeDir ?? DEV_NATIVE_DIR;
   if (!existsSync(join(nativeDir, 'fm1box_hal_fm1.c'))) fail('sdk_resources_missing', `The FM1box platform adapter was not found in "${nativeDir}".`, { hint: 'Reinstall FM1box; the SDK native sources are part of the application resources.' });
-  const scaffolded = scaffoldProject(projectDir, nativeDir);
+  const canvasNativeDir = o.canvasNativeDir ?? DEV_CANVAS_NATIVE_DIR;
+  const scaffolded = firmwareKind(project) === 'template' ? scaffoldProject(projectDir, nativeDir) : [];
   const userSources = listSources(projectDir);
   const pack = await o.toolchains.require('ac79-pack-1.2.1');
   const profile = o.profile ?? getHardwareProfile(project.hardwareProfileId);
   let plan;
+  let parts: FirmwareParts;
   try {
+    const sources = generateFirmwareSources(project, profile);
+    parts = sources.parts;
     plan = projectPlan({
-      projectDir, project, profile, bspDir: o.platform.dir, nativeDir, userSources,
+      projectDir, project, profile, bspDir: o.platform.dir, nativeDir, userSources, canvasNativeDir, sources,
       resources: { uboot: join(pack.root, 'uboot.boot'), cfgTool: join(pack.root, 'cfg_tool.bin'), eqCfg: join(pack.root, 'cfg', 'eq_cfg_hw.bin') },
     });
   } catch (e) {
@@ -129,5 +145,5 @@ export async function buildProject(project: Project, o: BuildProjectOptions): Pr
   }
   const engine = new BuildEngine({ toolchains: o.toolchains, cacheDir: o.cacheDir, jobs: o.jobs });
   const manifest = await engine.run(plan, { signal: o.signal, onStep: o.onStep, noCache: o.noCache });
-  return { manifest, scaffolded, userSources };
+  return { manifest, scaffolded, userSources, parts };
 }

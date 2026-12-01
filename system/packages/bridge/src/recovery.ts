@@ -145,12 +145,12 @@ export const RECOVERY_TREE: Readonly<Record<ObservedState, RecoveryStep>> = {
     title: 'Mask-ROM download mode (USB 4C4A:8057, disk "WL82 UBOOT1.00")',
     meaning: 'The chip\'s built-in USB mass-storage download mode. An update cannot erase it. The flash can be read and written here with vendor SCSI commands through a RAM loader — which a sandboxed renderer cannot issue (WebUSB blocks the mass-storage class), so FM1box needs a native ROM transport or the external tool.',
     fm1box: [
-      'device.extract (method "rom") — reads the whole flash twice and verifies it, WHEN a native ROM transport is installed in this build; otherwise it answers `rom_transport_unavailable`',
+      'device.rom.prepare, then device.extract (method "rom") — reads the whole flash twice and verifies it, WHEN the read-only ROM helper is installed in this build (it runs JieLi\'s RAM loader, with the operator\'s consent each time); otherwise it answers `rom_transport_unavailable`',
       'device.backup — register the resulting dump (or the one the external tool saved) as a full-flash backup',
       'device.examine — compare the dump with known releases',
     ],
     operator: [
-      'Without a ROM transport: run the external unbricker. `restore` first makes a double-read backup of the whole flash, asks you to type WRITE, then rewrites only 0x4000–0x92FFF from the verified stock V15 package and reads it back.',
+      'To WRITE (restore) run the external unbricker — FM1box never writes in this mode, with or without its read-only ROM helper. `restore` first makes a double-read backup of the whole flash, asks you to type WRITE, then rewrites only 0x4000–0x92FFF from the verified stock V15 package and reads it back.',
       'Keep the `backups/` folder it writes: it is the only copy of this unit\'s own data.',
       'Use `full-restore` (rewrites the boot head, head last) only when `restore` reports a boot head that matches no known bootloader.',
       'A download-mode session lasts about one tool run: start the tool right after the disk appears.',
@@ -232,5 +232,5 @@ export const ROM_RECOVERY_FEASIBILITY = {
   reason: 'Mask-ROM mode is a USB mass-storage device driven with vendor SCSI commands. Chromium\'s WebUSB refuses to claim mass-storage interfaces, Web MIDI does not see the device, and the app may not load native Node modules. A sandboxed renderer therefore cannot issue the commands.',
   inMainWithoutNative: false,
   mainReason: 'Node has no built-in SCSI pass-through. On Windows it needs DeviceIoControl(IOCTL_SCSI_PASS_THROUGH_DIRECT) from an elevated process, on Linux the sg driver as root, on macOS libusb as root — all native code.',
-  supportedDesign: 'An optional native helper process, injected into this package as a RomTransport (identify / readFlash / writeFlash). device.extract and the ROM branch of the recovery guide use it when present and answer `rom_transport_unavailable` otherwise. Until then the operator runs the MIT unbricker tool outside the app.',
+  supportedDesign: 'An optional, READ-ONLY native helper process (fm1box-usb, docs/device-io-design.md §3-4), injected as a RomTransport (identify / readFlash; it has no write command by construction). device.extract uses it when present (after device.rom.prepare) and answers `rom_transport_unavailable` otherwise. Writing in mask-ROM mode (restore) is never done by FM1box: the operator runs the MIT unbricker tool outside the app.',
 } as const;

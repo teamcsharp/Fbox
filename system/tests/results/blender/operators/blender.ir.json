@@ -149,7 +149,7 @@
           }
         },
         {
-          "id": "w_bl3589192b58",
+          "id": "w_bl72e103029d",
           "type": "meter",
           "name": "Artist bar",
           "rect": {
@@ -445,6 +445,6 @@
   },
   "provenance": {
     "source": "blender",
-    "exportedAt": "2026-12-01T15:27:36.000Z"
+    "exportedAt": "2026-12-01T15:33:48.000Z"
   }
 }

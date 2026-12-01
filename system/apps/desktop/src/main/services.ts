@@ -19,6 +19,7 @@ import { createHubService, registerHubTools } from '@fm1box/hub/node';
 import { registerCanvasTools } from '@fm1box/canvas/node';
 import { registerMotionTools } from '@fm1box/motion/node';
 import { registerInstrumentsTools } from '@fm1box/instruments/node';
+import { createBlenderService, registerBlenderTools } from '@fm1box/blender/node';
 import { createAgentService, registerAgentTools } from '@fm1box/agent/node';
 
 export interface ServiceContext {
@@ -202,6 +203,15 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
   await wire(ctx, 'canvas', () => { registerCanvasTools(registry, host); });
   await wire(ctx, 'motion', () => { registerMotionTools(registry, host); });
   await wire(ctx, 'instruments', () => { registerInstrumentsTools(registry, host); });
+  await wire(ctx, 'blender', () => {
+    const b = createBlenderService(host, {
+      appVersion: app.getVersion(),
+      configuredPath: () => runtime?.settings.get().toolchains.blenderPath ?? null,
+      addonDir: app.isPackaged ? join(host.resourcesDir, 'blender', 'addon') : join(__dirname, '../../../../packages/blender/addon'),
+    });
+    registerBlenderTools(registry, b);
+    ctx.onBeforeQuit(async () => { await b.dispose(); });
+  });
 
   await wire(ctx, 'hub', () => {
     registerHubTools(registry, createHubService(host, { appVersion: app.getVersion() }));

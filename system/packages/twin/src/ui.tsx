@@ -13,12 +13,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { Activity, Camera, Circle, Cpu, FolderOpen, History, Keyboard, Music, Pause, Play, Power, RefreshCw, RotateCcw, Save, Square, Timer, Trash2, Usb, Volume2, VolumeX } from 'lucide-react';
 import {
-  Badge, Button, Checkbox, EmptyState, IconButton, NumberInput, Select, Slider, Tabs, callTool, cx, registerPanels, registerRendererService, registerWorkbenchTab,
+  Badge, Button, Checkbox, EmptyState, IconButton, NumberInput, Select, Slider, Tabs, TextInput, callTool, cx, registerPanels, registerRendererService, registerWorkbenchTab,
   toast, usePanelVisible, useProjectMeta,
 } from '@fm1box/editor/ui';
+import { getCaptureController, registerHardwareCapture, useCapture } from './hardware/services.ts';
 import { magnitudeSpectrumDb } from './audio.ts';
 import { COMPUTER_KEY_CONTROLS, CORE_POT_MAX, FM1_CONTROL_BINDINGS, PANEL, computerKeyToControl, ledBrightness, panelLayout, type PanelShape } from './controls.ts';
-import { captureFromDevice, getHardwareIo, onHardwareIoChange, openHardwareSession, HARDWARE_UNAVAILABLE } from './device.ts';
+import { onHardwareIoChange, HARDWARE_UNAVAILABLE } from './device.ts';
 import { LCD_HEIGHT, LCD_WIDTH } from './emulator.ts';
 import { base64ToBytes, bytesToBase64, getTwinEngine, useTwin, type TwinSourceRef } from './engine.ts';
 import { midiMsg, midiNoteName } from './midi.ts';
@@ -889,16 +890,42 @@ function KeyboardTab() {
   );
 }
 
+const TEST_NOTES: ScriptEvent[] = [60, 64, 67, 72].flatMap((n, i) => [{ atMs: 500 + i * 1000, midi: [0x90, n, 100] }, { atMs: 900 + i * 1000, midi: [0x80, n, 0] }]);
+const fmt = (v: number | null | undefined, unit = '', digits = 1): string => (v === null || v === undefined || !Number.isFinite(v) ? '—' : `${v.toFixed(digits)}${unit}`);
+const CONFIDENCE_TONE: Record<string, 'ok' | 'accent' | 'warn' | 'muted'> = { probed: 'ok', 'co-arrived': 'accent', named: 'warn', unknown: 'muted' };
+
+/** Device tab: pair, probe and capture an attached FM-1 (USB audio + MIDI), and compare a capture with the emulator. */
 function DeviceTab() {
+  const cap = useCapture();
   const dev = useTwin((s) => s.device);
+  const mirror = dev.mirror;
+  const { sources } = useSources();
   const [audioIn, setAudioIn] = useState('');
   const [midiIn, setMidiIn] = useState('');
   const [midiOut, setMidiOut] = useState('');
+  const [playNotes, setPlayNotes] = useState(true);
+  const [name, setName] = useState('');
+  const [fw, setFw] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [compare, setCompare] = useState<Record<string, unknown> | null>(null);
+  const [saved, setSaved] = useState<Record<string, unknown> | null>(null);
   const meter = useCanvas(26), scope = useCanvas(70);
   const buf = useRef({ scope: new Float32Array(512), colors: null as null | { ok: string; warn: string; danger: string; grid: string; accent: string } });
-  useEffect(() => { void engine().refreshDevice(); return onHardwareIoChange(() => void engine().refreshDevice()); }, []);
+  const available = cap.available || dev.available;
+  useEffect(() => {
+    const refresh = () => { const c = getCaptureController(); if (c) void c.list().catch((err) => useCapture.setState({ error: errorText(err) })); else void engine().refreshDevice(); };
+    refresh();
+    return onHardwareIoChange(refresh);
+  }, []);
+  // preselect the best-ranked input and the FM-1-looking MIDI ports
+  useEffect(() => {
+    if (!audioIn && cap.pairing?.best) setAudioIn(cap.pairing.best.audioDeviceId);
+    if (!midiOut) { const o = cap.devices.find((d) => d.kind === 'midi-out' && d.isFm1); if (o) setMidiOut(o.id); }
+    if (!midiIn) { const i = cap.devices.find((d) => d.kind === 'midi-in' && d.isFm1); if (i) setMidiIn(i.id); }
+  }, [cap.pairing, cap.devices, audioIn, midiIn, midiOut]);
+  const capturing = !!cap.active;
   useFrame(() => {
-    const s = engine().deviceSession();
+    const s = getCaptureController()?.activeSession() ?? engine().deviceSession();
     const b = buf.current;
     b.colors ??= { ok: cssColor('--fm-ok', '#3fb97a'), warn: cssColor('--fm-warn', '#e0a33a'), danger: cssColor('--fm-danger', '#e5534b'), grid: cssColor('--fm-panel-3', '#2a2f38'), accent: cssColor('--fm-ok', '#3fb97a') };
     const gm = meter.get();
@@ -912,45 +939,109 @@ function DeviceTab() {
       for (let x = 0; x < w; x++) { const y = h / 2 - (b.scope[Math.floor((x * 512) / w)] ?? 0) * (h / 2 - 2); if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
       ctx.stroke();
     }
-  }, dev.open);
-  const options = (kind: string) => [{ value: '', label: '— none —' }, ...dev.inputs.filter((d) => d.kind === kind).map((d) => ({ value: d.id, label: `${d.label}${d.isFm1 ? ' (FM-1)' : ''}` }))];
-  if (!dev.available) {
+  }, capturing);
+  if (!available) {
     return (
       <EmptyState icon={<Usb size={22} />} title="Hardware tier unavailable">
         <span data-testid="twin-device-unavailable">{dev.reason ?? HARDWARE_UNAVAILABLE}</span>
-        <div className="twin-help">With device I/O installed, this tab captures an attached FM-1: its USB audio (meter, scope, "Capture from device") and USB-MIDI, and can mirror everything played on the Twin to the device.</div>
+        <div className="twin-help">With device I/O installed, this tab captures an attached FM-1: its USB audio (meter, scope, recording) and USB-MIDI, plays notes to it, and compares a capture with the emulator.</div>
       </EmptyState>
     );
   }
+  const devices = cap.devices.length ? cap.devices : dev.inputs;
+  const options = (kind: string) => [{ value: '', label: kind === 'audio-input' ? '— best match —' : '— none —' }, ...devices.filter((d) => d.kind === kind).map((d) => ({ value: d.id, label: `${d.label}${d.isFm1 ? ' (FM-1)' : ''}` }))];
+  const snap = cap.snapshot;
+  const last = cap.last;
+  const firmwareOptions = [{ value: '', label: 'Compare with firmware…' }, ...(sources?.library ?? []).flatMap((f) => f.versions.map((v) => ({ value: `${f.id}@${v}`, label: `${f.name} ${v}` })))];
+  const startCapture = () => {
+    setBusy('start'); setCompare(null); setSaved(null);
+    run(callTool('twin.capture.start', { audioInputId: audioIn || undefined, midiInId: midiIn || undefined, midiOutId: midiOut || undefined, name: name || undefined, script: playNotes ? TEST_NOTES : [], maxMs: 120_000 }).finally(() => setBusy(null)));
+  };
+  const stopCapture = () => {
+    setBusy('stop');
+    run(callTool<Record<string, unknown>>('twin.capture.stop', {}).then((r) => { setSaved(r); return r; }).finally(() => setBusy(null)), (r) => `Capture saved: ${String((r as { files?: { wav?: { path?: string } } }).files?.wav?.path ?? '')}`);
+  };
+  const runCompare = () => {
+    const at = fw.lastIndexOf('@');
+    const capture = String((saved as { files?: { manifest?: { path?: string } } } | null)?.files?.manifest?.path ?? last?.name ?? '');
+    setBusy('compare');
+    run(callTool<Record<string, unknown>>('twin.capture.compare', { capture, firmwareId: fw.slice(0, at), version: fw.slice(at + 1) || undefined }).then((r) => { setCompare(r); return r; }).finally(() => setBusy(null)), (r) => `Comparison written: ${String((r as { reportPath?: string }).reportPath ?? '')}`);
+  };
   return (
     <div className="twin-grid" data-testid="twin-device">
       <div className="fm-col">
         <div className="fm-section-title">Attached FM-1 <TierBadge info={TIER_INFO.hardware} /></div>
-        <div className="fm-field"><span className="fm-label">Device audio (input)</span><Select value={audioIn} options={options('audio-input')} onChange={setAudioIn} aria-label="Device audio input" /></div>
-        <div className="fm-field"><span className="fm-label">MIDI from device</span><Select value={midiIn} options={options('midi-in')} onChange={setMidiIn} aria-label="Device MIDI input" /></div>
-        <div className="fm-field"><span className="fm-label">MIDI to device</span><Select value={midiOut} options={options('midi-out')} onChange={setMidiOut} aria-label="Device MIDI output" /></div>
         <div className="fm-row">
-          {dev.open
-            ? <Button onClick={() => engine().closeDevice()} data-testid="twin-device-close">Disconnect</Button>
-            : <Button variant="primary" onClick={() => run(engine().openDevice({ audioInputId: audioIn || undefined, midiInId: midiIn || undefined, midiOutId: midiOut || undefined }))} data-testid="twin-device-open">Connect</Button>}
-          <IconButton label="Refresh device list" onClick={() => void engine().refreshDevice()}><RefreshCw size={14} /></IconButton>
-          <span className="fm-muted fm-ellipsis">{dev.open ? dev.label : 'not connected'}</span>
+          <IconButton label="Refresh the device list and the pairing ranking" data-testid="twin-device-refresh" onClick={() => { const c = getCaptureController(); if (c) run(c.list()); else void engine().refreshDevice(); }}><RefreshCw size={14} /></IconButton>
+          <span className="twin-help fm-grow" data-testid="twin-pairing-note" title="Web MIDI ports and audio inputs share no identifier: pairing is heuristic.">{cap.pairing?.note ?? 'Not enumerated yet.'}</span>
         </div>
-        {dev.error ? <div className="twin-help" style={{ color: 'var(--fm-danger)' }} data-testid="twin-device-error">{dev.error}</div> : null}
-        <Checkbox checked={dev.mirror} disabled={!dev.open} label="Mirror the Twin's MIDI to the device (A/B the emulator against the hardware)" onChange={(v) => engine().setDeviceMirror(v)} />
+        {cap.pairing?.candidates.length ? (
+          <table className="twin-table" data-testid="twin-pairing">
+            <thead><tr><th>Audio input</th><th title="unknown < named < co-arrived < probed">Pairing</th><th /></tr></thead>
+            <tbody>
+              {cap.pairing.candidates.map((c) => (
+                <tr key={c.audioDeviceId} data-candidate={c.audioDeviceId} data-confidence={c.confidence}>
+                  <td title={c.evidence.join('\n')}>{c.label || c.audioDeviceId.slice(0, 10)}{c.isFm1 ? ' (FM-1)' : ''}</td>
+                  <td><Badge tone={CONFIDENCE_TONE[c.confidence] ?? 'muted'} title={c.evidence.join('\n')}>{c.confidence}</Badge></td>
+                  <td>
+                    <Button disabled={!midiOut || capturing || !!cap.probing} title={midiOut ? 'Probe: send ONE note to the device and listen for it on this input (operator action)' : 'Choose "MIDI to device" first'} data-testid="twin-device-probe"
+                      onClick={() => { const c2 = getCaptureController(); if (c2) run(c2.probe(c.audioDeviceId, midiOut), () => 'Probe finished'); }}>{cap.probing === c.audioDeviceId ? 'Probing…' : 'Probe'}</Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+        <div className="fm-field"><span className="fm-label">Device audio (input)</span><Select value={audioIn} options={options('audio-input')} onChange={setAudioIn} aria-label="Device audio input" title="Audio input to record (every real input is listed)" data-testid="twin-device-audio" /></div>
+        <div className="fm-field"><span className="fm-label">MIDI from device</span><Select value={midiIn} options={options('midi-in')} onChange={setMidiIn} aria-label="Device MIDI input" title="MIDI the device sends (recorded; SysEx is dropped)" data-testid="twin-device-midi-in" /></div>
+        <div className="fm-field"><span className="fm-label">MIDI to device</span><Select value={midiOut} options={options('midi-out')} onChange={setMidiOut} aria-label="Device MIDI output" title="Where notes are sent (channel-voice messages only; no SysEx can be sent on this path)" data-testid="twin-device-midi-out" /></div>
+        {cap.error || dev.error ? <div className="twin-help" style={{ color: 'var(--fm-danger)' }} data-testid="twin-device-error">{cap.error ?? dev.error}</div> : null}
+        {snap?.warnings.length ? <ul className="twin-help" data-testid="twin-device-warnings">{snap.warnings.map((w, i) => <li key={i} title={w.code}>{w.message}</li>)}</ul> : null}
+        <Checkbox checked={mirror} disabled={!capturing} label="Mirror the Twin's MIDI to the device while capturing (A/B the emulator against the hardware)" title="Notes played on the Twin are also sent to the device (allowlisted channel-voice messages only)" onChange={(v) => engine().setDeviceMirror(v)} />
       </div>
       <div className="fm-col">
-        <div className="fm-section-title">Device audio</div>
-        <canvas ref={meter.ref} className="twin-canvas" height={26} data-testid="twin-device-meter" />
-        <canvas ref={scope.ref} className="twin-canvas" height={70} data-testid="twin-device-scope" />
+        <div className="fm-section-title">Device audio <span className="fm-muted" data-testid="twin-capture-state">{snap?.state ?? 'idle'}</span></div>
+        <canvas ref={meter.ref} className="twin-canvas" height={26} data-testid="twin-device-meter" title="Device input level (peak / RMS, −60…0 dBFS)" />
+        <canvas ref={scope.ref} className="twin-canvas" height={70} data-testid="twin-device-scope" title="Device input waveform" />
         <div className="fm-row">
-          <Button icon={<Circle size={13} />} variant={dev.capturing ? 'danger' : 'default'} disabled={!dev.open} data-testid="twin-device-capture"
-            onClick={() => { if (dev.capturing) run(engine().stopDeviceCapture(), (r) => (r ? `Device capture saved: ${(r as { wav: string }).wav}` : 'Nothing was captured')); else engine().startDeviceCapture(); }}>
-            {dev.capturing ? 'Stop capture' : 'Capture from device'}
+          <TextInput value={name} placeholder="capture name" onChange={setName} disabled={capturing} title="File name stem under reports/captures/" aria-label="Capture name" style={{ maxWidth: 160 }} data-testid="twin-capture-name" />
+          <Checkbox checked={playNotes} disabled={capturing} label="Play test notes" title="Send C4 E4 G4 C5 (400 ms each, 1 s apart) to the device while recording" onChange={setPlayNotes} />
+        </div>
+        <div className="fm-row">
+          <Button icon={<Circle size={13} />} variant={capturing ? 'danger' : 'primary'} disabled={!!busy && busy !== 'stop'} data-testid="twin-device-capture"
+            title={capturing ? 'Stop and save WAV + .mid + analysis into reports/captures/' : 'Record the device audio and MIDI (no monitoring while capturing)'}
+            onClick={() => (capturing ? stopCapture() : startCapture())}>
+            {capturing ? 'Stop capture' : 'Capture from device'}
           </Button>
-          <span className="twin-help">WAV + .mid into reports/twin/audio and reports/twin/midi.</span>
+          <span className="twin-help">{capturing ? `recording ${cap.active?.name}` : 'WAV + .mid + analysis into reports/captures/.'}</span>
         </div>
         <div className="twin-help">Panel controls, the LCD and LEDs of a physical FM-1 cannot be driven or read over USB: only MIDI and audio cross the cable.</div>
+      </div>
+      <div className="fm-col">
+        <div className="fm-section-title">Last capture</div>
+        {last ? (
+          <table className="twin-table twin-kv" data-testid="twin-capture-summary">
+            <tbody>
+              <tr><td>File</td><td title={String((saved as { files?: { wav?: { path?: string } } } | null)?.files?.wav?.path ?? '')}>{last.name} · {last.seconds.toFixed(2)} s</td></tr>
+              <tr><td>Level (RMS / peak)</td><td>{fmt(last.analysis.rmsDb as number | null, ' dBFS')} / {fmt(last.analysis.peakDb as number | null, ' dBFS')}</td></tr>
+              <tr><td>Notes heard</td><td>{last.activity.latencyMs.detected} / {last.activity.latencyMs.of}</td></tr>
+              <tr><td title="MIDI send to audio onset, through the whole USB path">Latency (min / median / max)</td><td data-testid="twin-capture-latency">{fmt(last.activity.latencyMs.min, ' ms')} / {fmt(last.activity.latencyMs.median, ' ms')} / {fmt(last.activity.latencyMs.max, ' ms')}</td></tr>
+              <tr><td>RMS on notes / between notes</td><td>{fmt(last.activity.rmsOnMedianDb, ' dB')} / {fmt(last.activity.rmsOffMedianDb, ' dB')}</td></tr>
+              <tr><td title={last.drift.map((d) => `${d.kind}: ${d.meaning}`).join('\n')}>Drift</td><td>{last.drift.map((d) => `${d.kind} ${d.ppm === null ? '—' : `${d.ppm} ppm`} (${d.confidence})`).join(' · ')}</td></tr>
+              <tr><td>Health</td><td>{last.health.digitalSilence ? 'digital silence' : `${last.health.clipRuns} clip run(s), ${last.health.dropouts.length} dropout(s)`}{last.health.sixteenBitGrid ? ' · 16-bit grid' : ''}</td></tr>
+              <tr><td>MIDI</td><td>sent {last.sent} · refused {last.refused} · received {last.received}</td></tr>
+            </tbody>
+          </table>
+        ) : <div className="twin-help">No capture yet.</div>}
+        <div className="fm-row">
+          <Select value={fw} options={firmwareOptions} onChange={setFw} aria-label="Firmware to compare with" title="Render the same MIDI with this firmware in the emulator and compare it with the capture" data-testid="twin-compare-firmware" style={{ maxWidth: 200 }} />
+          <Button disabled={!last || !fw || capturing || !!busy} onClick={runCompare} data-testid="twin-compare" title="Hardware-in-the-loop comparison of this capture with an emulator render (provisional tolerances; this capture only)">Compare</Button>
+        </div>
+        {compare ? (
+          <div className="twin-help" data-testid="twin-compare-result">
+            <b>{(compare as { pass?: boolean }).pass ? 'within the provisional tolerances' : 'outside the provisional tolerances'}</b> — {((compare as { reasons?: string[] }).reasons ?? []).join('; ') || 'no deviation above tolerance'}. {(compare as { scope?: string }).scope}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -1041,30 +1132,16 @@ function registerTwinServices(): void {
     return { pngBase64: bytesToBase64(lcdToPng(frame, scale)), litPixels: litPixels(frame), tier: s.tier, source: s.sourceLabel, lcdRevision };
   });
   registerRendererService('twin.audition', (payload) => e().audition((payload ?? {}) as { instrumentId?: string; graphId?: string; note?: number; velocity?: number; ms?: number }));
-  registerRendererService('twin.hardware.devices', async () => {
-    const io = getHardwareIo();
-    if (!io) return { available: false, via: null, reason: `${HARDWARE_UNAVAILABLE} (no HardwareIo implementation is installed in the window)`, devices: [] };
-    return { available: true, via: 'window', devices: await io.listInputs(), limits: TIER_INFO.hardware.unmodelled.map((u) => ({ id: u.id, effect: u.effect })) };
-  });
-  registerRendererService('twin.hardware.capture', async (payload) => {
-    const p = (payload ?? {}) as { audioInputId?: string; midiInId?: string; midiOutId?: string; script?: ScriptEvent[]; durationMs?: number };
-    const session = await openHardwareSession(getHardwareIo(), { audioInputId: p.audioInputId, midiInId: p.midiInId, midiOutId: p.midiOutId }, { now: () => performance.now() });
-    try {
-      const r = await captureFromDevice(session, p.script ?? [], p.durationMs ?? 1000);
-      return { wavBase64: bytesToBase64(r.wav), smfBase64: bytesToBase64(r.smf), sampleRate: r.sampleRate, frames: r.frames, midiEvents: r.midiEvents, sent: r.sent, undeliverable: r.undeliverable, analysis: r.analysis, device: session.stream, notes: r.status.notes };
-    } finally { session.dispose(); }
-  });
+  // hardware capture: twin.hardware.devices / twin.hardware.capture / twin.hw.* (hardware/services.ts)
+  registerHardwareCapture();
 }
 
 let registered = false;
-/** Plug the Twin into the shell: styles, panels, the workbench tab and the renderer services. */
+/**
+ * Plug the Twin into the shell: panels, the workbench tab, the renderer services and the hardware capture
+ * path (a WebHardwareIo installed with setHardwareIo). The shell injects `twinCss`.
+ */
 export function registerTwinUi(): void {
-  if (typeof document !== 'undefined' && !document.getElementById('fm-twin-style')) {
-    const style = document.createElement('style');
-    style.id = 'fm-twin-style';
-    style.textContent = twinCss;
-    document.head.appendChild(style);
-  }
   registerPanels([
     { id: 'twin.device', title: 'FM-1 Twin', component: TwinPanel, location: 'center', workspaces: ['instruments', 'screens', 'testing'], order: 40 },
     { id: 'twin.io', title: 'Twin I/O', component: TwinIoPanel, location: 'bottom', workspaces: ['instruments', 'testing'], order: 40 },

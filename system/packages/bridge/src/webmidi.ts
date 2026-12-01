@@ -68,7 +68,8 @@ export class MidiLink {
     for (const l of this.listeners) l(bytes);
   };
   private record(dir: 'tx' | 'rx', bytes: Uint8Array): void {
-    if (!this.wire || this.wire.length >= 64) return;
+    // System realtime bytes (F8 clock …) are not logged: some firmware streams MIDI clock continuously.
+    if (!this.wire || this.wire.length >= 64 || (bytes.length === 1 && bytes[0]! >= 0xf8)) return;
     this.wire.push({ t: Date.now() - this.wireStart, dir, hex: toHex(bytes.subarray(0, 96)) + (bytes.length > 96 ? ' …' : ''), summary: describeMessage(bytes).summary });
   }
   /** Start recording every message sent and received on this link (at most 64); returns the live log. */
@@ -103,6 +104,7 @@ export class MidiLink {
   }
   send(bytes: Uint8Array): void {
     if (!this.connected) return;
+    this.record('tx', bytes);
     this.output.send(bytes);
   }
   onMessage(listener: (bytes: Uint8Array) => void): () => void {
@@ -138,6 +140,8 @@ export interface IdentifiedDevice {
   identity: DeviceIdentity;
   port: { inputId: string; outputId: string; name: string };
   reply: IdentityReply;
+  /** Every message sent to and received from the device during identification. */
+  wire: WireEntry[];
 }
 
 /** Query timeouts. The defaults are the official updater's (WebUpdate.js:208,252); tests shorten them. */
@@ -147,6 +151,12 @@ export interface MidiTimeouts {
   gapMs?: number;
 }
 
+/**
+ * The identity exchange. Sends only command 0x11 (the plain query, then — for a three-digit answer — the
+ * documented one-byte-body form felucca-bsp firmware answers in full [OTA:5-14,160-181]). The FM1 Open capability
+ * query 0x31 [WU:303] is sent ONLY when the identity is an FM1 Open identity: on other firmware 0x31 has no
+ * documented meaning in the app (and is the fast-install hello in a Felucca-family loader [LDR:565]).
+ */
 async function identifyLink(link: MidiLink, to: MidiTimeouts = {}): Promise<{ reply: IdentityReply | null; capability: Capability | null }> {
   let reply: IdentityReply | null = null;
   for (let attempt = 0; attempt < 2 && !reply && link.connected; attempt++) reply = await link.query(encodeIdentityQuery(), pickFrame(CMD.IDENTITY, decodeIdentityReply), to.identityMs ?? 750);
@@ -156,7 +166,9 @@ async function identifyLink(link: MidiLink, to: MidiTimeouts = {}): Promise<{ re
       const full = await link.query(encodeIdentityQuery(true), pickFrame(CMD.IDENTITY, decodeIdentityReply), to.capabilityMs ?? 400);
       if (full && full.text.startsWith(reply.text)) reply = full;
     }
-    capability = await link.query(encodeCapabilityQuery(), pickFrame(CMD.CAPABILITY, decodeCapability), to.capabilityMs ?? 400);
+    if (classifyIdentityText(reply.text).family === 'fm1-open') {
+      capability = await link.query(encodeCapabilityQuery(), pickFrame(CMD.CAPABILITY, decodeCapability), to.capabilityMs ?? 400);
+    }
   }
   return { reply, capability };
 }
@@ -165,7 +177,7 @@ export interface IdentifyOutcome {
   /** Devices that answered the identity query. */
   devices: IdentifiedDevice[];
   /** Candidate ports that did not answer. */
-  silent: Array<{ inputId: string; outputId: string; name: string; error?: string }>;
+  silent: Array<{ inputId: string; outputId: string; name: string; error?: string; wire?: WireEntry[] }>;
   inputs: MidiPortInfo[];
   outputs: MidiPortInfo[];
 }
@@ -189,13 +201,15 @@ export async function identifyOverMidi(access: WebMidiAccessLike, opts: { inputI
   for (const pair of pairs) {
     const port = { inputId: pair.input.id, outputId: pair.output.id, name: pair.input.name };
     let link: MidiLink | null = null;
+    let wire: WireEntry[] = [];
     try {
       link = await MidiLink.open(access, port);
+      wire = link.recordWire();
       const { reply, capability } = await identifyLink(link, opts.timeouts);
-      if (reply) devices.push({ identity: readDeviceIdentity({ portName: port.name, reply, capability }), port, reply });
-      else silent.push(port);
+      if (reply) devices.push({ identity: readDeviceIdentity({ portName: port.name, reply, capability }), port, reply, wire: [...wire] });
+      else silent.push({ ...port, wire: [...wire] });
     } catch (err) {
-      silent.push({ ...port, error: err instanceof Error ? err.message : String(err) });
+      silent.push({ ...port, error: err instanceof Error ? err.message : String(err), wire: [...wire] });
     } finally {
       await link?.close();
     }

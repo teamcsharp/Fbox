@@ -6,7 +6,8 @@
  */
 import type { Confidence } from '@fm1box/project-model';
 
-export const ANATOMY_SCHEMA = 3;
+/** Version of the persisted analysis layout; a change invalidates cached analyses. */
+export const ANATOMY_SCHEMA = 4;
 
 // ---------------------------------------------------------------------------------------------
 // Capabilities
@@ -278,6 +279,8 @@ export interface AnalysisSummary {
   source: SourceStats | null;
   binary: BinaryStats | null;
   entities: { total: number; byKind: Record<string, number>; byConfidence: Record<string, number> };
+  /** Widget study (OP-10): drawing routines, UI elements, how many have constant geometry and map to a canvas widget. */
+  ui: { primitives: number; screens: number; elements: number; withGeometry: number; convertible: number; source: 'source' | 'binary' } | null;
   cards: number;
   findings: Finding[];
   blockers: string[];

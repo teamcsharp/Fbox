@@ -11,6 +11,9 @@ asar: true
 extraResources:
   - from: resources
     to: fm1box
+  - from: ../../packages/blender/addon
+    to: fm1box/blender/addon
+    filter: ['fm1box_admin.py', 'fm1box_blender/*.py']
 npmRebuild: false
 nodeGypRebuild: false
 buildDependenciesFromSource: false

@@ -2,14 +2,14 @@
   "ok": true,
   "mode": "render",
   "blenderVersion": "4.0.2",
-  "renderMs": 1246.0,
+  "renderMs": 1533.0,
   "rendered": [
     {
-      "assetId": "ast_w_bl4a334a1965",
-      "widgetId": "w_bl4a334a1965",
+      "assetId": "ast_w_bld3b49558a9",
+      "widgetId": "w_bld3b49558a9",
       "object": "Spinner",
-      "path": "assets/blender/ast_w_bl4a334a1965.png",
-      "file": "C:/_tools/Fbox/system/tests/results/blender/render/assets/blender/ast_w_bl4a334a1965.png",
+      "path": "assets/blender/ast_w_bld3b49558a9.png",
+      "file": "C:/_tools/Fbox/system/tests/results/blender/render/assets/blender/ast_w_bld3b49558a9.png",
       "width": 34,
       "height": 34,
       "frames": 4,
@@ -26,16 +26,16 @@
         "meanError": 2.2557,
         "transparent": 2356,
         "opaque": 2268,
-        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl4a334a1965.rgb565.png",
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bld3b49558a9.rgb565.png",
         "targetFormat": "rgb565"
       }
     },
     {
-      "assetId": "ast_w_bl3d8fe703f0",
-      "widgetId": "w_bl3d8fe703f0",
+      "assetId": "ast_w_blf588a68d7b",
+      "widgetId": "w_blf588a68d7b",
       "object": "Orb",
-      "path": "assets/blender/ast_w_bl3d8fe703f0.png",
-      "file": "C:/_tools/Fbox/system/tests/results/blender/render/assets/blender/ast_w_bl3d8fe703f0.png",
+      "path": "assets/blender/ast_w_blf588a68d7b.png",
+      "file": "C:/_tools/Fbox/system/tests/results/blender/render/assets/blender/ast_w_blf588a68d7b.png",
       "width": 48,
       "height": 48,
       "frames": 1,
@@ -52,12 +52,12 @@
         "meanError": 3.7399,
         "transparent": 524,
         "opaque": 1780,
-        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl3d8fe703f0.rgb565.png",
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_blf588a68d7b.rgb565.png",
         "targetFormat": "rgb565"
       }
     }
   ],
   "diagnostics": [],
   "blend": "C:/_tools/Fbox/system/tests/results/blender/render/scene.blend",
-  "totalMs": 1260.8
+  "totalMs": 1542.7
 }

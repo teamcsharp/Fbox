@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T15:27:48.640Z",
+  "generatedAt": "2026-12-01T15:33:59.513Z",
   "skipped": false,
   "blender": {
     "path": "C:/Program Files/Blender Foundation/Blender 4.0/blender.exe",
@@ -21,37 +21,37 @@
   },
   "timings": {
     "roundTrip": {
-      "blenderProcessMs": 4826,
-      "importMs": 48.7,
-      "exportMs": 12.1,
-      "totalMs": 4858
+      "blenderProcessMs": 4393,
+      "importMs": 29.1,
+      "exportMs": 13.1,
+      "totalMs": 4421
     },
     "motionMaxAbsError": {
       "tMs": 0,
       "value": 0
     },
-    "blenderReimportMs": 207.8,
+    "blenderReimportMs": 158.8,
     "render": {
-      "blenderProcessMs": 7093,
-      "renderMs": 1246,
+      "blenderProcessMs": 6505,
+      "renderMs": 1533,
       "engine": "BLENDER_WORKBENCH"
     },
     "renderTool": {
-      "blenderProcessMs": 6775,
-      "exportMs": 1224.9
+      "blenderProcessMs": 7669,
+      "exportMs": 1795.2
     },
     "animation": {
-      "blenderProcessMs": 3734,
-      "scriptMs": 11
+      "blenderProcessMs": 4301,
+      "scriptMs": 12
     },
     "liveLink": {
-      "blenderImportMs": 17.2,
-      "blenderExportMs": 5.7,
+      "blenderImportMs": 17,
+      "blenderExportMs": 8.4,
       "blenderPollIntervalMs": 500,
       "blenderDebounceMs": 600,
       "fm1boxWatchDebounceMs": 250
     },
-    "installAddonMs": 11287
+    "installAddonMs": 10615
   },
   "assertions": [
     {
@@ -244,7 +244,7 @@
         ],
         "actions": 9,
         "sameSignature": true,
-        "totalMs": 207.8
+        "totalMs": 158.8
       }
     },
     {
@@ -318,7 +318,7 @@
         "meanError": 3.7399,
         "transparent": 524,
         "opaque": 1780,
-        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl3d8fe703f0.rgb565.png",
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_blf588a68d7b.rgb565.png",
         "targetFormat": "rgb565"
       }
     },
@@ -477,7 +477,8 @@
       "easing authored in Blender with Bezier, Sine, Cubic, Quart, Quint, Expo, Circ, Back or Elastic is approximated by linear / easeIn / easeOut / easeInOut / bounce (reported as easing_approximated)",
       "animation channels with no FM1box equivalent (rotation, location Z, scale Z, colour ...) are not exported (reported as unsupported_channel)",
       "components: carried through verbatim, not editable in Blender",
-      "3D source geometry of rendered assets exists only in the .blend; a scene rebuilt from IR shows the rendered PNG on a plane"
+      "3D source geometry of rendered assets exists only in the .blend; a scene rebuilt from IR shows the rendered PNG on a plane",
+      "provenance paths: an absolute local path (provenance.blendFile, asset/component provenance.path) is reduced to its file name on both sides, so no user or directory names enter a project"
     ],
     "measuredInThisRun": [
       "animation test: easing_approximated: \"Mover\" h @ 0 ms: Bezier handles are approximated as easeInOut.",
@@ -493,10 +494,10 @@
     "roundtripBlenderReport": "tests/results/blender/roundtrip/blender.report.json",
     "roundtripSecondGeneration": "tests/results/blender/roundtrip/blender.second-generation.ir.json",
     "renderIr": "tests/results/blender/render/blender.ir.json",
-    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_bl3d8fe703f0.png",
-    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bl4a334a1965.png",
+    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_blf588a68d7b.png",
+    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bld3b49558a9.png",
     "renderBlend": "tests/results/blender/render/scene.blend",
-    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_bl3d8fe703f0.rgb565.png",
+    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_blf588a68d7b.rgb565.png",
     "animIr": "tests/results/blender/anim/blender.ir.json",
     "operatorsIr": "tests/results/blender/operators/blender.ir.json"
   }

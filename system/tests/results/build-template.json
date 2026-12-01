@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T14:57:55.053Z",
+  "generatedAt": "2026-12-01T15:44:38.383Z",
   "note": "Produced by `pnpm exec jiti packages/sdk/src/cli.ts template`: the FM1box project pipeline (buildProject) on the template project.",
   "platform": {
     "dir": "<repo>\\system\\.cache\\build\\felucca-bsp@1469240242ff",
@@ -35,7 +35,7 @@
   },
   "firstBuild": {
     "ok": true,
-    "ms": 2968,
+    "ms": 5916,
     "executed": {
       "compiled": 8,
       "compileCached": 0,
@@ -476,7 +476,7 @@
   "incremental": {
     "noChange": {
       "ok": true,
-      "ms": 132,
+      "ms": 196,
       "executed": {
         "compiled": 0,
         "compileCached": 8,
@@ -494,7 +494,7 @@
     },
     "addedSource": {
       "ok": true,
-      "ms": 290,
+      "ms": 391,
       "executed": {
         "compiled": 1,
         "compileCached": 8,
@@ -514,7 +514,7 @@
     },
     "headerChanged": {
       "ok": true,
-      "ms": 244,
+      "ms": 434,
       "executed": {
         "compiled": 1,
         "compileCached": 8,
@@ -534,7 +534,7 @@
     },
     "headerChangedBack": {
       "ok": true,
-      "ms": 91,
+      "ms": 137,
       "executed": {
         "compiled": 0,
         "compileCached": 9,
@@ -554,7 +554,7 @@
   "agentCorrection": {
     "deliberateCompileFailure": {
       "ok": false,
-      "ms": 132,
+      "ms": 207,
       "executed": {
         "compiled": 0,
         "compileCached": 8,
@@ -586,7 +586,7 @@
     },
     "afterCorrection": {
       "ok": true,
-      "ms": 86,
+      "ms": 178,
       "executed": {
         "compiled": 0,
         "compileCached": 9,
@@ -604,7 +604,7 @@
     },
     "deliberateLinkFailure": {
       "ok": false,
-      "ms": 272,
+      "ms": 391,
       "executed": {
         "compiled": 2,
         "compileCached": 7,
@@ -637,7 +637,7 @@
     },
     "afterRevert": {
       "ok": true,
-      "ms": 109,
+      "ms": 122,
       "executed": {
         "compiled": 0,
         "compileCached": 8,
@@ -692,7 +692,8 @@
         "hz": 261.62
       }
     },
-    "wallMs": 6351,
+    "navigation": null,
+    "wallMs": 8798,
     "screenshot": "<repo>\\system\\tests\\results\\screenshots\\build-template.bmp"
   }
 }

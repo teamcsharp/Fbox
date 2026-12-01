@@ -66,7 +66,7 @@ export function createBridgeRendererServices(deps: RendererDeps): RendererHandle
       const outcome = await identifyOverMidi(a, { ...req, timeouts: deps.timeouts });
       const devices = await media();
       return {
-        devices: outcome.devices.map((d) => ({ identity: d.identity, port: d.port, audioInput: matchAudioInput(d.port.name, devices) })),
+        devices: outcome.devices.map((d) => ({ identity: d.identity, port: d.port, audioInput: matchAudioInput(d.port.name, devices), wire: d.wire })),
         silent: outcome.silent,
         candidates: outcome.devices.length + outcome.silent.length,
       };

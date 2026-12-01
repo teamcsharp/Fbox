@@ -57,3 +57,4 @@ in several visual styles (Help → Changelog, or the FM1box icon in the top-left
 - export: File → Export customer copy writes a clean zip with the app, launcher, docs, licences and a hashed manifest
 - export: customer copies never contain settings, credentials, servers, backups, firmware library or models
 - docs: setup guide, licence audit, hardware profile and risk register
+- blender: optional Blender integration — a Blender 3.6–4.x add-on (sidebar tab FM1box: 240x240 pixel-exact scene setup with band guides, widget metadata and bindings, Import / Export / Validate, file-based live link) and a Blender panel in FM1box (detect, install add-on, export, open in Blender, import as one undo step, live reload, round-trip check); screens, widgets, bindings, focus order and motions survive a round trip as editable widgets, and marked 3D objects render to exact-size PNG assets. Verified headless with Blender 4.0.2; not validated on hardware

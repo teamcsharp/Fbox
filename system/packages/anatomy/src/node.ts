@@ -8,13 +8,16 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { z } from 'zod';
 import { SOURCE_LABEL, normalizeHubCatalog, normalizeSourcesSnapshot, readFwscIdentity } from '@fm1box/hub';
 import type { FirmwareRecord } from '@fm1box/hub';
-import { getHardwareProfile } from '@fm1box/project-model';
+import { cmd, getHardwareProfile, newId } from '@fm1box/project-model';
+import type { Command, Component, Widget } from '@fm1box/project-model';
+import { createWidget, getFont, measureText, validateProps } from '@fm1box/canvas';
 import { defineTool, fail } from '@fm1box/tools';
 import type { HostServices, ToolContext, ToolDef, ToolRegistry } from '@fm1box/tools';
 import type { AnalyzeResult, IndexEntry } from './engine.ts';
@@ -26,7 +29,31 @@ import { CAPABILITY_LABEL, ENTITY_KINDS, slugify } from './model.ts';
 import type { AnalysisSummary, AnalysisTarget, Entity } from './model.ts';
 import { planImport } from './reconstruct.ts';
 import type { RuntimeObservation } from './semantic.ts';
+import { toCanvasPlan } from './uistudy.ts';
+import type { UiElement, UiScreen } from './uistudy.ts';
 
+/** Result of `anatomy.widgetToComponent`. */
+export interface WidgetComponentResult {
+  applied: boolean;
+  componentId: string;
+  /** Id of the screen added with `addScreen`, else null. */
+  screenId: string | null;
+  name: string;
+  widgets: number;
+  /** Widgets placed from constant arguments of the original. */
+  positioned: number;
+  /** Widgets whose position the original computes: stacked for editing. */
+  stacked: number;
+  unmapped: Array<{ elementId: string; why: string }>;
+  unmappedTotal: number;
+  licence: string;
+  mappingConfidence: 'inferred';
+  notes: string[];
+  /** The project does not list this firmware yet (anatomy.importToProject adds the reference). */
+  firmwareRefMissing: boolean;
+}
+
+/** Options of {@link createAnatomyService}. */
 export interface AnatomyServiceOptions {
   /** Worker entry file. Default: worker.ts beside this module (source layout) or `<resources>/anatomy/anatomy-worker.mjs`. */
   workerEntry?: string | URL;
@@ -241,36 +268,119 @@ export class AnatomyService {
     return { ...report, applied: true, ops: command.ops.length };
   }
 
+  // -- widget study → editable component (OP-10) ------------------------------------------------
+  /**
+   * Turn studied UI elements (one drawing routine / name table, or chosen element ids) into an editable FM1box
+   * component: a group of canvas widgets (text, rect, line, ellipse, icon, image, meter, custom), never a bitmap,
+   * with provenance (firmware, version, source lines / addresses), the original's licence and the mapping confidence.
+   * Optionally also adds a screen with the same widgets. Firmware without a stated licence needs `acceptUnlicensed`.
+   */
+  async widgetToComponent(key: string, sel: { screenId?: string; elementIds?: string[] }, opts: { name?: string; addScreen?: boolean; acceptUnlicensed?: boolean; dryRun?: boolean } = {}, ctx?: Pick<ToolContext, 'source'>): Promise<WidgetComponentResult> {
+    const summary = await this.call<AnalysisSummary>('summary', [key]);
+    const { screen, elements } = await this.call<{ screen: UiScreen | null; elements: UiElement[] }>('uiElements', [key, sel]);
+    if (!summary.license && !opts.acceptUnlicensed) throw new AnatomyError('licence_unknown', `${summary.name} ${summary.version} states no licence: its UI is treated as all rights reserved.`, 'Pass acceptUnlicensed: true to copy it for private study (the component is marked "no licence"), or pick a firmware with a stated licence.');
+    const project = this.host.requireProject();
+    const notes0: string[] = [];
+    const display = getHardwareProfile(project.hardwareProfileId).display;
+    const W = display.width.value ?? 240, H = display.height.value ?? 240;
+    if (display.width.value === null || display.height.value === null) notes0.push('The project\'s display size is unknown: elements were clamped to 240x240.');
+    const plan = toCanvasPlan(elements, { width: W, height: H });
+    const notes: string[] = [...notes0];
+    const children: Widget[] = [];
+    for (const it of plan.items) {
+      let w = it.w, h = it.h;
+      if (it.type === 'text') { const font = getFont('6x8'); if (w === null) w = Math.max(6, measureText(String(it.props.text ?? ''), font, 1)); if (h === null) h = font.glyphH; }
+      const widget = createWidget(it.type, { id: newId('w'), name: it.name.slice(0, 64), x: it.x, y: it.y, w: w ?? undefined, h: h ?? undefined, props: it.props, bindings: it.binding ? { [it.binding.prop]: { source: it.binding.source, ref: it.binding.ref.slice(0, 120) } } : {} });
+      const issues = validateProps(it.type, widget.props);
+      if (issues.length) { for (const k of Object.keys(it.props)) if (issues.some((s) => s.startsWith(k))) delete widget.props[k]; widget.props = { ...widget.props }; notes.push(`${it.elementId}: ${issues.join('; ')} (library default used)`); }
+      children.push(widget);
+      for (const n of it.notes) if (notes.length < 80) notes.push(`${it.elementId}: ${n}`);
+    }
+    if (!children.length) throw new AnatomyError('nothing_convertible', `None of the ${elements.length} element(s) maps to an editable widget.`, 'Pick another screen (anatomy.widgets lists convertible counts).');
+    const minX = Math.min(...children.map((c) => c.x)), minY = Math.min(...children.map((c) => c.y));
+    const maxX = Math.max(...children.map((c) => c.x + c.w)), maxY = Math.max(...children.map((c) => c.y + c.h));
+    const label = opts.name ?? `${screen?.name ?? 'UI elements'} — ${summary.name} ${summary.version}`;
+    const root = createWidget('group', { id: newId('w'), name: label.slice(0, 64), x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) });
+    root.children = children.map((c) => ({ ...c, x: c.x - minX, y: c.y - minY }));
+    const r0 = screen?.routine ?? elements[0]!.routine;
+    const where = r0.file ? `${r0.file}:${r0.line}-${r0.endLine}` : r0.address !== undefined ? `0x${r0.address.toString(16)}` : undefined;
+    const licence = summary.license ?? 'NOASSERTION (no licence stated: private study only, do not distribute)';
+    const positioned = plan.items.filter((i) => !i.placed).length;
+    const component: Component = {
+      id: newId('cmp'), name: label.slice(0, 80), root,
+      provenance: {
+        origin: `anatomy:${summary.firmwareId}`, ...(summary.revision ? { revision: summary.revision } : {}), ...(where ? { path: where } : {}), license: licence, confidence: 'inferred',
+        note: `Widget study of ${summary.name} ${summary.version}: ${children.length} widget(s) from ${elements.length} element(s) drawn by ${r0.name}${where ? ` (${where})` : ''}; ${positioned} positioned from constant arguments, ${children.length - positioned} stacked. Source calls are verified-source; the widget mapping is inferred. Analysis ${key}.`,
+      },
+    };
+    const commands: Command[] = [cmd.saveComponent(component)];
+    let screenIdOut: string | null = null;
+    if (opts.addScreen) {
+      screenIdOut = newId('scr');
+      commands.push(cmd.addScreen(project, { id: screenIdOut, name: label.slice(0, 64), kind: 'screen', background: '#000000', widgets: children, notes: `Rebuilt from ${summary.name} ${summary.version} by the widget study. ${component.provenance!.note} Licence of the original: ${licence}.` }));
+    }
+    const fwRef = project.firmware.some((f) => f.id === summary.firmwareId) ? null : summary.firmwareId;
+    const result: WidgetComponentResult = {
+      applied: false, componentId: component.id, screenId: screenIdOut, name: component.name, widgets: children.length, positioned, stacked: children.length - positioned,
+      unmapped: plan.unmapped.slice(0, 40), unmappedTotal: plan.unmapped.length, licence, mappingConfidence: 'inferred', notes: notes.slice(0, 60), firmwareRefMissing: !!fwRef,
+    };
+    if (opts.dryRun) return result;
+    const merged: Command = { label: `Copy ${children.length} widget(s) from ${summary.name} ${summary.version}`, ops: commands.flatMap((c) => c.ops) };
+    this.host.apply(merged, ctx);
+    return { ...result, applied: true };
+  }
+
   // -- matrix ------------------------------------------------------------------------------------
-  matrixPaths(): { json: string; md: string } {
+  matrixPaths():{ json: string; md: string } {
     return { json: this.options.matrixJsonPath ?? join(this.cacheDir, 'matrix', 'firmware-matrix.json'), md: this.options.matrixMarkdownPath ?? join(this.cacheDir, 'matrix', 'firmware-compatibility.md') };
   }
   readMatrix(path = this.matrixPaths().json): FirmwareMatrix | null {
     try { return JSON.parse(readFileSync(path, 'utf8')) as FirmwareMatrix; } catch { return null; }
   }
 
-  /** Analyse every target, add the catalogue rows that have nothing local, write the JSON and the Markdown. */
-  async runMatrix(corpus: MatrixCorpus, opts: { jsonPath?: string; markdownPath?: string; force?: boolean; signal?: AbortSignal; onProgress?: (fraction: number, message: string) => void; generator?: string } = {}): Promise<FirmwareMatrix> {
-    const rows: MatrixRow[] = [];
+  /**
+   * Analyse every target, add the catalogue rows that have nothing local, write the JSON and the Markdown.
+   * Targets run on a pool of `concurrency` worker threads (default: up to 4, one less than the CPUs); targets of one
+   * firmware id run on the same worker in order, so they share its incremental fact cache. Analyses are cached by
+   * content hash, so a re-run only analyses what changed.
+   */
+  async runMatrix(corpus: MatrixCorpus, opts: { jsonPath?: string; markdownPath?: string; force?: boolean; signal?: AbortSignal; onProgress?: (fraction: number, message: string) => void; generator?: string; concurrency?: number } = {}): Promise<FirmwareMatrix> {
     const analysedNames = new Map<string, Set<string>>();
     const norm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
     const normV = (s: string): string => s.toLowerCase().replace(/^v/, '').replace(/[^a-z0-9.]+/g, '');
-    let i = 0;
-    for (const t of corpus.targets) {
+    const results: Array<MatrixRow | null> = corpus.targets.map(() => null);
+    const groups = new Map<string, number[]>();
+    corpus.targets.forEach((t, i) => (groups.get(t.target.firmwareId) ?? groups.set(t.target.firmwareId, []).get(t.target.firmwareId)!).push(i));
+    // biggest groups first so the pool finishes together
+    const queue = [...groups.values()].sort((a, b) => b.length - a.length);
+    const cpus = typeof availableParallelism === 'function' ? availableParallelism() : 2;
+    const n = Math.max(1, Math.min(opts.concurrency ?? Math.min(4, cpus - 1), queue.length || 1));
+    const pool: AnatomyService[] = [this];
+    for (let k = 1; k < n; k++) pool.push(new AnatomyService(this.host, { ...this.options, wasmPath: this.wasmPath }));
+    let done = 0;
+    const runOne = async (svc: AnatomyService, i: number): Promise<void> => {
+      const t = corpus.targets[i]!;
       if (opts.signal?.aborted) throw new AnatomyError('cancelled', 'Matrix run cancelled.');
-      const label = `${t.target.name} ${t.target.version}`;
-      opts.onProgress?.(i / Math.max(1, corpus.targets.length), `analysing ${label}`);
       try {
-        const r = await this.analyze(t.target, { force: opts.force, signal: opts.signal });
-        rows.push(rowFromSummary(r.summary, { family: t.family, author: t.author, listedBy: t.listedBy, packagePath: t.packageLabel ?? null, sourceAvailability: t.sourceAvailability }));
+        const r = await svc.analyze(t.target, { force: opts.force, signal: opts.signal });
+        results[i] = rowFromSummary(r.summary, { family: t.family, author: t.author, listedBy: t.listedBy, packagePath: t.packageLabel ?? null, sourceAvailability: t.sourceAvailability });
       } catch (err) {
         const e = err as { code?: string; message?: string };
         if (e.code === 'cancelled') throw err;
-        rows.push(rowFailed({ firmwareId: t.target.firmwareId, name: t.target.name, version: t.target.version, family: t.family, packagePath: t.packageLabel ?? null, listedBy: t.listedBy }, `${e.code ?? 'error'}: ${e.message ?? String(err)}`));
+        results[i] = rowFailed({ firmwareId: t.target.firmwareId, name: t.target.name, version: t.target.version, family: t.family, packagePath: t.packageLabel ?? null, listedBy: t.listedBy }, `${e.code ?? 'error'}: ${e.message ?? String(err)}`);
       }
+      done++;
+      opts.onProgress?.(done / Math.max(1, corpus.targets.length), `analysed ${t.target.name} ${t.target.version}`);
+    };
+    try {
+      await Promise.all(pool.map(async (svc) => { for (let g = queue.shift(); g; g = queue.shift()) for (const i of g) await runOne(svc, i); }));
+    } finally {
+      for (const svc of pool.slice(1)) await svc.dispose();
+    }
+    const rows: MatrixRow[] = results.filter((r): r is MatrixRow => !!r);
+    for (const t of corpus.targets) {
       (analysedNames.get(norm(t.target.name)) ?? analysedNames.set(norm(t.target.name), new Set()).get(norm(t.target.name))!).add(normV(t.target.version));
       for (const alias of t.aliases ?? []) (analysedNames.get(norm(alias)) ?? analysedNames.set(norm(alias), new Set()).get(norm(alias))!).add(normV(t.target.version));
-      i++;
     }
     // catalogue entries with nothing local: one row per firmware + version, merged across catalogues
     const pendingRows = new Map<string, MatrixRow>();
@@ -419,7 +529,9 @@ export function discoverLocalCorpus(vendorRoot: string, discoveryDir: string): M
     const cat = byLocalPath.get(r);
     let identity: string | null = null;
     try { identity = readFwscIdentity(new Uint8Array(readFileSync(file))); } catch { identity = null; }
-    const stock = identity ? /^FM-1_0(\d\d)$/.exec(identity) : null;
+    // a bootloader update package carries a stock-looking identity (FM-1_099): it is not a stock firmware release
+    const bootloader = /u-?boot|bootloader/i.test(basename(file));
+    const stock = identity && !bootloader ? /^FM-1_0(\d\d)$/.exec(identity) : null;
     const open = identity ? /^FM-1_8(\d{6})$/.exec(identity) : null;
     const dirName = basename(dirname(file));
     const fromFile = /^(.*?)[-_]v?(\d[\w.]*?)(?:[-_](?:[a-z0-9]+))*\.fwsc$/i.exec(basename(file));
@@ -474,7 +586,7 @@ function compactSummary(s: AnalysisSummary): Record<string, unknown> {
     capabilities: s.capabilities.map((c) => ({ id: c.id, label: CAPABILITY_LABEL[c.id], status: c.status, confidence: c.confidence, evidence: c.evidence.slice(0, 3), missing: c.missing.slice(0, 3) })),
     source: s.source ? { files: s.source.files, sourceFiles: s.source.sourceFiles, functions: s.source.functions, callEdges: s.source.callEdges, approximateFunctions: s.source.approximateFunctions, spdx: s.source.spdx } : null,
     binary: s.binary ? { identity: s.binary.identity, crcOk: s.binary.crcOk, appBytes: s.binary.appBytes, entry: s.binary.entry, disassembler: s.binary.disassembler, reachedPct: s.binary.reachedPct, linearPct: s.binary.decodedPct, functions: s.binary.functions, namedFunctions: s.binary.namedFunctions, strings: s.binary.strings, assets: s.binary.assets } : null,
-    entities: s.entities, cards: s.cards,
+    entities: s.entities, ui: s.ui, cards: s.cards,
     findings: s.findings.map((f) => ({ id: f.id, severity: f.severity, area: f.area, message: f.message.length > 240 ? f.message.slice(0, 237) + '...' : f.message })),
     blockers: s.blockers, nextSteps: s.nextSteps,
   };
@@ -607,6 +719,12 @@ export function anatomyTools(service: AnatomyService): ToolDef[] {
       handler: async (i) => q('assets', [await key(i)]),
     }),
     defineTool({
+      name: 'anatomy.assetPreview', family: 'anatomy', version: '1.0.0', permissions: [...read], readOnly: true,
+      description: 'PNG preview (base64) of one carved image-like asset, for display in the Anatomy panel. Every carved asset is a heuristic hit (inferred).',
+      input: Ref.extend({ id: z.string().min(1) }),
+      handler: async (i) => q('assetPreview', [await key(i), i.id]),
+    }),
+    defineTool({
       name: 'anatomy.compare', family: 'anatomy', version: '1.0.0', permissions: [...read], readOnly: true, timeoutMs: 120_000,
       description: 'Compare two analyses (two versions or two firmwares): entity-level differences, source-level function and file changes, binary function-level similarity (identical / changed / added / removed), strings, assets and layout.',
       input: z.object({ a: Ref, b: Ref }),
@@ -656,6 +774,29 @@ export function anatomyTools(service: AnatomyService): ToolDef[] {
         service.host.requireProject();
         const r = await wrap(service.importToProject(await key(i), { instruments: i.instruments, screens: i.screens, controls: i.controls, entityIds: i.entityIds, role: i.role, dryRun: i.dryRun }, ctx));
         return { ...r, unmapped: r.unmapped.slice(0, 60), unmappedTotal: r.unmapped.length };
+      },
+    }),
+    defineTool({
+      name: 'anatomy.widgets', family: 'anatomy', version: '1.0.0', permissions: [...read], readOnly: true,
+      description: 'Widget study (OP-10): the drawing primitives learned from the firmware, the drawing routines / name tables that use them, and — with screenId — every UI element of one screen (kind, geometry when constant, text, font, colours, bound state, controls, source line). Use the ids with anatomy.widgetToComponent.',
+      input: Ref.extend({ screenId: z.string().optional(), query: z.string().optional().describe('Filter screens by routine name, file or drawn text'), withGeometry: z.boolean().optional(), offset: z.number().int().min(0).default(0), limit: z.number().int().min(1).max(300).default(40) }),
+      handler: async (i) => {
+        const r = await q<any>('widgets', [await key(i), { screenId: i.screenId, query: i.query, withGeometry: i.withGeometry, offset: i.offset, limit: i.limit }]);
+        if (!r.screen) return r;
+        // compact element records for small models; anatomy.widgetToComponent reads the full ones
+        return { totals: r.totals, screen: { id: r.screen.id, name: r.screen.name, entityId: r.screen.entityId, routine: r.screen.routine, inputs: r.screen.inputs, bands: r.screen.bands, elements: r.screen.elements, withGeometry: r.screen.withGeometry, convertible: r.screen.convertible },
+          items: r.screen.items.slice(0, 200).map((e: UiElement) => ({ id: e.id, kind: e.kind, primitive: e.primitive, line: e.call.line, geometry: e.geometry, geometryNote: e.geometryNote, text: e.text, textExpr: e.textExpr, font: e.font, fg: e.colors.fg ?? e.colors.fgExpr, bg: e.colors.bg ?? e.colors.bgExpr, bound: e.bound.map((b) => `${b.role}=${b.expr}`).slice(0, 4), repeated: e.repeated, widget: e.mapping.widget, confidence: e.confidence, geometryConfidence: e.geometryConfidence })), itemsTotal: r.screen.items.length };
+      },
+    }),
+    defineTool({
+      name: 'anatomy.widgetToComponent', family: 'anatomy', version: '1.0.0', permissions: ['project.write'], timeoutMs: 60_000,
+      description: 'Copy studied UI elements of a firmware (one screen from anatomy.widgets, or element ids) into the open project as an editable component made of canvas widgets — never a flattened bitmap — with provenance (firmware, version, source lines), the original licence and the mapping confidence (inferred). addScreen also creates a screen with the widgets. Firmware without a stated licence needs acceptUnlicensed.',
+      input: Ref.extend({ screenId: z.string().optional(), elementIds: z.array(z.string()).max(400).optional(), name: z.string().max(80).optional(), addScreen: z.boolean().default(false), acceptUnlicensed: z.boolean().default(false), dryRun: z.boolean().default(false) }),
+      summarize: (i) => `Copy firmware widgets (${i.screenId ?? `${i.elementIds?.length ?? 0} elements`}) into the project as a component`,
+      handler: async (i, ctx) => {
+        service.host.requireProject();
+        if (!i.screenId && !i.elementIds?.length) fail('invalid_input', 'Pass screenId or elementIds.', { hint: 'anatomy.widgets lists screens and their element ids.' });
+        return wrap(service.widgetToComponent(await key(i), { screenId: i.screenId, elementIds: i.elementIds }, { name: i.name, addScreen: i.addScreen, acceptUnlicensed: i.acceptUnlicensed, dryRun: i.dryRun }, ctx));
       },
     }),
     defineTool({

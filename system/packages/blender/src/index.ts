@@ -22,12 +22,14 @@ import {
   type Command, type Project,
 } from '@fm1box/project-model';
 
+/** Package name (used in logs and the feature registry). */
 export const PACKAGE = '@fm1box/blender';
 
 // ---------------------------------------------------------------------------------------------
 // Schema
 // ---------------------------------------------------------------------------------------------
 
+/** Value of the `format` field that identifies an FM1box Scene IR document. */
 export const IR_FORMAT = 'fm1box-scene-ir';
 /** Bump on any incompatible change; additive optional fields do not bump it. */
 export const IR_VERSION = 1;
@@ -43,6 +45,7 @@ export const EXCHANGE = {
   report: 'blender.report.json',
 } as const;
 
+/** Every widget type the project model knows; any other IR type imports as `custom`. */
 export const WIDGET_TYPES: readonly WidgetType[] = WidgetType.options;
 
 /**
@@ -59,17 +62,22 @@ export const KNOWN_LOSSY: readonly string[] = [
   'animation channels with no FM1box equivalent (rotation, location Z, scale Z, colour ...) are not exported (reported as unsupported_channel)',
   'components: carried through verbatim, not editable in Blender',
   '3D source geometry of rendered assets exists only in the .blend; a scene rebuilt from IR shows the rendered PNG on a plane',
+  'provenance paths: an absolute local path (provenance.blendFile, asset/component provenance.path) is reduced to its file name on both sides, so no user or directory names enter a project',
 ];
 
 /** Intended on-device encoding of an image asset. `source` = not converted (fonts, samples, data). */
 export const IrTargetFormat = z.enum(['rgb565', 'mono1', 'palette16', 'palette256', 'gray4', 'source']);
+/** Intended on-device encoding of an image asset (see `IrTargetFormat`). */
 export type IrTargetFormat = z.infer<typeof IrTargetFormat>;
 
 const Opaque = z.record(z.string(), z.unknown());
 
+/** Pixel rectangle; y grows downwards. Top-level widgets: screen space; group children: relative to the group. */
 export const IrRect = z.object({ x: z.number().finite(), y: z.number().finite(), w: z.number().finite(), h: z.number().finite() });
+/** Pixel rectangle (see `IrRect`). */
 export type IrRect = z.infer<typeof IrRect>;
 
+/** A widget in the IR: a semantic, editable element (never a picture of one). */
 export interface IrWidget {
   /** Stable id (`fm1box_id` custom property in Blender). */
   id: string;
@@ -91,6 +99,7 @@ export interface IrWidget {
   blender?: Record<string, unknown>;
 }
 
+/** Schema of `IrWidget` (recursive: groups carry children). */
 export const IrWidget: z.ZodType<IrWidget> = z.lazy(() =>
   z.object({
     id: z.string().min(1),
@@ -109,6 +118,7 @@ export const IrWidget: z.ZodType<IrWidget> = z.lazy(() =>
   }),
 ) as z.ZodType<IrWidget>;
 
+/** A screen (menu, dialog, mode, overlay): widgets back to front plus the hardware focus order. */
 export const IrScreen = z.object({
   id: z.string().min(1),
   name: z.string(),
@@ -121,11 +131,15 @@ export const IrScreen = z.object({
   focusOrder: z.array(z.string()).default([]),
   blender: Opaque.optional(),
 });
+/** A screen of the IR (see `IrScreen`). */
 export type IrScreen = z.infer<typeof IrScreen>;
 
+/** A reusable widget tree; v1 carries components through Blender verbatim. */
 export const IrComponent = z.object({ id: z.string().min(1), name: z.string(), root: IrWidget, provenance: Provenance.optional() });
+/** A component of the IR (see `IrComponent`). */
 export type IrComponent = z.infer<typeof IrComponent>;
 
+/** An asset record. `role: "rendered"` marks PNGs the add-on rendered from a marked 3D object. */
 export const IrAsset = z.object({
   id: z.string().min(1),
   name: z.string(),
@@ -150,8 +164,10 @@ export const IrAsset = z.object({
   }).optional(),
   provenance: Provenance.optional(),
 });
+/** An asset of the IR (see `IrAsset`). */
 export type IrAsset = z.infer<typeof IrAsset>;
 
+/** A motion in project-model vocabulary: keyframe `t` in milliseconds, opacity 0..255. */
 export const IrMotion = z.object({
   id: z.string().min(1),
   name: z.string(),
@@ -164,8 +180,10 @@ export const IrMotion = z.object({
   spriteAssetId: z.string().optional(),
   timeUnit: z.literal('ms').default('ms'),
 });
+/** A motion of the IR (see `IrMotion`). */
 export type IrMotion = z.infer<typeof IrMotion>;
 
+/** A warning produced by an exporter or by validation; diagnostics never block an import. */
 export const IrDiagnostic = z.object({
   code: z.string(),
   severity: z.enum(['info', 'warning', 'error']).default('warning'),
@@ -173,8 +191,10 @@ export const IrDiagnostic = z.object({
   target: z.string().optional(),
   message: z.string(),
 });
+/** A diagnostic (see `IrDiagnostic`). */
 export type IrDiagnostic = z.infer<typeof IrDiagnostic>;
 
+/** The whole Scene IR document (format `fm1box-scene-ir`, integer `irVersion`). See IR.md. */
 export const SceneIr = z.object({
   format: z.literal(IR_FORMAT),
   irVersion: z.number().int(),
@@ -199,8 +219,10 @@ export const SceneIr = z.object({
     note: z.string().optional(),
   }),
 });
+/** A validated Scene IR document (see `SceneIr`). */
 export type SceneIr = z.infer<typeof SceneIr>;
 
+/** Error with a machine-readable code; tool handlers turn it into a tool failure with the same code. */
 export class IrError extends Error {
   constructor(readonly code: 'invalid_ir' | 'unsupported_version' | 'unsafe_path' | 'display_unknown' | 'not_found', message: string, readonly hint?: string) {
     super(message);
@@ -339,6 +361,7 @@ function readBlenderSettings(project: Project): BlenderSettings {
   return { scene: rec(raw.scene), screens: rec(raw.screens), widgets: rec(raw.widgets), assets: rec(raw.assets) };
 }
 
+/** Device encoding an asset gets when nobody chose one: icons 1-bit, images/sprites in the display format, the rest unconverted. */
 export function defaultTargetFormat(kind: IrAsset['kind'], colorFormat: string): IrTargetFormat {
   if (kind === 'icon') return 'mono1';
   if (kind === 'image' || kind === 'sprite') return colorFormat === 'mono1' ? 'mono1' : colorFormat === 'gray4' ? 'gray4' : 'rgb565';
@@ -363,6 +386,7 @@ export function estimateAssetBytes(asset: Pick<IrAsset, 'width' | 'height' | 'fr
 // Project -> IR
 // ---------------------------------------------------------------------------------------------
 
+/** Options for `projectToIr`. */
 export interface ProjectToIrOptions {
   /** Override the display (tests); by default it is read from the project's hardware profile. */
   display?: { width: number; height: number; colorFormat: string };
@@ -497,11 +521,13 @@ export function projectToIr(project: Project, screenIds?: readonly string[], opt
 // IR -> project commands
 // ---------------------------------------------------------------------------------------------
 
+/** Options for `planIrImport` / `irToProjectCommands`. */
 export interface ImportOptions {
   /** Delete widgets of the imported screens that are absent from the IR (default false: they are reported instead). */
   removeMissing?: boolean;
 }
 
+/** What an import changes, by id (shown in the panel and returned by blender.importScene). */
 export interface ImportSummary {
   screensAdded: string[];
   screensUpdated: string[];
@@ -518,6 +544,7 @@ export interface ImportSummary {
   opCount: number;
 }
 
+/** Commands of an import (valid in sequence), their summary and warnings. */
 export interface ImportPlan {
   commands: Command[];
   summary: ImportSummary;
@@ -787,6 +814,7 @@ export function mergeCommands(commands: readonly Command[], label: string): Comm
 // Structural diff
 // ---------------------------------------------------------------------------------------------
 
+/** One structural difference found by `diffIr`. */
 export interface IrChange {
   kind: 'added' | 'removed' | 'changed';
   entity: 'display' | 'screen' | 'widget' | 'component' | 'asset' | 'motion' | 'blender';
@@ -798,6 +826,7 @@ export interface IrChange {
   after?: unknown;
 }
 
+/** Result of `diffIr`. */
 export interface IrDiff {
   equal: boolean;
   changes: IrChange[];
@@ -808,6 +837,7 @@ export interface IrDiff {
   truncated: boolean;
 }
 
+/** Options for `diffIr`. */
 export interface DiffOptions {
   /** Absolute tolerance for numbers (rects, keyframe times and values). Default 0. */
   tolerance?: number;
@@ -927,6 +957,7 @@ export function diffIr(a: SceneIr, b: SceneIr, opts: DiffOptions = {}): IrDiff {
 // Design validation (mirrors addon/fm1box_blender/validate.py)
 // ---------------------------------------------------------------------------------------------
 
+/** Options for `validateIr`. */
 export interface ValidateOptions {
   assetByteBudget?: number;
 }
