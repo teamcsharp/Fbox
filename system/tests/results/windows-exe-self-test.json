@@ -1,11 +1,11 @@
 {
-  "product": "FM1box",
+  "product": "fBox",
   "version": "0.1.0",
   "platform": "win32",
   "arch": "x64",
   "electron": "45.5.0",
-  "ranAt": "2026-12-01T18:47:26.273Z",
-  "totalMs": 7637,
+  "ranAt": "2026-12-01T19:02:30.024Z",
+  "totalMs": 7268,
   "summary": {
     "pass": 12,
     "fail": 0,
@@ -16,7 +16,7 @@
       "id": "renderer",
       "title": "Renderer loads in the sandbox with the bridge",
       "status": "pass",
-      "ms": 125,
+      "ms": 32,
       "detail": {
         "url": "fm1box://app/index.html"
       }
@@ -27,7 +27,7 @@
       "status": "pass",
       "ms": 1,
       "detail": {
-        "name": "FM1box",
+        "name": "fBox",
         "version": "0.1.0",
         "platform": "win32",
         "arch": "x64",
@@ -35,7 +35,7 @@
         "chrome": "156.0.8078.109",
         "node": "24.22.3",
         "packaged": true,
-        "userData": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe3/u",
+        "userData": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe4/u",
         "skipFirstRunSetup": true
       }
     },
@@ -43,7 +43,7 @@
       "id": "system.detect",
       "title": "Hardware detection",
       "status": "pass",
-      "ms": 5039,
+      "ms": 4843,
       "detail": {
         "os": "Windows 11 Pro (10.0.22621)",
         "arch": "x64",
@@ -65,8 +65,8 @@
         "disks": [
           {
             "role": "workspace",
-            "path": "C:\\Users\\Ehm Ecks\\Documents\\FM1box",
-            "freeGiB": 198.1
+            "path": "C:\\Users\\Ehm Ecks\\Documents\\fBox",
+            "freeGiB": 198
           },
           {
             "role": "models",
@@ -75,13 +75,13 @@
           },
           {
             "role": "cache",
-            "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe3\\u\\cache",
-            "freeGiB": 198.1
+            "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe4\\u\\cache",
+            "freeGiB": 198
           },
           {
             "role": "appData",
-            "path": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe3/u",
-            "freeGiB": 198.1
+            "path": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe4/u",
+            "freeGiB": 198
           }
         ],
         "audioEndpoints": 8,
@@ -94,9 +94,9 @@
       "id": "system.dependencies",
       "title": "Existing tools discovery",
       "status": "pass",
-      "ms": 2316,
+      "ms": 2238,
       "detail": {
-        "discoveredAt": "2026-12-01T18:47:26.116Z",
+        "discoveredAt": "2026-12-01T19:02:29.869Z",
         "dependencies": [
           {
             "id": "ollama",
@@ -131,7 +131,7 @@
             "need": "restricted",
             "version": null,
             "detail": "Ghidra was not found. It is only needed for binary disassembly/decompilation in Firmware Anatomy.",
-            "remediation": "Download Ghidra from https://github.com/NationalSecurityAgency/ghidra/releases, unpack it anywhere and point FM1box at the folder (Settings → Dependencies → Import), or set GHIDRA_INSTALL_DIR."
+            "remediation": "Download Ghidra from https://github.com/NationalSecurityAgency/ghidra/releases, unpack it anywhere and point fBox at the folder (Settings → Dependencies → Import), or set GHIDRA_INSTALL_DIR."
           },
           {
             "id": "java",
@@ -149,7 +149,7 @@
             "need": "required",
             "version": null,
             "detail": "zig toolchain was not found (host and WASM builds).",
-            "remediation": "FM1box can download the official zig toolchain from ziglang.org (checksum-verified) into its tools directory: Setup → Firmware tooling."
+            "remediation": "fBox can download the official zig toolchain from ziglang.org (checksum-verified) into its tools directory: Setup → Firmware tooling."
           },
           {
             "id": "git",
@@ -194,7 +194,7 @@
             "need": "restricted",
             "version": null,
             "detail": "No JieLi toolchain folder is configured.",
-            "remediation": "Install JieLi Windows toolchain 2.5.3 yourself (see the official FM-1 SDK README) and import its `pi32` folder (normally C:\\JL\\pi32) in Settings → Dependencies. FM1box does not redistribute it: its licence terms are unknown."
+            "remediation": "Install JieLi Windows toolchain 2.5.3 yourself (see the official FM-1 SDK README) and import its `pi32` folder (normally C:\\JL\\pi32) in Settings → Dependencies. fBox does not redistribute it: its licence terms are unknown."
           }
         ]
       }
@@ -203,7 +203,7 @@
       "id": "tools",
       "title": "Tool registry",
       "status": "pass",
-      "ms": 16,
+      "ms": 17,
       "detail": {
         "tools": 326
       }
@@ -214,19 +214,19 @@
       "status": "pass",
       "ms": 14,
       "detail": {
-        "id": "prj_mx51u6rf11qeds",
+        "id": "prj_mx52dk3q189rvg",
         "name": "Self test",
         "revision": 1,
         "hardwareProfileId": "fm1",
         "screens": [
           {
-            "id": "scr_mx51u6rj2371kj",
+            "id": "scr_mx52dk3u295fec",
             "name": "Main",
             "kind": "screen",
             "widgets": 0
           }
         ],
-        "initialScreen": "scr_mx51u6rj2371kj",
+        "initialScreen": "scr_mx52dk3u295fec",
         "transitions": 0,
         "instruments": [],
         "graphs": [],
@@ -239,20 +239,20 @@
       "id": "screen.render",
       "title": "Render a screen to pixels",
       "status": "pass",
-      "ms": 30,
+      "ms": 26,
       "detail": {
-        "path": "reports/screen-main-scr-mx51u6rj2371kj.png",
-        "absolutePath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe3\\w\\Self-test\\reports\\screen-main-scr-mx51u6rj2371kj.png",
-        "sha256": "6f38604d7f7e08e4176bb58088338e3a1778f7897b9816c266640aff4c001bfe",
-        "pixelHash": "f932e0effb03428e",
+        "path": "reports/screen-main-scr-mx52dk3u295fec.png",
+        "absolutePath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe4\\w\\Self-test\\reports\\screen-main-scr-mx52dk3u295fec.png",
+        "sha256": "20504d0fba07922b3adda30709e1d98df7b515c3842afe435cf138aa8b3d06c4",
+        "pixelHash": "fd8ed26d71bde5d3",
         "width": 240,
         "height": 240,
-        "pngBytes": 317,
-        "nonBackgroundPixels": 79,
+        "pngBytes": 306,
+        "nonBackgroundPixels": 52,
         "bandRows": 16,
         "contentBands": "100000000000000",
         "bandPixels": [
-          79,
+          52,
           0,
           0,
           0,
@@ -294,7 +294,7 @@
         "lines": [
           {
             "category": "appFlash",
-            "used": 833,
+            "used": 831,
             "limit": 453921,
             "percent": 0.2,
             "source": "estimate",
@@ -306,7 +306,7 @@
               },
               {
                 "label": "Screen \"Main\"",
-                "value": 57
+                "value": 55
               }
             ]
           },
@@ -402,7 +402,7 @@
       "id": "dsp",
       "title": "Render audio from a built-in instrument",
       "status": "pass",
-      "ms": 62,
+      "ms": 60,
       "detail": {
         "instrument": "fm1box.fmBell",
         "audio": {
@@ -412,7 +412,7 @@
           "bits": 16,
           "sampleRate": 44100,
           "frames": 26460,
-          "graphId": "gr_mx51u6t854fkuy",
+          "graphId": "gr_mx52dk5e55663t",
           "voices": 8,
           "events": 2,
           "analysis": {
@@ -439,7 +439,7 @@
       "id": "hub",
       "title": "Firmware catalogs offline",
       "status": "pass",
-      "ms": 4,
+      "ms": 6,
       "detail": {
         "felucca": 159
       }
@@ -448,7 +448,7 @@
       "id": "emulator",
       "title": "Boot a firmware in the emulator",
       "status": "skipped",
-      "ms": 0,
+      "ms": 1,
       "detail": "no firmware package in the local library"
     },
     {
