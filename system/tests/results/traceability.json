@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-01T16:16:53.126Z",
+  "generatedAt": "2026-12-01T18:48:45.292Z",
   "total": 232,
   "counts": {
-    "IN PROGRESS": 109,
-    "PASS": 27,
-    "NOT STARTED": 92,
-    "BLOCKED": 4
+    "PASS": 106,
+    "IN PROGRESS": 58,
+    "BLOCKED": 5,
+    "NOT STARTED": 63
   },
   "problems": [],
   "requirements": [
@@ -18,8 +18,11 @@
         "system/scripts/place-exe.mjs"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/windows-exe-self-test.json",
+        "system/distribution/artifacts/fbox.exe.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-2",
@@ -30,8 +33,10 @@
         "docs/"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "docs/HANDOFF.md"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-3",
@@ -42,7 +47,10 @@
         "system/packages/anatomy"
       ],
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "system/tests/results/hub-official-versions.json",
+        "system/tests/results/firmware-matrix.json"
+      ],
       "status": "IN PROGRESS"
     },
     {
@@ -55,7 +63,10 @@
         "system/packages/composer"
       ],
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "system/tests/results/firmware-matrix.json",
+        "system/tests/results/composer-g5.json"
+      ],
       "status": "IN PROGRESS"
     },
     {
@@ -64,11 +75,18 @@
       "requirement": "Use and emulate each firmware in-app; view, read, examine, export and compare documentation across projects",
       "implementation": [
         "system/packages/hub",
-        "system/packages/twin"
+        "system/packages/twin",
+        "system/packages/docs"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/12-hub.e2e.mjs",
+        "system/tests/e2e/21-twin.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-12-.json",
+        "system/tests/results/e2e-results-21-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-6",
@@ -77,20 +95,27 @@
       "implementation": [
         "system/packages/hub/src/ui.tsx"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/12-hub.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/screenshots/firmware-workbench.png"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-7",
       "section": "Operator directives",
       "requirement": "Runs on Linux and macOS as well; an `sh` launcher script in the root for Linux",
       "implementation": [
-        "fbox.sh"
+        "fbox.sh",
+        "system/scripts/spark-acceptance.sh"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/spark-self-test.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-9",
@@ -198,10 +223,12 @@
       "section": "Operator directives",
       "requirement": "Functions, modules and tools carry docstrings; UI controls carry tooltips; a coverage report measures both",
       "implementation": [
-        "system/packages/docs"
+        "system/scripts/gen-api-docs.mjs"
       ],
       "tests": [],
-      "evidence": [],
+      "evidence": [
+        "system/tests/results/doc-coverage.json"
+      ],
       "status": "IN PROGRESS"
     },
     {
@@ -246,54 +273,75 @@
         "system/packages/anatomy",
         "system/packages/composer"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/40-composer.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/firmware-matrix.json",
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-10.2",
       "section": "Operator directives",
       "requirement": "Widgets and other elements can be copied from firmware into custom projects as editable components",
       "implementation": [
-        "system/packages/composer"
+        "system/packages/anatomy",
+        "system/packages/canvas"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/10-canvas.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "OP-10.3",
       "section": "Operator directives",
       "requirement": "Custom firmware can be built from amalgamated elements of several favourite firmwares",
       "implementation": [
-        "system/packages/composer",
-        "system/packages/sdk"
+        "system/packages/composer"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/40-composer.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-8.1",
       "section": "Operator directives",
       "requirement": "Interface with attached FM-1 devices and capture audio from them (USB audio input)",
       "implementation": [
-        "system/packages/twin"
+        "system/packages/twin/src/hardware"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/20-twin-hardware.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/twin-hardware-capture.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-8.2",
       "section": "Operator directives",
       "requirement": "Capture music (MIDI performance, clock, transport) from attached FM-1 devices",
       "implementation": [
-        "system/packages/twin"
+        "system/packages/twin/src/hardware"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/20-twin-hardware.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/twin-hardware-capture.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-8.3",
@@ -315,11 +363,15 @@
       "requirement": "Examine extracted firmware (package/flash layout, anatomy, comparison with known releases)",
       "implementation": [
         "system/packages/hub",
-        "system/packages/anatomy"
+        "system/packages/anatomy",
+        "system/packages/bridge"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/firmware-matrix.json",
+        "system/tests/results/bridge-hardware.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "OP-8.5",
@@ -345,8 +397,11 @@
       "tests": [
         "system/tests/e2e/01-foundation.e2e.mjs"
       ],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/windows-exe-self-test.json",
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R1.2",
@@ -376,9 +431,9 @@
       ],
       "tests": [],
       "evidence": [
-        "docs/discovery/models-and-providers.md"
+        "system/tests/results/agent-live.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R1.5",
@@ -387,9 +442,13 @@
       "implementation": [
         "system/packages/editor/src/ui.tsx"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/02-shell.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-02-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R1.6",
@@ -402,7 +461,7 @@
       "evidence": [
         "docs/discovery/models-and-providers.md"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R1.7",
@@ -429,7 +488,7 @@
       "evidence": [
         "system/tests/results/e2e-results.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R2.2",
@@ -449,9 +508,13 @@
       "implementation": [
         "system/apps/desktop/src/renderer"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/02-shell.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-02-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R2.4",
@@ -504,7 +567,7 @@
         "system/tests/results/unit-results.json",
         "system/tests/results/e2e-results.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R2.8",
@@ -552,9 +615,13 @@
       "implementation": [
         "system/packages/runtime"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/13-setup.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-13-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R3.2",
@@ -564,8 +631,11 @@
         "system/packages/runtime"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/system-detect.json",
+        "system/tests/results/spark-self-test.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R3.3",
@@ -575,8 +645,10 @@
         "system/packages/runtime"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/system-detect.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R3.4",
@@ -654,9 +726,13 @@
       "implementation": [
         "system/packages/runtime"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/13-setup.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-13-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R3.11",
@@ -677,8 +753,10 @@
         "system/packages/agent"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/agent-live.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R4.2",
@@ -688,8 +766,10 @@
         "system/packages/agent"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/agent-live.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R4.3",
@@ -820,9 +900,13 @@
       "implementation": [
         "system/packages/canvas"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/10-canvas.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.5",
@@ -832,8 +916,10 @@
         "system/packages/instruments"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/dsp-benchmark.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.6",
@@ -842,9 +928,13 @@
       "implementation": [
         "system/packages/motion"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/11-motion.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-11-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.7",
@@ -855,8 +945,11 @@
         "system/packages/anatomy"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/firmware-matrix.json",
+        "system/tests/results/hub-official-versions.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.8",
@@ -891,9 +984,13 @@
       "implementation": [
         "system/packages/twin"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/21-twin.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/twin-bench.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.11",
@@ -903,8 +1000,10 @@
         "system/packages/twin"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/twin-hardware-capture.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.12",
@@ -924,9 +1023,13 @@
       "implementation": [
         "system/packages/budget"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/14-budget.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-14-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.4.14",
@@ -936,17 +1039,23 @@
         "system/packages/bridge"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/bridge-hardware.json"
+      ],
+      "status": "IN PROGRESS"
     },
     {
       "id": "R5.4.15",
       "section": "§5 Small-model harness and tool system",
       "requirement": "Tools: tests and evidence reports",
-      "implementation": [],
+      "implementation": [
+        "system/apps/desktop/src/main/testing.ts"
+      ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/e2e-results.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R5.5",
@@ -1023,9 +1132,13 @@
         "system/apps/desktop/src/renderer",
         "system/packages/canvas"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/10-canvas.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R6.2",
@@ -1057,9 +1170,13 @@
       "implementation": [
         "system/apps/desktop/src/renderer"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/02-shell.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/screenshots/shell-workspace-screens.png"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R6.5",
@@ -1068,9 +1185,13 @@
       "implementation": [
         "system/apps/desktop/src/renderer"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/02-shell.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-02-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R6.6",
@@ -1146,8 +1267,10 @@
         "system/packages/instruments"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/dsp-benchmark.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R7.7",
@@ -1184,9 +1307,13 @@
       "implementation": [
         "system/packages/canvas"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/10-canvas.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R8.2",
@@ -1211,9 +1338,13 @@
       "implementation": [
         "system/packages/canvas"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/10-canvas.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R8.4",
@@ -1245,9 +1376,13 @@
       "implementation": [
         "system/packages/motion"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/11-motion.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-11-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R8.7",
@@ -1256,9 +1391,13 @@
       "implementation": [
         "system/packages/motion"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/11-motion.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-11-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R8.8",
@@ -1306,11 +1445,13 @@
       "implementation": [
         "system/packages/hub"
       ],
-      "tests": [],
-      "evidence": [
-        "docs/discovery/firmware-hub.md"
+      "tests": [
+        "system/tests/e2e/12-hub.e2e.mjs"
       ],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/e2e-results-12-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R9.2",
@@ -1319,9 +1460,13 @@
       "implementation": [
         "system/packages/hub"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/12-hub.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/screenshots/hub-media-browser.png"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R9.3",
@@ -1331,8 +1476,10 @@
         "system/packages/hub"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/hub-official-versions.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R9.4",
@@ -1341,9 +1488,13 @@
       "implementation": [
         "system/packages/hub"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "tests": [
+        "system/tests/e2e/12-hub.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-12-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R9.5",
@@ -1368,7 +1519,7 @@
       "evidence": [
         "docs/discovery/firmware-hub-catalog.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R10.1",
@@ -1486,8 +1637,10 @@
         "system/packages/composer"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R11.2",
@@ -1519,8 +1672,10 @@
         "system/packages/composer"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R11.5",
@@ -1530,8 +1685,10 @@
         "system/packages/composer"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R12.1",
@@ -1540,9 +1697,13 @@
       "implementation": [
         "system/packages/twin"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/21-twin.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-21-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R12.2",
@@ -1552,8 +1713,10 @@
         "system/packages/twin"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/twin-bench.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R12.3",
@@ -1585,8 +1748,10 @@
         "system/packages/twin"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/twin-hardware-capture.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R12.6",
@@ -1681,8 +1846,10 @@
         "system/packages/sdk"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/build-project.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R13.5",
@@ -1727,9 +1894,13 @@
       "implementation": [
         "system/packages/budget"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/14-budget.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-14-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R14.2",
@@ -1738,9 +1909,13 @@
       "implementation": [
         "system/packages/budget"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/14-budget.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-14-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R14.3",
@@ -1749,9 +1924,13 @@
       "implementation": [
         "system/packages/budget"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/14-budget.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-14-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R14.4",
@@ -1774,9 +1953,13 @@
       "implementation": [
         "system/packages/budget"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/14-budget.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-14-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R15.1",
@@ -1791,7 +1974,7 @@
       "evidence": [
         "system/tests/results/bridge-hardware.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R15.2",
@@ -1837,12 +2020,12 @@
         "system/packages/bridge"
       ],
       "tests": [
-        "system/packages/tools/src/registry.test.ts"
+        "system/tests/e2e/02-shell.e2e.mjs"
       ],
       "evidence": [
-        "system/tests/results/unit-results.json"
+        "system/tests/results/e2e-results-02-.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "R15.6",
@@ -1939,9 +2122,13 @@
       "implementation": [
         "system/packages/project-model"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/03-archives.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-03-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R16.7",
@@ -1950,9 +2137,13 @@
       "implementation": [
         "system/packages/project-model"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/03-archives.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-03-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R16.8",
@@ -1961,9 +2152,13 @@
       "implementation": [
         "system/packages/project-model"
       ],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/03-archives.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-03-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R16.9",
@@ -1974,10 +2169,12 @@
         "system/packages/tools/src/policy.ts"
       ],
       "tests": [
-        "system/packages/tools/src/registry.test.ts"
+        "system/tests/e2e/04-security-negative.e2e.mjs"
       ],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/e2e-results-04-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R16.10",
@@ -1987,8 +2184,10 @@
         "docs/licenses.md"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "docs/licenses.md"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R17.1",
@@ -2055,9 +2254,11 @@
         "system/tests/e2e/01-foundation.e2e.mjs"
       ],
       "evidence": [
-        "system/tests/results/e2e-results.json"
+        "system/tests/results/e2e-results-01-.json",
+        "system/tests/results/agent-live.json",
+        "system/tests/results/e2e-results-13-.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "G2",
@@ -2082,8 +2283,13 @@
       "requirement": "Visual studio: drag/drop widgets, parameter bindings, DSP graph, screen flow, transitions, Blender round-trip, resource bar, deployment explorer",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/e2e-results-10-.json",
+        "system/tests/results/e2e-results-11-.json",
+        "system/tests/results/blender-roundtrip.json",
+        "system/tests/results/e2e-results-14-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "G4",
@@ -2091,8 +2297,12 @@
       "requirement": "Firmware lab: Hub import, semantic analysis, source/binary classification, searchable inventory, per-release matrix, emulator evidence",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/firmware-matrix.json",
+        "system/tests/results/emu-smoke.json",
+        "system/tests/results/e2e-results-12-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "G5",
@@ -2100,8 +2310,10 @@
       "requirement": "Composition: extract an independently tested component, combine two compatible firmware sources, rebuild, regression test",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/composer-g5.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "G6",
@@ -2109,8 +2321,11 @@
       "requirement": "Hardware: device detection, verified backup, safety gates, approved deployment, post-flash evidence, validated recovery procedure",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/bridge-hardware.json",
+        "docs/recovery.md"
+      ],
+      "status": "BLOCKED"
     },
     {
       "id": "G7",
@@ -2138,8 +2353,11 @@
         "docs/backlog.md"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "docs/backlog.md",
+        "docs/HANDOFF.md"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R18.2",
@@ -2156,8 +2374,10 @@
       "requirement": "Install and launch Electron app",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/windows-exe-self-test.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A2",
@@ -2165,8 +2385,10 @@
       "requirement": "Detect hardware",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/system-detect.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A3",
@@ -2174,8 +2396,10 @@
       "requirement": "Discover/provision Ollama and a compatible 4–7B model",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/agent-live.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A4",
@@ -2183,8 +2407,10 @@
       "requirement": "Discover and test an authorized LAN inference endpoint",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "system/tests/results/agent-live.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "A5",
@@ -2372,17 +2598,23 @@
       "requirement": "The same journey on DGX Spark ARM64",
       "implementation": [],
       "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "evidence": [
+        "system/tests/results/spark-self-test.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N1",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Negative: invalid packages",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/06-hub-runtime.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-06-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N2",
@@ -2398,9 +2630,13 @@
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Negative: over-budget firmware",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/14-budget.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-14-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N4",
@@ -2443,7 +2679,7 @@
       "evidence": [
         "system/tests/results/e2e-results.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "N8",
@@ -2459,16 +2695,20 @@
       "evidence": [
         "system/tests/results/e2e-results.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "N9",
       "section": "§19 Acceptance journey (Windows consumer system and DGX Spark ARM64)",
       "requirement": "Negative: unsafe archive paths",
       "implementation": [],
-      "tests": [],
-      "evidence": [],
-      "status": "NOT STARTED"
+      "tests": [
+        "system/tests/e2e/03-archives.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-03-.json"
+      ],
+      "status": "PASS"
     },
     {
       "id": "N10",
@@ -2510,7 +2750,7 @@
       "evidence": [
         "system/tests/results/e2e-results.json"
       ],
-      "status": "IN PROGRESS"
+      "status": "PASS"
     },
     {
       "id": "N14",
@@ -2539,8 +2779,14 @@
         "docs/architecture.md"
       ],
       "tests": [],
-      "evidence": [],
-      "status": "IN PROGRESS"
+      "evidence": [
+        "docs/architecture.md",
+        "docs/setup.md",
+        "docs/recovery.md",
+        "docs/release.md",
+        "docs/user-guide.md"
+      ],
+      "status": "PASS"
     },
     {
       "id": "R20.2",
