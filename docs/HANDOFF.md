@@ -214,3 +214,20 @@ Open work, in priority order:
   the user guide's paragraphs as group headlines with "0 FEATURES" and repeats the paragraph text below. For
   documents without bullet lists under H2, the style should use H2 as groups and paragraphs/H3 as feature rows
   (never a group with 0 features), and must not duplicate the paragraph. Fix in `packages/docs` styles + test.
+
+- **OP-22 — h1-style animated instrument pictures from Blender meshes (not started).** Goal: the operator pastes
+  or exports a mesh from Blender and it becomes a 2D "instrument picture" on the 240×240 screen that animates with
+  the sound and the controls, like h1 (handy-1, Jake Handy, MIT — study its source once the templates engineer has
+  cloned it). Build on what exists: `packages/blender` (Scene IR v1, add-on, round-trip), `packages/canvas`
+  (widgets, `custom` draw-op widget, bindings, `twin.liveValues` Live mode), `packages/motion` (keyframes), and
+  the SDK's C band renderer. Proposed design: (1) a new `mesh2d` widget type: flattened 2D mesh (vertices + edges
+  / filled triangles, palette) stored as an asset, rendered by the TS rasterizer and the C band renderer with
+  integer math; (2) animation channels bound like any widget property — per-vertex-group transforms (rotate /
+  scale / offset / colour / line length) driven by audio level, note-on, envelope, LFO, CC or parameter bindings,
+  plus keyframed loops; (3) Blender side: an add-on operator "Copy as fBox 2D mesh" (orthographic projection of
+  the selected mesh, vertex groups → animation groups, materials → palette) to the clipboard and to the IR, and
+  a paste handler in the screen editor (`Ctrl+V` of the clipboard payload creates the widget); (4) budget costs
+  (vertices, triangles per band, RAM for state) with "unsupported" flags; (5) a template "Instrument pictures
+  (h1 style)" that shows a few animated mesh instruments wired to the FM1box DSP graphs. Evidence: canvas + C
+  pixel equivalence for `mesh2d`, a Blender headless round-trip, an emulator boot showing the animation reacting
+  to MIDI.

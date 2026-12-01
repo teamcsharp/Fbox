@@ -29,6 +29,7 @@ This file is the PM's checkpoint: update it whenever a task changes state. Statu
 | OP-19 | 2026-12-01 | Update the changelog and documentation with every commit, including the intended-use conventions and the MCP interface glossary and reference guide. |
 | OP-20 | 2026-12-01 | Starter templates for editing, based on popular firmwares, that can be dissected and examined. |
 | OP-21 | 2026-12-01 | Add a documentation viewing style like https://illuminus5.github.io/skiff/learn/#sounds , and let fBox assimilate ANY documentation style it is given (a URL or file) into a reusable style template for the docs viewer and the generated firmware docs. |
+| OP-22 | 2026-12-01 | Make templates in the h1 style: copy/paste meshes from Blender and use the 2D meshes to build 2D layouts that represent instruments and their activity (animated, sound- and knob-driven pictures), alongside the other firmware methods. |
 | OP-10 | 2026-12-01 | Use any element from any extracted firmware to expand or make custom firmware: analyze and study widgets, copy them into custom projects, and build firmware from amalgamated functions, features, options and behaviours of favourite firmwares. |
 
 ## Operator decisions (2026-12-01)

@@ -1,6 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getDialog, listPanels, listWorkbenchTabs, registerWorkbenchTab, setBridge } from '@fm1box/editor/ui';
+import { getDialog, listPanels, listWorkbenchTabs, registerDialog, registerWorkbenchTab, setBridge } from '@fm1box/editor/ui';
 import { normalizeHubCatalog } from './catalog';
 import { compareDocs, parseMarkdown } from './docs';
 import { buildFwsc, describeFwsc, hexDump, parseFwsc } from './fwsc';
@@ -93,6 +93,21 @@ describe('FirmwareHubPanel (renderToString smoke)', () => {
     expect(html).toContain('fm-list-item hub-row');
     expect(html).toContain('the next refresh is allowed at 12:00');
     expect(html).toMatch(/Download(<!-- -->)? ?(<!-- -->)?1\.8\.4/);
+  });
+
+  it('every flashable card and list row, the details pane and the workbench header offer "Flash to FM-1" (OP-18)', () => {
+    registerDialog('bridge.flash', { title: 'Flash firmware to FM-1', component: () => null });
+    for (const view of ['grid', 'list'] as const) {
+      useHubUi.setState({ view, selectedId: 'hub:felucca' });
+      const html = renderToString(<FirmwareHubPanel />);
+      const buttons = html.match(/<button[^>]*data-testid="hub-flash"[^>]*>/g) ?? [];
+      const flashable = catalog.records.filter((r) => r.capability !== 'docs-only' && r.importStatus !== 'withdrawn').length;
+      expect(buttons.length, view).toBe(flashable + 1); // every flashable card + the details pane
+      expect(buttons.every((b) => /title="Flash [^"]+ to the connected FM-1/.test(b) && !/disabled/.test(b))).toBe(true);
+      expect(html).not.toMatch(/data-testid="hub-flash" data-id="hub:groove-os"/); // documentation only: nothing to flash
+    }
+    const wb = renderToString(<FirmwareWorkbench props={{ firmwareId: 'hub:felucca', version: '1.8.4' }} />);
+    expect(wb).toMatch(/data-testid="hub-flash" data-id="hub:felucca"[^>]*title="Flash Felucca 1\.8\.4 to the connected FM-1/);
   });
 });
 

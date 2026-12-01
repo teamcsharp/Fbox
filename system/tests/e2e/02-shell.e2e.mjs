@@ -456,7 +456,7 @@ export const tests = {
     } finally { await a.cleanup(); }
   },
 
-  async 'approval (real tool call): flash needs the typed word; Deny → not_approved; Approve runs the tool; every call asks again'({ launchApp }) {
+  async 'approval (real tool call): flash is a one-click confirm (no typed word, OP-18); Deny → not_approved; Approve runs the tool; every call asks again'({ launchApp }) {
     const a = await launchApp();
     const errors = watch(a.page);
     const { page } = a;
@@ -483,7 +483,9 @@ export const tests = {
       assert.equal(await page.isVisible('[data-testid="approval-input"]'), false, 'input JSON is collapsed by default');
       await page.click('[data-testid="approval-input-toggle"]');
       assert.match(await page.textContent('[data-testid="approval-input"]'), /"label": "image A"/);
-      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true, 'flash cannot be approved without the typed word');
+      assert.equal(await page.locator('[data-testid="approval-flash-confirm"]').count(), 0, 'no typed confirmation word any more (OP-18)');
+      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), false, 'flash is approved with one click');
+      assert.match(await page.textContent('[data-testid="approval-approve"]'), /Flash device/);
       await a.shot('shell-approval-flash');
       await page.click('[data-testid="approval-deny"]');
       const denied = await first;
@@ -491,22 +493,17 @@ export const tests = {
       assert.equal(denied.error.code, 'not_approved');
       await page.waitForSelector(modal, { state: 'detached' });
 
-      // 2) the same call again asks again (never cached); Approve needs the exact word, then the tool runs
+      // 2) the same call again asks again (never cached); one click on Approve runs the tool
       const second = invoke('image B');
       await page.waitForSelector(modal);
       assert.match(await page.textContent('[data-testid="approval-summary"]'), /image B/);
-      assert.equal(await page.inputValue('[data-testid="approval-flash-confirm"]'), '');
-      await page.fill('[data-testid="approval-flash-confirm"]', 'flash');
-      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true, 'the confirmation word is case-sensitive');
-      await page.fill('[data-testid="approval-flash-confirm"]', 'FLASH');
-      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), false);
       await page.click('[data-testid="approval-approve"]');
       const approved = await second;
       assert.equal(approved.ok, true, JSON.stringify(approved));
       assert.deepEqual(approved.data, { simulated: true, flashed: false, label: 'image B' });
       await page.waitForSelector(modal, { state: 'detached' });
 
-      // 3) two invocations → two prompts, answered one at a time; the typed word does not carry over
+      // 3) two invocations → two prompts, answered one at a time; an approval never carries over to the next call
       const third = invoke('image C');
       const fourth = invoke('image D');
       await page.waitForFunction(() => /1 more waiting/.test(document.querySelector('[data-testid="approval-modal"] .fm-modal-title')?.textContent ?? ''));
@@ -515,9 +512,6 @@ export const tests = {
       assert.equal((await third).error?.code, 'not_approved');
       await page.waitForFunction(() => /image D/.test(document.querySelector('[data-testid="approval-summary"]')?.textContent ?? ''));
       assert.doesNotMatch(await page.textContent(`${modal} .fm-modal-title`), /more waiting/);
-      assert.equal(await page.inputValue('[data-testid="approval-flash-confirm"]'), '', 'a new prompt starts unconfirmed');
-      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true);
-      await page.fill('[data-testid="approval-flash-confirm"]', 'FLASH');
       await page.click('[data-testid="approval-approve"]');
       assert.deepEqual((await fourth).data, { simulated: true, flashed: false, label: 'image D' });
       await page.waitForSelector(modal, { state: 'detached' });
@@ -575,14 +569,12 @@ export const tests = {
       await page.waitForSelector('[data-approval-id="apr_test_2"]');
       assert.deepEqual(await responses(), [{ id: 'apr_test_1', approved: false }]);
 
-      // second request: flash — danger treatment + typed confirmation
+      // second request: flash — danger treatment, one-click confirm (no typed word, OP-18). It carries no nonce the
+      // one-click dialog armed, so it is shown as a modal like any agent-initiated flash.
       assert.equal(await page.locator('[data-testid="approval-modal"].fm-modal-danger').count(), 1);
       assert.equal(await page.locator('[data-testid="approval-flash-warning"]').count(), 1);
       assert.equal(await page.textContent('[data-testid="approval-source"]'), 'you');
-      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true, 'flash cannot be approved without the typed word');
-      await page.fill('[data-testid="approval-flash-confirm"]', 'flash');
-      assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), true, 'the confirmation word is case-sensitive');
-      await page.fill('[data-testid="approval-flash-confirm"]', 'FLASH');
+      assert.equal(await page.locator('[data-testid="approval-flash-confirm"]').count(), 0);
       assert.equal(await page.isDisabled('[data-testid="approval-approve"]'), false);
       await page.click('[data-testid="approval-approve"]');
       await page.waitForSelector('[data-testid="approval-modal"]', { state: 'detached' });
@@ -595,6 +587,14 @@ export const tests = {
       await page.keyboard.press('Escape');
       await page.waitForSelector('[data-testid="approval-modal"]', { state: 'detached' });
       assert.deepEqual((await responses())[2], { id: 'apr_test_3', approved: false });
+
+      // an agent-initiated flash is never answered by the one-click path, even carrying a nonce-shaped value
+      await emit('apr_test_4', { tool: 'device.flash', source: 'agent', permissions: ['flash', 'device.write'], summary: 'FLASH the physical FM-1 that answers "FM-1_727"', input: { packagePath: 'C:\\x.fwsc', expectedSha256: 'ab'.repeat(32), expectDeviceIdentity: 'FM-1_727', approvalNonce: 'ab'.repeat(16) } });
+      await page.waitForSelector('[data-approval-id="apr_test_4"][data-flash="true"]');
+      assert.equal(await page.textContent('[data-testid="approval-source"]'), 'AI agent');
+      await page.click('[data-testid="approval-deny"]');
+      await page.waitForSelector('[data-testid="approval-modal"]', { state: 'detached' });
+      assert.deepEqual((await responses())[3], { id: 'apr_test_4', approved: false });
       await assertClean(a, errors);
       return { metrics: { approvalPath: 'main-emitted approval:request events; decisions observed at the respond IPC handler' } };
     } finally { await a.cleanup(); }

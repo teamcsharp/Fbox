@@ -551,6 +551,47 @@ describe('simulation is never a hardware flash', () => {
   });
 });
 
+describe('one-click flash (OP-18): the approval stays per call and policy-driven', () => {
+  it('a rehearsal with rehearseApproval asks for the flash approval through the real policy; Deny writes nothing', async () => {
+    const made = await rig.ok('device.simulate.create', { variant: 'stock' });
+    const sim = made.sim as string;
+    const input = { sim, packagePath: made.packages.update.path, expectedSha256: made.packages.update.sha256, expectDeviceIdentity: 'FM-1_SIM015', packageOrigin: 'external', acknowledge: { ...ACK, noReadback: true }, rehearseApproval: true, approvalNonce: 'ab'.repeat(16) };
+    rig.approve.value = false;
+    const denied = await rig.call('device.simulate.flash', input);
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) expect(denied.error.code).toBe('not_approved');
+    expect(rig.approvals).toHaveLength(1);
+    // the approval request carries the flash permission and the nonce the renderer matches the click with
+    expect(rig.approvals[0]).toMatchObject({ tool: 'device.simulate.flash', source: 'user', input: { approvalNonce: 'ab'.repeat(16), packagePath: made.packages.update.path } });
+    expect(rig.approvals[0]!.permissions).toContain('flash');
+    expect((await rig.ok('device.simulate.state', { sim })).identity).toBe('FM-1_SIM015');
+    rig.approve.value = true;
+    expect(await rig.ok('device.simulate.flash', input)).toMatchObject({ ok: true, simulated: true, flashedAndReidentified: true });
+    expect(rig.approvals).toHaveLength(2); // one approval per call, nothing cached
+    // without rehearseApproval a rehearsal stays approval-free, as before
+    await rig.ok('device.simulate.flash', { ...input, rehearseApproval: false, expectDeviceIdentity: 'FM-1_SIM016', packagePath: made.packages.installed.path, expectedSha256: made.packages.installed.sha256 }).catch(() => undefined);
+    expect(rig.approvals).toHaveLength(2);
+  });
+  it('a nonce grants nothing: the agent is still asked, an extension is still denied', async () => {
+    const made = await rig.ok('device.simulate.create', { variant: 'stock' });
+    const input = { sim: made.sim, packagePath: made.packages.update.path, expectedSha256: made.packages.update.sha256, expectDeviceIdentity: 'FM-1_SIM015', packageOrigin: 'external', acknowledge: { ...ACK, noReadback: true }, rehearseApproval: true, approvalNonce: 'cd'.repeat(16) };
+    rig.approve.value = false;
+    const agent = await rig.call('device.simulate.flash', input, 'agent');
+    expect(agent.ok).toBe(false);
+    expect(rig.approvals.map((a) => a.source)).toEqual(['agent']);
+    const ext = await rig.registry.invoke('device.simulate.flash', input, { source: 'extension' });
+    expect(ext.ok).toBe(false);
+    if (!ext.ok) expect(ext.error.code).toBe('denied');
+    // hardware: the nonce is accepted in the schema and changes nothing about the approval
+    const { flashInput } = await backedUp(rig);
+    const hw = await rig.call('device.flash', { ...flashInput, approvalNonce: 'ef'.repeat(16) });
+    expect(hw.ok).toBe(false);
+    if (!hw.ok) expect(hw.error.code).toBe('not_approved');
+    expect(rig.approvals.at(-1)).toMatchObject({ tool: 'device.flash', permissions: expect.arrayContaining(['flash']) });
+    expect(rig.sim.state().identity).toBe('FM-1_918');
+  });
+});
+
 describe('device.extract / device.examine (firmware read-back)', () => {
   it('states that the update protocol has no read-back and lists every path with evidence', async () => {
     const p = await rig.ok('device.extract', { method: 'paths' });

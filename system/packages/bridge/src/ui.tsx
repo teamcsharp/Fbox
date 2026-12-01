@@ -1191,7 +1191,7 @@ export function FlashDialog({ props }: { props?: { target?: FlashTarget } }) {
           {st.phase === 'done' && o ? (
             <div className={o.flashedAndReidentified ? 'fm-flash-ok' : 'fm-bridge-warn'} data-testid="flash-result" data-ok={o.flashedAndReidentified ? 'true' : 'false'}>
               {o.flashedAndReidentified
-                ? <><CircleCheck size={16} /> <strong>Flashed {target?.name} {st.pkg?.version} — device now reports {after}</strong>{o.simulated ? ' (simulation)' : ''}</>
+                ? <><CircleCheck size={16} /> <strong>{`Flashed ${target?.name ?? 'the firmware'} ${st.pkg?.version ?? ''} — device now reports ${after}`}</strong>{o.simulated ? ' (simulation)' : ''}</>
                 : <><TriangleAlert size={14} /> <strong>The transfer finished, but the FM-1 now answers {after ?? 'nothing'} instead of {st.pkg?.identity}.</strong> Open the recovery guide.</>}
               <div className="fm-bridge-note">Check sound, keys and display on the unit yourself.</div>
             </div>
