@@ -61,6 +61,8 @@ export interface HubUiState {
   shown: number;
   /** Number of local imports in flight (the import bar shows a busy state). */
   importing: number;
+  /** Text of the import field. */
+  importPath: string;
 }
 
 /** Rows rendered at first; a catalogue of a thousand entries is paged, never rendered whole on every keystroke. */
@@ -69,7 +71,7 @@ export const HUB_PAGE = 120;
 const DEFAULT_FILTERS: HubFilters = { source: 'all', sourceAvailability: 'all', style: null, downloadedOnly: false, stableOnly: false, newChipOnly: false };
 
 export const useHubUi = create<HubUiState>(() => ({
-  query: '', filters: DEFAULT_FILTERS, view: 'grid', results: null, loading: false, error: null, selectedId: null, records: {}, shots: {}, jobs: {}, sources: [], notice: null, offline: false, shown: HUB_PAGE, importing: 0,
+  query: '', filters: DEFAULT_FILTERS, view: 'grid', results: null, loading: false, error: null, selectedId: null, records: {}, shots: {}, jobs: {}, sources: [], notice: null, offline: false, shown: HUB_PAGE, importing: 0, importPath: '',
 }));
 
 /** Shared by every Firmware Workbench tab (including those other packages register): which firmware and version are open. */
@@ -621,10 +623,25 @@ function Results() {
   );
 }
 
+/**
+ * Import the path typed into the import field. The field is cleared after a successful import only if it still holds
+ * that path: the notice appears before the list refresh that follows an import finishes, and a path typed meanwhile
+ * for the next import must not be wiped (it was, which made a second typed import silently do nothing).
+ */
+export async function importTypedPath(authorizedBackup = false): Promise<boolean> {
+  const sent = useHubUi.getState().importPath;
+  if (!cleanPath(sent)) return false;
+  const ok = await importLocal({ path: sent, authorizedBackup });
+  if (ok && useHubUi.getState().importPath === sent) useHubUi.setState({ importPath: '' });
+  return ok;
+}
+
 function ImportBar({ authorized, onAuthorized }: { authorized: boolean; onAuthorized: (v: boolean) => void }) {
-  const [path, setPath] = useState('');
+  // The typed path lives in the shared store so a panel remount (dock layout restore, workspace switch) keeps it.
+  const path = useHub((s) => s.importPath);
+  const setPath = (v: string): void => useHubUi.setState({ importPath: v });
   const busy = useHub((s) => s.importing > 0);
-  const go = (): void => { if (cleanPath(path)) void importLocal({ path, authorizedBackup: authorized }).then((ok) => { if (ok) setPath(''); }); };
+  const go = (): void => { void importTypedPath(authorized); };
   return (
     <div className="fm-row hub-import">
       <Upload size={14} />
@@ -717,9 +734,13 @@ export const FEATURE_TAB_MATCH: Record<'emulate' | 'modify' | 'compose', (tabId:
   compose: (id) => id.startsWith('composer.') || id.endsWith('.compose'),
 };
 
-/** The registered workbench tab that delivers `feature` in this build, or null when none is plugged in. */
-export function featureTab(feature: keyof typeof FEATURE_TAB_MATCH): WorkbenchTab | null {
-  return listWorkbenchTabs().find((t) => FEATURE_TAB_MATCH[feature](t.id)) ?? null;
+/**
+ * The workbench tab that delivers `feature`, or null when none is plugged in. With `fw`, only tabs that apply to that
+ * firmware count (a tab's `appliesTo` may hide it, e.g. Emulate for a host tool), so the Overview never calls a feature
+ * available that the workbench of this firmware does not show.
+ */
+export function featureTab(feature: keyof typeof FEATURE_TAB_MATCH, fw?: { capability?: string; kind?: string }): WorkbenchTab | null {
+  return (fw ? workbenchTabsFor(fw) : listWorkbenchTabs()).find((t) => FEATURE_TAB_MATCH[feature](t.id)) ?? null;
 }
 
 const FEATURE_LABEL = { emulate: 'Emulate', modify: 'Modify', compose: 'Compose' } as const;
@@ -728,15 +749,19 @@ const FEATURE_LABEL = { emulate: 'Emulate', modify: 'Modify', compose: 'Compose'
  * One capability row of the Overview. It says what this kind of firmware allows and whether this build of FM1box
  * actually offers it — a feature whose UI is not plugged in is never described as available.
  */
-function FeatureRow({ feature, text }: { feature: keyof typeof FEATURE_TAB_MATCH; text: string }) {
-  const tab = featureTab(feature);
+function FeatureRow({ feature, text, fw }: { feature: keyof typeof FEATURE_TAB_MATCH; text: string; fw: { capability?: string; kind?: string } }) {
+  const tab = featureTab(feature, fw);
+  const elsewhere = tab ? null : featureTab(feature);
+  const missing = elsewhere
+    ? `The "${elsewhere.title}" tab does not apply to this firmware, so this workbench does not show it.`
+    : feature === 'emulate' ? 'The Twin emulator is not plugged into the app yet.' : feature === 'modify' ? 'No workbench tab edits, patches or rebuilds firmware yet.' : 'The composer is not plugged into the app yet.';
   return (
     <tr data-feature={feature} data-available={tab ? 'true' : 'false'}>
       <th>{FEATURE_LABEL[feature]}</th>
       <td>
         {tab
           ? <><span className="fm-badge fm-badge-ok" title={`Offered by the "${tab.title}" tab of this workbench`}>available: {tab.title} tab</span> {text}</>
-          : <><span className="fm-badge fm-badge-warn" title="No workbench tab for this is plugged into this build of FM1box">not available in this build</span> <span className="fm-muted">{feature === 'emulate' ? 'The Twin emulator is not plugged into the app yet.' : feature === 'modify' ? 'No workbench tab edits, patches or rebuilds firmware yet.' : 'The composer is not plugged into the app yet.'} What this kind of firmware would allow: {text}</span></>}
+          : <><span className="fm-badge fm-badge-warn" title={elsewhere ? `This build has a "${elsewhere.title}" tab, but it does not apply to this firmware` : 'No workbench tab for this is plugged into this build of FM1box'}>not available in this build</span> <span className="fm-muted">{missing} What this kind of firmware would allow: {text}</span></>}
       </td>
     </tr>
   );
@@ -776,7 +801,7 @@ function OverviewTab({ firmwareId }: { firmwareId: string }) {
         <p className="hub-text">{info.summary}</p>
         <p className="hub-text fm-muted">{fw.capabilityNote}</p>
         <table className="fm-table hub-facts"><tbody>
-          {(['emulate', 'modify', 'compose'] as const).map((f) => <FeatureRow key={f} feature={f} text={info[f]} />)}
+          {(['emulate', 'modify', 'compose'] as const).map((f) => <FeatureRow key={f} feature={f} text={info[f]} fw={fw} />)}
         </tbody></table>
         <div className="fm-row hub-actions">
           <button type="button" className="fm-btn" title="Reference this firmware (the selected version) as the base of the open project" onClick={() => void add('base')}>Use as project base</button>

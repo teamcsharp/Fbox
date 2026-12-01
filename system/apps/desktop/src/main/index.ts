@@ -151,13 +151,16 @@ async function createWindow(): Promise<void> {
     backgroundColor: '#14161a',
     title: 'FM1box',
     autoHideMenuBar: true,
+    ...(process.env.FM1BOX_E2E === '1' ? { focusable: false, skipTaskbar: true } : {}),
     webPreferences: { ...SECURE_WEB_PREFERENCES, preload: join(__dirname, '../preload/index.js') },
   });
   trackWindowState(mainWindow, stateFile);
   mainWindow.once('ready-to-show', () => {
     if (saved?.maximized) mainWindow?.maximize();
     if (saved?.fullScreen) mainWindow?.setFullScreen(true);
-    mainWindow?.show();
+    // Automated test runs must not steal focus from the person using the computer.
+    if (process.env.FM1BOX_E2E === '1') mainWindow?.showInactive();
+    else mainWindow?.show();
   });
   mainWindow.on('closed', () => { mainWindow = null; });
   if (DEV_URL && !app.isPackaged) await mainWindow.loadURL(DEV_URL);

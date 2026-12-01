@@ -1,0 +1,183 @@
+{
+  "ranAt": "2026-12-01T17:52:36.382Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "13-setup.e2e.mjs",
+      "name": "wizard: opens on first run and walks detect → discover → profile → LAN → inference → tooling → configure → smoke test → ready with real results",
+      "status": "PASS",
+      "durationMs": 45731,
+      "metrics": {
+        "ollamaVersion": "0.22.1",
+        "ollamaModels": [
+          "qwen3:4b",
+          "llama3:8b",
+          "deepseek-r1:8b",
+          "deepseek-r1:14b"
+        ],
+        "wizardVisibleMs": 573,
+        "detectMs": 5434,
+        "system": {
+          "os": "Windows 11 Pro (10.0.22621)",
+          "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
+          "ramGiB": 63.7,
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3070",
+              "memoryGiB": 8,
+              "memoryKind": "dedicated",
+              "driver": "617.14"
+            }
+          ],
+          "acceleration": [
+            "cuda",
+            "vulkan",
+            "cpu"
+          ],
+          "audioEndpoints": 8,
+          "midiEndpoints": 5,
+          "usbDevices": 37,
+          "disks": 4
+        },
+        "stepSwitchMs": 80,
+        "discoverMs": 1417,
+        "dependencies": {
+          "ollama": "outdated 0.22.1",
+          "blender": "found 5.4.0",
+          "ghidra": "missing",
+          "java": "missing",
+          "zig": "missing",
+          "git": "found 2.38.1",
+          "python": "found 3.12.5",
+          "c-compiler": "found 16.11.35706.149",
+          "docker": "found 27.4.0",
+          "jieli-toolchain": "missing"
+        },
+        "probeOfflineMs": 110,
+        "probeIncompatibleMs": 112,
+        "probeReachableMs": 894,
+        "lanLatency": "13 ms",
+        "lanModels": 6,
+        "lanToolCalling": "yes",
+        "badgeColours": [
+          "offline: rgb(138, 146, 160)",
+          "incompatible: rgb(229, 83, 75)",
+          "reachable: rgb(63, 185, 122)"
+        ],
+        "assistantModel": "qwen3:4b",
+        "smokeMs": 15060,
+        "smoke": {
+          "localInference": "pass",
+          "toolCall": "pass",
+          "firmwareBuild": "blocked",
+          "emulatorLaunch": "blocked",
+          "audioMidi": "blocked",
+          "deviceDetection": "blocked"
+        },
+        "smokeVerdict": "incomplete",
+        "smokeChecksInjected": {
+          "firmwareBuild": false,
+          "emulatorLaunch": false,
+          "audioMidi": false,
+          "deviceDetection": false
+        },
+        "smokeReplyMatchedPrompt": true,
+        "smokeInferenceMs": 10856,
+        "smokeToolCallMs": 3862,
+        "smokeTokensPerSecond": 64.8,
+        "smokeReply": "ready",
+        "readyState": "unverified",
+        "notRunChecks": [
+          "firmwareBuild",
+          "emulatorLaunch",
+          "audioMidi",
+          "deviceDetection"
+        ],
+        "guidedExample": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-kUD3qE\\Guided-example"
+      },
+      "error": null
+    },
+    {
+      "file": "13-setup.e2e.mjs",
+      "name": "wizard: a failed smoke test shows diagnostics, Repair re-runs it, and fixing the cause in an earlier step makes it pass",
+      "status": "PASS",
+      "durationMs": 25119,
+      "metrics": {
+        "detectMs": 5490,
+        "discoverMs": 1877,
+        "failedSmokeMs": 104,
+        "repairedSmokeMs": 5999,
+        "inferenceDetail": "qwen3:4b on Local Ollama (http://127.0.0.1:11434) answered \"ready\" in 1.7 s, 77.9 tokens/s.",
+        "toolCallDetail": "qwen3:4b on Local Ollama (http://127.0.0.1:11434) called set_led_color({\"color\":\"green\"}) in 4.1 s.",
+        "attempts": 3
+      },
+      "error": null
+    },
+    {
+      "file": "13-setup.e2e.mjs",
+      "name": "wizard: pause while a step runs, close and reopen; quit during a step and quit between steps, relaunch resumes where it was",
+      "status": "PASS",
+      "durationMs": 40670,
+      "metrics": {
+        "resumedDiscoverMs": 2860,
+        "resumeVisibleMs": 471
+      },
+      "error": null
+    },
+    {
+      "file": "13-setup.e2e.mjs",
+      "name": "settings: profile, strict offline, model roles and a model test (N4), GGUF import checks, dependency repair offer (consent-gated), diagnostics without secrets, network log, removal plan; an API key only in encrypted credential storage and usable after a restart",
+      "status": "PASS",
+      "durationMs": 30449,
+      "metrics": {
+        "ctrlCommaOpensSettings": false,
+        "focusAtStartup": "body",
+        "auditRows": 1,
+        "missingModelTestMs": 182,
+        "missingModelDetail": "Local inferencefailfm1box-no-such-model:1b on 127.0.0.1:11434 (http://127.0.0.1:11434) did not answer: HTTP 404 from http://127.0.0.1:11434/api/chat: {\"error\":\"model 'fm1box-no-such-model:1b' not foun",
+        "ggufRealImport": "not exercised here: a real import adds a model to the operator's own Ollama store",
+        "rescanMs": 2068,
+        "repairDownloadsOffered": [
+          "ollama",
+          "zig"
+        ],
+        "repairDiscoverMs": 1880,
+        "diagnosticsBytes": 61046,
+        "installerRemovesAppData": null,
+        "focusBeforeEscape": "div[dialog-runtime.settings]",
+        "filesScanned": 73,
+        "keyUsedAfterRestart": true
+      },
+      "error": null
+    },
+    {
+      "file": "13-setup.e2e.mjs",
+      "name": "remove FM1box data: credentials, managed tools, logs, diagnostics and setup state are deleted after confirmation, the projects stay, and the next start is a first run",
+      "status": "PASS",
+      "durationMs": 22837,
+      "metrics": {
+        "removed": [
+          "credentials",
+          "diagnostics",
+          "download-cache",
+          "logs",
+          "managed-tools",
+          "settings"
+        ],
+        "failed": [],
+        "logFilesAfterQuit": []
+      },
+      "error": null
+    },
+    {
+      "file": "13-setup.e2e.mjs",
+      "name": "setup locates the bundled emulator, local documentation, SDK reference inputs and recovery helper (R3.7)",
+      "status": "BLOCKED",
+      "durationMs": 6505,
+      "metrics": {},
+      "error": null,
+      "reason": "apps/desktop does not pass RuntimeDeps.bundledComponents (emulator WASM, docs bundle, SDK reference inputs, recovery helper) to createRuntimeService; change request filed. The UI shows \"Not checked\"."
+    }
+  ]
+}

@@ -26,7 +26,7 @@ import {
   analyzeImage, analyzePackage, describeOverwrite, deviceKey, engineEntry, examineImage, expectedLoaderIdentity, extractViaRom, fullRestorePhrase,
   hardwareFacts, inspectBackupPayload, isSyntheticIdentity, observeState, packageFactsJson, preflightChecks, preflightVerdict, readDeviceIdentity,
   recoveryAfterFailure, recoveryGuide, runSimulatedUpdate, sha256Hex, simIdentify, simScan, simStability, verifyBackup, buildSyntheticFirmware,
-  STOCK_V15_SHA256,
+  STOCK_V15_SHA256, interpretStage1Stop, planFlash, type FlashPlan,
   type BackupFacts, type BackupRecord, type BridgeHardwareFacts, type Check, type DeviceIdentity, type FlashMode, type ObservedState, type PackageAnalysis,
   type PackageFacts, type PreflightVerdict, type ReleaseCandidate, type RomTransport, type SimFaults, type SimVariant, type StabilityFacts,
   type UpdateEngineOptions, type UpdateProgress, type UpdateResult,
@@ -75,7 +75,9 @@ interface SimEntry {
   clock: { now: number };
   label: string;
   createdAt: string;
-  packages: Record<string, { path: string; sha256: string; identity: string }>;
+  packages: Record<string, { path: string; sha256: string; identity: string; buildId?: string }>;
+  /** Synthetic "stock V15" hashes this simulated FM1 Open accepts for its return to stock. */
+  openReturnPins: string[];
 }
 
 const Sha = z.string().regex(/^[0-9a-fA-F]{64}$/);
@@ -84,7 +86,9 @@ const SimId = z.string().regex(/^sim[0-9a-z_-]{1,40}$/);
 const Ack = z.object({
   power: z.boolean().default(false).describe('The operator confirmed: battery charged, direct USB port.'),
   romFallback: z.boolean().default(false).describe('The operator confirmed: unbricker tool, stock package and data cable are at hand.'),
-}).default({ power: false, romFallback: false });
+  route: z.boolean().default(false).describe('The operator acknowledged the plan’s route warning (custom over custom, undocumented updater, unclassified loader).'),
+  noReadback: z.boolean().default(false).describe('The operator acknowledged that no read-back exists over MIDI (no backup of what is on the unit can be made by FM1box).'),
+}).default({ power: false, romFallback: false, route: false, noReadback: false });
 
 const PackageInput = {
   packagePath: PathIn.optional().describe('Absolute path of the .fwsc package.'),
@@ -349,7 +353,7 @@ export class BridgeService {
 
   async gate(t: Target, input: {
     packagePath?: string; packageBytes?: Uint8Array; expectedSha256?: string; buildId?: string; packageOrigin: 'project-build' | 'external'; mode: FlashMode;
-    fullRestoreConfirmation?: string; acknowledge: { power: boolean; romFallback: boolean }; midiInputId?: string; midiOutputId?: string;
+    fullRestoreConfirmation?: string; acknowledge: { power: boolean; romFallback: boolean; route?: boolean; noReadback?: boolean }; midiInputId?: string; midiOutputId?: string;
   }, ctx: Pick<ToolContext, 'source'>): Promise<GateRun> {
     let bytes: Uint8Array | null = null;
     let analysis: (PackageAnalysis & { parsed?: FwscPackage }) | null = null;
@@ -361,8 +365,10 @@ export class BridgeService {
     const backup = device.identity.identityText ? this.backupFor(t, device.identity) : { facts: null, regions: null, lastFlashAt: null };
     const budget = input.packagePath || input.packageBytes ? await this.budget(input.packageOrigin, input.packagePath ?? '') : null;
     // FM1 Open returning to stock is armed with the stock package's hash as build id (WebUpdate.js:140).
+    const openReturnPins = [STOCK_V15_SHA256, ...(t.simulated && t.simId ? this.sims.get(t.simId)?.openReturnPins ?? [] : [])];
     let buildId = input.buildId?.toLowerCase() ?? null;
-    if (!buildId && analysis?.ok && analysis.sha256 === STOCK_V15_SHA256 && device.identity.firmwareFamily === 'fm1-open') buildId = analysis.sha256;
+    if (!buildId && analysis?.ok && openReturnPins.includes(analysis.sha256) && device.identity.firmwareFamily === 'fm1-open') buildId = analysis.sha256;
+    const plan = analysis?.ok && device.identity.identityText ? planFlash(device.identity, packageFactsJson(analysis) as PackageFacts, { buildId, openReturnPins, simulated: t.simulated }) : null;
     const checks = preflightChecks({
       mode: input.mode,
       fullRestoreConfirmation: input.fullRestoreConfirmation ?? null,
@@ -381,8 +387,11 @@ export class BridgeService {
       romTransportAvailable: !t.simulated && !!this.deps.romTransport,
       powerAcknowledged: input.acknowledge.power,
       installedRegions: backup.regions,
+      routeAcknowledged: !!input.acknowledge.route,
+      noReadbackAcknowledged: !!input.acknowledge.noReadback,
+      openReturnPins,
     });
-    return { checks, verdict: preflightVerdict(checks), device, bytes, analysis, buildId, mode: input.mode };
+    return { checks, verdict: preflightVerdict(checks), device, bytes, analysis, buildId, mode: input.mode, plan };
   }
 
   gateView(t: Target, g: GateRun) {
@@ -400,6 +409,8 @@ export class BridgeService {
       overwrites: overwrite?.overwrites ?? [],
       notPreserved: overwrite?.notPreserved ?? [],
       fullRestorePhrase: g.mode === 'full-restore' || (pkg && pkg.writeSpan.start < (this.hw.bootHeadEnd ?? 0x4000)) ? fullRestorePhrase(g.device.identity.identityText) : null,
+      /** The cross-firmware route for this device and package (planner.ts): steps, risk, operator actions, recovery. */
+      plan: g.plan,
       note: t.simulated ? 'SIMULATION: no hardware is involved.' : VALIDATION_STATEMENT,
     };
   }
@@ -444,11 +455,15 @@ export class BridgeService {
     if (!t.simulated && isSyntheticIdentity(pkg.identity)) refuse('invalid_package', 'Synthetic simulation packages are never written to hardware.');
     if (!g.device.port || !g.bytes) refuse('device_not_identified', 'No MIDI port is open for the device.');
 
+    // The gates passed, so the plan is a direct route; its entry and loader identity drive the engine.
+    const plan = g.plan;
+    if (!plan || plan.feasibility !== 'direct' || !plan.entry) refuse('wrong_target', `No direct route: ${plan?.refusal?.reason ?? 'no plan'}`);
+    step('plan', `${plan!.route}: ${plan!.risk.class}, entry ${plan!.entry}, loader ${plan!.expectedLoaderIdentity ?? 'any ota- of this product'}`);
     const engine: Omit<UpdateEngineOptions, 'image' | 'simulated'> = {
       packageIdentity: pkg.identity,
       expectedDeviceIdentity: input.expectDeviceIdentity,
-      entry: engineEntry(g.device.identity, pkg),
-      expectedLoaderIdentity: expectedLoaderIdentity({ loaderKind: pkg.loaderKind, identity: pkg.identity, buildId: g.buildId, loaderIdentityHint: pkg.loaderIdentityHint }),
+      entry: plan!.entry ?? engineEntry(g.device.identity, pkg),
+      expectedLoaderIdentity: plan!.expectedLoaderIdentity ?? expectedLoaderIdentity({ loaderKind: pkg.loaderKind, identity: pkg.identity, buildId: g.buildId, loaderIdentityHint: pkg.loaderIdentityHint }),
       family: 7,
       buildId: g.buildId,
       confirmBuild: pkg.family === 'fm1-open' && !!g.buildId,
@@ -470,11 +485,14 @@ export class BridgeService {
     try { after = await t.identify(); } catch { after = null; }
     step('post-identify', after?.identity.identityText ? `"${after.identity.identityText}" (${after.identity.loaderState})` : 'nothing answered');
     const verified = result.ok && after?.identity.identityText === pkg.identity;
+    // A stop in stage 1 writes nothing; on some routes where the reads stopped tells why (skiff web/fm1ota.js:34-40).
+    const routeNote = result.failure && result.failure.stage <= 1 && !result.destructiveWriteStarted ? interpretStage1Stop(plan!, result.stage1.requests) : null;
+    if (routeNote) step('route-interpretation', routeNote);
     const evidencePath = this.writeEvidence(t, tool, ctx, {
       outcome: result.ok ? (verified ? 'flashed-and-reidentified' : 'flashed-identity-not-reconfirmed') : 'failed',
       automaticRetries: 0,
       steps, gates: g.checks, device: view.device, deviceAfter: after ? deviceSummary(after) : null, package: view.package,
-      overwrites: view.overwrites, notPreserved: view.notPreserved, engine: { ...engine }, result,
+      overwrites: view.overwrites, notPreserved: view.notPreserved, engine: { ...engine }, plan, routeInterpretation: routeNote, result,
       notVerified: ['sound output', 'keys, encoders and display', 'user data on the device', ...(t.simulated ? ['anything about real hardware'] : [])],
     });
     if (result.ok && after?.identity.identityText) {
@@ -493,7 +511,8 @@ export class BridgeService {
       summary: t.simulated
         ? `SIMULATION ONLY — ${result.ok ? 'the simulated device took' : 'the simulated flash of'} ${pkg.identity}${result.ok ? '' : ` failed (${result.failure!.kind})`}. No hardware was touched.`
         : result.ok ? `Transfer complete; the device answers "${result.identityAfter}". Sound, controls and display are NOT verified — run device.verifyBoot and check the unit.` : `Flash failed: ${result.failure!.kind}.`,
-      failure: result.failure ? { kind: result.failure.kind, message: result.failure.message, stage: result.failure.stage, likelyDeviceState: result.failure.deviceState, nextStep: result.failure.nextStep, recoveryState: recovery!.firstCheck } : null,
+      failure: result.failure ? { kind: result.failure.kind, message: result.failure.message, stage: result.failure.stage, likelyDeviceState: result.failure.deviceState, nextStep: routeNote ? `${routeNote} ${result.failure.nextStep}` : result.failure.nextStep, routeInterpretation: routeNote, recoveryState: recovery!.firstCheck } : null,
+      route: { id: plan!.route, risk: plan!.risk.class, entry: plan!.entry },
       automaticRetries: 0 as const,
       device: { before: view.device.identity, after: after?.identity.identityText ?? null, loaderSeen: result.loaderIdentity },
       package: { identity: pkg.identity, sha256: pkg.sha256 },
@@ -505,41 +524,64 @@ export class BridgeService {
 
   // ------------------------------------------------------------------------------------- simulation
 
-  createSim(o: { variant: SimVariant; state: 'app' | 'update-loader' | 'rom' | 'dead'; flashPart?: number; reportFlashId: boolean; identity?: string; faults?: SimFaults; label?: string; installedPath?: string; knownPaths: string[] }): SimEntry {
+  /**
+   * Create a simulated FM-1. `variant` picks the firmware it runs (`skiff`: Skiff on a port named "Felucca", equal-head
+   * updater; `other-firmware`: an FM-1 firmware with an undocumented updater). Besides installed / update /
+   * head-rewriting it offers a cross-firmware library (`x-…`) so every route can be rehearsed: stock V15 (the boot
+   * head of a unit whose `unitBootHead` is v15), stock V16 (the other boot head), Felucca, Skiff, FM1 Open, other.
+   */
+  createSim(o: { variant: SimVariant | 'skiff'; state: 'app' | 'update-loader' | 'rom' | 'dead'; flashPart?: number; reportFlashId: boolean; identity?: string; faults?: SimFaults; label?: string; installedPath?: string; knownPaths: string[]; unitBootHead?: 'v15' | 'v16' }): SimEntry {
     const id = `sim${(++this.simSeq).toString(36)}_${stamp(this.now()).slice(9, 15).toLowerCase()}`;
     const dir = join(this.host.cacheDir('bridge-sim'), id);
     mkdirSync(dir, { recursive: true });
     const packages: SimEntry['packages'] = {};
-    const put = (name: string, bytes: Uint8Array, identity: string) => {
+    const put = (name: string, bytes: Uint8Array, identity: string, buildId?: string) => {
       const path = join(dir, `${name}.fwsc`);
       writeFileSync(path, bytes);
-      packages[name] = { path, sha256: sha256Hex(bytes), identity };
+      packages[name] = { path, sha256: sha256Hex(bytes), identity, ...(buildId ? { buildId } : {}) };
     };
-    const open = o.variant === 'fm1-open';
-    const idOf = (n: string) => (open ? `FM-1_SIM80000${n}` : o.variant === 'felucca-family' ? `FM-1_SIM9${n}` : `FM-1_SIM0${n}`);
+    const skiff = o.variant === 'skiff';
+    const variant: SimVariant = o.variant === 'skiff' ? 'felucca-family' : o.variant;
+    const open = variant === 'fm1-open';
+    const skiffId: Record<string, string> = { '15': '27', '16': '28', '17': '26' };
+    const idOf = (n: string) => (skiff ? `FM-1_SIM7${skiffId[n]}` : open ? `FM-1_SIM80000${n}` : variant === 'felucca-family' ? `FM-1_SIM9${n}` : variant === 'other-firmware' ? `FM-1_SIM5${n}` : `FM-1_SIM0${n}`);
     const layout = open ? 'open' as const : 'stock' as const;
-    const installed = buildSyntheticFirmware({ identity: idOf('15'), seed: 15, layout, loader: 'felucca-family' });
-    const update = buildSyntheticFirmware({ identity: idOf('16'), seed: 16, layout, loader: 'felucca-family' });
+    // the unit's own boot head: the stock version it ran first (seed 0x51 = "V15", 0x16 = "V16")
+    const headSeed = o.unitBootHead === 'v16' ? 0x16 : 0x51;
+    const installed = buildSyntheticFirmware({ identity: idOf('15'), seed: 15, bootSeed: headSeed, layout, loader: 'felucca-family' });
+    const update = buildSyntheticFirmware({ identity: idOf('16'), seed: 16, bootSeed: headSeed, layout, loader: 'felucca-family' });
     const headRewriting = buildSyntheticFirmware({ identity: idOf('17'), seed: 17, bootSeed: 99, layout, loader: 'vendor-like' });
+    // cross-firmware library: one package of every family the planner knows
+    const x: Record<string, { fw: ReturnType<typeof buildSyntheticFirmware>; buildId?: string; variant?: SimVariant }> = {
+      'x-stock-v15': { fw: buildSyntheticFirmware({ identity: 'FM-1_SIM015', seed: 115, bootSeed: 0x51, layout: 'stock', loader: 'vendor-like' }) },
+      'x-stock-v16': { fw: buildSyntheticFirmware({ identity: 'FM-1_SIM016', seed: 116, bootSeed: 0x16, layout: 'stock', loader: 'vendor-like' }) },
+      'x-felucca': { fw: buildSyntheticFirmware({ identity: 'FM-1_SIM918', seed: 118, bootSeed: 0x7a, layout: 'stock', loader: 'felucca-family' }) },
+      'x-skiff': { fw: buildSyntheticFirmware({ identity: 'FM-1_SIM729', seed: 129, bootSeed: 0x7b, layout: 'stock', loader: 'felucca-family' }) },
+      'x-fm1-open': { fw: buildSyntheticFirmware({ identity: 'FM-1_SIM8000014', seed: 114, bootSeed: 0x51, layout: 'open', loader: 'vendor-like' }), buildId: '14'.repeat(32) },
+      'x-other': { fw: buildSyntheticFirmware({ identity: 'FM-1_SIM555', seed: 155, bootSeed: 0x7c, layout: 'stock', loader: 'unknown' }), variant: 'other-firmware' },
+    };
     let installedBytes = installed.fwsc;
-    const known: Array<{ fwsc: Uint8Array; variant?: SimVariant; buildId?: string }> = [{ fwsc: update.fwsc, variant: o.variant, buildId: open ? '16'.repeat(32) : undefined }, { fwsc: headRewriting.fwsc, variant: o.variant, buildId: open ? '17'.repeat(32) : undefined }];
+    const known: Array<{ fwsc: Uint8Array; variant?: SimVariant; buildId?: string }> = [{ fwsc: update.fwsc, variant, buildId: open ? '16'.repeat(32) : undefined }, { fwsc: headRewriting.fwsc, variant, buildId: open ? '17'.repeat(32) : undefined }];
+    for (const v of Object.values(x)) known.push({ fwsc: v.fw.fwsc, buildId: v.buildId, variant: v.variant });
     if (o.installedPath) {
       const loaded = this.loadPackage(o.installedPath);
       if (!loaded.bytes || !loaded.analysis?.ok) fail('invalid_package', `The firmware to install on the simulator is not a valid package: ${loaded.analysis && !loaded.analysis.ok ? loaded.analysis.message : 'unreadable'}`);
       installedBytes = loaded.bytes;
       put('installed', installedBytes, loaded.analysis.identity);
-    } else put('installed', installed.fwsc, installed.identity);
-    put('update', update.fwsc, update.identity);
-    put('head-rewriting', headRewriting.fwsc, headRewriting.identity);
+    } else put('installed', installed.fwsc, installed.identity, open ? '15'.repeat(32) : undefined);
+    put('update', update.fwsc, update.identity, open ? '16'.repeat(32) : undefined);
+    put('head-rewriting', headRewriting.fwsc, headRewriting.identity, open ? '17'.repeat(32) : undefined);
+    for (const [k, v] of Object.entries(x)) put(k, v.fw.fwsc, v.fw.identity, v.buildId);
     for (const p of o.knownPaths) {
       const loaded = this.loadPackage(p);
       if (loaded.bytes && loaded.analysis?.ok) known.push({ fwsc: loaded.bytes });
     }
     const sim = new SimulatedFm1({
-      installed: installedBytes, variant: o.variant, knownFirmware: known, buildId: open ? '15'.repeat(32) : undefined, identity: o.identity,
+      installed: installedBytes, variant, knownFirmware: known, buildId: open ? '15'.repeat(32) : undefined, identity: o.identity,
       flashJedecId: o.flashPart, reportFlashId: o.reportFlashId, startMode: o.state, faults: o.faults, label: o.label ?? id,
+      ...(skiff ? { portName: 'Felucca', headRule: 'equal' as const } : {}),
     });
-    const entry: SimEntry = { id, sim, clock: { now: 0 }, label: o.label ?? id, createdAt: this.now().toISOString(), packages };
+    const entry: SimEntry = { id, sim, clock: { now: 0 }, label: o.label ?? id, createdAt: this.now().toISOString(), packages, openReturnPins: [packages['x-stock-v15']!.sha256] };
     this.sims.set(id, entry);
     this.emit({ type: 'sim-changed', simId: id });
     return entry;
@@ -606,6 +648,7 @@ export class BridgeService {
 }
 
 interface GateRun {
+  plan: FlashPlan | null;
   checks: Check[];
   verdict: PreflightVerdict;
   device: DeviceView;
@@ -904,9 +947,10 @@ export function registerBridgeTools(registry: ToolRegistry, host: HostServices, 
     // ---------------------------------------------------------------- simulation (rehearsal + tests)
     defineTool({
       name: 'device.simulate.create', family: 'device', version: '1.0.0', permissions: ['fs.write'],
-      description: 'Create a SIMULATED FM-1 for rehearsal: an in-memory 1 MiB flash running synthetic firmware, speaking the same update protocol, with fault injection. Returns its id and three synthetic packages (installed / update / head-rewriting) with their hashes. Nothing here touches hardware.',
+      description: 'Create a SIMULATED FM-1 for rehearsal: an in-memory 1 MiB flash running synthetic firmware, speaking the same update protocol, with fault injection. Returns its id and synthetic packages with their hashes: installed / update / head-rewriting, and a cross-firmware library (x-stock-v15, x-stock-v16, x-felucca, x-skiff, x-fm1-open with its build id, x-other) to rehearse every route. Nothing here touches hardware.',
       input: z.object({
-        variant: z.enum(['stock', 'fm1-open', 'felucca-family', 'other-product']).default('stock'),
+        variant: z.enum(['stock', 'fm1-open', 'felucca-family', 'skiff', 'other-firmware', 'other-product']).default('stock').describe('Firmware the simulated unit runs. skiff: Skiff on a port named "Felucca" (equal-head updater); other-firmware: an FM-1 firmware whose updater is undocumented.'),
+        unitBootHead: z.enum(['v15', 'v16']).default('v15').describe('Which stock version\'s boot head the simulated unit carries (decides which stock package Skiff accepts).'),
         state: z.enum(['app', 'update-loader', 'rom', 'dead']).default('app'),
         flashPart: z.number().int().min(0).max(0xffffff).optional().describe('JEDEC id, e.g. 0xB36014.'),
         reportFlashId: z.boolean().default(false),

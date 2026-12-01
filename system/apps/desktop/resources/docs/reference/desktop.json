@@ -39,7 +39,7 @@
     {
      "name": "registerCustomerCopyTools",
      "kind": "function",
-     "line": 207,
+     "line": 212,
      "documented": true,
      "summary": "Register `app.customerCopy.plan` (read-only preview), `app.customerCopy.export` (streams the zip to `<target>.part`, renames on success, deletes it on failure or cancel), `app.customerCopy.reveal` and `app.customerCopy.verify`. Safety: every text file is scanned for this user's name, computer name, home path and private IP ranges and the export aborts with `private_data_found` on a hit; only the operator (`source: 'user'`) may use the native save dialog (`pick`) or reveal a file (`denied` otherwise); without the dialog the output must stay in the workspace (`path_not_allowed`); only workspace projects may be included. Other errors: `nothing_to_export`, `cancelled`, `not_found`, `invalid_project`.",
      "signature": "function registerCustomerCopyTools(registry: ToolRegistry, deps: CustomerCopyDeps): void",

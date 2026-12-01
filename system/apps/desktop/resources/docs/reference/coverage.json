@@ -1,8 +1,8 @@
 {
  "appVersion": "0.1.0",
  "totals": {
-  "exports": 3302,
-  "documented": 2474,
+  "exports": 3318,
+  "documented": 2491,
   "tools": 324,
   "toolsDescribed": 324,
   "controls": 513,
@@ -53,8 +53,8 @@
   },
   "@fm1box/bridge": {
    "exports": {
-    "total": 333,
-    "documented": 197
+    "total": 349,
+    "documented": 214
    },
    "tools": {
     "total": 26,

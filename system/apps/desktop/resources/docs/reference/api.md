@@ -6,7 +6,7 @@ version: 0.1.0
 
 # FM1box API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2474 of 3302 exports are documented (74.9%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2491 of 3318 exports are documented (75.1%).
 
 ## @fm1box/agent
 
@@ -1966,6 +1966,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **FELUCCA\_LOADER\_MARK** (const) — Felucca-family loaders carry this mark among their first literals \[felucca-bsp/chip/ota.c:404\] \[fm1\_install.py:35\].
   `const FELUCCA_LOADER_MARK`
 
+- **SIM\_VENDOR\_LIKE\_MARK** (const) — Mark of the synthetic stand-in for M-VAVE's loader (synthetic.ts). A synthetic package (identity with "SIM", never flashable to hardware) carrying it plays the role of M-VAVE's loader on the simulated device.
+  `const SIM_VENDOR_LIKE_MARK`
+
 - **STOCK\_V15\_SHA256** (const) — Stock V15 package, hash-pinned by the official SDK \[WebUpdate.js:140\] \[m-vave\_\_fm1\_open/sdk/Build.ps1:438\].
   `const STOCK_V15_SHA256`
 
@@ -2001,6 +2004,50 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **describeOverwrite** (function) — Human summary of what a flash of this package overwrites and does not preserve.
   `function describeOverwrite(pkg: PackageFacts, hw: BridgeHardwareFacts):`
+
+### packages/bridge/src/planner.ts
+
+- **STOCK\_V16\_SHA256** (const) — SHA-256 of M-VAVE's stock V16 package as published by M-Flasher / fm1\_unbrick.py:125 (fm1-dev wiki Recovery.md:165-177).
+  `const STOCK_V16_SHA256`
+
+- **STOCK\_FLASH\_BIN** (const) — flash.bin sizes of the official packages: V15 ends at 0x93000, V16 at 0xA9000 \[skiff ota.c:51-55, wiki Recovery.md:180\].
+  `const STOCK_FLASH_BIN`
+
+- **FirmwareLine** (interface) — A firmware line: packages of one line update each other ("update current firmware").
+  `interface FirmwareLine`
+
+- **UpdaterKind** (type) — How the firmware that runs on the unit treats a package in step 1.
+  `type UpdaterKind`
+
+- **RiskClass** (type) — What a flash along a route can overwrite.
+  `type RiskClass`
+
+- **PlanStep** (interface) — One step of a plan, in order.
+  `interface PlanStep`
+
+- **PlanHop** (interface) — An intermediate firmware a route has to pass through, one flash (and one approval) per hop.
+  `interface PlanHop`
+
+- **FlashPlan** (interface) — The plan for one (device state, package) pair.
+  `interface FlashPlan`
+
+- **PlanOptions** (interface) — Options of \`planFlash\`.
+  `interface PlanOptions`
+
+- **firmwareLineOf** (function) — The firmware line of an identity. A Skiff identity (FM-1\_7XY) collides with Optimist's range \[wiki Update-Protocol-and-Installers.md:188, skiff BUILDING.md:46\]; it counts as Skiff only with a port named "Felucca" (Skiff keeps Felucca's USB name, skiff README.md:137) or a Felucca-family loader in the package.
+  `function firmwareLineOf(identity: string | null, hints: { portName?: string | null; loaderKind?: LoaderKind } = {}): FirmwareLine`
+
+- **updaterOf** (function) — The updater the running firmware uses, with the rule it applies.
+  `function updaterOf(device: DeviceIdentity):`
+
+- **downloadModeEntry** (function) — How a unit in a given firmware state is put into mask-ROM download mode by hand (for the recovery path).
+  `function downloadModeEntry(u: UpdaterKind, line: FirmwareLine): string`
+
+- **planFlash** (function) — Plan a flash of \`pkg\` onto the device as identified now. Pure; never throws. The plan is what the target gate, the Device panel and the evidence file show.
+  `function planFlash(device: DeviceIdentity, pkg: PackageFacts, options: PlanOptions = {}): FlashPlan`
+
+- **interpretStage1Stop** (function) — After a stopped flash: what a stage-1 stop most likely means on this route (Skiff's refusals are told apart by where its reads stop, skiff web/fm1ota.js:34-40). null when nothing specific is known.
+  `function interpretStage1Stop(plan: FlashPlan, stage1Requests: number): string | null`
 
 ### packages/bridge/src/protocol.ts
 
@@ -2560,8 +2607,11 @@ Exported functions, types and constants of every package, with their docstrings 
 - **SimMode** (type) — _undocumented_
   `type SimMode`
 
-- **SimVariant** (type) — _undocumented_
+- **SimVariant** (type) — Firmware behaviour the simulated device models; \`other-firmware\` = an FM-1 firmware with an undocumented updater.
   `type SimVariant`
+
+- **SimHeadRule** (type) — How a Felucca-family updater checks another writer's boot area (see SIM\_MODEL\_ASSUMPTIONS).
+  `type SimHeadRule`
 
 - **SimFaults** (interface) — _undocumented_
   `interface SimFaults`
@@ -2647,8 +2697,8 @@ Exported functions, types and constants of every package, with their docstrings 
 - **rehearsalSet** (function) — Deterministic synthetic firmware for rehearsal and tests.
   `function rehearsalSet(flashBytes = 0x10000): RehearsalSet`
 
-- **engineOptionsFor** (function) — Engine options for flashing \`fwsc\` onto a device that identified as \`device\`. Throws when the package is invalid.
-  `function engineOptionsFor(fwsc: Uint8Array, device: DeviceIdentity, extra: { buildId?: string | null; timing?: UpdateEngineOptions['timing'] } = {}):`
+- **engineOptionsFor** (function) — Engine options for flashing \`fwsc\` onto a device that identified as \`device\`, derived from the cross-firmware plan exactly as the tool layer does (entry and loader identity of a direct route). Throws when the package is invalid.
+  `function engineOptionsFor(fwsc: Uint8Array, device: DeviceIdentity, extra: { buildId?: string | null; timing?: UpdateEngineOptions['timing']; openReturnPins?: readonly string[] } = {}):`
 
 - **SimMidiAccess** (interface) — _undocumented_
   `interface SimMidiAccess extends WebMidiAccessLike`
@@ -5527,8 +5577,8 @@ Exported functions, types and constants of every package, with their docstrings 
 - **FEATURE\_TAB\_MATCH** (const) — Workbench tabs that deliver each capability in the running app. A package plugs a feature into the workbench by registering a tab whose id matches: \`twin.emulate\` for Emulate; an id ending in \`.modify\`, \`.patch\` or \`.source\` for Modify; an id starting with \`composer.\` or ending in \`.compose\` for Compose.
   `const FEATURE_TAB_MATCH: Record<'emulate' | 'modify' | 'compose', (tabId: string) => boolean>`
 
-- **featureTab** (function) — The registered workbench tab that delivers \`feature\` in this build, or null when none is plugged in.
-  `function featureTab(feature: keyof typeof FEATURE_TAB_MATCH): WorkbenchTab | null`
+- **featureTab** (function) — The workbench tab that delivers \`feature\`, or null when none is plugged in. With \`fw\`, only tabs that apply to that firmware count (a tab's \`appliesTo\` may hide it, e.g. Emulate for a host tool), so the Overview never calls a feature available that the workbench of this firmware does not show.
+  `function featureTab(feature: keyof typeof FEATURE_TAB_MATCH, fw?: { capability?: string; kind?: string }): WorkbenchTab | null`
 
 - **FlashMap** (function) — The 1 MiB flash drawn to scale: what the package writes, what its directory declares, and what must not be touched.
   `function FlashMap({ data }: { data: Inspect })`

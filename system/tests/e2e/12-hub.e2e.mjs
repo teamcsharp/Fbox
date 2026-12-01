@@ -146,6 +146,8 @@ async function importByTypedPath(page, path) {
   await input.click();
   await page.keyboard.press('Control+A');
   await page.keyboard.type(path, { delay: 0 });
+  // The field must hold exactly what was typed when Enter is pressed (it was once wiped by the previous import finishing).
+  assert.equal(await input.inputValue(), path, 'the import field holds the typed path');
   await page.keyboard.press('Enter');
   await page.waitForSelector(`${HUB} [data-testid="hub-notice"]`, { timeout: 60_000 });
   await page.waitForFunction((sel) => !document.querySelector(sel)?.textContent?.includes('Importing'), `${HUB} [data-testid="hub-import"]`);

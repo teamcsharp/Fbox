@@ -104,9 +104,9 @@ const KNOWN_APP_IDENTITIES: KnownIdentity[] = [
   { test: /^FM-1_099$/, family: 'unknown', name: 'm-bootloader M-UPGRADE installer package' },
   { test: /^FM-1_0[2-9]\d$/, family: 'unknown', name: 'Baud Girl range' },
   { test: /^FM-1_5\d\d$/, family: 'unknown', name: 'Lunar range' },
-  // [WIKI Update-Protocol:188] "FM-1_700, FM-1_720 … 769: Optimist's own firmware". Built with the Felucca-family
-  // toolchain [fm1-dev wiki AI-Skills.md:30], but how its updater treats a foreign package is not documented in the
-  // vendored sources, so the family stays unknown and the target gate refuses (observed on hardware: FM-1_727).
+  // [WIKI Update-Protocol:188] "FM-1_700, FM-1_720 … 769: Optimist's own firmware". Skiff X.Y answers FM-1_7XY too
+  // [skiff BUILDING.md:46]; readDeviceIdentity reads it as Skiff when the port is named "Felucca" (observed on the
+  // attached unit: FM-1_727 on "Felucca" = Skiff 2.7). Without that hint the family stays unknown.
   { test: /^FM-1_7(00|[2-6]\d)$/, family: 'unknown', name: 'Optimist (own firmware)' },
   { test: /^FM-1_7\d\d$/, family: 'unknown', name: 'Optimist / PERF-1 range' },
 ];
@@ -215,6 +215,16 @@ export function readDeviceIdentity(obs: IdentityObservation): DeviceIdentity {
   const info = classifyIdentityText(reply.text);
   notes.push(...info.notes);
   let family = info.family;
+  // FM-1_7XY is Skiff X.Y [skiff BUILDING.md:46] and also Optimist's range [WIKI Update-Protocol:188]. Skiff keeps
+  // Felucca's USB product name "Felucca" [skiff README.md:137]; with that port name the answer is read as Skiff, a
+  // Felucca fork whose updater is in the vendored sources (skiff firmware/src/ota.c).
+  const skiff = !info.loader ? /^FM-1_7(\d)(\d)$/.exec(reply.text.replace('SIM', '')) : null;
+  if (skiff && /felucca/i.test(portName ?? '')) {
+    family = 'felucca-family';
+    info.firmwareName = `${reply.text.includes('SIM') ? 'SIMULATED ' : ''}Skiff ${skiff[1]}.${skiff[2]} (Felucca fork)`;
+    info.recognized = true;
+    notes.push(`FM-1_7XY on a port named "Felucca" is read as Skiff ${skiff[1]}.${skiff[2]} (skiff BUILDING.md:46, README.md:137); Optimist uses the same identity range (fm1-dev wiki Update-Protocol-and-Installers.md:188).`);
+  }
   const capability = obs.capability ?? null;
   if (capability) {
     if (family !== 'fm1-open') notes.push('The device answered the FM1 Open capability query (0x31) although its identity is not an FM1 Open identity.');

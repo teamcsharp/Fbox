@@ -20,7 +20,7 @@ import {
   encodeFrame, encodeIdentityReply, le,
 } from './protocol';
 import { ROM_MODE_USB, classifyIdentityText, type FirmwareFamily, type MidiPortInfo } from './identity';
-import { classifyLoader, type LoaderKind } from './package';
+import { SIM_VENDOR_LIKE_MARK, classifyLoader, type LoaderKind } from './package';
 import { sha256Hex } from './sha256';
 
 export const SIM_MODEL_ASSUMPTIONS: readonly string[] = [
@@ -30,10 +30,15 @@ export const SIM_MODEL_ASSUMPTIONS: readonly string[] = [
   'An invalid app without an update record leaves a unit with no USB at all (wiki Update-Protocol-and-Installers.md:146-148).',
   'Stock firmware refuses a package identical to the installed image by silently not finishing stage 1 (AL-255 11-ota-protocol.md "Known open items"); modelled as a byte comparison of the app area head.',
   'Re-enumeration takes 1.5 s; reads are answered instantly. Real timings are unknown.',
+  'Felucca-family step 1 follows two documented rules: "bootable head" (felucca-bsp/chip/ota.c:394-411: any writer, its boot area must be valid) and "equal head" (Skiff ota.c:446-475 and Felucca < 1.7: M-VAVE’s or its own loader only, the boot head compared with the unit’s in 32 reads of 512 bytes). Skiff’s flash.bin size rule is checked by the planner on real packages, not by the simulator (synthetic images are small).',
+  'An "other firmware" (variant other-firmware) stands for a community firmware whose updater is undocumented: it is modelled as following the community convention (step 1 like felucca-bsp).',
 ];
 
 export type SimMode = 'app' | 'update-loader' | 'rom' | 'dead' | 'off' | 'rebooting';
-export type SimVariant = 'stock' | 'fm1-open' | 'felucca-family' | 'other-product';
+/** Firmware behaviour the simulated device models; `other-firmware` = an FM-1 firmware with an undocumented updater. */
+export type SimVariant = 'stock' | 'fm1-open' | 'felucca-family' | 'other-firmware' | 'other-product';
+/** How a Felucca-family updater checks another writer's boot area (see SIM_MODEL_ASSUMPTIONS). */
+export type SimHeadRule = 'bootable' | 'equal';
 
 export interface SimFaults {
   /** The USB cable is pulled once the device has received this many data bytes in the stage. */
@@ -64,6 +69,8 @@ export interface SimFirmwareInfo {
   variant: SimVariant;
   /** FM1 Open build id (64 hex) reported in the capability block. */
   buildId?: string;
+  /** Felucca-family only: the updater's boot-head rule (Skiff and Felucca < 1.7: `equal`). */
+  headRule?: SimHeadRule;
 }
 
 export interface SimulatedFm1Options {
@@ -87,6 +94,8 @@ export interface SimulatedFm1Options {
   readTryMs?: number;
   /** Simulator name shown in results. */
   label?: string;
+  /** Felucca-family only: boot-head rule of the installed firmware's updater (default from its identity). */
+  headRule?: SimHeadRule;
 }
 
 export interface SimState {
@@ -143,6 +152,7 @@ export class SimulatedFm1 {
   private readonly known = new Map<string, SimFirmwareInfo>();
   private runningIdentity: string | null = null;
   private runningBuildId: string | null = null;
+  private headRule: SimHeadRule = 'bootable';
   private loaderIdentity: string | null = null;
   private staged: { ota: Uint8Array; kind: LoaderKind } | null = null;
   private updateRecord = false;
@@ -172,6 +182,11 @@ export class SimulatedFm1 {
     const pkg = parseFwsc(options.installed);
     this.flash.set(pkg.flashRaw, 0);
     this.register(options.installed, this.variant, options.buildId);
+    if (options.headRule) {
+      const k = this.imageKey(pkg.flashRaw, pkg.flashLayout.appArea?.end || pkg.flashRaw.length);
+      const i = this.known.get(k);
+      if (i) this.known.set(k, { ...i, headRule: options.headRule });
+    }
     for (const k of options.knownFirmware ?? []) this.register(k.fwsc, k.variant, k.buildId);
     const start = options.startMode ?? 'app';
     if (start === 'rom') { this.flash.fill(0xff, 0, SECTOR); }
@@ -188,10 +203,15 @@ export class SimulatedFm1 {
   /** Tell the simulator which identity (and behaviour) a package's flash image has when it runs. */
   register(fwsc: Uint8Array, variant?: SimVariant, buildId?: string): void {
     const pkg = parseFwsc(fwsc);
-    const family = classifyIdentityText(pkg.identity).family;
+    const info = classifyIdentityText(pkg.identity);
     const appEnd = pkg.flashLayout.appArea?.end || pkg.flashRaw.length;
-    const v: SimVariant = variant ?? (family === 'fm1-open' ? 'fm1-open' : family === 'felucca-family' ? 'felucca-family' : 'stock');
-    this.known.set(this.imageKey(pkg.flashRaw, appEnd), { identity: pkg.identity, variant: v, buildId });
+    const feluccaLoader = classifyLoader(pkg.ota).kind === 'felucca-family';
+    const plain = pkg.identity.replace('SIM', '');
+    // FM-1_7XY with a Felucca-family loader is Skiff (skiff BUILDING.md:46); other unknown identities with that loader run a Felucca-family updater too
+    const family = info.family === 'unknown' && feluccaLoader ? 'felucca-family' : info.family;
+    const v: SimVariant = variant ?? (family === 'fm1-open' ? 'fm1-open' : family === 'felucca-family' ? 'felucca-family' : info.family === 'unknown' && !/^FM-1_0\d\d$/.test(plain) ? 'other-firmware' : 'stock');
+    const headRule: SimHeadRule = /^FM-1_7\d\d$/.test(plain) || /^FM-1_91[0-6]$/.test(plain) ? 'equal' : 'bootable';
+    this.known.set(this.imageKey(pkg.flashRaw, appEnd), { identity: pkg.identity, variant: v, buildId, headRule });
   }
 
   setFaults(faults: SimFaults): void { this.faults = { ...faults }; }
@@ -217,7 +237,7 @@ export class SimulatedFm1 {
     if (sameBytes(bytes, ENTER_UPDATE)) return this.onUpgradeCommand(now);
     if (sameBytes(bytes, SOFT_KEY_ROM)) {
       // Stock and Felucca firmware enter the mask-ROM download mode (wiki MIDI-and-USB.md:128).
-      if (this.mode === 'app' && (this.variant === 'stock' || this.variant === 'felucca-family')) {
+      if (this.mode === 'app' && (this.variant === 'stock' || this.variant === 'felucca-family' || this.variant === 'other-firmware')) {
         this.event('soft key received: entering mask-ROM download mode');
         this.session = null;
         this.mode = 'rom';
@@ -401,7 +421,7 @@ export class SimulatedFm1 {
     } else {
       this.runningIdentity = info?.identity ?? 'FM-1_UNKNOWN';
     }
-    if (info) { this.variant = info.variant; this.runningBuildId = info.buildId ?? null; }
+    if (info) { this.variant = info.variant; this.runningBuildId = info.buildId ?? null; this.headRule = info.headRule ?? 'bootable'; }
     this.event(`boot: app running as ${this.identityText(false)}`);
   }
 
@@ -419,7 +439,9 @@ export class SimulatedFm1 {
   private portName(): string | null {
     if (this.mode === 'update-loader') return this.staged?.kind === 'felucca-family' ? 'Felucca Update' : 'ota-FM-1';
     if (this.mode !== 'app') return null;
-    return this.o.portName ?? (this.variant === 'other-product' ? 'USB-Midi' : 'FM-1 Midi');
+    // a configured port name belongs to the firmware family the device started with (Skiff: "Felucca"); another family after a flash enumerates under its own
+    if (this.o.portName && this.variant === (this.o.variant ?? 'stock')) return this.o.portName;
+    return this.variant === 'other-product' ? 'USB-Midi' : 'FM-1 Midi';
   }
 
   private event(text: string): void {
@@ -578,7 +600,17 @@ export class SimulatedFm1 {
     // as real firmware does (evidence/emu-stage1.json).
     const first = yield { address: head.ota.off, length: Math.min(512, head.ota.len) };
     const own = classifyLoader(first).kind === 'felucca-family';
-    if (head.flash && (!own || this.variant === 'stock')) {
+    const official = containsMark(first, SIM_VENDOR_LIKE_MARK);
+    if (this.variant === 'felucca-family' && this.headRule === 'equal' && !own) {
+      // Skiff / Felucca < 1.7: M-VAVE's loader or its own only (-7); M-VAVE's must bring the unit's own boot head (-5),
+      // compared in 32 reads of 512 bytes right after the 3 reads before them (skiff ota.c:458-475, web/fm1ota.js:30-40)
+      if (!official) throw new SimRefusal('-7: the package loader is neither M-VAVE’s nor this firmware’s own; nothing staged');
+      if (!head.flash) throw new SimRefusal('-3: the package has no flash image');
+      for (let i = 0; i < BOOT_HEAD; i += 512) {
+        const b = yield { address: head.flash.off + i, length: 512 };
+        if (!sameBytes(b, this.flash.subarray(i, i + 512))) throw new SimRefusal(`-5: the package's boot head differs from the unit's at 0x${i.toString(16)}; nothing staged`);
+      }
+    } else if (head.flash && (!own || this.variant === 'stock')) {
       // What M-VAVE's firmware checks before it stages anything: a flash header with a correct CRC (wiki :79-82).
       const fh = (yield { address: head.flash.off, length: 64 }).slice();
       lfsrCipher(fh, 0, 32, 0xffff);
@@ -592,7 +624,7 @@ export class SimulatedFm1 {
     if (crc16Xmodem(ota) !== head.ota.crc) throw new SimRefusal('the update loader in the package fails its CRC');
     this.staged = { ota, kind: classifyLoader(ota).kind };
     // The loader is staged in a spare flash area: 0xE0000 on Felucca-family firmware, ending at 0xE7F00 on stock V15 (wiki :65-74).
-    const stageAt = this.variant === 'felucca-family' ? 0xe0000 : 0xe7f00 - 0x5000;
+    const stageAt = this.variant === 'felucca-family' || this.variant === 'other-firmware' ? 0xe0000 : 0xe7f00 - 0x5000;
     this.flash.fill(0xff, stageAt, stageAt + 0x5000);
     this.flash.set(ota.subarray(0, Math.min(ota.length, 0x4f00)), stageAt + 32);
     const ok = yield* this.finish(PROTOCOL.STAGE1_DONE);
@@ -643,6 +675,13 @@ export class SimulatedFm1 {
   }
 }
 
+function containsMark(b: Uint8Array, mark: string): boolean {
+  outer: for (let i = 0; i + mark.length <= b.length; i++) {
+    for (let j = 0; j < mark.length; j++) if (b[i + j] !== mark.charCodeAt(j)) continue outer;
+    return true;
+  }
+  return false;
+}
 function sameBytes(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;

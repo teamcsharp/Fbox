@@ -108,6 +108,8 @@ in several visual styles (Help → Changelog, or the FM1box icon in the top-left
 - settings: 'Test inference and tool calling' for any endpoint and model; a model the server does not offer is refused in Setup; GGUF file import into Ollama
 - setup: guided example project on the Ready step; bundled components panel; pausing and resuming a running step no longer lets the old run complete it
 - motion: cost estimates now include an estimated frame time in ms (assumed 12 MHz display SPI, 360 MHz CPU; labelled inferred); thumbnails and the transition preview warn when image assets failed or are still loading; invalid sprite sheet geometry gets its own finding (sprite_invalid_sheet)
+- app: the window reopens where you left it — same monitor, position, size and maximized state
+- app: Linux launcher explains the one-time sudo step Ubuntu 24.04 needs for the security sandbox instead of running unsandboxed
 
 ### Fixes
 - Settings: an API key typed for an endpoint (or stored as a credential) no longer appears in the tool-call log; it is kept only in the operating system's credential storage

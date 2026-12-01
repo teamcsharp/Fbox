@@ -6,6 +6,7 @@
  *   package    what a `.fwsc` will write (loader kind, write span, regions) + gate-relevant hardware facts
  *   engine     the update engine: a single-use, clock-injected state machine; classifies every failure; never retries
  *   gates      preflightChecks(ctx) -> Check[]; flashing only when every blocking check passes
+ *   planner    planFlash(device, package) -> the cross-firmware route: steps, risk, operator actions, recovery
  *   recovery   state-based recovery decision tree (docs/recovery.md as data)
  *   extract    device read-back paths, RomTransport interface, image analysis and release matching
  *   backup     backup record format and verification
@@ -22,6 +23,7 @@ export * from './sha256';
 export * from './package';
 export * from './engine';
 export * from './gates';
+export * from './planner';
 export * from './recovery';
 export * from './extract';
 export * from './backup';

@@ -1,0 +1,284 @@
+{
+  "ranAt": "2026-12-01T17:53:50.123Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "bar in every workspace: eight categories labelled estimate/measured/unknown, app-flash limit is usable flash (~443 KiB), unknown never drawn as zero",
+      "status": "PASS",
+      "durationMs": 8779,
+      "metrics": {
+        "appFlashLimitBytes": 453921,
+        "physicalFlashBytes": 1048576,
+        "unknownCategories": [
+          "dynamicRam",
+          "stack",
+          "dspCpu"
+        ],
+        "workspacesChecked": 7,
+        "bar": {
+          "appFlash": "8.7 KiB / 443 KiB [estimate]",
+          "staticRam": "936 B / 511 KiB [estimate]",
+          "dynamicRam": "unknown [unknown]",
+          "stack": "unknown [unknown]",
+          "audioBuffers": "7.1 KiB / 511 KiB [estimate]",
+          "graphics": "0 B / 511 KiB [estimate]",
+          "storage": "0 B / 443 KiB [estimate]",
+          "dspCpu": "unknown · 658 ops/frame [unknown]"
+        },
+        "verdict": "Estimates only — not built"
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "estimates follow tool and UI edits: change-to-bar latency and cached recompute time (R14.2, R17.1)",
+      "status": "PASS",
+      "durationMs": 7047,
+      "metrics": {
+        "design": "12 screens × 30 widgets + 1 instrument + 1 motion",
+        "edits": 15,
+        "changeToBarMs": {
+          "p50": 31.7,
+          "p95": 84.7,
+          "max": 84.7
+        },
+        "recomputeMs": {
+          "p50": 1.5,
+          "p95": 5.4,
+          "max": 5.4
+        },
+        "bulkEditChangeMs": 169.1,
+        "pointerToBarMs": 49.2,
+        "samples": [
+          "add text widget 0: 34.4 ms (compute 1.3 ms) appFlash 27.4 KiB / 443 KiB (28100 B) → 27.5 KiB / 443 KiB (28155 B)",
+          "add text widget 1: 29.5 ms (compute 1.4 ms) appFlash 27.5 KiB / 443 KiB (28155 B) → 27.5 KiB / 443 KiB (28210 B)",
+          "add text widget 2: 33.8 ms (compute 1.5 ms) appFlash 27.5 KiB / 443 KiB (28210 B) → 27.6 KiB / 443 KiB (28265 B)",
+          "add text widget 3: 29.6 ms (compute 1.9 ms) appFlash 27.6 KiB / 443 KiB (28265 B) → 27.7 KiB / 443 KiB (28320 B)",
+          "add text widget 4: 30 ms (compute 1.9 ms) appFlash 27.7 KiB / 443 KiB (28320 B) → 27.7 KiB / 443 KiB (28375 B)",
+          "add text widget 5: 30.7 ms (compute 1.5 ms) appFlash 27.7 KiB / 443 KiB (28375 B) → 27.8 KiB / 443 KiB (28430 B)",
+          "edit widget text 0: 34.4 ms (compute 1.5 ms) appFlash 27.8 KiB / 443 KiB (28430 B) → 27.8 KiB / 443 KiB (28441 B)",
+          "edit widget text 1: 26.8 ms (compute 1.2 ms) appFlash 27.8 KiB / 443 KiB (28441 B) → 27.8 KiB / 443 KiB (28446 B)",
+          "edit widget text 2: 26.4 ms (compute 1.3 ms) appFlash 27.8 KiB / 443 KiB (28446 B) → 27.8 KiB / 443 KiB (28451 B)",
+          "edit widget text 3: 26.7 ms (compute 1.4 ms) appFlash 27.8 KiB / 443 KiB (28451 B) → 27.8 KiB / 443 KiB (28456 B)",
+          "add FM Keys instrument: 84.7 ms (compute 2.1 ms) appFlash 27.8 KiB / 443 KiB (28456 B) → 38.0 KiB / 443 KiB (38900 B)",
+          "polyphony 8 → 4: 38.8 ms (compute 2 ms) staticRam 1.2 KiB / 511 KiB (1240 B) → 664 B / 511 KiB (664 B)",
+          "polyphony 4 → 12: 35 ms (compute 1.1 ms) audioBuffers 15.0 KiB / 511 KiB (15396 B) → 23.0 KiB / 511 KiB (23524 B)",
+          "undo polyphony: 34.9 ms (compute 1 ms) staticRam 1.8 KiB / 511 KiB (1816 B) → 1.2 KiB / 511 KiB (1240 B)",
+          "add slide motion: 31.7 ms (compute 5.4 ms) graphics 7.5 KiB / 511 KiB (7680 B) → 15.0 KiB / 511 KiB (15360 B)"
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "segment click opens the breakdown (drawer or Budget panel); row click selects the entity and the inspector follows (R14.3)",
+      "status": "PASS",
+      "durationMs": 8824,
+      "metrics": {
+        "drawerTopLevelRows": 5,
+        "focusesReached": [
+          "screen",
+          "widget",
+          "instrument",
+          "node"
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "budget.recordBuild switches the bar to measured; a later design change shows \"rebuild needed\" and blocks deployment",
+      "status": "PASS",
+      "durationMs": 6436,
+      "metrics": {
+        "fingerprint": "fp1-7b7fdfa2280e926b0db23a1337cebd2f",
+        "measuredAppFlash": "201000 B",
+        "staleReason": "The measured build does not match the current design: rebuild before deploying."
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "over budget (N3): red segment, verdict \"Over budget\", budget.verdict blocks with a reason, suggestions listed without changing the project (R14.5)",
+      "status": "PASS",
+      "durationMs": 6954,
+      "metrics": {
+        "estimateOverReason": "App flash is over budget: 453922 of 453921 bytes.",
+        "sampleBytes": 480044,
+        "suggestionsEstimate": [
+          "Large flash user: Sample \"Long pad\" (slot 0) (480044 B estimated)",
+          "Large flash user: Instrument \"Sampler\" — DSP code (3720 B estimated)",
+          "Large flash user: DSP lookup tables (512 B estimated)"
+        ],
+        "suggestionsMeasured": [
+          "Largest measured symbol: render_voice (4096 B)",
+          "Large RAM user: Output block buffer (1024 B estimated)"
+        ],
+        "sampler": "Sampler"
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "budget.recordRuntime from the emulator: CPU measured with the emulation caveat; stale after a design change",
+      "status": "PASS",
+      "durationMs": 6117,
+      "metrics": {
+        "cpuBar": "38% · 62% headroom",
+        "cpuLabel": "measured · emulator",
+        "staleLabel": "re-run needed"
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "DSP rows are consistent with dsp.estimate (same compileGraph); shared kernels, fonts and images are counted once; samples (R14.4)",
+      "status": "PASS",
+      "durationMs": 6415,
+      "metrics": {
+        "FM Bell": {
+          "ramBytes": 7176,
+          "opsPerFrame": 658,
+          "staticRam": 936,
+          "audio": 6240
+        },
+        "FM Keys": {
+          "ramBytes": 19676,
+          "opsPerFrame": 1336.4,
+          "staticRam": 1240,
+          "audio": 18436
+        },
+        "polyphonyState": {
+          "voices8": 1240,
+          "voices16": 2392
+        },
+        "sharedImage": {
+          "romBytes": 4096,
+          "rows": 1
+        },
+        "sharedFont": {
+          "bytes": 1536,
+          "rows": 1
+        },
+        "samples": {
+          "playedBytes": 22094,
+          "sampler": "Sampler",
+          "unknownRow": "unknown"
+        }
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "measured timing overrun blocks deployment: 100% busy and audio underruns on the current design (R14.1, R14.5, N3)",
+      "status": "PASS",
+      "durationMs": 6140,
+      "metrics": {
+        "overrunReason": "CPU is over budget: 100% busy measured on the device, no headroom left for the audio deadline.",
+        "blockers": [
+          "CPU is over budget: 100% busy measured on the device, no headroom left for the audio deadline.",
+          "500 audio underruns recorded on the device running this design: the audio deadline was missed."
+        ],
+        "emulatorReason": "1 audio underrun recorded on the emulator running this design: the audio deadline was missed. Emulator underruns block deployment too; a device run without underruns replaces this measurement.",
+        "cleanVerdict": "Within budget (measured)"
+      },
+      "error": null
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "real build: build.run → linker map → budget.recordBuild → bar, checked against build.map (R14.2, R14.4)",
+      "status": "BLOCKED",
+      "durationMs": 11244,
+      "metrics": {
+        "toolchains": [
+          "jieli-pi32v2-2.5.3",
+          "zig-0.17.1",
+          "ac79-pack-1.2.1"
+        ],
+        "buildMs": 3394,
+        "appImageBytes": 23024,
+        "appSlotBytes": 581564,
+        "budgetFlashLimit": 453921,
+        "staticRamBytes": 18876,
+        "stackBytes": 32256,
+        "flashByCategory": {
+          "Platform / board support": 17165,
+          "Application code": 4692,
+          "Fonts": 850,
+          "Application constants": 285,
+          "DSP tables": 130
+        },
+        "largestFlashSymbol": {
+          "name": "fm1_cstart",
+          "bytes": 4906,
+          "region": "flash",
+          "object": "build/obj/platform_fm1box_hal_fm1.o"
+        },
+        "largestRamSymbol": {
+          "name": "band",
+          "bytes": 7680,
+          "region": "ram",
+          "object": "build/obj/fm1box_main.o"
+        },
+        "barAfterBuild": "22.5 KiB / 443 KiB",
+        "barAfterEdit": "rebuild needed"
+      },
+      "error": null,
+      "reason": "CR-SDK-1 (packages/sdk, not budget-owned): build.run packs into a 581564-byte app slot (its layout id is not reported either), but recordBudget/buildMeasurement do not pass appSlotBytes and layout to budget.recordBuild, so app flash is judged against the profile's 453921 B. The budget accepts and uses both fields (unit-tested); everything else in this test passed."
+    },
+    {
+      "file": "14-budget.e2e.mjs",
+      "name": "runtime measurements from a real emulator / device run reach the bar (R14.2, R14.4 runtime high-water marks)",
+      "status": "BLOCKED",
+      "durationMs": 5058,
+      "metrics": {
+        "scanned": 332,
+        "families": [
+          "agent",
+          "anatomy",
+          "app",
+          "blender",
+          "budget",
+          "build",
+          "component",
+          "composer",
+          "device",
+          "docs",
+          "dsp",
+          "e2e",
+          "evidence",
+          "flash",
+          "flow",
+          "git",
+          "hardware",
+          "hub",
+          "instrument",
+          "lan",
+          "models",
+          "motion",
+          "net",
+          "package",
+          "policy",
+          "project",
+          "provision",
+          "recipe",
+          "renderer",
+          "screen",
+          "services",
+          "settings",
+          "setup",
+          "source",
+          "system",
+          "tests",
+          "toolchain",
+          "tools",
+          "twin"
+        ]
+      },
+      "error": null,
+      "reason": "no runtime producer: no code outside packages/budget calls budget.recordRuntime (332 source files scanned); twin family registered. CR-TWIN-1 / CR-BRIDGE-1: after an emulator or device test run, call budget.recordRuntime with the designFingerprint taken at run start, packageSha256, cpuIdleFraction, audioUnderruns and stack/heap high-water marks."
+    }
+  ]
+}

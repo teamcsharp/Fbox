@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { getHardwareProfile } from '@fm1box/project-model';
 import { parseFwsc } from '@fm1box/hub';
 import {
-  KNOWN_RELEASE_HASHES, READBACK_PATHS, RECOVERY_TREE, STOCK_V15_SHA256, analyzeImage, analyzePackage, describeOverwrite, examineImage, expectedLoaderIdentity,
+  KNOWN_RELEASE_HASHES, READBACK_PATHS, RECOVERY_TREE, STOCK_V15_SHA256, STOCK_V16_SHA256, analyzeImage, decodeFrame, decodeIdentityReply, encodeIdentityReply,
+  fullRestorePhrase, planFlash, preflightChecks, preflightVerdict, analyzePackage, describeOverwrite, examineImage, expectedLoaderIdentity,
   hardwareFacts, inspectBackupPayload, observeState, packageFactsJson, readDeviceIdentity, recoveryAfterFailure, verifyBackup, type BackupRecord, type ObservedState,
   type PackageFacts,
 } from './index';
@@ -49,6 +50,39 @@ describe('real packages', () => {
     const ex = examineImage(parseFwsc(bytes).flashRaw);
     expect(ex.matches.map((m) => m.detail)).toEqual(expect.arrayContaining([expect.stringMatching(/boot-head hash equals the published M-VAVE stock V15/), expect.stringMatching(/firmware-0x4000-0x92FFF hash equals/)]));
     expect(ex.best).toMatchObject({ identity: 'FM-1_015', match: 'hash-table' });
+  });
+});
+
+describe('the attached unit’s first flash, planned with the real packages (Skiff 2.7.2 -> stock V16)', () => {
+  const skiffPath = find('firmware-sources/fm1-editor/skiff-v2.7.2/skiff-2.7.2.fwsc');
+  const v16Path = find('firmware-sources/m-vave/fm-1-V16/FM-1.fwsc');
+  const openPath = find('firmware-sources/fm1-editor/official-open-V14/_extracted/_workbench_embedded/FM-1_8000014.fwsc');
+  const skiffUnit = readDeviceIdentity({ portName: 'Felucca', reply: decodeIdentityReply(decodeFrame(encodeIdentityReply('FM-1_727'))!.payload) });
+  it.skipIf(!skiffPath || !v16Path)(`real Skiff 2.7.2 and V16 facts; the planner and every gate for FM-1_727 -> FM-1_016${skiffPath && v16Path ? '' : ' [SKIPPED: vendor packages absent]'}`, () => {
+    const skiff = packageFactsJson(analyzePackage(new Uint8Array(readFileSync(skiffPath!)))) as PackageFacts;
+    const v16 = packageFactsJson(analyzePackage(new Uint8Array(readFileSync(v16Path!)))) as PackageFacts;
+    expect(skiff).toMatchObject({ identity: 'FM-1_727', family: 'felucca-family', loaderKind: 'felucca-family', loaderIdentityHint: 'ota-FM-1_727', flashBytes: 0x93000 });
+    expect(v16).toMatchObject({ identity: 'FM-1_016', family: 'stock', loaderKind: 'vendor', flashBytes: 0xa9000, sha256: STOCK_V16_SHA256 });
+    const plan = planFlash(skiffUnit, v16);
+    expect(plan).toMatchObject({ feasibility: 'direct', entry: 'legacy', expectedLoaderIdentity: 'ota-FM-1_015', risk: { class: 'boot-head-rewrite', mode: 'full-restore' }, requiresRouteAcknowledgement: false });
+    // the update of Skiff itself (same line) is app-area only
+    expect(planFlash(skiffUnit, skiff)).toMatchObject({ feasibility: 'direct', risk: { class: 'app-area' }, expectedLoaderIdentity: 'ota-FM-1_727' });
+    // every gate, as the operator will run them: hardware, full restore, the Skiff package as backup
+    const checks = preflightChecks({
+      mode: 'full-restore', fullRestoreConfirmation: fullRestorePhrase('FM-1_727'), requestedBy: 'user', simulated: false, hardware: hw, device: skiffUnit,
+      stability: { attempts: 5, replies: 5, identical: true }, pkg: v16, expectedSha256: STOCK_V16_SHA256, budget: { verdict: 'not-applicable', detail: 'official release' },
+      backup: { id: 'bk', kind: 'reference-package', exists: true, readable: true, parseOk: true, hashOk: true, createdAt: '2026-12-01T10:00:00Z', identity: 'FM-1_727', product: 'FM-1', family: 'felucca-family', sha256: skiff.sha256, simulated: false },
+      lastSuccessfulFlashAt: null, romFallbackAcknowledged: true, romTransportAvailable: false, powerAcknowledged: true,
+    });
+    expect(checks.filter((c) => c.blocking && c.status !== 'pass').map((c) => `${c.id}: ${c.detail}`)).toEqual([]);
+    expect(preflightVerdict(checks).allowed).toBe(true);
+    // in app-only mode the boot-head write is refused
+    expect(preflightVerdict(preflightChecks({ ...({} as never), mode: 'app-only', requestedBy: 'user', simulated: false, hardware: hw, device: skiffUnit, stability: { attempts: 5, replies: 5, identical: true }, pkg: v16, expectedSha256: STOCK_V16_SHA256, budget: { verdict: 'not-applicable', detail: '' }, backup: null, noReadbackAcknowledged: true, lastSuccessfulFlashAt: null, romFallbackAcknowledged: true, romTransportAvailable: false, powerAcknowledged: true })).refusal!.code).toBe('protected_region');
+  });
+  it.skipIf(!openPath)('real FM1 Open V14 from Skiff: no direct path (Skiff refuses flash.bin 0x73000), the plan goes through stock V15', () => {
+    const open = packageFactsJson(analyzePackage(new Uint8Array(readFileSync(openPath!)))) as PackageFacts;
+    expect(open).toMatchObject({ family: 'fm1-open', loaderKind: 'vendor', flashBytes: 0x73000 });
+    expect(planFlash(skiffUnit, open)).toMatchObject({ feasibility: 'via-intermediate', hops: [{ needs: { kind: 'stock-v15', sha256: STOCK_V15_SHA256 } }, { needs: { kind: 'this-package' } }] });
   });
 });
 

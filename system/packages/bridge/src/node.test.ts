@@ -366,7 +366,7 @@ describe('device.flash — one attempt, evidence, no retry', () => {
     const doc = JSON.parse(readFileSync(r.evidencePath, 'utf8'));
     expect(r.evidencePath).toContain(join('flash-evidence', 'hardware'));
     expect(doc).toMatchObject({ SIMULATION: false, outcome: 'flashed-and-reidentified', automaticRetries: 0, tool: 'device.flash', source: 'user' });
-    expect(doc.steps.map((s: { step: string }) => s.step)).toEqual(['start', 'pre-flight', 'engine', 'engine-finished', 'post-identify']);
+    expect(doc.steps.map((s: { step: string }) => s.step)).toEqual(['start', 'pre-flight', 'plan', 'engine', 'engine-finished', 'post-identify']);
     expect(doc.gates.every((g: { status: string; blocking: boolean }) => !g.blocking || g.status === 'pass')).toBe(true);
     expect(doc.result.log.length).toBeGreaterThan(100);
     expect(doc.notVerified).toEqual(expect.arrayContaining(['sound output']));
@@ -514,6 +514,38 @@ describe('simulation is never a hardware flash', () => {
     expect(ok).toMatchObject({ ok: true, simulated: true });
     expect((await rig.ok('device.simulate.state', { sim })).identity).toBe('FM-1_SIM017');
     expect(before.identity).toBe('FM-1_SIM015');
+  });
+
+  it('rehearses the runbook route on a simulated Skiff: plan, a refused stock version (nothing written, interpreted), then the right one', async () => {
+    const made = await rig.ok('device.simulate.create', { variant: 'skiff', unitBootHead: 'v15' });
+    const sim = made.sim as string;
+    const id = await rig.ok('device.identify', { sim });
+    expect(id).toMatchObject({ identity: 'FM-1_SIM727', firmwareFamily: 'felucca-family', firmwareName: 'SIMULATED Skiff 2.7 (Felucca fork)' });
+    const v16 = made.packages['x-stock-v16'];
+    const base = { sim, packagePath: v16.path, expectedSha256: v16.sha256, expectDeviceIdentity: 'FM-1_SIM727', packageOrigin: 'external', acknowledge: { ...ACK, noReadback: true } };
+    const pre = await rig.ok('device.preflight', base);
+    expect(pre.plan).toMatchObject({ feasibility: 'direct', route: 'felucca-equal-head->stock', risk: { class: 'boot-head-rewrite', mode: 'full-restore' }, expectedLoaderIdentity: 'ota-FM-1_015' });
+    expect(pre.refusal.code).toBe('protected_region'); // app-only mode: the boot head is never written
+    const full = { ...base, mode: 'full-restore', fullRestoreConfirmation: 'OVERWRITE BOOT HEAD ON FM-1_SIM727' };
+    expect(await rig.ok('device.preflight', full)).toMatchObject({ allowed: true });
+    const refused = await rig.ok('device.simulate.flash', full);
+    expect(refused).toMatchObject({ ok: false, destructiveWriteStarted: false });
+    expect(refused.failure.routeInterpretation).toMatch(/boot head is not the one on this unit/);
+    expect((await rig.ok('device.simulate.state', { sim })).identity).toBe('FM-1_SIM727');
+    const v15 = made.packages['x-stock-v15'];
+    const ok = await rig.ok('device.simulate.flash', { ...full, packagePath: v15.path, expectedSha256: v15.sha256 });
+    expect(ok).toMatchObject({ ok: true, flashedAndReidentified: true, route: { id: 'felucca-equal-head->stock', risk: 'boot-head-rewrite', entry: 'legacy' } });
+    expect((await rig.ok('device.identify', { sim })).identity).toBe('FM-1_SIM015');
+  });
+
+  it('every rehearsal device offers the cross-firmware library; FM1 Open returns to the pinned stock V15 only', async () => {
+    const made = await rig.ok('device.simulate.create', { variant: 'fm1-open' });
+    expect(Object.keys(made.packages)).toEqual(expect.arrayContaining(['x-stock-v15', 'x-stock-v16', 'x-felucca', 'x-skiff', 'x-fm1-open', 'x-other']));
+    const sim = made.sim as string;
+    const ident = (await rig.ok('device.identify', { sim })).identity;
+    const pre = (k: string) => rig.ok('device.preflight', { sim, packagePath: made.packages[k].path, expectedSha256: made.packages[k].sha256, packageOrigin: 'external', acknowledge: { ...ACK, noReadback: true }, mode: 'full-restore', fullRestoreConfirmation: `OVERWRITE BOOT HEAD ON ${ident}` });
+    expect((await pre('x-felucca')).plan).toMatchObject({ feasibility: 'via-intermediate', hops: [{ needs: { kind: 'stock-v15' } }, { needs: { kind: 'this-package' } }] });
+    expect(await pre('x-stock-v15')).toMatchObject({ allowed: true, plan: { entry: 'tagged', route: 'fm1-open->stock-v15 (armed by hash)' } });
   });
 });
 

@@ -1,0 +1,267 @@
+{
+  "ranAt": "2026-12-01T17:49:44.309Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "browser: three seeded catalogs, search under 100 ms, source tabs, chips, availability filter, grid/list, keyboard, details",
+      "status": "PASS",
+      "durationMs": 15028,
+      "metrics": {
+        "sourceCounts": {
+          "firmware-hub": 360,
+          "fm1-editor": 709,
+          "m-vave": 3
+        },
+        "allTotal": 1072,
+        "searchMsMax": 14.3,
+        "keystrokeMsMax": 75.1,
+        "toolTookMs": 0.54,
+        "searchResults": {
+          "felucca": 120,
+          "sloop": 98,
+          "melodee": 16,
+          "skiff": 11,
+          "baud": 2,
+          "dinghy": 92
+        },
+        "closedTotal": 7,
+        "chipTotals": {
+          "library": 0,
+          "stable": 801,
+          "newchip": 1006,
+          "style:synths": 213
+        },
+        "auditEntries": 0,
+        "contacted": 0,
+        "auditControlDenied": 1
+      },
+      "error": null
+    },
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "import by typed path: official package, community package, raw binary, zip of sources, source folder; the workbench handles each",
+      "status": "PASS",
+      "durationMs": 28676,
+      "metrics": {
+        "official": {
+          "id": "mvave:fm-1-stock-firmware",
+          "verified": [
+            "verified: known-hash"
+          ],
+          "tabs": 9
+        },
+        "package": {
+          "identity": "FM-1_015",
+          "otherLayout": [
+            "BTIF (per-unit Bluetooth data), FM1 Open V14 layout"
+          ],
+          "entries": 8,
+          "flashBytes": 1048576,
+          "barPx": 1136,
+          "regions": [
+            "boot head@0-4000",
+            "key_mac@ff000-100000",
+            "app area@4000-93000",
+            "VM@93000-e9000",
+            "BTIF@e9000-ea000",
+            "USR@ea000-fc000",
+            "protected:boot head (flash header, directory, uboot.boot, isd_config)@0-4000",
+            "protected:BTIF (per-unit Bluetooth data), stock layout@e9000-ea000",
+            "protected:key_mac (per-unit reservation)@ff000-100000"
+          ],
+          "maxScaleErrorPx": 1.13
+        },
+        "community": {
+          "id": "hub:felucca",
+          "verified": [
+            "verified: hub-catalog"
+          ],
+          "tabs": 9
+        },
+        "raw": {
+          "id": "local:4e2bbe9349f1",
+          "verified": [
+            "not verified (local file)"
+          ],
+          "tabs": 9
+        },
+        "zip": {
+          "id": "local:1b17bf93c34b",
+          "verified": [],
+          "tabs": 9,
+          "docs": 5
+        },
+        "folder": {
+          "id": "local:hugelton-felucca-engines-9aaac186f661",
+          "verified": [],
+          "tabs": 9,
+          "docs": 3
+        },
+        "auditEntries": 0,
+        "contacted": 0,
+        "auditControlDenied": 1
+      },
+      "error": null
+    },
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "import by dropping real files (DataTransfer with File bytes): official, community, raw binary, zip; several files in one drop",
+      "status": "PASS",
+      "durationMs": 15814,
+      "metrics": {
+        "official": {
+          "id": "mvave:fm-1-stock-firmware",
+          "bytes": 718196,
+          "ms": 584,
+          "verified": [
+            "matches FM1box record"
+          ]
+        },
+        "community": {
+          "id": "hub:sloop",
+          "bytes": 610076,
+          "ms": 460,
+          "verified": [
+            "verified: hub-catalog"
+          ]
+        },
+        "raw": {
+          "id": "local:4e2bbe9349f1",
+          "bytes": 518556,
+          "ms": 555,
+          "verified": [
+            "not verified (local file)"
+          ]
+        },
+        "zip": {
+          "id": "local:6324230590b8",
+          "bytes": 1751387,
+          "ms": 1169,
+          "verified": []
+        },
+        "multi": {
+          "inLibraryAfter": 10,
+          "localBefore": 2,
+          "notice": "2 imported of 2 files. \"skiff-2.7.2.fwsc\", \"melodee-1.6.1.fwsc\" are in the library."
+        },
+        "mixed": "1 imported, 1 failed of 2 files. \"FM-1-truncated.fwsc\": Not imported: \"FM-1-truncated.fwsc\" looks like a .fwsc package but is damaged: Package is truncated: header declares 718176 bytes, 399980 presen",
+        "folderDrop": "not exercised: a DataTransfer built by a script cannot carry a directory entry (webkitGetAsEntry); folders are imported by typed path",
+        "auditEntries": 0,
+        "contacted": 0,
+        "auditControlDenied": 1
+      },
+      "error": null
+    },
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "all official versions on disk import, verify by hash and parse; results written to hub-official-versions.json",
+      "status": "PASS",
+      "durationMs": 41928,
+      "metrics": {
+        "imported": 5,
+        "missing": [],
+        "versions": [
+          "stock V14: FM-1_014 704052 B a1adca99b1f9 recorded-hash",
+          "stock V15: FM-1_015 699956 B db1642b2b6fa known-hash/hub-catalog",
+          "stock V16: FM-1_016 718196 B d017fb65e70a recorded-hash",
+          "Open V12: FM-1_8000012 475700 B 2dd4f2d2f020 recorded-hash",
+          "Open V14: FM-1_8000014 492084 B 7e7b6d260163 recorded-hash"
+        ],
+        "auditEntries": 0,
+        "contacted": 0,
+        "auditControlDenied": 1
+      },
+      "error": null
+    },
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "integrity: corrupted and truncated packages show errors and are never filed as verified; garbage is classed as raw binary, never as a package; unsafe archives are refused (N1, N9)",
+      "status": "PASS",
+      "durationMs": 19458,
+      "metrics": {
+        "corrupt": {
+          "badEntries": 1,
+          "notice": "Integrity error in \"C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\fm1box-e2e-ws-hH5qkb\\FM-1_015-corrupt.fwsc\": Package fails strict verification: Entry \"flash.bin\" CRC m"
+        },
+        "truncated": {
+          "filed": 0,
+          "notice": "Not imported: \"FM-1_015-truncated.fwsc\" looks like a .fwsc package but is damaged: Package is truncated: header declares 699936 bytes, 399980 present."
+        },
+        "garbage": "raw binary, not a package",
+        "unsafeZip": "Not imported: Archive rejected: 1 unsafe member(s), e.g. \"../../escape.txt\" (parent traversal (..)). Nothing was extracted.",
+        "auditEntries": 0,
+        "contacted": 0,
+        "auditControlDenied": 1
+      },
+      "error": null
+    },
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "import by typed path: an ELF file, and a 1 MiB hardware backup refused until \"backup of my own device\" is ticked with the mouse (R9.4)",
+      "status": "PASS",
+      "durationMs": 14313,
+      "metrics": {
+        "elf": "imported, badge ELF",
+        "backupBytes": 1048576,
+        "backupRefusal": "refused until ticked",
+        "libraryItems": 2,
+        "auditEntries": 0,
+        "contacted": 0,
+        "auditControlDenied": 1
+      },
+      "error": null
+    },
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "strict offline: switched on from the title bar, refresh and download are refused in the UI while browsing keeps working",
+      "status": "FAIL",
+      "durationMs": 12420,
+      "metrics": {},
+      "error": "AssertionError [ERR_ASSERTION]: mvave:m-upgrade: Emulate row agrees with the tabs (Overview, Versions, Documentation, Anatomy, Compose)\n\ntrue !== false\n\n    at strict offline: switched on from the title bar, refresh and download are refused in the UI while browsing keeps working (file:///c:/_tools/Fbox/system/tests/e2e/12-hub.e2e.mjs:804:16)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+    },
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "OP-5 / OP-3: the workbench of a library firmware offers Emulate, and the Overview says so",
+      "status": "PASS",
+      "durationMs": 11258,
+      "metrics": {
+        "tabs": [
+          "Overview",
+          "Versions",
+          "Package",
+          "Documentation",
+          "Anatomy",
+          "Compare",
+          "Emulate",
+          "Compose",
+          "Deploy"
+        ],
+        "emulateRow": true,
+        "modifyRow": false,
+        "auditEntries": 0,
+        "contacted": 0,
+        "auditControlDenied": 1
+      },
+      "error": null
+    },
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "R9.3 / N5 / R9.2 pictures: download, resume after an interrupted transfer, quarantine on hash mismatch, live catalogue refresh and screenshot fetch through the UI",
+      "status": "BLOCKED",
+      "durationMs": 0,
+      "metrics": {},
+      "error": null,
+      "reason": "Covered by unit tests only (packages/hub/src/node.test.ts, fake fetch + loopback fixture). A real-app test needs the app to reach a local loopback server for github.com / thefirmwarehub.com / m-vave.com, and the app has no configurable source base URL or upstream proxy: the runtime gateway connects to the DNS-resolved addresses itself (packages/runtime/src/node/gateway.ts send(), agent:false), so HTTPS_PROXY / NODE_USE_ENV_PROXY are ignored, and editing the OS hosts file is out of bounds. Change request filed: an operator-configurable upstream HTTP(S) proxy in the runtime gateway (a real need behind corporate proxies), after which this test serves catalogue, release assets and pictures from a loopback MITM proxy trusted via NODE_EXTRA_CA_CERTS and drives Download, Cancel/resume, Pin and the picture through the UI."
+    },
+    {
+      "file": "12-hub.e2e.mjs",
+      "name": "documentation: outline, find, export into reports/ as folder and zip, side-by-side comparison of two firmwares",
+      "status": "FAIL",
+      "durationMs": 73437,
+      "metrics": {},
+      "error": "page.waitForSelector: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"hub-browser\"] [data-testid=\"hub-notice\"]') to be visible\u001b[22m\n\n    at importByTypedPath (c:\\_tools\\Fbox\\system\\tests\\e2e\\12-hub.e2e.mjs:150:14)\n    at async documentation: outline, find, export into reports/ as folder and zip, side-by-side comparison of two firmwares (c:\\_tools\\Fbox\\system\\tests\\e2e\\12-hub.e2e.mjs:868:17)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+    }
+  ]
+}

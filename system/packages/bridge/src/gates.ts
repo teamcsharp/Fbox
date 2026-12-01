@@ -7,8 +7,9 @@
  * bootloader/protected regions by default.
  */
 import type { DeviceIdentity, FirmwareFamily } from './identity';
-import { PRODUCT_FM1, expectedLoaderIdentity, formatJedec } from './identity';
-import { STOCK_V15_SHA256, type BridgeHardwareFacts, type PackageAnalysis, type PackageFacts } from './package';
+import { PRODUCT_FM1, formatJedec } from './identity';
+import { type BridgeHardwareFacts, type PackageAnalysis, type PackageFacts } from './package';
+import { planFlash, type FlashPlan } from './planner';
 import { isSyntheticIdentity } from './synthetic';
 
 export type CheckStatus = 'pass' | 'fail' | 'unknown';
@@ -87,52 +88,34 @@ export interface PreflightContext {
   powerAcknowledged: boolean;
   /** Regions the firmware that is on the device now declares (from the backup package of the same identity). */
   installedRegions?: Array<{ name: string; start: number; end: number }> | null;
+  /** The operator acknowledged the plan's route warning (custom over custom, undocumented updater, unclassified loader). */
+  routeAcknowledged?: boolean;
+  /**
+   * The operator acknowledged that no read-back exists over MIDI: without a registered backup, nothing on the device
+   * (firmware, patches, settings) is copied, and the way back is a firmware package plus the mask-ROM route.
+   */
+  noReadbackAcknowledged?: boolean;
+  /** Package hashes FM1 Open accepts as "return to stock" (default: stock V15). */
+  openReturnPins?: readonly string[];
 }
 
 const hex = (n: number): string => `0x${n.toString(16).toUpperCase().padStart(5, '0')}`;
 const check = (id: string, title: string, status: CheckStatus, detail: string, blocking = true): Check => ({ id, title, status, detail, blocking });
 
-/** Firmware-family transition rules. Sources: fm1-dev wiki Update-Protocol-and-Installers.md ("Known problems"), WebUpdate.js:290-317. */
-function targetRule(device: DeviceIdentity, pkg: PackageFacts, buildId: string | null | undefined): { status: CheckStatus; detail: string } {
-  if (device.loaderState === 'update-loader') {
-    const want = expectedLoaderIdentity({ loaderKind: pkg.loaderKind, identity: pkg.identity, buildId, loaderIdentityHint: pkg.loaderIdentityHint });
-    if (want && device.identityText === want) return { status: 'pass', detail: `The device is in this package's update loader (${want}): the flash resumes at the write stage.` };
-    if (!want && device.product === pkg.product) return { status: 'unknown', detail: `The device is in an update loader (${device.identityText}) but it cannot be determined whether it is the loader of this package. Use the package whose installation was interrupted.` };
-    return { status: 'fail', detail: `The device is in the update loader "${device.identityText}", which is not this package's loader (${want ?? 'unknown'}). Flash the package whose installation was interrupted.` };
+/**
+ * The target gate from the cross-firmware plan (planner.ts): a direct route passes (an unrecommended or
+ * undocumented one only once the operator acknowledged it); an intermediate firmware, "nothing to do" and "no
+ * documented path" refuse with the plan's reason and action.
+ */
+function targetFromPlan(plan: FlashPlan, routeAcknowledged: boolean): { status: CheckStatus; detail: string } {
+  const route = `Route ${plan.from.line.name} (${plan.from.identity ?? '?'}) → ${plan.to.line.name} (${plan.to.identity}): `;
+  if (plan.feasibility === 'direct') {
+    const body = `${route}direct, ${plan.entry} entry, ${plan.risk.class}${plan.expectedLoaderIdentity ? `, loader ${plan.expectedLoaderIdentity}` : ''}. ${plan.from.updaterNote}${plan.mayRefuse.length ? ` The running firmware may refuse (nothing written): ${plan.mayRefuse.join(' ')}` : ''}`;
+    if (plan.requiresRouteAcknowledgement && !routeAcknowledged) return { status: 'unknown', detail: `${body} ROUTE NOT ACKNOWLEDGED: ${plan.routeWarning ?? ''} Acknowledge the route to continue.` };
+    return { status: 'pass', detail: `${body}${plan.requiresRouteAcknowledgement ? ` Route acknowledged by the operator: ${plan.routeWarning ?? ''}` : ''}` };
   }
-  if (device.loaderState !== 'app') return { status: 'unknown', detail: 'The device state is not known, so the update path cannot be chosen.' };
-  if (device.identityText === pkg.identity && device.firmwareFamily !== 'felucca-family') {
-    return {
-      status: 'fail',
-      detail: `The device already reports ${pkg.identity}. M-VAVE firmware refuses a package it considers a repeat of the installed one (AL-255 11-ota-protocol.md, "Known open items"), and FM1 Open refuses its own build. There is nothing to install.`,
-    };
-  }
-  switch (device.firmwareFamily) {
-    case 'stock':
-      return { status: 'pass', detail: `Stock firmware (${device.identityText}) accepts any well-formed FM-1 package through its request-driven updater; target ${pkg.identity} (${pkg.family}).` };
-    case 'fm1-open': {
-      if (!device.capability) return { status: 'unknown', detail: 'The device looks like FM1 Open but did not answer the capability query, so it cannot be armed.' };
-      if (device.capability.family !== 7) return { status: 'fail', detail: `The device reports update family ${device.capability.family}; FM-1 packages are family 7.` };
-      if (device.capability.state !== 0) return { status: 'fail', detail: 'The device says it is already processing an update. Power-cycle it first.' };
-      if (pkg.family === 'fm1-open') {
-        if (!buildId) return { status: 'unknown', detail: 'FM1 Open only installs a package it was armed for with that package\'s build id (WebUpdate.js:419-426). No build id was supplied with this package (it comes from the SDK build: build-identity.json).' };
-        if (buildId === device.capability.build) return { status: 'fail', detail: 'The device already runs exactly this build.' };
-        return { status: 'pass', detail: `FM1 Open device, FM1 Open package: armed update with build ${buildId.slice(0, 16)}….` };
-      }
-      if (pkg.sha256 === STOCK_V15_SHA256) return { status: 'pass', detail: 'Return to stock: FM1 Open accepts M-VAVE\'s V15 package (verified by its SHA-256), armed with that hash as build id (WebUpdate.js:140).' };
-      return { status: 'fail', detail: `FM1 Open only accepts a package it was armed for; ${pkg.identity} is neither an FM1 Open build nor the hash-pinned stock V15 package. Return to stock V15 first, then install ${pkg.identity} from stock.` };
-    }
-    case 'felucca-family': {
-      // Same firmware line: identities that differ only in their last digit (Felucca FM-1_91N, Dinghy FM-1_99N …).
-      const mine = device.identityText ?? '';
-      const samePrefix = mine.length === pkg.identity.length && mine.slice(0, -1) === pkg.identity.slice(0, -1);
-      if (pkg.family === 'stock') return { status: 'pass', detail: 'Felucca-family firmware (1.7.0 and later) accepts a well-formed stock package; its loader check requires a bootable boot head.' };
-      if (pkg.family === 'felucca-family' && samePrefix) return { status: 'pass', detail: `Update of the same firmware line (${device.identityText} -> ${pkg.identity}).` };
-      return { status: 'fail', detail: `Installing one custom firmware straight over another has bricked units (fm1-dev wiki Update-Protocol-and-Installers.md:285-290). Go through M-VAVE's stock firmware first, then install ${pkg.identity}.` };
-    }
-    default:
-      return { status: 'unknown', detail: `The firmware on the device ("${device.identityText}") is not in the reference table, so how its updater treats this package is not known. Return to stock firmware with its own installer first.` };
-  }
+  const r = plan.refusal ?? { status: 'fail' as const, reason: 'No documented path.', action: 'See the plan.' };
+  return { status: r.status, detail: `${route}${plan.feasibility === 'via-intermediate' ? 'NO DIRECT PATH. ' : plan.feasibility === 'nothing-to-do' ? 'NOTHING TO DO. ' : 'NO DOCUMENTED PATH. '}${r.reason} ${r.action}` };
 }
 
 interface Overlap { name: string; start: number; end: number; kind: 'boot-head' | 'per-unit' }
@@ -199,12 +182,14 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
   else if (p.chip !== hw.chip) checks.push(check('package.chip', `Package is for chip ${hw.chip}`, 'fail', `The package is for chip "${p.chip}".`));
   else checks.push(check('package.chip', `Package is for chip ${hw.chip}`, 'pass', `Chip name ${p.chip}.`));
 
-  // 6 — target / family rules
+  // 6 — target: the cross-firmware path planner
+  let plan: FlashPlan | null = null;
   if (!p || !d || !d.identityText) checks.push(check('package.target', 'Package matches this device and firmware', 'unknown', 'Needs an identified device and a valid package.'));
   else if (p.product !== d.product) checks.push(check('package.target', 'Package matches this device and firmware', 'fail', `The package is for product "${p.product}" (${p.identity}) but the device is "${d.product}".`));
   else {
-    const r = targetRule(d, p, ctx.buildId);
-    checks.push(check('package.target', 'Package matches this device and firmware', r.status, r.detail));
+    plan = planFlash(d, p, { buildId: ctx.buildId, openReturnPins: ctx.openReturnPins, simulated: ctx.simulated });
+    const r = targetFromPlan(plan, !!ctx.routeAcknowledged);
+    checks.push(check('package.target', 'A documented path leads from this firmware to the package', r.status, r.detail));
   }
 
   // 7 — memory layout
@@ -273,7 +258,8 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
 
   // 11 — known-good backup
   const b = ctx.backup;
-  if (!b || !b.exists) checks.push(check('backup.known-good', 'Known-good backup', 'fail', 'No backup exists for this device identity. Create one first (Backups tab): a verified package of the firmware that is on the device now, or a full flash image read in mask-ROM mode.'));
+  if ((!b || !b.exists) && ctx.noReadbackAcknowledged) checks.push(check('backup.known-good', 'Known-good backup', 'pass', 'No backup is registered for this device identity. The operator acknowledged that the update protocol has NO read-back over MIDI: FM1box cannot copy the firmware, patches, projects or settings on the unit; the way back is a firmware package (e.g. stock) or the mask-ROM route. Register a package of the installed firmware (Backups) if you have it.'));
+  else if (!b || !b.exists) checks.push(check('backup.known-good', 'Known-good backup', 'fail', 'No backup exists for this device identity. Create one first (Backups tab): a verified package of the firmware that is on the device now, or a full flash image read in mask-ROM mode — or acknowledge that no read-back exists over MIDI.'));
   else if (!b.readable || !b.parseOk || !b.hashOk) checks.push(check('backup.known-good', 'Known-good backup', 'fail', `The backup ${b.id} is corrupt or unreadable: ${b.problem ?? (!b.readable ? 'file missing or unreadable' : !b.hashOk ? 'SHA-256 does not match the recorded one' : 'it no longer parses')}. Create a new one.`));
   else if (b.simulated !== ctx.simulated) checks.push(check('backup.known-good', 'Known-good backup', 'fail', b.simulated ? 'The only backup is a simulation backup; it does not cover real hardware.' : 'A hardware backup cannot be used for the simulated device.'));
   else if (d && b.product !== null && d.product !== null && b.product !== d.product) checks.push(check('backup.known-good', 'Known-good backup', 'fail', `The backup is for product "${b.product}", the device is "${d.product}".`));
@@ -294,9 +280,9 @@ export function preflightChecks(ctx: PreflightContext): Check[] {
     paths.push(`(B) mask-ROM download mode (USB disk "WL82 UBOOT1.00"): the external MvaveFM1Unbricker tool with M-VAVE's stock package writes the flash — FM1box cannot do this step itself${ctx.romTransportAvailable ? ' (its read-only ROM helper can make a full dump first)' : ''}`);
     if (!d || d.loaderState === 'unknown') checks.push(check('recovery.path', 'Recovery path is available', 'unknown', 'The device state is unknown, so no recovery path can be named.'));
     else if (d.loaderState === 'rom') checks.push(check('recovery.path', 'Recovery path is available', 'fail', 'The device is already in mask-ROM mode: recover it first (recovery guide); do not flash.'));
-    else if (!backupOk) checks.push(check('recovery.path', 'Recovery path is available', 'fail', 'There is no verified backup to recover to.'));
+    else if (!backupOk) checks.push(check('recovery.path', 'Recovery path is available', 'fail', 'There is no verified backup to recover to, and no acknowledgement that none can exist over MIDI.'));
     else if (!ctx.romFallbackAcknowledged) checks.push(check('recovery.path', 'Recovery path is available', 'unknown', `Path ${paths.join('; ')}. Path B needs preparation that FM1box cannot verify: the operator must confirm that the unbricker tool, the stock package and a direct data cable are at hand (docs/recovery.md, "Prerequisites").`));
-    else checks.push(check('recovery.path', 'Recovery path is available', 'pass', `For a device in state "${d.loaderState}": ${paths.join('; ')}.${d.flashJedecId === 0xb36014 ? ' Note: older recovery tools only know flash part 0x856014; use a current version.' : ''} A unit with no USB at all needs a USB_KEY dongle (hardware).`));
+    else checks.push(check('recovery.path', 'Recovery path is available', 'pass', `For a device in state "${d.loaderState}": ${paths.join('; ')}.${plan ? ` This route: ${plan.recovery.summary}` : ''}${d.flashJedecId === 0xb36014 ? ' Note: older recovery tools only know flash part 0x856014; use a current version.' : ''} A unit with no USB at all needs a USB_KEY dongle (hardware).`));
   }
 
   // 13 — power

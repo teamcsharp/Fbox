@@ -7,6 +7,7 @@ import { engineEntry } from './gates';
 import { expectedLoaderIdentity, type DeviceIdentity } from './identity';
 import { analyzePackage, type PackageFacts } from './package';
 import { buildSyntheticFirmware, type SyntheticFirmware } from './synthetic';
+import { planFlash, type FlashPlan } from './planner';
 import type { FwscPackage } from '@fm1box/hub';
 
 export interface RehearsalSet {
@@ -27,24 +28,31 @@ export function rehearsalSet(flashBytes = 0x10000): RehearsalSet {
   };
 }
 
-/** Engine options for flashing `fwsc` onto a device that identified as `device`. Throws when the package is invalid. */
-export function engineOptionsFor(fwsc: Uint8Array, device: DeviceIdentity, extra: { buildId?: string | null; timing?: UpdateEngineOptions['timing'] } = {}): { options: UpdateEngineOptions; facts: PackageFacts } {
+/**
+ * Engine options for flashing `fwsc` onto a device that identified as `device`, derived from the cross-firmware plan
+ * exactly as the tool layer does (entry and loader identity of a direct route). Throws when the package is invalid.
+ */
+export function engineOptionsFor(fwsc: Uint8Array, device: DeviceIdentity, extra: { buildId?: string | null; timing?: UpdateEngineOptions['timing']; openReturnPins?: readonly string[] } = {}): { options: UpdateEngineOptions; facts: PackageFacts; plan: FlashPlan } {
   const a = analyzePackage(fwsc) as (PackageFacts & { parsed?: FwscPackage }) | { ok: false; message: string };
   if (!a.ok) throw new Error(`invalid package: ${a.message}`);
-  const entry = engineEntry(device, a);
+  const { parsed: _parsed, ...plain } = a;
+  // FM1 Open's return to stock is armed with the pinned package's hash as build id (WebUpdate.js:140), as node.ts does
+  const pinned = device.firmwareFamily === 'fm1-open' && (extra.openReturnPins ?? []).includes(a.sha256);
+  const buildId = extra.buildId ?? (pinned ? a.sha256 : null);
+  const plan = planFlash(device, plain as PackageFacts, { buildId, openReturnPins: extra.openReturnPins });
+  const entry = plan.entry ?? engineEntry(device, a);
   const options: UpdateEngineOptions = {
     image: a.parsed!.inner,
     packageIdentity: a.identity,
     expectedDeviceIdentity: device.identityText ?? '',
     entry,
-    expectedLoaderIdentity: expectedLoaderIdentity({ loaderKind: a.loaderKind, identity: a.identity, buildId: extra.buildId, loaderIdentityHint: a.loaderIdentityHint }),
+    expectedLoaderIdentity: plan.expectedLoaderIdentity ?? expectedLoaderIdentity({ loaderKind: a.loaderKind, identity: a.identity, buildId, loaderIdentityHint: a.loaderIdentityHint }),
     family: 7,
-    buildId: extra.buildId ?? null,
-    confirmBuild: a.family === 'fm1-open' && !!extra.buildId,
+    buildId,
+    confirmBuild: a.family === 'fm1-open' && !!buildId,
     timing: extra.timing,
   };
-  const { parsed: _p, ...facts } = a;
-  return { options, facts: facts as PackageFacts };
+  return { options, facts: plain as PackageFacts, plan };
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -20,8 +20,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseFwsc } from '@fm1box/hub';
 import {
-  UpdateEngine, classifyLoader, decodeFrame, decodeIdentityReply, describeMessage, encodeIdentityQuery, portNameMatches, readDeviceIdentity, sha256Hex,
-  CMD, type UpdateResult,
+  UpdateEngine, classifyLoader, decodeFrame, interpretStage1Stop, decodeIdentityReply, describeMessage, encodeIdentityQuery, portNameMatches, readDeviceIdentity, sha256Hex,
+  CMD, type FlashPlan, type UpdateResult,
 } from './index';
 import { engineOptionsFor } from './testkit';
 
@@ -33,6 +33,8 @@ const find = (rel: string): string | undefined => vendorRoots.map((r) => resolve
 const STOCK = 'upstream/m-vave__fm1_open/sdk/firmware/FM-1_015.fwsc';
 const FELUCCA = 'hub-samples/felucca-1.8.4/felucca-1.8.4.fwsc';
 const SLOOP = 'hub-samples/sloop-2.8.5/sloop-2.8.5.fwsc';
+const SKIFF = 'firmware-sources/fm1-editor/skiff-v2.7.2/skiff-2.7.2.fwsc';
+const STOCK_V16 = 'firmware-sources/m-vave/fm-1-V16/FM-1.fwsc';
 const enabled = process.env.FM1BOX_EMU_LOADER === '1';
 
 interface Probe {
@@ -81,7 +83,10 @@ class EmulatedDevice {
 interface Stage1Evidence {
   device: string; devicePackageSha256: string; sentPackage: string; sentPackageSha256: string;
   usbProduct: string | null; identity: string | null; result: UpdateResult; hostMessages: Record<string, number>; deviceRequests: number;
-  flashBefore: string; stagedLoaderFound: { at: number; bytes: number } | null; updateRecordFound: { at: number; name: string } | null;
+  flashBefore: string;
+  /** SHA-256 of the boot head and app area [0, 0x93000) before and after: a refusal must leave them untouched. */
+  firmwareAreaBefore: string; firmwareAreaAfter: string; plan: FlashPlan;
+  stagedLoaderFound: { at: number; bytes: number } | null; updateRecordFound: { at: number; name: string } | null;
   emulatedMs: number; wallMs: number; resets: number;
 }
 
@@ -109,16 +114,19 @@ function runStage1(deviceRel: string, sendRel: string): Stage1Evidence {
   dev.take();
   dev.send(encodeIdentityQuery());
   let identityText: string | null = null;
-  for (let i = 0; i < 400 && !identityText; i++) {
+  // Some firmware (Skiff) starts its MIDI service a while after USB enumeration: ask again every 40 slices
+  for (let i = 0; i < 3000 && !identityText; i++) {
+    if (i > 0 && i % 40 === 0) dev.send(encodeIdentityQuery());
     dev.run(50_000);
     for (const m of dev.take()) { const f = decodeFrame(m); if (f?.command === CMD.IDENTITY) identityText = decodeIdentityReply(f.payload)?.text ?? null; }
   }
   if (!identityText) throw new Error('the emulated firmware did not answer the identity query');
   const identity = readDeviceIdentity({ portName: usbProduct, reply: decodeIdentityReply(decodeFrame(encodeIdentityQueryReplyFor(identityText))!.payload) });
   const flashBefore = sha256Hex(dev.flash(0, 0x100000));
+  const firmwareAreaBefore = sha256Hex(dev.flash(0, 0x93000));
   const stagingBefore = dev.flash(0x93000, 0xff000);
 
-  const { options } = engineOptionsFor(sendPkg, identity, { timing: { reconnectMs: 4000, settleMs: 300 } });
+  const { options, plan } = engineOptionsFor(sendPkg, identity, { timing: { reconnectMs: 4000, settleMs: 300 } });
   const engine = new UpdateEngine(options);
   const hostMessages: Record<string, number> = {};
   let deviceRequests = 0;
@@ -160,7 +168,7 @@ function runStage1(deviceRel: string, sendRel: string): Stage1Evidence {
   }
   return {
     device: deviceRel, devicePackageSha256: sha256Hex(devicePkg), sentPackage: sendRel, sentPackageSha256: sha256Hex(sendPkg), usbProduct, identity: identityText,
-    result: result!, hostMessages, deviceRequests, flashBefore,
+    result: result!, hostMessages, deviceRequests, flashBefore, firmwareAreaBefore, firmwareAreaAfter: sha256Hex(dev.flash(0, 0x93000)), plan,
     stagedLoaderFound: at >= 0 ? { at: 0x93000 + at, bytes: 512 } : null, updateRecordFound: record,
     emulatedMs: dev.ms, wallMs: Date.now() - wall0, resets: dev.resets,
   };
@@ -179,10 +187,19 @@ function encodeIdentityQueryReplyFor(text: string): Uint8Array {
   return Uint8Array.from(out);
 }
 
-const CASES = [
+/**
+ * `accepts`: the firmware completes stage 1 and stages the loader. `refuses-head`: the firmware compares the package's
+ * boot head with the unit's own and refuses within those reads, writing nothing (Skiff, skiff ota.c:466-475). In the
+ * emulator the unit's boot head is the one of the package it booted from (Skiff's package carries Felucca's head),
+ * so real Skiff code refuses both official versions here — the refusal path of the runbook, not its success path.
+ */
+const CASES: Array<{ id: string; label: string; device: string; send: string; expect?: 'accepts' | 'refuses-head' }> = [
   { id: 'stock-v15-takes-felucca', label: 'real stock V15 firmware pulls the Felucca 1.8.4 package (stage 1)', device: STOCK, send: FELUCCA },
   { id: 'felucca-takes-sloop', label: 'real Felucca 1.8.4 firmware pulls the SLOOP 2.8.5 package (stage 1)', device: FELUCCA, send: SLOOP },
   { id: 'felucca-takes-stock-v15', label: 'real Felucca 1.8.4 firmware pulls the stock V15 package (stage 1)', device: FELUCCA, send: STOCK },
+  { id: 'stock-v15-takes-skiff', label: 'real stock V15 firmware pulls the Skiff 2.7.2 package (stage 1)', device: STOCK, send: SKIFF },
+  { id: 'skiff-takes-skiff', label: 'real Skiff 2.7.2 firmware pulls its own package (update within the line, stage 1)', device: SKIFF, send: SKIFF },
+  { id: 'skiff-refuses-v16-other-head', label: 'real Skiff 2.7.2 refuses stock V16 whose boot head is not the unit’s: stops within the head reads, nothing written', device: SKIFF, send: STOCK_V16, expect: 'refuses-head' },
 ];
 
 describe('update engine against real firmware in the emulator (stage 1 only; stage 2 is not modelled by the emulator)', () => {
@@ -192,7 +209,19 @@ describe('update engine against real firmware in the emulator (stage 1 only; sta
     it.skipIf(!!missing)(`${c.label}${missing ? ` [SKIPPED: ${missing}]` : ''}`, () => {
       const e = runStage1(c.device, c.send);
       const loader = classifyLoader(parseFwsc(new Uint8Array(readFileSync(find(c.send)!))).ota);
-      evidence.push({ id: c.id, ...e, sentLoaderKind: loader.kind, result: { ...e.result, log: e.result.log.slice(0, 40).concat(e.result.log.slice(-25)) } });
+      evidence.push({ id: c.id, ...e, sentLoaderKind: loader.kind, plan: { route: e.plan.route, feasibility: e.plan.feasibility, risk: e.plan.risk.class, entry: e.plan.entry, expectedLoaderIdentity: e.plan.expectedLoaderIdentity }, routeInterpretation: e.result.ok ? null : interpretStage1Stop(e.plan, e.result.stage1.requests), result: { ...e.result, log: e.result.log.slice(0, 40).concat(e.result.log.slice(-25)) } });
+      if (c.expect === 'refuses-head') {
+        // the real firmware stopped reading inside the boot head's 32 reads, committed nothing, and carries on
+        expect(e.plan.feasibility).toBe('direct');
+        expect(e.result.stage1.finished).toBe(false);
+        expect(e.result.stage1.requests).toBeGreaterThanOrEqual(4);
+        expect(e.result.stage1.requests).toBeLessThanOrEqual(35);
+        expect(e.stagedLoaderFound).toBeNull();
+        expect(e.firmwareAreaAfter).toBe(e.firmwareAreaBefore);
+        expect(e.result.failure).toMatchObject({ kind: 'timeout', deviceState: 'app-running-staging-discarded', stage: 1 });
+        expect(interpretStage1Stop(e.plan, e.result.stage1.requests)).toMatch(/boot head is not the one on this unit/);
+        return;
+      }
       // the real firmware accepted every answer: it requested blocks, reached the end of stage 1 and got "success"
       expect(e.deviceRequests).toBeGreaterThan(4);
       expect(e.result.stage1.finished).toBe(true);

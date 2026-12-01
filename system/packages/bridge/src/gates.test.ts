@@ -76,8 +76,8 @@ describe('preflightChecks', () => {
     { name: 'nobody stated the expected hash', over: { expectedSha256: null }, gate: 'package.sha256', status: 'unknown', code: 'not_verified', says: /nothing states which hash/ },
     { name: 'package for another chip', over: { pkg: { ...facts(set.update.fwsc), chip: 'AC696N' } }, gate: 'package.chip', status: 'fail', code: 'invalid_package', says: /AC696N/ },
     { name: 'package for another product', over: { pkg: { ...facts(set.update.fwsc), product: 'SMK-37 Pro' } }, gate: 'package.target', status: 'fail', code: 'wrong_target', says: /for product "SMK-37 Pro"/ },
-    { name: 'the device already runs this identity', over: { pkg: facts(set.installed.fwsc), expectedSha256: facts(set.installed.fwsc).sha256 }, gate: 'package.target', status: 'fail', code: 'wrong_target', says: /already reports FM-1_SIM015/ },
-    { name: 'unknown firmware on the device', over: { device: { ...device('FM-1_SIM015'), firmwareFamily: 'unknown' } }, gate: 'package.target', status: 'unknown', code: 'not_verified', says: /not in the reference table/ },
+    { name: 'stock already runs this version (stock refuses repeats): an intermediate firmware is needed', over: { pkg: facts(set.installed.fwsc), expectedSha256: facts(set.installed.fwsc).sha256 }, gate: 'package.target', status: 'fail', code: 'wrong_target', says: /NO DIRECT PATH.*already runs FM-1_SIM015.*repeat/ },
+    { name: 'firmware with an undocumented updater, route not acknowledged', over: { device: device('FM-1_SIM555') }, gate: 'package.target', status: 'unknown', code: 'not_verified', says: /ROUTE NOT ACKNOWLEDGED.*not documented/ },
     { name: 'image larger than the writable flash', over: { pkg: bigFlash }, gate: 'layout.fits', status: 'fail', code: 'layout_does_not_fit', says: /beyond the last writable address 0xFF000/ },
     { name: 'image is not whole sectors', over: { pkg: { ...facts(set.update.fwsc), flashBytes: 0x10100 } }, gate: 'layout.fits', status: 'fail', code: 'layout_does_not_fit', says: /whole number of 4096-byte sectors/ },
     { name: 'flash image without a valid layout', over: { pkg: { ...facts(set.update.fwsc), layoutRecognized: false } }, gate: 'layout.fits', status: 'fail', code: 'layout_does_not_fit', says: /no valid JieLi layout/ },
@@ -177,22 +177,23 @@ describe('firmware-family rules', () => {
   const real = (identity: string, family: PackageFacts['family'], sha256 = 'cc'.repeat(32)): PackageFacts => ({ ...facts(set.update.fwsc), identity, family, sha256, product: 'FM-1' });
   const target = (d: DeviceIdentity, p: PackageFacts, buildId?: string) => byId(preflightChecks(good({ simulated: false, backup: backup({ simulated: false }), device: d, pkg: p, expectedSha256: p.sha256, buildId })), 'package.target');
 
-  it('stock accepts FM-1 packages; FM1 Open needs arming; custom over custom is refused', () => {
-    expect(target(device('FM-1_015'), real('FM-1_8000014', 'fm1-open')).status).toBe('pass');
+  it('the target gate follows the plan: direct passes, an unrecommended route waits for the acknowledgement, no path refuses', () => {
+    const vendor = (identity: string, flashBytes: number, sha256 = 'cc'.repeat(32), family: PackageFacts['family'] = 'stock'): PackageFacts => ({ ...real(identity, family, sha256), loaderKind: 'vendor', loaderSha256: VENDOR_LOADER_SHA256, flashBytes });
+    expect(target(device('FM-1_015'), vendor('FM-1_8000014', 0x73000, 'cc'.repeat(32), 'fm1-open')).status).toBe('pass');
     // FM1 Open device
-    expect(target(openDevice('11'.repeat(32)), real('FM-1_8000015', 'fm1-open')).detail).toMatch(/No build id was supplied/);
+    expect(target(openDevice('11'.repeat(32)), real('FM-1_8000015', 'fm1-open')).detail).toMatch(/none was supplied/);
     expect(target(openDevice('11'.repeat(32)), real('FM-1_8000015', 'fm1-open'), '22'.repeat(32)).status).toBe('pass');
-    expect(target(openDevice('22'.repeat(32)), real('FM-1_8000015', 'fm1-open'), '22'.repeat(32)).detail).toMatch(/already runs exactly this build/);
-    expect(target(openDevice('11'.repeat(32)), real('FM-1_918', 'felucca-family')).detail).toMatch(/only accepts a package it was armed for/);
-    expect(target(openDevice('11'.repeat(32)), real('FM-1_015', 'stock', STOCK_V15_SHA256)).status).toBe('pass');
-    expect(target(openDevice('11'.repeat(32)), real('FM-1_015', 'stock')).status).toBe('fail'); // a V15 that is not the pinned file
+    expect(target(openDevice('22'.repeat(32)), real('FM-1_8000015', 'fm1-open'), '22'.repeat(32)).detail).toMatch(/NOTHING TO DO.*already runs exactly this build/);
+    expect(target(openDevice('11'.repeat(32)), real('FM-1_918', 'felucca-family')).detail).toMatch(/NO DIRECT PATH.*armed for.*Go through stock V15 first/);
+    expect(target(openDevice('11'.repeat(32)), vendor('FM-1_015', 0x93000, STOCK_V15_SHA256)).status).toBe('pass');
+    expect(target(openDevice('11'.repeat(32)), vendor('FM-1_015', 0x93000)).status).toBe('fail'); // a V15 that is not the pinned file
     // an Open-looking identity that did not answer the capability query cannot be armed
     expect(target(device('FM-1_8000014'), real('FM-1_8000015', 'fm1-open'), '22'.repeat(32)).status).toBe('unknown');
     // Felucca family
-    expect(target(device('FM-1_918'), real('FM-1_015', 'stock')).status).toBe('pass');
+    expect(target(device('FM-1_918'), vendor('FM-1_015', 0x93000)).status).toBe('pass');
     expect(target(device('FM-1_918'), real('FM-1_919', 'felucca-family')).status).toBe('pass');
-    expect(target(device('FM-1_918'), real('FM-1_900', 'felucca-family')).detail).toMatch(/custom firmware straight over another has bricked units/);
-    expect(target(device('FM-1_918'), real('FM-1_8000014', 'fm1-open')).status).toBe('fail');
+    expect(target(device('FM-1_918'), real('FM-1_900', 'felucca-family')).detail).toMatch(/ROUTE NOT ACKNOWLEDGED.*bricked units/);
+    expect(byId(preflightChecks(good({ simulated: false, backup: backup({ simulated: false }), device: device('FM-1_918'), pkg: real('FM-1_900', 'felucca-family'), expectedSha256: 'cc'.repeat(32), routeAcknowledged: true })), 'package.target').status).toBe('pass');
   });
 
   it('a device in an update loader only takes the package that loader belongs to', () => {
@@ -228,12 +229,19 @@ describe('findings of 2026-12-01 (real-hardware identity, read-only ROM helper)'
     expect(byId(checks, 'recovery.path').detail).toMatch(/read-only ROM helper can make a full dump first/);
     expect(preflightVerdict(checks).allowed).toBe(false);
   });
-  it('the identity read from the attached unit (FM-1_727 on port "Felucca") is Optimist, family unknown: the target gate refuses', () => {
+  it('the identity read from the attached unit (FM-1_727 on port "Felucca") is Skiff 2.7; without the port hint it stays unknown (Optimist range)', () => {
     const d = device('FM-1_727', 'Felucca');
-    expect(d).toMatchObject({ product: 'FM-1', firmwareFamily: 'unknown', firmwareName: 'Optimist (own firmware)', loaderState: 'app', confidence: 'high', version: '727' });
+    expect(d).toMatchObject({ product: 'FM-1', firmwareFamily: 'felucca-family', firmwareName: 'Skiff 2.7 (Felucca fork)', loaderState: 'app', confidence: 'high', version: '727' });
+    expect(device('FM-1_727', 'FM-1 Midi')).toMatchObject({ firmwareFamily: 'unknown', firmwareName: 'Optimist (own firmware)' });
+    // Skiff -> a Felucca-loader package of another line: the route needs the operator's acknowledgement
     const checks = preflightChecks(good({ device: d, simulated: false, backup: backup({ simulated: false, identity: 'FM-1_727' }) }));
-    expect(byId(checks, 'package.target')).toMatchObject({ status: 'unknown' });
-    expect(byId(checks, 'package.target').detail).toMatch(/not in the reference table/);
-    expect(preflightVerdict(checks).allowed).toBe(false);
+    expect(byId(checks, 'package.target').detail).toMatch(/Skiff 2\.7/);
+  });
+  it('without a backup, the explicit "no read-back over MIDI" acknowledgement satisfies the backup and recovery gates; a corrupt backup still refuses', () => {
+    const ok = preflightChecks(good({ backup: null, noReadbackAcknowledged: true }));
+    expect(byId(ok, 'backup.known-good')).toMatchObject({ status: 'pass' });
+    expect(byId(ok, 'backup.known-good').detail).toMatch(/NO read-back over MIDI/);
+    expect(byId(ok, 'recovery.path').status).toBe('pass');
+    expect(byId(preflightChecks(good({ backup: backup({ hashOk: false }), noReadbackAcknowledged: true })), 'backup.known-good').status).toBe('fail');
   });
 });

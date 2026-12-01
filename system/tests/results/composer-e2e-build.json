@@ -1,15 +1,15 @@
 {
-  "ranAt": "2026-12-01T17:18:51.351Z",
+  "ranAt": "2026-12-01T17:55:28.970Z",
   "summary": {
     "pass": 14,
     "fail": 0,
     "blocked": 0,
-    "ms": 40019
+    "ms": 34984
   },
   "steps": [
     {
       "name": "analysed",
-      "ms": 1239
+      "ms": 1234
     },
     {
       "name": "dragged ANALOG onto the board",
@@ -44,7 +44,7 @@
     },
     {
       "name": "original for the audio regression",
-      "felucca": "C:\\_tools\\Fbox\\vendor\\hub-samples\\felucca-1.8.4\\felucca-1.8.4.fwsc"
+      "felucca": "c:\\_tools\\Fbox\\vendor\\hub-samples\\felucca-1.8.4\\felucca-1.8.4.fwsc"
     },
     {
       "name": "build & test",
@@ -52,7 +52,7 @@
         "pass": 14,
         "fail": 0,
         "blocked": 0,
-        "ms": 40019
+        "ms": 34984
       },
       "rows": [
         {
@@ -68,7 +68,7 @@
         {
           "id": "component:felucca_anal:harness-build",
           "status": "PASS",
-          "detail": "component:felucca_anal:harness-build\tPASS\tpackageSha256=63ae86fda38b15b406b82c3f0b4101ef3b814462df5b5cf8bb2ddd927081dcd4 appBytes=28052 ms=5565 errors=[]"
+          "detail": "component:felucca_anal:harness-build\tPASS\tpackageSha256=63ae86fda38b15b406b82c3f0b4101ef3b814462df5b5cf8bb2ddd927081dcd4 appBytes=28052 ms=2985 errors=[]"
         },
         {
           "id": "component:felucca_anal:harness-run",
@@ -83,7 +83,7 @@
         {
           "id": "component:dinghy_draw:harness-build",
           "status": "PASS",
-          "detail": "component:dinghy_draw:harness-build\tPASS\tpackageSha256=325a369bb3adcee19dab4a28ee57fc821d83a3c3aa110c2564d396ce45c588f0 appBytes=53952 ms=1715 errors=[]"
+          "detail": "component:dinghy_draw:harness-build\tPASS\tpackageSha256=325a369bb3adcee19dab4a28ee57fc821d83a3c3aa110c2564d396ce45c588f0 appBytes=53952 ms=1374 errors=[]"
         },
         {
           "id": "component:dinghy_draw:harness-run",

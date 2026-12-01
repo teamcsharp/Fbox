@@ -22,8 +22,8 @@
   {
    "package": "@fm1box/bridge",
    "file": "bridge.json",
-   "exports": 333,
-   "documented": 197
+   "exports": 349,
+   "documented": 214
   },
   {
    "package": "@fm1box/budget",

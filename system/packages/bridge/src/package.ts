@@ -84,6 +84,11 @@ export function hardwareFacts(profile: HardwareProfile): BridgeHardwareFacts {
 export const VENDOR_LOADER_SHA256 = 'ef1f2db89b011fa53e71df363f0122de0ea896618c53fb53e8da676322004541';
 /** Felucca-family loaders carry this mark among their first literals [felucca-bsp/chip/ota.c:404] [fm1_install.py:35]. */
 export const FELUCCA_LOADER_MARK = 'FELUCCA-LOADER-1';
+/**
+ * Mark of the synthetic stand-in for M-VAVE's loader (synthetic.ts). A synthetic package (identity with "SIM", never
+ * flashable to hardware) carrying it plays the role of M-VAVE's loader on the simulated device.
+ */
+export const SIM_VENDOR_LIKE_MARK = 'SIM-VENDOR-LIKE-LOADER';
 /** Stock V15 package, hash-pinned by the official SDK [WebUpdate.js:140] [m-vave__fm1_open/sdk/Build.ps1:438]. */
 export const STOCK_V15_SHA256 = 'db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a';
 
@@ -118,6 +123,11 @@ export interface PackageFacts {
   loaderBytes: number;
   loaderSha256: string;
   loaderKind: LoaderKind;
+  /**
+   * The role the loader plays for route planning when it differs from `loaderKind`: a synthetic simulation package
+   * whose loader stands in for M-VAVE's (`vendor`). Absent for every real package.
+   */
+  loaderRole?: LoaderKind;
   /** An "ota-…" identity string found verbatim inside the loader binary (Felucca-family loaders carry one), else null. */
   loaderIdentityHint: string | null;
   /** SHA-256 of flash.bin[0, bootHeadEnd) as stored. */
@@ -186,6 +196,11 @@ export function analyzePackage(bytes: Uint8Array, bootHeadEnd = 0x4000): Package
   const summary = describeFwsc(pkg);
   const info = classifyIdentityText(pkg.identity);
   const loader = classifyLoader(pkg.ota);
+  // FM-1_7XY is Skiff X.Y (skiff BUILDING.md:46) and Optimist's range (wiki Update-Protocol-and-Installers.md:188).
+  // A package of that range with a Felucca-family loader is Skiff's (a Felucca fork); the collision stays a warning.
+  const skiffLike = info.family === 'unknown' && /^FM-1_7\d\d$/.test(pkg.identity.replace('SIM', '')) && loader.kind === 'felucca-family';
+  const family: FirmwareFamily = skiffLike ? 'felucca-family' : info.family;
+  const synthVendor = loader.kind === 'unknown' && pkg.identity.includes('SIM') && containsAscii(pkg.ota.subarray(0, Math.min(pkg.ota.length, 0x400)), SIM_VENDOR_LIKE_MARK);
   const layout = pkg.flashLayout;
   const flashBytes = pkg.flashRaw.length;
   const declaredRegions: PackageRegion[] = layout.regions.filter((r) => r.kind === 'region').map((r) => ({ name: r.name, start: r.start, end: r.end }));
@@ -213,14 +228,15 @@ export function analyzePackage(bytes: Uint8Array, bootHeadEnd = 0x4000): Package
     identity: pkg.identity,
     product: info.product,
     version: info.version,
-    family: info.family,
+    family,
     chip: pkg.header.chip,
     allCrcOk: summary.allCrcOk,
-    warnings: pkg.warnings.slice(0, 12),
+    warnings: [...(skiffLike ? ['Identity FM-1_7XY with a Felucca-family loader: read as Skiff X.Y (skiff BUILDING.md:46); Optimist uses the same range (wiki Update-Protocol-and-Installers.md:188).'] : []), ...pkg.warnings].slice(0, 12),
     flashBytes,
     loaderBytes: pkg.ota.length,
     loaderSha256: loader.sha256,
     loaderKind: loader.kind,
+    ...(synthVendor ? { loaderRole: 'vendor' as const } : {}),
     loaderIdentityHint: loaderIdentityFromBinary(pkg.ota),
     bootHeadSha256: sha256Hex(pkg.flashRaw.subarray(0, Math.min(bootHeadEnd, flashBytes))),
     layoutRecognized: layout.recognized && !!layout.header?.crcOk && !!layout.appArea?.crcOk,

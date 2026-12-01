@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T17:18:52.498Z",
+  "ranAt": "2026-12-01T17:55:29.944Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,7 +7,7 @@
       "file": "40-composer.e2e.mjs",
       "name": "compose by drag and click: plan, drag, page routines together, controls, copy to project, generate",
       "status": "PASS",
-      "durationMs": 20209,
+      "durationMs": 16048,
       "metrics": {
         "steps": 4
       },
@@ -17,13 +17,13 @@
       "file": "40-composer.e2e.mjs",
       "name": "Build & test from the board: SDK builds, WASI component test, emulator harness, integration and regression",
       "status": "PASS",
-      "durationMs": 60551,
+      "durationMs": 51229,
       "metrics": {
         "summary": {
           "pass": 14,
           "fail": 0,
           "blocked": 0,
-          "ms": 40019
+          "ms": 34984
         }
       },
       "error": null

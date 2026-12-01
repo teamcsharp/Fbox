@@ -1,13 +1,13 @@
 import { renderToString } from 'react-dom/server';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { getDialog, listPanels, listWorkbenchTabs, registerWorkbenchTab } from '@fm1box/editor/ui';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getDialog, listPanels, listWorkbenchTabs, registerWorkbenchTab, setBridge } from '@fm1box/editor/ui';
 import { normalizeHubCatalog } from './catalog';
 import { compareDocs, parseMarkdown } from './docs';
 import { buildFwsc, describeFwsc, hexDump, parseFwsc } from './fwsc';
 import { CAPABILITY_INFO, summarize } from './model';
 import { randomBytes, readBytes, SAMPLES, skipReason } from './test-helpers';
 import {
-  combineImportOutcomes, CompareView, DocsView, FirmwareHubPanel, FirmwareWorkbench, FlashMap, hubCss, HUB_WORKBENCH_TABS, MarkdownView, PackageView, registerHubUi, useHubUi, useWorkbench, workbenchTabsFor,
+  combineImportOutcomes, importTypedPath, CompareView, DocsView, FirmwareHubPanel, FirmwareWorkbench, FlashMap, hubCss, HUB_WORKBENCH_TABS, MarkdownView, PackageView, registerHubUi, useHubUi, useWorkbench, workbenchTabsFor,
 } from './ui';
 
 const catalog = normalizeHubCatalog({
@@ -109,6 +109,37 @@ describe('several imports in one drop', () => {
   });
 });
 
+describe('typed-path import', () => {
+  afterEach(() => setBridge(null));
+  it('a path typed while the previous import is still refreshing the list is not wiped', async () => {
+    seedStore();
+    let releaseSearch: () => void = () => undefined;
+    const searchGate = new Promise<void>((r) => { releaseSearch = r; });
+    const calls: string[] = [];
+    setBridge({
+      invokeTool: async (name: string, input: { path?: string }) => {
+        calls.push(name === 'hub.importLocal' ? `${name}:${input.path}` : name);
+        if (name === 'hub.importLocal') return { ok: true, data: { id: 'local:a', name: 'A', detail: 'ZIP archive' } };
+        if (name === 'hub.search') { await searchGate; return { ok: true, data: useHubUi.getState().results }; }
+        if (name === 'hub.get') return { ok: true, data: recordsState['hub:felucca'] };
+        return { ok: true, data: { sources: [], offline: false } };
+      },
+    } as never);
+    useHubUi.setState({ importPath: 'C:\\kits\\a.zip', notice: null });
+    const first = importTypedPath();
+    // the notice shows as soon as the import itself is done; the list refresh is still pending
+    await vi.waitFor(() => expect(useHubUi.getState().notice?.text).toContain('Imported "A"'));
+    useHubUi.setState({ importPath: 'C:\\kits\\b.zip' });
+    releaseSearch();
+    expect(await first).toBe(true);
+    expect(useHubUi.getState().importPath).toBe('C:\\kits\\b.zip');
+    // and once nothing new was typed, a successful import clears the field
+    expect(await importTypedPath()).toBe(true);
+    expect(useHubUi.getState().importPath).toBe('');
+    expect(calls.filter((c) => c.startsWith('hub.importLocal'))).toEqual(['hub.importLocal:C:\\kits\\a.zip', 'hub.importLocal:C:\\kits\\b.zip']);
+  });
+});
+
 describe('FirmwareWorkbench (renderToString smoke)', () => {
   beforeEach(() => { seedStore(); registerHubUi(); useWorkbench.setState({ firmwareId: null, version: null }); });
 
@@ -149,6 +180,11 @@ describe('FirmwareWorkbench (renderToString smoke)', () => {
     expect(html).toContain('data-feature="emulate" data-available="true"');
     expect(html).toContain('available: <!-- -->Emulate<!-- --> tab');
     expect(html).toContain('data-feature="modify" data-available="false"');
+    // the Emulate tab exists in the build but does not apply to a docs-only firmware: its Overview must not call it available
+    html = renderToString(<FirmwareWorkbench props={{ firmwareId: 'hub:groove-os', tab: 'hub.overview' }} />);
+    expect(html).not.toMatch(/role="tab"[^>]*>Emulate</);
+    expect(html).toContain('data-feature="emulate" data-available="false"');
+    expect(html).toContain('does not apply to this firmware');
     // an unknown firmware id still renders a frame instead of throwing
     expect(renderToString(<FirmwareWorkbench props={{ firmwareId: 'hub:unknown' }} />)).toContain('Loading…');
     expect(renderToString(<FirmwareWorkbench />)).toContain('No firmware selected');

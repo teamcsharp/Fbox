@@ -355,7 +355,7 @@
     {
      "name": "CheckStatus",
      "kind": "type",
-     "line": 14,
+     "line": 15,
      "documented": false,
      "summary": "",
      "signature": "type CheckStatus",
@@ -364,7 +364,7 @@
     {
      "name": "Check",
      "kind": "interface",
-     "line": 16,
+     "line": 17,
      "documented": false,
      "summary": "",
      "signature": "interface Check",
@@ -373,7 +373,7 @@
     {
      "name": "FlashMode",
      "kind": "type",
-     "line": 24,
+     "line": 25,
      "documented": false,
      "summary": "",
      "signature": "type FlashMode",
@@ -382,7 +382,7 @@
     {
      "name": "fullRestorePhrase",
      "kind": "function",
-     "line": 27,
+     "line": 28,
      "documented": true,
      "summary": "The phrase the operator must type for a full restore; it names the device so it cannot be reused blindly.",
      "signature": "function fullRestorePhrase(deviceIdentity: string | null): string",
@@ -391,7 +391,7 @@
     {
      "name": "BackupFacts",
      "kind": "interface",
-     "line": 31,
+     "line": 32,
      "documented": false,
      "summary": "",
      "signature": "interface BackupFacts",
@@ -400,7 +400,7 @@
     {
      "name": "StabilityFacts",
      "kind": "interface",
-     "line": 49,
+     "line": 50,
      "documented": false,
      "summary": "",
      "signature": "interface StabilityFacts",
@@ -409,7 +409,7 @@
     {
      "name": "PreflightContext",
      "kind": "interface",
-     "line": 55,
+     "line": 56,
      "documented": false,
      "summary": "",
      "signature": "interface PreflightContext",
@@ -418,7 +418,7 @@
     {
      "name": "preflightChecks",
      "kind": "function",
-     "line": 159,
+     "line": 142,
      "documented": true,
      "summary": "The gate table. Order is the order shown to the operator. Every check is blocking unless noted.",
      "signature": "function preflightChecks(ctx: PreflightContext): Check[]",
@@ -427,7 +427,7 @@
     {
      "name": "RefusalCode",
      "kind": "type",
-     "line": 310,
+     "line": 296,
      "documented": false,
      "summary": "",
      "signature": "type RefusalCode",
@@ -436,7 +436,7 @@
     {
      "name": "PreflightVerdict",
      "kind": "interface",
-     "line": 314,
+     "line": 300,
      "documented": false,
      "summary": "",
      "signature": "interface PreflightVerdict",
@@ -445,7 +445,7 @@
     {
      "name": "preflightVerdict",
      "kind": "function",
-     "line": 322,
+     "line": 308,
      "documented": true,
      "summary": "Flashing is allowed only when every blocking check passed. The refusal names the most specific cause.",
      "signature": "function preflightVerdict(checks: Check[]): PreflightVerdict",
@@ -454,7 +454,7 @@
     {
      "name": "engineEntry",
      "kind": "function",
-     "line": 352,
+     "line": 338,
      "documented": true,
      "summary": "Which engine entry a device/package pair needs; only meaningful when the target gate passed.",
      "signature": "function engineEntry(device: DeviceIdentity, pkg: PackageFacts): 'legacy' | 'tagged' | 'loader'",
@@ -463,7 +463,7 @@
     {
      "name": "PRODUCT_FM1",
      "kind": "const",
-     "line": 357,
+     "line": 343,
      "documented": false,
      "summary": "",
      "signature": "",
@@ -639,7 +639,7 @@
     {
      "name": "deviceKey",
      "kind": "function",
-     "line": 256,
+     "line": 266,
      "documented": true,
      "summary": "Stable, filesystem-safe key for a device identity. NOT a per-unit serial: none is readable over MIDI.",
      "signature": "function deviceKey(id: Pick<DeviceIdentity, 'product' | 'firmwareFamily' | 'identityText'>): string",
@@ -648,7 +648,7 @@
     {
      "name": "expectedLoaderIdentity",
      "kind": "function",
-     "line": 266,
+     "line": 276,
      "documented": true,
      "summary": "The identity an update loader launched from `pkg` will answer with [WU:148-149]: the M-VAVE vendor loader always says ota-FM-1_015; FM1 Open's own loader says ota-FM1C_<build id prefix>. Returns null when it cannot be predicted (any `ota-…` answer must then be judged by the caller).",
      "signature": "function expectedLoaderIdentity(pkg: { loaderKind: 'vendor' | 'felucca-family' | 'unknown'; identity: string; buildId?: string | null; loaderIdentityHint?: string | null }): string | null",
@@ -662,14 +662,14 @@
     {
      "name": "PACKAGE",
      "kind": "const",
-     "line": 17,
+     "line": 18,
      "documented": false,
      "summary": "",
      "signature": "const PACKAGE",
      "tags": [
       {
        "tag": "fm1box",
-       "text": "/bridge — physical-device bridge and flashing-safety layer (pure entry: no node:, no DOM, no React).  protocol   SysEx framing (7-bit packing, checksum) and every documented update command, with citations identity   port name + identity reply -> DeviceIdentity (product, firmware family, loader state, confidence) package    what a `.fwsc` will write (loader kind, write span, regions) + gate-relevant hardware facts engine     the update engine: a single-use, clock-injected state machine; classifies every failure; never retries gates      preflightChecks(ctx) -> Check[]; flashing only when every blocking check passes recovery   state-based recovery decision tree (docs/recovery.md as data) extract    device read-back paths, RomTransport interface, image analysis and release matching backup     backup record format and verification simdevice  simulated FM-1 (device side of the protocol, 1 MiB flash, fault injection) + simulate harness synthetic  synthetic `.fwsc` packages for the simulator (never flashable to hardware)  Main-process tools are in ./node, the Device panel and Web MIDI services in ./ui."
+       "text": "/bridge — physical-device bridge and flashing-safety layer (pure entry: no node:, no DOM, no React).  protocol   SysEx framing (7-bit packing, checksum) and every documented update command, with citations identity   port name + identity reply -> DeviceIdentity (product, firmware family, loader state, confidence) package    what a `.fwsc` will write (loader kind, write span, regions) + gate-relevant hardware facts engine     the update engine: a single-use, clock-injected state machine; classifies every failure; never retries gates      preflightChecks(ctx) -> Check[]; flashing only when every blocking check passes planner    planFlash(device, package) -> the cross-firmware route: steps, risk, operator actions, recovery recovery   state-based recovery decision tree (docs/recovery.md as data) extract    device read-back paths, RomTransport interface, image analysis and release matching backup     backup record format and verification simdevice  simulated FM-1 (device side of the protocol, 1 MiB flash, fault injection) + simulate harness synthetic  synthetic `.fwsc` packages for the simulator (never flashable to hardware)  Main-process tools are in ./node, the Device panel and Web MIDI services in ./ui."
       }
      ]
     }
@@ -690,7 +690,7 @@
     {
      "name": "BridgeService",
      "kind": "class",
-     "line": 108,
+     "line": 112,
      "documented": false,
      "summary": "",
      "signature": "class BridgeService",
@@ -699,7 +699,7 @@
     {
      "name": "registerBridgeTools",
      "kind": "function",
-     "line": 630,
+     "line": 673,
      "documented": true,
      "summary": "Register the `device.*` tools. Returns the service (the desktop shell may inject a ROM transport through `deps`).",
      "signature": "function registerBridgeTools(registry: ToolRegistry, host: HostServices, deps: BridgeDeps = {}): BridgeService",
@@ -708,7 +708,7 @@
     {
      "name": "analyzeImage",
      "kind": "const",
-     "line": 998,
+     "line": 1042,
      "documented": false,
      "summary": "",
      "signature": "",
@@ -765,9 +765,18 @@
      "tags": []
     },
     {
+     "name": "SIM_VENDOR_LIKE_MARK",
+     "kind": "const",
+     "line": 91,
+     "documented": true,
+     "summary": "Mark of the synthetic stand-in for M-VAVE's loader (synthetic.ts). A synthetic package (identity with \"SIM\", never flashable to hardware) carrying it plays the role of M-VAVE's loader on the simulated device.",
+     "signature": "const SIM_VENDOR_LIKE_MARK",
+     "tags": []
+    },
+    {
      "name": "STOCK_V15_SHA256",
      "kind": "const",
-     "line": 88,
+     "line": 93,
      "documented": true,
      "summary": "Stock V15 package, hash-pinned by the official SDK [WebUpdate.js:140] [m-vave__fm1_open/sdk/Build.ps1:438].",
      "signature": "const STOCK_V15_SHA256",
@@ -776,7 +785,7 @@
     {
      "name": "LoaderKind",
      "kind": "type",
-     "line": 90,
+     "line": 95,
      "documented": false,
      "summary": "",
      "signature": "type LoaderKind",
@@ -785,7 +794,7 @@
     {
      "name": "WriteSpan",
      "kind": "interface",
-     "line": 92,
+     "line": 97,
      "documented": false,
      "summary": "",
      "signature": "interface WriteSpan",
@@ -794,7 +803,7 @@
     {
      "name": "PackageRegion",
      "kind": "interface",
-     "line": 100,
+     "line": 105,
      "documented": false,
      "summary": "",
      "signature": "interface PackageRegion",
@@ -803,7 +812,7 @@
     {
      "name": "PackageFacts",
      "kind": "interface",
-     "line": 106,
+     "line": 111,
      "documented": false,
      "summary": "",
      "signature": "interface PackageFacts",
@@ -812,7 +821,7 @@
     {
      "name": "PackageFailure",
      "kind": "interface",
-     "line": 135,
+     "line": 145,
      "documented": false,
      "summary": "",
      "signature": "interface PackageFailure",
@@ -821,7 +830,7 @@
     {
      "name": "PackageAnalysis",
      "kind": "type",
-     "line": 143,
+     "line": 153,
      "documented": false,
      "summary": "",
      "signature": "type PackageAnalysis",
@@ -830,7 +839,7 @@
     {
      "name": "classifyLoader",
      "kind": "function",
-     "line": 154,
+     "line": 164,
      "documented": false,
      "summary": "",
      "signature": "function classifyLoader(ota: Uint8Array):",
@@ -839,7 +848,7 @@
     {
      "name": "loaderIdentityFromBinary",
      "kind": "function",
-     "line": 163,
+     "line": 173,
      "documented": true,
      "summary": "The identity an update loader will answer with, when it is readable in the binary: exactly one distinct \"ota-…\" string.",
      "signature": "function loaderIdentityFromBinary(ota: Uint8Array): string | null",
@@ -848,7 +857,7 @@
     {
      "name": "analyzePackage",
      "kind": "function",
-     "line": 176,
+     "line": 186,
      "documented": true,
      "summary": "Parse (strict: every CRC must hold) and describe a package. Never throws.",
      "signature": "function analyzePackage(bytes: Uint8Array, bootHeadEnd = 0x4000): PackageAnalysis &",
@@ -857,7 +866,7 @@
     {
      "name": "packageFactsJson",
      "kind": "function",
-     "line": 237,
+     "line": 253,
      "documented": true,
      "summary": "Drop the parsed package so the facts are plain JSON.",
      "signature": "function packageFactsJson(a: PackageAnalysis & { parsed?: FwscPackage }): PackageAnalysis",
@@ -866,10 +875,141 @@
     {
      "name": "describeOverwrite",
      "kind": "function",
-     "line": 243,
+     "line": 259,
      "documented": true,
      "summary": "Human summary of what a flash of this package overwrites and does not preserve.",
      "signature": "function describeOverwrite(pkg: PackageFacts, hw: BridgeHardwareFacts):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/planner.ts",
+   "symbols": [
+    {
+     "name": "STOCK_V16_SHA256",
+     "kind": "const",
+     "line": 39,
+     "documented": true,
+     "summary": "SHA-256 of M-VAVE's stock V16 package as published by M-Flasher / fm1_unbrick.py:125 (fm1-dev wiki Recovery.md:165-177).",
+     "signature": "const STOCK_V16_SHA256",
+     "tags": []
+    },
+    {
+     "name": "STOCK_FLASH_BIN",
+     "kind": "const",
+     "line": 41,
+     "documented": true,
+     "summary": "flash.bin sizes of the official packages: V15 ends at 0x93000, V16 at 0xA9000 [skiff ota.c:51-55, wiki Recovery.md:180].",
+     "signature": "const STOCK_FLASH_BIN",
+     "tags": []
+    },
+    {
+     "name": "FirmwareLine",
+     "kind": "interface",
+     "line": 44,
+     "documented": true,
+     "summary": "A firmware line: packages of one line update each other (\"update current firmware\").",
+     "signature": "interface FirmwareLine",
+     "tags": []
+    },
+    {
+     "name": "UpdaterKind",
+     "kind": "type",
+     "line": 52,
+     "documented": true,
+     "summary": "How the firmware that runs on the unit treats a package in step 1.",
+     "signature": "type UpdaterKind",
+     "tags": []
+    },
+    {
+     "name": "RiskClass",
+     "kind": "type",
+     "line": 68,
+     "documented": true,
+     "summary": "What a flash along a route can overwrite.",
+     "signature": "type RiskClass",
+     "tags": []
+    },
+    {
+     "name": "PlanStep",
+     "kind": "interface",
+     "line": 77,
+     "documented": true,
+     "summary": "One step of a plan, in order.",
+     "signature": "interface PlanStep",
+     "tags": []
+    },
+    {
+     "name": "PlanHop",
+     "kind": "interface",
+     "line": 86,
+     "documented": true,
+     "summary": "An intermediate firmware a route has to pass through, one flash (and one approval) per hop.",
+     "signature": "interface PlanHop",
+     "tags": []
+    },
+    {
+     "name": "FlashPlan",
+     "kind": "interface",
+     "line": 96,
+     "documented": true,
+     "summary": "The plan for one (device state, package) pair.",
+     "signature": "interface FlashPlan",
+     "tags": []
+    },
+    {
+     "name": "PlanOptions",
+     "kind": "interface",
+     "line": 132,
+     "documented": true,
+     "summary": "Options of `planFlash`.",
+     "signature": "interface PlanOptions",
+     "tags": []
+    },
+    {
+     "name": "firmwareLineOf",
+     "kind": "function",
+     "line": 149,
+     "documented": true,
+     "summary": "The firmware line of an identity. A Skiff identity (FM-1_7XY) collides with Optimist's range [wiki Update-Protocol-and-Installers.md:188, skiff BUILDING.md:46]; it counts as Skiff only with a port named \"Felucca\" (Skiff keeps Felucca's USB name, skiff README.md:137) or a Felucca-family loader in the package.",
+     "signature": "function firmwareLineOf(identity: string | null, hints: { portName?: string | null; loaderKind?: LoaderKind } = {}): FirmwareLine",
+     "tags": []
+    },
+    {
+     "name": "updaterOf",
+     "kind": "function",
+     "line": 169,
+     "documented": true,
+     "summary": "The updater the running firmware uses, with the rule it applies.",
+     "signature": "function updaterOf(device: DeviceIdentity):",
+     "tags": []
+    },
+    {
+     "name": "downloadModeEntry",
+     "kind": "function",
+     "line": 187,
+     "documented": true,
+     "summary": "How a unit in a given firmware state is put into mask-ROM download mode by hand (for the recovery path).",
+     "signature": "function downloadModeEntry(u: UpdaterKind, line: FirmwareLine): string",
+     "tags": []
+    },
+    {
+     "name": "planFlash",
+     "kind": "function",
+     "line": 210,
+     "documented": true,
+     "summary": "Plan a flash of `pkg` onto the device as identified now. Pure; never throws. The plan is what the target gate, the Device panel and the evidence file show.",
+     "signature": "function planFlash(device: DeviceIdentity, pkg: PackageFacts, options: PlanOptions = {}): FlashPlan",
+     "tags": []
+    },
+    {
+     "name": "interpretStage1Stop",
+     "kind": "function",
+     "line": 447,
+     "documented": true,
+     "summary": "After a stopped flash: what a stage-1 stop most likely means on this route (Skiff's refusals are told apart by where its reads stop, skiff web/fm1ota.js:34-40). null when nothing specific is known.",
+     "signature": "function interpretStage1Stop(plan: FlashPlan, stage1Requests: number): string | null",
      "tags": []
     }
    ]
@@ -2522,7 +2662,7 @@
     {
      "name": "SimMode",
      "kind": "type",
-     "line": 35,
+     "line": 37,
      "documented": false,
      "summary": "",
      "signature": "type SimMode",
@@ -2531,16 +2671,25 @@
     {
      "name": "SimVariant",
      "kind": "type",
-     "line": 36,
-     "documented": false,
-     "summary": "",
+     "line": 39,
+     "documented": true,
+     "summary": "Firmware behaviour the simulated device models; `other-firmware` = an FM-1 firmware with an undocumented updater.",
      "signature": "type SimVariant",
+     "tags": []
+    },
+    {
+     "name": "SimHeadRule",
+     "kind": "type",
+     "line": 41,
+     "documented": true,
+     "summary": "How a Felucca-family updater checks another writer's boot area (see SIM_MODEL_ASSUMPTIONS).",
+     "signature": "type SimHeadRule",
      "tags": []
     },
     {
      "name": "SimFaults",
      "kind": "interface",
-     "line": 38,
+     "line": 43,
      "documented": false,
      "summary": "",
      "signature": "interface SimFaults",
@@ -2549,7 +2698,7 @@
     {
      "name": "SimFirmwareInfo",
      "kind": "interface",
-     "line": 62,
+     "line": 67,
      "documented": true,
      "summary": "A firmware the simulator knows how to \"run\": identity markers never reach the device, so it needs this table.",
      "signature": "interface SimFirmwareInfo",
@@ -2558,7 +2707,7 @@
     {
      "name": "SimulatedFm1Options",
      "kind": "interface",
-     "line": 69,
+     "line": 76,
      "documented": false,
      "summary": "",
      "signature": "interface SimulatedFm1Options",
@@ -2567,7 +2716,7 @@
     {
      "name": "SimState",
      "kind": "interface",
-     "line": 92,
+     "line": 101,
      "documented": false,
      "summary": "",
      "signature": "interface SimState",
@@ -2576,7 +2725,7 @@
     {
      "name": "SimulatedFm1",
      "kind": "class",
-     "line": 136,
+     "line": 145,
      "documented": false,
      "summary": "",
      "signature": "class SimulatedFm1",
@@ -2585,7 +2734,7 @@
     {
      "name": "FirmwareFamily",
      "kind": "const",
-     "line": 657,
+     "line": 696,
      "documented": false,
      "summary": "",
      "signature": "",
@@ -2771,7 +2920,7 @@
     {
      "name": "RehearsalSet",
      "kind": "interface",
-     "line": 12,
+     "line": 13,
      "documented": false,
      "summary": "",
      "signature": "interface RehearsalSet",
@@ -2780,7 +2929,7 @@
     {
      "name": "rehearsalSet",
      "kind": "function",
-     "line": 22,
+     "line": 23,
      "documented": true,
      "summary": "Deterministic synthetic firmware for rehearsal and tests.",
      "signature": "function rehearsalSet(flashBytes = 0x10000): RehearsalSet",
@@ -2789,16 +2938,16 @@
     {
      "name": "engineOptionsFor",
      "kind": "function",
-     "line": 31,
+     "line": 35,
      "documented": true,
-     "summary": "Engine options for flashing `fwsc` onto a device that identified as `device`. Throws when the package is invalid.",
-     "signature": "function engineOptionsFor(fwsc: Uint8Array, device: DeviceIdentity, extra: { buildId?: string | null; timing?: UpdateEngineOptions['timing'] } = {}):",
+     "summary": "Engine options for flashing `fwsc` onto a device that identified as `device`, derived from the cross-firmware plan exactly as the tool layer does (entry and loader identity of a direct route). Throws when the package is invalid.",
+     "signature": "function engineOptionsFor(fwsc: Uint8Array, device: DeviceIdentity, extra: { buildId?: string | null; timing?: UpdateEngineOptions['timing']; openReturnPins?: readonly string[] } = {}):",
      "tags": []
     },
     {
      "name": "SimMidiAccess",
      "kind": "interface",
-     "line": 56,
+     "line": 64,
      "documented": false,
      "summary": "",
      "signature": "interface SimMidiAccess extends WebMidiAccessLike",
@@ -2807,7 +2956,7 @@
     {
      "name": "simMidiAccess",
      "kind": "function",
-     "line": 62,
+     "line": 70,
      "documented": false,
      "summary": "",
      "signature": "function simMidiAccess(sim: SimulatedFm1, tickMs = 5): SimMidiAccess",

@@ -7,7 +7,7 @@
  * identity carries the marker `SIM` and `isSyntheticIdentity()` is checked by the hardware flash path.
  */
 import { buildFwsc, crc16Xmodem } from '@fm1box/hub';
-import { FELUCCA_LOADER_MARK } from './package';
+import { FELUCCA_LOADER_MARK, SIM_VENDOR_LIKE_MARK } from './package';
 
 export type SyntheticLayout = 'stock' | 'open';
 export type SyntheticLoader = 'vendor-like' | 'felucca-family' | 'unknown';
@@ -142,7 +142,7 @@ export function buildSyntheticLoader(kind: SyntheticLoader, seed = 3): Uint8Arra
   const ota = new Uint8Array(size);
   const rand = prng(seed * 40503 + (kind === 'vendor-like' ? 1 : 2));
   for (let i = 0; i < size; i++) ota[i] = rand();
-  const tag = kind === 'felucca-family' ? FELUCCA_LOADER_MARK : kind === 'vendor-like' ? 'SIM-VENDOR-LIKE-LOADER' : 'SIM-UNKNOWN-LOADER';
+  const tag = kind === 'felucca-family' ? FELUCCA_LOADER_MARK : kind === 'vendor-like' ? SIM_VENDOR_LIKE_MARK : 'SIM-UNKNOWN-LOADER';
   for (let i = 0; i < tag.length; i++) ota[0x48 + i] = tag.charCodeAt(i);
   return ota;
 }

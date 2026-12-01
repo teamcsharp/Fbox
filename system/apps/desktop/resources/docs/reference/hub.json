@@ -1803,7 +1803,7 @@
     {
      "name": "HUB_PAGE",
      "kind": "const",
-     "line": 67,
+     "line": 69,
      "documented": true,
      "summary": "Rows rendered at first; a catalogue of a thousand entries is paged, never rendered whole on every keystroke.",
      "signature": "const HUB_PAGE",
@@ -1812,7 +1812,7 @@
     {
      "name": "useHubUi",
      "kind": "const",
-     "line": 71,
+     "line": 73,
      "documented": false,
      "summary": "",
      "signature": "const useHubUi",
@@ -1821,7 +1821,7 @@
     {
      "name": "useWorkbench",
      "kind": "const",
-     "line": 76,
+     "line": 78,
      "documented": true,
      "summary": "Shared by every Firmware Workbench tab (including those other packages register): which firmware and version are open.",
      "signature": "const useWorkbench",
@@ -1830,7 +1830,7 @@
     {
      "name": "runSearch",
      "kind": "function",
-     "line": 97,
+     "line": 99,
      "documented": false,
      "summary": "",
      "signature": "async function runSearch(): Promise<void>",
@@ -1839,7 +1839,7 @@
     {
      "name": "loadSources",
      "kind": "function",
-     "line": 112,
+     "line": 114,
      "documented": false,
      "summary": "",
      "signature": "async function loadSources(): Promise<void>",
@@ -1848,7 +1848,7 @@
     {
      "name": "loadRecord",
      "kind": "function",
-     "line": 117,
+     "line": 119,
      "documented": false,
      "summary": "",
      "signature": "async function loadRecord(id: string, force = false): Promise<void>",
@@ -1857,7 +1857,7 @@
     {
      "name": "loadShot",
      "kind": "function",
-     "line": 125,
+     "line": 127,
      "documented": true,
      "summary": "One picture per user selection — browsing a grid never triggers a request per card.",
      "signature": "async function loadShot(id: string): Promise<void>",
@@ -1866,7 +1866,7 @@
     {
      "name": "runJob",
      "kind": "function",
-     "line": 148,
+     "line": 150,
      "documented": true,
      "summary": "Run a long tool call with progress + cancel. `key` identifies the job in the UI (usually the firmware id).",
      "signature": "async function runJob<T>(key: string, tool: string, input: unknown, label: string): Promise<T | null>",
@@ -1875,7 +1875,7 @@
     {
      "name": "cancelJob",
      "kind": "function",
-     "line": 159,
+     "line": 161,
      "documented": false,
      "summary": "",
      "signature": "function cancelJob(key: string): void",
@@ -1884,7 +1884,7 @@
     {
      "name": "downloadFirmware",
      "kind": "function",
-     "line": 164,
+     "line": 166,
      "documented": false,
      "summary": "",
      "signature": "async function downloadFirmware(id: string, version?: string | null): Promise<void>",
@@ -1893,7 +1893,7 @@
     {
      "name": "cleanPath",
      "kind": "function",
-     "line": 180,
+     "line": 182,
      "documented": true,
      "summary": "A typed or pasted path: trimmed, and without the quotes Windows' \"Copy as path\" puts around it.",
      "signature": "function cleanPath(text: string | undefined): string",
@@ -1902,7 +1902,7 @@
     {
      "name": "ImportOutcome",
      "kind": "interface",
-     "line": 188,
+     "line": 190,
      "documented": true,
      "summary": "What one import did: the notice it would show, and the library id when it landed there.",
      "signature": "interface ImportOutcome",
@@ -1911,7 +1911,7 @@
     {
      "name": "importLocal",
      "kind": "function",
-     "line": 237,
+     "line": 239,
      "documented": true,
      "summary": "Import one local file (dropped bytes or a path) or folder (path) and show the result. Returns true when it landed in the library.",
      "signature": "async function importLocal(input: { path?: string; file?: File; attachTo?: string; authorizedBackup?: boolean }): Promise<boolean>",
@@ -1920,7 +1920,7 @@
     {
      "name": "combineImportOutcomes",
      "kind": "function",
-     "line": 249,
+     "line": 251,
      "documented": true,
      "summary": "One notice for several imports: counts first, then every file that failed or was flagged, so an early failure is never hidden by a later success. Danger when any file was refused or failed its integrity checks.",
      "signature": "function combineImportOutcomes(outcomes: readonly ImportOutcome[]):",
@@ -1929,7 +1929,7 @@
     {
      "name": "importDropped",
      "kind": "function",
-     "line": 261,
+     "line": 263,
      "documented": true,
      "summary": "Import everything in a drop, one after the other (each file is hashed, sniffed and filed on its own), then show one combined notice.",
      "signature": "async function importDropped(dt: DataTransfer | null, authorizedBackup: boolean): Promise<void>",
@@ -1938,7 +1938,7 @@
     {
      "name": "openWorkbench",
      "kind": "function",
-     "line": 288,
+     "line": 290,
      "documented": false,
      "summary": "",
      "signature": "function openWorkbench(firmwareId: string, tab?: string): void",
@@ -1947,7 +1947,7 @@
     {
      "name": "localTypeOf",
      "kind": "function",
-     "line": 326,
+     "line": 328,
      "documented": false,
      "summary": "",
      "signature": "function localTypeOf(tags: readonly string[] | undefined):",
@@ -1956,7 +1956,7 @@
     {
      "name": "FirmwareBadges",
      "kind": "function",
-     "line": 333,
+     "line": 335,
      "documented": false,
      "summary": "",
      "signature": "function FirmwareBadges({ fw }: { fw: BadgeFields })",
@@ -1965,7 +1965,7 @@
     {
      "name": "selectFirmware",
      "kind": "function",
-     "line": 386,
+     "line": 388,
      "documented": false,
      "summary": "",
      "signature": "function selectFirmware(id: string): void",
@@ -1974,7 +1974,7 @@
     {
      "name": "VerifiedBadge",
      "kind": "function",
-     "line": 430,
+     "line": 432,
      "documented": true,
      "summary": "How a package in the library was checked — never \"verified\" for a file nothing vouches for. A match with a hash FM1box recorded itself is shown as such, not as a verification. `origin` (where the hash came from) goes in the tooltip.",
      "signature": "function VerifiedBadge({ by, origin }: { by: string; origin?: { source: string; at: string | null } | null })",
@@ -1983,7 +1983,7 @@
     {
      "name": "FirmwareHubPanel",
      "kind": "function",
-     "line": 654,
+     "line": 664,
      "documented": false,
      "summary": "",
      "signature": "function FirmwareHubPanel()",
@@ -1992,7 +1992,7 @@
     {
      "name": "FEATURE_TAB_MATCH",
      "kind": "const",
-     "line": 714,
+     "line": 724,
      "documented": true,
      "summary": "Workbench tabs that deliver each capability in the running app. A package plugs a feature into the workbench by registering a tab whose id matches: `twin.emulate` for Emulate; an id ending in `.modify`, `.patch` or `.source` for Modify; an id starting with `composer.` or ending in `.compose` for Compose.",
      "signature": "const FEATURE_TAB_MATCH: Record<'emulate' | 'modify' | 'compose', (tabId: string) => boolean>",
@@ -2001,16 +2001,16 @@
     {
      "name": "featureTab",
      "kind": "function",
-     "line": 721,
+     "line": 735,
      "documented": true,
-     "summary": "The registered workbench tab that delivers `feature` in this build, or null when none is plugged in.",
-     "signature": "function featureTab(feature: keyof typeof FEATURE_TAB_MATCH): WorkbenchTab | null",
+     "summary": "The workbench tab that delivers `feature`, or null when none is plugged in. With `fw`, only tabs that apply to that firmware count (a tab's `appliesTo` may hide it, e.g. Emulate for a host tool), so the Overview never calls a feature available that the workbench of this firmware does not show.",
+     "signature": "function featureTab(feature: keyof typeof FEATURE_TAB_MATCH, fw?: { capability?: string; kind?: string }): WorkbenchTab | null",
      "tags": []
     },
     {
      "name": "FlashMap",
      "kind": "function",
-     "line": 875,
+     "line": 893,
      "documented": true,
      "summary": "The 1 MiB flash drawn to scale: what the package writes, what its directory declares, and what must not be touched.",
      "signature": "function FlashMap({ data }: { data: Inspect })",
@@ -2019,7 +2019,7 @@
     {
      "name": "HexPager",
      "kind": "function",
-     "line": 927,
+     "line": 945,
      "documented": true,
      "summary": "One page of bytes with paging and a hex offset field. The page is fetched by a tool; nothing is held in the window.",
      "signature": "function HexPager({ hexData, offset, onOffset, children }: { hexData: HexData | undefined; offset: number; onOffset: (o: number) => void; children?: ReactNode })",
@@ -2028,7 +2028,7 @@
     {
      "name": "PackageView",
      "kind": "function",
-     "line": 1001,
+     "line": 1019,
      "documented": false,
      "summary": "",
      "signature": "function PackageView({ data, target, offset, extracted, onTarget, onOffset, onExtract }: { data: Inspect; target: string; offset: number; extracted: string | null; onTarget: (t: string) => void; onOffset: (o: number) => void; onExtract: () ",
@@ -2037,7 +2037,7 @@
     {
      "name": "MarkdownView",
      "kind": "function",
-     "line": 1050,
+     "line": 1068,
      "documented": true,
      "summary": "Render parsed Markdown blocks as React text nodes (never HTML).",
      "signature": "function MarkdownView({ blocks, highlight }: { blocks: readonly MdBlock[]; highlight?: string })",
@@ -2046,7 +2046,7 @@
     {
      "name": "CompareView",
      "kind": "function",
-     "line": 1085,
+     "line": 1103,
      "documented": false,
      "summary": "",
      "signature": "function CompareView({ cmp }: { cmp: Compare })",
@@ -2055,7 +2055,7 @@
     {
      "name": "DocsNote",
      "kind": "type",
-     "line": 1146,
+     "line": 1164,
      "documented": true,
      "summary": "A message under the Documentation toolbar; a plain string is shown as a warning.",
      "signature": "type DocsNote",
@@ -2064,7 +2064,7 @@
     {
      "name": "DocsView",
      "kind": "function",
-     "line": 1152,
+     "line": 1170,
      "documented": true,
      "summary": "The Documentation tab's view: document list with outline, reader with find highlighting, export into the project's reports/ folder, and the side-by-side comparison with another firmware's documentation.",
      "signature": "function DocsView(p: { docs: DocRow[] | null; docId: string | null; doc: DocRead | null; blocks: readonly MdBlock[]; find: string; hits: number; note: DocsNote | string | null; other: string; matches: FirmwareSummary[]; cmp: Compare | null;",
@@ -2073,7 +2073,7 @@
     {
      "name": "workbenchTabsFor",
      "kind": "function",
-     "line": 1215,
+     "line": 1233,
      "documented": true,
      "summary": "Tabs that apply to a firmware, in order. Exported for tests and for shells that render the frame themselves.",
      "signature": "function workbenchTabsFor(fw: { capability?: string; kind?: string } | undefined): WorkbenchTab[]",
@@ -2082,7 +2082,7 @@
     {
      "name": "FirmwareWorkbench",
      "kind": "function",
-     "line": 1223,
+     "line": 1241,
      "documented": true,
      "summary": "The popup for working with ONE firmware of any type: header, version picker, and tabs contributed by every package.",
      "signature": "function FirmwareWorkbench({ props }: { props?: { firmwareId?: string; tab?: string; version?: string } })",
@@ -2091,7 +2091,7 @@
     {
      "name": "HUB_WORKBENCH_TABS",
      "kind": "const",
-     "line": 1278,
+     "line": 1296,
      "documented": false,
      "summary": "",
      "signature": "const HUB_WORKBENCH_TABS: WorkbenchTab[]",
@@ -2100,7 +2100,7 @@
     {
      "name": "registerHubUi",
      "kind": "function",
-     "line": 1285,
+     "line": 1303,
      "documented": false,
      "summary": "",
      "signature": "function registerHubUi(): void",
@@ -2109,7 +2109,7 @@
     {
      "name": "hubCss",
      "kind": "const",
-     "line": 1294,
+     "line": 1312,
      "documented": false,
      "summary": "",
      "signature": "const hubCss",
