@@ -12,6 +12,7 @@ import type { BridgeEvents } from '@fm1box/editor';
 import type { ProjectService } from './projects';
 import { createBuiltinGateway, createHostServices, type NetGateway } from './host';
 import { createSecretStore } from './secrets';
+import { registerTestingTools } from './testing';
 import { createAgentService, registerAgentTools } from '@fm1box/agent/node';
 
 export interface ServiceContext {
@@ -137,6 +138,7 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
 
   // ---- package services (added as each package lands) -------------------------------------------
   const secrets = createSecretStore(join(ctx.userData, 'secrets.json'));
+  registerTestingTools(registry, host, { appVersion: app.getVersion() });
 
   await wire(ctx, 'agent', async () => {
     const agent = createAgentService({

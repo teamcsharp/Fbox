@@ -398,17 +398,21 @@ export class HubService {
   }
 
   /** A catalogue version that pins exactly this hash (the manual-download route for link-only firmware). */
-  private findByHash(sha256: string): { rec: FirmwareRecord; version: FirmwareVersion } | null {
+  private findByHash(sha256: string): Array<{ rec: FirmwareRecord; version: FirmwareVersion }> {
+    const out: Array<{ rec: FirmwareRecord; version: FirmwareVersion }> = [];
     for (const rec of this.index.all()) {
       const version = rec.versions.find((v) => v.expected.sha256 === sha256);
-      if (version) return { rec, version };
+      if (version) out.push({ rec, version });
     }
+    const stockId = recordId('m-vave', 'fm-1-stock-firmware');
     for (const [identity, k] of Object.entries(KNOWN_OFFICIAL_PACKAGES)) {
-      if (k.sha256 !== sha256) continue;
-      const rec = this.index.get(recordId('m-vave', 'fm-1-stock-firmware'));
-      if (rec) return { rec, version: rec.versions.find((v) => v.version === k.version) ?? { ...emptyVersion(k.version), date: k.date, identity } };
+      if (k.sha256 !== sha256 || out.some((m) => m.rec.id === stockId)) continue;
+      const rec = this.index.get(stockId);
+      if (rec) out.push({ rec, version: rec.versions.find((v) => v.version === k.version) ?? { ...emptyVersion(k.version), date: k.date, identity } });
     }
-    return null;
+    // The same file may be listed by several sources: the maker's own listing first, then the hub, then the index site.
+    const rank = (r: FirmwareRecord): number => (r.source === 'm-vave' ? 0 : r.source === 'firmware-hub' ? 1 : r.source === 'fm1-editor' ? 2 : 3);
+    return out.sort((a, b) => rank(a.rec) - rank(b.rec));
   }
 
   async importLocal(input: { path?: string; bytesBase64?: string; fileName?: string; name?: string; attachTo?: string; version?: string; authorizedBackup?: boolean }): Promise<Record<string, unknown>> {
@@ -467,12 +471,19 @@ export class HubService {
     }
 
     // 1. The hash is one a catalogue pins: this is that firmware, verified.
-    const match = pkg && !warnings.length ? this.findByHash(sha256) : null;
-    if (match && (!input.attachTo || input.attachTo === match.rec.id)) {
+    const matches = pkg && !warnings.length ? this.findByHash(sha256) : [];
+    const match = input.attachTo ? matches.find((m) => m.rec.id === input.attachTo) : matches[0];
+    if (match) {
       this.lib.putBlob(bytes);
-      const by: PackageVerification = match.rec.source === 'firmware-hub' && match.version.hubChecked ? 'hub-catalog' : 'known-hash';
+      const verifiedBy = (m: { rec: FirmwareRecord; version: FirmwareVersion }): PackageVerification => (m.rec.source === 'firmware-hub' && m.version.hubChecked ? 'hub-catalog' : 'known-hash');
+      // Every listing that pins this exact file shows it as present; the reply names the primary one.
+      for (const m of matches) if (m !== match) this.attach(m.rec, m.version, this.packageRef(sha256, bytes.length, fileName, verifiedBy(m), sniffed, identity));
+      const by = verifiedBy(match);
       const saved = this.attach(match.rec, match.version, this.packageRef(sha256, bytes.length, fileName, by, sniffed, identity));
-      return result(saved, { matched: true, version: match.version.version, verifiedBy: by, identity, message: `Matches the published SHA-256 of ${match.rec.name} ${match.version.version}: verified and filed there.`, warnings });
+      return result(saved, {
+        matched: true, version: match.version.version, verifiedBy: by, identity, alsoListedAs: matches.filter((m) => m !== match).map((m) => m.rec.id),
+        message: `Matches the published SHA-256 of ${match.rec.name} ${match.version.version}: verified and filed there.`, warnings,
+      });
     }
     // 2. Attach to a chosen entry: refused when that entry pins a different hash for the chosen version.
     if (input.attachTo) {

@@ -170,6 +170,12 @@ export class CatalogIndex {
       }
     }
     const sort = q.sort ?? (text ? 'relevance' : 'name');
+    if (sort === 'relevance' && text) {
+      // An exact name match always leads (stable for the rest).
+      const exact = text.toLowerCase();
+      const first = hits.filter((r) => r.name.toLowerCase() === exact);
+      if (first.length) hits = [...first, ...hits.filter((r) => r.name.toLowerCase() !== exact)];
+    }
     if (sort === 'name') hits.sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
     else if (sort === 'date') hits.sort((a, b) => (b.versions[0]?.date ?? '').localeCompare(a.versions[0]?.date ?? ''));
     else if (sort === 'installs') hits.sort((a, b) => (b.stats?.installs ?? -1) - (a.stats?.installs ?? -1));

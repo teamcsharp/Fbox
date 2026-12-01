@@ -85,6 +85,32 @@ export function randomBytes(n: number, seed: number): Uint8Array {
   return out;
 }
 
+/** Minimal zip writer for hostile archives (stored members; names and attributes are taken verbatim). */
+export function rawZip(members: Array<{ name: string; data?: Uint8Array; unixMode?: number; flags?: number; method?: number; declaredSize?: number }>): Uint8Array {
+  const enc = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+  const u16 = (v: number): number[] => [v & 255, (v >>> 8) & 255];
+  const u32 = (v: number): number[] => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const m of members) {
+    const name = enc.encode(m.name);
+    const data = m.data ?? new Uint8Array(0);
+    const size = m.declaredSize ?? data.length;
+    const local = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(m.flags ?? 0x800), ...u16(m.method ?? 0), ...u16(0), ...u16(0), ...u32(0), ...u32(data.length), ...u32(size), ...u16(name.length), ...u16(0), ...name, ...data]);
+    chunks.push(local);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(m.unixMode !== undefined ? (3 << 8) | 20 : 20), ...u16(20), ...u16(m.flags ?? 0x800), ...u16(m.method ?? 0), ...u16(0), ...u16(0), ...u32(0), ...u32(data.length), ...u32(size), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(m.unixMode !== undefined ? (m.unixMode << 16) >>> 0 : 0), ...u32(offset), ...name]));
+    offset += local.length;
+  }
+  const cdSize = central.reduce((n, c) => n + c.length, 0);
+  const eocd = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(members.length), ...u16(members.length), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  const out = new Uint8Array(offset + cdSize + eocd.length);
+  let p = 0;
+  for (const c of [...chunks, ...central, eocd]) { out.set(c, p); p += c.length; }
+  return out;
+}
+
+
 // ---------------------------------------------------------------------------------------------
 // Local HTTP fixture
 // ---------------------------------------------------------------------------------------------
@@ -188,6 +214,7 @@ export function createFakeHost(opts: { origin?: string | null; offline?: boolean
       throw new Error('Too many redirects');
     },
     isOffline: () => host.offline,
+    callRenderer: async () => fail('renderer_unavailable', 'No renderer in tests.'),
     emit: (channel: string, payload: unknown) => { host.events.push({ channel, payload }); },
     log: () => undefined,
   };

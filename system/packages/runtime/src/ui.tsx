@@ -1,0 +1,1074 @@
+/**
+ * @fm1box/runtime/ui — first-run SetupWizard and SettingsDialog (React, renderer side).
+ *
+ * Everything here talks to the main process through tools only (`@fm1box/editor/ui`); there is no
+ * network access and no Node API in this file. Styling is plain CSS (`runtimeCss`, classes prefixed
+ * `fm-rt-`) on top of the shell's `--fm-*` variables.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { invokeTool, registerDialog, useBridgeEvent, useDialog, useTool } from '@fm1box/editor/ui';
+import type { ModelChoice, ProvisionPlan, ProvisionStep } from './catalog';
+import type { DependencySummary } from './deps';
+import { LAN_PROBE_LIMITS } from './netclass';
+import { fmtBytes, fmtDuration, type AuditEntry, type ProvisionJobStatus, type ServiceStatus, type SetupProgressEvent } from './services';
+import { MODEL_ROLE_IDS, type ModelRoleId, type Profile, type Settings, type SettingsView } from './settings';
+import type { SystemInfo, SystemSummary } from './system';
+import { WIZARD_STEPS, type SetupView, type SmokeReport, type UninstallPlan, type WizardStepId } from './wizard';
+
+// ---------------------------------------------------------------------------------------------
+// Stylesheet
+// ---------------------------------------------------------------------------------------------
+
+export const runtimeCss = `
+.fm-rt{color:var(--fm-text);font-size:13px;line-height:1.45;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--fm-bg)}
+.fm-rt *{box-sizing:border-box}
+.fm-rt h1{font-size:18px;margin:0;font-weight:600}
+.fm-rt h2{font-size:15px;margin:0 0 6px;font-weight:600}
+.fm-rt h3{font-size:12px;margin:14px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--fm-muted)}
+.fm-rt p{margin:0 0 8px}
+.fm-rt-muted{color:var(--fm-muted)}
+.fm-rt-header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--fm-border);background:var(--fm-panel)}
+.fm-rt-header .fm-rt-grow{flex:1;min-width:0}
+.fm-rt-body{display:flex;flex:1;min-height:0}
+.fm-rt-nav{width:230px;flex:none;border-right:1px solid var(--fm-border);background:var(--fm-panel);overflow:auto;padding:8px 0;margin:0;list-style:none}
+.fm-rt-nav li{display:flex;align-items:center;gap:8px;padding:7px 14px;color:var(--fm-muted)}
+.fm-rt-nav li[data-current="true"]{color:var(--fm-text);background:var(--fm-bg);box-shadow:inset 3px 0 0 var(--fm-accent)}
+.fm-rt-nav li[data-status="done"]{color:var(--fm-text)}
+.fm-rt-nav button{all:unset;cursor:pointer;flex:1}
+.fm-rt-dot{width:9px;height:9px;border-radius:50%;flex:none;border:1px solid var(--fm-border);background:transparent}
+.fm-rt-dot[data-tone="ok"]{background:var(--fm-ok);border-color:var(--fm-ok)}
+.fm-rt-dot[data-tone="warn"]{background:var(--fm-warn);border-color:var(--fm-warn)}
+.fm-rt-dot[data-tone="danger"]{background:var(--fm-danger);border-color:var(--fm-danger)}
+.fm-rt-dot[data-tone="accent"]{background:var(--fm-accent);border-color:var(--fm-accent)}
+.fm-rt-main{flex:1;min-width:0;overflow:auto;padding:18px 22px}
+.fm-rt-footer{display:flex;gap:8px;align-items:center;padding:10px 16px;border-top:1px solid var(--fm-border);background:var(--fm-panel)}
+.fm-rt-footer .fm-rt-grow{flex:1}
+.fm-rt-btn{font:inherit;color:var(--fm-text);background:var(--fm-panel);border:1px solid var(--fm-border);border-radius:5px;padding:5px 12px;cursor:pointer}
+.fm-rt-btn:hover:not(:disabled){border-color:var(--fm-accent)}
+.fm-rt-btn:disabled{opacity:.5;cursor:default}
+.fm-rt-btn[data-kind="primary"]{background:var(--fm-accent);border-color:var(--fm-accent);color:var(--fm-bg);font-weight:600}
+.fm-rt-btn[data-kind="danger"]{border-color:var(--fm-danger);color:var(--fm-danger)}
+.fm-rt-btn[data-kind="link"]{border:none;background:none;padding:0;color:var(--fm-accent);text-decoration:underline}
+.fm-rt-input,.fm-rt select{font:inherit;color:var(--fm-text);background:var(--fm-bg);border:1px solid var(--fm-border);border-radius:5px;padding:5px 8px;min-width:0}
+.fm-rt-input{width:100%}
+.fm-rt-row{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.fm-rt-row>.fm-rt-grow{flex:1;min-width:0}
+.fm-rt-field{display:grid;grid-template-columns:170px 1fr;gap:8px;align-items:center;margin:0 0 8px}
+.fm-rt-field>label{color:var(--fm-muted)}
+.fm-rt-card{border:1px solid var(--fm-border);border-radius:7px;background:var(--fm-panel);padding:10px 12px;margin:0 0 10px}
+.fm-rt-card[data-selected="true"]{border-color:var(--fm-accent);box-shadow:0 0 0 1px var(--fm-accent)}
+.fm-rt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 10px}
+.fm-rt-cards>.fm-rt-card{margin:0;cursor:pointer;text-align:left;font:inherit;color:inherit}
+.fm-rt-badge{display:inline-block;font-size:11px;line-height:1;padding:3px 7px;border-radius:9px;border:1px solid var(--fm-border);color:var(--fm-muted);white-space:nowrap}
+.fm-rt-badge[data-tone="ok"]{border-color:var(--fm-ok);color:var(--fm-ok)}
+.fm-rt-badge[data-tone="warn"]{border-color:var(--fm-warn);color:var(--fm-warn)}
+.fm-rt-badge[data-tone="danger"]{border-color:var(--fm-danger);color:var(--fm-danger)}
+.fm-rt-badge[data-tone="accent"]{border-color:var(--fm-accent);color:var(--fm-accent)}
+.fm-rt-table{width:100%;border-collapse:collapse;margin:0 0 10px}
+.fm-rt-table th{text-align:left;font-weight:600;color:var(--fm-muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.fm-rt-table th,.fm-rt-table td{padding:5px 8px;border-bottom:1px solid var(--fm-border);vertical-align:top}
+.fm-rt-table td.fm-rt-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fm-rt-mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
+.fm-rt-bar{height:7px;border-radius:4px;background:var(--fm-border);overflow:hidden;min-width:60px}
+.fm-rt-bar>i{display:block;height:100%;background:var(--fm-accent);transition:width .2s}
+.fm-rt-bar[data-indeterminate="true"]>i{width:35%;animation:fm-rt-slide 1.2s linear infinite}
+@keyframes fm-rt-slide{from{margin-left:-35%}to{margin-left:100%}}
+.fm-rt-alert{border:1px solid var(--fm-border);border-left:3px solid var(--fm-warn);border-radius:5px;padding:8px 10px;margin:0 0 10px;background:var(--fm-panel)}
+.fm-rt-alert[data-tone="danger"]{border-left-color:var(--fm-danger)}
+.fm-rt-alert[data-tone="ok"]{border-left-color:var(--fm-ok)}
+.fm-rt-tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--fm-border);background:var(--fm-panel)}
+.fm-rt-tabs button{all:unset;cursor:pointer;padding:8px 12px;color:var(--fm-muted);border-bottom:2px solid transparent}
+.fm-rt-tabs button[aria-selected="true"]{color:var(--fm-text);border-bottom-color:var(--fm-accent)}
+.fm-rt-ready{text-align:center;padding:40px 20px}
+.fm-rt-ready .fm-rt-mark{width:64px;height:64px;border-radius:50%;border:3px solid var(--fm-ok);color:var(--fm-ok);font-size:34px;line-height:58px;margin:0 auto 14px}
+.fm-rt-ready[data-degraded="true"] .fm-rt-mark{border-color:var(--fm-warn);color:var(--fm-warn)}
+.fm-rt-log{max-height:180px;overflow:auto;background:var(--fm-bg);border:1px solid var(--fm-border);border-radius:5px;padding:6px 8px;white-space:pre-wrap}
+.fm-rt-check{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}
+.fm-rt-check input{margin-top:2px}
+`;
+
+// ---------------------------------------------------------------------------------------------
+// Small building blocks
+// ---------------------------------------------------------------------------------------------
+
+type Tone = 'ok' | 'warn' | 'danger' | 'accent' | 'muted';
+interface UiError { code?: string; message: string; hint?: string }
+
+const TONES: Record<string, Tone> = {
+  found: 'ok', reachable: 'ok', pass: 'ok', done: 'ok', running: 'ok', fits: 'ok', allow: 'ok', external: 'ok',
+  outdated: 'warn', unauthorized: 'warn', blocked: 'warn', tight: 'warn', backoff: 'warn', unhealthy: 'warn', skipped: 'muted', cancelled: 'warn', starting: 'accent', active: 'accent', stopping: 'accent',
+  incompatible: 'danger', fail: 'danger', failed: 'danger', offline: 'danger', deny: 'danger', 'too-large': 'danger',
+  missing: 'muted', pending: 'muted', stopped: 'muted', cpu: 'accent',
+};
+export const toneOf = (state: string | null | undefined): Tone => (state ? TONES[state] ?? 'muted' : 'muted');
+
+function Badge({ state, children }: { state: string | null | undefined; children?: ReactNode }) {
+  return <span className="fm-rt-badge" data-tone={toneOf(state)}>{children ?? state ?? 'unknown'}</span>;
+}
+function Btn({ kind, children, ...rest }: { kind?: 'primary' | 'danger' | 'link'; children: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" className="fm-rt-btn" data-kind={kind} {...rest}>{children}</button>;
+}
+function Bar({ value, max }: { value: number | null; max: number | null }) {
+  const known = value !== null && max !== null && max > 0;
+  return (
+    <div className="fm-rt-bar" data-indeterminate={!known} role="progressbar" aria-valuemin={0} aria-valuemax={known ? max! : undefined} aria-valuenow={known ? value! : undefined}>
+      <i style={known ? { width: `${Math.min(100, (value! / max!) * 100)}%` } : undefined} />
+    </div>
+  );
+}
+function ErrorBox({ error, onRetry }: { error: UiError | null | undefined; onRetry?: () => void }) {
+  if (!error) return null;
+  return (
+    <div className="fm-rt-alert" data-tone="danger" role="alert">
+      <strong>{error.message}</strong>
+      {error.hint ? <div className="fm-rt-muted">{error.hint}</div> : null}
+      {onRetry ? <div style={{ marginTop: 6 }}><Btn onClick={onRetry}>Try again</Btn></div> : null}
+    </div>
+  );
+}
+const unknownText = (v: unknown): string => (v === null || v === undefined || v === 'unknown' ? 'unknown' : String(v));
+
+async function call<T>(name: string, input?: unknown): Promise<T> {
+  const r = await invokeTool<T>(name, input ?? {});
+  if (r.ok) return r.data;
+  throw Object.assign(new Error(r.error.message), { code: r.error.code, hint: r.error.hint });
+}
+const toUiError = (e: unknown): UiError => ({ message: e instanceof Error ? e.message : String(e), code: (e as UiError)?.code, hint: (e as UiError)?.hint });
+
+/** Run tool calls with busy / error state. */
+function useAction(): { busy: boolean; error: UiError | null; run: <T>(work: () => Promise<T>) => Promise<T | undefined>; clear: () => void } {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<UiError | null>(null);
+  const run = useCallback(async <T,>(work: () => Promise<T>): Promise<T | undefined> => {
+    setBusy(true);
+    setError(null);
+    try {
+      return await work();
+    } catch (e) {
+      setError(toUiError(e));
+      return undefined;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+  return { busy, error, run, clear: () => setError(null) };
+}
+
+function useProgressEvents(): { job: ProvisionJobStatus | null; smoke: Extract<SetupProgressEvent, { kind: 'smoke' }> | null; lan: Extract<SetupProgressEvent, { kind: 'lan' }> | null; phase: string | null; wizardTick: number } {
+  const [job, setJob] = useState<ProvisionJobStatus | null>(null);
+  const [smoke, setSmoke] = useState<Extract<SetupProgressEvent, { kind: 'smoke' }> | null>(null);
+  const [lan, setLan] = useState<Extract<SetupProgressEvent, { kind: 'lan' }> | null>(null);
+  const [phase, setPhase] = useState<string | null>(null);
+  const [wizardTick, setWizardTick] = useState(0);
+  useBridgeEvent('setup:progress', (payload) => {
+    const e = payload as SetupProgressEvent;
+    if (!e || typeof e !== 'object') return;
+    if (e.kind === 'provision') setJob(e.job);
+    else if (e.kind === 'smoke') setSmoke(e);
+    else if (e.kind === 'lan') setLan(e);
+    else if (e.kind === 'detect') setPhase(e.phase);
+    else if (e.kind === 'wizard') setWizardTick((t) => t + 1);
+  });
+  useEffect(() => {
+    void invokeTool<{ job: ProvisionJobStatus | null }>('provision.status').then((r) => { if (r.ok && r.data.job) setJob((cur) => cur ?? r.data.job); });
+  }, []);
+  return { job, smoke, lan, phase, wizardTick };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shared panels
+// ---------------------------------------------------------------------------------------------
+
+function SystemTable({ summary }: { summary: SystemSummary }) {
+  const gpus = summary.gpus === 'unknown' ? 'unknown' : summary.gpus.length === 0 ? 'none detected' : summary.gpus.map((g) => `${g.name} — ${g.memoryGiB === null ? 'memory unknown' : `${g.memoryGiB} GiB ${g.memoryKind}`}, driver ${g.driver}`).join('; ');
+  const rows: [string, string][] = [
+    ['Operating system', `${summary.os}, ${summary.arch}`], ['Processor', summary.cpu], ['Memory', summary.ramGiB === null ? 'unknown' : `${summary.ramGiB} GiB`], ['Graphics', gpus],
+    ['Acceleration', summary.acceleration.join(', ') || 'unknown'],
+    ...summary.disks.map((d): [string, string] => [`Free space (${d.role})`, `${d.freeGiB === null ? 'unknown' : `${d.freeGiB} GiB`} — ${d.path}`]),
+    ['Audio endpoints', unknownText(summary.audioEndpoints)], ['MIDI endpoints', unknownText(summary.midiEndpoints)], ['USB devices', unknownText(summary.usbDevices)],
+  ];
+  return (
+    <table className="fm-rt-table"><tbody>
+      {rows.map(([k, v]) => <tr key={k}><td className="fm-rt-muted" style={{ width: 170 }}>{k}</td><td>{v}</td></tr>)}
+    </tbody></table>
+  );
+}
+
+function DependencyTable({ items }: { items: DependencySummary[] }) {
+  return (
+    <table className="fm-rt-table">
+      <thead><tr><th>Tool</th><th>State</th><th>Version</th><th>What to do</th></tr></thead>
+      <tbody>
+        {items.map((d) => (
+          <tr key={d.id}>
+            <td>{d.name}<div className="fm-rt-muted">{d.need}</div></td>
+            <td><Badge state={d.state} /></td>
+            <td>{d.version ?? (d.state === 'missing' ? '—' : 'unknown')}</td>
+            <td className="fm-rt-muted">{d.remediation || 'Nothing — it will be reused.'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function JobView({ job, onCancel }: { job: ProvisionJobStatus | null; onCancel: () => void }) {
+  if (!job) return null;
+  return (
+    <div className="fm-rt-card">
+      <div className="fm-rt-row">
+        <strong className="fm-rt-grow">Downloads</strong><Badge state={job.state} />
+        {job.state === 'running' ? <Btn kind="danger" onClick={onCancel}>Cancel</Btn> : null}
+      </div>
+      {job.steps.map((s) => (
+        <div key={s.id} style={{ marginBottom: 8 }}>
+          <div className="fm-rt-row" style={{ marginBottom: 3 }}>
+            <span className="fm-rt-grow">{s.title}</span>
+            <span className="fm-rt-muted">{s.state === 'running' ? `${fmtBytes(s.bytes)} of ${fmtBytes(s.total)}${s.bytesPerSecond ? ` · ${fmtBytes(s.bytesPerSecond)}/s` : ''}${s.etaSeconds !== null ? ` · ${fmtDuration(s.etaSeconds)} left` : ''}` : ''}</span>
+            <Badge state={s.state} />
+          </div>
+          {s.state === 'running' ? <><Bar value={s.bytes} max={s.total} /><div className="fm-rt-muted">{s.phase}</div></> : null}
+          {s.error ? <ErrorBox error={{ message: s.error.message, hint: s.error.hint ?? undefined }} /> : null}
+        </div>
+      ))}
+      {job.resumable ? <div className="fm-rt-muted">Partial downloads are kept: starting again continues where it stopped.</div> : null}
+    </div>
+  );
+}
+
+/** Plan steps of the given dependencies with sizes, consent and progress. */
+function ProvisionPanel({ plan, job, only, selectedModel, onDone, reload }: { plan: ProvisionPlan; job: ProvisionJobStatus | null; only: (s: ProvisionStep) => boolean; selectedModel?: string | null; onDone?: () => void; reload: () => void }) {
+  const steps = plan.steps.filter(only);
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const [consent, setConsent] = useState(false);
+  const act = useAction();
+  const isPicked = (s: ProvisionStep) => picked[s.id] ?? s.selectedByDefault;
+  const downloadable = steps.filter((s) => (s.kind === 'download-extract' || s.kind === 'model-pull') && !s.blocked);
+  const chosen = downloadable.filter(isPicked);
+  const total = chosen.reduce((sum, s) => sum + (s.downloadBytes ?? 0), 0);
+  const unknown = chosen.some((s) => s.downloadBytes === null);
+  const running = job?.state === 'running';
+  const lastState = useRef(job?.state);
+  useEffect(() => {
+    if (lastState.current === 'running' && job && job.state !== 'running') {
+      reload();
+      if (job.state === 'done') onDone?.();
+    }
+    lastState.current = job?.state;
+  }, [job, onDone, reload]);
+
+  return (
+    <div>
+      <table className="fm-rt-table">
+        <thead><tr><th /><th>Step</th><th>Download</th><th>Memory (est.)</th></tr></thead>
+        <tbody>
+          {steps.map((s) => {
+            const fixed = s.kind === 'reuse' || s.kind === 'user-import' || !!s.blocked;
+            return (
+              <tr key={s.id}>
+                <td>{fixed ? <Badge state={s.kind === 'reuse' ? 'found' : s.blocked ? 'blocked' : 'pending'}>{s.kind === 'reuse' ? 'ready' : s.blocked ? 'blocked' : 'yours'}</Badge> : <input type="checkbox" aria-label={s.title} checked={isPicked(s)} disabled={running} onChange={(e) => setPicked((p) => ({ ...p, [s.id]: e.target.checked }))} />}</td>
+                <td>{s.title}<div className="fm-rt-muted">{s.blocked ?? s.reason}</div></td>
+                <td className="fm-rt-num">{s.kind === 'reuse' ? '—' : s.downloadBytes === null ? 'size not yet known' : fmtBytes(s.downloadBytes)}</td>
+                <td className="fm-rt-num">{s.memoryEstimateBytes ? `~${fmtBytes(s.memoryEstimateBytes)}` : '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {chosen.length > 0 && !running ? (
+        <div className="fm-rt-card">
+          <label className="fm-rt-check">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <span>I agree to download {fmtBytes(total)}{unknown ? ' plus items whose size is shown when the download starts' : ''} from the official sources (github.com/ollama, registry.ollama.ai, ziglang.org). Files are checksum-verified; interrupted downloads resume.</span>
+          </label>
+          <Btn kind="primary" disabled={!consent || act.busy} onClick={() => void act.run(() => call('provision.start', { stepIds: chosen.map((s) => s.id), consent: true, ...(selectedModel ? { selectedModel } : {}) }))}>Download and install</Btn>
+        </div>
+      ) : null}
+      <ErrorBox error={act.error} />
+      <JobView job={job} onCancel={() => void call('provision.cancel')} />
+      {plan.disk.enoughForDefaults === false ? <div className="fm-rt-alert">Free disk space looks too small for this selection ({fmtBytes(plan.disk.toolsFreeBytes)} for tools, {fmtBytes(plan.disk.modelsFreeBytes)} for models).</div> : null}
+    </div>
+  );
+}
+
+interface LanRow { baseUrl: string; sources: string[]; providerId: string | null; state: string; serverType: string; serverVersion: string | null; authRequired: boolean | null; models: string[]; modelCount: number; toolCalling: boolean | null; vision: boolean | null; latencyMs: number | null; detail: string }
+interface LanResult { durationMs: number; candidates: LanRow[]; refused: { subject: string; reason: string }[]; subnet: { ran: boolean; reason: string; hostsProbed: number; subnets: string[] }; mdns: { ran: boolean; reason: string } }
+const tri = (v: boolean | null): string => (v === null ? 'unknown' : v ? 'yes' : 'no');
+
+/** Saved endpoints, manual entry and consented discovery. */
+function EndpointManager({ settings, onChanged, lanProgress }: { settings: Settings; onChanged: () => void; lanProgress: { phase: string; done: number; total: number } | null }) {
+  const [url, setUrl] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [result, setResult] = useState<LanResult | null>(null);
+  const act = useAction();
+  const lanReady = settings.lanEnabled && !settings.offline;
+  const add = (target: string, source: 'manual' | 'discovered', key?: string) => act.run(async () => {
+    await call('lan.addEndpoint', { url: target, source, ...(key ? { apiKey: key } : {}) });
+    setUrl('');
+    setApiKey('');
+    onChanged();
+  });
+  const discover = (active: boolean) => act.run(async () => setResult(await call<LanResult>('lan.discover', active ? { consent: true, subnetProbe: true, mdns: true } : {})));
+
+  return (
+    <div>
+      {settings.offline ? <div className="fm-rt-alert">Strict offline mode is on: only services on this computer can be reached.</div>
+        : !settings.lanEnabled ? <div className="fm-rt-alert">Private network services are off. Only services on this computer (127.0.0.1) can be added. Turn on “Private network services” or choose the private network profile to use servers on your LAN.</div> : null}
+      <h3>Saved endpoints</h3>
+      {settings.providers.length === 0 ? <p className="fm-rt-muted">None yet.</p> : (
+        <table className="fm-rt-table">
+          <thead><tr><th>Endpoint</th><th>Type</th><th>Last check</th><th /></tr></thead>
+          <tbody>
+            {settings.providers.map((p) => (
+              <tr key={p.id}>
+                <td>{p.label || p.id}<div className="fm-rt-mono fm-rt-muted">{p.baseUrl}</div></td>
+                <td>{p.kind}<div className="fm-rt-muted">{p.source}{p.secretRef ? ' · key stored' : ''}</div></td>
+                <td>{p.lastProbe ? <><Badge state={p.lastProbe.state} /> <span className="fm-rt-muted">{p.lastProbe.modelCount} model(s){p.lastProbe.latencyMs !== null ? ` · ${p.lastProbe.latencyMs} ms` : ''}</span></> : <span className="fm-rt-muted">not checked</span>}</td>
+                <td><Btn disabled={act.busy} onClick={() => void act.run(async () => { await call('lan.removeEndpoint', { id: p.id }); onChanged(); })}>Remove</Btn></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <h3>Add by address</h3>
+      <div className="fm-rt-row">
+        <input className="fm-rt-input fm-rt-grow" placeholder="host, host:port or http(s)://… (e.g. 192.168.1.20:11434)" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <input className="fm-rt-input" style={{ width: 190 }} type="password" autoComplete="off" placeholder="API key (optional)" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+        <Btn kind="primary" disabled={!url.trim() || act.busy} onClick={() => void add(url.trim(), 'manual', apiKey || undefined)}>Test and add</Btn>
+      </div>
+      <p className="fm-rt-muted">An API key is stored in the operating system's credential storage, never in settings or project files.</p>
+      <h3>Find servers on my network</h3>
+      <div className="fm-rt-row"><Btn disabled={act.busy} onClick={() => void discover(false)}>Check saved endpoints</Btn></div>
+      <label className="fm-rt-check">
+        <input type="checkbox" checked={consent} disabled={!lanReady} onChange={(e) => setConsent(e.target.checked)} />
+        <span>Allow FM1box to look for inference servers on the private network this computer is directly attached to: an mDNS query and a connection attempt to ports {LAN_PROBE_LIMITS.ports.join(', ')} on at most {LAN_PROBE_LIMITS.maxHosts} addresses. Public addresses are never contacted.</span>
+      </label>
+      <div className="fm-rt-row"><Btn disabled={!consent || !lanReady || act.busy} onClick={() => void discover(true)}>Search my network</Btn>{act.busy && lanProgress ? <span className="fm-rt-muted">{lanProgress.phase}: {lanProgress.done} / {lanProgress.total}</span> : null}</div>
+      <ErrorBox error={act.error} />
+      {result ? (
+        <div>
+          <p className="fm-rt-muted">{result.subnet.ran ? `${result.subnet.reason} (${result.subnet.subnets.join(', ')}). ` : ''}{result.mdns.ran ? `mDNS: ${result.mdns.reason}. ` : ''}Took {(result.durationMs / 1000).toFixed(1)} s.</p>
+          {result.candidates.length === 0 ? <p>No servers found.</p> : (
+            <table className="fm-rt-table">
+              <thead><tr><th>Server</th><th>State</th><th>Models</th><th>Tools</th><th>Vision</th><th>Latency</th><th /></tr></thead>
+              <tbody>
+                {result.candidates.map((c) => (
+                  <tr key={c.baseUrl}>
+                    <td><span className="fm-rt-mono">{c.baseUrl}</span><div className="fm-rt-muted">{c.serverType}{c.serverVersion ? ` ${c.serverVersion}` : ''} · {c.sources.join(', ')}</div></td>
+                    <td><Badge state={c.state} /><div className="fm-rt-muted">{c.detail}</div></td>
+                    <td>{c.modelCount ? `${c.models.slice(0, 3).join(', ')}${c.modelCount > 3 ? ` +${c.modelCount - 3}` : ''}` : '—'}</td>
+                    <td>{tri(c.toolCalling)}</td><td>{tri(c.vision)}</td>
+                    <td className="fm-rt-num">{c.latencyMs === null ? '—' : `${c.latencyMs} ms`}</td>
+                    <td>{c.providerId ? <span className="fm-rt-muted">saved</span> : c.state === 'reachable' || c.state === 'unauthorized' ? <Btn disabled={act.busy} onClick={() => void add(c.baseUrl, 'discovered')}>Approve</Btn> : null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {result.refused.length ? <details><summary className="fm-rt-muted">{result.refused.length} not contacted</summary><ul>{result.refused.map((r) => <li key={r.subject}><span className="fm-rt-mono">{r.subject}</span> — {r.reason}</li>)}</ul></details> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DirField({ label, value, placeholder, onChange }: { label: string; value: string | null; placeholder: string; onChange: (v: string | null) => void }) {
+  return (
+    <div className="fm-rt-field">
+      <label>{label}</label>
+      <div className="fm-rt-row" style={{ margin: 0 }}>
+        <input className="fm-rt-input fm-rt-grow" value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value.trim() ? e.target.value : null)} />
+        <Btn onClick={() => void invokeTool<{ path: string | null }>('settings.pickDirectory', { title: label, ...(value ? { defaultPath: value } : {}) }).then((r) => { if (r.ok && r.data.path) onChange(r.data.path); })}>Browse…</Btn>
+      </div>
+    </div>
+  );
+}
+
+/** Workspace / cache / model folders, device profile and audio / MIDI routing. */
+function ConfigureForm({ view, system, onSaved, deviceProfiles, saveLabel }: { view: SettingsView; system: SystemInfo | null; onSaved: () => void; deviceProfiles?: { id: string; label: string }[]; saveLabel: string }) {
+  const s = view.settings;
+  const [dirs, setDirs] = useState(s.directories);
+  const [device, setDevice] = useState(s.deviceProfile);
+  const [audio, setAudio] = useState(s.audio);
+  const [midiIn, setMidiIn] = useState(s.midi.inputs);
+  const act = useAction();
+  const outputs = (system?.audio.value ?? []).filter((e) => e.direction !== 'input');
+  const inputs = (system?.audio.value ?? []).filter((e) => e.direction !== 'output');
+  const midiInputs = (system?.midi.value ?? []).filter((e) => e.direction !== 'output');
+  const save = () => act.run(async () => {
+    await call('settings.set', { patch: { directories: dirs, deviceProfile: device, audio, midi: { inputs: midiIn } } });
+    onSaved();
+  });
+  return (
+    <div>
+      <h3>Folders</h3>
+      <DirField label="Workspace (your projects)" value={dirs.workspace} placeholder={view.effective.workspace} onChange={(v) => setDirs((d) => ({ ...d, workspace: v }))} />
+      <DirField label="Cache" value={dirs.cache} placeholder={view.effective.cache} onChange={(v) => setDirs((d) => ({ ...d, cache: v }))} />
+      <DirField label="AI models" value={dirs.models} placeholder={`${view.effective.models} (${view.effective.modelsSource})`} onChange={(v) => setDirs((d) => ({ ...d, models: v }))} />
+      <h3>Device</h3>
+      <div className="fm-rt-field">
+        <label>Device profile</label>
+        {deviceProfiles?.length
+          ? <select value={device ?? ''} onChange={(e) => setDevice(e.target.value || null)}><option value="">Not chosen</option>{deviceProfiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+          : <input className="fm-rt-input" value={device ?? ''} placeholder="not chosen" onChange={(e) => setDevice(e.target.value.trim() || null)} />}
+      </div>
+      <h3>Audio and MIDI</h3>
+      <div className="fm-rt-field">
+        <label>Audio output</label>
+        <select value={audio.outputDevice ?? ''} onChange={(e) => setAudio((a) => ({ ...a, outputDevice: e.target.value || null }))}>
+          <option value="">System default</option>
+          {outputs.map((e) => <option key={`${e.id ?? ''}${e.name}`} value={e.name}>{e.name}</option>)}
+          {audio.outputDevice && !outputs.some((e) => e.name === audio.outputDevice) ? <option value={audio.outputDevice}>{audio.outputDevice} (not connected)</option> : null}
+        </select>
+      </div>
+      <div className="fm-rt-field">
+        <label>Audio input</label>
+        <select value={audio.inputDevice ?? ''} onChange={(e) => setAudio((a) => ({ ...a, inputDevice: e.target.value || null }))}>
+          <option value="">None</option>
+          {inputs.map((e) => <option key={`${e.id ?? ''}${e.name}`} value={e.name}>{e.name}</option>)}
+        </select>
+      </div>
+      <div className="fm-rt-field">
+        <label>MIDI inputs</label>
+        <div>
+          {system?.midi.value === null || system === null ? <span className="fm-rt-muted">MIDI ports could not be listed here ({system?.midi.source ?? 'detection has not run'}); they can still be chosen in the Twin panel.</span>
+            : midiInputs.length === 0 ? <span className="fm-rt-muted">No MIDI input connected.</span>
+              : midiInputs.map((e) => (
+                <label key={`${e.id ?? ''}${e.name}`} className="fm-rt-check" style={{ margin: 0 }}>
+                  <input type="checkbox" checked={midiIn.includes(e.name)} onChange={(ev) => setMidiIn((m) => (ev.target.checked ? [...m, e.name] : m.filter((x) => x !== e.name)))} /><span>{e.name}</span>
+                </label>
+              ))}
+        </div>
+      </div>
+      <ErrorBox error={act.error} />
+      <Btn kind="primary" disabled={act.busy} onClick={() => void save()}>{saveLabel}</Btn>
+    </div>
+  );
+}
+
+function SmokeResults({ report }: { report: SmokeReport }) {
+  return (
+    <table className="fm-rt-table">
+      <thead><tr><th>Check</th><th>Result</th><th>Details</th></tr></thead>
+      <tbody>
+        {report.results.map((r) => (
+          <tr key={r.id}>
+            <td>{r.title}</td><td><Badge state={r.status} /></td>
+            <td>{r.detail}{r.remediation ? <div className="fm-rt-muted">{r.remediation}</div> : null}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function ModelLine({ label, choice }: { label: string; choice: ModelChoice | null }) {
+  if (!choice) return null;
+  return (
+    <tr>
+      <td className="fm-rt-muted">{label}</td><td className="fm-rt-mono">{choice.tag}</td><td>{choice.params} {choice.quant}</td>
+      <td className="fm-rt-num">{fmtBytes(choice.downloadBytes)}</td><td className="fm-rt-num">~{fmtBytes(choice.memoryEstimateBytes)}</td>
+      <td><Badge state={choice.fit}>{choice.fit === 'fits' ? 'fits GPU' : choice.fit === 'tight' ? 'tight' : choice.fit === 'cpu' ? 'CPU' : 'too large'}</Badge></td>
+    </tr>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Setup wizard
+// ---------------------------------------------------------------------------------------------
+
+export interface SetupWizardProps {
+  /** Called when the operator leaves the wizard from the ready state. */
+  onDone?: () => void;
+  /** Hardware profiles offered in the configure step (from @fm1box/bridge). */
+  deviceProfiles?: { id: string; label: string }[];
+}
+
+const PROFILES: { id: Profile; title: string; text: string }[] = [
+  { id: 'standalone', title: 'Standalone', text: 'Everything runs on this computer. No network is needed after setup. Recommended.' },
+  { id: 'private-network', title: 'Private network', text: 'Also use inference servers on your own network that you approve. Nothing leaves your network.' },
+  { id: 'developer', title: 'Developer', text: 'Private network plus development servers and build workers you configure.' },
+];
+
+type Advance = (input: Record<string, unknown>) => Promise<SetupView | undefined>;
+
+function InferenceStep({ advance, job, busy }: { advance: Advance; job: ProvisionJobStatus | null; busy: boolean }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const plan = useTool<ProvisionPlan>('provision.plan', selected ? { selectedModel: selected } : {}, [selected]);
+  const ollama = useTool<{ reports: { extra?: { models?: { name: string }[] | null } }[] }>('system.dependencies', { id: 'ollama' }, [plan.data?.createdAt]);
+  const settings = useTool<SettingsView>('settings.get', {}, [plan.data?.createdAt]);
+  const act = useAction();
+  const rec = plan.data?.recommendation;
+  const model = selected ?? rec?.default?.tag ?? null;
+  const installed = ollama.data?.reports[0]?.extra?.models?.map((m) => m.name) ?? [];
+  const modelStep = plan.data?.steps.find((s) => s.id === 'model-default');
+  const ready = !!model && modelStep?.kind === 'reuse' && plan.data?.steps.find((s) => s.id === 'ollama')?.kind === 'reuse';
+  const options = [...new Set([rec?.default?.tag, rec?.optional7b?.tag, rec?.stepUp?.tag, rec?.cpuFallback?.tag, ...installed].filter((t): t is string => !!t))];
+  const lanProviders = settings.data?.settings.providers.filter((p) => p.source !== 'managed' && p.source !== 'local') ?? [];
+  const [lanProvider, setLanProvider] = useState('');
+  const [lanModel, setLanModel] = useState('');
+
+  const useLocal = () => act.run(async () => {
+    await call('services.start', { id: 'ollama' });
+    const caps = [rec?.default, rec?.optional7b, rec?.stepUp].find((c) => c?.tag === model)?.capabilities ?? [];
+    const role = { providerId: 'local-ollama', model };
+    const embedding = plan.data?.steps.find((s) => s.id === 'model-embedding');
+    await call('settings.set', { patch: { modelRoles: { coding: role, planning: role, ...(caps.includes('vision') ? { vision: role } : {}), ...(embedding?.kind === 'reuse' && embedding.model ? { embedding: { providerId: 'local-ollama', model: embedding.model } } : {}) } } });
+    await advance({ action: 'complete', summary: `Using ${model} on local Ollama.` });
+  });
+  const useLan = () => act.run(async () => {
+    const role = { providerId: lanProvider, model: lanModel.trim() };
+    await call('settings.set', { patch: { modelRoles: { coding: role, planning: role } } });
+    await advance({ action: 'complete', summary: `Using ${role.model} on ${lanProvider}.` });
+  });
+
+  if (plan.loading && !plan.data) return <p className="fm-rt-muted">Working out what this computer can run…</p>;
+  if (plan.error || !plan.data || !rec) return <ErrorBox error={plan.error ?? { message: 'No plan available.' }} onRetry={plan.reload} />;
+  return (
+    <div>
+      <p>FM1box runs a small language model on this computer through Ollama. {rec.mode === 'cpu' ? 'No usable GPU acceleration was verified, so the model will run on the processor (slower).' : `Detected ${rec.gpuName ?? 'a GPU'} with ${fmtBytes(rec.gpuMemoryBytes)} of ${rec.mode === 'unified' ? 'unified' : 'video'} memory.`}</p>
+      <table className="fm-rt-table">
+        <thead><tr><th /><th>Model</th><th>Size</th><th>Download</th><th>Memory (est.)</th><th>Fit</th></tr></thead>
+        <tbody>
+          <ModelLine label="Recommended" choice={rec.default} />
+          <ModelLine label="Optional 7–8B" choice={rec.optional7b} />
+          <ModelLine label="Step-up" choice={rec.stepUp} />
+          <ModelLine label="Embeddings" choice={rec.embedding} />
+          {rec.cpuFallback && rec.cpuFallback.tag !== rec.default?.tag ? <ModelLine label="CPU fallback" choice={rec.cpuFallback} /> : null}
+        </tbody>
+      </table>
+      {rec.notes.map((n) => <div key={n} className="fm-rt-alert">{n}</div>)}
+      <p className="fm-rt-muted">{rec.basis}</p>
+      <div className="fm-rt-field">
+        <label>Assistant model</label>
+        <select value={model ?? ''} onChange={(e) => setSelected(e.target.value || null)}>
+          {options.map((t) => <option key={t} value={t}>{t}{installed.includes(t) ? ' (already downloaded)' : ''}</option>)}
+        </select>
+      </div>
+      {plan.data.warnings.map((w) => <div key={w} className="fm-rt-alert">{w}</div>)}
+      <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'ollama' || s.dependency === 'model'} selectedModel={selected} reload={plan.reload} />
+      <ErrorBox error={act.error} />
+      <div className="fm-rt-row">
+        <Btn kind="primary" disabled={!ready || act.busy || busy || job?.state === 'running'} onClick={() => void useLocal()}>Use {model ?? 'this model'} and continue</Btn>
+        {!ready ? <span className="fm-rt-muted">Download the selected items first.</span> : null}
+      </div>
+      {lanProviders.length ? (
+        <details>
+          <summary>Use a server on my private network instead</summary>
+          <div className="fm-rt-row" style={{ marginTop: 8 }}>
+            <select value={lanProvider} onChange={(e) => setLanProvider(e.target.value)}><option value="">Choose an endpoint…</option>{lanProviders.map((p) => <option key={p.id} value={p.id}>{p.label || p.id}</option>)}</select>
+            <input className="fm-rt-input fm-rt-grow" placeholder="model name on that server" value={lanModel} onChange={(e) => setLanModel(e.target.value)} />
+            <Btn disabled={!lanProvider || !lanModel.trim() || act.busy} onClick={() => void useLan()}>Use and continue</Btn>
+          </div>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+function ImportsPanel({ plan, reload }: { plan: ProvisionPlan; reload: () => void }) {
+  const [paths, setPaths] = useState<Record<string, string>>({});
+  const [results, setResults] = useState<Record<string, { ok: boolean; problems: string[]; version: string | null }>>({});
+  const act = useAction();
+  const imports = plan.steps.filter((s) => s.import);
+  const run = (step: ProvisionStep, pick: boolean) => act.run(async () => {
+    const id = step.import!.id;
+    const r = await call<{ ok: boolean; problems: string[]; version: string | null }>('provision.importPath', { id, ...(pick || !paths[id]?.trim() ? {} : { path: paths[id]!.trim() }) });
+    setResults((x) => ({ ...x, [id]: r }));
+    if (r.ok) reload();
+  });
+  return (
+    <div>
+      {imports.map((s) => {
+        const e = s.import!;
+        const r = results[e.id];
+        return (
+          <div key={s.id} className="fm-rt-card">
+            <div className="fm-rt-row"><strong className="fm-rt-grow">{e.name}</strong><Badge state={s.kind === 'reuse' ? 'found' : 'missing'}>{s.kind === 'reuse' ? 'found' : 'not provided'}</Badge></div>
+            <p className="fm-rt-muted">{s.kind === 'reuse' ? s.reason : e.explanation}</p>
+            {s.kind !== 'reuse' ? (
+              <>
+                <p>{e.expects}</p>
+                <div className="fm-rt-row">
+                  <input className="fm-rt-input fm-rt-grow" placeholder="path" value={paths[e.id] ?? ''} onChange={(ev) => setPaths((p) => ({ ...p, [e.id]: ev.target.value }))} />
+                  <Btn disabled={act.busy || !paths[e.id]?.trim()} onClick={() => void run(s, false)}>Check and import</Btn>
+                  <Btn disabled={act.busy} onClick={() => void run(s, true)}>Browse…</Btn>
+                </div>
+              </>
+            ) : null}
+            {r ? <div className="fm-rt-alert" data-tone={r.ok ? 'ok' : 'danger'}>{r.ok ? `Imported${r.version ? ` (version ${r.version})` : ''}.` : 'Not usable:'} {r.problems.join('; ')}</div> : null}
+          </div>
+        );
+      })}
+      <ErrorBox error={act.error} />
+    </div>
+  );
+}
+
+function FirmwareStep({ job }: { job: ProvisionJobStatus | null }) {
+  const plan = useTool<ProvisionPlan>('provision.plan', {}, []);
+  const act = useAction();
+  if (plan.loading && !plan.data) return <p className="fm-rt-muted">Checking firmware tooling…</p>;
+  if (plan.error || !plan.data) return <ErrorBox error={plan.error ?? { message: 'No plan available.' }} onRetry={plan.reload} />;
+  const zig = plan.data.steps.find((s) => s.id === 'zig');
+  return (
+    <div>
+      <p>Host and preview builds use the zig toolchain, which FM1box can download for you. Tools FM1box may not redistribute are imported from where you installed them.</p>
+      <h3>Compiler</h3>
+      <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'zig'} reload={plan.reload} />
+      {zig?.kind === 'download-extract' && zig.downloadBytes === null && !zig.blocked ? <div className="fm-rt-row"><Btn disabled={act.busy} onClick={() => void act.run(async () => { await call('provision.resolve'); plan.reload(); })}>Look up the download size</Btn></div> : null}
+      <ErrorBox error={act.error} />
+      <h3>You provide</h3>
+      <ImportsPanel plan={plan.data} reload={plan.reload} />
+    </div>
+  );
+}
+
+function ConfigureStep({ advance, deviceProfiles }: { advance: Advance; deviceProfiles?: SetupWizardProps['deviceProfiles'] }) {
+  const view = useTool<SettingsView>('settings.get', {}, []);
+  const system = useTool<SystemInfo>('system.detect', { detail: true }, []);
+  if (!view.data) return view.error ? <ErrorBox error={view.error} onRetry={view.reload} /> : <p className="fm-rt-muted">Loading settings…</p>;
+  return <ConfigureForm view={view.data} system={system.data ?? null} deviceProfiles={deviceProfiles} saveLabel="Save and continue" onSaved={() => void advance({ action: 'complete' })} />;
+}
+
+export function SetupWizard({ props }: { props?: SetupWizardProps }) {
+  const [view, setView] = useState<SetupView | null>(null);
+  const [exported, setExported] = useState<string | null>(null);
+  const act = useAction();
+  const events = useProgressEvents();
+  const dialog = useDialog();
+  const autoRan = useRef(new Set<string>());
+
+  const refresh = useCallback(() => act.run(async () => setView(await call<SetupView>('setup.state'))), [act.run]);
+  useEffect(() => { void refresh(); }, [refresh, events.wizardTick]);
+  const advance: Advance = useCallback((input) => act.run(async () => {
+    const next = await call<SetupView>('setup.advance', input);
+    setView(next);
+    return next;
+  }), [act.run]);
+  const repair = (step: WizardStepId) => act.run(async () => setView(await call<SetupView>('setup.repair', { step })));
+
+  // Detection and discovery start by themselves; everything else waits for the operator.
+  const current = view?.state.current;
+  const step = current ? view!.state.steps[current] : null;
+  useEffect(() => {
+    if (!view || !current || !step || view.state.cancelled || act.busy) return;
+    const key = `${current}:${step.attempts}`;
+    if ((current === 'detect' || current === 'discover') && step.status === 'pending' && !autoRan.current.has(key)) {
+      autoRan.current.add(key);
+      void advance({ action: 'run' });
+    }
+  }, [view, current, step, act.busy, advance]);
+
+  if (!view || !current || !step) {
+    return <div className="fm-rt fm-rt-wizard"><div className="fm-rt-main">{act.error ? <ErrorBox error={act.error} onRetry={() => void refresh()} /> : <p className="fm-rt-muted">Loading setup…</p>}</div></div>;
+  }
+  const info = view.steps.find((s) => s.id === current)!;
+  const cancelled = view.state.cancelled;
+  const working = act.busy || step.status === 'active';
+  const finish = () => { props?.onDone?.(); dialog.close(); };
+
+  let panel: ReactNode;
+  if (cancelled) {
+    panel = <div className="fm-rt-alert">Setup is paused. Nothing is running. Your progress is saved; resume when you are ready.<div style={{ marginTop: 8 }}><Btn kind="primary" onClick={() => void advance({ action: 'resume' })}>Resume setup</Btn></div></div>;
+  } else if (current === 'detect') {
+    const summary = view.state.steps.detect.data as SystemSummary | undefined;
+    panel = working ? <><p>Looking at this computer{events.phase ? ` (${events.phase})` : ''}…</p><Bar value={null} max={null} /></> : summary ? <SystemTable summary={summary} /> : <Btn kind="primary" onClick={() => void advance({ action: 'run' })}>Detect this computer</Btn>;
+  } else if (current === 'discover') {
+    const items = view.state.steps.discover.data as DependencySummary[] | undefined;
+    panel = working ? <><p>Looking for tools that are already installed…</p><Bar value={null} max={null} /></> : items ? <DependencyTable items={items} /> : <Btn kind="primary" onClick={() => void advance({ action: 'run' })}>Find existing tools</Btn>;
+  } else if (current === 'profile') {
+    panel = (
+      <div>
+        <p>How should FM1box work on this computer? You can change this later in Settings.</p>
+        <div className="fm-rt-cards">
+          {PROFILES.map((p) => (
+            <button key={p.id} type="button" className="fm-rt-card" data-selected={view.state.profile === p.id} aria-pressed={view.state.profile === p.id} onClick={() => void advance({ action: 'set-profile', profile: p.id })}>
+              <h2>{p.title}</h2><span className="fm-rt-muted">{p.text}</span>
+            </button>
+          ))}
+        </div>
+        <p className="fm-rt-muted">There is no account, no telemetry and no cloud fallback in any profile.</p>
+      </div>
+    );
+  } else if (current === 'lan-discovery') {
+    panel = <LanStep lanProgress={events.lan} />;
+  } else if (current === 'inference') {
+    panel = <InferenceStep advance={advance} job={events.job} busy={act.busy} />;
+  } else if (current === 'firmware-tooling') {
+    panel = <FirmwareStep job={events.job} />;
+  } else if (current === 'configure') {
+    panel = <ConfigureStep advance={advance} deviceProfiles={props?.deviceProfiles} />;
+  } else if (current === 'smoke-test') {
+    panel = (
+      <div>
+        <p>A quick end-to-end check of this installation. Nothing is written to a device.</p>
+        {working ? <><Bar value={events.smoke?.done ?? null} max={events.smoke?.total ?? null} /><p className="fm-rt-muted">{events.smoke?.running ? `Running: ${events.smoke.running}` : 'Starting…'}</p></> : null}
+        {view.smokeReport && !working ? <SmokeResults report={view.smokeReport} /> : null}
+        {!working ? (
+          <div className="fm-rt-row">
+            <Btn kind="primary" onClick={() => void (step.status === 'failed' ? repair('smoke-test') : advance({ action: 'run' }))}>{step.status === 'failed' ? 'Run the checks again' : 'Run the checks'}</Btn>
+            {step.status === 'failed' ? <Btn onClick={() => void advance({ action: 'accept-degraded' })}>Continue with limitations</Btn> : null}
+          </div>
+        ) : null}
+      </div>
+    );
+  } else {
+    const smoke = view.smokeReport;
+    panel = (
+      <div className="fm-rt-ready" data-degraded={view.view.degraded}>
+        <div className="fm-rt-mark" aria-hidden="true">{view.view.degraded ? '!' : '✓'}</div>
+        <h1>{view.view.degraded ? 'FM1box is ready, with limitations' : 'FM1box is ready'}</h1>
+        <p className="fm-rt-muted">{view.view.degraded ? 'Some checks did not pass. The affected features are listed below; you can repair them any time in Settings.' : 'Setup is complete. Everything below runs on this computer.'}</p>
+        {smoke ? <div style={{ textAlign: 'left', maxWidth: 760, margin: '16px auto' }}><SmokeResults report={smoke} /></div> : null}
+        <Btn kind="primary" onClick={finish}>Start using FM1box</Btn>
+      </div>
+    );
+  }
+
+  const canContinue = !cancelled && !working && ((current === 'detect' || current === 'discover') ? step.status === 'pending' && !!step.data : current === 'profile' ? !!view.state.profile : current === 'lan-discovery' || current === 'firmware-tooling');
+  return (
+    <div className="fm-rt fm-rt-wizard">
+      <div className="fm-rt-header">
+        <div className="fm-rt-grow">
+          <h1>Set up FM1box</h1>
+          <div className="fm-rt-row" style={{ margin: '6px 0 0' }}><div className="fm-rt-grow"><Bar value={Math.round(view.view.fraction * 100)} max={100} /></div><span className="fm-rt-muted">{Math.round(view.view.fraction * 100)}%</span></div>
+        </div>
+        <Btn disabled={act.busy} onClick={() => void act.run(async () => setExported((await call<{ path: string }>('settings.exportDiagnostics', {})).path))}>Export diagnostics</Btn>
+        {current !== 'ready' ? (cancelled ? <Btn kind="primary" onClick={() => void advance({ action: 'resume' })}>Resume</Btn> : <Btn onClick={() => void advance({ action: 'cancel' })}>Pause setup</Btn>) : null}
+      </div>
+      <div className="fm-rt-body">
+        <ol className="fm-rt-nav">
+          {WIZARD_STEPS.map((id) => {
+            const st = view.state.steps[id];
+            const title = view.steps.find((s) => s.id === id)?.title ?? id;
+            const tone = id === current && !cancelled ? (st.status === 'failed' ? 'danger' : 'accent') : toneOf(st.status);
+            const repairable = id !== 'ready' && id !== current && (st.status === 'done' || st.status === 'failed' || st.status === 'skipped') && !working && !cancelled;
+            return (
+              <li key={id} data-current={id === current} data-status={st.status} title={st.summary ?? st.error?.message ?? undefined}>
+                <span className="fm-rt-dot" data-tone={tone} />
+                {repairable ? <button type="button" title="Run this step again" onClick={() => void repair(id)}>{title}</button> : <span style={{ flex: 1 }}>{title}</span>}
+                {st.interrupted ? <Badge state="warn">interrupted</Badge> : st.status === 'failed' ? <Badge state="failed" /> : st.status === 'skipped' ? <Badge state="skipped" /> : null}
+              </li>
+            );
+          })}
+        </ol>
+        <div className="fm-rt-main">
+          <h2>{info.title}</h2>
+          <p className="fm-rt-muted">{info.description}</p>
+          {step.interrupted && !cancelled ? <div className="fm-rt-alert">This step was interrupted last time and will run again.</div> : null}
+          {step.status === 'failed' && step.error && current !== 'smoke-test' ? <ErrorBox error={{ message: step.error.message, hint: step.error.remediation ?? undefined }} onRetry={() => void repair(current)} /> : null}
+          {step.status === 'failed' && step.error && current === 'smoke-test' ? <div className="fm-rt-alert" data-tone="danger"><strong>{step.error.message}</strong>{step.error.remediation ? <div className="fm-rt-muted">{step.error.remediation}</div> : null}</div> : null}
+          <ErrorBox error={act.error} />
+          {exported ? <div className="fm-rt-alert" data-tone="ok">Diagnostics written to <span className="fm-rt-mono">{exported}</span> (no secrets included).</div> : null}
+          {panel}
+        </div>
+      </div>
+      {current !== 'ready' ? (
+        <div className="fm-rt-footer">
+          <Btn disabled={!view.view.canGoBack || working} onClick={() => void advance({ action: 'back' })}>Back</Btn>
+          <span className="fm-rt-grow" />
+          {view.view.canSkip ? <Btn disabled={working} onClick={() => void advance({ action: 'skip' })}>Skip</Btn> : null}
+          {current !== 'inference' && current !== 'configure' && current !== 'smoke-test' ? <Btn kind="primary" disabled={!canContinue} onClick={() => void advance({ action: 'complete' })}>Continue</Btn> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function LanStep({ lanProgress }: { lanProgress: { phase: string; done: number; total: number } | null }) {
+  const view = useTool<SettingsView>('settings.get', {}, []);
+  if (!view.data) return view.error ? <ErrorBox error={view.error} onRetry={view.reload} /> : <p className="fm-rt-muted">Loading…</p>;
+  return (
+    <div>
+      <p>Optional. If you run Ollama, llama.cpp or vLLM on another computer in your own network, FM1box can use it. Add it by address, or let FM1box look for it.</p>
+      <EndpointManager settings={view.data.settings} onChanged={view.reload} lanProgress={lanProgress} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Settings dialog
+// ---------------------------------------------------------------------------------------------
+
+export interface SettingsDialogProps {
+  tab?: SettingsTab;
+  deviceProfiles?: { id: string; label: string }[];
+  /** Model switching hook: called after a model role was changed and saved. */
+  onModelRoleChange?: (role: ModelRoleId, value: { providerId: string; model: string } | null) => void;
+}
+export type SettingsTab = 'general' | 'ai' | 'network' | 'dependencies' | 'diagnostics' | 'audit';
+const TABS: { id: SettingsTab; title: string }[] = [
+  { id: 'general', title: 'General' }, { id: 'ai', title: 'Local AI' }, { id: 'network', title: 'Network' }, { id: 'dependencies', title: 'Dependencies' },
+  { id: 'diagnostics', title: 'Diagnostics' }, { id: 'audit', title: 'Network log' },
+];
+
+function Toggle({ label, help, checked, onChange, disabled }: { label: string; help: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <label className="fm-rt-check">
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span><strong>{label}</strong><div className="fm-rt-muted">{help}</div></span>
+    </label>
+  );
+}
+
+function GeneralTab({ view, reload, deviceProfiles }: { view: SettingsView; reload: () => void; deviceProfiles?: SettingsDialogProps['deviceProfiles'] }) {
+  const s = view.settings;
+  const system = useTool<SystemInfo>('system.detect', { detail: true }, []);
+  const act = useAction();
+  const set = (patch: Record<string, unknown>) => act.run(async () => { await call('settings.set', { patch }); reload(); });
+  return (
+    <div>
+      {view.load?.outcome === 'recovered' ? <div className="fm-rt-alert" data-tone="danger">The settings file could not be used ({view.load.problem}). Defaults are in effect; the original was kept at <span className="fm-rt-mono">{view.load.backupFile}</span>.</div> : null}
+      <h3>Profile</h3>
+      <div className="fm-rt-cards">
+        {PROFILES.map((p) => (
+          <button key={p.id} type="button" className="fm-rt-card" data-selected={s.profile === p.id} aria-pressed={s.profile === p.id} disabled={act.busy} onClick={() => void set({ profile: p.id })}>
+            <strong>{p.title}</strong><div className="fm-rt-muted">{p.text}</div>
+          </button>
+        ))}
+      </div>
+      <h3>Network</h3>
+      <Toggle label="Strict offline mode" checked={s.offline} disabled={act.busy} onChange={(v) => void set({ offline: v })}
+        help="Nothing leaves this computer: no downloads, no private network servers, no name lookups. Only services on 127.0.0.1 are reachable. Everything that is already installed keeps working." />
+      <Toggle label="Private network services" checked={s.lanEnabled} disabled={act.busy || s.offline} onChange={(v) => void set({ lanEnabled: v })}
+        help={s.offline ? 'Has no effect while strict offline mode is on.' : 'Allow FM1box to contact the endpoints you approved on your own network. Unapproved addresses stay blocked.'} />
+      <ErrorBox error={act.error} />
+      <ConfigureForm key={JSON.stringify([s.directories, s.deviceProfile, s.audio, s.midi])} view={view} system={system.data ?? null} deviceProfiles={deviceProfiles} saveLabel="Save" onSaved={reload} />
+    </div>
+  );
+}
+
+function ServicesPanel() {
+  const list = useTool<{ services: ServiceStatus[]; logs?: { at: string; stream: string; line: string }[] }>('services.list', {}, []);
+  const [logs, setLogs] = useState<{ id: string; lines: { at: string; stream: string; line: string }[] } | null>(null);
+  const act = useAction();
+  useBridgeEvent('service:status', () => list.reload());
+  const op = (tool: string, id: string) => act.run(async () => { await call(tool, { id }); list.reload(); });
+  const services = list.data?.services ?? [];
+  return (
+    <div>
+      {services.length === 0 ? <p className="fm-rt-muted">No service has been started in this session. <Btn kind="link" disabled={act.busy} onClick={() => void op('services.start', 'ollama')}>Start Ollama</Btn></p> : (
+        <table className="fm-rt-table">
+          <thead><tr><th>Service</th><th>State</th><th>Address</th><th /></tr></thead>
+          <tbody>
+            {services.map((s) => (
+              <tr key={s.id}>
+                <td>{s.name}<div className="fm-rt-muted">{s.detail ?? (s.lastError ? `Last error: ${s.lastError}` : s.restarts ? `${s.restarts} automatic restart(s)` : '')}</div></td>
+                <td><Badge state={s.state}>{s.state === 'external' ? 'running (yours)' : s.state}</Badge></td>
+                <td className="fm-rt-mono">{s.url ?? '—'}</td>
+                <td>
+                  {s.managed ? (
+                    <div className="fm-rt-row" style={{ margin: 0 }}>
+                      {s.state === 'stopped' || s.state === 'failed' ? <Btn disabled={act.busy} onClick={() => void op('services.start', s.id)}>Start</Btn> : <Btn disabled={act.busy} onClick={() => void op('services.stop', s.id)}>Stop</Btn>}
+                      <Btn disabled={act.busy} onClick={() => void op('services.restart', s.id)}>Restart</Btn>
+                      <Btn onClick={() => void act.run(async () => setLogs({ id: s.id, lines: (await call<{ logs?: { at: string; stream: string; line: string }[] }>('services.list', { logsFor: s.id, logLines: 200 })).logs ?? [] }))}>Log</Btn>
+                    </div>
+                  ) : <span className="fm-rt-muted">not managed by FM1box</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <ErrorBox error={act.error ?? list.error} />
+      {logs ? <div className="fm-rt-log fm-rt-mono" aria-label={`Log of ${logs.id}`}>{logs.lines.length ? logs.lines.map((l) => `${l.at.slice(11, 19)} ${l.stream === 'supervisor' ? '·' : l.stream === 'stderr' ? '!' : ' '} ${l.line}`).join('\n') : 'No output yet.'}</div> : null}
+    </div>
+  );
+}
+
+function AiTab({ view, reload, job, onModelRoleChange }: { view: SettingsView; reload: () => void; job: ProvisionJobStatus | null; onModelRoleChange?: SettingsDialogProps['onModelRoleChange'] }) {
+  const s = view.settings;
+  const plan = useTool<ProvisionPlan>('provision.plan', {}, []);
+  const ollama = useTool<{ reports: { state: string; detail: string; extra?: { models?: { name: string }[] | null } }[] }>('system.dependencies', { id: 'ollama', refresh: true }, [job?.state]);
+  const act = useAction();
+  const installed = ollama.data?.reports[0]?.extra?.models?.map((m) => m.name) ?? [];
+  const setRole = (role: ModelRoleId, providerId: string, model: string) => act.run(async () => {
+    const value = providerId && model.trim() ? { providerId, model: model.trim() } : null;
+    await call('settings.set', { patch: { modelRoles: { [role]: value } } });
+    onModelRoleChange?.(role, value);
+    reload();
+  });
+  const rec = plan.data?.recommendation;
+  return (
+    <div>
+      <h3>Models in use</h3>
+      {s.providers.length === 0 ? <div className="fm-rt-alert">No inference endpoint is configured yet. Start Ollama below, or add a private network endpoint under Network.</div> : null}
+      <datalist id="fm-rt-models">{installed.map((m) => <option key={m} value={m} />)}</datalist>
+      {MODEL_ROLE_IDS.map((role) => {
+        const cur = s.modelRoles[role];
+        return (
+          <div key={`${role}:${cur?.providerId ?? ''}:${cur?.model ?? ''}`} className="fm-rt-field">
+            <label>{role === 'coding' ? 'Assistant / coding' : role === 'vision' ? 'Images' : role === 'planning' ? 'Planning' : 'Document search'}</label>
+            <RoleEditor providers={s.providers} current={cur} disabled={act.busy} onSave={(p, m) => void setRole(role, p, m)} />
+          </div>
+        );
+      })}
+      <p className="fm-rt-muted">Switching takes effect for the next request. On an 8 GB card models load one at a time.</p>
+      <ErrorBox error={act.error} />
+      <h3>Recommended for this computer</h3>
+      {rec ? (
+        <>
+          <table className="fm-rt-table"><tbody>
+            <ModelLine label="Default" choice={rec.default} /><ModelLine label="Optional 7–8B" choice={rec.optional7b} /><ModelLine label="Step-up" choice={rec.stepUp} /><ModelLine label="Embeddings" choice={rec.embedding} />
+          </tbody></table>
+          <p className="fm-rt-muted">{rec.basis}</p>
+        </>
+      ) : plan.error ? <ErrorBox error={plan.error} onRetry={plan.reload} /> : <p className="fm-rt-muted">Loading…</p>}
+      <h3>Download models</h3>
+      {plan.data ? <ProvisionPanel plan={plan.data} job={job} only={(st) => st.dependency === 'ollama' || st.dependency === 'model'} reload={() => { plan.reload(); ollama.reload(); }} /> : null}
+      <h3>Services</h3>
+      <ServicesPanel />
+    </div>
+  );
+}
+
+function RoleEditor({ providers, current, disabled, onSave }: { providers: Settings['providers']; current: { providerId: string; model: string } | null; disabled: boolean; onSave: (providerId: string, model: string) => void }) {
+  const [provider, setProvider] = useState(current?.providerId ?? '');
+  const [model, setModel] = useState(current?.model ?? '');
+  const dirty = provider !== (current?.providerId ?? '') || model !== (current?.model ?? '');
+  return (
+    <div className="fm-rt-row" style={{ margin: 0 }}>
+      <select value={provider} onChange={(e) => setProvider(e.target.value)}><option value="">Not set</option>{providers.map((p) => <option key={p.id} value={p.id}>{p.label || p.id}</option>)}</select>
+      <input className="fm-rt-input fm-rt-grow" list="fm-rt-models" placeholder="model" value={model} onChange={(e) => setModel(e.target.value)} />
+      <Btn disabled={disabled || !dirty} onClick={() => onSave(provider, model)}>Apply</Btn>
+    </div>
+  );
+}
+
+function DependenciesTab({ job }: { job: ProvisionJobStatus | null }) {
+  const [refresh, setRefresh] = useState(false);
+  const deps = useTool<{ dependencies: DependencySummary[]; discoveredAt: string }>('system.dependencies', { refresh }, [refresh, job?.state]);
+  const plan = useTool<ProvisionPlan>('provision.plan', {}, [deps.data?.discoveredAt]);
+  return (
+    <div>
+      <div className="fm-rt-row"><span className="fm-rt-grow fm-rt-muted">{deps.data ? `Checked ${new Date(deps.data.discoveredAt).toLocaleString()}` : 'Checking…'}</span><Btn disabled={deps.loading} onClick={() => { setRefresh(true); deps.reload(); }}>Scan again</Btn></div>
+      {deps.error ? <ErrorBox error={deps.error} onRetry={deps.reload} /> : deps.data ? <DependencyTable items={deps.data.dependencies} /> : <Bar value={null} max={null} />}
+      <h3>Repair</h3>
+      <p className="fm-rt-muted">Download again what FM1box manages itself. Existing installs of your own are never modified.</p>
+      {plan.data ? <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'ollama' || s.dependency === 'zig'} reload={() => { plan.reload(); deps.reload(); }} /> : null}
+      <h3>You provide</h3>
+      {plan.data ? <ImportsPanel plan={plan.data} reload={() => { plan.reload(); deps.reload(); }} /> : null}
+    </div>
+  );
+}
+
+function DiagnosticsTab() {
+  const setup = useTool<SetupView>('setup.state', {}, []);
+  const uninstall = useTool<UninstallPlan>('app.uninstallPlan', {}, []);
+  const [exported, setExported] = useState<{ path: string; bytes: number } | null>(null);
+  const act = useAction();
+  const dialog = useDialog();
+  const repair = (step: WizardStepId) => act.run(async () => { await call('setup.repair', { step }); setup.reload(); });
+  return (
+    <div>
+      <h3>Diagnostics export</h3>
+      <p>One JSON file with system information, dependency states, settings, service states, recent logs and the network log. It contains no API keys, project contents or conversations.</p>
+      <div className="fm-rt-row">
+        <Btn kind="primary" disabled={act.busy} onClick={() => void act.run(async () => setExported(await call<{ path: string; bytes: number }>('settings.exportDiagnostics', { pick: true })))}>Export diagnostics…</Btn>
+        <Btn disabled={act.busy} onClick={() => void act.run(async () => setExported(await call<{ path: string; bytes: number }>('settings.exportDiagnostics', {})))}>Export to the app folder</Btn>
+      </div>
+      {exported ? <div className="fm-rt-alert" data-tone="ok">Written {fmtBytes(exported.bytes)} to <span className="fm-rt-mono">{exported.path}</span></div> : null}
+      <ErrorBox error={act.error} />
+      <h3>Setup</h3>
+      {setup.data ? (
+        <>
+          <table className="fm-rt-table"><tbody>
+            {WIZARD_STEPS.filter((id) => id !== 'ready').map((id) => {
+              const st = setup.data!.state.steps[id];
+              return (
+                <tr key={id}>
+                  <td>{setup.data!.steps.find((x) => x.id === id)?.title ?? id}</td><td><Badge state={st.status} /></td>
+                  <td className="fm-rt-muted">{st.error?.message ?? st.summary ?? ''}{st.error?.remediation ? <div>{st.error.remediation}</div> : null}</td>
+                  <td><Btn disabled={act.busy} onClick={() => void repair(id)}>Run again</Btn></td>
+                </tr>
+              );
+            })}
+          </tbody></table>
+          {setup.data.smokeReport ? <SmokeResults report={setup.data.smokeReport} /> : null}
+          <Btn onClick={() => dialog.show('runtime.setup')}>Open the setup wizard</Btn>
+        </>
+      ) : <ErrorBox error={setup.error} onRetry={setup.reload} />}
+      <h3>Uninstalling FM1box</h3>
+      {uninstall.data ? (
+        <div className="fm-rt-card">
+          <strong>Always kept</strong>
+          <ul>{uninstall.data.preserves.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{p.path ? <> — <span className="fm-rt-mono">{p.path}</span></> : null}<div className="fm-rt-muted">{p.why}</div></li>)}</ul>
+          <strong>Removed</strong>
+          <ul>{uninstall.data.removes.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{p.path ? <> — <span className="fm-rt-mono">{p.path}</span></> : null}</li>)}</ul>
+          {uninstall.data.optional.length ? <><strong>Your choice</strong><ul>{uninstall.data.optional.map((p) => <li key={`${p.what}${p.path}`}>{p.what} — <span className="fm-rt-mono">{p.path}</span><div className="fm-rt-muted">{p.why}</div></li>)}</ul></> : null}
+          {uninstall.data.notes.map((n) => <p key={n} className="fm-rt-muted">{n}</p>)}
+        </div>
+      ) : <ErrorBox error={uninstall.error} onRetry={uninstall.reload} />}
+    </div>
+  );
+}
+
+function AuditTab() {
+  const [deniedOnly, setDeniedOnly] = useState(false);
+  const log = useTool<{ file: string | null; count: number; entries: AuditEntry[] }>('net.auditLog', { limit: 300, deniedOnly }, [deniedOnly]);
+  const entries = useMemo(() => [...(log.data?.entries ?? [])].reverse(), [log.data]);
+  return (
+    <div>
+      <p>Every network destination FM1box contacted or refused. {log.data?.file ? <>The full log is the file <span className="fm-rt-mono">{log.data.file}</span>; it is also part of the diagnostics export.</> : null}</p>
+      <div className="fm-rt-row">
+        <label className="fm-rt-check" style={{ margin: 0 }}><input type="checkbox" checked={deniedOnly} onChange={(e) => setDeniedOnly(e.target.checked)} /><span>Refused only</span></label>
+        <span className="fm-rt-grow" /><Btn disabled={log.loading} onClick={log.reload}>Refresh</Btn>
+      </div>
+      {log.error ? <ErrorBox error={log.error} onRetry={log.reload} /> : entries.length === 0 ? <p className="fm-rt-muted">{log.loading ? 'Loading…' : 'Nothing recorded.'}</p> : (
+        <table className="fm-rt-table">
+          <thead><tr><th>Time</th><th>Destination</th><th>Kind</th><th>Purpose</th><th>Decision</th></tr></thead>
+          <tbody>
+            {entries.map((e, i) => (
+              <tr key={`${e.at}${i}`}>
+                <td className="fm-rt-num">{e.at.replace('T', ' ').slice(0, 19)}</td>
+                <td><span className="fm-rt-mono">{e.method} {e.url}</span>{e.redirectedFrom ? <div className="fm-rt-muted">redirected from {e.redirectedFrom}</div> : null}{e.note ? <div className="fm-rt-muted">{e.note}</div> : null}</td>
+                <td>{e.class}</td><td>{e.purpose}</td>
+                <td><Badge state={e.decision}>{e.decision === 'allow' ? (e.status ? `sent · ${e.status}` : e.error ? 'sent · failed' : 'allowed') : 'refused'}</Badge>{e.decision === 'deny' || e.error ? <div className="fm-rt-muted">{e.error ?? e.reason}</div> : null}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+export function SettingsDialog({ props }: { props?: SettingsDialogProps }) {
+  const [tab, setTab] = useState<SettingsTab>(props?.tab ?? 'general');
+  const view = useTool<SettingsView>('settings.get', {}, []);
+  const events = useProgressEvents();
+  return (
+    <div className="fm-rt fm-rt-settings">
+      <div className="fm-rt-tabs" role="tablist">
+        {TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.title}</button>)}
+      </div>
+      <div className="fm-rt-main" role="tabpanel">
+        {!view.data ? (view.error ? <ErrorBox error={view.error} onRetry={view.reload} /> : <p className="fm-rt-muted">Loading settings…</p>)
+          : tab === 'general' ? <GeneralTab view={view.data} reload={view.reload} deviceProfiles={props?.deviceProfiles} />
+            : tab === 'ai' ? <AiTab view={view.data} reload={view.reload} job={events.job} onModelRoleChange={props?.onModelRoleChange} />
+              : tab === 'network' ? <EndpointManager settings={view.data.settings} onChanged={view.reload} lanProgress={events.lan} />
+                : tab === 'dependencies' ? <DependenciesTab job={events.job} />
+                  : tab === 'diagnostics' ? <DiagnosticsTab />
+                    : <AuditTab />}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Registration
+// ---------------------------------------------------------------------------------------------
+
+/** Inject `runtimeCss` once and register the two dialogs with the shell. */
+export function registerRuntimeUi(): void {
+  if (typeof document !== 'undefined' && !document.getElementById('fm-rt-style')) {
+    const style = document.createElement('style');
+    style.id = 'fm-rt-style';
+    style.textContent = runtimeCss;
+    document.head.appendChild(style);
+  }
+  registerDialog('runtime.setup', { title: 'Set up FM1box', component: SetupWizard, width: 1100, height: 760 });
+  registerDialog('runtime.settings', { title: 'Settings', component: SettingsDialog, width: 980, height: 720 });
+}

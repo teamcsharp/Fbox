@@ -72,6 +72,8 @@ export interface TwinSession {
   underruns(): number;
   starved(): number;
   timeFrames(): number;
+  /** Scale the per-quantum work budget of real-time renders (0..1]; tiers without a budget ignore it. */
+  setRealtimeScale?(scale: number): void;
   dispose(): void;
 }
 
@@ -197,6 +199,7 @@ export class BinaryEmuSession implements TwinSession {
   underruns(): number { return this.emulator.shortRenderCount(); }
   starved(): number { return this.emulator.starved(); }
   timeFrames(): number { return this.frames; }
+  setRealtimeScale(scale: number): void { this.emulator.setBudgetScale(scale); }
   dispose(): void { /* the wasm instance is garbage-collected with the emulator */ }
 }
 
