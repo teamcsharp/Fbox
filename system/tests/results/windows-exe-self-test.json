@@ -4,8 +4,8 @@
   "platform": "win32",
   "arch": "x64",
   "electron": "45.5.0",
-  "ranAt": "2026-12-01T17:37:04.022Z",
-  "totalMs": 7562,
+  "ranAt": "2026-12-01T18:47:26.273Z",
+  "totalMs": 7637,
   "summary": {
     "pass": 12,
     "fail": 0,
@@ -16,7 +16,7 @@
       "id": "renderer",
       "title": "Renderer loads in the sandbox with the bridge",
       "status": "pass",
-      "ms": 19,
+      "ms": 125,
       "detail": {
         "url": "fm1box://app/index.html"
       }
@@ -35,7 +35,7 @@
         "chrome": "156.0.8078.109",
         "node": "24.22.3",
         "packaged": true,
-        "userData": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe2/u",
+        "userData": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe3/u",
         "skipFirstRunSetup": true
       }
     },
@@ -43,7 +43,7 @@
       "id": "system.detect",
       "title": "Hardware detection",
       "status": "pass",
-      "ms": 5404,
+      "ms": 5039,
       "detail": {
         "os": "Windows 11 Pro (10.0.22621)",
         "arch": "x64",
@@ -66,22 +66,22 @@
           {
             "role": "workspace",
             "path": "C:\\Users\\Ehm Ecks\\Documents\\FM1box",
-            "freeGiB": 195.3
+            "freeGiB": 198.1
           },
           {
             "role": "models",
             "path": "E:\\_ai models\\",
-            "freeGiB": 282
+            "freeGiB": 277.1
           },
           {
             "role": "cache",
-            "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe2\\u\\cache",
-            "freeGiB": 195.3
+            "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe3\\u\\cache",
+            "freeGiB": 198.1
           },
           {
             "role": "appData",
-            "path": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe2/u",
-            "freeGiB": 195.3
+            "path": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exe3/u",
+            "freeGiB": 198.1
           }
         ],
         "audioEndpoints": 8,
@@ -94,19 +94,21 @@
       "id": "system.dependencies",
       "title": "Existing tools discovery",
       "status": "pass",
-      "ms": 1920,
+      "ms": 2316,
       "detail": {
-        "discoveredAt": "2026-12-01T17:37:03.804Z",
+        "discoveredAt": "2026-12-01T18:47:26.116Z",
         "dependencies": [
           {
             "id": "ollama",
             "name": "Ollama",
-            "state": "outdated",
+            "state": "found",
             "need": "required",
-            "version": "0.22.1",
-            "detail": "Existing Ollama 0.22.1 (running at http://127.0.0.1:11434, 4 model(s)) is too old for qwen3.5:4b-q4_K_M, which needs Ollama >= 0.30.0.",
-            "remediation": "FM1box can install a managed copy of Ollama 0.40.19 side by side (your existing install and its models are not touched). Alternatively update your own Ollama, or pick a model that runs on 0.22.1.",
+            "version": "0.40.19",
+            "detail": "Ollama 0.40.19 running at http://127.0.0.1:11434, 6 model(s); it will be reused.",
+            "remediation": "",
             "models": [
+              "qwen3.5:4b-q4_K_M",
+              "glm-5.3-flash:cloud",
               "qwen3:4b",
               "llama3:8b",
               "deepseek-r1:8b",
@@ -201,30 +203,30 @@
       "id": "tools",
       "title": "Tool registry",
       "status": "pass",
-      "ms": 27,
+      "ms": 16,
       "detail": {
-        "tools": 323
+        "tools": 326
       }
     },
     {
       "id": "project",
       "title": "Create, edit, undo and save a project",
       "status": "pass",
-      "ms": 21,
+      "ms": 14,
       "detail": {
-        "id": "prj_mx4zbotc18c3po",
+        "id": "prj_mx51u6rf11qeds",
         "name": "Self test",
         "revision": 1,
         "hardwareProfileId": "fm1",
         "screens": [
           {
-            "id": "scr_mx4zbotj22moir",
+            "id": "scr_mx51u6rj2371kj",
             "name": "Main",
             "kind": "screen",
             "widgets": 0
           }
         ],
-        "initialScreen": "scr_mx4zbotj22moir",
+        "initialScreen": "scr_mx51u6rj2371kj",
         "transitions": 0,
         "instruments": [],
         "graphs": [],
@@ -237,10 +239,10 @@
       "id": "screen.render",
       "title": "Render a screen to pixels",
       "status": "pass",
-      "ms": 35,
+      "ms": 30,
       "detail": {
-        "path": "reports/screen-main-scr-mx4zbotj22moir.png",
-        "absolutePath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe2\\w\\Self-test\\reports\\screen-main-scr-mx4zbotj22moir.png",
+        "path": "reports/screen-main-scr-mx51u6rj2371kj.png",
+        "absolutePath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exe3\\w\\Self-test\\reports\\screen-main-scr-mx51u6rj2371kj.png",
         "sha256": "6f38604d7f7e08e4176bb58088338e3a1778f7897b9816c266640aff4c001bfe",
         "pixelHash": "f932e0effb03428e",
         "width": 240,
@@ -274,7 +276,7 @@
       "id": "budget",
       "title": "Hardware budget",
       "status": "pass",
-      "ms": 30,
+      "ms": 15,
       "detail": {
         "deployable": false,
         "state": "unbuilt",
@@ -400,7 +402,7 @@
       "id": "dsp",
       "title": "Render audio from a built-in instrument",
       "status": "pass",
-      "ms": 79,
+      "ms": 62,
       "detail": {
         "instrument": "fm1box.fmBell",
         "audio": {
@@ -410,7 +412,7 @@
           "bits": 16,
           "sampleRate": 44100,
           "frames": 26460,
-          "graphId": "gr_mx4zbovz593kmx",
+          "graphId": "gr_mx51u6t854fkuy",
           "voices": 8,
           "events": 2,
           "analysis": {
@@ -437,7 +439,7 @@
       "id": "hub",
       "title": "Firmware catalogs offline",
       "status": "pass",
-      "ms": 6,
+      "ms": 4,
       "detail": {
         "felucca": 159
       }
@@ -453,14 +455,14 @@
       "id": "inference",
       "title": "Local inference providers",
       "status": "pass",
-      "ms": 1,
+      "ms": 0,
       "detail": []
     },
     {
       "id": "offline",
       "title": "Strict offline refuses network tools",
       "status": "pass",
-      "ms": 13,
+      "ms": 10,
       "detail": "denied"
     }
   ]

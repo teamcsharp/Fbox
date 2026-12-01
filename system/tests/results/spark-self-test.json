@@ -4,8 +4,8 @@
   "platform": "linux",
   "arch": "arm64",
   "electron": "45.5.0",
-  "ranAt": "2026-12-01T17:01:23.472Z",
-  "totalMs": 525,
+  "ranAt": "2026-12-01T18:47:31.837Z",
+  "totalMs": 1012,
   "summary": {
     "pass": 12,
     "fail": 0,
@@ -16,7 +16,7 @@
       "id": "renderer",
       "title": "Renderer loads in the sandbox with the bridge",
       "status": "pass",
-      "ms": 35,
+      "ms": 48,
       "detail": {
         "url": "fm1box://app/index.html"
       }
@@ -25,7 +25,7 @@
       "id": "app.info",
       "title": "Application and runtime versions",
       "status": "pass",
-      "ms": 0,
+      "ms": 1,
       "detail": {
         "name": "FM1box",
         "version": "0.1.0",
@@ -43,7 +43,7 @@
       "id": "system.detect",
       "title": "Hardware detection",
       "status": "pass",
-      "ms": 157,
+      "ms": 162,
       "detail": {
         "os": "Ubuntu 24.04.5 LTS (24.04)",
         "arch": "arm64",
@@ -65,22 +65,22 @@
           {
             "role": "workspace",
             "path": "/home/ehm_eckx/Documents/FM1box",
-            "freeGiB": 672
+            "freeGiB": 667.5
           },
           {
             "role": "models",
             "path": "/home/ehm_eckx/.ollama/models",
-            "freeGiB": 672
+            "freeGiB": 667.5
           },
           {
             "role": "cache",
             "path": "/home/ehm_eckx/fm1box-acceptance/FM1box-0.1.0-linux-arm64/userdata/cache",
-            "freeGiB": 672
+            "freeGiB": 667.5
           },
           {
             "role": "appData",
             "path": "/home/ehm_eckx/fm1box-acceptance/FM1box-0.1.0-linux-arm64/userdata",
-            "freeGiB": 672
+            "freeGiB": 667.5
           }
         ],
         "audioEndpoints": 5,
@@ -93,9 +93,9 @@
       "id": "system.dependencies",
       "title": "Existing tools discovery",
       "status": "pass",
-      "ms": 215,
+      "ms": 689,
       "detail": {
-        "discoveredAt": "2026-12-01T17:01:23.353Z",
+        "discoveredAt": "2026-12-01T18:47:31.724Z",
         "dependencies": [
           {
             "id": "ollama",
@@ -220,9 +220,9 @@
       "id": "tools",
       "title": "Tool registry",
       "status": "pass",
-      "ms": 14,
+      "ms": 16,
       "detail": {
-        "tools": 274
+        "tools": 326
       }
     },
     {
@@ -231,19 +231,19 @@
       "status": "pass",
       "ms": 8,
       "detail": {
-        "id": "prj_mx4y1t85190f6a",
+        "id": "prj_mx51ub331vcco",
         "name": "Self test",
         "revision": 1,
         "hardwareProfileId": "fm1",
         "screens": [
           {
-            "id": "scr_mx4y1t8824rlu8",
+            "id": "scr_mx51ub3623zoz1",
             "name": "Main",
             "kind": "screen",
             "widgets": 0
           }
         ],
-        "initialScreen": "scr_mx4y1t8824rlu8",
+        "initialScreen": "scr_mx51ub3623zoz1",
         "transitions": 0,
         "instruments": [],
         "graphs": [],
@@ -256,10 +256,10 @@
       "id": "screen.render",
       "title": "Render a screen to pixels",
       "status": "pass",
-      "ms": 21,
+      "ms": 23,
       "detail": {
-        "path": "reports/screen-main-scr-mx4y1t8824rlu8.png",
-        "absolutePath": "/home/ehm_eckx/fm1box-acceptance/FM1box-0.1.0-linux-arm64/workspace/Self-test/reports/screen-main-scr-mx4y1t8824rlu8.png",
+        "path": "reports/screen-main-scr-mx51ub3623zoz1.png",
+        "absolutePath": "/home/ehm_eckx/fm1box-acceptance/FM1box-0.1.0-linux-arm64/workspace/Self-test/reports/screen-main-scr-mx51ub3623zoz1.png",
         "sha256": "6f38604d7f7e08e4176bb58088338e3a1778f7897b9816c266640aff4c001bfe",
         "pixelHash": "f932e0effb03428e",
         "width": 240,
@@ -293,7 +293,7 @@
       "id": "budget",
       "title": "Hardware budget",
       "status": "pass",
-      "ms": 18,
+      "ms": 17,
       "detail": {
         "deployable": false,
         "state": "unbuilt",
@@ -419,7 +419,7 @@
       "id": "dsp",
       "title": "Render audio from a built-in instrument",
       "status": "pass",
-      "ms": 33,
+      "ms": 35,
       "detail": {
         "instrument": "fm1box.fmBell",
         "audio": {
@@ -429,7 +429,7 @@
           "bits": 16,
           "sampleRate": 44100,
           "frames": 26460,
-          "graphId": "gr_mx4y1t9p51td0c",
+          "graphId": "gr_mx51ub4p52xurx",
           "voices": 8,
           "events": 2,
           "analysis": {
@@ -456,7 +456,7 @@
       "id": "hub",
       "title": "Firmware catalogs offline",
       "status": "pass",
-      "ms": 3,
+      "ms": 2,
       "detail": {
         "felucca": 159
       }
@@ -466,7 +466,7 @@
       "title": "Boot a firmware in the emulator",
       "status": "skipped",
       "ms": 0,
-      "detail": "emulator tools not registered in this build"
+      "detail": "no firmware package in the local library"
     },
     {
       "id": "inference",
@@ -479,7 +479,7 @@
       "id": "offline",
       "title": "Strict offline refuses network tools",
       "status": "pass",
-      "ms": 11,
+      "ms": 10,
       "detail": "denied"
     }
   ]

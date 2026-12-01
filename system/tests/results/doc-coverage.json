@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T18:28:16.520Z",
+  "generatedAt": "2026-12-01T18:38:25.701Z",
   "appVersion": "0.1.0",
   "extractor": "packages/docs/src/coverage.ts (TS-aware tokenizer; TypeScript 7 has no JS compiler API)",
   "packages": {
