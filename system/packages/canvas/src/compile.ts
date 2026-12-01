@@ -189,6 +189,8 @@ function bindingEnds(b: Binding, lo: number, hi: number, project: Project): { s0
   return { s0: at(lo), s1: at(hi) };
 }
 
+const ascii = (s: string): string => (/^[ -~]*$/.test(s) ? s : s.replace(/[^ -~]/g, '?'));
+
 function compileWidget(b: Build, w: Widget, ox: number, oy: number): void {
   const t = b.t;
   const x = ox + Math.round(w.x), y = oy + Math.round(w.y), ww = Math.round(w.w), wh = Math.round(w.h);
@@ -307,6 +309,11 @@ function compileWidget(b: Build, w: Widget, ox: number, oy: number): void {
         return a.hi !== a.lo ? clamp01((sourceDefault(a.binding, b.project) - a.lo) / (a.hi - a.lo)) : 0;
       });
     }
+  }
+  for (const op of ops) {
+    // the fonts cover ASCII 32..126; keep strings in that range so the emitted C tables are identical
+    if (op.k === 'text') op.str = ascii(op.str);
+    else if (op.k === 'number') { op.prefix = ascii(op.prefix); op.suffix = ascii(op.suffix); }
   }
   t.ops.push(...ops);
   if (def.clips) { b.clip = outerClip; t.ops.push({ k: 'clip', ...outerClip }); }

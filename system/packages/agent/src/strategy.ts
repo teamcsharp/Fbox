@@ -2,8 +2,9 @@
  * Tool-call strategy layer.
  *
  *  (a) native   — the provider's tool-calling API, when the model supports it;
- *  (b) structured — JSON-schema-constrained output `{thought, tool, arguments} | {final}`, validated against
- *      the tool's own schema, with a bounded repair loop that feeds back the exact validation error.
+ *  (b) structured — JSON-schema-constrained output `{action: <tool>, action_input: {…}} | {action: "final",
+ *      action_input: "<result>"}` (see envelopeSchema for why these keys), validated against the tool's own
+ *      schema, with a bounded repair loop that feeds back the exact validation error.
  *
  * Tools are exposed in two stages to fit small contexts: a compact catalog (family → one-line tools) and full
  * schemas only for the families the model loads with `tools.describe` or a deterministic keyword router picks.
@@ -158,21 +159,30 @@ export function describeToolView(families: string[]): ToolView {
 
 export type FormatLevel = 'strict' | 'loose' | 'json';
 
+/** Value of "action" that ends a step. Registry tool names always contain a family, so it cannot collide. */
+export const FINAL_ACTION = 'final';
+
 /**
- * JSON schema for the structured envelope. `strict` inlines every loaded tool's argument schema so a
- * grammar-constrained server can only emit valid calls; `loose` constrains the tool name only.
+ * JSON schema for the structured envelope:
+ *   {"action":"<tool>","action_input":{…arguments…}}   |   {"action":"final","action_input":"<result>"}
+ * `strict` inlines every loaded tool's argument schema so a grammar-constrained server can only emit valid
+ * calls; `loose` constrains the tool name only.
+ *
+ * Why these two keys rather than {thought, tool, arguments} | {final}: measured on Ollama 0.35.1, the grammar
+ * emits object keys in ALPHABETICAL order, not schema order. With "arguments"/"final"/"thought"/"tool" a small
+ * model must write the arguments before naming the tool and meets "final" as its first choice — a 3.66B model
+ * answered {"final":"I will call the tool…"} 3 times out of 3. "action" < "action_input" generates in the
+ * intended order under either ordering policy, makes tool-vs-finish a single enum decision, and the same model
+ * then called the right tool 3 out of 3. The parser still accepts the {tool, arguments} | {final} spelling.
  */
 export function envelopeSchema(tools: ToolView[], level: Exclude<FormatLevel, 'json'>): Record<string, unknown> {
-  const final = { type: 'object', properties: { final: { type: 'string' } }, required: ['final'] };
+  const final = { type: 'object', properties: { action: { const: FINAL_ACTION }, action_input: { type: 'string' } }, required: ['action', 'action_input'] };
   if (level === 'loose' || !tools.length) {
+    if (!tools.length) return final;
     const call = {
       type: 'object',
-      properties: {
-        thought: { type: 'string' },
-        tool: tools.length ? { type: 'string', enum: tools.map((t) => wireName(t.name)) } : { type: 'string' },
-        arguments: { type: 'object' },
-      },
-      required: ['tool', 'arguments'],
+      properties: { action: { type: 'string', enum: tools.map((t) => wireName(t.name)) }, action_input: { type: 'object' } },
+      required: ['action', 'action_input'],
     };
     return { anyOf: [call, final] };
   }
@@ -180,8 +190,8 @@ export function envelopeSchema(tools: ToolView[], level: Exclude<FormatLevel, 'j
     anyOf: [
       ...tools.map((t) => ({
         type: 'object',
-        properties: { thought: { type: 'string' }, tool: { const: wireName(t.name) }, arguments: t.schema ?? { type: 'object' } },
-        required: ['tool', 'arguments'],
+        properties: { action: { const: wireName(t.name) }, action_input: t.schema ?? { type: 'object' } },
+        required: ['action', 'action_input'],
       })),
       final,
     ],
@@ -194,6 +204,10 @@ const STRICT_SCHEMA_MAX_CHARS = 6000;
 export function stripThink(text: string): { text: string; thinking: string } {
   let thinking = '';
   let out = text.replace(/<think>([\s\S]*?)<\/think>/gi, (_m, inner: string) => { thinking += inner; return ''; });
+  // A closing tag with no opening one: the chat template opened the block in the prompt (seen live with
+  // qwen3 on Ollama 0.22.1), so everything up to the last </think> is reasoning.
+  const close = out.toLowerCase().lastIndexOf('</think>');
+  if (close >= 0) { thinking += out.slice(0, close); out = out.slice(close + 8); }
   // An unterminated <think> block (output cut off) carries no answer.
   const open = out.search(/<think>/i);
   if (open >= 0) { thinking += out.slice(open + 7); out = out.slice(0, open); }
@@ -250,19 +264,28 @@ export function parseEnvelope(text: string): Envelope {
   const o = value as Record<string, unknown>;
   const thought = typeof o.thought === 'string' ? o.thought : undefined;
   const fnObj = o.function && typeof o.function === 'object' ? (o.function as Record<string, unknown>) : undefined;
-  const tool = o.tool ?? o.name ?? o.tool_name ?? fnObj?.name ?? (typeof o.function === 'string' ? o.function : undefined);
+  const action = typeof o.action === 'string' ? o.action.trim() : undefined;
+  if (action && /^(final|finish|final[ _]answer|done)$/i.test(action)) {
+    const result = o.action_input ?? o.final ?? o.answer ?? o.result;
+    if (typeof result === 'string') return { kind: 'final', text: result, thought };
+    if (result !== undefined && result !== null) return { kind: 'final', text: JSON.stringify(result), thought };
+    return { kind: 'invalid', error: '"action_input" must hold the result text when "action" is "final"' };
+  }
+  // {"action":"call","tool":…} style: the tool name is in "tool", not in "action".
+  const named = o.tool ?? o.name ?? o.tool_name ?? fnObj?.name ?? (typeof o.function === 'string' ? o.function : undefined);
+  const tool = typeof named === 'string' && named.trim() ? named : action;
   if (typeof tool === 'string' && tool.trim()) {
-    let args: unknown = o.arguments ?? o.args ?? o.parameters ?? o.input ?? fnObj?.arguments ?? {};
+    let args: unknown = o.action_input ?? o.arguments ?? o.tool_input ?? o.args ?? o.parameters ?? o.input ?? fnObj?.arguments ?? {};
     if (typeof args === 'string') {
-      try { args = JSON.parse(args); } catch { return { kind: 'invalid', error: '"arguments" must be a JSON object, not a string' }; }
+      try { args = JSON.parse(args); } catch { return { kind: 'invalid', error: `"action_input" must be a JSON object with the arguments of ${tool.trim()}, not a string` }; }
     }
-    if (!args || typeof args !== 'object' || Array.isArray(args)) return { kind: 'invalid', error: '"arguments" must be a JSON object' };
+    if (!args || typeof args !== 'object' || Array.isArray(args)) return { kind: 'invalid', error: `"action_input" must be a JSON object with the arguments of ${tool.trim()}` };
     return { kind: 'tool', tool: tool.trim(), arguments: args, thought };
   }
   const final = o.final ?? o.answer ?? o.response;
   if (typeof final === 'string') return { kind: 'final', text: final, thought };
   if (final !== undefined && final !== null) return { kind: 'final', text: JSON.stringify(final), thought };
-  return { kind: 'invalid', error: 'the JSON object must have either "tool" + "arguments" or "final"' };
+  return { kind: 'invalid', error: 'the JSON object must have "action" (a tool name or "final") and "action_input"' };
 }
 
 /** Deterministic repair of the most common argument slips (numbers/booleans as strings) before validation. */
@@ -346,9 +369,9 @@ export function renderMessages(mode: ToolMode, system: string, history: ChatMess
       continue;
     }
     if (m.role === 'assistant' && m.toolCalls?.length) {
-      for (const tc of m.toolCalls) out.push({ role: 'assistant', content: JSON.stringify({ tool: wireName(tc.name), arguments: tc.arguments }) });
+      for (const tc of m.toolCalls) out.push({ role: 'assistant', content: JSON.stringify({ action: wireName(tc.name), action_input: tc.arguments }) });
     } else if (m.role === 'assistant') {
-      out.push({ role: 'assistant', content: JSON.stringify({ final: m.content }) });
+      out.push({ role: 'assistant', content: JSON.stringify({ action: FINAL_ACTION, action_input: m.content }) });
     } else if (m.role === 'tool') {
       out.push({ role: 'user', content: m.content });
     } else {
@@ -394,7 +417,17 @@ export type TurnOutcome =
 export function systemFor(mode: ToolMode, base: string, tools: ToolView[]): string {
   if (mode === 'native') return base;
   const sigs = tools.map((t) => `- ${toolSignature(t)}`).join('\n');
-  return `${base}\n\nReply with exactly ONE JSON object and nothing else:\n{"thought":"<max 15 words>","tool":"<tool name>","arguments":{…}} to call a tool\n{"final":"<result>"} when the current step is complete\n\nLOADED TOOLS:\n${sigs || '(none)'}`;
+  return [
+    base,
+    '',
+    'OUTPUT FORMAT — reply with exactly ONE JSON object and nothing else.',
+    'Call a tool:  {"action":"<tool name>","action_input":{…arguments…}}',
+    'Finish step:  {"action":"final","action_input":"<result>"}',
+    'You can only learn or change things by calling a tool. Choose "final" only after the results you need are in <tool_output>.',
+    '',
+    'LOADED TOOLS:',
+    sigs || '(none)',
+  ].join('\n');
 }
 
 /**

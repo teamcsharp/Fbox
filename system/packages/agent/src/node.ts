@@ -10,7 +10,7 @@
  * through the ToolRegistry policy, because a ToolDef's permission list is static.
  */
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, mkdirSync, openAsBlob, readFileSync } from 'node:fs';
+import { createReadStream, mkdirSync, openAsBlob, readFileSync } from 'node:fs';
 import { appendFile, mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
@@ -853,11 +853,10 @@ export function createAgentService(options: AgentServiceOptions): AgentService {
     },
 
     roleUrl(role) {
-      try {
-        return router.resolve(role).provider.baseUrl;
-      } catch {
-        return null;
-      }
+      // Read from the persisted configuration, not from provider instances: the answer drives permission
+      // gating and must be correct even before `ready` has built the providers.
+      const slot = router.getRole(role) ?? (role === 'planning' ? router.getRole('coding') : undefined);
+      return slot ? configs.get(slot.providerId)?.baseUrl ?? null : null;
     },
     providerUrl: (id) => configs.get(id)?.baseUrl ?? null,
     docRoots: () => getSettings().docRoots ?? [],
@@ -947,6 +946,11 @@ export function registerAgentTools(registry: ToolRegistry, service: AgentService
     }
   };
   const gateProvider = (id: string, ctx: ToolContext, purpose: string) => gate(service.providerUrl(id), ctx, purpose);
+  /** A task talks to the hosts of every role it uses (its own role and the planner). */
+  const gateRoles = async (roles: Role[], ctx: ToolContext, purpose: string): Promise<void> => {
+    const urls = new Set(roles.map((r) => service.roleUrl(r)).filter((u): u is string => !!u));
+    for (const url of urls) await gate(url, ctx, purpose);
+  };
   const run = async <T>(fn: () => Promise<T>): Promise<T> => {
     try {
       return await fn();
@@ -1102,7 +1106,7 @@ export function registerAgentTools(registry: ToolRegistry, service: AgentService
       description: 'Start an agent task for a goal. Returns immediately; progress arrives as agent events.',
       input: z.object({ goal: z.string().min(1).max(4000), plan: z.array(z.string().min(1).max(300)).max(12).optional(), role: z.enum(['coding', 'vision', 'planning']).optional() }),
       handler: (i, ctx) => run(async () => {
-        await gate(service.roleUrl(i.role ?? 'coding'), ctx, 'run agent task');
+        await gateRoles([i.role ?? 'coding', 'planning'], ctx, 'run agent task');
         const t = await service.startTask(i);
         return { taskId: t.id, status: t.status };
       }),
@@ -1128,7 +1132,7 @@ export function registerAgentTools(registry: ToolRegistry, service: AgentService
       input: z.object({ taskId: z.string() }),
       handler: (i, ctx) => run(async () => {
         const existing = await service.getTask(i.taskId);
-        if (existing) await gate(service.roleUrl(existing.role), ctx, 'resume agent task');
+        if (existing) await gateRoles([existing.role, 'planning'], ctx, 'resume agent task');
         const t = await service.resumeTask(i.taskId);
         return { taskId: t.id, status: t.status };
       }),

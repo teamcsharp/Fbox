@@ -1,0 +1,120 @@
+{
+  "generatedAt": "2026-12-01T13:57:13.177Z",
+  "note": "Measured by packages/agent/src/live.test.ts against real servers. totalMs is wall time for the whole task (all model calls + tool execution); firstTokenMs is the first model call; tokensPerSecond is the mean of the server-reported generation speed per call.",
+  "endpoints": {
+    "local": {
+      "url": "http://127.0.0.1:11434",
+      "state": "reachable",
+      "version": "0.22.1",
+      "latencyMs": 49,
+      "models": 4,
+      "down": null
+    },
+    "lan": {
+      "url": "http://10.89.1.246:11434",
+      "state": "reachable",
+      "version": "0.35.1",
+      "latencyMs": 34,
+      "models": 49,
+      "down": null
+    }
+  },
+  "results": [
+    {
+      "test": "local tool-call round trip",
+      "endpoint": "http://127.0.0.1:11434",
+      "serverVersion": "0.22.1",
+      "model": "qwen3:4b",
+      "strategy": "native",
+      "pass": true,
+      "skipped": null,
+      "firstTokenMs": 23656,
+      "totalMs": 31063,
+      "tokensPerSecond": 83.6,
+      "modelCalls": 3,
+      "toolCalls": 1,
+      "repairs": 0,
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Okay, let me process this. The user asked to read preset slot 3 using the preset_get tool. I called the tool with slot 3, and the response came back with the na"
+    },
+    {
+      "test": "local pull on outdated server",
+      "endpoint": "http://127.0.0.1:11434",
+      "serverVersion": "0.22.1",
+      "model": "qwen3.5:4b-q4_K_M",
+      "strategy": null,
+      "pass": true,
+      "skipped": null,
+      "firstTokenMs": null,
+      "totalMs": null,
+      "tokensPerSecond": null,
+      "modelCalls": null,
+      "toolCalls": null,
+      "repairs": null,
+      "detail": "requires_newer_server: Model \"qwen3.5:4b-q4_K_M\" requires a newer Ollama than Ollama 0.22.1 at http://127.0.0.1:11434. | hint: Update Ollama on that host (https://ollama.com/download), or choose a model that this version supports."
+    },
+    {
+      "test": "LAN verifyToolCalling",
+      "endpoint": "http://10.89.1.246:11434",
+      "serverVersion": "0.35.1",
+      "model": "hf.co/webAI-Official/TwIL-LM3-Pro:Q8_0",
+      "strategy": "native",
+      "pass": true,
+      "skipped": null,
+      "firstTokenMs": 104,
+      "totalMs": 4539,
+      "tokensPerSecond": 19.8,
+      "modelCalls": 1,
+      "toolCalls": null,
+      "repairs": null,
+      "detail": "reported tools=true, thinking=true, params=3.66B, context=131072; live probe: Emitted fm1_slot_status({\"slot\":7})."
+    },
+    {
+      "test": "LAN tool-call round trip (native)",
+      "endpoint": "http://10.89.1.246:11434",
+      "serverVersion": "0.35.1",
+      "model": "hf.co/webAI-Official/TwIL-LM3-Pro:Q8_0",
+      "strategy": "native",
+      "pass": true,
+      "skipped": null,
+      "firstTokenMs": 93,
+      "totalMs": 5129,
+      "tokensPerSecond": 20.7,
+      "modelCalls": 4,
+      "toolCalls": 1,
+      "repairs": 0,
+      "detail": "model called preset.get({\"slot\":3}) through the registry and answered: Preset slot 3 contains the preset named \"Aurora Shimmer\"."
+    },
+    {
+      "test": "LAN tool-call round trip (structured fallback)",
+      "endpoint": "http://10.89.1.246:11434",
+      "serverVersion": "0.35.1",
+      "model": "hf.co/webAI-Official/TwIL-LM3-Pro:Q8_0",
+      "strategy": "structured",
+      "pass": false,
+      "skipped": null,
+      "firstTokenMs": 72,
+      "totalMs": 5978,
+      "tokensPerSecond": 20.3,
+      "modelCalls": 4,
+      "toolCalls": 0,
+      "repairs": 0,
+      "detail": "status=done; final=\"Preset name not yet known. Need to read preset slot 3 using preset_get tool.\"; blocker=none"
+    },
+    {
+      "test": "LAN benchmark",
+      "endpoint": "http://10.89.1.246:11434",
+      "serverVersion": "0.35.1",
+      "model": "hf.co/webAI-Official/TwIL-LM3-Pro:Q8_0",
+      "strategy": null,
+      "pass": true,
+      "skipped": null,
+      "firstTokenMs": 81,
+      "totalMs": 3202,
+      "tokensPerSecond": 20.5,
+      "modelCalls": 3,
+      "toolCalls": null,
+      "repairs": null,
+      "detail": "coldLoadMs=2323; firstTokenMs p50/p95=81/81.9; tokens/s p50/p95=20.5/20.6; runs=3"
+    }
+  ]
+}

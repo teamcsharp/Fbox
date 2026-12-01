@@ -3,31 +3,16 @@
  * changes while the operator works lives in leaf components with their own narrow subscriptions.
  */
 import { useEffect, useRef } from 'react';
-import { ContextMenuHost, ToastHost, getProject, installShortcutListener, useBridgeEvent, useProjectMeta, useProjectSelector } from '@fm1box/editor/ui';
+import { ContextMenuHost, ToastHost, getProject, installShortcutListener, useProjectMeta, useProjectSelector } from '@fm1box/editor/ui';
 import { ApprovalHost } from './shell/ApprovalHost';
 import { CommandPalette } from './shell/CommandPalette';
 import { DialogHost, openSetupIfNeeded } from './shell/Dialogs';
 import { Dock } from './shell/dock';
-import { appendLog } from './shell/logStore';
 import { saveProject } from './shell/projectActions';
 import { ResourceBar } from './shell/ResourceBar';
 import { useShell } from './shell/state';
 import { TitleBar } from './shell/TitleBar';
 import { BootScreen, Welcome } from './shell/Welcome';
-
-/** Feeds the Log panel. Renders nothing. */
-function LogBridge() {
-  useBridgeEvent('log', (line) => appendLog({ at: line.at, level: line.level, scope: line.scope, message: line.message }));
-  useBridgeEvent('tool:log', (line) => appendLog({ at: new Date().toISOString(), level: 'info', scope: `tool:${line.tool}`, message: line.message, data: line.data }));
-  useEffect(() => {
-    const onError = (e: ErrorEvent) => appendLog({ at: new Date().toISOString(), level: 'error', scope: 'renderer', message: e.message || 'Uncaught error' });
-    const onRejection = (e: PromiseRejectionEvent) => appendLog({ at: new Date().toISOString(), level: 'error', scope: 'renderer', message: `Unhandled rejection: ${String((e.reason as Error)?.message ?? e.reason)}` });
-    window.addEventListener('error', onError);
-    window.addEventListener('unhandledrejection', onRejection);
-    return () => { window.removeEventListener('error', onError); window.removeEventListener('unhandledrejection', onRejection); };
-  }, []);
-  return null;
-}
 
 /**
  * Tracks whether the mirror has changes that are not confirmed on disk. The main process autosaves
@@ -40,6 +25,8 @@ function SaveStateTracker() {
   const setDirty = useShell((s) => s.setDirty);
   const addRecent = useShell((s) => s.addRecent);
   const baseline = useRef<{ path: string | null; revision: number }>({ path: null, revision: 0 });
+  const latestRevision = useRef(revision);
+  latestRevision.current = revision;
 
   useEffect(() => {
     if (!open) { baseline.current = { path: null, revision: 0 }; setDirty(false); return; }
@@ -65,8 +52,6 @@ function SaveStateTracker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revision, path, open]);
 
-  const latestRevision = useRef(revision);
-  latestRevision.current = revision;
   return null;
 }
 
@@ -116,7 +101,6 @@ export function App() {
       <ApprovalHost />
       <ContextMenuHost />
       <ToastHost />
-      <LogBridge />
       <SaveStateTracker />
       <GlobalKeys />
     </div>

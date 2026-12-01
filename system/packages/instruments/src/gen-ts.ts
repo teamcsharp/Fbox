@@ -130,7 +130,7 @@ export function generateTsModule(lib: Library, kernels: CheckedKernel[]): string
   }
   let out = `/* eslint-disable */
 // GENERATED FILE — do not edit. Source: src/kernels.ts (FKL). Regenerate with:
-//   node packages/instruments/scripts/gen-kernels.ts      (from system/)
+//   pnpm exec jiti packages/instruments/scripts/gen-kernels.ts      (from system/)
 // Float32 semantics: every f32 operation is rounded with Math.fround.
 import type { KernelFn, SampleRes } from '../runtime';
 import { TABLES } from '../tables';

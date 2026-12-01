@@ -1,6 +1,6 @@
 /**
  * In-memory application log for the Log panel: main-process `log` lines, `tool:log` lines and uncaught
- * renderer errors. Bounded ring; subscribers are notified at most once per animation frame so a chatty
+ * renderer errors. Bounded ring; subscribers are notified at most ~30 times per second so a chatty
  * service cannot cause a render storm.
  */
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -23,9 +23,8 @@ export function appendLog(entry: Omit<LogEntry, 'seq'>): void {
   entries = next;
   if (!scheduled) {
     scheduled = true;
-    // rAF does not fire in a hidden window; the timeout guarantees delivery either way.
-    if (typeof requestAnimationFrame === 'function' && document.visibilityState === 'visible') requestAnimationFrame(flush);
-    else setTimeout(flush, 50);
+    // A timer, not requestAnimationFrame: rAF stops in a hidden or occluded window and the log must keep flowing.
+    setTimeout(flush, 33);
   }
 }
 export function clearLog(): void {

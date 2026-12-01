@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { DEFAULT_POLICY_SETTINGS, DefaultPolicy, ToolRegistry, type ApprovalRequest, type PolicySettings, type ToolCallRecord, type ToolResult } from '@fm1box/tools';
 import type { BridgeEvents } from '@fm1box/editor';
 import { ProjectService, registerProjectTools } from './projects';
+import { registerArchiveTools } from './archives';
 import { registerServices } from './services';
 import { APP_ORIGIN, DEV_URL, SECURE_WEB_PREFERENCES, hardenApp, hardenSession, installAppProtocol, isAppUrl, registerAppScheme } from './security';
 
@@ -70,8 +71,9 @@ const registry = new ToolRegistry({
   onCall: recordCall,
 });
 
+const getWorkspaceDir = () => process.env.FM1BOX_WORKSPACE ?? join(app.getPath('documents'), 'FM1box');
 const projects = new ProjectService({
-  getWorkspaceDir: () => process.env.FM1BOX_WORKSPACE ?? join(app.getPath('documents'), 'FM1box'),
+  getWorkspaceDir,
   emit,
   log: (level, message) => log(level, 'project', message),
 });
@@ -156,6 +158,7 @@ if (!gotLock) {
     installAppProtocol(join(__dirname, '../renderer'));
     hardenSession();
     registerProjectTools(registry, projects);
+    registerArchiveTools(registry, projects, { getWorkspaceDir, appVersion: app.getVersion() });
     await registerServices({ registry, projects, emit, log, policySettings, userData: app.getPath('userData'), getWindow: () => mainWindow });
     installIpc();
     await createWindow();

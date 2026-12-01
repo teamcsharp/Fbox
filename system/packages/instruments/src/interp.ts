@@ -142,9 +142,10 @@ class Compiler {
         const fn = this.fn(e.fn);
         const args = e.args.map((a) => this.expr(a));
         const n = args.length;
+        // One argument buffer per call site: there is no recursion, so a call site is never re-entered,
+        // and all arguments are evaluated before the callee (whose frame is shared between calls) runs.
+        const vals: number[] = new Array(n).fill(0);
         return (env, L) => {
-          // evaluate all arguments before entering the callee (its frame is shared between calls)
-          const vals: number[] = new Array(n);
           for (let i = 0; i < n; i++) vals[i] = args[i]!(env, L);
           return fn(vals, env);
         };

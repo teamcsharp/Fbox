@@ -1,8 +1,9 @@
 # FM1box — persistent backlog and checkpoint state
 
 Authoritative spec: [FM1box_PM_Implementation_Mandate.md](FM1box_PM_Implementation_Mandate.md).
-Traceability: [requirements-traceability.md](requirements-traceability.md).
-This file is the PM's checkpoint: update it whenever a task changes state. Status values: TODO / DOING / DONE / BLOCKED.
+Traceability: [requirements-traceability.md](requirements-traceability.md) (validated by `system/scripts/check-traceability.mjs`).
+Architecture and the standing engineering brief: [architecture.md](architecture.md).
+This file is the PM's checkpoint: update it whenever a task changes state. Status: TODO / DOING / DONE / BLOCKED.
 
 ## Operator directives received after the mandate (binding)
 
@@ -13,56 +14,120 @@ This file is the PM's checkpoint: update it whenever a task changes state. Statu
 | OP-3 | 2026-12-01 | Pull and fully dissect the official FM-1 firmware; examine and modify every version. |
 | OP-4 | 2026-12-01 | Pull, emulate, modify, expand, amalgamate and interface with every firmware item listed on https://fm1-editor.com/firmware/ , https://www.m-vave.com/download and https://thefirmwarehub.com/ . |
 | OP-5 | 2026-12-01 | In-app: use and emulate each firmware; view, read, examine, export and compare documentation across each project. |
-| OP-6 | 2026-12-01 | A popup ("firmware workbench" dialog) for dealing with and interfacing with each type of firmware. |
+| OP-6 | 2026-12-01 | A popup ("Firmware Workbench" dialog) for dealing with and interfacing with each type of firmware. |
+| OP-7 | 2026-12-01 | Must run on Linux and macOS as well; an `sh` launcher in the root for Linux (`fbox.sh`). |
+
+## Operator decisions (2026-12-01)
+
+| Topic | Decision |
+|---|---|
+| Emulator | Approved: build the MIT-licensed `joakimeriksson/fm1-emu` core to WASM and ship it as the binary-emulation tier. |
+| Ollama | Stay on the installed Ollama 0.22.1 with `qwen3:4b` for development. The recommended `qwen3.5:4b-q4_K_M` needs a newer Ollama (pull returns HTTP 412); the app's wizard offers a managed download to end users. A side-by-side managed Ollama on this dev machine was NOT approved. |
+| Compilers | Approved: download Zig (official) and the JieLi pi32v2 Windows toolchain 2.5.3 (hash-pinned by the official SDK) into `system/.cache/toolchains` (git-ignored). The JieLi toolchain is never committed or bundled. |
 
 ## Repository layout
 
 ```
-fbox.exe            portable single-file build (build output, git-ignored)
+fbox.exe            Windows portable single-file build (build output, git-ignored)
+fbox.sh             Linux/macOS launcher (packaged build if present, else builds from source)
 docs/               spec, backlog, traceability, architecture, discovery, reports
 system/             pnpm monorepo
   apps/desktop      Electron app (main / preload / renderer)
-  packages/*        project-model editor agent runtime tools instruments canvas motion
+  packages/*        project-model editor tools agent runtime instruments canvas motion
                     hub anatomy composer twin budget sdk bridge
-  tests/            cross-package + e2e tests, machine-readable results in tests/results
+  native/fm1-emu    vendored MIT emulator core (Rust) → packages/twin/assets/fm1_web.wasm
+  tests/            cross-package + e2e tests; machine-readable results in tests/results
   distribution/     packaging config and artifacts (artifacts/ git-ignored)
-  scripts/          build helpers
-  vendor/           pinned upstream clones and downloaded firmware (git-ignored, untrusted)
+  scripts/          build helpers (e2e runner, build-emu, gen-hardware-profile, check-traceability, place-exe)
+  .cache/           toolchains, build outputs (git-ignored)
+vendor/             TEMPORARY location of upstream clones + downloaded firmware; move to system/vendor (T-010)
 ```
 
 ## Development environment (measured 2026-12-01)
 
 Windows 11 Pro 22621, i9-10900X (20 threads), 63.7 GB RAM, RTX 3070 8 GB, Node 24.14.1, pnpm 10.33.3,
 Rust 1.95 (+wasm32-unknown-unknown), Python 3.12.5, Docker 27.4, MSVC BuildTools 2019/2022, Blender 3.5 + 4.0,
-Ollama installed (no local models at start). No Ghidra, no Java, no gcc/cmake/clang. No FM-1 and no MIDI
-controller attached. LAN: `lilspark` 10.89.1.246 (Ollama on :11434), `lilspark2` 10.89.1.20 (no inference
-service on 11434/8000/8001/8080/1234/5000/9000/3000 at probe time).
+Ollama 0.22.1 at 127.0.0.1:11434 (models: qwen3:4b, llama3:8b, deepseek-r1:8b, deepseek-r1:14b).
+No Ghidra, no Java, no gcc/cmake/clang, no `gh`. No FM-1 and no MIDI controller attached.
+LAN: `lilspark` 10.89.1.246 (Ollama on :11434 with tool-capable ~3–4B models), `lilspark2` 10.89.1.20
+(no inference service on 11434/8000/8001/8080/1234/5000/9000/3000 at probe time).
+
+## Key verified facts (details + citations in docs/discovery/)
+
+- Hardware: JieLi AC791N, pi32v2 CPU, 512 KiB RAM, 1 MiB XIP SPI flash, 240×240 RGB565 ST7789 (no touch, band rendering),
+  49 controls (14 buttons, 27 keys, 7 encoders, MASTER pot), audio 44.1 kHz / 128-frame blocks / Q23 stereo.
+- Packages: `.fwsc` = JieLi UFW container (CRC-16/XMODEM, LFSR cipher with public keys, unsigned), installed over USB-MIDI SysEx.
+- Two firmware API worlds: official `m-vave/fm1_open` SDK (open app + closed engine lib) vs community platform
+  (`charlesvestal/fm1-base` MPL-2.0 + `hugelton/felucca-bsp`) used by Felucca, SLOOP, Dinghy, FM-Stud1o, Melodee, Skiff.
+- Catalogs: thefirmwarehub.com `catalog.json` (356 FM-1 entries with sha256; fetch ≤ once/day; download from makers' GitHub releases);
+  fm1-editor.com/firmware (538 entries, static HTML); m-vave.com/download (FM-1 V16 only, unversioned URL).
+  Official versions obtained locally: stock V14, V15, V16; FM1 Open V12, V14. baudgirl.com disallows automated fetch → manual import only.
+- Emulation: `fm1-emu` (MIT) runs real `.fwsc`; our WASM build boots stock V15, Felucca 1.8.4, SLOOP 2.8.5, Dinghy 0.6.1
+  (evidence: system/tests/results/emu-smoke.json, screenshots/emu-contact-sheet.png).
+- Models: "Qwen 3.7" does not exist on Ollama / as open weights. Recommended default `qwen3.5:4b-q4_K_M` (needs Ollama ≥ current);
+  fallback on old Ollama `qwen3:4b`; 7–8B option `qwen3:8b`; embeddings `nomic-embed-text:v1.5`.
+- Vendor toolchain: JieLi Windows 2.5.3 (clang 4.0.1) — Windows x64 only; licence unstated → download at setup, never bundle.
 
 ## Gates
 
 | Gate | Status | Notes |
 |---|---|---|
-| G0 Discovery | DOING | 5 discovery agents: hardware/toolchain, upstream inventory, Firmware Hub, fm1-editor + m-vave sources, models/providers. Outputs in docs/discovery/. |
-| G1 Desktop foundation | DOING | Skeleton builds; portable `fbox.exe` packaging proven (102 MB). |
-| G2 Reference firmware | TODO | |
-| G3 Visual studio | TODO | |
-| G4 Firmware lab | TODO | |
-| G5 Composition | TODO | |
-| G6 Hardware | TODO | No device attached: hardware-in-loop steps will be BLOCKED until operator connects an FM-1. |
-| G7 Distribution | TODO | |
+| G0 Discovery | DONE (docs pending: risk register, licences) | 5 discovery reports in docs/discovery/. |
+| G1 Desktop foundation | DOING | Secure Electron shell + IPC + project persistence proven by e2e (4/4). Wizard, discovery, local tool call in progress (runtime + agent packages). |
+| G2 Reference firmware | DOING | SDK agent: toolchains + reference build + emulator boot. |
+| G3 Visual studio | DOING | Shell, canvas, motion, instruments agents. Blender round-trip not started. |
+| G4 Firmware lab | DOING | Hub agent + emulator core done; anatomy not started. |
+| G5 Composition | TODO | Needs anatomy + sdk. |
+| G6 Hardware | TODO | Bridge not started. No device attached → hardware-in-loop steps will be BLOCKED until an FM-1 is connected. |
+| G7 Distribution | TODO | Portable exe path proven on the skeleton; Linux ARM64/x64 + macOS builds pending. |
 | G8 Release | TODO | |
 
 ## Task log
 
-| ID | Task | Owner | Status | Evidence |
+| ID | Task | Owner | Status | Evidence / notes |
 |---|---|---|---|---|
 | T-001 | git init, system/ monorepo skeleton, pnpm workspace | PM | DONE | system/package.json |
-| T-002 | Clone 13 upstream candidates (all exist) | PM | DONE | vendor/upstream (to move to system/vendor) |
-| T-003 | Electron skeleton builds + portable packaging proof | PM | DONE | system/distribution/artifacts/fbox.exe |
-| T-004 | Discovery: hardware + toolchain | agent | DOING | docs/discovery/hardware-and-toolchain.md |
-| T-005 | Discovery: upstream inventory + SDK API | agent | DOING | docs/discovery/upstream-inventory.md |
-| T-006 | Discovery: Firmware Hub | agent | DOING | docs/discovery/firmware-hub.md |
-| T-007 | Discovery: models + providers | agent | DOING | docs/discovery/models-and-providers.md |
-| T-008 | Discovery: fm1-editor.com + m-vave.com sources | agent | DOING | docs/discovery/firmware-sources.md |
-| T-009 | Keystone contracts: project-model, tool registry | PM | DOING | |
-| T-010 | Move vendor/ under system/vendor after discovery agents finish | PM | TODO | |
+| T-002 | Clone upstream candidates (13 listed + fm1-emu, felucca-bsp, Felucca-Engines, melodee, skiff, fm1-dev/wiki) | PM | DONE | vendor/upstream |
+| T-003 | Electron skeleton builds + portable packaging proof (`fbox.exe`, 102 MB, launches) | PM | DONE | system/distribution/artifacts/fbox.exe.json |
+| T-004 | Discovery: hardware + toolchain | agent | DONE | docs/discovery/hardware-and-toolchain.md |
+| T-005 | Discovery: upstream inventory + SDK API | agent | DONE | docs/discovery/upstream-inventory.md |
+| T-006 | Discovery: Firmware Hub | agent | DONE | docs/discovery/firmware-hub.md |
+| T-007 | Discovery: models + providers | agent | DONE | docs/discovery/models-and-providers.md |
+| T-008 | Discovery: fm1-editor.com + m-vave.com | agent | DONE | docs/discovery/firmware-sources.md |
+| T-009 | Keystone contracts: project-model, tool registry + policy, HostServices, renderer kit | PM | DONE | unit tests green |
+| T-010 | Move `vendor/` under `system/vendor` (OP-2) and fix test paths | PM | TODO | wait until agents reading `c:\_tools\Fbox\vendor` finish |
+| T-011 | Main process: security hardening, typed IPC, project service, host services | PM | DONE | system/tests/e2e/01-foundation.e2e.mjs 4/4 |
+| T-012 | Hardware profile → project-model data | PM | DONE | packages/project-model/src/profiles/fm1.json |
+| T-013 | Emulator core vendored + WASM build + smoke evidence | PM | DONE | system/tests/results/emu-smoke.json |
+| T-014 | Requirements traceability matrix + checker | PM | DONE (living) | docs/requirements-traceability.md |
+| T-020 | `@fm1box/agent` harness (providers, tool-call strategies, tasks, retrieval) | agent | DOING | |
+| T-021 | `@fm1box/runtime` (detection, provisioning, discovery, settings, wizard, supervisor) | agent | DOING | |
+| T-022 | Renderer app shell (dock workspace, navigator, inspector host, approvals, palette) | agent | DOING | owns builds + e2e 02 |
+| T-023 | `@fm1box/canvas` (rasterizer, widgets, screen editor, screen tools, C gfx runtime) | agent | DOING | |
+| T-024 | `@fm1box/motion` (flow graph, transitions, timeline, C flow runtime) | agent | DOING | |
+| T-025 | `@fm1box/instruments` (kernel IR → TS + C, graph VM, editor, official inventory) | agent | DOING | |
+| T-026 | `@fm1box/hub` (3 catalog sources, library, .fwsc codec, docs, Firmware Workbench) | agent | DOING | |
+| T-027 | `@fm1box/twin` (emulator wrapper, tiers, worklet audio, MIDI, headless tools, compat matrix) | agent | DOING | |
+| T-028 | `@fm1box/sdk` (toolchains, reference build, ELF/map, build engine, deployment explorer) | agent | DOING | |
+| T-030 | `@fm1box/anatomy` (source/binary dissection, semantic model, pi32v2 disassembly, per-release matrix, Ghidra optional) | — | TODO | start when a slot frees; needs hub codec |
+| T-031 | `@fm1box/budget` (estimates + measured, bottom bar, breakdowns, deploy gating) | — | TODO | needs sdk map parser + package cost models |
+| T-032 | `@fm1box/bridge` (device detect, SysEx update protocol, backup/restore, recovery, simulated device) | — | TODO | |
+| T-033 | `@fm1box/composer` (extract + amalgamate across firmwares) | — | TODO | needs anatomy + sdk |
+| T-034 | Blender add-on + IR round-trip | — | TODO | Blender 4.0 available locally |
+| T-035 | Project archive formats (.fm1box etc.) import/export with path validation | — | TODO | |
+| T-036 | Assistant chat panel + image-to-interface flow + MCP extension interface | — | TODO | after agent package lands |
+| T-037 | Integration pass: wire every package into main `services.ts` + renderer `registry.ts`; full e2e | PM | TODO | |
+| T-038 | Distribution: Windows NSIS + portable, Linux ARM64/x64 (Docker), macOS (BLOCKED without a Mac), SBOM, licences, checksums | — | TODO | |
+| T-039 | Docs: risk-register, licenses, hardware-profiles, firmware-compatibility, setup, recovery, release | PM | DOING | |
+| T-040 | Acceptance journey + negative tests + performance report | — | TODO | |
+
+## Open blockers
+
+| ID | Blocker | Needed to resolve |
+|---|---|---|
+| B-1 | No physical FM-1 attached → device detection, backup, flashing, post-flash verification, hardware-in-loop cannot be evidenced | Operator connects an FM-1 (and accepts the flashing approval prompts) |
+| B-2 | Recommended default model `qwen3.5:4b` cannot be pulled on installed Ollama 0.22.1 | Operator updates Ollama, or approves the managed side-by-side copy |
+| B-3 | No Ghidra/Java installed → Ghidra decompilation runs cannot be evidenced | Operator installs Ghidra + JDK (or approves download); integration is optional by design |
+| B-4 | macOS build cannot be produced or tested on this machine | A macOS host |
+| B-5 | DGX Spark ARM64 acceptance run requires running the Linux ARM64 build on `lilspark` | Operator authorizes copying + running the build on the Spark (SSH access) |
+| B-6 | No MIDI controller attached → physical-MIDI acceptance step cannot be evidenced | Operator connects a controller (e.g. MiniLab 3) |

@@ -260,10 +260,12 @@ export function toolPolicyFromSettings(settings: Settings): { offline: boolean; 
 }
 
 const SECRET_KEY = /(token|secret|passw(or)?d|api[-_]?key|authorization|credential|cookie)/i;
+/** Keys that hold the *name* of a stored credential, not its value. */
+const SECRET_NAME_KEYS = new Set(['secretRef', 'secretNames']);
 
 /**
  * Defensive scrub for anything that leaves the app as a diagnostics file: values under secret-looking
- * keys, bearer tokens and URL credentials are replaced. `secretRef` (a name, not a value) is kept.
+ * keys, bearer tokens and URL credentials are replaced. `secretRef` / `secretNames` (names, not values) are kept.
  */
 export function redactSecrets<T>(value: T): T {
   const scrubString = (s: string): string =>
@@ -273,7 +275,7 @@ export function redactSecrets<T>(value: T): T {
       .replace(/\b(sk|pk|ghp|gho|hf)[-_][A-Za-z0-9_-]{16,}\b/g, '[redacted]');
   const walk = (v: unknown, key?: string): unknown => {
     if (typeof v === 'string') {
-      if (key && key !== 'secretRef' && SECRET_KEY.test(key)) return v ? '[redacted]' : v;
+      if (key && !SECRET_NAME_KEYS.has(key) && SECRET_KEY.test(key)) return v ? '[redacted]' : v;
       return scrubString(v);
     }
     if (Array.isArray(v)) return v.map((x) => walk(x, key));

@@ -348,6 +348,7 @@ function DockPortals() {
 /** The dock area. Mounted only while a project is open. */
 export function Dock() {
   const workspace = useShell((s) => s.workspace);
+  const openIds = useOpenPanelIds();
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     dock.attach(ref.current!);
@@ -356,7 +357,7 @@ export function Dock() {
   useLayoutEffect(() => { dock.loadWorkspace(workspace); }, [workspace]);
   return (
     <>
-      <div ref={ref} className="fm-dock" data-testid="dock" data-workspace={workspace} />
+      <div ref={ref} className="fm-dock" data-testid="dock" data-workspace={workspace} data-panels={[...openIds].sort().join(' ')} />
       <DockPortals />
     </>
   );

@@ -1,43 +1,47 @@
 {
-  "ranAt": "2026-12-01T13:27:16.462Z",
+  "ranAt": "2026-12-01T14:01:14.876Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
     {
-      "file": "01-foundation.e2e.mjs",
-      "name": "app launches and exposes only the narrow bridge",
-      "status": "PASS",
-      "durationMs": 5134,
-      "metrics": {
-        "launchToBridgeMs": 4207,
-        "electron": "45.5.0",
-        "crossOriginIsolated": true
-      },
-      "error": null
+      "file": "02-shell.e2e.mjs",
+      "name": "welcome → create project → navigator shows it",
+      "status": "FAIL",
+      "durationMs": 6419,
+      "metrics": {},
+      "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    'shell.centerPlaceholder',\n-   'shell.history',\n    'shell.inspector',\n    'shell.log',\n    'shell.navigator'\n  ]\n\n    at welcome → create project → navigator shows it (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:81:14)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     },
     {
-      "file": "01-foundation.e2e.mjs",
-      "name": "renderer cannot reach the network, navigate away or open windows",
-      "status": "PASS",
-      "durationMs": 6181,
+      "file": "02-shell.e2e.mjs",
+      "name": "screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo",
+      "status": "FAIL",
+      "durationMs": 38005,
       "metrics": {},
-      "error": null
+      "error": "page.fill: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"project-name-input\"]')\u001b[22m\n\n    at screens: add, rename, duplicate, reorder, delete through the UI with keyboard undo/redo (c:\\_tools\\Fbox\\system\\tests\\e2e\\02-shell.e2e.mjs:189:18)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     },
     {
-      "file": "01-foundation.e2e.mjs",
-      "name": "malformed and unknown tool calls return structured errors",
-      "status": "PASS",
-      "durationMs": 5747,
+      "file": "02-shell.e2e.mjs",
+      "name": "workspace switching changes panels, layouts persist per workspace and across relaunch",
+      "status": "FAIL",
+      "durationMs": 7285,
       "metrics": {},
-      "error": null
+      "error": "AssertionError [ERR_ASSERTION]: no CSP violations\n+ actual - expected\n\n+ [\n+   'CSP blocked script-src eval'\n+ ]\n- []\n\n    at assertClean (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:18:10)\n    at async workspace switching changes panels, layouts persist per workspace and across relaunch (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:232:7)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     },
     {
-      "file": "01-foundation.e2e.mjs",
-      "name": "project is created, edited, undone, autosaved and restored after restart",
-      "status": "PASS",
-      "durationMs": 12192,
+      "file": "02-shell.e2e.mjs",
+      "name": "command palette opens, filters and runs commands; shortcuts stay out of text fields",
+      "status": "FAIL",
+      "durationMs": 6358,
       "metrics": {},
-      "error": null
+      "error": "AssertionError [ERR_ASSERTION]: log shows the main-process project line (got 2 lines)\n    at command palette opens, filters and runs commands; shortcuts stay out of text fields (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:311:14)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+    },
+    {
+      "file": "02-shell.e2e.mjs",
+      "name": "approval modal: queue, details, Deny and Approve answer the request; flash needs a typed confirmation",
+      "status": "FAIL",
+      "durationMs": 5876,
+      "metrics": {},
+      "error": "AssertionError [ERR_ASSERTION]: no CSP violations\n+ actual - expected\n\n+ [\n+   'CSP blocked script-src eval'\n+ ]\n- []\n\n    at assertClean (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:18:10)\n    at async approval modal: queue, details, Deny and Approve answer the request; flash needs a typed confirmation (file:///c:/_tools/Fbox/system/tests/e2e/02-shell.e2e.mjs:407:7)\n    at async file:///c:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     }
   ]
 }

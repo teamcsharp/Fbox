@@ -8,7 +8,7 @@
  *  - a control edge into a parameter adds `amount * source` to the parameter's base value (then clamps).
  *  - event ports carry 0 (nothing) or a positive value (trigger strength, usually velocity 0..1).
  *
- * After editing this file run:  node packages/instruments/scripts/gen-kernels.ts   (from system/)
+ * After editing this file run (from system/):  pnpm exec jiti packages/instruments/scripts/gen-kernels.ts
  */
 import type { KernelSource, KParam, PortSpec } from './lang';
 

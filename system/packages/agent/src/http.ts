@@ -89,8 +89,10 @@ export async function call(fetchFn: FetchLike, url: string, init: RequestInit & 
   opts.signal?.addEventListener('abort', onAbort, { once: true });
   const timer = opts.timeoutMs ? setTimeout(() => { timedOut = true; controller.abort(new Error('timeout')); }, opts.timeoutMs) : undefined;
   try {
+    // On success the abort link stays in place: the caller's signal must still cancel a streaming body.
     return await fetchFn(url, { ...init, signal: controller.signal });
   } catch (err) {
+    opts.signal?.removeEventListener('abort', onAbort);
     if (opts.signal?.aborted) throw new ProviderError('cancelled', 'The request was cancelled.');
     if (timedOut) throw new ProviderError('offline', `No response from ${originOf(url)} within ${opts.timeoutMs} ms.`, { hint: 'Check that the server is running and reachable.' });
     if (err instanceof ProviderError) throw err;
@@ -99,11 +101,6 @@ export async function call(fetchFn: FetchLike, url: string, init: RequestInit & 
     throw new ProviderError('offline', `Cannot reach ${originOf(url)}: ${detail}`, { hint: 'Check that the server is running, the address is correct and network policy allows this host.' });
   } finally {
     if (timer) clearTimeout(timer);
-    // Keep the abort link for streaming bodies: the caller's signal must still cancel the body read.
-    if (opts.signal && !controller.signal.aborted) {
-      opts.signal.removeEventListener('abort', onAbort);
-      opts.signal.addEventListener('abort', onAbort, { once: true });
-    }
   }
 }
 

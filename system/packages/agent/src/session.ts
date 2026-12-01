@@ -105,6 +105,8 @@ export interface TaskRecord {
   error: { code: string; message: string } | null;
   metrics: TaskMetrics;
   seq: number;
+  /** The one-time grounding challenge (a result claimed before any tool ran) has been used. */
+  challenged?: boolean;
 }
 
 export type AgentEvent =
@@ -170,8 +172,10 @@ export interface SessionOptions {
   maxLoadedFamilies: number;
   /** When the registry exposes at most this many tools, all are loaded and the catalog stage is skipped. */
   inlineAllThreshold: number;
-  /** 'auto': short single-sentence goals become a one-step plan without a model call. */
+  /** 'auto': short one-paragraph goals become a one-step plan without a model call. */
   planning: 'auto' | 'model' | 'single';
+  /** Challenge (once per task) a step result that is claimed before any tool has been called. */
+  challengeUngroundedFinal: boolean;
 }
 
 export const DEFAULT_SESSION_OPTIONS: SessionOptions = {
@@ -187,6 +191,7 @@ export const DEFAULT_SESSION_OPTIONS: SessionOptions = {
   maxLoadedFamilies: 4,
   inlineAllThreshold: 8,
   planning: 'auto',
+  challengeUngroundedFinal: true,
 };
 
 const SYSTEM_RULES = [
@@ -662,7 +667,8 @@ export class AgentSession {
   private async makePlan(): Promise<void> {
     const t = this.task;
     this.phase = 'plan';
-    const simple = t.goal.length <= 160 && !/\n|\bthen\b|;|\b(1\.|2\.)|\bafter that\b|\bnext\b/i.test(t.goal);
+    // Speed first: a short one-paragraph goal is one step (a planning call costs a full model round trip).
+    const simple = t.goal.length <= 200 && !/\n|(^|\s)[12][.)]\s/.test(t.goal);
     if (this.opts.planning === 'single' || (this.opts.planning === 'auto' && simple)) {
       this.setPlan([t.goal], 'single');
     } else {
@@ -684,7 +690,7 @@ export class AgentSession {
     const schema = { type: 'object', properties: { steps: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: max } }, required: ['steps'] };
     const catalog = buildCatalog(this.views, { maxPerFamily: 8, descChars: 40 });
     const messages: ChatMessage[] = [
-      { role: 'system', content: `You plan work for a firmware-studio agent that acts only through tools. Break the goal into 1 to ${max} short, concrete steps in execution order. Fewer steps is better. Do not add steps the goal does not ask for.\nReply with JSON only: {"steps":["…"]}\n\nTOOL FAMILIES:\n${catalog || '(none)'}` },
+      { role: 'system', content: `You plan work for a firmware-studio agent that acts only through tools. Break the goal into 1 to ${max} short, concrete steps in execution order. Each step is a piece of work done with tools. Fewer steps is better; a simple goal is ONE step. Do not add steps for reading results, reporting or summarising, or steps the goal does not ask for.\nReply with JSON only: {"steps":["…"]}\n\nTOOL FAMILIES:\n${catalog || '(none)'}` },
       { role: 'user', content: `GOAL: ${this.task.goal}` },
     ];
     let format: 'json' | Record<string, unknown> = schema;
@@ -784,6 +790,14 @@ export class AgentSession {
       }
 
       if (outcome.kind === 'final') {
+        // Grounding check (deterministic, once per task): a result claimed before ANY tool ran cannot rest on
+        // evidence. Small models do this ("Tool call made…"); one precise challenge fixes it without a loop.
+        if (this.opts.challengeUngroundedFinal && !t.challenged && t.metrics.toolCalls === 0 && this.views.length > 0) {
+          t.challenged = true;
+          t.messages.push(outcome.assistant, { role: 'user', content: 'CHECK: no tool has been called yet, so nothing has been read or changed. If this step needs information or a change, call the tool now. Only if no tool is needed, repeat your result.' });
+          await this.persist();
+          continue;
+        }
         this.phase = 'verify';
         const verdict = (await this.deps.verifyStep?.({ task: t, step, result: outcome.text })) ?? { ok: true };
         t.messages.push(outcome.assistant);

@@ -791,7 +791,8 @@ export function createFlowRuntime(project: Project, options: FlowRuntimeOptions 
         longFired.add(control);
         const step = newStep(`${control} long`);
         processOccurrence({ type: 'button', control, event: 'long', value: 1, label: `${control} long`, input: true }, step);
-        steps.push(seal(step));
+        // a synthesized long press that nothing reacts to is not worth a trace entry
+        if (step.outcome !== 'no_match' || step.variableUpdates.length > 0 || step.notes.length > 0) steps.push(seal(step));
       } else {
         const ce = which as CompiledEdge;
         const t = ce.trigger as ParsedTrigger & { type: 'timer' };

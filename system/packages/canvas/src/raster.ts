@@ -16,6 +16,11 @@ export interface RasterTarget {
 }
 export interface Rect { x: number; y: number; w: number; h: number }
 
+/** Limits that keep every intermediate product inside 32 bits (64 for the ellipse test) in the C runtime. */
+export const MAX_RADIUS = 1024;
+export const MAX_ELLIPSE = 2048;
+export const MAX_ARC_RADIUS = 4096;
+
 export function createTarget(width: number, height: number): RasterTarget {
   return { data: new Uint16Array(width * height), width, height };
 }
@@ -131,6 +136,7 @@ class Raster {
     if (ya >= yb || x >= this.cx1 || x + w <= this.cx0) return;
     if (r > w >> 1) r = w >> 1;
     if (r > h >> 1) r = h >> 1;
+    if (r > MAX_RADIUS) r = MAX_RADIUS;
     for (let yy = ya; yy < yb; yy++) {
       const i = yy - y;
       const ins = r > 0 ? (i < r ? cornerInset(r, i) : i >= h - r ? cornerInset(r, h - 1 - i) : 0) : 0;
@@ -145,6 +151,7 @@ class Raster {
     if (ya >= yb || x >= this.cx1 || x + w <= this.cx0) return;
     if (r > w >> 1) r = w >> 1;
     if (r > h >> 1) r = h >> 1;
+    if (r > MAX_RADIUS) r = MAX_RADIUS;
     const hi = h - 2 * t, ri = r > t ? r - t : 0;
     for (let yy = ya; yy < yb; yy++) {
       const i = yy - y;
@@ -175,7 +182,7 @@ class Raster {
   }
 
   private ellipse(x: number, y: number, w: number, h: number, t: number, color: number): void {
-    if (w <= 0 || h <= 0) return;
+    if (w <= 0 || h <= 0 || w > MAX_ELLIPSE || h > MAX_ELLIPSE) return;
     if (w <= 2 || h <= 2) { this.fillRect(x, y, w, h, 0, color); return; }
     const ya = Math.max(y, this.cy0), yb = Math.min(y + h, this.cy1);
     if (ya >= yb || x >= this.cx1 || x + w <= this.cx0) return;
@@ -198,7 +205,7 @@ class Raster {
 
   private arc(cx: number, cy: number, r: number, t: number, a0: number, a1: number, color: number): void {
     const sweep = a1 - a0;
-    if (r <= 0 || t <= 0 || sweep <= 0) return;
+    if (r <= 0 || r > MAX_ARC_RADIUS || t <= 0 || sweep <= 0) return;
     const ya = Math.max(cy - r, this.cy0), yb = Math.min(cy + r + 1, this.cy1);
     const xa = Math.max(cx - r, this.cx0), xb = Math.min(cx + r + 1, this.cx1);
     if (ya >= yb || xa >= xb) return;
