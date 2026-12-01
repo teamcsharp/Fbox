@@ -1,0 +1,562 @@
+{
+  "id": "fm1",
+  "name": "M-VAVE FM-1",
+  "mcu": {
+    "value": "JieLi AC791N (WL82 family, AC79 SDK)",
+    "confidence": "verified-source",
+    "evidence": "m-vave__fm1_open/app/board/fm1_gpio.h:3; m-vave__fm1_open/app/board/fm1_lcd_hw.h:3; m-vave__fm1_open/sdk/Package.cs:84,126"
+  },
+  "arch": {
+    "value": "pi32v2",
+    "confidence": "verified-source",
+    "evidence": "m-vave__fm1_open/sdk/Build.ps1:176,358; m-vave__fm1_open/sdk/manifest.json:4-5; ELF headers of m-vave__fm1_open/sdk/lib/libfm1_engine.a, libc.a, libcompiler_rt.a read for this report: class 1, data 1, e_machine 241"
+  },
+  "display": {
+    "width": {
+      "value": 240,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/app/board/lcd.inc:3,34,58-74,83; m-vave__fm1_open/sdk/include/fm1.h:109-110,126-139; m-vave__fm1_open/app/board/fm1_lcd_hw.h:6-8,15-20,41-46"
+    },
+    "height": {
+      "value": 240,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/app/board/lcd.inc:3,34,58-74,83; m-vave__fm1_open/sdk/include/fm1.h:109-110,126-139; m-vave__fm1_open/app/board/fm1_lcd_hw.h:6-8,15-20,41-46"
+    },
+    "colorFormat": {
+      "value": "rgb565",
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/app/board/lcd.inc:3,34,58-74,83; m-vave__fm1_open/sdk/include/fm1.h:109-110,126-139; m-vave__fm1_open/app/board/fm1_lcd_hw.h:6-8,15-20,41-46"
+    },
+    "controller": {
+      "value": "ST7789",
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/app/board/lcd.inc:3,34,58-74,83; m-vave__fm1_open/sdk/include/fm1.h:109-110,126-139; m-vave__fm1_open/app/board/fm1_lcd_hw.h:6-8,15-20,41-46"
+    },
+    "refreshHz": {
+      "value": 60,
+      "confidence": "inferred",
+      "evidence": "m-vave__fm1_open/app/board/lcd.inc:80; sbegueria__fm1-dev-wiki/docs/Display.md:50"
+    },
+    "touch": {
+      "value": false,
+      "confidence": "inferred",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:111-116"
+    }
+  },
+  "audio": {
+    "sampleRate": {
+      "value": 44100,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1_block.h:5-8; m-vave__fm1_open/sdk/synth.json:6-7; m-vave__fm1_open/app/board/fm1_audio.h:7-9,19"
+    },
+    "blockSize": {
+      "value": 128,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1_block.h:5-8; m-vave__fm1_open/sdk/synth.json:6-7; m-vave__fm1_open/app/board/fm1_audio.h:7-9,19"
+    },
+    "channels": {
+      "value": 2,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1_block.h:5-8; m-vave__fm1_open/sdk/synth.json:6-7; m-vave__fm1_open/app/board/fm1_audio.h:7-9,19"
+    },
+    "bitDepth": {
+      "value": 24,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1_block.h:5-8; m-vave__fm1_open/sdk/synth.json:6-7; m-vave__fm1_open/app/board/fm1_audio.h:7-9,19"
+    }
+  },
+  "memory": {
+    "flashPhysicalBytes": {
+      "value": 1048576,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/sdk/config/linker.ld.in:24; m-vave__fm1_open/sdk/Package.cs:13,92,149; m-vave__fm1_open/sdk/Build.ps1:251"
+    },
+    "flashAppBytes": {
+      "value": 453921,
+      "confidence": "verified-source",
+      "evidence": "FM1 Open V14 layout: app area 0x4000..0x73000; m-vave__fm1_open/sdk/config/linker.ld.in:24; m-vave__fm1_open/sdk/Package.cs:13,92,149; m-vave__fm1_open/sdk/Build.ps1:251"
+    },
+    "ramBytes": {
+      "value": 523596,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/sdk/config/linker.ld.in:13-28; m-vave__fm1_open/sdk/Build.ps1:162,165"
+    },
+    "stackBytes": {
+      "value": null,
+      "confidence": "unknown"
+    },
+    "heapBytes": {
+      "value": null,
+      "confidence": "unknown"
+    },
+    "storageBytes": {
+      "value": 536576,
+      "confidence": "verified-source",
+      "evidence": "sbegueria__fm1-dev-wiki/docs/Hardware-Overview.md:42; m-vave__fm1_open/sdk/Build.ps1:47-49,72,346; m-vave__fm1_open/sdk/include/fm1.h:141-167"
+    },
+    "regions": [
+      {
+        "name": "boot head (flash header, directory, uboot.boot, isd_config)",
+        "start": 0,
+        "size": 16384,
+        "kind": "bootloader",
+        "protected": true,
+        "confidence": "verified-source",
+        "evidence": "A bad boot head leaves only the mask-ROM download mode; recovery tools write it only in an explicit full-restore."
+      },
+      {
+        "name": "BTIF (per-unit Bluetooth data), stock layout",
+        "start": 954368,
+        "size": 4096,
+        "kind": "bootloader",
+        "protected": true,
+        "confidence": "verified-source",
+        "evidence": "Per-unit data; never written by recovery tools."
+      },
+      {
+        "name": "BTIF (per-unit Bluetooth data), FM1 Open V14 layout",
+        "start": 503808,
+        "size": 4096,
+        "kind": "bootloader",
+        "protected": true,
+        "confidence": "verified-source",
+        "evidence": "Per-unit data."
+      },
+      {
+        "name": "key_mac (per-unit reservation)",
+        "start": 1044480,
+        "size": 4096,
+        "kind": "bootloader",
+        "protected": true,
+        "confidence": "verified-source",
+        "evidence": "Per-unit data; never written by recovery tools."
+      },
+      {
+        "name": "app area (FM1 Open V14 layout)",
+        "start": 16384,
+        "size": 454656,
+        "kind": "app",
+        "protected": false,
+        "confidence": "verified-source",
+        "evidence": "size is the largest app area the official packer allows (0x4000..0x73000). The app image itself may be at most 453921 bytes and includes the closed engine. How much of that an official build already uses is unknown (no build was run)."
+      },
+      {
+        "name": "app area (stock V15 layout)",
+        "start": 16384,
+        "size": 585728,
+        "kind": "app",
+        "protected": false,
+        "confidence": "observed",
+        "evidence": "parsed from FM-1_015.fwsc"
+      },
+      {
+        "name": "user storage partition",
+        "start": 507904,
+        "size": 536576,
+        "kind": "storage",
+        "protected": false,
+        "confidence": "verified-source",
+        "evidence": "raw user flash partition, 4096-byte sectors, read/write/erase API, not transactional"
+      },
+      {
+        "name": "internal SRAM",
+        "start": 29360128,
+        "size": 524288,
+        "kind": "ram",
+        "protected": false,
+        "confidence": "verified-source",
+        "evidence": "512 KiB internal SRAM window used by firmware. linkableBytes is RAM0_SIZE in the official linker script (window minus boot info and update mailbox)."
+      }
+    ]
+  },
+  "cpu": {
+    "mhz": {
+      "value": null,
+      "confidence": "unknown",
+      "evidence": "sbegueria__fm1-dev-wiki/docs/Clocks-and-Power.md:16-17; AL-255__FM-1-RE/docs/io/01-boot.md:208-209; m-vave__fm1_open/sdk/include/fm1_device.h:19"
+    },
+    "fpu": {
+      "value": true,
+      "confidence": "inferred",
+      "evidence": "single-precision hardware FPU (fprev1); doubles in software"
+    }
+  },
+  "controls": [
+    {
+      "id": "button.OCT_DOWN",
+      "type": "button",
+      "label": "OCT-",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.OCT_UP",
+      "type": "button",
+      "label": "OCT+",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.FX",
+      "type": "button",
+      "label": "FX",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.SCL",
+      "type": "button",
+      "label": "SCL",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.ENV",
+      "type": "button",
+      "label": "ENV",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.LFO",
+      "type": "button",
+      "label": "LFO",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.EDIT",
+      "type": "button",
+      "label": "EDIT",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.GLO",
+      "type": "button",
+      "label": "GLO",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.HOME",
+      "type": "button",
+      "label": "HOME",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.SAVE",
+      "type": "button",
+      "label": "SAVE",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.ARP",
+      "type": "button",
+      "label": "ARP",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.SEQ",
+      "type": "button",
+      "label": "SEQ",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.PLAY",
+      "type": "button",
+      "label": "PLAY",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "button.REC",
+      "type": "button",
+      "label": "REC",
+      "evidence": "m-vave__fm1_open/app/screen.c:127; m-vave__fm1_open/sdk/include/fm1.h:113,119"
+    },
+    {
+      "id": "key.00",
+      "type": "key",
+      "label": "F3",
+      "note": 53,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.01",
+      "type": "key",
+      "label": "F#3",
+      "note": 54,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.02",
+      "type": "key",
+      "label": "G3",
+      "note": 55,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.03",
+      "type": "key",
+      "label": "G#3",
+      "note": 56,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.04",
+      "type": "key",
+      "label": "A3",
+      "note": 57,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.05",
+      "type": "key",
+      "label": "A#3",
+      "note": 58,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.06",
+      "type": "key",
+      "label": "B3",
+      "note": 59,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.07",
+      "type": "key",
+      "label": "C4",
+      "note": 60,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.08",
+      "type": "key",
+      "label": "C#4",
+      "note": 61,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.09",
+      "type": "key",
+      "label": "D4",
+      "note": 62,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.10",
+      "type": "key",
+      "label": "D#4",
+      "note": 63,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.11",
+      "type": "key",
+      "label": "E4",
+      "note": 64,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.12",
+      "type": "key",
+      "label": "F4",
+      "note": 65,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.13",
+      "type": "key",
+      "label": "F#4",
+      "note": 66,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.14",
+      "type": "key",
+      "label": "G4",
+      "note": 67,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.15",
+      "type": "key",
+      "label": "G#4",
+      "note": 68,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.16",
+      "type": "key",
+      "label": "A4",
+      "note": 69,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.17",
+      "type": "key",
+      "label": "A#4",
+      "note": 70,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.18",
+      "type": "key",
+      "label": "B4",
+      "note": 71,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.19",
+      "type": "key",
+      "label": "C5",
+      "note": 72,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.20",
+      "type": "key",
+      "label": "C#5",
+      "note": 73,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.21",
+      "type": "key",
+      "label": "D5",
+      "note": 74,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.22",
+      "type": "key",
+      "label": "D#5",
+      "note": 75,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.23",
+      "type": "key",
+      "label": "E5",
+      "note": 76,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.24",
+      "type": "key",
+      "label": "F5",
+      "note": 77,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.25",
+      "type": "key",
+      "label": "F#5",
+      "note": 78,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "key.26",
+      "type": "key",
+      "label": "G5",
+      "note": 79,
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:112,119"
+    },
+    {
+      "id": "encoder.0",
+      "type": "encoder",
+      "label": "SELECT",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:114; m-vave__fm1_open/app/board/fm1_input.h:16-18; sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+    },
+    {
+      "id": "encoder.1",
+      "type": "encoder",
+      "label": "ALGORITHM",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:114; m-vave__fm1_open/app/board/fm1_input.h:16-18; sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+    },
+    {
+      "id": "encoder.2",
+      "type": "encoder",
+      "label": "KNOB1",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:114; m-vave__fm1_open/app/board/fm1_input.h:16-18; sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+    },
+    {
+      "id": "encoder.3",
+      "type": "encoder",
+      "label": "KNOB2",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:114; m-vave__fm1_open/app/board/fm1_input.h:16-18; sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+    },
+    {
+      "id": "encoder.4",
+      "type": "encoder",
+      "label": "KNOB3",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:114; m-vave__fm1_open/app/board/fm1_input.h:16-18; sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+    },
+    {
+      "id": "encoder.5",
+      "type": "encoder",
+      "label": "KNOB4",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:114; m-vave__fm1_open/app/board/fm1_input.h:16-18; sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+    },
+    {
+      "id": "encoder.6",
+      "type": "encoder",
+      "label": "PRESETS",
+      "evidence": "m-vave__fm1_open/sdk/include/fm1.h:114; m-vave__fm1_open/app/board/fm1_input.h:16-18; sabliran__sloop-web-emu/web/emu.js:51-58 (panel label; community source)"
+    },
+    {
+      "id": "pot.MASTER",
+      "type": "pot",
+      "label": "MASTER",
+      "evidence": "m-vave__fm1_open/app/board/panel.c:16,42; m-vave__fm1_open/sdk/include/fm1.h:115"
+    }
+  ],
+  "usb": {
+    "normal": {
+      "value": {
+        "vid": 19530,
+        "pid": 51029
+      },
+      "confidence": "observed",
+      "evidence": "stock firmware; Detect by MIDI port name plus the identity query (cmd 0x11), not by VID:PID alone."
+    },
+    "update": {
+      "value": {
+        "vid": 19786,
+        "pid": 16725
+      },
+      "confidence": "observed",
+      "evidence": "stock update loader (ota.bin)"
+    }
+  },
+  "midi": {
+    "usb": {
+      "value": true,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/README.md:20,26; m-vave__fm1_open/sdk/include/fm1.h:26-29,55-100; m-vave__fm1_open/app/board/panel.c:11"
+    },
+    "din": {
+      "value": true,
+      "confidence": "verified-source",
+      "evidence": "Input only; UART1 RX on PH8 at 31250 baud per the community wiki."
+    },
+    "ble": {
+      "value": true,
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/README.md:20,26; m-vave__fm1_open/sdk/include/fm1.h:26-29,55-100; m-vave__fm1_open/app/board/panel.c:11"
+    }
+  },
+  "firmwarePackage": {
+    "extension": {
+      "value": ".fwsc",
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/sdk/Package.cs:1-4,12-35,107-136,139; m-vave__fm1_open/sdk/WebUpdate.js:46-56,60-103,345-366,427-433; m-vave__fm1_open/sdk/Build.ps1:230,244-245"
+    },
+    "format": {
+      "value": "JieLi UFW container wrapped with 20 identity marker bytes",
+      "confidence": "verified-source",
+      "evidence": "m-vave__fm1_open/sdk/Package.cs:1-4,12-35,107-136,139; m-vave__fm1_open/sdk/WebUpdate.js:46-56,60-103,345-366,427-433; m-vave__fm1_open/sdk/Build.ps1:230,244-245"
+    }
+  },
+  "notes": [
+    "Display framebuffer: no full framebuffer in the official app: one 240x16-pixel band buffer (7680 bytes), dirty-band tracking, non-blocking DMA per band (max 3840 pixels per transfer)",
+    "Audio: hardware runs at about 44118 Hz; sample format signed Q23 in int32_t, interleaved L/R.",
+    "Flash: SPI NOR, executed in place (XIP); XIP base 0x02000000; sector 4096 bytes; app entry 0x02000120.",
+    "USB mask-ROM recovery mode: VID 0x4C4A PID 0x8057 (mask-ROM download mode (UBOOT)).",
+    "Controls: one diode matrix: 11 columns via shift registers, 6 rows, scanned from a 10 kHz timer interrupt. Velocity: No velocity or pressure field in the official control structure.",
+    "Values are for the layouts named in each region; other firmwares choose their own layout. See docs/discovery/hardware-and-toolchain.md."
+  ]
+}

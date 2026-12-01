@@ -283,3 +283,45 @@ export function registerDialog(id: string, def: { title: string; component: Comp
 export function getDialog(id: string) {
   return dialogs.get(id);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Inspector and Firmware Workbench registries
+// ---------------------------------------------------------------------------------------------
+
+/** Property inspector sections, keyed by SelectionState.focus. The shell's Inspector panel renders the match. */
+const inspectors = new Map<string, ComponentType>();
+export function registerInspector(focus: NonNullable<SelectionState['focus']>, component: ComponentType): void {
+  inspectors.set(focus, component);
+}
+export function getInspector(focus: string | null): ComponentType | undefined {
+  return focus ? inspectors.get(focus) : undefined;
+}
+
+/** Component rendered in the persistent bottom hardware resource bar (registered by @fm1box/budget). */
+let resourceBar: ComponentType | null = null;
+export function registerResourceBar(component: ComponentType): void {
+  resourceBar = component;
+}
+export function getResourceBar(): ComponentType | null {
+  return resourceBar;
+}
+
+/**
+ * Firmware Workbench (dialog id "firmware.workbench", opened with props { firmwareId }): the popup for
+ * working with one firmware of any type. Packages contribute tabs; `appliesTo` filters by capability.
+ */
+export interface WorkbenchTab {
+  id: string;
+  title: string;
+  order?: number;
+  component: ComponentType<{ firmwareId: string }>;
+  /** Return false to hide the tab for a firmware (e.g. "Source" for binary-only releases). */
+  appliesTo?: (firmware: { capability?: string; kind?: string }) => boolean;
+}
+const workbenchTabs = new Map<string, WorkbenchTab>();
+export function registerWorkbenchTab(tab: WorkbenchTab): void {
+  workbenchTabs.set(tab.id, tab);
+}
+export function listWorkbenchTabs(): WorkbenchTab[] {
+  return [...workbenchTabs.values()].sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
+}
