@@ -1,0 +1,14 @@
+/fbox.exe
+node_modules/
+out/
+dist/
+release/
+*.log
+.vite/
+system/vendor/
+vendor/
+system/.cache/
+system/distribution/artifacts/
+system/tests/results/tmp/
+target/
+*.tsbuildinfo

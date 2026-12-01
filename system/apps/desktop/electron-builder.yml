@@ -1,0 +1,36 @@
+appId: com.fm1box.app
+productName: FM1box
+copyright: FM1box contributors
+directories:
+  output: ../../distribution/artifacts
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+asar: true
+npmRebuild: false
+nodeGypRebuild: false
+buildDependenciesFromSource: false
+electronLanguages: [en-US]
+win:
+  executableName: fbox
+  target:
+    - target: portable
+      arch: [x64]
+    - target: nsis
+      arch: [x64]
+portable:
+  artifactName: fbox.exe
+nsis:
+  artifactName: FM1box-Setup-${version}-${arch}.exe
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+linux:
+  executableName: fbox
+  category: AudioVideo
+  target:
+    - target: AppImage
+    - target: tar.gz
+  artifactName: FM1box-${version}-linux-${arch}.${ext}
