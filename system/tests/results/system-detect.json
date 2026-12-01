@@ -126,7 +126,7 @@
         "state": "found",
         "need": "optional",
         "version": "27.4.0",
-        "detail": "Docker 27.4.0. The Docker daemon is not running.",
+        "detail": "Docker 27.4.0. Daemon state unknown (docker info timed out).",
         "remediation": ""
       },
       {
@@ -141,8 +141,8 @@
     ]
   },
   "system": {
-    "detectedAt": "2026-12-01T16:51:21.968Z",
-    "durationMs": 13920,
+    "detectedAt": "2026-12-01T17:08:42.170Z",
+    "durationMs": 12731,
     "os": {
       "platform": {
         "value": "win32",
@@ -254,7 +254,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 212523474944,
+          "value": 212457631744,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -274,7 +274,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 302763524096,
+          "value": 302763515904,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -294,7 +294,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 212523474944,
+          "value": 212457631744,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -640,8 +640,8 @@
     "warnings": []
   },
   "dependencies": {
-    "discoveredAt": "2026-12-01T16:51:31.438Z",
-    "durationMs": 9467,
+    "discoveredAt": "2026-12-01T17:08:51.206Z",
+    "durationMs": 9034,
     "reports": [
       {
         "id": "ollama",
@@ -848,10 +848,10 @@
             "source": "PATH"
           }
         ],
-        "detail": "Docker 27.4.0. The Docker daemon is not running.",
+        "detail": "Docker 27.4.0. Daemon state unknown (docker info timed out).",
         "remediation": "",
         "extra": {
-          "daemonRunning": false,
+          "daemonRunning": null,
           "daemonVersion": null
         }
       },

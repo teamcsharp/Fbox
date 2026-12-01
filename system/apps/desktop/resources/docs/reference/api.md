@@ -6,7 +6,7 @@ version: 0.1.0
 
 # FM1box API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2457 of 3292 exports are documented (74.6%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2458 of 3293 exports are documented (74.6%).
 
 ## @fm1box/agent
 
@@ -4007,6 +4007,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **NOTE\_SCRIPT** (const) — The MIDI script every audio check plays: C4 held 0.8 s.
   `const NOTE_SCRIPT`
 
+- **SCREEN\_KEY** (const) — Panel key the screen regression holds (key.07 = C4 at octave 0).
+  `const SCREEN_KEY`
+
 - **TOLERANCES** (const) — Tolerances (explicit, recorded with every result).
   `const TOLERANCES`
 
@@ -7641,15 +7644,6 @@ Exported functions, types and constants of every package, with their docstrings 
 - **RuntimeHost** (interface) — Everything Electron-specific the runtime needs. apps/desktop implements it; tests pass a plain object.
   `interface RuntimeHost`
 
-- **BundledComponent** (interface) — A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies.
-  `interface BundledComponent`
-
-- **ComponentsReport** (interface) — Result of checking the bundled components (\`injected: false\` when the desktop did not list them).
-  `interface ComponentsReport`
-
-- **RemoveDataResult** (interface) — What "Remove FM1box data" did, item by item.
-  `interface RemoveDataResult`
-
 - **RuntimeDeps** (interface) — Capabilities owned by other packages, injected by the desktop app. All optional: a missing one is reported, never faked.
   `interface RuntimeDeps`
 
@@ -8147,6 +8141,15 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **buildUninstallPlan** (function) — What "Remove FM1box data" deletes and what it leaves. User projects are always preserved: an item that lies inside the workspace, or contains it, is moved to \`preserves\` instead of being deleted.
   `function buildUninstallPlan(input: UninstallInput): UninstallPlan`
+
+- **RemoveDataResult** (interface) — What "Remove FM1box data" (app.removeData) did, item by item.
+  `interface RemoveDataResult`
+
+- **BundledComponent** (interface) — A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies.
+  `interface BundledComponent`
+
+- **ComponentsReport** (interface) — Result of \`system.components\` (\`injected: false\` when the desktop did not list its components).
+  `interface ComponentsReport`
 
 - **SetupView** (interface) — Result of the \`setup.state\` / \`setup.advance\` / \`setup.repair\` tools.
   `interface SetupView`

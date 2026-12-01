@@ -31,7 +31,7 @@ import {
   estimateScreenCost, findWidget, fitZoom, flattenWidgets, FONT_IDS, getWidgetDef, handlePoints, HANDLES, hitTest, IDLE, keyAction, listWidgetDefs, parseClipboard,
   pointerDown, pointerMove, pointerUp, quantizeHex, rasterFromWire, rasterize, rectOf, scaleChildren, screenGeometry, screenToView, selectionBounds,
   serializeClipboard, toRGBA, unionRects, validateScreen, viewToScreen, ZOOM_LEVELS, zoomAt,
-  navPosition, navStart, navStep, navValueOf, previewRender, sourceRange,
+  focusOrder, navPosition, navStart, navStep, navValueOf, previewRender, sourceRange,
   type AlignMode, type NavInput, type NavState, type FieldDesc, type Finding, type Guide, type Handle, type InteractionContext, type InteractionState, type PointerInput, type RasterImage,
   type Rect, type ScreenCost, type ScreenGeometry, type Step, type View, type WireImage, type ZOrderOp,
 } from './index';
@@ -1195,7 +1195,9 @@ function NavPreviewBar({ ctl }: { ctl: RefObject<EditorController | null> }) {
         <ArrowBigUp size={14} />
       </IconButton>
       <span className="fmc-muted fmc-navstatus" data-testid="nav-status" title="Preview only: values changed here are not saved to the project">
-        {focused ? `${nav.editing ? 'Editing' : 'Focus'}: ${focused.name} (${focused.type})${shown !== null ? ` = ${Number(shown.toFixed(3))}` : ''}` : 'No focusable widget (give widgets a focus index, or use Auto focus)'} · preview only
+        {focused ? `${nav.editing ? 'Editing' : 'Focus'}: ${focused.name} (${focused.type})${shown !== null ? ` = ${Number(shown.toFixed(3))}` : ''}`
+          : screen && focusOrder(screen.widgets).length ? 'No focus: turn the encoder or press a direction button'
+          : 'No focusable widget (give widgets a focus index, or use Auto focus)'} · preview only
       </span>
     </div>
   );

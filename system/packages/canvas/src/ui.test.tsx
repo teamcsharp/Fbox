@@ -6,8 +6,9 @@ import type { Project, Screen, Widget } from '@fm1box/project-model';
 import { createWidget, flattenWidgets, WIDGET_TYPES } from './index';
 import { addScreen, allTypesScreen, emptyProject } from './test-fixtures';
 import {
-  bandLines, canvasActions, canvasCss, dirtyRectFor, dropPosition, getCanvasUi, handleBoxes, LayersPanel, layerRows, layerSignature, midiRefOptions,
-  paramRefOptions, parseDropPayload, registerCanvasUi, ScreenEditor, ScreenInspector, setCanvasUi, WidgetInspector, WidgetLibrary, WIDGET_MIME,
+  bandLines, canvasActions, canvasCss, defaultMap, dirtyRectFor, dropPosition, getCanvasUi, getNavPreview, handleBoxes, LayersPanel, layerRows, layerSignature, midiRefOptions,
+  navKeyInput, navPreviewInput, paramRefOptions, parseDropPayload, registerCanvasUi, ScreenEditor, ScreenInspector, setCanvasUi, setNavShift, toggleNavPreview,
+  WidgetInspector, WidgetLibrary, WIDGET_MIME,
 } from './ui';
 
 /** Bridge that accepts every project.apply so applyCommand() works against the mirror alone. */
@@ -132,6 +133,52 @@ describe('pure helpers', () => {
     expect(dropPosition({ w: 40, h: 50 }, { x: 101.4, y: 100 }, 1, screen)).toEqual({ x: 81, y: 75 });
     expect(dropPosition({ w: 40, h: 50 }, { x: 0, y: 239 }, 2, screen)).toEqual({ x: 0, y: 190 });
     expect(dropPosition({ w: 300, h: 10 }, { x: 500, y: 5 }, 2, screen)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('navKeyInput maps the keyboard onto the virtual hardware of the navigation preview', () => {
+    expect(navKeyInput('ArrowUp')).toEqual({ type: 'button', dir: 'up' });
+    expect(navKeyInput('ArrowRight')).toEqual({ type: 'button', dir: 'right' });
+    expect(navKeyInput('Enter')).toEqual({ type: 'push' });
+    expect(navKeyInput('Escape')).toEqual({ type: 'back' });
+    expect(navKeyInput('Comma')).toEqual({ type: 'encoder', dir: -1 });
+    expect(navKeyInput('Period')).toEqual({ type: 'encoder', dir: 1 });
+    expect(navKeyInput('KeyA')).toBeNull();
+  });
+
+  it('defaultMap starts a binding map from the source range onto the widget range', () => {
+    const p = emptyProject();
+    const knob = createWidget('knob', { id: 'k', x: 0, y: 0, props: { min: 0, max: 1 } });
+    expect(defaultMap({ source: 'midi', ref: 'cc:74' }, knob, p)).toEqual({ inMin: 0, inMax: 127, outMin: 0, outMax: 1 });
+    expect(defaultMap({ source: 'midi', ref: 'pitchbend' }, knob, p)).toEqual({ inMin: -8192, inMax: 8191, outMin: 0, outMax: 1 });
+    expect(defaultMap({ source: 'param', ref: 'g1.cutoff' }, knob, p)).toEqual({ inMin: 20, inMax: 20000, outMin: 0, outMax: 1 });
+    expect(defaultMap({ source: 'const', ref: '3' }, createWidget('fader', { id: 'f', x: 0, y: 0, props: { min: -12, max: 12 } }), p)).toEqual({ inMin: 0, inMax: 1, outMin: -12, outMax: 12 });
+  });
+});
+
+describe('navigation preview store', () => {
+  beforeEach(() => { toggleNavPreview(false); selectNothing(); });
+  it('switches on for the current screen, walks the focus order and never edits the project', () => {
+    const p = emptyProject();
+    addScreen(p, 's', [
+      createWidget('knob', { id: 'a', x: 10, y: 10, focusIndex: 0 }),
+      createWidget('knob', { id: 'b', x: 100, y: 10, focusIndex: 1 }),
+    ]);
+    __setMirrorProject(p);
+    const before = JSON.stringify(getProject());
+    toggleNavPreview(true);
+    expect(getNavPreview()).toMatchObject({ on: true, screenId: 's', focusId: 'a', editing: false });
+    navPreviewInput({ type: 'encoder', dir: 1 });
+    expect(getNavPreview().focusId).toBe('b');
+    navPreviewInput({ type: 'push' });
+    navPreviewInput({ type: 'encoder', dir: 1 }, true);
+    expect(getNavPreview()).toMatchObject({ editing: true, values: { b: expect.any(Number) } });
+    setNavShift(true);
+    expect(getNavPreview().shift).toBe(true);
+    expect(JSON.stringify(getProject())).toBe(before);
+    toggleNavPreview(false);
+    expect(getNavPreview()).toMatchObject({ on: false, focusId: null, values: {} });
+    navPreviewInput({ type: 'encoder', dir: 1 });
+    expect(getNavPreview().on).toBe(false);
   });
 });
 

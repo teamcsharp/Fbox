@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T17:03:12.561Z",
+  "generatedAt": "2026-12-01T17:09:04.702Z",
   "appVersion": "0.1.0",
   "extractor": "packages/docs/src/coverage.ts (TS-aware tokenizer; TypeScript 7 has no JS compiler API)",
   "packages": {
@@ -377,26 +377,26 @@
         "total": 72,
         "withTooltip": 59,
         "missing": [
-          "packages/canvas/src/ui.tsx:1231 <Button>",
-          "packages/canvas/src/ui.tsx:1279 <Button>",
-          "packages/canvas/src/ui.tsx:1623 <Button>",
-          "packages/canvas/src/ui.tsx:1624 <Button>",
+          "packages/canvas/src/ui.tsx:1233 <Button>",
+          "packages/canvas/src/ui.tsx:1281 <Button>",
           "packages/canvas/src/ui.tsx:1625 <Button>",
           "packages/canvas/src/ui.tsx:1626 <Button>",
-          "packages/canvas/src/ui.tsx:1678 <Checkbox>",
-          "packages/canvas/src/ui.tsx:1679 <Checkbox>",
-          "packages/canvas/src/ui.tsx:1706 <Button>",
-          "packages/canvas/src/ui.tsx:1790 <Button>",
-          "packages/canvas/src/ui.tsx:1791 <Button>",
+          "packages/canvas/src/ui.tsx:1627 <Button>",
+          "packages/canvas/src/ui.tsx:1628 <Button>",
+          "packages/canvas/src/ui.tsx:1680 <Checkbox>",
+          "packages/canvas/src/ui.tsx:1681 <Checkbox>",
+          "packages/canvas/src/ui.tsx:1708 <Button>",
           "packages/canvas/src/ui.tsx:1792 <Button>",
-          "packages/canvas/src/ui.tsx:1793 <Checkbox>"
+          "packages/canvas/src/ui.tsx:1793 <Button>",
+          "packages/canvas/src/ui.tsx:1794 <Button>",
+          "packages/canvas/src/ui.tsx:1795 <Checkbox>"
         ]
       }
     },
     "@fm1box/composer": {
       "exports": {
-        "total": 98,
-        "documented": 97,
+        "total": 99,
+        "documented": 98,
         "missing": [
           "packages/composer/src/index.ts:16 PACKAGE"
         ]
@@ -865,11 +865,11 @@
           "packages/runtime/src/node/provision.ts:134 createProvisionEngine",
           "packages/runtime/src/node/service.ts:39 RuntimeSecrets",
           "packages/runtime/src/node/service.ts:49 RuntimeDialogs",
-          "packages/runtime/src/node/service.ts:142 RuntimeError",
-          "packages/runtime/src/node/service.ts:149 RuntimeService",
-          "packages/runtime/src/node/service.ts:222 AddEndpointInput",
-          "packages/runtime/src/node/service.ts:240 createRuntimeService",
-          "packages/runtime/src/node/service.ts:1115 SettingsError",
+          "packages/runtime/src/node/service.ts:116 RuntimeError",
+          "packages/runtime/src/node/service.ts:123 RuntimeService",
+          "packages/runtime/src/node/service.ts:196 AddEndpointInput",
+          "packages/runtime/src/node/service.ts:214 createRuntimeService",
+          "packages/runtime/src/node/service.ts:1089 SettingsError",
           "packages/runtime/src/node/settings-store.ts:15 SettingsStore",
           "packages/runtime/src/node/settings-store.ts:26 SettingsStoreOptions",
           "packages/runtime/src/node/settings-store.ts:34 createSettingsStore",
@@ -951,7 +951,7 @@
           "packages/runtime/src/system.ts:570 SystemSummary",
           "packages/runtime/src/system.ts:586 summarizeSystem",
           "packages/runtime/src/ui.tsx:22 runtimeCss",
-          "packages/runtime/src/ui.tsx:114 toneOf",
+          "packages/runtime/src/ui.tsx:116 toneOf",
           "packages/runtime/src/wizard.ts:15 WIZARD_STEPS",
           "packages/runtime/src/wizard.ts:18 WizardStepId",
           "packages/runtime/src/wizard.ts:20 WIZARD_STEP_INFO",
@@ -985,7 +985,7 @@
         "total": 1,
         "withTooltip": 0,
         "missing": [
-          "packages/runtime/src/ui.tsx:134 <button>"
+          "packages/runtime/src/ui.tsx:136 <button>"
         ]
       }
     },
@@ -1179,8 +1179,8 @@
     }
   },
   "totals": {
-    "exports": 3292,
-    "documented": 2457,
+    "exports": 3293,
+    "documented": 2458,
     "tools": 323,
     "toolsDescribed": 323,
     "controls": 509,

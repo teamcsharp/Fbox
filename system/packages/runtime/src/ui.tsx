@@ -13,7 +13,7 @@ import { LAN_PROBE_LIMITS } from './netclass';
 import { fmtBytes, fmtDuration, type AuditEntry, type ProvisionJobStatus, type ServiceStatus, type SetupProgressEvent } from './services';
 import { MODEL_ROLE_IDS, type ModelRoleId, type Profile, type Settings, type SettingsView } from './settings';
 import type { SystemInfo, SystemSummary } from './system';
-import { WIZARD_STEPS, type SetupView, type SmokeReport, type UninstallPlan, type WizardStepId } from './wizard';
+import { WIZARD_STEPS, type ComponentsReport, type RemovableId, type RemoveDataResult, type SetupView, type SmokeReport, type UninstallItem, type UninstallPlan, type WizardStepId } from './wizard';
 
 // ---------------------------------------------------------------------------------------------
 // Stylesheet
@@ -81,7 +81,9 @@ export const runtimeCss = `
 .fm-rt-tabs button[aria-selected="true"]{color:var(--fm-text);border-bottom-color:var(--fm-accent)}
 .fm-rt-ready{text-align:center;padding:40px 20px}
 .fm-rt-ready .fm-rt-mark{width:64px;height:64px;border-radius:50%;border:3px solid var(--fm-ok);color:var(--fm-ok);font-size:34px;line-height:58px;margin:0 auto 14px}
-.fm-rt-ready[data-degraded="true"] .fm-rt-mark{border-color:var(--fm-warn);color:var(--fm-warn)}
+.fm-rt-ready[data-verified="false"] .fm-rt-mark{border-color:var(--fm-warn);color:var(--fm-warn)}
+.fm-rt-ready ul{text-align:left;max-width:760px;margin:8px auto}
+.fm-rt-ready ol{text-align:left;max-width:760px;margin:8px auto;padding-left:20px}
 .fm-rt-log{max-height:180px;overflow:auto;background:var(--fm-bg);border:1px solid var(--fm-border);border-radius:5px;padding:6px 8px;white-space:pre-wrap}
 .fm-rt-check{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px}
 .fm-rt-check input{margin-top:2px}
@@ -149,7 +151,7 @@ function ErrorBox({ error, onRetry }: { error: UiError | null | undefined; onRet
     <div className="fm-rt-alert" data-tone="danger" role="alert">
       <strong>{error.message}</strong>
       {error.hint ? <div className="fm-rt-muted">{error.hint}</div> : null}
-      {onRetry ? <div style={{ marginTop: 6 }}><Btn onClick={onRetry}>Try again</Btn></div> : null}
+      {onRetry ? <div style={{ marginTop: 6 }}><Btn title="Do the failed action again" onClick={onRetry}>Try again</Btn></div> : null}
     </div>
   );
 }
@@ -289,7 +291,7 @@ function JobView({ job, onCancel }: { job: ProvisionJobStatus | null; onCancel: 
     <div className="fm-rt-card">
       <div className="fm-rt-row">
         <strong className="fm-rt-grow">Downloads</strong><Badge state={job.state} />
-        {job.state === 'running' ? <Btn kind="danger" onClick={onCancel}>Cancel</Btn> : null}
+        {job.state === 'running' ? <Btn kind="danger" title="Stop the downloads; partial files are kept and resume next time" onClick={onCancel}>Cancel</Btn> : null}
       </div>
       {job.steps.map((s) => (
         <div key={s.id} style={{ marginBottom: 8 }}>
@@ -337,7 +339,7 @@ function ProvisionPanel({ plan, job, only, selectedModel, onDone, reload }: { pl
             const fixed = s.kind === 'reuse' || s.kind === 'user-import' || !!s.blocked;
             return (
               <tr key={s.id} data-plan-step={s.id} data-kind={s.kind}>
-                <td>{fixed ? <Badge state={s.kind === 'reuse' ? 'found' : s.blocked ? 'blocked' : 'pending'}>{s.kind === 'reuse' ? 'ready' : s.blocked ? 'blocked' : 'yours'}</Badge> : <input type="checkbox" aria-label={s.title} checked={isPicked(s)} disabled={running} onChange={(e) => setPicked((p) => ({ ...p, [s.id]: e.target.checked }))} />}</td>
+                <td>{fixed ? <Badge state={s.kind === 'reuse' ? 'found' : s.blocked ? 'blocked' : 'pending'}>{s.kind === 'reuse' ? 'ready' : s.blocked ? 'blocked' : 'yours'}</Badge> : <input type="checkbox" aria-label={s.title} title={`Include “${s.title}” in the download`} checked={isPicked(s)} disabled={running} onChange={(e) => setPicked((p) => ({ ...p, [s.id]: e.target.checked }))} />}</td>
                 <td>{s.title}<div className="fm-rt-muted">{s.blocked ?? s.reason}</div></td>
                 <td className="fm-rt-num">{s.kind === 'reuse' ? '—' : s.downloadBytes === null ? 'size not yet known' : fmtBytes(s.downloadBytes)}</td>
                 <td className="fm-rt-num">{s.memoryEstimateBytes ? `~${fmtBytes(s.memoryEstimateBytes)}` : '—'}</td>
@@ -349,10 +351,10 @@ function ProvisionPanel({ plan, job, only, selectedModel, onDone, reload }: { pl
       {chosen.length > 0 && !running ? (
         <div className="fm-rt-card">
           <label className="fm-rt-check">
-            <input type="checkbox" data-testid="provision-consent" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <input type="checkbox" data-testid="provision-consent" title="Your agreement to download the listed items; nothing is downloaded without it" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>I agree to download {fmtBytes(total)}{unknown ? ' plus items whose size is shown when the download starts' : ''} from the official sources (github.com/ollama, registry.ollama.ai, ziglang.org). Files are checksum-verified; interrupted downloads resume.</span>
           </label>
-          <Btn kind="primary" data-testid="provision-start" disabled={!consent || act.busy} onClick={() => void act.run(() => call('provision.start', { stepIds: chosen.map((s) => s.id), consent: true, ...(selectedModel ? { selectedModel } : {}) }))}>Download and install</Btn>
+          <Btn kind="primary" data-testid="provision-start" title="Download, verify and install the ticked items (needs your agreement above)" disabled={!consent || act.busy} onClick={() => void act.run(() => call('provision.start', { stepIds: chosen.map((s) => s.id), consent: true, ...(selectedModel ? { selectedModel } : {}) }))}>Download and install</Btn>
         </div>
       ) : null}
       <ErrorBox error={act.error} />
@@ -470,7 +472,7 @@ function EndpointManager({ settings, onChanged, lanProgress }: { settings: Setti
                     <td><ModelNames models={c.models} total={c.modelCount} /></td>
                     <td>{tri(c.toolCalling)}</td><td>{tri(c.vision)}</td>
                     <td className="fm-rt-num">{c.latencyMs === null ? '—' : `${c.latencyMs} ms`}</td>
-                    <td>{c.state === 'reachable' || c.state === 'unauthorized' ? <Btn disabled={act.busy} onClick={() => void add(c.baseUrl, 'discovered')}>Approve</Btn> : null}</td>
+                    <td>{c.state === 'reachable' || c.state === 'unauthorized' ? <Btn disabled={act.busy} title="Save this server as an approved endpoint" onClick={() => void add(c.baseUrl, 'discovered')}>Approve</Btn> : null}</td>
                   </tr>
                 ))}
               </tbody>
@@ -488,8 +490,8 @@ function DirField({ label, value, placeholder, onChange }: { label: string; valu
     <div className="fm-rt-field">
       <label>{label}</label>
       <div className="fm-rt-row" style={{ margin: 0 }}>
-        <input className="fm-rt-input fm-rt-grow" value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value.trim() ? e.target.value : null)} />
-        <Btn onClick={() => void invokeTool<{ path: string | null }>('settings.pickDirectory', { title: label, ...(value ? { defaultPath: value } : {}) }).then((r) => { if (r.ok && r.data.path) onChange(r.data.path); })}>Browse…</Btn>
+        <input className="fm-rt-input fm-rt-grow" aria-label={label} title={`${label}: type a folder path; empty uses the default shown`} value={value ?? ''} placeholder={placeholder} onChange={(e) => onChange(e.target.value.trim() ? e.target.value : null)} />
+        <Btn title={`Choose the ${label.toLowerCase()} folder with the system folder picker`} onClick={() => void invokeTool<{ path: string | null }>('settings.pickDirectory', { title: label, ...(value ? { defaultPath: value } : {}) }).then((r) => { if (r.ok && r.data.path) onChange(r.data.path); })}>Browse…</Btn>
       </div>
     </div>
   );
@@ -520,13 +522,13 @@ function ConfigureForm({ view, system, onSaved, deviceProfiles, saveLabel }: { v
       <div className="fm-rt-field">
         <label>Device profile</label>
         {deviceProfiles?.length
-          ? <select value={device ?? ''} onChange={(e) => setDevice(e.target.value || null)}><option value="">Not chosen</option>{deviceProfiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
-          : <input className="fm-rt-input" value={device ?? ''} placeholder="not chosen" onChange={(e) => setDevice(e.target.value.trim() || null)} />}
+          ? <select aria-label="Device profile" title="Hardware profile of your FM-1 (display, buttons, encoders)" value={device ?? ''} onChange={(e) => setDevice(e.target.value || null)}><option value="">Not chosen</option>{deviceProfiles.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select>
+          : <input className="fm-rt-input" aria-label="Device profile" title="Hardware profile id of your FM-1; no profiles were offered by this build" value={device ?? ''} placeholder="not chosen" onChange={(e) => setDevice(e.target.value.trim() || null)} />}
       </div>
       <h3>Audio and MIDI</h3>
       <div className="fm-rt-field">
         <label>Audio output</label>
-        <select value={audio.outputDevice ?? ''} onChange={(e) => setAudio((a) => ({ ...a, outputDevice: e.target.value || null }))}>
+        <select aria-label="Audio output" title="Where the emulator plays sound; only devices detected on this computer are offered" value={audio.outputDevice ?? ''} onChange={(e) => setAudio((a) => ({ ...a, outputDevice: e.target.value || null }))}>
           <option value="">System default</option>
           {outputs.map((e) => <option key={`${e.id ?? ''}${e.name}`} value={e.name}>{e.name}</option>)}
           {audio.outputDevice && !outputs.some((e) => e.name === audio.outputDevice) ? <option value={audio.outputDevice}>{audio.outputDevice} (not connected)</option> : null}
@@ -534,7 +536,7 @@ function ConfigureForm({ view, system, onSaved, deviceProfiles, saveLabel }: { v
       </div>
       <div className="fm-rt-field">
         <label>Audio input</label>
-        <select value={audio.inputDevice ?? ''} onChange={(e) => setAudio((a) => ({ ...a, inputDevice: e.target.value || null }))}>
+        <select aria-label="Audio input" title="Audio input FM1box may record from; none is opened until a feature asks for it" value={audio.inputDevice ?? ''} onChange={(e) => setAudio((a) => ({ ...a, inputDevice: e.target.value || null }))}>
           <option value="">None</option>
           {inputs.map((e) => <option key={`${e.id ?? ''}${e.name}`} value={e.name}>{e.name}</option>)}
         </select>
@@ -546,20 +548,20 @@ function ConfigureForm({ view, system, onSaved, deviceProfiles, saveLabel }: { v
             : midiInputs.length === 0 ? <span className="fm-rt-muted">No MIDI input connected.</span>
               : midiInputs.map((e) => (
                 <label key={`${e.id ?? ''}${e.name}`} className="fm-rt-check" style={{ margin: 0 }}>
-                  <input type="checkbox" checked={midiIn.includes(e.name)} onChange={(ev) => setMidiIn((m) => (ev.target.checked ? [...m, e.name] : m.filter((x) => x !== e.name)))} /><span>{e.name}</span>
+                  <input type="checkbox" title={`Use the MIDI input “${e.name}”`} checked={midiIn.includes(e.name)} onChange={(ev) => setMidiIn((m) => (ev.target.checked ? [...m, e.name] : m.filter((x) => x !== e.name)))} /><span>{e.name}</span>
                 </label>
               ))}
         </div>
       </div>
       <ErrorBox error={act.error} />
-      <Btn kind="primary" disabled={act.busy} onClick={() => void save()}>{saveLabel}</Btn>
+      <Btn kind="primary" disabled={act.busy} title="Store the folders, device profile and audio / MIDI routing" onClick={() => void save()}>{saveLabel}</Btn>
     </div>
   );
 }
 
-function SmokeResults({ report }: { report: SmokeReport }) {
+function SmokeResults({ report, testId = 'smoke-results' }: { report: SmokeReport; testId?: string }) {
   return (
-    <table className="fm-rt-table" data-testid="smoke-results" data-verdict={report.verdict}>
+    <table className="fm-rt-table" data-testid={testId} data-verdict={report.verdict}>
       <thead><tr><th>Check</th><th>Result</th><th>Details</th></tr></thead>
       <tbody>
         {report.results.map((r) => (
@@ -570,6 +572,28 @@ function SmokeResults({ report }: { report: SmokeReport }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+/**
+ * "Test" for an endpoint + model: a real chat request and a real tool-call request (models.test). The
+ * result table stays until the endpoint or model changes; a model the server lacks fails with its HTTP error.
+ */
+function ModelTest({ providerId, model, testId }: { providerId: string; model: string; testId: string }) {
+  const act = useAction();
+  const [report, setReport] = useState<{ key: string; report: SmokeReport } | null>(null);
+  const key = `${providerId}\n${model.trim()}`;
+  const shown = report?.key === key ? report.report : null;
+  return (
+    <div data-testid={testId} data-verdict={shown?.verdict ?? ''}>
+      <div className="fm-rt-row">
+        <Btn disabled={!providerId || !model.trim() || act.busy} data-testid={`${testId}-run`} title="Send this model one chat request and one tool-call request now, and show what came back"
+          onClick={() => void act.run(async () => setReport({ key, report: await call<SmokeReport>('models.test', { providerId, model: model.trim() }) }))}>{act.busy ? 'Testing…' : 'Test inference and tool calling'}</Btn>
+        {shown ? <span className="fm-rt-muted">{shown.verdict === 'pass' ? 'Both checks passed.' : 'Not usable as it is: see below.'}</span> : null}
+      </div>
+      <ErrorBox error={act.error} />
+      {shown ? <SmokeResults report={shown} testId={`${testId}-results`} /> : null}
+    </div>
   );
 }
 
@@ -598,7 +622,8 @@ export interface SetupWizardProps {
 const PROFILES: { id: Profile; title: string; text: string }[] = [
   { id: 'standalone', title: 'Standalone', text: 'Everything runs on this computer. No network is needed after setup. Recommended.' },
   { id: 'private-network', title: 'Private network', text: 'Also use inference servers on your own network that you approve. Nothing leaves your network.' },
-  { id: 'developer', title: 'Developer', text: 'Private network plus development servers and build workers you configure.' },
+  // Remote build, Blender and emulation workers are not implemented: the card promises only what exists.
+  { id: 'developer', title: 'Developer', text: 'Private network, for working on FM1box itself. Only inference servers can be added in this build; remote build, Blender and emulation workers are not available yet.' },
 ];
 
 type Advance = (input: Record<string, unknown>) => Promise<SetupView | undefined>;
@@ -653,7 +678,7 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
       <p className="fm-rt-muted">{rec.basis}</p>
       <div className="fm-rt-field">
         <label>Assistant model</label>
-        <select aria-label="Assistant model" data-testid="inference-model" title="Model the assistant uses; already downloaded models need no download" value={model ?? ''} onChange={(e) => setSelected(e.target.value || null)}>
+        <select aria-label="Assistant model" data-testid="inference-model" title="Model recorded for the assistant and checked by the smoke test (the Assistant panel of this build does not read this choice yet); already downloaded models need no download" value={model ?? ''} onChange={(e) => setSelected(e.target.value || null)}>
           {options.map((t) => <option key={t} value={t}>{t}{installed.includes(t) ? ' (already downloaded)' : ''}</option>)}
         </select>
       </div>
@@ -669,11 +694,13 @@ function InferenceStep({ advance, job, busy }: { advance: Advance; job: Provisio
           <summary data-testid="inference-lan" title="Use a model on an approved server instead of the local Ollama">Use a server on my private network instead</summary>
           <div className="fm-rt-row" style={{ marginTop: 8 }}>
             <select value={lanProvider} data-testid="inference-lan-provider" aria-label="Endpoint" title="An approved endpoint on your private network" onChange={(e) => setLanProvider(e.target.value)}><option value="">Choose an endpoint…</option>{lanProviders.map((p) => <option key={p.id} value={p.id}>{p.label || p.id}</option>)}</select>
-            <input className="fm-rt-input fm-rt-grow" data-testid="inference-lan-model" aria-label="Model on that server" title="Model name as that server lists it" placeholder="model name on that server" value={lanModel} onChange={(e) => setLanModel(e.target.value)} />
+            <input className="fm-rt-input fm-rt-grow" data-testid="inference-lan-model" aria-label="Model on that server" title="Model name as that server lists it; a name the server does not offer is refused" placeholder="model name on that server" value={lanModel} onChange={(e) => setLanModel(e.target.value)} />
             <Btn disabled={!lanProvider || !lanModel.trim() || act.busy} data-testid="inference-lan-use" title="Use this model on that endpoint for the assistant and continue" onClick={() => void useLan()}>Use and continue</Btn>
           </div>
+          <ModelTest providerId={lanProvider} model={lanModel} testId="inference-lan-test" />
         </details>
       ) : null}
+      <p className="fm-rt-muted">The model chosen here is recorded for the assistant and verified by the smoke test. The Assistant panel of this build does not read this choice yet.</p>
     </div>
   );
 }
@@ -702,9 +729,9 @@ function ImportsPanel({ plan, reload }: { plan: ProvisionPlan; reload: () => voi
               <>
                 <p>{e.expects}</p>
                 <div className="fm-rt-row">
-                  <input className="fm-rt-input fm-rt-grow" placeholder="path" value={paths[e.id] ?? ''} onChange={(ev) => setPaths((p) => ({ ...p, [e.id]: ev.target.value }))} />
-                  <Btn disabled={act.busy || !paths[e.id]?.trim()} onClick={() => void run(s, false)}>Check and import</Btn>
-                  <Btn disabled={act.busy} onClick={() => void run(s, true)}>Browse…</Btn>
+                  <input className="fm-rt-input fm-rt-grow" aria-label={`${e.name} path`} title={`Where ${e.name} is installed: ${e.expects}`} placeholder="path" value={paths[e.id] ?? ''} onChange={(ev) => setPaths((p) => ({ ...p, [e.id]: ev.target.value }))} />
+                  <Btn disabled={act.busy || !paths[e.id]?.trim()} title={`Check that this path really holds ${e.name}; it is recorded only when the check passes`} onClick={() => void run(s, false)}>Check and import</Btn>
+                  <Btn disabled={act.busy} title={`Pick the ${e.name} location with the system file dialog, then check it`} onClick={() => void run(s, true)}>Browse…</Btn>
                 </div>
               </>
             ) : null}
@@ -728,11 +755,39 @@ function FirmwareStep({ job }: { job: ProvisionJobStatus | null }) {
       <p>Host and preview builds use the zig toolchain, which FM1box can download for you. Tools FM1box may not redistribute are imported from where you installed them.</p>
       <h3>Compiler</h3>
       <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'zig'} reload={plan.reload} />
-      {zig?.kind === 'download-extract' && zig.downloadBytes === null && !zig.blocked ? <div className="fm-rt-row"><Btn disabled={act.busy} onClick={() => void act.run(async () => { await call('provision.resolve'); plan.reload(); })}>Look up the download size</Btn></div> : null}
+      {zig?.kind === 'download-extract' && zig.downloadBytes === null && !zig.blocked ? <div className="fm-rt-row"><Btn disabled={act.busy} title="Ask ziglang.org for the current zig release and its size (one request; nothing is downloaded)" onClick={() => void act.run(async () => { await call('provision.resolve'); plan.reload(); })}>Look up the download size</Btn></div> : null}
       <ErrorBox error={act.error} />
       <h3>You provide</h3>
       <ImportsPanel plan={plan.data} reload={plan.reload} />
+      <h3>Shipped with FM1box</h3>
+      <ComponentsPanel />
     </div>
+  );
+}
+
+/** Components the build ships (emulator, local documentation, SDK reference inputs, recovery helper): found / missing, or "not checked". */
+function ComponentsPanel() {
+  const r = useTool<ComponentsReport>('system.components', {}, []);
+  if (!r.data) return r.error ? <ErrorBox error={r.error} onRetry={r.reload} /> : <p className="fm-rt-muted">Checking…</p>;
+  if (!r.data.injected) {
+    return (
+      <div className="fm-rt-alert" data-testid="components" data-injected="false">
+        <strong>Not checked.</strong> This build does not tell setup where its bundled components are (emulator, local documentation, SDK reference inputs, recovery helper), so their presence was not verified here.
+      </div>
+    );
+  }
+  return (
+    <table className="fm-rt-table" data-testid="components" data-injected="true">
+      <thead><tr><th>Component</th><th>State</th><th>Needed for</th><th>Location</th></tr></thead>
+      <tbody>
+        {r.data.components.map((c) => (
+          <tr key={c.id} data-component={c.id} data-state={c.state}>
+            <td>{c.name}</td><td><Badge state={c.state} /></td><td className="fm-rt-muted">{c.purpose}</td>
+            <td><span className="fm-rt-mono">{c.path}</span>{c.bytes !== null ? <div className="fm-rt-muted">{fmtBytes(c.bytes)}</div> : null}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -754,6 +809,80 @@ function DetectResult({ summary }: { summary: SystemSummary }) {
     <div data-testid="detect-result">
       <SystemTable summary={summary} />
       {detail.data ? <SystemDevices info={detail.data} /> : detail.error ? <ErrorBox error={detail.error} onRetry={detail.reload} /> : <p className="fm-rt-muted">Loading the device lists…</p>}
+    </div>
+  );
+}
+
+/**
+ * The last step. Three honest states: verified (every smoke check ran and passed), not fully verified
+ * (no failure, but some checks could not run: they are named), and with limitations (the operator
+ * accepted failed checks).
+ */
+function ReadyPanel({ view, onFinish }: { view: SetupView; onFinish: () => void }) {
+  const v = view.view;
+  const smoke = view.smokeReport;
+  const total = smoke?.results.length ?? null;
+  const notRun = v.unverified;
+  const state = v.degraded ? 'degraded' : notRun.length ? 'unverified' : v.verified ? 'verified' : 'unverified';
+  const headline = state === 'degraded' ? 'FM1box is ready, with limitations' : state === 'unverified' ? 'FM1box is ready, not fully verified' : 'FM1box is ready';
+  const names = notRun.map((u) => u.title).join(', ');
+  const body = state === 'degraded'
+    ? 'Some checks failed and you chose to continue. The failed checks and what to do about them are listed below; repair them any time in Settings → Diagnostics.'
+    : state === 'unverified'
+      ? notRun.length
+        ? `${notRun.length}${total !== null ? ` of ${total}` : ''} smoke checks could not run on this computer: ${names}. What they stand for has not been shown to work here. Each is listed below with what it needs; run the smoke test again any time in Settings → Diagnostics.`
+        : 'The smoke test result is not available, so nothing is shown as verified. Run it again in Settings → Diagnostics.'
+      : 'Every smoke check ran and passed on this computer.';
+  return (
+    <div className="fm-rt-ready" data-testid="setup-ready" data-state={state} data-degraded={v.degraded} data-verified={v.verified} data-unverified={notRun.map((u) => u.id).join(' ')}>
+      <div className="fm-rt-mark" aria-hidden="true">{v.verified ? '✓' : '!'}</div>
+      <h1>{headline}</h1>
+      <p className="fm-rt-muted">{body}</p>
+      {notRun.length ? (
+        <ul data-testid="setup-unverified">
+          {notRun.map((u) => <li key={u.id} data-check={u.id}><strong>{u.title}</strong> — {u.status === 'blocked' ? 'could not run' : 'not run'}{u.remediation ? <div className="fm-rt-muted">{u.remediation}</div> : null}</li>)}
+        </ul>
+      ) : null}
+      {smoke ? <div style={{ textAlign: 'left', maxWidth: 760, margin: '16px auto' }}><SmokeResults report={smoke} /></div> : null}
+      <GuidedExample />
+      <Btn kind="primary" data-testid="setup-finish" title="Close setup and start using FM1box" onClick={onFinish}>Start using FM1box</Btn>
+    </div>
+  );
+}
+
+/** Name of the project the guided example creates in the workspace. */
+const GUIDED_EXAMPLE = 'Guided example';
+
+/**
+ * First steps after setup: creates (or reopens) a project named "Guided example" in the workspace through
+ * the project tools and shows a short walkthrough. The project starts empty: this build has no bundled
+ * example content.
+ */
+function GuidedExample() {
+  const act = useAction();
+  const [opened, setOpened] = useState<{ path: string; name: string } | null>(null);
+  const start = () => act.run(async () => {
+    const list = await call<{ projects?: { name?: string; path?: string }[] }>('project.list').catch(() => ({ projects: [] as { name?: string; path?: string }[] }));
+    const existing = list.projects?.find((p) => p.name === GUIDED_EXAMPLE && p.path);
+    setOpened(existing ? await call<{ path: string; name: string }>('project.open', { path: existing.path }) : await call<{ path: string; name: string }>('project.create', { name: GUIDED_EXAMPLE }));
+  });
+  return (
+    <div className="fm-rt-card" style={{ textAlign: 'left', maxWidth: 760, margin: '16px auto' }} data-testid="guided-example" data-open={!!opened}>
+      <div className="fm-rt-row" style={{ margin: 0 }}>
+        <strong className="fm-rt-grow">Guided example</strong>
+        <Btn disabled={act.busy || !!opened} data-testid="guided-example-start" title={`Create a project named “${GUIDED_EXAMPLE}” in your workspace (or reopen it) and show the first steps`} onClick={() => void start()}>{opened ? 'Opened' : 'Open the guided example'}</Btn>
+      </div>
+      <ErrorBox error={act.error} />
+      {opened ? (
+        <>
+          <p className="fm-rt-muted" style={{ marginTop: 8 }}>Opened <span className="fm-rt-mono" data-testid="guided-example-path">{opened.path}</span>. It starts empty; this build has no bundled example content.</p>
+          <ol data-testid="guided-example-steps">
+            <li>Screens workspace: draw a first screen on the 240 × 240 canvas, the size of the FM-1 display.</li>
+            <li>Assistant panel: ask for a change in plain words. Every change it makes is an undoable step in the project history.</li>
+            <li>Deployment workspace: build and check the budget. Writing to a connected FM-1 always asks you first.</li>
+          </ol>
+        </>
+      ) : <p className="fm-rt-muted" style={{ margin: '6px 0 0' }}>A project to try FM1box on, with the first three things to do.</p>}
     </div>
   );
 }
@@ -837,13 +966,13 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
   } else if (viewing === 'detect') {
     const summary = vstep.data as SystemSummary | undefined;
     panel = working ? <><p>Looking at this computer{events.phase ? ` (${events.phase})` : ''}…</p><Bar value={null} max={null} /></>
-      : summary && vstep.status === 'done' ? <><DetectResult key={vstep.finishedAt ?? ''} summary={summary} /><div className="fm-rt-row"><Btn onClick={() => void repair('detect')}>Detect again</Btn><span className="fm-rt-muted">Detected {vstep.finishedAt ? new Date(vstep.finishedAt).toLocaleTimeString() : ''}. Values that could not be read are shown as unknown.</span></div></>
-        : vstep.status === 'failed' ? null : <Btn kind="primary" onClick={() => void advance({ action: 'run' })}>Detect this computer</Btn>;
+      : summary && vstep.status === 'done' ? <><DetectResult key={vstep.finishedAt ?? ''} summary={summary} /><div className="fm-rt-row"><Btn title="Look at this computer again (the smoke test is verified again afterwards)" onClick={() => void repair('detect')}>Detect again</Btn><span className="fm-rt-muted">Detected {vstep.finishedAt ? new Date(vstep.finishedAt).toLocaleTimeString() : ''}. Values that could not be read are shown as unknown.</span></div></>
+        : vstep.status === 'failed' ? null : <Btn kind="primary" title="Read the operating system, processor, graphics, memory, disks and devices of this computer" onClick={() => void advance({ action: 'run' })}>Detect this computer</Btn>;
   } else if (viewing === 'discover') {
     const items = vstep.data as DependencySummary[] | undefined;
     panel = working ? <><p>Looking for tools that are already installed{events.phase ? ` (${events.phase})` : ''}…</p><Bar value={null} max={null} /></>
-      : items && vstep.status === 'done' ? <><DependencyTable items={items} /><div className="fm-rt-row"><Btn onClick={() => void repair('discover')}>Scan again</Btn><span className="fm-rt-muted">Existing installs are reused and never modified. Missing tools are offered in the following steps.</span></div></>
-        : vstep.status === 'failed' ? null : <Btn kind="primary" onClick={() => void advance({ action: 'run' })}>Find existing tools</Btn>;
+      : items && vstep.status === 'done' ? <><DependencyTable items={items} /><div className="fm-rt-row"><Btn title="Look for installed tools again; existing installs are never modified" onClick={() => void repair('discover')}>Scan again</Btn><span className="fm-rt-muted">Existing installs are reused and never modified. Missing tools are offered in the following steps.</span></div></>
+        : vstep.status === 'failed' ? null : <Btn kind="primary" title="Look for Ollama, Blender, compilers, Ghidra and other tools that are already installed" onClick={() => void advance({ action: 'run' })}>Find existing tools</Btn>;
   } else if (current === 'profile') {
     const summary = view.state.steps.detect.data as SystemSummary | undefined;
     const found = view.state.steps.discover.data as DependencySummary[] | undefined;
@@ -852,7 +981,7 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
         <p>How should FM1box work on this computer? You can change this later in Settings.</p>
         <div className="fm-rt-cards" role="radiogroup" aria-label="Profile">
           {PROFILES.map((p) => (
-            <button key={p.id} type="button" role="radio" className="fm-rt-card" data-profile={p.id} data-selected={chosenProfile === p.id} aria-checked={chosenProfile === p.id} disabled={act.busy} onClick={() => void advance({ action: 'set-profile', profile: p.id })}>
+            <button key={p.id} type="button" role="radio" className="fm-rt-card" data-profile={p.id} data-selected={chosenProfile === p.id} aria-checked={chosenProfile === p.id} title={`Choose the ${p.title.toLowerCase()} profile: ${p.text}`} disabled={act.busy} onClick={() => void advance({ action: 'set-profile', profile: p.id })}>
               <h2>{p.title}{p.id === 'standalone' ? <> <Badge state="found">default</Badge></> : null}</h2><span className="fm-rt-muted">{p.text}</span>
             </button>
           ))}
@@ -885,16 +1014,7 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
       </div>
     );
   } else {
-    const smoke = view.smokeReport;
-    panel = (
-      <div className="fm-rt-ready" data-testid="setup-ready" data-degraded={view.view.degraded}>
-        <div className="fm-rt-mark" aria-hidden="true">{view.view.degraded ? '!' : '✓'}</div>
-        <h1>{view.view.degraded ? 'FM1box is ready, with limitations' : 'FM1box is ready'}</h1>
-        <p className="fm-rt-muted">{view.view.degraded ? 'Some checks did not pass. The affected features are listed below; you can repair them any time in Settings.' : 'Setup is complete. Everything below runs on this computer.'}</p>
-        {smoke ? <div style={{ textAlign: 'left', maxWidth: 760, margin: '16px auto' }}><SmokeResults report={smoke} /></div> : null}
-        <Btn kind="primary" data-testid="setup-finish" title="Close setup and start using FM1box" onClick={finish}>Start using FM1box</Btn>
-      </div>
-    );
+    panel = <ReadyPanel view={view} onFinish={finish} />;
   }
 
   const hasContinue = reviewing || viewing === 'detect' || viewing === 'discover' || current === 'profile' || current === 'lan-discovery' || current === 'firmware-tooling';
@@ -919,19 +1039,21 @@ export function SetupWizard({ props }: { props?: SetupWizardProps }) {
           {WIZARD_STEPS.map((id) => {
             const st = view.state.steps[id];
             const title = view.steps.find((s) => s.id === id)?.title ?? id;
-            const tone = id === current && !cancelled ? (st.status === 'failed' ? 'danger' : 'accent') : toneOf(st.status);
+            // A smoke test that finished with checks that never ran is not shown as a clean pass.
+            const partly = id === 'smoke-test' && st.status === 'done' && (view.view.unverified.length > 0 || view.view.degraded);
+            const tone = id === current && !cancelled ? (st.status === 'failed' ? 'danger' : 'accent') : partly ? 'warn' : toneOf(st.status);
             const idle = !working && !cancelled;
             const viewable = idle && AUTO_STEPS.includes(id) && done(id) && id !== viewing;
             const returnable = idle && reviewing && id === current;
             const repairable = idle && !AUTO_STEPS.includes(id) && id !== 'ready' && id !== current && (st.status === 'done' || st.status === 'failed' || st.status === 'skipped');
             return (
-              <li key={id} data-step={id} data-current={id === viewing} data-status={st.status} title={st.summary ?? st.error?.message ?? undefined}>
+              <li key={id} data-step={id} data-current={id === viewing} data-status={st.status} data-tone={tone} data-partial={partly || undefined} title={st.summary ?? st.error?.message ?? undefined}>
                 <span className="fm-rt-dot" data-tone={tone} />
                 {viewable ? <button type="button" title="Show what was found" onClick={() => setReview(id)}>{title}</button>
                   : returnable ? <button type="button" title="Back to the current step" onClick={() => setReview(null)}>{title}</button>
                     : repairable ? <button type="button" title="Do this step again" onClick={() => { setReview(null); void repair(id); }}>{title}</button>
                       : <span style={{ flex: 1 }}>{title}</span>}
-                {st.interrupted ? <Badge state="warn">interrupted</Badge> : st.status === 'failed' ? <Badge state="failed" /> : st.status === 'skipped' ? <Badge state="skipped" /> : null}
+                {st.interrupted ? <Badge state="warn">interrupted</Badge> : st.status === 'failed' ? <Badge state="failed" /> : st.status === 'skipped' ? <Badge state="skipped" /> : partly ? <Badge state="blocked">{view.view.degraded ? 'limited' : 'partly run'}</Badge> : null}
               </li>
             );
           })}
@@ -992,7 +1114,7 @@ const TABS: { id: SettingsTab; title: string; help: string }[] = [
   { id: 'ai', title: 'Local AI', help: 'Models per role, recommended models, model downloads and the Ollama service' },
   { id: 'network', title: 'Network', help: 'Approved inference endpoints on this computer or your private network' },
   { id: 'dependencies', title: 'Dependencies', help: 'Installed tools, repair of managed tools, and tools you provide' },
-  { id: 'diagnostics', title: 'Diagnostics', help: 'Diagnostics export, setup steps, and what uninstalling keeps or removes' },
+  { id: 'diagnostics', title: 'Diagnostics', help: 'Diagnostics export, setup steps, and removing FM1box data before uninstalling (projects are kept)' },
   { id: 'audit', title: 'Network log', help: 'Every network destination FM1box contacted or refused' },
 ];
 
@@ -1032,16 +1154,17 @@ function GeneralTab({ view, reload, deviceProfiles }: { view: SettingsView; relo
   );
 }
 
-function ServicesPanel() {
+/** Managed and reused services; `onChanged` runs after a start / stop / restart (starting Ollama adds the local endpoint). */
+function ServicesPanel({ onChanged }: { onChanged?: () => void }) {
   const list = useTool<{ services: ServiceStatus[]; logs?: { at: string; stream: string; line: string }[] }>('services.list', {}, []);
   const [logs, setLogs] = useState<{ id: string; lines: { at: string; stream: string; line: string }[] } | null>(null);
   const act = useAction();
   useBridgeEvent('service:status', () => list.reload());
-  const op = (tool: string, id: string) => act.run(async () => { await call(tool, { id }); list.reload(); });
+  const op = (tool: string, id: string) => act.run(async () => { await call(tool, { id }); list.reload(); onChanged?.(); });
   const services = list.data?.services ?? [];
   return (
     <div>
-      {services.length === 0 ? <p className="fm-rt-muted">No service has been started in this session. <Btn kind="link" disabled={act.busy} onClick={() => void op('services.start', 'ollama')}>Start Ollama</Btn></p> : (
+      {services.length === 0 ? <p className="fm-rt-muted">No service has been started in this session. <Btn kind="link" disabled={act.busy} data-testid="services-start-ollama" title="Reuse an Ollama that already runs (never stopped by FM1box), or start one on 127.0.0.1" onClick={() => void op('services.start', 'ollama')}>Start Ollama</Btn></p> : (
         <table className="fm-rt-table">
           <thead><tr><th>Service</th><th>State</th><th>Address</th><th /></tr></thead>
           <tbody>
@@ -1053,9 +1176,9 @@ function ServicesPanel() {
                 <td>
                   {s.managed ? (
                     <div className="fm-rt-row" style={{ margin: 0 }}>
-                      {s.state === 'stopped' || s.state === 'failed' ? <Btn disabled={act.busy} onClick={() => void op('services.start', s.id)}>Start</Btn> : <Btn disabled={act.busy} onClick={() => void op('services.stop', s.id)}>Stop</Btn>}
-                      <Btn disabled={act.busy} onClick={() => void op('services.restart', s.id)}>Restart</Btn>
-                      <Btn onClick={() => void act.run(async () => setLogs({ id: s.id, lines: (await call<{ logs?: { at: string; stream: string; line: string }[] }>('services.list', { logsFor: s.id, logLines: 200 })).logs ?? [] }))}>Log</Btn>
+                      {s.state === 'stopped' || s.state === 'failed' ? <Btn disabled={act.busy} title={`Start ${s.name}`} onClick={() => void op('services.start', s.id)}>Start</Btn> : <Btn disabled={act.busy} title={`Stop ${s.name} (FM1box started it)`} onClick={() => void op('services.stop', s.id)}>Stop</Btn>}
+                      <Btn disabled={act.busy} title={`Stop and start ${s.name} again`} onClick={() => void op('services.restart', s.id)}>Restart</Btn>
+                      <Btn title={`Show the last 200 output lines of ${s.name}`} onClick={() => void act.run(async () => setLogs({ id: s.id, lines: (await call<{ logs?: { at: string; stream: string; line: string }[] }>('services.list', { logsFor: s.id, logLines: 200 })).logs ?? [] }))}>Log</Btn>
                     </div>
                   ) : <span className="fm-rt-muted">not managed by FM1box</span>}
                 </td>
@@ -1093,11 +1216,11 @@ function AiTab({ view, reload, job, onModelRoleChange }: { view: SettingsView; r
         return (
           <div key={`${role}:${cur?.providerId ?? ''}:${cur?.model ?? ''}`} className="fm-rt-field" data-role={role}>
             <label>{ROLE_LABELS[role]}</label>
-            <RoleEditor label={ROLE_LABELS[role]} providers={s.providers} current={cur} disabled={act.busy} onSave={(p, m) => void setRole(role, p, m)} />
+            <RoleEditor role={role} label={ROLE_LABELS[role]} providers={s.providers} current={cur} disabled={act.busy} onSave={(p, m) => void setRole(role, p, m)} />
           </div>
         );
       })}
-      <p className="fm-rt-muted">Switching takes effect for the next request. On an 8 GB card models load one at a time.</p>
+      <p className="fm-rt-muted" data-testid="roles-note">These choices are recorded, and the smoke test checks the assistant / coding model. The Assistant panel of this build does not read them yet: it chooses its model provider itself. On an 8 GB card models load one at a time.</p>
       <ErrorBox error={act.error} />
       <h3>Recommended for this computer</h3>
       {rec ? (
@@ -1110,23 +1233,49 @@ function AiTab({ view, reload, job, onModelRoleChange }: { view: SettingsView; r
       ) : plan.error ? <ErrorBox error={plan.error} onRetry={plan.reload} /> : <p className="fm-rt-muted">Loading…</p>}
       <h3>Download models</h3>
       {plan.data ? <ProvisionPanel plan={plan.data} job={job} only={(st) => st.dependency === 'ollama' || st.dependency === 'model'} reload={() => { plan.reload(); ollama.reload(); }} /> : null}
+      <h3>Import a GGUF file</h3>
+      <GgufImport onImported={() => ollama.reload()} />
       <h3>Services</h3>
-      <ServicesPanel />
+      <ServicesPanel onChanged={reload} />
+      <p className="fm-rt-muted">Acceleration: Ollama picks CUDA, ROCm / Vulkan or Metal itself when a usable GPU and driver are present, and runs on the processor otherwise. FM1box does not override that choice; its model recommendation assumes processor-only speed when no acceleration was verified on this computer.</p>
+    </div>
+  );
+}
+
+/** Import a local .gguf file into the Ollama FM1box uses (models.importGguf); nothing is downloaded. */
+function GgufImport({ onImported }: { onImported: () => void }) {
+  const [file, setFile] = useState('');
+  const [name, setName] = useState('');
+  const [result, setResult] = useState<{ ok: boolean; name: string; problems: string[]; output: string } | null>(null);
+  const act = useAction();
+  return (
+    <div data-testid="gguf-import">
+      <div className="fm-rt-row">
+        <input className="fm-rt-input fm-rt-grow" aria-label="GGUF file" title="Full path of a .gguf model file on this computer" placeholder="path to a .gguf file" value={file} onChange={(e) => setFile(e.target.value)} />
+        <input className="fm-rt-input" style={{ width: 170 }} aria-label="Model name" title="Name the model gets in Ollama, for example my-model:q4" placeholder="name, e.g. my-model:q4" value={name} onChange={(e) => setName(e.target.value)} />
+        <Btn disabled={act.busy || !file.trim() || !name.trim()} data-testid="gguf-import-run" title="Check the file is GGUF, then add it to Ollama with “ollama create” (local only, nothing is downloaded)"
+          onClick={() => void act.run(async () => { const r = await call<{ ok: boolean; name: string; problems: string[]; output: string }>('models.importGguf', { path: file.trim(), name: name.trim() }); setResult(r); if (r.ok) onImported(); })}>{act.busy ? 'Importing…' : 'Import'}</Btn>
+      </div>
+      <ErrorBox error={act.error} />
+      {result ? <div className="fm-rt-alert" role="status" data-testid="gguf-import-result" data-ok={result.ok} data-tone={result.ok ? 'ok' : 'danger'}>{result.ok ? `Imported as ${result.name}.` : `Not imported: ${result.problems.join('; ')}`}{result.output ? <div className="fm-rt-mono fm-rt-muted">{result.output.slice(-400)}</div> : null}</div> : null}
     </div>
   );
 }
 
 const ROLE_LABELS: Record<ModelRoleId, string> = { coding: 'Assistant / coding', vision: 'Images', planning: 'Planning', embedding: 'Document search' };
 
-function RoleEditor({ label, providers, current, disabled, onSave }: { label: string; providers: Settings['providers']; current: { providerId: string; model: string } | null; disabled: boolean; onSave: (providerId: string, model: string) => void }) {
+function RoleEditor({ role, label, providers, current, disabled, onSave }: { role: ModelRoleId; label: string; providers: Settings['providers']; current: { providerId: string; model: string } | null; disabled: boolean; onSave: (providerId: string, model: string) => void }) {
   const [provider, setProvider] = useState(current?.providerId ?? '');
   const [model, setModel] = useState(current?.model ?? '');
   const dirty = provider !== (current?.providerId ?? '') || model !== (current?.model ?? '');
   return (
-    <div className="fm-rt-row" style={{ margin: 0 }}>
-      <select value={provider} aria-label={`${label}: endpoint`} title={`Endpoint that serves the ${label.toLowerCase()} model`} onChange={(e) => setProvider(e.target.value)}><option value="">Not set</option>{providers.map((p) => <option key={p.id} value={p.id}>{p.label || p.id}</option>)}</select>
-      <input className="fm-rt-input fm-rt-grow" list="fm-rt-models" placeholder="model" aria-label={`${label}: model`} title="Model name on that endpoint (for example qwen3:4b)" value={model} onChange={(e) => setModel(e.target.value)} />
-      <Btn disabled={disabled || !dirty} title={`Use this model for ${label.toLowerCase()} from the next request on`} onClick={() => onSave(provider, model)}>Apply</Btn>
+    <div>
+      <div className="fm-rt-row" style={{ margin: 0 }}>
+        <select value={provider} aria-label={`${label}: endpoint`} title={`Endpoint that serves the ${label.toLowerCase()} model`} onChange={(e) => setProvider(e.target.value)}><option value="">Not set</option>{providers.map((p) => <option key={p.id} value={p.id}>{p.label || p.id}</option>)}</select>
+        <input className="fm-rt-input fm-rt-grow" list="fm-rt-models" placeholder="model" aria-label={`${label}: model`} title="Model name on that endpoint (for example qwen3:4b)" value={model} onChange={(e) => setModel(e.target.value)} />
+        <Btn disabled={disabled || !dirty} title={`Record this model for ${label.toLowerCase()} (the Assistant panel of this build does not read it yet)`} onClick={() => onSave(provider, model)}>Apply</Btn>
+      </div>
+      {role !== 'embedding' ? <ModelTest providerId={provider} model={model} testId={`role-test-${role}`} /> : null}
     </div>
   );
 }
@@ -1144,6 +1293,8 @@ function DependenciesTab({ job }: { job: ProvisionJobStatus | null }) {
       {plan.data ? <ProvisionPanel plan={plan.data} job={job} only={(s) => s.dependency === 'ollama' || s.dependency === 'zig'} reload={() => { plan.reload(); deps.reload(); }} /> : null}
       <h3>You provide</h3>
       {plan.data ? <ImportsPanel plan={plan.data} reload={() => { plan.reload(); deps.reload(); }} /> : null}
+      <h3>Shipped with FM1box</h3>
+      <ComponentsPanel />
     </div>
   );
 }
@@ -1184,17 +1335,63 @@ function DiagnosticsTab() {
           <Btn title="Open the first-run setup wizard at its current step" onClick={() => dialog.show('runtime.setup')}>Open the setup wizard</Btn>
         </>
       ) : <ErrorBox error={setup.error} onRetry={setup.reload} />}
-      <h3>Uninstalling FM1box</h3>
-      {uninstall.data ? (
-        <div className="fm-rt-card" data-testid="uninstall-plan">
-          <strong>Always kept</strong>
-          <ul data-section="preserves">{uninstall.data.preserves.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{p.path ? <> — <span className="fm-rt-mono">{p.path}</span></> : null}<div className="fm-rt-muted">{p.why}</div></li>)}</ul>
-          <strong>Removed</strong>
-          <ul data-section="removes">{uninstall.data.removes.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{p.path ? <> — <span className="fm-rt-mono">{p.path}</span></> : null}</li>)}</ul>
-          {uninstall.data.optional.length ? <><strong>Your choice</strong><ul data-section="optional">{uninstall.data.optional.map((p) => <li key={`${p.what}${p.path}`}>{p.what} — <span className="fm-rt-mono">{p.path}</span><div className="fm-rt-muted">{p.why}</div></li>)}</ul></> : null}
-          {uninstall.data.notes.map((n) => <p key={n} className="fm-rt-muted">{n}</p>)}
+      <h3>Before uninstalling: remove FM1box data</h3>
+      {uninstall.data ? <RemoveData plan={uninstall.data} /> : <ErrorBox error={uninstall.error} onRetry={uninstall.reload} />}
+    </div>
+  );
+}
+
+const itemPath = (p: UninstallItem): ReactNode => (p.path ? <> — <span className="fm-rt-mono">{p.path}{p.files ? ` (${p.files.join(', ')})` : ''}</span></> : null);
+
+/**
+ * The removal plan and the action that carries it out (app.removeData). Nothing is deleted until the
+ * operator ticks the confirmation and presses "Delete now"; the workspace is never part of it.
+ */
+function RemoveData({ plan }: { plan: UninstallPlan }) {
+  const [ticked, setTicked] = useState<Partial<Record<RemovableId, boolean>>>({});
+  const [confirm, setConfirm] = useState(false);
+  const [done, setDone] = useState<RemoveDataResult | null>(null);
+  const act = useAction();
+  const include = plan.optional.filter((o) => o.id && ticked[o.id]).map((o) => o.id!);
+  return (
+    <div className="fm-rt-card" data-testid="uninstall-plan" data-installer-removes-app-data={String(plan.installerRemovesAppData)}>
+      {plan.notes.map((n) => <p key={n} className="fm-rt-muted">{n}</p>)}
+      <strong>Always kept</strong>
+      <ul data-section="preserves">{plan.preserves.map((p) => <li key={`${p.what}${p.path}`}>{p.what}{itemPath(p)}<div className="fm-rt-muted">{p.why}</div></li>)}</ul>
+      <strong>Deleted by “Remove FM1box data”</strong>
+      <ul data-section="removes">{plan.removes.map((p) => <li key={`${p.id}${p.path}`} data-item={p.id}>{p.what}{itemPath(p)}</li>)}</ul>
+      {plan.optional.length ? (
+        <>
+          <strong>Deleted only if you tick them</strong>
+          <ul data-section="optional" style={{ listStyle: 'none', paddingLeft: 0 }}>
+            {plan.optional.map((p) => (
+              <li key={`${p.id}${p.path}`} data-item={p.id}>
+                <label className="fm-rt-check" style={{ margin: 0 }}>
+                  <input type="checkbox" title={`Also delete: ${p.what}`} checked={!!(p.id && ticked[p.id])} disabled={!!done} onChange={(e) => setTicked((t) => ({ ...t, [p.id!]: e.target.checked }))} />
+                  <span>{p.what}{itemPath(p)}<div className="fm-rt-muted">{p.why}</div></span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {done ? (
+        <div className="fm-rt-alert" data-tone={done.failed.length ? 'danger' : 'ok'} role="status" data-testid="remove-data-result" data-removed={done.removed.map((r) => r.id).join(' ')} data-failed={done.failed.map((f) => f.id).join(' ')}>
+          <strong>Deleted: {done.removed.map((r) => r.what).join('; ') || 'nothing'}.</strong>
+          {done.failed.length ? <div>Not deleted: {done.failed.map((f) => `${f.what} (${f.error})`).join('; ')}</div> : null}
+          <div>Quit FM1box now. Until you do, the lines it logs go to a new log file. The next start begins with first-run setup; your projects are still in the workspace folder.</div>
         </div>
-      ) : <ErrorBox error={uninstall.error} onRetry={uninstall.reload} />}
+      ) : (
+        <>
+          <label className="fm-rt-check">
+            <input type="checkbox" data-testid="remove-data-confirm" title="Confirm that the items listed above are deleted" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
+            <span>Delete the items listed under “Deleted by Remove FM1box data”{include.length ? ' and the ticked ones' : ''}. Stored credentials cannot be recovered. Your projects are kept.</span>
+          </label>
+          <Btn kind="danger" data-testid="remove-data-run" disabled={!confirm || act.busy} title="Delete the listed FM1box data now (needs the confirmation above); FM1box must be restarted afterwards"
+            onClick={() => void act.run(async () => setDone(await call<RemoveDataResult>('app.removeData', { consent: true, include })))}>Delete now</Btn>
+        </>
+      )}
+      <ErrorBox error={act.error} />
     </div>
   );
 }

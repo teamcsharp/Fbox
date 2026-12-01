@@ -648,6 +648,34 @@ export function buildUninstallPlan(input: UninstallInput): UninstallPlan {
   return { removes, preserves, optional, installerRemovesAppData: installer, notes };
 }
 
+/** What "Remove FM1box data" (app.removeData) did, item by item. */
+export interface RemoveDataResult {
+  removed: { id: string; path: string | null; what: string }[];
+  /** Listed but not removed (for example a file another program still holds open), with the reason. */
+  failed: { id: string; path: string | null; what: string; error: string }[];
+  /** Credential names that were deleted from the credential store. */
+  credentialsDeleted: string[];
+  /** FM1box must be restarted: its in-memory state still describes the deleted data. */
+  restartRequired: true;
+}
+
+/** A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies. */
+export interface BundledComponent {
+  id: string;
+  name: string;
+  /** What it is needed for, in the operator's words. */
+  purpose: string;
+  /** Absolute path of the file or folder in the installed app. */
+  path: string;
+}
+
+/** Result of `system.components` (`injected: false` when the desktop did not list its components). */
+export interface ComponentsReport {
+  injected: boolean;
+  checkedAt: string;
+  components: (BundledComponent & { state: 'found' | 'missing'; bytes: number | null })[];
+}
+
 /** Result of the `setup.state` / `setup.advance` / `setup.repair` tools. */
 export interface SetupView {
   state: WizardState;

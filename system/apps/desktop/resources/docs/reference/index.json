@@ -40,8 +40,8 @@
   {
    "package": "@fm1box/composer",
    "file": "composer.json",
-   "exports": 98,
-   "documented": 97
+   "exports": 99,
+   "documented": 98
   },
   {
    "package": "@fm1box/docs",

@@ -205,7 +205,7 @@ function renderScreen(project: Project, screenId: string, size: { width: number;
   }
   let frame: ScreenFrame;
   try {
-    const px = renderToBuffer(compileScreen(patched, screenId, { assets: {} }));
+    const px = renderToBuffer(compileScreen(patched, screenId, { assets: images }));
     if (px.length !== size.width * size.height) throw new Error(`renderer produced ${px.length} pixels, expected ${size.width}x${size.height}`);
     frame = { pixels: px, placeholder: false };
   } catch (err) {

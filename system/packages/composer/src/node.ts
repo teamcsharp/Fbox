@@ -27,6 +27,7 @@ import { STATE_BINDINGS, generateComposition, type GenerationReport } from './ad
 import { combineLicences, spdxOf } from './licence.ts';
 import { feTablesHeader } from './fetables.ts';
 import { DEV_SYSTEM_DIR, findZig } from './verify.ts';
+import { runVerification } from './verify-run.ts';
 
 /** One analysis of the anatomy cache index (the fields the composer reads). */
 export interface IndexEntry { key: string; firmwareId: string; name: string; version: string; world: string; hasSource: boolean; hasBinary: boolean; capabilityClass: string; sourceRoot: string | null; packagePath: string | null }
@@ -555,7 +556,6 @@ export class ComposerService {
   }
 
   async verify(opts: { ids?: string[]; elements?: string[]; levels?: Array<'component' | 'integration' | 'regression'>; record?: boolean; build?: boolean }, ctx: ToolContext): Promise<Record<string, unknown>> {
-    const { runVerification } = await import('./verify-run.ts');
     return runVerification(this, opts, ctx);
   }
 

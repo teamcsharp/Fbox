@@ -19,7 +19,7 @@ import {
 import { summarizeSystem, type KnownUsbDevice, type SystemInfo, type SystemSummary } from '../system';
 import {
   WIZARD_STEP_INFO, buildDiagnosticsBundle, buildUninstallPlan, restoreWizardState, runSmokeTest, wizardReducer, wizardView,
-  type DiagnosticsBundle, type LogLine, type RemovableId, type SmokeCheckId, type SmokeChecks, type SmokeReport, type UninstallPlan, type WizardEvent, type WizardState,
+  type BundledComponent, type ComponentsReport, type DiagnosticsBundle, type LogLine, type RemovableId, type RemoveDataResult, type SmokeCheckId, type SmokeChecks, type SmokeReport, type UninstallPlan, type WizardEvent, type WizardState,
   type SetupView, type WizardStepId,
 } from '../wizard';
 import { defaultOllamaModelsDir, detectSystem } from './detect';
@@ -79,33 +79,7 @@ export interface RuntimeHost {
   installer?: { removesAppData: boolean | null };
 }
 
-/** A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies. */
-export interface BundledComponent {
-  id: string;
-  name: string;
-  /** What it is needed for, in the operator's words. */
-  purpose: string;
-  /** Absolute path of the file or folder in the installed app. */
-  path: string;
-}
-
-/** Result of checking the bundled components (`injected: false` when the desktop did not list them). */
-export interface ComponentsReport {
-  injected: boolean;
-  checkedAt: string;
-  components: (BundledComponent & { state: 'found' | 'missing'; bytes: number | null })[];
-}
-
-/** What "Remove FM1box data" did, item by item. */
-export interface RemoveDataResult {
-  removed: { id: string; path: string | null; what: string }[];
-  /** Listed but kept (for example a file another program still holds open). */
-  failed: { id: string; path: string | null; what: string; error: string }[];
-  /** Credential names that were deleted from the credential store. */
-  credentialsDeleted: string[];
-  /** FM1box must be restarted: its in-memory state still describes the deleted data. */
-  restartRequired: true;
-}
+export type { BundledComponent, ComponentsReport, RemoveDataResult } from '../wizard';
 
 /** Capabilities owned by other packages, injected by the desktop app. All optional: a missing one is reported, never faked. */
 export interface RuntimeDeps {

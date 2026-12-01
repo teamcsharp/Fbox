@@ -1,0 +1,467 @@
+{
+  "product": "FM1box",
+  "version": "0.1.0",
+  "platform": "win32",
+  "arch": "x64",
+  "electron": "45.5.0",
+  "ranAt": "2026-12-01T17:09:57.620Z",
+  "totalMs": 19870,
+  "summary": {
+    "pass": 12,
+    "fail": 0,
+    "skipped": 1
+  },
+  "checks": [
+    {
+      "id": "renderer",
+      "title": "Renderer loads in the sandbox with the bridge",
+      "status": "pass",
+      "ms": 49,
+      "detail": {
+        "url": "fm1box://app/index.html"
+      }
+    },
+    {
+      "id": "app.info",
+      "title": "Application and runtime versions",
+      "status": "pass",
+      "ms": 1,
+      "detail": {
+        "name": "FM1box",
+        "version": "0.1.0",
+        "platform": "win32",
+        "arch": "x64",
+        "electron": "45.5.0",
+        "chrome": "156.0.8078.109",
+        "node": "24.22.3",
+        "packaged": true,
+        "userData": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exetest/u",
+        "skipFirstRunSetup": true
+      }
+    },
+    {
+      "id": "system.detect",
+      "title": "Hardware detection",
+      "status": "pass",
+      "ms": 6329,
+      "detail": {
+        "os": "Windows 11 Pro (10.0.22621)",
+        "arch": "x64",
+        "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
+        "ramGiB": 63.7,
+        "gpus": [
+          {
+            "name": "NVIDIA GeForce RTX 3070",
+            "memoryGiB": 8,
+            "memoryKind": "dedicated",
+            "driver": "617.14"
+          }
+        ],
+        "acceleration": [
+          "cuda",
+          "vulkan",
+          "cpu"
+        ],
+        "disks": [
+          {
+            "role": "workspace",
+            "path": "C:\\Users\\Ehm Ecks\\Documents\\FM1box",
+            "freeGiB": 197.2
+          },
+          {
+            "role": "models",
+            "path": "E:\\_ai models\\",
+            "freeGiB": 282
+          },
+          {
+            "role": "cache",
+            "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exetest\\u\\cache",
+            "freeGiB": 197.2
+          },
+          {
+            "role": "appData",
+            "path": "C:/Users/EHMECK~1/AppData/Local/Temp/claude/254e7990988b8c27/41add440-baf9-4cf0-95bd-bf3bd0da1f3b/scratchpad/exetest/u",
+            "freeGiB": 197.2
+          }
+        ],
+        "audioEndpoints": 8,
+        "midiEndpoints": 5,
+        "usbDevices": 37,
+        "warnings": 0
+      }
+    },
+    {
+      "id": "system.dependencies",
+      "title": "Existing tools discovery",
+      "status": "pass",
+      "ms": 13288,
+      "detail": {
+        "discoveredAt": "2026-12-01T17:09:57.416Z",
+        "dependencies": [
+          {
+            "id": "ollama",
+            "name": "Ollama",
+            "state": "outdated",
+            "need": "required",
+            "version": "0.22.1",
+            "detail": "Existing Ollama 0.22.1 (running at http://127.0.0.1:11434, 4 model(s)) is too old for qwen3.5:4b-q4_K_M, which needs Ollama >= 0.30.0.",
+            "remediation": "FM1box can install a managed copy of Ollama 0.40.19 side by side (your existing install and its models are not touched). Alternatively update your own Ollama, or pick a model that runs on 0.22.1.",
+            "models": [
+              "qwen3:4b",
+              "llama3:8b",
+              "deepseek-r1:8b",
+              "deepseek-r1:14b"
+            ]
+          },
+          {
+            "id": "blender",
+            "name": "Blender",
+            "state": "found",
+            "need": "optional",
+            "version": "5.4.0",
+            "detail": "Blender 5.4.0 (3 installs found; using the newest).",
+            "remediation": ""
+          },
+          {
+            "id": "ghidra",
+            "name": "Ghidra",
+            "state": "missing",
+            "need": "restricted",
+            "version": null,
+            "detail": "Ghidra was not found. It is only needed for binary disassembly/decompilation in Firmware Anatomy.",
+            "remediation": "Download Ghidra from https://github.com/NationalSecurityAgency/ghidra/releases, unpack it anywhere and point FM1box at the folder (Settings → Dependencies → Import), or set GHIDRA_INSTALL_DIR."
+          },
+          {
+            "id": "java",
+            "name": "Java (JDK)",
+            "state": "missing",
+            "need": "optional",
+            "version": null,
+            "detail": "Java (JDK) was not found (needed only to run Ghidra).",
+            "remediation": "Install a JDK 21 (for example Eclipse Temurin) if you want to use Ghidra."
+          },
+          {
+            "id": "zig",
+            "name": "zig toolchain",
+            "state": "missing",
+            "need": "required",
+            "version": null,
+            "detail": "zig toolchain was not found (host and WASM builds).",
+            "remediation": "FM1box can download the official zig toolchain from ziglang.org (checksum-verified) into its tools directory: Setup → Firmware tooling."
+          },
+          {
+            "id": "git",
+            "name": "Git",
+            "state": "found",
+            "need": "optional",
+            "version": "2.38.1",
+            "detail": "Git 2.38.1 (2 installs found; using the newest).",
+            "remediation": ""
+          },
+          {
+            "id": "python",
+            "name": "Python",
+            "state": "found",
+            "need": "optional",
+            "version": "3.12.5",
+            "detail": "Python 3.12.5 (3 installs found; using the newest).",
+            "remediation": ""
+          },
+          {
+            "id": "c-compiler",
+            "name": "C/C++ compiler",
+            "state": "found",
+            "need": "optional",
+            "version": "16.11.35706.149",
+            "detail": "MSVC (Visual Studio Build Tools 2019) 16.11.35706.149; MSVC (Visual Studio Build Tools 2022) 17.12.35707.178; MSVC (Visual Studio Community 2022) 17.10.35122.118",
+            "remediation": ""
+          },
+          {
+            "id": "docker",
+            "name": "Docker",
+            "state": "found",
+            "need": "optional",
+            "version": "27.4.0",
+            "detail": "Docker 27.4.0. The Docker daemon is not running.",
+            "remediation": ""
+          },
+          {
+            "id": "jieli-toolchain",
+            "name": "JieLi pi32v2 toolchain",
+            "state": "missing",
+            "need": "restricted",
+            "version": null,
+            "detail": "No JieLi toolchain folder is configured.",
+            "remediation": "Install JieLi Windows toolchain 2.5.3 yourself (see the official FM-1 SDK README) and import its `pi32` folder (normally C:\\JL\\pi32) in Settings → Dependencies. FM1box does not redistribute it: its licence terms are unknown."
+          }
+        ]
+      }
+    },
+    {
+      "id": "tools",
+      "title": "Tool registry",
+      "status": "pass",
+      "ms": 17,
+      "detail": {
+        "tools": 309
+      }
+    },
+    {
+      "id": "project",
+      "title": "Create, edit, undo and save a project",
+      "status": "pass",
+      "ms": 19,
+      "detail": {
+        "id": "prj_mx4yctvl139ix0",
+        "name": "Self test",
+        "revision": 1,
+        "hardwareProfileId": "fm1",
+        "screens": [
+          {
+            "id": "scr_mx4yctvs25v773",
+            "name": "Main",
+            "kind": "screen",
+            "widgets": 0
+          }
+        ],
+        "initialScreen": "scr_mx4yctvs25v773",
+        "transitions": 0,
+        "instruments": [],
+        "graphs": [],
+        "motions": [],
+        "assets": [],
+        "firmware": []
+      }
+    },
+    {
+      "id": "screen.render",
+      "title": "Render a screen to pixels",
+      "status": "pass",
+      "ms": 35,
+      "detail": {
+        "path": "reports/screen-main-scr-mx4yctvs25v773.png",
+        "absolutePath": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\claude\\254e7990988b8c27\\41add440-baf9-4cf0-95bd-bf3bd0da1f3b\\scratchpad\\exetest\\w\\Self-test\\reports\\screen-main-scr-mx4yctvs25v773.png",
+        "sha256": "6f38604d7f7e08e4176bb58088338e3a1778f7897b9816c266640aff4c001bfe",
+        "pixelHash": "f932e0effb03428e",
+        "width": 240,
+        "height": 240,
+        "pngBytes": 317,
+        "nonBackgroundPixels": 79,
+        "bandRows": 16,
+        "contentBands": "100000000000000",
+        "bandPixels": [
+          79,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bandRenderMatchesFullRender": true,
+        "liveBindings": 0
+      }
+    },
+    {
+      "id": "budget",
+      "title": "Hardware budget",
+      "status": "pass",
+      "ms": 27,
+      "detail": {
+        "deployable": false,
+        "state": "unbuilt",
+        "blockers": [
+          "No measured build: build the project so flash and RAM use are measured from the linker map before deploying."
+        ],
+        "warnings": [
+          "Not measured: heap high-water mark, stack high-water mark, CPU load. They are unknown, so the verdict does not cover them; run a runtime test in the emulator or on a device to measure them."
+        ],
+        "unknown": [
+          "dynamicRam",
+          "stack",
+          "dspCpu"
+        ],
+        "lines": [
+          {
+            "category": "appFlash",
+            "used": 833,
+            "limit": 453921,
+            "percent": 0.2,
+            "source": "estimate",
+            "status": "ok",
+            "top": [
+              {
+                "label": "Font \"6x8\"",
+                "value": 776
+              },
+              {
+                "label": "Screen \"Main\"",
+                "value": 57
+              }
+            ]
+          },
+          {
+            "category": "staticRam",
+            "used": 0,
+            "limit": 523596,
+            "percent": 0,
+            "source": "estimate",
+            "status": "ok",
+            "top": []
+          },
+          {
+            "category": "dynamicRam",
+            "used": null,
+            "limit": null,
+            "percent": null,
+            "source": "unknown",
+            "status": "unknown",
+            "top": []
+          },
+          {
+            "category": "stack",
+            "used": null,
+            "limit": null,
+            "percent": null,
+            "source": "unknown",
+            "status": "unknown",
+            "top": []
+          },
+          {
+            "category": "audioBuffers",
+            "used": 1024,
+            "limit": 523596,
+            "percent": 0.2,
+            "source": "estimate",
+            "status": "ok",
+            "top": [
+              {
+                "label": "Output block buffer",
+                "value": 1024
+              }
+            ]
+          },
+          {
+            "category": "graphics",
+            "used": 7680,
+            "limit": 523596,
+            "percent": 1.5,
+            "source": "estimate",
+            "status": "ok",
+            "top": [
+              {
+                "label": "Display band buffer",
+                "value": 7680
+              }
+            ]
+          },
+          {
+            "category": "storage",
+            "used": 0,
+            "limit": 453921,
+            "percent": 0,
+            "source": "estimate",
+            "status": "ok",
+            "top": []
+          },
+          {
+            "category": "dspCpu",
+            "used": null,
+            "limit": 1,
+            "percent": null,
+            "source": "unknown",
+            "status": "unknown",
+            "top": []
+          }
+        ],
+        "ramTotal": {
+          "used": 8704,
+          "limit": 523596,
+          "fraction": 0.01662350361729272,
+          "status": "ok",
+          "includesUnknown": true
+        },
+        "suggestions": [],
+        "measuredBuildAt": null,
+        "measuredRuntimeAt": null,
+        "buildStale": false,
+        "runtimeStale": false
+      }
+    },
+    {
+      "id": "dsp",
+      "title": "Render audio from a built-in instrument",
+      "status": "pass",
+      "ms": 77,
+      "detail": {
+        "instrument": "fm1box.fmBell",
+        "audio": {
+          "path": "reports/audio/fm-bell-097c8cf0.wav",
+          "sha256": "097c8cf0a7b27e89ab522581c6aa707b771c61f7e68db139152c83e18ab8adca",
+          "bytes": 105884,
+          "bits": 16,
+          "sampleRate": 44100,
+          "frames": 26460,
+          "graphId": "gr_mx4ycty558yx4m",
+          "voices": 8,
+          "events": 2,
+          "analysis": {
+            "seconds": 0.6,
+            "peakDb": -12.6,
+            "rmsDb": -21,
+            "peak": 0.2349,
+            "rms": 0.089,
+            "dcOffset": 0.00001,
+            "clipping": 0,
+            "spectralPeakHz": 654.59,
+            "fundamentalHz": 130.82,
+            "onsets": [
+              0
+            ],
+            "onsetCount": 1,
+            "silent": false
+          },
+          "fidelity": "Host simulation from the shared DSP kernels (not a device recording)."
+        }
+      }
+    },
+    {
+      "id": "hub",
+      "title": "Firmware catalogs offline",
+      "status": "pass",
+      "ms": 6,
+      "detail": {
+        "felucca": 159
+      }
+    },
+    {
+      "id": "emulator",
+      "title": "Boot a firmware in the emulator",
+      "status": "skipped",
+      "ms": 0,
+      "detail": "no firmware package in the local library"
+    },
+    {
+      "id": "inference",
+      "title": "Local inference providers",
+      "status": "pass",
+      "ms": 0,
+      "detail": []
+    },
+    {
+      "id": "offline",
+      "title": "Strict offline refuses network tools",
+      "status": "pass",
+      "ms": 17,
+      "detail": "denied"
+    }
+  ]
+}

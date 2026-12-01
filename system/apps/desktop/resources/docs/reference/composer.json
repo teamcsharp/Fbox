@@ -188,7 +188,7 @@
     {
      "name": "mergeRanges",
      "kind": "function",
-     "line": 598,
+     "line": 599,
      "documented": true,
      "summary": "Merge overlapping / adjacent line ranges.",
      "signature": "function mergeRanges(rs: Array<[number, number]>): Array<[number, number]>",
@@ -197,7 +197,7 @@
     {
      "name": "proposeReimplementation",
      "kind": "function",
-     "line": 610,
+     "line": 611,
      "documented": true,
      "summary": "The FM1box-native replacement the composer proposes for a role (no code of the original is used).",
      "signature": "function proposeReimplementation(role: ElementRole, entity: Pick<Entity, 'name' | 'summary'>, widgetScreenId: string | null): ReimplementationProposal",
@@ -789,9 +789,18 @@
      "tags": []
     },
     {
-     "name": "TOLERANCES",
+     "name": "SCREEN_KEY",
      "kind": "const",
      "line": 24,
+     "documented": true,
+     "summary": "Panel key the screen regression holds (key.07 = C4 at octave 0).",
+     "signature": "const SCREEN_KEY",
+     "tags": []
+    },
+    {
+     "name": "TOLERANCES",
+     "kind": "const",
+     "line": 26,
      "documented": true,
      "summary": "Tolerances (explicit, recorded with every result).",
      "signature": "const TOLERANCES",
@@ -800,7 +809,7 @@
     {
      "name": "runVerification",
      "kind": "function",
-     "line": 35,
+     "line": 38,
      "documented": true,
      "summary": "Run the checks; returns the summary, the checks and (record) where the record and the project tests went.",
      "signature": "async function runVerification(s: ComposerService, opts: { ids?: string[]; elements?: string[]; levels?: Array<'component' | 'integration' | 'regression'>; record?: boolean; build?: boolean }, ctx: ToolContext): Promise<Record<string, unkno",

@@ -97,6 +97,9 @@ in several visual styles (Help → Changelog, or the FM1box icon in the top-left
 - tools: twin.capture.devices, twin.capture.start, twin.capture.status, twin.capture.stop and twin.capture.compare for the assistant and scripts
 - docs: docstrings and tooltips across the core, editor kit, assistant, instruments and app shell (feeds the generated reference)
 - budget: a measured CPU with no headroom or audio underruns on the current design now block deployment; the verdict names unmeasured lines (heap, stack, CPU) instead of claiming a full pass; app flash is judged against the measured package's own app slot when the build states it; builds and runtime runs that do not name their design no longer count as current
+- canvas: hardware navigation preview in the screen editor - a virtual encoder, direction buttons, push, back and a Shift modifier (or arrows, Enter, Esc, comma and period) move the focus through the screen's focus order and turn value widgets; the preview is never saved to the project
+- canvas: new screen.duplicateWidgets tool copies widgets with their bindings and group children the way Copy/Paste, Duplicate (Ctrl+D) and Cut+Paste do in the editor
+- canvas: switching on Map range in the binding editor now starts from the source's own range (0..127 for a MIDI CC, the parameter's min..max) instead of 0..1, so the bound widget looks the same before and after
 
 ### Fixes
 - Settings: an API key typed for an endpoint (or stored as a credential) no longer appears in the tool-call log; it is kept only in the operating system's credential storage

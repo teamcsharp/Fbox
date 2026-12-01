@@ -235,9 +235,10 @@ export function planExtraction(input: PlanInput): ExtractionPlan {
         if (fn.line > e.endLine || fn.endLine < e.line) continue;
         for (const c of fn.controls) {
           if (wanted.size && !wanted.has(c.control)) continue;
-          const key = `${c.control}@${c.line}`;
-          if (base.requires.controls.some((x) => `${x.control}@${x.where.split(':').pop()}` === key)) continue;
-          base.requires.controls.push({ control: c.control, mappedTo: input.controls ? mapControlName(c.control, input.controls) : null, via: c.via, action: c.action.slice(0, 120), where: `${files[fi]!.path}:${c.line}` });
+          const mappedTo = input.controls ? mapControlName(c.control, input.controls) : null;
+          // one row per control: the first use is the assignment (later uses forward it, e.g. to a link or LED)
+          if (base.requires.controls.some((x) => x.control === c.control)) continue;
+          base.requires.controls.push({ control: c.control, mappedTo, via: c.via, action: c.action.slice(0, 120), where: `${files[fi]!.path}:${c.line}` });
         }
       }
     }
@@ -562,7 +563,7 @@ export function planExtraction(input: PlanInput): ExtractionPlan {
       if (libcMissing.length) reasons.push(`C library calls without a target implementation: ${libcMissing.map((r) => r.symbol).join(', ')}.`);
     }
   }
-  if (role === 'control-map' && verdict !== 'blocked') reasons.push(`Its control assignments (${base.requires.controls.length}) can also be copied as data into the project's control map (no code).`);
+  if (base.requires.controls.length && verdict !== 'blocked') reasons.push(`Its control assignments (${base.requires.controls.length}) can also be copied as data into the project's control map (no code).`);
   caveats.push('Call and reference edges are name-based; macros are not expanded and both sides of #if are followed (over-approximation).');
   if (model.functions.some((f) => memberNames.has(f.name) && f.indirectCalls > 0)) caveats.push('Some copied functions call through pointers: their targets are followed only where a copied table names them.');
   const confidence = entity.confidence === 'verified-source' && verdict !== 'blocked' ? 'inferred' : entity.confidence === 'unknown' ? 'unknown' : 'inferred';

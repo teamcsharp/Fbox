@@ -1659,36 +1659,9 @@
      "tags": []
     },
     {
-     "name": "BundledComponent",
-     "kind": "interface",
-     "line": 83,
-     "documented": true,
-     "summary": "A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies.",
-     "signature": "interface BundledComponent",
-     "tags": []
-    },
-    {
-     "name": "ComponentsReport",
-     "kind": "interface",
-     "line": 93,
-     "documented": true,
-     "summary": "Result of checking the bundled components (`injected: false` when the desktop did not list them).",
-     "signature": "interface ComponentsReport",
-     "tags": []
-    },
-    {
-     "name": "RemoveDataResult",
-     "kind": "interface",
-     "line": 100,
-     "documented": true,
-     "summary": "What \"Remove FM1box data\" did, item by item.",
-     "signature": "interface RemoveDataResult",
-     "tags": []
-    },
-    {
      "name": "RuntimeDeps",
      "kind": "interface",
-     "line": 111,
+     "line": 85,
      "documented": true,
      "summary": "Capabilities owned by other packages, injected by the desktop app. All optional: a missing one is reported, never faked.",
      "signature": "interface RuntimeDeps",
@@ -1697,7 +1670,7 @@
     {
      "name": "RuntimeError",
      "kind": "class",
-     "line": 142,
+     "line": 116,
      "documented": false,
      "summary": "",
      "signature": "class RuntimeError extends Error",
@@ -1706,7 +1679,7 @@
     {
      "name": "RuntimeService",
      "kind": "interface",
-     "line": 149,
+     "line": 123,
      "documented": false,
      "summary": "",
      "signature": "interface RuntimeService",
@@ -1715,7 +1688,7 @@
     {
      "name": "AddEndpointInput",
      "kind": "interface",
-     "line": 222,
+     "line": 196,
      "documented": false,
      "summary": "",
      "signature": "interface AddEndpointInput",
@@ -1724,7 +1697,7 @@
     {
      "name": "createRuntimeService",
      "kind": "function",
-     "line": 240,
+     "line": 214,
      "documented": false,
      "summary": "",
      "signature": "function createRuntimeService(host: RuntimeHost, deps: RuntimeDeps = {}): RuntimeService",
@@ -1733,7 +1706,7 @@
     {
      "name": "createMemoryHost",
      "kind": "function",
-     "line": 1095,
+     "line": 1069,
      "documented": true,
      "summary": "Temp-dir host for tests and headless tools: secrets live in memory only.",
      "signature": "function createMemoryHost(root: string, overrides: Partial<RuntimeHost> = {}): RuntimeHost &",
@@ -1742,7 +1715,7 @@
     {
      "name": "SettingsError",
      "kind": "const",
-     "line": 1115,
+     "line": 1089,
      "documented": false,
      "summary": "",
      "signature": "",
@@ -2817,7 +2790,7 @@
     {
      "name": "toneOf",
      "kind": "const",
-     "line": 114,
+     "line": 116,
      "documented": false,
      "summary": "",
      "signature": "const toneOf",
@@ -3171,9 +3144,36 @@
      "tags": []
     },
     {
-     "name": "SetupView",
+     "name": "RemoveDataResult",
      "kind": "interface",
      "line": 652,
+     "documented": true,
+     "summary": "What \"Remove FM1box data\" (app.removeData) did, item by item.",
+     "signature": "interface RemoveDataResult",
+     "tags": []
+    },
+    {
+     "name": "BundledComponent",
+     "kind": "interface",
+     "line": 663,
+     "documented": true,
+     "summary": "A file the desktop build ships (emulator, documentation, SDK reference inputs, recovery helper) that setup verifies.",
+     "signature": "interface BundledComponent",
+     "tags": []
+    },
+    {
+     "name": "ComponentsReport",
+     "kind": "interface",
+     "line": 673,
+     "documented": true,
+     "summary": "Result of `system.components` (`injected: false` when the desktop did not list its components).",
+     "signature": "interface ComponentsReport",
+     "tags": []
+    },
+    {
+     "name": "SetupView",
+     "kind": "interface",
+     "line": 680,
      "documented": true,
      "summary": "Result of the `setup.state` / `setup.advance` / `setup.repair` tools.",
      "signature": "interface SetupView",

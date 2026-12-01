@@ -20,7 +20,7 @@ import { createAnatomyService, registerAnatomyTools } from '@fm1box/anatomy/node
 import { registerSdkTools } from '@fm1box/sdk/node';
 import { registerTwinTools } from '@fm1box/twin/node';
 import { registerTestingTools } from '../../../apps/desktop/src/main/testing.ts';
-import { registerComposerTools } from './node.ts';
+import { compareImages, decodePng, registerComposerTools } from './node.ts';
 import { createLocalHost } from './local-host.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -86,10 +86,11 @@ async function main(): Promise<number> {
   const planC = await t('composer.plan', { key: analyses.dinghy!.key, entityId: 'input:dinghy-btn-oct-up', extraSeeds: ['BTN_OCT_DOWN'] });
   const examples: Record<string, unknown> = {};
   const felEntities = await t<{ items: Array<{ id: string; name: string; kind: string }> }>('anatomy.entities', { key: analyses.felucca!.key, kind: 'instrument', limit: 60 });
-  const felAnalog = felEntities.items.find((e) => /analog/i.test(e.name));
-  if (felAnalog) examples.feluccaAnalog = await t('composer.plan', { key: analyses.felucca!.key, entityId: felAnalog.id });
-  const felOther = felEntities.items.find((e) => /fm6|drum/i.test(e.name));
-  if (felOther) examples.feluccaInRepo = await t('composer.plan', { key: analyses.felucca!.key, entityId: felOther.id });
+  examples.feluccaAnalogNote = 'Felucca\'s own tree has no ANALOG entity to extract: firmware/engines/ (Felucca-Engines) is a git submodule that is not checked out, so the engine is taken from Felucca-Engines itself.';
+  const felFm6 = felEntities.items.find((e) => /fm6/i.test(e.id));
+  if (felFm6) examples.feluccaFm6 = await t('composer.plan', { key: analyses.felucca!.key, entityId: felFm6.id });
+  const felScreens = await t<{ items: Array<{ id: string; name: string; kind: string }> }>('anatomy.entities', { key: analyses.felucca!.key, kind: 'midi', limit: 60 });
+  if (felScreens.items[0]) examples.feluccaMidi = await t('composer.plan', { key: analyses.felucca!.key, entityId: felScreens.items[0].id });
   const stock = engine.list().filter((e) => e.firmwareId === 'mvave:fm-1-stock-firmware').pop();
   if (stock) {
     const ents = await t<{ items: Array<{ id: string; kind: string }> }>('anatomy.entities', { key: stock.key, limit: 200 });
@@ -123,6 +124,22 @@ async function main(): Promise<number> {
   const manifest = JSON.parse(readFileSync(join(projectDir, 'build', 'build-manifest.json'), 'utf8'));
   const status = await t('composer.status');
 
+  // ---- known difference, measured live: where a MIDI message came from is not part of fm1box_app.h ----------------
+  const midiDiff = await (async () => {
+    const shotOf = async (pkg: string, name: string): Promise<{ img: ReturnType<typeof decodePng>; path: string }> => {
+      const o = await t<{ sessionId: string }>('twin.open', { path: pkg, bootMs: 3000 });
+      try {
+        await t('twin.input', { sessionId: o.sessionId, script: [{ atMs: 0, midi: [0x90, 60, 100] }], settleMs: 400 });
+        const s = await t<{ path: string }>('twin.screenshot', { sessionId: o.sessionId, scale: 1, path: `reports/composer/screens/${name}.png` });
+        return { img: decodePng(new Uint8Array(readFileSync(s.path))), path: s.path };
+      } finally { await t('twin.close', { sessionId: o.sessionId }); }
+    };
+    const a = await shotOf(SOURCES.dinghy.pkg, 'known-diff-original-midi-note');
+    const b = await shotOf(join(projectDir, manifest.package.path), 'known-diff-composed-midi-note');
+    return { ...compareImages(a.img, b.img), explanation: 'A note from MIDI IN: the original Dinghy shows "TRS IN" (platform.c knows the jack the bytes came from); the composed page shows "USB IN" because fm1box_app.h delivers fm1box_app_midi() without its source, so the composer host cannot tell TRS from USB. Change request CR-SDK-COMPOSER-2. Not gated: the screen regression uses panel input.', screenshots: [a.path, b.path] };
+  })();
+  log('known difference (MIDI source)', { ratio: midiDiff.ratio, diffBox: midiDiff.diffBox });
+
   // ---- 6. evidence files -------------------------------------------------------------------------------------------
   mkdirSync(SHOTS, { recursive: true });
   const shots: Record<string, string> = {};
@@ -145,6 +162,7 @@ async function main(): Promise<number> {
     adapters: { mode: gen.mode, elements: gen.elements, controls: gen.controls, notes: gen.notes, problems: gen.problems, files: generatedFiles },
     build: { ok: manifest.ok, packageSha256: manifest.package?.sha256 ?? null, packageBytes: manifest.package?.bytes ?? null, appBytes: manifest.package?.appBytes ?? null, appSlot: manifest.package?.appSlot ?? null, toolchain: manifest.toolchain, platform: manifest.meta?.platform, durationMs: manifest.durationMs, compileSteps: manifest.steps.filter((s: any) => s.kind === 'compile').map((s: any) => s.label.replace(/^compile /, '')) },
     verification: { summary: verify.summary, tolerances: verify.tolerances, recordPath: verify.recordPath, checks: verify.checks },
+    knownDifferences: { midiSource: midiDiff },
     testsRun: { total: rerun.total, pass: rerun.pass, fail: rerun.fail, blocked: rerun.blocked, results: rerun.results },
     screenshots: shots,
     notes: [

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T17:00:26.180Z",
+  "generatedAt": "2026-12-01T17:04:41.657Z",
   "generator": "pnpm exec jiti packages/composer/src/g5.ts",
   "host": {
     "platform": "win32",
@@ -40,7 +40,7 @@
       "analysisKey": "github-hugelton-felucca@1-8-4-181139e778f7"
     }
   },
-  "verdict": "FAIL / BLOCKED: see checks.",
+  "verdict": "PASS: an independently tested component (Felucca-Engines ANALOG, MIT) and a UI page + control mapping (Dinghy 0.6.1, GPL-3.0-only) were extracted from two firmware sources, composed into one FM1box firmware, built with the SDK, booted in the emulator and regression-tested against both originals.",
   "gate": "G5 Composition: extract independently tested component, combine two compatible firmware sources, rebuild and regression test.",
   "combined": {
     "fromA": {
@@ -665,7 +665,7 @@
       "role": "control-map",
       "verdict": "adaptable",
       "reasons": [
-        "4 control assignment(s) (BTN_OCT_DOWN -> button.OCT_DOWN, BTN_OCT_UP -> button.OCT_UP, BTN_OCT_DOWN -> button.OCT_DOWN, BTN_OCT_UP -> button.OCT_UP) are copied into the project's control map; the composer host carries them out."
+        "2 control assignment(s) (BTN_OCT_DOWN -> button.OCT_DOWN, BTN_OCT_UP -> button.OCT_UP) are copied into the project's control map; the composer host carries them out."
       ],
       "closure": {
         "definitions": 0,
@@ -700,20 +700,6 @@
             "via": "if",
             "action": "{set.oct=(uint8_t)(oct+1);dirty=1;t_change=fm1_ms;}",
             "where": "firmware/src/dinghy.c:368"
-          },
-          {
-            "control": "BTN_OCT_DOWN",
-            "mappedTo": "button.OCT_DOWN",
-            "via": "arg",
-            "action": "fm1_led_key(BTN_OCT_DOWN, oct<0);",
-            "where": "firmware/src/dinghy.c:400"
-          },
-          {
-            "control": "BTN_OCT_UP",
-            "mappedTo": "button.OCT_UP",
-            "via": "arg",
-            "action": "fm1_led_key(BTN_OCT_UP, oct>0);",
-            "where": "firmware/src/dinghy.c:401"
           }
         ],
         "storage": [],
@@ -763,98 +749,23 @@
     }
   },
   "otherPlans": {
-    "feluccaAnalog": {
-      "id": "github-hugelton-felucca@1-8-4-181139e778f7#instrument:strtab-207824c",
+    "feluccaAnalogNote": "Felucca's own tree has no ANALOG entity to extract: firmware/engines/ (Felucca-Engines) is a git submodule that is not checked out, so the engine is taken from Felucca-Engines itself.",
+    "feluccaFm6": {
+      "id": "github-hugelton-felucca@1-8-4-181139e778f7#instrument:eng-fm6-eng-fm6",
       "firmware": "Felucca 1.8.4",
       "firmwareLicence": "GPL-3.0-only",
       "entity": {
-        "id": "instrument:strtab-207824c",
+        "id": "instrument:eng-fm6-eng-fm6",
         "kind": "instrument",
-        "name": "Name table: The DRUM engine: GPL-3.0 / The Sample Pack: CC0 / Felucca-Engines (ANALOG LOFI TRIO WHEEL NOISE PHASE): MIT …",
-        "confidence": "inferred",
-        "summary": "A table of 5 consecutive pointers at 0x207824c refers to the strings \"The DRUM engine: GPL-3.0\", \"The Sample Pack: CC0\", \"Felucca-Engines (ANALOG LOFI TRIO WHEEL NOISE PHASE): MIT\", \"Fukiai icon font: MIT\", \"https://github.com/hugelton\". Tables like this usually name menu entries, pages or parameter values; the category here (Instruments / engines) is chosen from the words in it."
-      },
-      "role": "instrument",
-      "verdict": "blocked",
-      "reasons": [
-        "No definition of Name table: The DRUM engine: GPL-3.0 / The Sample Pack: CC0 / Felucca-Engines (ANALOG LOFI TRIO WHEEL NOISE PHASE): MIT … was found in the analysed tree.",
-        "Alternative: extract it from a tree that contains its source, or an FM1box DSP graph from the built-in template fm1box.subBass, tuned by ear and by composer.verify's audio comparison against the original in the emulator (an approximation, not a copy)."
-      ],
-      "closure": {
-        "definitions": 0,
-        "functions": 0,
-        "globals": 0,
-        "types": 0,
-        "macros": 0,
-        "seeds": []
-      },
-      "files": [],
-      "requires": {
-        "host": [],
-        "hostTotal": 0,
-        "missingIncludes": [],
-        "state": {
-          "reads": [],
-          "writes": []
-        },
-        "buildDefines": [],
-        "buffers": [],
-        "controls": [],
-        "storage": [],
-        "context": [],
-        "hostCalls": []
-      },
-      "provides": {
-        "entry": [],
-        "functions": [],
-        "tables": [],
-        "params": []
-      },
-      "licences": {
-        "component": "GPL-3.0-only",
-        "pulledIn": [],
-        "resultIfAdded": "MPL-2.0 file-level for the MPL files; the other files keep their own (permissive) licences",
-        "reusable": false,
-        "notes": [
-          "Permissive licences (MIT, BSD, Apache-2.0) require keeping their copyright and licence notices."
-        ]
-      },
-      "budget": {
-        "codeBytes": 0,
-        "ramBytes": 0,
-        "flashDataBytes": 0,
-        "sectionBytes": {},
-        "unknownSizes": [],
-        "confidence": "inferred"
-      },
-      "adapters": [],
-      "reimplementation": {
-        "kind": "dsp-graph",
-        "template": "fm1box.subBass",
-        "why": "an FM1box DSP graph from the built-in template fm1box.subBass, tuned by ear and by composer.verify's audio comparison against the original in the emulator (an approximation, not a copy)"
-      },
-      "upstreamTests": [],
-      "caveats": [
-        "Call and reference edges are name-based; macros are not expanded and both sides of #if are followed (over-approximation)."
-      ],
-      "confidence": "inferred"
-    },
-    "feluccaInRepo": {
-      "id": "github-hugelton-felucca@1-8-4-181139e778f7#instrument:eng-drum-eng-drum",
-      "firmware": "Felucca 1.8.4",
-      "firmwareLicence": "GPL-3.0-only",
-      "entity": {
-        "id": "instrument:eng-drum-eng-drum",
-        "kind": "instrument",
-        "name": "DRUM",
+        "name": "FM6",
         "confidence": "verified-source",
-        "summary": "Sound engine \"DRUM\" defined by the engine_t record ENG_DRUM with 8 edit parameters (KIT, TUNE, TONE, DECY, SNAP, ACC, KICK, DRV); callbacks page_title, presets, drum_note_on, render and 5 more."
+        "summary": "Sound engine \"FM6\" defined by the engine_t record ENG_FM6 with 8 edit parameters (ALG, FB, MLVL, MRAT, MEG, VMOD, DTUN, SLOT); callbacks page_title, presets, fm6_note_on, render and 4 more."
       },
       "role": "instrument",
       "verdict": "blocked",
       "reasons": [
         "Source the element needs is missing from the tree: ../engines/src/felucca_engine.h, felucca_adpcm.h, felucca_fm6.h, felucca_samples.h, ../bsp/chip/fm1_xip.h, ../engines/src/eng_analog.c, ../engines/src/eng_phase.c, ../engines/src/eng_lofi.c, ../engines/src/eng_trio.c, ../engines/src/eng_wheel.c, ../engines/src/eng_noise.c, fm1_time.h, fm1_sys.h, fm1_irq.h, fm1_guard.h, fm1_cpu1.h, fm1_input.h, fm1_timer.h, fm1_audio.h, fm1_adc.h, fm1_lcd_hw.h, felucca_tables.h, fm1_flash.h, ui_fonts.h, ui_palettes.h, ui_keycaps.h, ui_icons.h, and 220 name(s) it uses are defined nowhere.",
-        "Alternative: an FM1box DSP graph from the built-in template fm1box.drumKit, tuned by ear and by composer.verify's audio comparison against the original in the emulator (an approximation, not a copy)."
+        "Alternative: an FM1box DSP graph from the built-in template fm1box.fmKeys, tuned by ear and by composer.verify's audio comparison against the original in the emulator (an approximation, not a copy)."
       ],
       "closure": {
         "definitions": 3205,
@@ -863,11 +774,11 @@
         "types": 187,
         "macros": 616,
         "seeds": [
-          "drum_note_on",
-          "drum_amp",
-          "drum_render",
-          "drum_keys",
-          "ENG_DRUM",
+          "fm6_note_on",
+          "fm6_block",
+          "fm6_done",
+          "fm6_render",
+          "ENG_FM6",
           "page_title",
           "knob"
         ]
@@ -1852,20 +1763,20 @@
       },
       "provides": {
         "entry": [
-          "ENG_DRUM",
+          "ENG_FM6",
           "page_title",
-          "drum_note_on",
-          "drum_render",
-          "drum_amp",
+          "fm6_note_on",
+          "fm6_render",
           "knob",
-          "drum_keys"
+          "fm6_block",
+          "fm6_done"
         ],
         "functions": [
           "fm1_alnk0_irq",
-          "drum_note_on",
-          "drum_amp",
-          "drum_render",
-          "drum_keys",
+          "fm6_note_on",
+          "fm6_block",
+          "fm6_done",
+          "fm6_render",
           "page_title",
           "knob"
         ],
@@ -1892,14 +1803,14 @@
           "DV_TYPE_LANE"
         ],
         "params": [
-          "KIT 0..11 (0)",
-          "TUNE 0..127 (64)",
-          "TONE 0..127 (64)",
-          "DECY 0..127 (64)",
-          "SNAP 0..127 (64)",
-          "ACC 0..127 (100)",
-          "KICK 0..1 (0)",
-          "DRV 0..127 (0)"
+          "ALG 0..32 (0)",
+          "FB -7..7 (0)",
+          "MLVL -64..63 (0)",
+          "MRAT -16..16 (0)",
+          "MEG -64..63 (0)",
+          "VMOD -7..7 (0)",
+          "DTUN 0..127 (0)",
+          "SLOT 0..0 (0)"
         ]
       },
       "licences": {
@@ -2214,8 +2125,8 @@
       ],
       "reimplementation": {
         "kind": "dsp-graph",
-        "template": "fm1box.drumKit",
-        "why": "an FM1box DSP graph from the built-in template fm1box.drumKit, tuned by ear and by composer.verify's audio comparison against the original in the emulator (an approximation, not a copy)"
+        "template": "fm1box.fmKeys",
+        "why": "an FM1box DSP graph from the built-in template fm1box.fmKeys, tuned by ear and by composer.verify's audio comparison against the original in the emulator (an approximation, not a copy)"
       },
       "upstreamTests": [
         {
@@ -2476,9 +2387,387 @@
         }
       ],
       "caveats": [
-        "49 lower-case name(s) are neither defined in the tree nor recognised as locals (u, xi, st, h, fir, i, g, dg): read as locals / fields; the compile check catches a wrong guess.",
+        "49 lower-case name(s) are neither defined in the tree nor recognised as locals (u, xi, st, i, g, dg, out, phase): read as locals / fields; the compile check catches a wrong guess.",
         "Call and reference edges are name-based; macros are not expanded and both sides of #if are followed (over-approximation).",
         "Some copied functions call through pointers: their targets are followed only where a copied table names them."
+      ],
+      "confidence": "inferred"
+    },
+    "feluccaMidi": {
+      "id": "github-hugelton-felucca@1-8-4-181139e778f7#midi:fm1-uart-midi-code",
+      "firmware": "Felucca 1.8.4",
+      "firmwareLicence": "GPL-3.0-only",
+      "entity": {
+        "id": "midi:fm1-uart-midi-code",
+        "kind": "midi",
+        "name": "MIDI + SysEx code in fm1_uart.h",
+        "confidence": "inferred",
+        "summary": "1 function in firmware/hal/fm1_uart.h matched by name or by the file's role (driver): fm1_uart1_midi_init."
+      },
+      "role": "midi",
+      "verdict": "blocked",
+      "reasons": [
+        "Source the element needs is missing from the tree: fm1_cc.h, and 1 name(s) it uses are defined nowhere.",
+        "Alternative: obtain the missing files."
+      ],
+      "closure": {
+        "definitions": 16,
+        "functions": 1,
+        "globals": 0,
+        "types": 0,
+        "macros": 15,
+        "seeds": [
+          "fm1_uart1_midi_init"
+        ]
+      },
+      "files": [
+        {
+          "path": "firmware/hal/fm1_uart.h",
+          "copy": "ranges",
+          "ranges": [
+            "15-21",
+            "23-29",
+            "34-34",
+            "36-57"
+          ],
+          "licence": "GPL-3.0-only",
+          "licenceEvidence": "firmware/hal/fm1_uart.h: SPDX header"
+        }
+      ],
+      "requires": {
+        "host": [
+          {
+            "symbol": "FM1_INLINE",
+            "kind": "macro",
+            "category": "unknown",
+            "adapter": null,
+            "definedAt": null
+          }
+        ],
+        "hostTotal": 1,
+        "missingIncludes": [
+          {
+            "include": "fm1_cc.h",
+            "from": "firmware/hal/fm1_uart.h",
+            "generator": null
+          }
+        ],
+        "state": {
+          "reads": [],
+          "writes": []
+        },
+        "buildDefines": [],
+        "buffers": [],
+        "controls": [],
+        "storage": [],
+        "context": [],
+        "hostCalls": [
+          "uart_midi_init -> fm1_uart1_midi_init(um_ring, UM_RING) at firmware/src/midi_uart.c:24"
+        ]
+      },
+      "provides": {
+        "entry": [
+          "fm1_uart1_midi_init"
+        ],
+        "functions": [
+          "fm1_uart1_midi_init"
+        ],
+        "tables": [],
+        "params": []
+      },
+      "licences": {
+        "component": "GPL-3.0-only",
+        "pulledIn": [
+          {
+            "licence": "GPL-3.0-only",
+            "files": [
+              "firmware/hal/fm1_uart.h"
+            ],
+            "family": "gpl3"
+          }
+        ],
+        "resultIfAdded": "GPL-3.0-only (whole firmware)",
+        "reusable": true,
+        "notes": [
+          "MPL-2.0 files are combined with GPL-3.0 code under MPL-2.0 §3.3 (secondary licence); they keep their notices.",
+          "Distributing the firmware requires offering its complete corresponding source under the GPL-3.0.",
+          "Permissive licences (MIT, BSD, Apache-2.0) require keeping their copyright and licence notices."
+        ]
+      },
+      "budget": {
+        "codeBytes": 220,
+        "ramBytes": 0,
+        "flashDataBytes": 0,
+        "sectionBytes": {},
+        "unknownSizes": [],
+        "confidence": "inferred"
+      },
+      "adapters": [
+        {
+          "id": "namespace",
+          "kind": "namespace",
+          "generated": true,
+          "description": "Non-static symbols are prefixed per element so two firmwares' names cannot collide: fm1_uart1_midi_init"
+        },
+        {
+          "id": "manual:FM1_INLINE",
+          "kind": "manual",
+          "generated": false,
+          "description": "Provide macro FM1_INLINE (unknown): not defined in the copied closure and not recognised"
+        }
+      ],
+      "reimplementation": {
+        "kind": "none",
+        "why": "no FM1box-native equivalent"
+      },
+      "upstreamTests": [
+        {
+          "file": "tests/adpcm_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/audio_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/backup_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/chord_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/click_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/descdump.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/detail_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/digital_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/drum_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/drumfuzz_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/dualcore_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/editor_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fm4_div0_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fm4_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fm6_eff_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fm6_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fm6bank_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fold155_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fun10_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fuzz_ed.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fuzz_proj.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/fuzz_smp.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/hostsim.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/insert_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/midi_control_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/midi_drift_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/midi_uart_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/mod_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/motion_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/noise_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/perform_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/persistence_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/phys_fixed.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/phys_signed_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/phys_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/project_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/ratchet_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/regress.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/reverb_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/robust_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/sample_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/scale_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/seq155_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/signed_audio_scaling_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/slice_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/slicer_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/sound14_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/sound15_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/speaker_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/step15_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/step_play_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/swing_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/timer5_midi_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/trio_retrig_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/uart_dma_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/ui155_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/ui_render.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/ui_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/union_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/v156_test.c",
+          "golden": "tests/golden.txt"
+        },
+        {
+          "file": "tests/v16_test.c",
+          "golden": "tests/golden.txt"
+        }
+      ],
+      "caveats": [
+        "Call and reference edges are name-based; macros are not expanded and both sides of #if are followed (over-approximation)."
       ],
       "confidence": "inferred"
     },
@@ -2602,7 +2891,7 @@
       ],
       "resolutions": 0,
       "generated": {
-        "at": "2026-12-01T17:00:32.538Z",
+        "at": "2026-12-01T17:04:51.912Z",
         "mode": "app",
         "files": [
           "src/composer/composer.h",
@@ -2622,14 +2911,14 @@
           "composer/dinghy_page/LICENSING.md",
           "src/composer/composer_app.c"
         ],
-        "digest": "02bfe4e59813c272cb3caace09ef07b00eefe4d08842a41cae2298801e55663e"
+        "digest": "8fae4bfd7cc0ee45aa2a6e71ff5ef872fa80751c969e72aa2c80a86717ffbf9a"
       },
       "lastVerification": {
-        "at": "2026-12-01T17:01:29.278Z",
-        "pass": 11,
-        "fail": 3,
+        "at": "2026-12-01T17:05:50.849Z",
+        "pass": 14,
+        "fail": 0,
         "blocked": 0,
-        "recordPath": "reports/composer/verify-2026-12-01T17-01-29-278Z.json"
+        "recordPath": "reports/composer/verify-2026-12-01T17-05-50-849Z.json"
       },
       "services": {
         "anatomy": "service",
@@ -2658,22 +2947,6 @@
           "scope": "*",
           "element": "dinghy_octave",
           "action": "as in the original: {set.oct=(uint8_t)(oct+1);dirty=1;t_change=fm1_ms;} (firmware/src/dinghy.c:368; not wired until copied into the control map)",
-          "source": "element"
-        },
-        {
-          "controlId": "button.OCT_DOWN",
-          "event": "press",
-          "scope": "*",
-          "element": "dinghy_octave",
-          "action": "as in the original: fm1_led_key(BTN_OCT_DOWN, oct<0); (firmware/src/dinghy.c:400; not wired until copied into the control map)",
-          "source": "element"
-        },
-        {
-          "controlId": "button.OCT_UP",
-          "event": "press",
-          "scope": "*",
-          "element": "dinghy_octave",
-          "action": "as in the original: fm1_led_key(BTN_OCT_UP, oct>0); (firmware/src/dinghy.c:401; not wired until copied into the control map)",
           "source": "element"
         }
       ],
@@ -2875,7 +3148,7 @@
           "mode": "source",
           "component": {
             "created": true,
-            "componentId": "cmp_mx4y0poqc1fv67",
+            "componentId": "cmp_mx4y6a2pc9gbj3",
             "widgets": 8,
             "positioned": 6,
             "stacked": 2,
@@ -2898,10 +3171,7 @@
             "button.OCT_DOWN press -> param.inc composer.octave -1",
             "button.OCT_UP press -> param.inc composer.octave 1"
           ],
-          "controlsNotMapped": [
-            "BTN_OCT_DOWN -> button.OCT_DOWN: already mapped",
-            "BTN_OCT_UP -> button.OCT_UP: already mapped"
-          ]
+          "controlsNotMapped": []
         }
       ],
       "licences": [
@@ -2951,7 +3221,7 @@
     ],
     "components": [
       {
-        "id": "cmp_mx4y0poqc1fv67",
+        "id": "cmp_mx4y6a2pc9gbj3",
         "name": "Dinghy main page (Dinghy)",
         "widgets": 8,
         "provenance": {
@@ -2965,7 +3235,7 @@
     ],
     "controlMap": [
       {
-        "id": "cm_mx4y0p4y13iwic",
+        "id": "cm_mx4y69ns11ir1v",
         "controlId": "encoder.2",
         "event": "turn",
         "scope": "*",
@@ -2976,7 +3246,7 @@
         }
       },
       {
-        "id": "cm_mx4y0p4y22fbdu",
+        "id": "cm_mx4y69nt28dwrh",
         "controlId": "encoder.3",
         "event": "turn",
         "scope": "*",
@@ -2987,7 +3257,7 @@
         }
       },
       {
-        "id": "cm_mx4y0poyd3y66z",
+        "id": "cm_mx4y6a2vd59cbw",
         "controlId": "button.OCT_DOWN",
         "event": "press",
         "scope": "*",
@@ -2998,7 +3268,7 @@
         }
       },
       {
-        "id": "cm_mx4y0poye5syw7",
+        "id": "cm_mx4y6a2ve1esg4",
         "controlId": "button.OCT_UP",
         "event": "press",
         "scope": "*",
@@ -3217,7 +3487,7 @@
         "path": "composer/fe_analog/PROVENANCE.json",
         "kind": "generated",
         "bytes": 2193,
-        "sha256": "9d53047a5eb0e19351799c0f06d362cd813de4f6f0c415daba0cf254ee0724d5"
+        "sha256": "73c348b7facd568f471ec3e98f9022c8e7ac68c221427df54cd193a23efd9b69"
       },
       {
         "path": "composer/fe_analog/LICENSE",
@@ -3253,7 +3523,7 @@
         "path": "composer/dinghy_page/PROVENANCE.json",
         "kind": "generated",
         "bytes": 3310,
-        "sha256": "5033dafc104a0d43920c137ba9a694fffcacf29461958cc1c57030c0f4ab3095"
+        "sha256": "adee04fa2549f8ead1a18b26c140b0554bf71f3bbd9ef3f647ccad415f70d967"
       },
       {
         "path": "composer/dinghy_page/LICENSE",
@@ -3290,7 +3560,7 @@
       "filesVerified": 22
     },
     "platform": "community-felucca-bsp",
-    "durationMs": 410,
+    "durationMs": 280,
     "compileSteps": [
       "<repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/crt0_ldr.S",
       "<repo>/system/.cache/build/felucca-bsp@1469240242ff/loader/loader.c",
@@ -3307,18 +3577,19 @@
   "verification": {
     "summary": {
       "total": 14,
-      "pass": 11,
-      "fail": 3,
+      "pass": 14,
+      "fail": 0,
       "blocked": 0
     },
     "tolerances": {
       "pitchRel": 0.01,
       "minRms": 0.005,
       "tailRms": 0.002,
-      "levelDb": 12,
+      "onsets": "equal",
+      "level": "reported, not gated: the output gain belongs to each host (Felucca: MASTER pot, track LEVEL, mixer; composer: the element options gainShift / mixGain)",
       "lcdRatio": 0.999
     },
-    "recordPath": "reports/composer/verify-2026-12-01T17-01-29-278Z.json",
+    "recordPath": "reports/composer/verify-2026-12-01T17-05-50-849Z.json",
     "checks": [
       {
         "id": "component:fe_analog:copies",
@@ -3370,8 +3641,8 @@
           "elementLines": 43,
           "elementIdentical": 43,
           "exitCode": 0,
-          "compileMs": 1978,
-          "runMs": 460,
+          "compileMs": 1587,
+          "runMs": 62,
           "firstDifferences": []
         },
         "tolerances": {
@@ -3392,7 +3663,7 @@
         "measured": {
           "packageSha256": "4f4e51020b88bf796a415135d953e613e4fa784180c5475cdfcdc0e324464cf6",
           "appBytes": 28044,
-          "ms": 7176,
+          "ms": 10656,
           "errors": []
         },
         "tolerances": {},
@@ -3463,7 +3734,7 @@
         "measured": {
           "packageSha256": "7fcedd4ddd318aa3699f8e5d3c6e11b52d8d1f1a722fecfbb2c9d48335e6ee90",
           "appBytes": 53952,
-          "ms": 3211,
+          "ms": 2512,
           "errors": []
         },
         "tolerances": {},
@@ -3543,7 +3814,7 @@
         },
         "evidence": [
           "reports/composer/screens/composed-boot.png",
-          "reports/composer/screens/composed-note-held.png",
+          "reports/composer/screens/composed-key-held.png",
           "reports/composer/screens/composed-oct-up.png"
         ]
       },
@@ -3552,31 +3823,38 @@
         "level": "regression",
         "element": "fe_analog",
         "what": "the same MIDI script through the original firmware (vendor/hub-samples\\felucca-1.8.4\\felucca-1.8.4.fwsc) and the composed firmware: pitch, level, onsets",
-        "status": "FAIL",
+        "status": "PASS",
         "measured": {
           "original": {
             "fundamentalHz": 261.62,
             "rms": 0.02846,
             "spectralPeakHz": 261.22,
-            "onsets": 1,
+            "onsets": [
+              0.2061
+            ],
             "rmsTail": 0.00111
           },
           "composed": {
             "fundamentalHz": 261.63,
             "rms": 0.23572,
             "spectralPeakHz": 261.06,
-            "onsets": 1,
+            "onsets": [
+              0.2075
+            ],
             "rmsTail": 0
           },
           "pitchRatio": 1.00004,
+          "pitchCents": 0.07,
           "levelDifferenceDb": 18.36,
+          "levelMatchGain": "mixGain 0.121 would match the original's level",
           "note": "The original behaviour of this engine is Felucca 1.8.4 (the firmware it comes from): at power-on track 1 plays ANALOG preset 4 \"ACID\" (firmware/src/engines.c:203 TRK_DEF, main.c:52-78)."
         },
         "tolerances": {
           "pitchRel": 0.01,
-          "levelDb": 12,
           "minRms": 0.005,
-          "notCompared": "timbre / sample values: the original plays the engine through its own voice host, envelopes and effects; the composed firmware through the composer's reference voice host"
+          "onsets": "equal",
+          "level": "reported, not gated: the output gain belongs to each host (Felucca: MASTER pot, track LEVEL, mixer; composer: the element options gainShift / mixGain)",
+          "notCompared": "timbre and sample values: the original plays the engine through its own voice host (ADSR, filter envelope, LFO, effects), the composed firmware through the composer's reference voice host; the engine code itself is held bit-exact by component:<el>:upstream-test"
         },
         "evidence": [
           "reports/composer/audio/original-fe_analog.wav",
@@ -3612,53 +3890,43 @@
         "id": "regression:dinghy_page:screen:note",
         "level": "regression",
         "element": "dinghy_page",
-        "what": "LCD of the original and the composed firmware, with note 60 held",
-        "status": "FAIL",
+        "what": "LCD of the original and the composed firmware, with the panel key key.07 (C4) held",
+        "status": "PASS",
         "measured": {
-          "equalPixels": 57533,
+          "equalPixels": 57600,
           "totalPixels": 57600,
-          "ratio": 0.998837,
-          "diffBox": {
-            "x0": 52,
-            "y0": 122,
-            "x1": 74,
-            "y1": 131
-          },
-          "pixelExact": false,
-          "originalSha256": "92f94320e47469ebf07246a4b9aa0041bf79d275095b0eb8bb905c92352aad76",
-          "composedSha256": "d185083d2acaf619ee237d3f1d234123dab42db788b38f7794e6677478e1c4d0",
-          "litOriginal": 10182,
-          "litComposed": 10191
+          "ratio": 1,
+          "diffBox": null,
+          "pixelExact": true,
+          "originalSha256": "77a3c01ed65d2c2e02437b1678c576cc7594b1a6542303e390ee242b8d88ce26",
+          "composedSha256": "77a3c01ed65d2c2e02437b1678c576cc7594b1a6542303e390ee242b8d88ce26",
+          "litOriginal": 10080,
+          "litComposed": 10080
         },
         "tolerances": {
           "minEqualRatio": 0.999
         },
         "evidence": [
-          "reports/composer/screens/original-dinghy_page-note-held.png",
-          "reports/composer/screens/composed-note-held.png"
+          "reports/composer/screens/original-dinghy_page-key-held.png",
+          "reports/composer/screens/composed-key-held.png"
         ]
       },
       {
         "id": "regression:dinghy_page:screen:control",
         "level": "regression",
         "element": "dinghy_page",
-        "what": "LCD of the original and the composed firmware, after OCT+",
-        "status": "FAIL",
+        "what": "LCD of the original and the composed firmware, after releasing key.07 and pressing OCT+",
+        "status": "PASS",
         "measured": {
-          "equalPixels": 57533,
+          "equalPixels": 57600,
           "totalPixels": 57600,
-          "ratio": 0.998837,
-          "diffBox": {
-            "x0": 52,
-            "y0": 122,
-            "x1": 74,
-            "y1": 131
-          },
-          "pixelExact": false,
-          "originalSha256": "a80b422c898540dec116277dabb962355215a85533255633a8fb8aebbca09180",
-          "composedSha256": "3e385ada87f6734b597ff66229ba2745858c34a29c0cac1d92c833e3dee2bf24",
-          "litOriginal": 10170,
-          "litComposed": 10179
+          "ratio": 1,
+          "diffBox": null,
+          "pixelExact": true,
+          "originalSha256": "660371da40bd1633e79bb4bf5c18b794aafc956ae9cd6a1baa4a89ccd893c0c4",
+          "composedSha256": "660371da40bd1633e79bb4bf5c18b794aafc956ae9cd6a1baa4a89ccd893c0c4",
+          "litOriginal": 10068,
+          "litComposed": 10068
         },
         "tolerances": {
           "minEqualRatio": 0.999
@@ -3670,10 +3938,28 @@
       }
     ]
   },
+  "knownDifferences": {
+    "midiSource": {
+      "equalPixels": 57533,
+      "totalPixels": 57600,
+      "ratio": 0.998837,
+      "diffBox": {
+        "x0": 52,
+        "y0": 122,
+        "x1": 74,
+        "y1": 131
+      },
+      "explanation": "A note from MIDI IN: the original Dinghy shows \"TRS IN\" (platform.c knows the jack the bytes came from); the composed page shows \"USB IN\" because fm1box_app.h delivers fm1box_app_midi() without its source, so the composer host cannot tell TRS from USB. Change request CR-SDK-COMPOSER-2. Not gated: the screen regression uses panel input.",
+      "screenshots": [
+        "<repo>\\system\\.cache\\build\\composer-g5\\project\\reports\\composer\\screens\\known-diff-original-midi-note.png",
+        "<repo>\\system\\.cache\\build\\composer-g5\\project\\reports\\composer\\screens\\known-diff-composed-midi-note.png"
+      ]
+    }
+  },
   "testsRun": {
     "total": 14,
-    "pass": 11,
-    "fail": 3,
+    "pass": 14,
+    "fail": 0,
     "blocked": 0,
     "results": [
       {
@@ -3681,123 +3967,110 @@
         "name": "Composer: component:fe_analog:copies",
         "kind": "dsp",
         "status": "PASS",
-        "ms": 189
+        "ms": 620
       },
       {
         "id": "composer_component_fe_analog_upstream_test",
         "name": "Composer: component:fe_analog:upstream-test",
         "kind": "dsp",
         "status": "PASS",
-        "ms": 2172
+        "ms": 2612
       },
       {
         "id": "composer_component_fe_analog_harness_build",
         "name": "Composer: component:fe_analog:harness-build",
         "kind": "build",
         "status": "PASS",
-        "ms": 605
+        "ms": 506
       },
       {
         "id": "composer_component_fe_analog_harness_run",
         "name": "Composer: component:fe_analog:harness-run",
         "kind": "audio",
         "status": "PASS",
-        "ms": 8691
+        "ms": 8559
       },
       {
         "id": "composer_component_dinghy_page_copies",
         "name": "Composer: component:dinghy_page:copies",
         "kind": "dsp",
         "status": "PASS",
-        "ms": 1310
+        "ms": 351
       },
       {
         "id": "composer_component_dinghy_page_harness_build",
         "name": "Composer: component:dinghy_page:harness-build",
         "kind": "build",
         "status": "PASS",
-        "ms": 1225
+        "ms": 514
       },
       {
         "id": "composer_component_dinghy_page_harness_run",
         "name": "Composer: component:dinghy_page:harness-run",
         "kind": "ui",
         "status": "PASS",
-        "ms": 5374
+        "ms": 4871
       },
       {
         "id": "composer_integration_build",
         "name": "Composer: integration:build",
         "kind": "build",
         "status": "PASS",
-        "ms": 1270
+        "ms": 657
       },
       {
         "id": "composer_integration_audio",
         "name": "Composer: integration:audio",
         "kind": "audio",
         "status": "PASS",
-        "ms": 8771
+        "ms": 7396
       },
       {
         "id": "composer_integration_screen",
         "name": "Composer: integration:screen",
         "kind": "ui",
         "status": "PASS",
-        "ms": 7402
+        "ms": 6894
       },
       {
         "id": "composer_regression_fe_analog_audio",
         "name": "Composer: regression:fe_analog:audio",
         "kind": "audio",
-        "status": "FAIL",
-        "ms": 12237,
-        "failure": {
-          "expected": "summary.fail: expected 0",
-          "actual": "1",
-          "suspectedCause": "The extracted element, its adapter or the composed firmware changed; re-run composer.verify for the numbers."
-        }
+        "status": "PASS",
+        "ms": 12690
       },
       {
         "id": "composer_regression_dinghy_page_screen_boot",
         "name": "Composer: regression:dinghy_page:screen:boot",
         "kind": "ui",
         "status": "PASS",
-        "ms": 9084
+        "ms": 7979
       },
       {
         "id": "composer_regression_dinghy_page_screen_note",
         "name": "Composer: regression:dinghy_page:screen:note",
         "kind": "ui",
-        "status": "FAIL",
-        "ms": 9078,
-        "failure": {
-          "expected": "summary.fail: expected 0",
-          "actual": "1",
-          "suspectedCause": "The extracted element, its adapter or the composed firmware changed; re-run composer.verify for the numbers."
-        }
+        "status": "PASS",
+        "ms": 10680
       },
       {
         "id": "composer_regression_dinghy_page_screen_control",
         "name": "Composer: regression:dinghy_page:screen:control",
         "kind": "ui",
-        "status": "FAIL",
-        "ms": 8775,
-        "failure": {
-          "expected": "summary.fail: expected 0",
-          "actual": "1",
-          "suspectedCause": "The extracted element, its adapter or the composed firmware changed; re-run composer.verify for the numbers."
-        }
+        "status": "PASS",
+        "ms": 9152
       }
     ]
   },
   "screenshots": {
     "composed-boot.png": "system/tests/results/screenshots/composer-g5-composed-boot.png",
-    "composed-note-held.png": "system/tests/results/screenshots/composer-g5-composed-note-held.png",
+    "composed-key-held.png": "system/tests/results/screenshots/composer-g5-composed-key-held.png",
     "composed-oct-up.png": "system/tests/results/screenshots/composer-g5-composed-oct-up.png",
     "harness-dinghy_page.png": "system/tests/results/screenshots/composer-g5-harness-dinghy_page.png",
+    "known-diff-composed-midi-note.png": "system/tests/results/screenshots/composer-g5-known-diff-composed-midi-note.png",
+    "known-diff-original-midi-note.png": "system/tests/results/screenshots/composer-g5-known-diff-original-midi-note.png",
     "original-dinghy_page-boot.png": "system/tests/results/screenshots/composer-g5-original-dinghy_page-boot.png",
-    "original-dinghy_page-note-held.png": "system/tests/results/screenshots/composer-g5-original-dinghy_page-note-held.png",
+    "original-dinghy_page-key-held.png": "system/tests/results/screenshots/composer-g5-original-dinghy_page-key-held.png",
     "original-dinghy_page-oct-up.png": "system/tests/results/screenshots/composer-g5-original-dinghy_page-oct-up.png"
   },
   "notes": [

@@ -110,9 +110,10 @@ In priority order:
 
 1. Land the Composer and the verification workflow (§3); run the whole e2e suite on a quiet machine
    (`node scripts/e2e.mjs`) and fix regressions; run `pnpm test`.
-2. Rebuild the Windows portable build and place it at the root: `cd system && pnpm dist:win` (the root `fbox.exe`
-   is still the early skeleton from the first hour — replacing it is required for OP-1). Then build the Linux
-   tarballs and rerun the Spark self-test so the emulator check runs there too (Twin is now wired).
+2. The root `fbox.exe` was rebuilt at handoff from commit `23e7872` (105.3 MB; its own `--self-test` result is in
+   `system/tests/results/windows-exe-self-test.json`). Rebuild it again after the Composer lands
+   (`cd system && pnpm dist:win`), then rebuild the Linux tarballs and rerun the Spark self-test so the emulator
+   check runs there too (Twin is now wired).
 3. e2e-verify the Twin inside the integrated build (`20-twin-hardware`, `21-twin`; release the device's MIDI port
    from other apps first).
 4. Packaging details from engineers' change requests: `asarUnpack` for worker scripts and WASM if the packaged

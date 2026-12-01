@@ -1773,13 +1773,18 @@ export const tests = {
     await waitNav(K1, 'navigate', 'comma → Cut');
     await page.keyboard.press('Enter');
     await waitNav(K1, 'edit', 'Enter edits Cut');
-    const knobBefore = nonBackground(await canvasPixels(page), 240, { x: 20, y: 20, w: 40, h: 50 });
+    const knobBefore = await canvasPixels(page);
     for (let i = 0; i < 8; i++) await page.keyboard.press('Period');
     await page.waitForFunction(() => /Editing: Cut \(knob\) = 0\.75/.test(document.querySelector('[data-testid="nav-status"]')?.textContent ?? ''), null, { timeout: 3000 });
     await settle(page);
     const previewPx = await canvasPixels(page);
-    const knobAfter = nonBackground(previewPx, 240, { x: 20, y: 20, w: 40, h: 50 });
-    assert.notEqual(knobAfter, knobBefore, `the unbound knob's arc grows on the canvas (${knobBefore} → ${knobAfter} lit pixels)`);
+    let changedIn = 0, changedOut = 0;
+    for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) {
+      const i = (y * 240 + x) * 4;
+      if (knobBefore[i] !== previewPx[i] || knobBefore[i + 1] !== previewPx[i + 1] || knobBefore[i + 2] !== previewPx[i + 2]) { if (x >= 20 && x < 60 && y >= 20 && y < 70) changedIn++; else changedOut++; }
+    }
+    assert.ok(changedIn > 10, `eight detents turn the unbound Cut knob on the canvas (${changedIn} pixels changed inside it)`);
+    assert.equal(changedOut, 0, 'nothing outside the edited knob changes');
     // the list has no value: push does not enter edit
     await page.keyboard.press('Escape');
     await waitNav(K1, 'navigate', 'Escape (back) leaves edit');
@@ -1790,6 +1795,7 @@ export const tests = {
     assert.equal(await navMode(), 'navigate', 'push on a widget without a value does not enter edit');
     await hw('Back button').click();
     await waitNav('', 'navigate', 'back with nothing to leave drops the focus');
+    assert.match(await page.textContent('[data-testid="nav-status"]'), /No focus: turn the encoder or press a direction button · preview only/);
     await a.shot('canvas-14-nav-edit');
 
     // preview only: nothing was written to the project and nothing is on the undo stack
