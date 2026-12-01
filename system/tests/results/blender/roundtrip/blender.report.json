@@ -6,14 +6,14 @@
   "addonVersion": "0.1.0",
   "irVersion": 1,
   "timings": {
-    "importMs": 30.3,
+    "importMs": 26.4,
     "exportMs": 13.8,
-    "totalMs": 57.2
+    "totalMs": 56.4
   },
   "files": {
-    "irIn": "C:/Users/EHMECK~1/AppData/Local/Temp/fm1box-blender-zabdTT/project/blender/roundtrip/2026-12-01T14-59-32-581Z/fm1box.ir.json",
-    "blend": "C:/Users/EHMECK~1/AppData/Local/Temp/fm1box-blender-zabdTT/project/blender/roundtrip/2026-12-01T14-59-32-581Z/scene.blend",
-    "irOut": "C:/Users/EHMECK~1/AppData/Local/Temp/fm1box-blender-zabdTT/project/blender/roundtrip/2026-12-01T14-59-32-581Z/blender.ir.json"
+    "irIn": "<home>/AppData/Local/Temp/fm1box-blender-hVDyTf/project/blender/roundtrip/2026-12-01T15-09-35-265Z/fm1box.ir.json",
+    "blend": "<home>/AppData/Local/Temp/fm1box-blender-hVDyTf/project/blender/roundtrip/2026-12-01T15-09-35-265Z/scene.blend",
+    "irOut": "<home>/AppData/Local/Temp/fm1box-blender-hVDyTf/project/blender/roundtrip/2026-12-01T15-09-35-265Z/blender.ir.json"
   },
   "import": {
     "created": 22,

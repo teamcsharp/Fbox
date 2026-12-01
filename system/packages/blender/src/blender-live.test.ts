@@ -12,7 +12,7 @@
  * Skips with an explicit reason when Blender 3.6 – 4.x is not installed.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -85,6 +85,20 @@ const tree = (ws: Widget[]): unknown => ws.map((x) => (x.children ? [x.id, tree(
 const readIr = (dir: string, file: string = EXCHANGE.fromBlender): SceneIr => parseIr(JSON.parse(readFileSync(join(dir, file), 'utf8')));
 const png = (path: string) => { const bytes = new Uint8Array(readFileSync(path)); return { bytes, ...decodeTestPng(bytes) }; };
 
+/** Evidence is kept in the repository tree: replace per-user directories in text artifacts with a placeholder. */
+const scrub = (text: string): string => text.replace(/[A-Za-z]:[\\/]+Users[\\/]+[^\\/"'\s]+(?: [^\\/"'\s]+)?(?=[\\/])/g, '<home>');
+function scrubLocalPaths(dir: string): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) scrubLocalPaths(full);
+    else if (/\.(log|json|txt)$/i.test(entry.name)) {
+      const text = readFileSync(full, 'utf8');
+      const clean = scrub(text);
+      if (clean !== text) writeFileSync(full, clean);
+    }
+  }
+}
+
 if (!blender.path && !existsSync(REPORT)) {
   mkdirSync(RESULTS_DIR, { recursive: true });
   writeFileSync(REPORT, `${JSON.stringify({ skipped: true, reason: blender.reason, generatedAt: new Date().toISOString() }, null, 2)}\n`);
@@ -102,6 +116,7 @@ describe.skipIf(!blender.path)(`Blender round-trip evidence (real Blender, headl
   afterAll(() => {
     for (const h of hosts) h.cleanup();
     for (const t of temps) rmSync(t, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    scrubLocalPaths(OUT);
     const failed = assertions.filter((a) => !a.pass);
     const report = {
       generatedAt: new Date().toISOString(),
@@ -120,7 +135,7 @@ describe.skipIf(!blender.path)(`Blender round-trip evidence (real Blender, headl
       lossy: { known: KNOWN_LOSSY, measuredInThisRun: measuredLossy },
       artifacts,
     };
-    writeFileSync(REPORT, `${JSON.stringify(report, null, 2)}\n`);
+    writeFileSync(REPORT, scrub(`${JSON.stringify(report, null, 2)}\n`));
   });
 
   // -----------------------------------------------------------------------------------------------
@@ -138,7 +153,10 @@ describe.skipIf(!blender.path)(`Blender round-trip evidence (real Blender, headl
     timings.roundTrip = rt.timings;
     const dir = join(OUT, 'roundtrip');
     cpSync(rt.evidence.dir, dir, { recursive: true });
-    Object.assign(artifacts, { roundtripIrIn: rel(join(dir, EXCHANGE.fromFm1box)), roundtripIrOut: rel(join(dir, EXCHANGE.fromBlender)), roundtripDiff: rel(join(dir, 'diff.json')), roundtripBlend: rel(join(dir, 'scene.blend')), roundtripLog: rel(join(dir, 'blender.log')), roundtripBlenderReport: rel(join(dir, EXCHANGE.report)) });
+    // The .blend Blender built is checked for existence below but not kept here: a .blend records the absolute
+    // path it was saved to (a per-user temp directory). render/scene.blend, saved inside tests/results, is kept.
+    rmSync(join(dir, 'scene.blend'), { force: true });
+    Object.assign(artifacts, { roundtripIrIn: rel(join(dir, EXCHANGE.fromFm1box)), roundtripIrOut: rel(join(dir, EXCHANGE.fromBlender)), roundtripDiff: rel(join(dir, 'diff.json')), roundtripLog: rel(join(dir, 'blender.log')), roundtripBlenderReport: rel(join(dir, EXCHANGE.report)) });
 
     check('roundtrip', 'structural-diff-is-empty', () => expect(rt.changes).toEqual([]), rt.counts);
     check('roundtrip', 'tool-reports-equal', () => { expect(rt.equal).toBe(true); expect(rt.reimportDesignOps).toBe(0); });
@@ -343,7 +361,12 @@ describe.skipIf(!blender.path)(`Blender round-trip evidence (real Blender, headl
       const again = rendered.rendered.find((r: any) => r.assetId === orbAsset.id);
       expect(again).toMatchObject({ width: 48, height: 48, frames: 1, antialiasing: false, engine: 'BLENDER_WORKBENCH' });
       expect(again.sha256).toBe(sha256(new Uint8Array(readFileSync(join(host.projectDir, 'blender', 'exchange', ...orbAsset.path.split('/'))))));
-      expect(rendered.imported).toMatchObject({ applied: false }); // identical assets: nothing to import again
+      // identical pixels: no file is copied again; only the asset records gain the .blend's NAME as provenance
+      expect(rendered.imported.assetsCopied).toEqual([]);
+      const p = host.store!.project;
+      expect(p.screens.scr_render!.widgets.map((x) => x.type).sort()).toEqual(['image', 'image', 'meter']);
+      expect(p.assets[orbAsset.id]!.provenance).toMatchObject({ origin: 'blender:render', path: 'scene.blend' });
+      expect(JSON.stringify(p)).not.toMatch(/AppData|Users[\\/]/); // no local paths leak into the project document
     });
     check('render', 'rerender-is-byte-identical', () => {
       // a separate Blender process, loading the saved .blend, produces the same bytes for both assets

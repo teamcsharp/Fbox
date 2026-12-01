@@ -86,8 +86,19 @@ describe('benchmark', () => {
       },
       cpuLoadAtP95Percent: Number(((percentile(sorted, 0.95) / blockBudgetMs) * 100).toFixed(2)),
       blocksOverBudget: times.filter((x) => x > blockBudgetMs).length,
-      note: 'Blocks over budget are garbage-collector / JIT pauses of the Node test process (the timing loop itself allocates); the audio path allocates nothing in steady state (see graph.test.ts).',
+      // The same timing loop around a fixed arithmetic workload with no DSP state at all. If its tail
+      // (p95/p50, max) looks like the DSP's, the slow blocks are scheduler / GC noise of this process and
+      // machine, not data-dependent DSP cost.
+      control: timingControl(blocks, percentile(sorted, 0.5)),
+      note: 'Slow blocks occur at random positions, not at note events. Compare blockMs with `control` (same loop, no DSP): a similar tail there means scheduler / garbage-collector noise of the measuring process on a shared machine. The audio path itself allocates nothing in steady state (graph.test.ts).',
       interpreter: interpreterSlowdown(),
+      hotSwap: (() => {
+        // cost of what happens on the audio side of a graph swap: constructing a processor from a plan
+        const samples = Array.from({ length: 50 }, () => { const s = performance.now(); new GraphProcessor(plan); return performance.now() - s; }).sort((a, b) => a - b);
+        const c0 = performance.now();
+        for (let i = 0; i < 20; i++) compileGraph(graph);
+        return { constructMsP50: Number(samples[25]!.toFixed(3)), constructMsMax: Number(samples[49]!.toFixed(3)), compileMsMean: Number(((performance.now() - c0) / 20).toFixed(3)), memoryBytes: proc.memoryBytes };
+      })(),
     };
     mkdirSync(dirname(RESULTS), { recursive: true });
     writeFileSync(RESULTS, JSON.stringify(result, null, 2) + '\n');
@@ -97,6 +108,24 @@ describe('benchmark', () => {
     expect(result.blockMs.p95).toBeLessThan(blockBudgetMs);
   });
 });
+
+/** Time `blocks` runs of a pure arithmetic loop sized to take about `targetMs` each. */
+function timingControl(blocks: number, targetMs: number): { p50: number; p95: number; p99: number; max: number; mean: number; over2xMedian: number } {
+  const scratch = new Float32Array(64);
+  const spin = (iterations: number): void => { for (let i = 0; i < iterations; i++) scratch[i & 63] = Math.fround(scratch[(i + 1) & 63]! * 0.999 + i); };
+  for (let i = 0; i < 200; i++) spin(20000);
+  const t0 = performance.now();
+  for (let i = 0; i < 200; i++) spin(20000);
+  const iterations = Math.max(1000, Math.round((20000 * targetMs) / ((performance.now() - t0) / 200)));
+  const times = new Float64Array(blocks);
+  for (let b = 0; b < blocks; b++) { const s = performance.now(); spin(iterations); times[b] = performance.now() - s; }
+  const sorted = times.slice().sort();
+  const median = percentile(sorted, 0.5);
+  return {
+    p50: Number(median.toFixed(4)), p95: Number(percentile(sorted, 0.95).toFixed(4)), p99: Number(percentile(sorted, 0.99).toFixed(4)),
+    max: Number(sorted[blocks - 1]!.toFixed(4)), mean: Number((times.reduce((s, x) => s + x, 0) / blocks).toFixed(4)), over2xMedian: times.filter((x) => x > 2 * median).length,
+  };
+}
 
 /** How much slower the IR interpreter (custom nodes) is than the generated kernels, on the FM operator. */
 function interpreterSlowdown(): { kernel: string; generatedNsPerFrame: number; interpretedNsPerFrame: number; slowdown: number } {

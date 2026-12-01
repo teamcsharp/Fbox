@@ -792,17 +792,58 @@ export function FlashMap({ data }: { data: Inspect }) {
   const total = data.flashPhysicalBytes.value ?? Math.max(data.flash.size, ...data.flash.regions.map((r) => r.end));
   const pct = (n: number): string => `${Math.max(0, Math.min(100, (n / total) * 100)).toFixed(3)}%`;
   const regions = data.flash.regions.filter((r) => REGION_TONE[r.name] !== 'skip' && r.end > r.start && r.end <= total);
+  const prot = data.protectedRegions.filter((p) => p.end <= total);
+  const guards = (start: number, end: number): string[] => prot.filter((p) => p.start < end && p.end > start).map((p) => p.name);
   return (
-    <div className="hub-flash" role="img" aria-label={`Flash layout, ${fmtBytes(total)} total, package image ${fmtBytes(data.flash.size)}`}>
+    <div className="hub-flash" role="img" data-testid="hub-flash" data-total={total} aria-label={`Flash layout, ${fmtBytes(total)} total, package image ${fmtBytes(data.flash.size)}`}>
       <div className="hub-flash-bar">
-        {regions.map((r) => <div key={`${r.name}-${r.start}`} className={cx('hub-flash-seg', `hub-seg-${REGION_TONE[r.name] ?? 'other'}`, r.outsideImage && 'is-outside')} style={{ left: pct(r.start), width: pct(r.end - r.start) }} title={`${r.name}: ${hex(r.start)}–${hex(r.end)} (${fmtBytes(r.end - r.start)})${r.outsideImage ? ' — declared, not carried in the package' : ''}`}><span>{r.name}</span></div>)}
-        {data.flash.appImage && <div className="hub-flash-seg hub-seg-code" style={{ left: pct(data.flash.appImage.start), width: pct(data.flash.appImage.length) }} title={`app.bin: ${hex(data.flash.appImage.start)}, ${fmtBytes(data.flash.appImage.length)}`}><span>app.bin</span></div>}
-        {data.protectedRegions.filter((p) => p.end <= total).map((p) => <div key={`p-${p.start}`} className="hub-flash-protected" style={{ left: pct(p.start), width: pct(p.end - p.start) }} title={`Protected: ${p.name} (${hex(p.start)}–${hex(p.end)}, ${p.confidence})`} />)}
+        {regions.map((r) => <div key={`${r.name}-${r.start}`} data-region={r.name} data-start={r.start} data-end={r.end} className={cx('hub-flash-seg', `hub-seg-${REGION_TONE[r.name] ?? 'other'}`, r.outsideImage && 'is-outside')} style={{ left: pct(r.start), width: pct(r.end - r.start) }} title={`${r.name}: ${hex(r.start)}–${hex(r.end)} (${fmtBytes(r.end - r.start)})${r.outsideImage ? ' — declared, not carried in the package' : ''}`}><span>{r.name}</span></div>)}
+        {data.flash.appImage && <div className="hub-flash-seg hub-seg-code" data-region="app.bin" style={{ left: pct(data.flash.appImage.start), width: pct(data.flash.appImage.length) }} title={`app.bin: ${hex(data.flash.appImage.start)}, ${fmtBytes(data.flash.appImage.length)}`}><span>app.bin</span></div>}
+        {prot.map((p) => <div key={`p-${p.name}-${p.start}`} data-protected={p.name} data-start={p.start} data-end={p.end} className="hub-flash-protected" style={{ left: pct(p.start), width: pct(p.end - p.start) }} title={`Protected: ${p.name} (${hex(p.start)}–${hex(p.end)}, ${p.confidence})`} />)}
         <div className="hub-flash-end" style={{ left: pct(data.flash.size) }} title={`End of the packaged image: ${hex(data.flash.size)}`} />
       </div>
       <div className="hub-flash-scale fm-muted"><span>0x00000</span><span>image end {hex(data.flash.size)}</span><span>{hex(total)}{data.flashPhysicalBytes.value === null ? ' (flash size unknown)' : ''}</span></div>
       <div className="fm-muted hub-text">Hatched = protected regions from the hardware profile (stock and FM1 Open layouts both shown). Faded = declared by the image's directory but not carried in the package.</div>
+      <table className="fm-table hub-regions"><thead><tr><th>Region</th><th>Start</th><th>End</th><th>Size</th><th>Carried in package</th><th>Protection</th></tr></thead><tbody>
+        {regions.map((r) => {
+          const g = guards(r.start, r.end);
+          return (
+            <tr key={`${r.name}-${r.start}`} data-region-row={r.name}>
+              <td><span className={cx('hub-swatch', `hub-seg-${REGION_TONE[r.name] ?? 'other'}`)} />{r.name}</td><td className="fm-code">{hex(r.start)}</td><td className="fm-code">{hex(r.end)}</td><td>{fmtBytes(r.end - r.start)}</td>
+              <td>{r.outsideImage ? <span className="fm-muted">no — declared only</span> : 'yes'}</td>
+              <td>{g.length ? <span className="fm-badge fm-badge-danger" title="The hardware profile marks this range as protected: a writer must leave it alone">protected: {g.join(', ')}</span> : <span className="fm-muted">—</span>}</td>
+            </tr>
+          );
+        })}
+        {prot.filter((p) => !regions.some((r) => r.start === p.start && r.end === p.end)).map((p) => (
+          <tr key={`pr-${p.name}-${p.start}`} data-protected-row={p.name}>
+            <td><span className="hub-swatch hub-swatch-protected" />{p.name} <span className="fm-muted">(hardware profile)</span></td><td className="fm-code">{hex(p.start)}</td><td className="fm-code">{hex(p.end)}</td><td>{fmtBytes(p.end - p.start)}</td>
+            <td>{p.end <= data.flash.size ? 'yes' : p.start >= data.flash.size ? <span className="fm-muted">no</span> : 'partly'}</td>
+            <td><span className="fm-badge fm-badge-danger">protected</span> <span className="fm-badge fm-badge-muted">{p.confidence}</span></td>
+          </tr>
+        ))}
+      </tbody></table>
     </div>
+  );
+}
+
+interface HexData { target: string; size: number; rows: Array<{ offset: number; hex: string; ascii: string }> }
+interface RawFile { label: string; sha256: string; size: number; type: string; detail: string; hex: HexData }
+
+/** One page of bytes with paging and a hex offset field. The page is fetched by a tool; nothing is held in the window. */
+export function HexPager({ hexData, offset, onOffset, children }: { hexData: HexData | undefined; offset: number; onOffset: (o: number) => void; children?: ReactNode }) {
+  const size = hexData?.size ?? 0;
+  return (
+    <>
+      <div className="fm-row hub-actions">
+        {children}
+        <button type="button" className="fm-btn fm-btn-sm" aria-label="Previous bytes" disabled={offset === 0} onClick={() => onOffset(Math.max(0, offset - 256))}>◀</button>
+        <input className="fm-input hub-offset" aria-label="Offset (hex)" key={offset} defaultValue={offset.toString(16)} onKeyDown={(e) => { if (e.key === 'Enter') { const v = parseInt((e.target as HTMLInputElement).value, 16); if (Number.isFinite(v) && v >= 0) onOffset(Math.min(v - (v % 16), Math.max(0, size - 1 - ((size - 1) % 16)))); } }} />
+        <button type="button" className="fm-btn fm-btn-sm" aria-label="Next bytes" disabled={!hexData || offset + 256 >= size} onClick={() => onOffset(offset + 256)}>▶</button>
+        <span className="fm-muted">{hexData ? `${fmtBytes(size)} total` : ''}</span>
+      </div>
+      <pre className="fm-code hub-hex" data-testid="hub-hex" data-offset={offset} data-target={hexData?.target ?? ''}>{(hexData?.rows ?? []).map((r) => `${r.offset.toString(16).padStart(6, '0')}  ${r.hex.padEnd(47)}  ${r.ascii}`).join('\n') || 'No bytes at this offset.'}</pre>
+    </>
   );
 }
 
@@ -810,26 +851,52 @@ function PackageTab({ firmwareId }: { firmwareId: string }) {
   const version = useWb((s) => s.version);
   const rec = useRecord(firmwareId);
   const [data, setData] = useState<Inspect | null>(null);
-  const [error, setError] = useState<{ code: string; text: string } | null>(null);
+  const [raw, setRaw] = useState<RawFile | null>(null);
+  const [error, setError] = useState<{ code: string; text: string; downloadable: boolean } | null>(null);
   const [target, setTarget] = useState('flash');
   const [offset, setOffset] = useState(0);
   const [extracted, setExtracted] = useState<string | null>(null);
   const downloadedKey = rec?.firmware.versions.map((v) => v.package?.sha256 ?? '').join(',');
   useEffect(() => {
     let alive = true;
-    void invokeTool<Inspect>('hub.inspectPackage', { id: firmwareId, version: version ?? undefined, hex: { target, offset, length: 256 } }).then((r) => {
+    void (async () => {
+      const r = await invokeTool<Inspect>('hub.inspectPackage', { id: firmwareId, version: version ?? undefined, hex: { target, offset, length: 256 } });
       if (!alive) return;
-      if (r.ok) { setData(r.data); setError(null); } else { setData(null); setError({ code: r.error.code, text: `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}` }); }
-    });
+      if (r.ok) { setData(r.data); setRaw(null); setError(null); return; }
+      const text = `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}`;
+      if (r.error.code === 'invalid_package') {
+        // In the library, but not a package (raw binary, flash image, ELF): show what it is and its bytes, interpret nothing.
+        const h = await invokeTool<RawFile>('hub.hexPreview', { id: firmwareId, version: version ?? undefined, offset, length: 256 });
+        if (!alive) return;
+        if (h.ok) { setRaw(h.data); setData(null); setError(null); return; }
+      }
+      setData(null); setRaw(null);
+      setError({ code: r.error.code, text, downloadable: (r.error.details as { downloadable?: boolean } | undefined)?.downloadable === true });
+    })();
     return () => { alive = false; };
   }, [firmwareId, version, target, offset, downloadedKey]);
   if (error) {
     return (
-      <div className="fm-empty">
+      <div className="fm-empty" data-testid="hub-package-empty" data-code={error.code}>
         <div className="fm-empty-title">{error.code === 'not_downloaded' ? 'No package in the library' : 'Package cannot be shown'}</div>
         <div className="fm-empty-text">{error.text}</div>
-        {error.code === 'not_downloaded' && rec?.firmware.versions.some((v) => v.route.kind !== 'none') && <div className="fm-empty-actions"><button type="button" className="fm-btn fm-btn-primary" onClick={() => void downloadFirmware(firmwareId, version)}><Download size={14} /> Download</button></div>}
+        {error.code === 'not_downloaded' && error.downloadable && <div className="fm-empty-actions"><button type="button" className="fm-btn fm-btn-primary" onClick={() => void downloadFirmware(firmwareId, version)}><Download size={14} /> Download</button></div>}
         <JobBar id={firmwareId} />
+      </div>
+    );
+  }
+  if (raw) {
+    return (
+      <div className="hub-tab fm-col" data-testid="hub-rawfile" data-type={raw.type}>
+        <div className="fm-row hub-actions">
+          <span className="hub-details-title">{raw.label}</span>
+          <span className="fm-badge fm-badge-warn">not a .fwsc package</span>
+          <span className="fm-muted">{raw.detail} · {fmtBytes(raw.size)} · sha256 <span className="fm-code">{raw.sha256.slice(0, 16)}…</span></span>
+        </div>
+        <p className="hub-text fm-muted">FM1box recognises no container in this file, so it shows the bytes as stored and assumes nothing about entries, layout or protected regions.</p>
+        <section className="fm-section"><div className="fm-section-title">Hex preview</div>
+          <HexPager hexData={raw.hex} offset={offset} onOffset={setOffset} />
+        </section>
       </div>
     );
   }
@@ -840,21 +907,22 @@ function PackageTab({ firmwareId }: { firmwareId: string }) {
 
 export function PackageView({ data, target, offset, extracted, onTarget, onOffset, onExtract }: { data: Inspect; target: string; offset: number; extracted: string | null; onTarget: (t: string) => void; onOffset: (o: number) => void; onExtract: () => void }) {
   return (
-    <div className="hub-tab fm-col">
+    <div className="hub-tab fm-col" data-testid="hub-package" data-identity={data.identity} data-crc={data.allCrcOk ? 'ok' : 'bad'}>
       <div className="fm-row hub-actions">
-        <span className="hub-details-title">{data.identity || '(no identity)'}</span>
+        <span className="hub-details-title" data-testid="hub-package-identity">{data.identity || '(no identity)'}</span>
         <span className={cx('fm-badge', data.allCrcOk ? 'fm-badge-ok' : 'fm-badge-danger')}>{data.allCrcOk ? 'all CRCs OK' : 'CRC mismatch'}</span>
         <span className="fm-badge">chip {data.chip}</span>
-        <span className="fm-muted">{fmtBytes(data.size)} · sha256 <span className="fm-code">{data.sha256.slice(0, 16)}…</span></span>
+        <span className="fm-muted">{fmtBytes(data.size)} · sha256 <span className="fm-code" title={data.sha256}>{data.sha256.slice(0, 16)}…</span></span>
         <span className="fm-spacer" />
         <button type="button" className="fm-btn" onClick={onExtract}><PackageOpen size={14} /> Extract flash.bin / ota.bin</button>
       </div>
       {extracted && <div className="fm-code hub-url" role="status">{extracted}</div>}
+      {!data.allCrcOk && <div className="hub-notice hub-notice-danger" role="alert" data-testid="hub-package-integrity">Integrity error: this package fails its own checks. A device updater would refuse it; it is shown for inspection only and is not a verified package.</div>}
       {data.warnings.length > 0 && <ul className="hub-warnlist">{data.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
       <section className="fm-section"><div className="fm-section-title">Entries</div>
-        <table className="fm-table"><thead><tr><th>Name</th><th>Type</th><th>Offset in file</th><th>Size</th><th>Stored</th><th>CRC-16</th></tr></thead><tbody>
+        <table className="fm-table hub-entries"><thead><tr><th>Name</th><th>Type</th><th>Offset in file</th><th>Size</th><th>Stored</th><th>CRC-16</th></tr></thead><tbody>
           {data.entries.map((e) => (
-            <tr key={`${e.name}-${e.offset}`}><td>{e.name}{e.encrypted && <span className="fm-badge fm-badge-muted" title="Stored ciphered with the chip key; the CRC covers the plaintext">ciphered</span>}</td><td>{e.type}{e.type === 0 ? ' (flash image)' : e.type === 100 ? ' (update loader)' : ''}</td><td className="fm-code">{hex(e.fileOffset)}</td><td>{fmtBytes(e.length)}</td><td>{fmtBytes(e.storedLength)}</td>
+            <tr key={`${e.name}-${e.offset}`} data-entry={e.name} data-crc={e.crcOk ? 'ok' : 'bad'}><td>{e.name}{e.encrypted && <span className="fm-badge fm-badge-muted" title="Stored ciphered with the chip key; the CRC covers the plaintext">ciphered</span>}</td><td>{e.type}{e.type === 0 ? ' (flash image)' : e.type === 100 ? ' (update loader)' : ''}</td><td className="fm-code">{hex(e.fileOffset)}</td><td>{fmtBytes(e.length)}</td><td>{fmtBytes(e.storedLength)}</td>
               <td><span className={cx('fm-badge', e.crcOk ? 'fm-badge-ok' : 'fm-badge-danger')}>{e.crcOk ? 'ok' : 'BAD'}</span> <span className="fm-code">{e.crc.toString(16).padStart(4, '0')}</span></td></tr>
           ))}
         </tbody></table>
@@ -873,17 +941,12 @@ export function PackageView({ data, target, offset, extracted, onTarget, onOffse
         ) : <div className="fm-empty-text">The flash image does not start with a valid JieLi flash header, so its layout is not known. Nothing is assumed.</div>}
       </section>
       <section className="fm-section"><div className="fm-section-title">Hex preview</div>
-        <div className="fm-row hub-actions">
+        <HexPager hexData={data.hex} offset={offset} onOffset={onOffset}>
           <select className="fm-select" aria-label="Bytes to show" value={target} onChange={(e) => onTarget(e.target.value)}>
             <option value="flash">flash.bin (deciphered)</option><option value="flashRaw">flash.bin (as stored)</option><option value="ota">ota.bin</option><option value="file">package file</option>
           </select>
-          <button type="button" className="fm-btn fm-btn-sm" disabled={offset === 0} onClick={() => onOffset(Math.max(0, offset - 256))}>◀</button>
-          <input className="fm-input hub-offset" aria-label="Offset (hex)" key={offset} defaultValue={offset.toString(16)} onKeyDown={(e) => { if (e.key === 'Enter') { const v = parseInt((e.target as HTMLInputElement).value, 16); if (Number.isFinite(v) && v >= 0) onOffset(v - (v % 16)); } }} />
-          <button type="button" className="fm-btn fm-btn-sm" disabled={!data.hex || offset + 256 >= data.hex.size} onClick={() => onOffset(offset + 256)}>▶</button>
           {data.flash.appImage && target.startsWith('flash') && <button type="button" className="fm-btn fm-btn-sm" onClick={() => onOffset(data.flash.appImage!.start - (data.flash.appImage!.start % 16))}>app.bin</button>}
-          <span className="fm-muted">{data.hex ? `${fmtBytes(data.hex.size)} total` : ''}</span>
-        </div>
-        <pre className="fm-code hub-hex">{(data.hex?.rows ?? []).map((r) => `${r.offset.toString(16).padStart(6, '0')}  ${r.hex.padEnd(47)}  ${r.ascii}`).join('\n') || 'No bytes at this offset.'}</pre>
+        </HexPager>
       </section>
       <div className="fm-muted hub-text">Not documented by the format references, carried verbatim: {data.unknownFields.join(', ')}.</div>
     </div>

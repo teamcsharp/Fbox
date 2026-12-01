@@ -784,6 +784,18 @@ function stamp(): string {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
+/**
+ * MIDI learn hook for other panels (e.g. a parameter inspector): arms learn and resolves with the next
+ * CC / note / program / pitch-bend received from an enabled MIDI input. Call the returned `cancel` to give up.
+ */
+export function learnMidiSource(): { promise: Promise<LearnedSource>; cancel: () => void } {
+  const e = getTwinEngine();
+  let off: () => void = () => undefined;
+  const promise = new Promise<LearnedSource>((resolve) => { off = e.onLearn((source) => { off(); resolve(source); }); });
+  void e.initMidi().then(() => e.startLearn());
+  return { promise, cancel: () => { off(); e.cancelLearn(); } };
+}
+
 let engine: TwinEngine | null = null;
 /** The one live Twin of this window. */
 export function getTwinEngine(): TwinEngine {

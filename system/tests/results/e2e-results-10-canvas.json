@@ -1,39 +1,57 @@
 {
-  "ranAt": "2026-12-01T14:59:58.232Z",
+  "ranAt": "2026-12-01T15:06:22.011Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
     {
       "file": "10-canvas.e2e.mjs",
       "name": "create screens; drag a widget type from the library and drop it at a chosen pixel",
-      "status": "PASS",
-      "durationMs": 10669,
+      "status": "FAIL",
+      "durationMs": 13063,
       "metrics": {},
-      "error": null
+      "error": "AssertionError [ERR_ASSERTION]: authoritative project never reached: widget dropped from [data-testid=\"widget-library\"] [data-widget-type=\"ellipse\"]\nscreens: [{\"id\":\"scr_mx4twrei17htbn\",\"widgets\":[\"w_mx4twrnt29jl44:rect@76,64 48x32\",\"w_mx4twrs531bj9t:knob@160,146 40x50\"]},{\"id\":\"scr_mx4tws7r5tqb7\",\"widgets\":[]}]\n    at waitForProject (file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:44:10)\n    at async dropFromLibrary (file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:226:13)\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:321:17\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:237:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     },
     {
       "file": "10-canvas.e2e.mjs",
       "name": "select, drag-move as one undo step, resize with handles, snapping guides",
       "status": "PASS",
-      "durationMs": 12252,
+      "durationMs": 9484,
       "metrics": {},
       "error": null
     },
     {
       "file": "10-canvas.e2e.mjs",
       "name": "marquee and shift-click multi-select, arrow-key nudge, copy / paste / duplicate / cut / delete",
-      "status": "FAIL",
-      "durationMs": 12456,
-      "metrics": {},
-      "error": "AssertionError [ERR_ASSERTION]: selection shift-click adds C\n+ actual - expected\n\n  [\n-   'w_mx4tp0t439f4o4',\n-   'w_mx4tp0tr493oyv',\n    'w_mx4tp0ug55fcob'\n  ]\n\n    at waitSelection (file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:86:20)\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:452:5\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:237:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "status": "PASS",
+      "durationMs": 10658,
+      "metrics": {
+        "undoRedoSteps": 10
+      },
+      "error": null
     },
     {
       "file": "10-canvas.e2e.mjs",
       "name": "align, distribute, group / ungroup, z-order",
-      "status": "FAIL",
-      "durationMs": 24641,
+      "status": "PASS",
+      "durationMs": 10102,
       "metrics": {},
-      "error": "AssertionError [ERR_ASSERTION]: selection \n+ actual - expected\n\n  [\n-   'w_mx4tpfxt39pfw2',\n    'w_mx4tpfyi49ivvi'\n  ]\n\n    at waitSelection (file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:86:20)\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:612:5\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:237:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "layers panel: select, drag to reorder, visibility, lock, rename, delete",
+      "status": "PASS",
+      "durationMs": 8336,
+      "metrics": {},
+      "error": null
+    },
+    {
+      "file": "10-canvas.e2e.mjs",
+      "name": "zoom and pan, pixel grid at high zoom, 16-row band overlay, pixel-exact magnification",
+      "status": "FAIL",
+      "durationMs": 6730,
+      "metrics": {},
+      "error": "AssertionError [ERR_ASSERTION]: the compared region is inside the viewport\n    at file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:841:12\n    at async file:///C:/_tools/Fbox/system/tests/e2e/10-canvas.e2e.mjs:237:19\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
     }
   ]
 }

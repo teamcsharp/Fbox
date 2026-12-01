@@ -1,0 +1,60 @@
+
+Discarded input sections
+
+ .text          0x00000000        0x0 tiny.o
+ .text.helper   0x00000000       0x10 tiny.o
+ .text.unused_function
+                0x00000000        0xc tiny.o
+ .rodata        0x00000000       0xc0 tiny.o
+ .data          0x00000000        0x4 tiny.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+XIP              0x02000120         0x00001000         xr
+RAM              0x01c08000         0x00000800         xrw
+POOL             0x01c20000         0x00000400         rw
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+
+.text           0x02000120        0xc
+ *(.text.crt0)
+ .text.crt0     0x02000120        0xc tiny.o
+                0x02000120                _start
+ *(.text*)
+ *(.rodata*)
+                0x0200012c                . = ALIGN (0x4)
+                0x0200012c                _etext = .
+
+.data           0x01c08000        0x0 load address 0x0200012c
+                0x01c08000                . = ALIGN (0x4)
+                0x01c08000                _data_start = .
+ *(.data*)
+                0x01c08000                . = ALIGN (0x4)
+                0x01c08000                _data_end = .
+                0x0200012c                _data_load = LOADADDR (.data)
+
+.bss            0x01c08000        0x0 load address 0x0200012c
+                0x01c08000                _bss_start = .
+ *(.bss*)
+ *(COMMON)
+                0x01c08000                . = ALIGN (0x4)
+                0x01c08000                _bss_end = .
+
+.pool           0x01c20000      0x200
+                0x01c20000                _pool_start = .
+ *(.pool*)
+ .pool          0x01c20000      0x200 tiny.o
+                0x01c20000                pool_area
+                0x01c20200                . = ALIGN (0x4)
+                0x01c20200                _pool_end = .
+                0x01c74100                _ustack_lo = 0x1c74100
+                0x01c7a000                _ustack_top = 0x1c7a000
+
+/DISCARD/
+ *(.comment)
+ *(.note*)
+LOAD tiny.o
+OUTPUT(tiny.elf elf32-pi32v2)

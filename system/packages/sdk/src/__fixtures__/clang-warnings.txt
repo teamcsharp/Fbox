@@ -1,0 +1,7 @@
+warn.c:5:12: warning: implicit declaration of function 'not_declared' is invalid in C99 [-Wimplicit-function-declaration]
+    return not_declared(2);
+           ^
+warn.c:4:14: warning: unused variable 'unused' [-Wunused-variable]
+    uint32_t unused;
+             ^
+2 warnings generated.

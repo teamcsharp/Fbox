@@ -8,33 +8,54 @@
  *   - runtime voice buffers are RAM, never flash;
  *   - unknown values are shown as unknown, not guessed;
  *   - overruns block deployment; optimizations are suggested, never applied silently.
+ *
+ * Shared data is counted once: a font used by five screens, an image placed on two screens, a sprite used
+ * by two motions, a DSP kernel used by three instruments and a lookup table used by several kernels each
+ * appear as ONE row (as the code generators emit them: one pool per firmware image).
  */
-import { estimateScreenCost } from '@fm1box/canvas';
-import { compileGraph } from '@fm1box/instruments';
+import { compileTemplate, estimateScreenCost, FONTS, fontRomBytes, imageRomBytes, screenGeometry, ASSET_OPTIONS_SETTING, type RasterImage } from '@fm1box/canvas';
+import { CODE_BYTES_PER_IR_NODE, compileGraph, customKernelsOf, getLibrary, KernelSet, sampleSlots } from '@fm1box/instruments';
 import { estimateProjectMotionCost } from '@fm1box/motion';
-import type { Confidence, HardwareProfile, Project } from '@fm1box/project-model';
+import type { Confidence, DspGraph, HardwareProfile, Instrument, Project } from '@fm1box/project-model';
 
 export type BudgetCategory = 'appFlash' | 'staticRam' | 'dynamicRam' | 'stack' | 'audioBuffers' | 'graphics' | 'storage' | 'dspCpu';
 export type BudgetSource = 'estimate' | 'measured' | 'unknown';
 export type BudgetStatus = 'ok' | 'warn' | 'over' | 'unknown';
+/** Sections of a breakdown. Measured rows (linker map) and design estimates are never mixed in one list. */
+export type BudgetGroup = 'category' | 'object' | 'symbol' | 'runtime' | 'design';
+
+export const GROUP_TITLES: Record<BudgetGroup, string> = {
+  category: 'Measured — linker map by category',
+  object: 'Measured — by library / object file',
+  symbol: 'Measured — largest functions and symbols',
+  runtime: 'Measured — runtime test',
+  design: 'Design estimate — per screen, instrument, motion and asset',
+};
+const GROUP_ORDER: BudgetGroup[] = ['category', 'object', 'symbol', 'runtime', 'design'];
+
+export type BudgetEntity = { type: 'screen' | 'widget' | 'graph' | 'node' | 'motion' | 'asset' | 'instrument'; id: string; parentId?: string };
 
 export interface BudgetItem {
   id: string;
   label: string;
   kind: 'instrument' | 'graph' | 'screen' | 'widget' | 'motion' | 'asset' | 'library' | 'function' | 'section' | 'runtime' | 'platform';
   /** Project entity to select when the item is clicked. */
-  entity?: { type: 'screen' | 'widget' | 'graph' | 'node' | 'motion' | 'asset' | 'instrument'; id: string; parentId?: string };
-  value: number;
+  entity?: BudgetEntity;
+  /** In the line's `itemUnit`. null = the size is unknown (never shown as zero). */
+  value: number | null;
   source: BudgetSource;
   confidence: Confidence;
   detail?: string;
   children?: BudgetItem[];
+  group: BudgetGroup;
 }
 
 export interface BudgetLine {
   category: BudgetCategory;
   label: string;
   unit: 'bytes' | 'fraction';
+  /** Unit of the item values: bytes, or weighted operations per output frame for the CPU line. */
+  itemUnit: 'bytes' | 'ops';
   used: number | null;
   limit: number | null;
   /** used / limit, or null when either is unknown. */
@@ -44,6 +65,15 @@ export interface BudgetLine {
   limitConfidence: Confidence;
   limitEvidence?: string;
   status: BudgetStatus;
+  /** The value was measured on a design that has since changed (rebuild / re-run needed). */
+  stale: boolean;
+  /** Some contributions are of unknown size and are not part of `used`. */
+  partial: boolean;
+  /** Short qualifier of a measured value that is not hardware proof, e.g. "emulator". */
+  caveat?: string;
+  /** Extra figure for the bar, e.g. "1397 ops/frame" when the load cannot be expressed as a percentage. */
+  secondary?: string;
+  /** Largest first within each group; groups in the order category, object, symbol, runtime, design. */
   items: BudgetItem[];
   notes: string[];
 }
@@ -51,7 +81,10 @@ export interface BudgetLine {
 /** Measured after a build (linker map + package) — recorded by the SDK package. */
 export interface BuildMeasurement {
   at: string;
+  /** Revision counter of the session that built it (informational: revisions restart when a project is reopened). */
   projectRevision: number | null;
+  /** designFingerprint() of the design that was built. Without it the build cannot be matched to a design. */
+  designFingerprint?: string;
   target: string;
   packageSha256?: string;
   /** Bytes of the application image written to the app flash region. */
@@ -72,6 +105,8 @@ export interface RuntimeMeasurement {
   at: string;
   source: 'emulator' | 'device';
   packageSha256?: string;
+  /** designFingerprint() of the design that was running. */
+  designFingerprint?: string;
   /** Fraction of CPU time spent idle while the test sequence played (1 = fully idle). */
   cpuIdleFraction?: number;
   audioUnderruns?: number;
@@ -85,9 +120,15 @@ export interface Measurements {
   runtime?: RuntimeMeasurement;
 }
 
+export type VerdictState = 'ok' | 'over' | 'unsupported' | 'rebuild' | 'unbuilt';
+
 export interface BudgetVerdict {
-  /** True only when a measured build exists, matches the current design revision and nothing is over budget. */
+  /** True only when a measured build exists, matches the current design and nothing is over budget. */
   deployable: boolean;
+  /** over: a limit is exceeded · unsupported: the design uses something the hardware cannot do · rebuild: the measured build is of an older design · unbuilt: estimates only. */
+  state: VerdictState;
+  /** The first reason deployment is blocked (null when deployable). */
+  reason: string | null;
   blockers: string[];
   warnings: string[];
 }
@@ -98,7 +139,7 @@ export interface BudgetSuggestion {
   detail: string;
   /** Estimated saving in the line's unit; null when it cannot be estimated. */
   saving: number | null;
-  entity?: BudgetItem['entity'];
+  entity?: BudgetEntity;
 }
 
 export interface BudgetReport {
@@ -113,128 +154,229 @@ export interface BudgetReport {
   computeMs: number;
   measuredBuildAt: string | null;
   measuredRuntimeAt: string | null;
+  /** A measured build exists but was made from a different design. */
+  buildStale: boolean;
+  /** A runtime measurement exists but was taken on a different design or package. */
+  runtimeStale: boolean;
 }
 
 export const WARN_FRACTION = 0.85;
 
 const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const statusOf = (fraction: number | null): BudgetStatus => (fraction == null ? 'unknown' : fraction > 1 ? 'over' : fraction >= WARN_FRACTION ? 'warn' : 'ok');
-const sum = (items: BudgetItem[]): number => items.reduce((a, i) => a + i.value, 0);
+const sum = (items: BudgetItem[]): number => items.reduce((a, i) => a + (i.value ?? 0), 0);
+const byValue = (a: BudgetItem, b: BudgetItem): number => (b.value ?? -1) - (a.value ?? -1);
+const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+const quoteList = (names: string[], max = 4): string => names.slice(0, max).map((n) => `"${n}"`).join(', ') + (names.length > max ? ` and ${names.length - max} more` : '');
 
+// ---------------------------------------------------------------------------------------------
+// Design fingerprint: identifies the design a measurement belongs to, across sessions.
+// ---------------------------------------------------------------------------------------------
+
+function cyrb53(str: string, seed: number): string {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+}
+const digest = (s: string): string => cyrb53(s, 1) + cyrb53(s, 2);
+
+// Project objects are immutable (every edit creates new objects along the changed path), so the canonical
+// form of an unchanged entity can be cached by identity: an edit re-hashes only what it touched.
+const canonCache = new WeakMap<object, string>();
+function canon(v: unknown, depth: number): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null';
+  const hit = canonCache.get(v);
+  if (hit !== undefined) return hit;
+  let s: string;
+  if (Array.isArray(v)) s = `[${v.map((x) => canon(x, depth + 1)).join(',')}]`;
+  else {
+    const o = v as Record<string, unknown>;
+    s = `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canon(o[k], depth + 1)}`).join(',')}}`;
+  }
+  if (depth > 2) return s;
+  const out = s.length > 48 ? `#${digest(s)}` : s;
+  canonCache.set(v, out);
+  return out;
+}
+
+/**
+ * Content hash of everything in the project except its modification time. Two projects with the same
+ * fingerprint describe the same firmware design, whatever session or revision counter produced them.
+ * (Not cryptographic: it guards against stale measurements, not against forgery.)
+ */
+export function designFingerprint(project: Project): string {
+  const p = project as unknown as Record<string, unknown>;
+  const parts = Object.keys(p).filter((k) => k !== 'modifiedAt' && p[k] !== undefined).sort().map((k) => `${k}:${canon(p[k], 1)}`);
+  return `fp1-${digest(parts.join('|'))}`;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Per-entity caches keyed by object identity. The project store shares structure between revisions, so
 // an untouched screen / graph / motion keeps its identity and its cached cost: an edit recomputes only
 // what changed (target: cached estimates well under 500 ms).
+// ---------------------------------------------------------------------------------------------
+
 type ScreenCost = ReturnType<typeof estimateScreenCost>;
 type GraphResult = ReturnType<typeof compileGraph>;
 type MotionCost = ReturnType<typeof estimateProjectMotionCost>;
-const screenCache = new WeakMap<object, { assets: unknown; components: unknown; cost: ScreenCost }>();
-const graphCache = new WeakMap<object, { profile: unknown; result: GraphResult }>();
-const motionCache = new WeakMap<object, { assets: unknown; screens: unknown; cost: MotionCost }>();
+interface ScreenHit { stubs: unknown; components: unknown; geometry: string; cost: ScreenCost; images: { key: string; bytes: number }[] }
+const screenCache = new WeakMap<object, ScreenHit>();
+const graphCache = new WeakMap<object, { profile: unknown; custom: unknown; result: GraphResult }>();
+const motionCache = new WeakMap<object, { assets: unknown; screens: unknown; profile: unknown; cost: MotionCost }>();
+const kernelSetCache = new WeakMap<object, KernelSet>();
+let builtinKernelSet: KernelSet | null = null;
+
+interface AssetStubs { assets: unknown; options: unknown; images: Record<string, RasterImage>; unknownSize: string[] }
+let stubCache: AssetStubs | null = null;
+
+/**
+ * Stand-ins for the project's image assets with the exact converted size (RGB565: 2 bytes per pixel,
+ * 1-bit: rows padded to bytes), built from the asset metadata. The pixel content is irrelevant to cost.
+ */
+function assetStubs(project: Project): AssetStubs {
+  const options = project.settings[ASSET_OPTIONS_SETTING];
+  if (stubCache && stubCache.assets === project.assets && stubCache.options === options) return stubCache;
+  const images: Record<string, RasterImage> = {};
+  const unknownSize: string[] = [];
+  const stored = (options && typeof options === 'object' ? options : {}) as Record<string, { format?: string } | undefined>;
+  for (const a of Object.values(project.assets)) {
+    if (a.kind !== 'image' && a.kind !== 'icon' && a.kind !== 'sprite') continue;
+    if (!a.width || !a.height) { unknownSize.push(a.id); continue; }
+    const mono = (stored[a.id]?.format ?? (a.kind === 'icon' ? 'mono1' : 'rgb565')) === 'mono1';
+    images[a.id] = {
+      w: a.width, h: a.height, format: mono ? 'mono1' : 'rgb565', key: -1, frames: Math.max(1, a.frames ?? 1),
+      data: mono ? new Uint8Array(((a.width + 7) >> 3) * a.height) : new Uint16Array(a.width * a.height),
+    };
+  }
+  stubCache = { assets: project.assets, options, images, unknownSize };
+  return stubCache;
+}
+
+function kernelSetFor(project: Project): KernelSet {
+  const custom = customKernelsOf(project);
+  if (Object.keys(custom).length === 0) return (builtinKernelSet ??= new KernelSet());
+  let set = kernelSetCache.get(custom);
+  if (!set) { set = new KernelSet(custom); kernelSetCache.set(custom, set); }
+  return set;
+}
 
 export interface ComputeOptions {
   measurements?: Measurements;
-  /** Revision of the project the measurements must match to count as current. */
+  /** Revision of the open project (informational; measurements are matched by design fingerprint). */
   revision?: number | null;
 }
+
+interface Shared { bytes: number; users: string[]; entity?: BudgetEntity }
 
 export function computeBudget(project: Project, profile: HardwareProfile, opts: ComputeOptions = {}): BudgetReport {
   const t0 = now();
   const errors: BudgetReport['errors'] = [];
   const m = opts.measurements ?? {};
   const mem = profile.memory;
+  const est = <K extends BudgetItem['kind']>(kind: K, id: string, label: string, value: number | null, extra: Partial<BudgetItem> = {}): BudgetItem =>
+    ({ id, label, kind, value, source: value == null ? 'unknown' : 'estimate', confidence: value == null ? 'unknown' : 'inferred', group: 'design', ...extra });
 
   // ---- estimates ---------------------------------------------------------------------------------
   const flashItems: BudgetItem[] = [];
   const staticRamItems: BudgetItem[] = [];
   const audioItems: BudgetItem[] = [];
   const graphicsItems: BudgetItem[] = [];
-  const storageItems: BudgetItem[] = [];
+  const sampleItems: BudgetItem[] = [];
   const cpuItems: BudgetItem[] = [];
   const suggestions: BudgetSuggestion[] = [];
   const blockers: string[] = [];
   const warnings: string[] = [];
-  let bandBufferBytes = 0;
-  let cpuOpsPerSample: number | null = 0;
-  let cpuFractionEstimate: number | null = 0;
+  const sampleNotes: string[] = [];
+  let unsupported = false;
 
-  for (const screenId of project.screenOrder.length ? project.screenOrder : Object.keys(project.screens)) {
+  // -- screens: own display list + tables per screen; fonts, images and icons pooled across screens --
+  const fonts = new Map<string, Shared>();
+  const images = new Map<string, Shared>();
+  let bandBufferBytes = 0;
+  let stubs: AssetStubs | null = null;
+  try { stubs = assetStubs(project); } catch (e) { errors.push({ where: 'image assets', message: (e as Error).message }); }
+  const screenIds = project.screenOrder.length ? project.screenOrder : Object.keys(project.screens);
+  let geometryKey = '';
+  try { const g = screenGeometry(project); geometryKey = `${g.width}x${g.height}/${g.bandRows}`; } catch (e) { errors.push({ where: 'display geometry', message: (e as Error).message }); }
+  for (const screenId of screenIds) {
     const screen = project.screens[screenId];
     if (!screen) continue;
     try {
       let hit = screenCache.get(screen);
-      if (!hit || hit.assets !== project.assets || hit.components !== project.components) {
-        hit = { assets: project.assets, components: project.components, cost: estimateScreenCost(project, screenId) };
+      if (!hit || hit.stubs !== stubs || hit.components !== project.components || hit.geometry !== geometryKey) {
+        const assets = stubs?.images ?? {};
+        const t = compileTemplate(project, screenId, { assets });
+        hit = {
+          stubs, components: project.components, geometry: geometryKey, cost: estimateScreenCost(project, screenId, { assets }),
+          images: t.images.map((img, i) => ({ key: t.imageKeys[i] ?? `image:${i}`, bytes: imageRomBytes(img) })),
+        };
         screenCache.set(screen, hit);
       }
       const c = hit.cost;
       bandBufferBytes = Math.max(bandBufferBytes, c.total.bandBufferBytes);
-      flashItems.push({
-        id: `screen:${screenId}`, label: `Screen "${screen.name}"`, kind: 'screen', entity: { type: 'screen', id: screenId }, value: c.total.romBytes,
-        source: 'estimate', confidence: 'inferred',
-        detail: `display list ${c.total.displayListBytes} B, tables ${c.total.tableBytes} B, fonts ${c.total.fontBytes} B, images ${c.total.assetBytes} B (fonts/images shared with other screens are counted per screen: upper bound)`,
-        children: c.widgets.map((w) => ({
-          id: `widget:${screenId}:${w.widgetId}`, label: `${w.type} ${w.widgetId}`, kind: 'widget' as const, entity: { type: 'widget' as const, id: w.widgetId, parentId: screenId },
-          value: w.romBytes + w.assetBytes, source: 'estimate' as const, confidence: 'inferred' as const, detail: `${w.ops} draw ops, draw cost ${Math.round(w.drawCost)}`,
-        })).sort((a, b) => b.value - a.value),
-      });
+      for (const id of c.fonts) {
+        const f = FONTS.find((x) => x.id === id);
+        if (!f) continue;
+        const s = fonts.get(id) ?? { bytes: fontRomBytes(f), users: [] };
+        s.users.push(screen.name);
+        fonts.set(id, s);
+      }
+      for (const img of hit.images) {
+        const s = images.get(img.key) ?? { bytes: img.bytes, users: [] };
+        s.users.push(`screen "${screen.name}"`);
+        images.set(img.key, s);
+      }
+      const own = c.total.displayListBytes + c.total.tableBytes;
+      const pooled = c.total.fontBytes + c.total.assetBytes;
+      flashItems.push(est('screen', `screen:${screenId}`, `Screen "${screen.name}"`, own, {
+        entity: { type: 'screen', id: screenId },
+        detail: `display list ${c.total.displayListBytes} B + binding tables ${c.total.tableBytes} B, ${plural(c.widgets.length, 'widget')}${pooled ? `. Its fonts and images (${pooled} B) are listed once, as shared rows` : ''}`,
+        children: c.widgets.map((w) => est('widget', `widget:${screenId}:${w.widgetId}`, `${w.type} ${w.widgetId}`, w.romBytes, {
+          entity: { type: 'widget', id: w.widgetId, parentId: screenId },
+          detail: `${plural(w.ops, 'draw op')}, draw cost ${Math.round(w.drawCost)}${w.assetBytes ? `; draws ${w.assetBytes} B of image data (shared row)` : ''}`,
+        })).sort(byValue),
+      }));
       if (c.total.ramBytes > 0) {
-        staticRamItems.push({ id: `screen-ram:${screenId}`, label: `Screen "${screen.name}" binding slots + live buffers`, kind: 'screen', entity: { type: 'screen', id: screenId }, value: c.total.ramBytes, source: 'estimate', confidence: 'inferred' });
+        graphicsItems.push(est('screen', `screen-ram:${screenId}`, `Screen "${screen.name}" binding slots + live plot buffers`, c.total.ramBytes, {
+          entity: { type: 'screen', id: screenId }, detail: `${plural(c.total.slots, 'live binding slot')} × 4 B plus live sample buffers`,
+          children: c.widgets.filter((w) => w.ramBytes > 0).map((w) => est('widget', `widget-ram:${screenId}:${w.widgetId}`, `${w.type} ${w.widgetId}`, w.ramBytes, { entity: { type: 'widget', id: w.widgetId, parentId: screenId } })).sort(byValue),
+        }));
       }
     } catch (e) {
       errors.push({ where: `screen ${screenId}`, message: (e as Error).message });
     }
   }
-
-  for (const graph of Object.values(project.graphs)) {
-    try {
-      let hit = graphCache.get(graph);
-      if (!hit || hit.profile !== profile) {
-        hit = { profile, result: compileGraph(graph, { profile, customKernels: project.settings['instruments.customKernels'] as Record<string, unknown> | undefined }) };
-        graphCache.set(graph, hit);
-      }
-      const r = hit.result.resources;
-      if (!r) {
-        errors.push({ where: `graph ${graph.id}`, message: `DSP graph "${graph.name}" does not compile: ${hit.result.findings.slice(0, 2).map((f) => (f as { message?: string }).message ?? '').join('; ')}` });
-        cpuOpsPerSample = null; cpuFractionEstimate = null;
-        continue;
-      }
-      const entity = { type: 'graph' as const, id: graph.id };
-      flashItems.push({
-        id: `graph:${graph.id}`, label: `DSP "${graph.name}" code + tables`, kind: 'graph', entity, value: r.flashBytes, source: 'estimate', confidence: 'inferred', detail: r.basis,
-        children: r.nodes.filter((n) => n.codeBytes > 0).map((n) => ({ id: `node-code:${graph.id}:${n.node}`, label: `${n.type}`, kind: 'function' as const, entity: { type: 'node' as const, id: n.node, parentId: graph.id }, value: n.codeBytes, source: 'estimate' as const, confidence: 'inferred' as const })),
-      });
-      const buffers = r.nodes.reduce((a, n) => a + n.bufferBytes, 0);
-      const state = r.ramBytes - buffers;
-      // Voice state and buffers are RAM. They are never added to flash.
-      staticRamItems.push({
-        id: `graph-state:${graph.id}`, label: `DSP "${graph.name}" voice + node state (${r.voices} voice${r.voices === 1 ? '' : 's'})`, kind: 'graph', entity, value: Math.max(0, state), source: 'estimate', confidence: 'inferred',
-        children: r.nodes.map((n) => ({ id: `node-state:${graph.id}:${n.node}`, label: `${n.type} ×${n.instances}`, kind: 'function' as const, entity: { type: 'node' as const, id: n.node, parentId: graph.id }, value: n.stateBytes, source: 'estimate' as const, confidence: 'inferred' as const })),
-      });
-      audioItems.push({ id: `graph-buffers:${graph.id}`, label: `DSP "${graph.name}" audio/delay buffers`, kind: 'graph', entity, value: buffers, source: 'estimate', confidence: 'inferred' });
-      cpuItems.push({ id: `graph-cpu:${graph.id}`, label: `DSP "${graph.name}"`, kind: 'graph', entity, value: r.opsPerSample, source: 'estimate', confidence: 'inferred', detail: 'weighted operations per output frame (all voices)' });
-      if (cpuOpsPerSample != null) cpuOpsPerSample += r.opsPerSample;
-      if (cpuFractionEstimate != null) cpuFractionEstimate = r.usage.cpu == null ? null : cpuFractionEstimate + r.usage.cpu;
-      if (r.voices > 1) {
-        suggestions.push({ category: 'staticRam', title: `Reduce polyphony of "${graph.name}"`, detail: `Each voice costs about ${Math.round(r.ramBytes / r.voices)} bytes of RAM and ${Math.round(r.opsPerSample / r.voices)} ops/sample.`, saving: Math.round(r.ramBytes / r.voices), entity });
-      }
-    } catch (e) {
-      errors.push({ where: `graph ${graph.id}`, message: (e as Error).message });
-      cpuOpsPerSample = null; cpuFractionEstimate = null;
-    }
+  for (const [id, s] of fonts) {
+    flashItems.push(est('library', `font:${id}`, `Font "${id}"`, s.bytes, { detail: `linked once; used by ${plural(s.users.length, 'screen')}: ${quoteList(s.users)}` }));
   }
 
+  // -- motions: tables per motion; one sprite per asset; one scratch band for all transitions --------
+  const scratchUsers: { name: string; id: string; bytes: number }[] = [];
   for (const motion of Object.values(project.motions)) {
     try {
       let hit = motionCache.get(motion);
-      if (!hit || hit.assets !== project.assets || hit.screens !== project.screens) {
-        hit = { assets: project.assets, screens: project.screens, cost: estimateProjectMotionCost(project, motion.id, profile) };
+      if (!hit || hit.assets !== project.assets || hit.screens !== project.screens || hit.profile !== profile) {
+        hit = { assets: project.assets, screens: project.screens, profile, cost: estimateProjectMotionCost(project, motion.id, profile) };
         motionCache.set(motion, hit);
       }
       const c = hit.cost;
-      const entity = { type: 'motion' as const, id: motion.id };
-      if (c.flashBytes > 0) flashItems.push({ id: `motion:${motion.id}`, label: `Motion "${motion.name}"`, kind: 'motion', entity, value: c.flashBytes, source: 'estimate', confidence: 'inferred', detail: `sprite ${c.spriteFlashBytes} B, tables ${c.tableBytes} B` });
-      if (c.extraRamBytes > 0) graphicsItems.push({ id: `motion-ram:${motion.id}`, label: `Motion "${motion.name}" scratch buffers`, kind: 'motion', entity, value: c.extraRamBytes, source: 'estimate', confidence: 'inferred' });
-      if (c.classification === 'unsupported') blockers.push(`Motion "${motion.name}" is not supported on this hardware: ${c.reason}`);
+      const entity: BudgetEntity = { type: 'motion', id: motion.id };
+      if (c.tableBytes > 0) flashItems.push(est('motion', `motion:${motion.id}`, `Motion "${motion.name}"`, c.tableBytes, { entity, detail: `track and keyframe tables (${c.kind}, ${c.durationMs} ms)${c.spriteFlashBytes ? '; its sprite is listed as an asset row' : ''}` }));
+      if (c.spriteFlashBytes > 0 && motion.spriteAssetId) {
+        const key = `asset:${motion.spriteAssetId}`;
+        const s = images.get(key) ?? { bytes: 0, users: [] };
+        s.bytes = Math.max(s.bytes, c.spriteFlashBytes);
+        s.users.push(`motion "${motion.name}"`);
+        images.set(key, s);
+      }
+      if (c.extraRamBytes > 0) scratchUsers.push({ name: motion.name, id: motion.id, bytes: c.extraRamBytes });
+      if (c.classification === 'unsupported') { unsupported = true; blockers.push(`Motion "${motion.name}" is not supported on this hardware: ${c.reason}`); }
       else if (c.classification === 'expensive') warnings.push(`Motion "${motion.name}" is expensive: ${c.reason}`);
       if (c.alternative && c.classification !== 'ok') {
         suggestions.push({ category: 'graphics', title: `Use ${c.alternative.kind}${c.alternative.direction ? ` (${c.alternative.direction})` : ''} instead of ${c.kind} for "${motion.name}"`, detail: c.alternative.note, saving: null, entity });
@@ -243,70 +385,275 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
       errors.push({ where: `motion ${motion.id}`, message: (e as Error).message });
     }
   }
+  for (const [key, s] of images) {
+    const assetId = key.startsWith('asset:') ? key.slice(6) : null;
+    const asset = assetId ? project.assets[assetId] : undefined;
+    const label = asset ? `${asset.kind === 'sprite' ? 'Sprite' : 'Image'} "${asset.name}"` : key.startsWith('icon:') ? `Built-in icon "${key.slice(5)}"` : key;
+    flashItems.push(est(asset ? 'asset' : 'library', `image:${key}`, label, s.bytes, {
+      ...(asset ? { entity: { type: 'asset' as const, id: asset.id } } : {}),
+      detail: `${asset?.width && asset.height ? `${asset.width}×${asset.height} px converted for the panel; ` : ''}stored once; used by ${s.users.length === 1 ? s.users[0] : `${s.users.length} places: ${s.users.slice(0, 4).join(', ')}`}`,
+    }));
+  }
+  if (stubs) {
+    for (const id of stubs.unknownSize) {
+      const a = project.assets[id];
+      if (a) flashItems.push(est('asset', `image:asset:${id}`, `Image "${a.name}"`, null, { entity: { type: 'asset', id }, detail: 'pixel size is not recorded for this asset: its flash use is unknown until it is re-imported or a build is measured' }));
+    }
+  }
+  if (bandBufferBytes > 0) graphicsItems.push(est('platform', 'band-buffer', 'Display band buffer', bandBufferBytes, { confidence: 'verified-source', detail: 'one band of the display (the firmware has no full framebuffer)' }));
+  if (scratchUsers.length) {
+    const top = [...scratchUsers].sort((a, b) => b.bytes - a.bytes)[0]!;
+    graphicsItems.push(est('motion', 'scratch-band', 'Transition scratch band', top.bytes, {
+      entity: { type: 'motion', id: top.id },
+      detail: `one extra band buffer, shared by the ${plural(scratchUsers.length, 'motion')} that shift, clip or blend a layer: ${quoteList(scratchUsers.map((u) => u.name))} (only one transition runs at a time)`,
+    }));
+  }
 
-  if (bandBufferBytes > 0) graphicsItems.unshift({ id: 'band-buffer', label: 'Display band buffer', kind: 'runtime', value: bandBufferBytes, source: 'estimate', confidence: 'verified-source', detail: 'one band of the display (the firmware has no full framebuffer)' });
+  // -- DSP: per instrument; kernel code, library functions and lookup tables pooled across graphs -----
+  const usersOfGraph = new Map<string, Instrument[]>();
+  for (const inst of Object.values(project.instruments)) {
+    if (inst.kind === 'graph' && inst.graphId) usersOfGraph.set(inst.graphId, [...(usersOfGraph.get(inst.graphId) ?? []), inst]);
+    else if (inst.kind === 'source') {
+      const unknown = { entity: { type: 'instrument' as const, id: inst.id }, detail: 'imported engine source: its size and load are unknown until a build and a runtime test are measured' };
+      flashItems.push(est('instrument', `instrument-src:${inst.id}`, `Instrument "${inst.name}" (imported source)`, null, unknown));
+      staticRamItems.push(est('instrument', `instrument-src-ram:${inst.id}`, `Instrument "${inst.name}" (imported source)`, null, unknown));
+      cpuItems.push(est('instrument', `instrument-src-cpu:${inst.id}`, `Instrument "${inst.name}" (imported source)`, null, unknown));
+    }
+  }
+  const kernelTypes = new Map<string, Shared & { graphs: Set<string> }>();
+  const libFns = new Map<string, Shared>();
+  const libTables = new Map<string, Shared>();
+  const dspRows: { graph: DspGraph; owner: string; entity: BudgetEntity; kind: 'instrument' | 'graph'; r: NonNullable<GraphResult['resources']> }[] = [];
+  let cpuOps: number | null = 0;
+  let cpuFraction: number | null = 0;
+  let kset: KernelSet | null = null;
+  let custom: unknown = null;
+  try { custom = customKernelsOf(project); kset = kernelSetFor(project); } catch (e) { errors.push({ where: 'DSP kernels', message: (e as Error).message }); }
+  const lib = getLibrary();
+  for (const graph of Object.values(project.graphs)) {
+    try {
+      let hit = graphCache.get(graph);
+      if (!hit || hit.profile !== profile || hit.custom !== custom) {
+        hit = { profile, custom, result: compileGraph(graph, { profile, customKernels: custom as Record<string, unknown> }) };
+        graphCache.set(graph, hit);
+      }
+      const r = hit.result.resources;
+      if (!r) {
+        errors.push({ where: `graph ${graph.id}`, message: `DSP graph "${graph.name}" does not compile: ${hit.result.findings.slice(0, 2).map((f) => (f as { message?: string }).message ?? '').join('; ')}` });
+        cpuOps = null; cpuFraction = null;
+        continue;
+      }
+      const users = usersOfGraph.get(graph.id) ?? [];
+      const owner = users.length ? `Instrument "${users[0]!.name}"${users.length > 1 ? ` (+${users.length - 1} sharing its graph)` : ''}` : `DSP graph "${graph.name}" (no instrument)`;
+      const entity: BudgetEntity = users.length ? { type: 'instrument', id: users[0]!.id } : { type: 'graph', id: graph.id };
+      dspRows.push({ graph, owner, entity, kind: users.length ? 'instrument' : 'graph', r });
+      for (const n of r.nodes) {
+        const k = kset?.get(n.type);
+        const t = kernelTypes.get(n.type) ?? { bytes: k ? k.cost.nodes * CODE_BYTES_PER_IR_NODE : n.codeBytes, users: [], graphs: new Set<string>(), entity: { type: 'node' as const, id: n.node, parentId: graph.id } };
+        if (!t.graphs.has(graph.id)) { t.graphs.add(graph.id); t.users.push(users[0]?.name ?? graph.name); }
+        kernelTypes.set(n.type, t);
+        for (const f of k?.uses.fns ?? []) {
+          const s = libFns.get(f) ?? { bytes: Math.max(4, lib.fns.get(f)?.cost ?? 0) * CODE_BYTES_PER_IR_NODE, users: [] };
+          if (!s.users.includes(n.type)) s.users.push(n.type);
+          libFns.set(f, s);
+        }
+        for (const tb of k?.uses.tables ?? []) {
+          const s = libTables.get(tb) ?? { bytes: (lib.tables.get(tb)?.data.length ?? 0) * 4, users: [] };
+          if (!s.users.includes(n.type)) s.users.push(n.type);
+          libTables.set(tb, s);
+        }
+      }
+      if (cpuOps != null) cpuOps += r.opsPerSample;
+      if (cpuFraction != null) cpuFraction = r.usage.cpu == null ? null : cpuFraction + r.usage.cpu;
+    } catch (e) {
+      errors.push({ where: `graph ${graph.id}`, message: (e as Error).message });
+      cpuOps = null; cpuFraction = null;
+    }
+  }
+  for (const { graph, owner, entity, kind, r } of dspRows) {
+    const nodeEntity = (node: string): BudgetEntity => ({ type: 'node', id: node, parentId: graph.id });
+    // flash: glue + the kernel types only this graph uses (shared ones are pooled below)
+    const exclusive = r.nodes.filter((n, i) => kernelTypes.get(n.type)?.graphs.size === 1 && r.nodes.findIndex((x) => x.type === n.type) === i);
+    const code = [
+      est('function', `glue:${graph.id}`, 'routing + voice glue code', r.overhead.glueCodeBytes, { detail: 'generated graph code: mixes, control routing, voice allocation' }),
+      ...exclusive.map((n) => est('function', `kernel:${graph.id}:${n.type}`, `${n.type} kernel`, kernelTypes.get(n.type)!.bytes, { entity: nodeEntity(n.node), detail: `code of the ${n.type} node type (${CODE_BYTES_PER_IR_NODE} B per IR node, assumed)` })),
+    ].sort(byValue);
+    flashItems.push(est(kind, `graph:${graph.id}`, `${owner} — DSP code`, sum(code), { entity, detail: r.basis, children: code }));
+    // RAM: node state is static RAM; port buffers, delay lines and mix buffers are audio buffers. Never flash.
+    const nodeState = r.nodes.reduce((a, n) => a + n.stateBytes, 0);
+    const nodeRam = r.nodes.reduce((a, n) => a + n.ramBytes, 0);
+    const mixBytes = Math.max(0, r.ramBytes - nodeRam - r.overhead.voiceBookkeepingBytes);
+    staticRamItems.push(est(kind, `graph-state:${graph.id}`, `${owner} — voice + node state (${plural(r.voices, 'voice')})`, nodeState + r.overhead.voiceBookkeepingBytes, {
+      entity, detail: 'state structs of every node instance plus voice bookkeeping (RAM, never flash)',
+      children: [
+        ...r.nodes.filter((n) => n.stateBytes > 0).map((n) => est('function', `node-state:${graph.id}:${n.node}`, `${n.node} (${n.type}) ×${n.instances}`, n.stateBytes, { entity: nodeEntity(n.node) })),
+        est('function', `voice-book:${graph.id}`, 'voice bookkeeping', r.overhead.voiceBookkeepingBytes),
+      ].sort(byValue),
+    }));
+    audioItems.push(est(kind, `graph-buffers:${graph.id}`, `${owner} — audio buffers`, nodeRam - nodeState + mixBytes, {
+      entity, detail: 'per-node output buffers, delay lines and control slots plus mix / output block buffers (RAM, never flash)',
+      children: [
+        ...r.nodes.filter((n) => n.ramBytes - n.stateBytes > 0).map((n) => est('function', `node-buffers:${graph.id}:${n.node}`, `${n.node} (${n.type}) ×${n.instances}`, n.ramBytes - n.stateBytes, { entity: nodeEntity(n.node), detail: n.bufferBytes ? `includes ${n.bufferBytes} B of delay lines` : undefined })),
+        est('function', `mix-buffers:${graph.id}`, 'mix, accumulator and output block buffers', mixBytes),
+      ].sort(byValue),
+    }));
+    cpuItems.push(est(kind, `graph-cpu:${graph.id}`, owner, r.opsPerSample, {
+      entity, detail: 'weighted operations per output frame with every voice active (worst case)',
+      children: [
+        ...r.nodes.map((n) => est('function', `node-cpu:${graph.id}:${n.node}`, `${n.node} (${n.type}) ×${n.instances}`, n.opsPerSample, { entity: nodeEntity(n.node) })),
+        est('function', `routing-cpu:${graph.id}`, 'routing and mixing', r.overhead.routingOpsPerSample),
+      ].sort(byValue),
+    }));
+    if (r.voices > 1) {
+      suggestions.push({ category: 'staticRam', title: `Reduce polyphony of "${graph.name}"`, detail: `Each voice costs about ${Math.round(r.ramBytes / r.voices)} bytes of RAM and ${Math.round(r.opsPerSample / r.voices)} ops/sample.`, saving: Math.round(r.ramBytes / r.voices), entity });
+    }
+  }
+  const pool = (id: string, label: string, detail: string, rows: BudgetItem[]): void => {
+    if (rows.length) flashItems.push(est('library', id, label, sum(rows), { detail, children: rows.sort(byValue) }));
+  };
+  pool('dsp-shared-kernels', 'Shared DSP kernels', 'node types used by more than one instrument: linked once',
+    [...kernelTypes].filter(([, t]) => t.graphs.size > 1).map(([type, t]) => est('function', `kernel:${type}`, `${type} kernel`, t.bytes, { entity: t.entity, detail: `used by ${quoteList(t.users)}` })));
+  pool('dsp-library', 'DSP function library', 'helper functions the kernels call: linked once',
+    [...libFns].map(([name, s]) => est('function', `libfn:${name}`, `${name}()`, s.bytes, { detail: `called by ${s.users.slice(0, 5).join(', ')}${s.users.length > 5 ? ' …' : ''}` })));
+  pool('dsp-tables', 'DSP lookup tables', 'read-only tables (flash): one copy for all kernels',
+    [...libTables].map(([name, s]) => est('function', `table:${name}`, `${name} table`, s.bytes, { detail: `read by ${s.users.slice(0, 5).join(', ')}${s.users.length > 5 ? ' …' : ''}` })));
+
+  // -- samples: the code generator embeds the samples that sample.player nodes play in the app image ---
+  const slotDefault = kset?.get('sample.player')?.def.params.find((p) => p.id === 'slot')?.default ?? 0;
+  const playedSlots = new Map<number, string[]>();
+  for (const graph of Object.values(project.graphs)) {
+    for (const n of graph.nodes) {
+      if (n.type !== 'sample.player') continue;
+      const slot = Math.round(n.params.slot ?? slotDefault);
+      playedSlots.set(slot, [...(playedSlots.get(slot) ?? []), usersOfGraph.get(graph.id)?.[0]?.name ?? graph.name]);
+    }
+  }
+  let slots: string[] = [];
+  try { slots = sampleSlots(project); } catch (e) { errors.push({ where: 'sample slots', message: (e as Error).message }); }
+  const embedded = new Set<string>();
+  for (const [slot, players] of [...playedSlots].sort((a, b) => a[0] - b[0])) {
+    const asset = slots[slot] ? project.assets[slots[slot]!] : undefined;
+    if (!asset || embedded.has(asset.id)) continue;
+    embedded.add(asset.id);
+    const row = est('asset', `sample:${asset.id}`, `Sample "${asset.name}" (slot ${slot})`, asset.bytes > 0 ? asset.bytes : null, {
+      entity: { type: 'asset', id: asset.id },
+      detail: asset.bytes > 0
+        ? `embedded in the application image as 16-bit mono for ${quoteList([...new Set(players)])}; estimated from the file size (${asset.bytes} B: exact for a 16-bit mono WAV, smaller for stereo or 24-bit sources)`
+        : 'file size is not recorded for this asset: its flash use is unknown until a build is measured',
+    });
+    sampleItems.push(row);
+    flashItems.push({ ...row, id: `flash-${row.id}` });
+  }
+  const idle = Object.values(project.assets).filter((a) => a.kind === 'sample' && !embedded.has(a.id));
+  if (idle.length) sampleNotes.push(`Not part of the firmware: ${plural(idle.length, 'sample asset')} (${quoteList(idle.map((a) => a.name))}) ${idle.length === 1 ? 'is' : 'are'} not in a slot that a sample.player node plays.`);
+
   const a = profile.audio;
   if (a.blockSize.value != null && a.channels.value != null) {
-    audioItems.unshift({ id: 'audio-block', label: 'Output block buffer', kind: 'runtime', value: a.blockSize.value * a.channels.value * 4, source: 'estimate', confidence: a.blockSize.confidence, detail: `${a.blockSize.value} frames × ${a.channels.value} channels × 32-bit` });
+    audioItems.push(est('platform', 'audio-block', 'Output block buffer', a.blockSize.value * a.channels.value * 4, { detail: `${a.blockSize.value} frames × ${a.channels.value} channels × 32-bit (block format from the hardware profile; that the firmware holds exactly one such buffer is assumed)` }));
   }
-  for (const asset of Object.values(project.assets)) {
-    if (asset.kind === 'sample') storageItems.push({ id: `asset:${asset.id}`, label: `Sample "${asset.name}"`, kind: 'asset', entity: { type: 'asset', id: asset.id }, value: asset.bytes, source: 'estimate', confidence: 'inferred', detail: 'stored in the sample/user storage region, not in application flash' });
-  }
+
+  // ---- measurements: do they describe the current design? -------------------------------------------
+  const build = m.build;
+  const rt = m.runtime;
+  const fingerprint = build || rt ? designFingerprint(project) : null;
+  const buildCurrent = !!build && build.designFingerprint != null && build.designFingerprint === fingerprint;
+  const runtimeCurrent = !!rt && rt.designFingerprint != null && rt.designFingerprint === fingerprint
+    && (!build?.packageSha256 || !rt.packageSha256 || build.packageSha256 === rt.packageSha256);
+  const buildStale = !!build && !buildCurrent;
+  const runtimeStale = !!rt && !runtimeCurrent;
 
   // ---- lines -----------------------------------------------------------------------------------------
   const lines: BudgetLine[] = [];
-  const build = m.build;
-  const buildCurrent = !!build && (opts.revision == null || build.projectRevision == null || build.projectRevision === opts.revision);
-  const line = (category: BudgetCategory, label: string, used: number | null, limitFact: { value: number | null; confidence: Confidence; evidence?: string } | null, source: BudgetSource, confidence: Confidence, items: BudgetItem[], notes: string[], unit: 'bytes' | 'fraction' = 'bytes'): BudgetLine => {
+  type LimitFact = { value: number | null; confidence: Confidence; evidence?: string } | null;
+  const line = (category: BudgetCategory, label: string, used: number | null, limitFact: LimitFact, source: BudgetSource, confidence: Confidence, items: BudgetItem[], notes: string[], extra: Partial<BudgetLine> = {}): BudgetLine => {
+    const unit = extra.unit ?? 'bytes';
     const limit = limitFact?.value ?? null;
     const fraction = unit === 'fraction' ? used : used != null && limit != null && limit > 0 ? used / limit : null;
+    const sorted = GROUP_ORDER.flatMap((g) => items.filter((i) => i.group === g).sort(byValue));
     const l: BudgetLine = {
-      category, label, unit, used, limit, fraction, source: used == null ? 'unknown' : source, confidence: used == null ? 'unknown' : confidence,
-      limitConfidence: limitFact?.confidence ?? 'unknown', limitEvidence: limitFact?.evidence, status: statusOf(fraction),
-      items: items.sort((x, y) => y.value - x.value), notes,
+      category, label, unit, itemUnit: 'bytes', used, limit, fraction, source: used == null ? 'unknown' : source, confidence: used == null ? 'unknown' : confidence,
+      limitConfidence: limitFact?.confidence ?? 'unknown', limitEvidence: limitFact?.evidence, status: statusOf(fraction), stale: false,
+      partial: items.some((i) => i.group === 'design' && i.value == null), items: sorted, notes, ...extra,
     };
+    if (l.partial && l.source === 'estimate') l.notes = [...l.notes, `${plural(items.filter((i) => i.value == null).length, 'contribution')} of unknown size ${items.filter((i) => i.value == null).length === 1 ? 'is' : 'are'} not included in this figure.`];
     lines.push(l);
     return l;
   };
+  const measured = (group: BudgetGroup, kind: BudgetItem['kind'], id: string, label: string, value: number, detail?: string): BudgetItem =>
+    ({ id, label, kind, value, source: 'measured', confidence: 'measured', group, ...(detail ? { detail } : {}) });
+  const mapItems = (region: 'flash' | 'ram'): BudgetItem[] => {
+    if (!build) return [];
+    const cats = Object.entries((region === 'flash' ? build.flashByCategory : build.ramByCategory) ?? {});
+    const objs = (build.topObjects ?? []).map((o) => ({ name: o.name, bytes: region === 'flash' ? o.flashBytes : o.ramBytes })).filter((o) => o.bytes > 0);
+    const syms = (build.topSymbols ?? []).filter((s) => s.region === region);
+    return [
+      ...cats.map(([k, v]) => measured('category', 'section', `${region}-cat:${k}`, k, v)),
+      ...objs.slice(0, 60).map((o) => measured('object', 'library', `${region}-obj:${o.name}`, o.name, o.bytes)),
+      ...syms.slice(0, 60).map((s) => measured('symbol', 'function', `${region}-sym:${s.name}`, s.name, s.bytes, s.object)),
+    ];
+  };
+  const staleNote = 'Measured on a different design: the project changed after this build. Rebuild to measure the current design; its estimates are listed below the measured rows.';
+  const attribution = 'Design estimates below attribute the measured total; they are not added to it.';
 
   // Application flash: usable app flash from the profile — never the physical flash size.
   const flashNotes = [`Limit is the usable application area (${mem.flashAppBytes.evidence ?? 'hardware profile'}), not the ${mem.flashPhysicalBytes.value ?? '?'}-byte physical flash.`];
   if (build) {
-    const measuredItems: BudgetItem[] = Object.entries(build.flashByCategory ?? {}).map(([k, v]) => ({ id: `flash-cat:${k}`, label: k, kind: 'section' as const, value: v, source: 'measured' as const, confidence: 'measured' as const }));
-    for (const s of (build.topSymbols ?? []).filter((x) => x.region === 'flash').slice(0, 40)) measuredItems.push({ id: `sym:${s.name}`, label: s.name, kind: 'function', value: s.bytes, source: 'measured', confidence: 'measured', detail: s.object });
-    if (!buildCurrent) flashNotes.push('The measured build is older than the current design; estimates of the design are listed below it.');
-    line('appFlash', 'App flash', build.appImageBytes, mem.flashAppBytes, 'measured', 'measured', [...measuredItems, ...flashItems], flashNotes);
+    flashNotes.push(buildCurrent ? attribution : staleNote);
+    line('appFlash', 'App flash', build.appImageBytes, mem.flashAppBytes, 'measured', 'measured', [...mapItems('flash'), ...flashItems], flashNotes, { stale: buildStale });
   } else {
-    flashNotes.push('Estimate covers design content only (screens, DSP, motions). Platform, engine and library code are unknown until the first build is measured.');
-    line('appFlash', 'App flash', flashItems.length ? sum(flashItems) : 0, mem.flashAppBytes, 'estimate', 'inferred', flashItems, flashNotes);
+    flashNotes.push('Estimate covers design content only (screens, DSP, motions, samples). Platform, engine and library code are unknown until the first build is measured.');
+    line('appFlash', 'App flash', sum(flashItems), mem.flashAppBytes, 'estimate', 'inferred', flashItems, flashNotes);
   }
 
   const ramLimit = mem.ramBytes;
   if (build) {
-    const ramItems: BudgetItem[] = Object.entries(build.ramByCategory ?? {}).map(([k, v]) => ({ id: `ram-cat:${k}`, label: k, kind: 'section' as const, value: v, source: 'measured' as const, confidence: 'measured' as const }));
-    for (const s of (build.topSymbols ?? []).filter((x) => x.region === 'ram').slice(0, 40)) ramItems.push({ id: `sym:${s.name}`, label: s.name, kind: 'function', value: s.bytes, source: 'measured', confidence: 'measured', detail: s.object });
-    line('staticRam', 'Static RAM', build.staticRamBytes, ramLimit, 'measured', 'measured', [...ramItems, ...staticRamItems], ['.data + .bss from the linker map. Includes voice state, audio and graphics buffers when they are statically allocated.']);
+    line('staticRam', 'Static RAM', build.staticRamBytes, ramLimit, 'measured', 'measured', [...mapItems('ram'), ...staticRamItems],
+      ['.data + .bss from the linker map. Includes voice state, audio and graphics buffers when they are statically allocated.', buildCurrent ? attribution : staleNote], { stale: buildStale });
   } else {
-    line('staticRam', 'Static RAM', sum(staticRamItems), ramLimit, 'estimate', 'inferred', staticRamItems, ['Design state only; platform and library statics are unknown until a build is measured.']);
+    line('staticRam', 'Static RAM', sum(staticRamItems), ramLimit, 'estimate', 'inferred', staticRamItems, ['Design state only (DSP voice and node state); platform and library statics are unknown until a build is measured.']);
   }
-  const heapUsed = m.runtime?.heapHighWaterBytes ?? null;
-  line('dynamicRam', 'Heap', heapUsed, build?.heapBytes != null ? { value: build.heapBytes, confidence: 'measured' } : mem.heapBytes, 'measured', 'measured', [],
-    heapUsed == null ? ['Unknown: no runtime high-water mark has been measured. FM1box-generated code does not allocate in the audio path.'] : [`High-water mark from ${m.runtime!.source}.`]);
-  const stackUsed = m.runtime?.stackHighWaterBytes ?? null;
-  line('stack', 'Stack', stackUsed, build?.stackBytes != null ? { value: build.stackBytes, confidence: 'measured' } : mem.stackBytes, 'measured', 'measured', [],
-    stackUsed == null ? ['Unknown: stack size and high-water mark have not been measured.'] : [`High-water mark from ${m.runtime!.source}.`]);
-  line('audioBuffers', 'Audio buffers', audioItems.length ? sum(audioItems) : 0, ramLimit, 'estimate', 'inferred', audioItems, ['RAM (never flash). Shown as a share of total RAM.']);
-  line('graphics', 'Graphics', graphicsItems.length ? sum(graphicsItems) : 0, ramLimit, 'estimate', 'inferred', graphicsItems, ['Band buffer and transition scratch buffers (RAM). Image and font data are part of app flash.']);
-  line('storage', 'Samples / storage', storageItems.length ? sum(storageItems) : 0, mem.storageBytes, 'estimate', 'inferred', storageItems, ['User storage region; separate from application flash.']);
+  const rtNote = rt ? `High-water mark from the ${rt.source}${rt.source === 'emulator' ? ' (emulated: not proof of hardware behaviour)' : ''}.${runtimeStale ? ' Measured on a different design or package: re-run the test.' : ''}` : '';
+  const rtConfidence: Confidence = rt?.source === 'device' ? 'measured' : 'observed';
+  const rtCaveat = rt?.source === 'emulator' ? { caveat: 'emulator' } : {};
+  const heapUsed = rt?.heapHighWaterBytes ?? null;
+  line('dynamicRam', 'Heap', heapUsed, build?.heapBytes != null ? { value: build.heapBytes, confidence: 'measured', evidence: 'heap size from the measured build' } : mem.heapBytes, 'measured', rtConfidence,
+    heapUsed == null ? [] : [measured('runtime', 'runtime', 'heap-high-water', 'Heap high-water mark', heapUsed, rt!.note)],
+    heapUsed == null ? ['Unknown: no runtime high-water mark has been measured. FM1box-generated code does not allocate in the audio path.'] : [rtNote], heapUsed == null ? {} : { stale: runtimeStale, ...rtCaveat });
+  const stackUsed = rt?.stackHighWaterBytes ?? null;
+  line('stack', 'Stack', stackUsed, build?.stackBytes != null ? { value: build.stackBytes, confidence: 'measured', evidence: 'stack size from the measured build' } : mem.stackBytes, 'measured', rtConfidence,
+    stackUsed == null ? [] : [measured('runtime', 'runtime', 'stack-high-water', 'Stack high-water mark', stackUsed, rt!.note)],
+    stackUsed == null ? ['Unknown: stack size and high-water mark have not been measured.'] : [rtNote], stackUsed == null ? {} : { stale: runtimeStale, ...rtCaveat });
+  const inStatics = build ? ' Already contained in the measured static RAM figure when statically allocated.' : '';
+  line('audioBuffers', 'Audio buffers', sum(audioItems), ramLimit, 'estimate', 'inferred', audioItems, [`RAM (never flash). Shown as a share of total RAM.${inStatics}`]);
+  line('graphics', 'Graphics', sum(graphicsItems), ramLimit, 'estimate', 'inferred', graphicsItems, [`Band buffer, transition scratch band and live screen data (RAM). Image and font data are part of app flash.${inStatics}`]);
+  line('storage', 'Samples / storage', sum(sampleItems), mem.flashAppBytes, 'estimate', 'inferred', sampleItems, [
+    'Sample data the firmware carries. The FM1box code generator embeds the samples its sample.player nodes play in the application image, so this is a share of app flash (included in the App flash figure, not added to it).',
+    mem.storageBytes.value != null
+      ? `The ${mem.storageBytes.value}-byte user storage partition is separate: the generated firmware places nothing there at build time, and its use at run time is unknown until measured.`
+      : 'The size of the user storage partition is unknown.',
+    ...sampleNotes,
+  ]);
 
   // DSP CPU / timing headroom
-  const rt = m.runtime;
+  const deadline = a.blockSize.value != null && a.sampleRate.value ? `Audio deadline: one ${a.blockSize.value}-frame block every ${((a.blockSize.value / a.sampleRate.value) * 1000).toFixed(2)} ms at ${a.sampleRate.value} Hz.` : 'Audio deadline unknown: the profile does not give block size and sample rate.';
+  const opsText = cpuOps != null && cpuItems.length ? `${Math.round(cpuOps)} ops/frame` : undefined;
   if (rt?.cpuIdleFraction != null) {
-    line('dspCpu', 'CPU', 1 - rt.cpuIdleFraction, { value: 1, confidence: 'measured' }, 'measured', rt.source === 'device' ? 'measured' : 'observed', cpuItems,
-      [`Measured busy fraction on the ${rt.source}${rt.source === 'emulator' ? ' (emulated timing is not proof of hardware timing)' : ''}.`, ...(rt.audioUnderruns ? [`${rt.audioUnderruns} audio underruns recorded.`] : [])], 'fraction');
+    const busy = 1 - rt.cpuIdleFraction;
+    line('dspCpu', 'CPU', busy, { value: 1, confidence: 'measured' }, 'measured', rtConfidence,
+      [measured('runtime', 'runtime', 'cpu-busy', `Busy time measured on the ${rt.source}`, Math.round(busy * 1000) / 10, rt.note), ...cpuItems],
+      [
+        `Measured busy fraction on the ${rt.source}${rt.source === 'emulator' ? ' (emulated timing is not proof of hardware timing)' : ''}: ${Math.round((1 - busy) * 100)}% headroom.`,
+        ...(runtimeStale ? ['Measured on a different design or package: re-run the test.'] : []),
+        ...(rt.audioUnderruns ? [`${rt.audioUnderruns} audio underruns recorded.`] : []), deadline,
+      ], { unit: 'fraction', itemUnit: 'ops', stale: runtimeStale, ...rtCaveat });
   } else {
-    line('dspCpu', 'CPU', cpuItems.length ? cpuFractionEstimate : 0, { value: 1, confidence: profile.cpu.mhz.confidence }, 'estimate', 'inferred', cpuItems,
-      cpuFractionEstimate == null && cpuItems.length ? [`Unknown: the CPU clock is not established, so ${cpuOpsPerSample ?? '?'} ops/sample cannot be converted to a load figure. Run the design in the emulator to measure it.`] : ['Estimated DSP load; run the design in the emulator or on a device to measure it.'], 'fraction');
+    const known = cpuItems.length === 0 ? 0 : cpuFraction;
+    line('dspCpu', 'CPU', known, { value: 1, confidence: profile.cpu.mhz.confidence, evidence: profile.cpu.mhz.evidence }, 'estimate', 'inferred', cpuItems, [
+      known == null
+        ? `Unknown: ${profile.cpu.mhz.value == null ? 'the CPU clock is not established' : 'a DSP graph does not compile'}, so ${cpuOps != null ? `${Math.round(cpuOps)} weighted operations per frame` : 'the operation count'} cannot be converted to a load figure. Run the design in the emulator or on a device to measure it.`
+        : cpuItems.length ? 'Estimated DSP load with every voice of every instrument active (worst case); run the design in the emulator or on a device to measure it.' : 'No DSP graphs in the design. Platform and engine load are unknown until a runtime test is measured.',
+      deadline,
+    ], { unit: 'fraction', itemUnit: 'ops', ...(opsText ? { secondary: opsText } : {}) });
   }
 
   // ---- RAM total + verdict ---------------------------------------------------------------------------------
@@ -318,29 +665,44 @@ export function computeBudget(project: Project, profile: HardwareProfile, opts: 
   const ramFraction = ramLimit.value ? ramUsed / ramLimit.value : null;
   const ramTotal = { used: ramUsed, limit: ramLimit.value, fraction: ramFraction, status: statusOf(ramFraction), includesUnknown };
 
+  const over: string[] = [];
   for (const l of lines) {
-    if (l.status === 'over') blockers.push(`${l.label} is over budget: ${fmt(l)}.`);
+    if (l.category === 'storage') continue; // a share of app flash: the app-flash line carries the verdict
+    if (l.status === 'over') over.push(`${l.label} is over budget: ${fmt(l)}${l.source === 'estimate' ? ' (estimate)' : l.stale ? ' (measured on an older design)' : ''}.`);
     else if (l.status === 'warn') warnings.push(`${l.label} is at ${Math.round((l.fraction ?? 0) * 100)}% of its limit.`);
   }
-  if (ramTotal.status === 'over') blockers.push(`Total RAM is over budget: ${ramUsed} of ${ramLimit.value} bytes.`);
+  if (ramTotal.status === 'over') over.push(`Total RAM is over budget: ${ramUsed} of ${ramLimit.value} bytes.`);
+  blockers.unshift(...over);
   if (!build) blockers.push('No measured build: build the project so flash and RAM use are measured from the linker map before deploying.');
-  else if (!buildCurrent) blockers.push('The measured build does not match the current design revision: rebuild before deploying.');
+  else if (!buildCurrent) blockers.push(build.designFingerprint ? 'The measured build does not match the current design: rebuild before deploying.' : 'The measured build carries no design fingerprint, so it cannot be matched to the current design: rebuild before deploying.');
   if (errors.length) warnings.push(`${errors.length} part(s) of the design could not be estimated and are not included.`);
+  if (runtimeStale) warnings.push('The runtime measurements were taken on a different design or package: re-run the runtime test.');
   if (rt?.audioUnderruns) warnings.push(`${rt.audioUnderruns} audio underruns were recorded in the last runtime test.`);
 
-  const biggest = (items: BudgetItem[], category: BudgetCategory) => {
-    const top = [...items].sort((x, y) => y.value - x.value)[0];
-    if (top && top.value > 0) suggestions.push({ category, title: `Largest ${category === 'appFlash' ? 'flash' : 'RAM'} user: ${top.label}`, detail: top.detail ?? 'Review whether it can be simplified, shared or reduced in size.', saving: null, entity: top.entity });
+  // Optimization hints for categories at or over their limit. Nothing is ever applied automatically.
+  const largest = (items: BudgetItem[], category: BudgetCategory, what: string, count: number): void => {
+    for (const top of items.filter((i) => i.group === 'design' && (i.value ?? 0) > 0).sort(byValue).slice(0, count)) {
+      suggestions.push({ category, title: `Large ${what} user: ${top.label} (${top.value} B estimated)`, detail: top.detail ?? 'Review whether it can be simplified, shared or reduced in size.', saving: null, entity: top.entity });
+    }
   };
   const flashLine = lines.find((l) => l.category === 'appFlash')!;
-  if (flashLine.status === 'over' || flashLine.status === 'warn') biggest(flashItems, 'appFlash');
-  if (ramTotal.status === 'over' || ramTotal.status === 'warn') biggest([...staticRamItems, ...audioItems, ...graphicsItems], 'staticRam');
+  if (flashLine.status === 'over' || flashLine.status === 'warn') {
+    largest(flashItems, 'appFlash', 'flash', 3);
+    const sym = flashLine.items.filter((i) => i.group === 'symbol').sort(byValue)[0];
+    if (sym) suggestions.push({ category: 'appFlash', title: `Largest measured symbol: ${sym.label} (${sym.value} B)`, detail: `${sym.detail ? `In ${sym.detail}. ` : ''}Check whether the code or table behind it is needed in this build.`, saving: null });
+    if (fonts.size > 1) {
+      const smallest = [...fonts].sort((x, y) => x[1].bytes - y[1].bytes)[0]!;
+      suggestions.push({ category: 'appFlash', title: `Use fewer fonts (${fonts.size} are linked)`, detail: `Each font is linked once for all screens. Replacing "${smallest[0]}" with another font already in use would save its ${smallest[1].bytes} B.`, saving: smallest[1].bytes });
+    }
+  }
+  if (ramTotal.status === 'over' || ramTotal.status === 'warn') largest([...staticRamItems, ...audioItems, ...graphicsItems], 'staticRam', 'RAM', 3);
 
+  const state: VerdictState = over.length ? 'over' : unsupported ? 'unsupported' : !build ? 'unbuilt' : !buildCurrent ? 'rebuild' : 'ok';
   return {
     profileId: profile.id, lines, ramTotal,
-    verdict: { deployable: blockers.length === 0, blockers, warnings },
+    verdict: { deployable: blockers.length === 0, state, reason: blockers[0] ?? null, blockers, warnings },
     suggestions, errors, computeMs: now() - t0,
-    measuredBuildAt: build?.at ?? null, measuredRuntimeAt: rt?.at ?? null,
+    measuredBuildAt: build?.at ?? null, measuredRuntimeAt: rt?.at ?? null, buildStale, runtimeStale,
   };
 }
 
@@ -356,18 +718,45 @@ export function formatBytes(n: number | null): string {
   return `${(n / 1024 / 1024).toFixed(2)} MiB`;
 }
 
+/** An item value in the unit of its line; unknown reads "unknown". */
+export function formatItemValue(line: Pick<BudgetLine, 'itemUnit'>, item: Pick<BudgetItem, 'value' | 'group' | 'kind'>): string {
+  if (item.value == null) return 'unknown';
+  if (line.itemUnit === 'ops') return item.group === 'runtime' ? `${item.value}%` : `${Math.round(item.value * 10) / 10} ops`;
+  return formatBytes(item.value);
+}
+
+/** The headline figure of a line, e.g. "1.3 KiB / 443 KiB", "42%", "unknown". */
+export function formatLineValue(l: Pick<BudgetLine, 'used' | 'limit' | 'unit'>): string {
+  if (l.unit === 'fraction') return l.used == null ? 'unknown' : `${Math.round(l.used * 100)}%`;
+  if (l.used == null) return l.limit != null ? `unknown / ${formatBytes(l.limit)}` : 'unknown';
+  return `${formatBytes(l.used)} / ${l.limit != null ? formatBytes(l.limit) : 'unknown'}`;
+}
+
+/** Find an item anywhere in a line's breakdown tree. */
+export function findBudgetItem(items: BudgetItem[], id: string): BudgetItem | undefined {
+  for (const i of items) {
+    if (i.id === id) return i;
+    const hit = i.children ? findBudgetItem(i.children, id) : undefined;
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
 /** Compact, model-friendly summary of a report. */
 export function summarizeBudget(report: BudgetReport) {
   return {
     deployable: report.verdict.deployable,
+    state: report.verdict.state,
     blockers: report.verdict.blockers,
     warnings: report.verdict.warnings,
     lines: report.lines.map((l) => ({
       category: l.category, used: l.used, limit: l.limit, percent: l.fraction == null ? null : Math.round(l.fraction * 1000) / 10,
-      source: l.source, status: l.status, top: l.items.slice(0, 3).map((i) => ({ label: i.label, value: Math.round(i.value) })),
+      source: l.source, status: l.status, ...(l.stale ? { stale: true } : {}), ...(l.caveat ? { caveat: l.caveat } : {}), ...(l.secondary ? { secondary: l.secondary } : {}),
+      top: l.items.slice(0, 3).map((i) => ({ label: i.label, value: i.value == null ? null : Math.round(i.value) })),
     })),
     ramTotal: report.ramTotal,
     suggestions: report.suggestions.slice(0, 5).map((s) => ({ title: s.title, detail: s.detail, saving: s.saving })),
     measuredBuildAt: report.measuredBuildAt, measuredRuntimeAt: report.measuredRuntimeAt,
+    buildStale: report.buildStale, runtimeStale: report.runtimeStale,
   };
 }

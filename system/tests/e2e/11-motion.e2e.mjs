@@ -510,4 +510,247 @@ export const tests = {
       return { metrics: { buttonControls: byType('button').length, keyControls: byType('key').length, encoderControls: byType('encoder').length } };
     } finally { await a.cleanup(); }
   },
+
+  async 'flow editor: start screen marker and validation badges (unreachable screen, ambiguous trigger)'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      const [home, menu, edit] = await setup(a, 'Flow Validate');
+      const panel = page.locator('[data-panel="motion.flowEditor"]');
+      const nodeBadges = (id) => flowNode(page, id).locator('.fm-motion-node-foot .fm-badge').allTextContents();
+      const flag = (id) => flowNode(page, id).locator('[aria-label="Start screen"]').count();
+      const summary = () => panel.locator('.fm-motion-toolbar .fm-badge').first().textContent();
+
+      // unreachable screens carry a warning badge whose tooltip says why
+      assert.deepEqual(await nodeBadges(home), ['screen']);
+      assert.deepEqual(await nodeBadges(menu), ['screen', '1 warning']);
+      assert.deepEqual(await nodeBadges(edit), ['screen', '1 warning']);
+      assert.match(await flowNode(page, menu).locator('.fm-motion-node').getAttribute('title'), /Screen "Menu" cannot be reached from the start screen/);
+      assert.equal(await summary(), '2 warnings');
+
+      // mark another start screen: click the node, then "Set as start"
+      const setStart = panel.getByRole('button', { name: 'Set as start' });
+      assert.equal(await setStart.isDisabled(), true, 'nothing selected yet');
+      const eb = await nodeBox(page, edit);
+      await page.mouse.click(eb.x + eb.width / 2, eb.y + 12);
+      await page.waitForFunction((id) => document.querySelector(`[data-panel="motion.flowEditor"] [data-screen="${id}"]`)?.classList.contains('is-selected'), edit);
+      assert.equal(await setStart.isDisabled(), false);
+      const depth = await undoDepth(a);
+      await setStart.click();
+      await waitForProject(a, (p) => p.flow.initial === edit, 'start screen = Edit');
+      assert.equal(await undoDepth(a), depth + 1);
+      assert.equal(await lastLabel(a), 'Set start screen');
+      assert.deepEqual([await flag(home), await flag(menu), await flag(edit)], [0, 0, 1], 'the flag moved to Edit');
+      assert.deepEqual(await nodeBadges(home), ['screen', '1 warning'], 'Home is now the unreachable one');
+      assert.deepEqual(await nodeBadges(edit), ['screen']);
+      assert.equal(await setStart.isDisabled(), true, 'already the start screen');
+
+      // a control the FM-1 does not have is refused outright (no touchscreen, no invented buttons)
+      const bogus = await a.tool('flow.addTransition', { from: edit, to: home, trigger: { type: 'button', ref: 'touch.TAP', event: 'press' } });
+      assert.equal(bogus.ok, false);
+      assert.equal(bogus.error.code, 'unknown_control');
+
+      // two transitions leaving Edit on the same trigger: the second is flagged as ambiguous
+      const e1 = ok(await a.tool('flow.addTransition', { from: edit, to: home, trigger: { type: 'button', ref: 'button.HOME', event: 'press' } }), 'addTransition 1').edgeId;
+      const second = ok(await a.tool('flow.addTransition', { from: edit, to: menu, trigger: { type: 'button', ref: 'button.HOME', event: 'press' } }), 'addTransition 2');
+      const e2 = second.edgeId;
+      assert.equal(second.findings?.[0]?.code, 'ambiguous_trigger', 'the tool reports the ambiguity it just created');
+      const label2 = panel.locator(`[data-edge="${e2}"]`);
+      await label2.waitFor();
+      await page.waitForFunction((id) => document.querySelector(`[data-edge="${id}"]`)?.classList.contains('is-error'), e2);
+      assert.match(await label2.getAttribute('title'), /leave "Edit" on the same trigger \(HOME\); only the first can ever fire/);
+      assert.equal(await label2.locator('svg').count(), 1, 'warning icon on the ambiguous transition');
+      assert.doesNotMatch(await panel.locator(`[data-edge="${e1}"]`).getAttribute('class'), /is-error/, 'the first transition is not flagged');
+      assert.match(await summary(), /^1 error, 2 warnings$/, `summary (${await summary()})`);
+      await a.shot('motion-flow-validation');
+
+      // the problem list names it; clicking the entry selects the transition and the inspector repeats the message
+      await panel.locator('.fm-motion-toolbar button:has(.fm-badge)').click();
+      const problems = panel.locator('.fm-motion-problems [role="listitem"]');
+      assert.equal(await problems.count(), 3);
+      const ambiguous = problems.filter({ hasText: 'same trigger' });
+      assert.equal(await ambiguous.count(), 1);
+      await ambiguous.click();
+      const insp = page.locator('[data-testid="inspector"] [data-inspector="flowEdge"]');
+      await insp.locator('.fm-motion-error', { hasText: 'same trigger' }).waitFor();
+      assert.match(await label2.getAttribute('class'), /is-selected/);
+      // flow.emitC refuses to generate tables from an ambiguous flow instead of emitting something arbitrary
+      const refused = await a.tool('flow.emitC', {});
+      assert.equal(refused.ok, false, 'emitC fails loudly on an invalid flow');
+      assert.equal(refused.error.code, 'flow_invalid');
+
+      // fix it in the inspector: another control → the error disappears
+      await insp.locator('select[aria-label="Hardware control"]').selectOption('button.SAVE');
+      await waitForProject(a, (p) => p.flow.edges.find((e) => e.id === e2).trigger.ref === 'button.SAVE', 'second transition moved to SAVE');
+      await page.waitForFunction((id) => !document.querySelector(`[data-edge="${id}"]`)?.classList.contains('is-error'), e2);
+      await insp.locator('.fm-motion-error').waitFor({ state: 'detached' });
+      // close the loops: no findings left → "flow valid"
+      ok(await a.tool('flow.addTransition', { from: home, to: edit, trigger: { type: 'button', ref: 'button.PLAY', event: 'press' } }), 'addTransition 3');
+      ok(await a.tool('flow.addTransition', { from: menu, to: edit, trigger: { type: 'button', ref: 'button.PLAY', event: 'press' } }), 'addTransition 4');
+      await page.waitForFunction(() => document.querySelector('[data-panel="motion.flowEditor"] .fm-motion-toolbar .fm-badge')?.textContent === 'flow valid');
+      assert.deepEqual([await nodeBadges(home), await nodeBadges(menu), await nodeBadges(edit)], [['screen'], ['screen'], ['screen']]);
+      const v = ok(await a.tool('flow.validate', {}), 'flow.validate');
+      assert.deepEqual([v.ok, v.errors, v.warnings], [true, 0, 0]);
+      await a.shot('motion-flow-valid');
+      await assertClean(a, errors);
+    } finally { await a.cleanup(); }
+  },
+
+  async 'simulate mode: virtual hardware controls walk the state machine and highlight the active screen and transition'({ launchApp }) {
+    const a = await launchApp();
+    const errors = watch(a.page);
+    const { page } = a;
+    try {
+      const [home, menu, edit] = await setup(a, 'Flow Simulate');
+      ok(await a.tool('flow.setVariable', { name: 'mode', initial: 0 }), 'flow.setVariable');
+      const add = async (from, to, trigger, extra = {}) => ok(await a.tool('flow.addTransition', { from, to, trigger, ...extra }), 'flow.addTransition').edgeId;
+      const ePlay = await add(home, menu, { type: 'button', ref: 'button.PLAY', event: 'press' });
+      const eEnc = await add(menu, edit, { type: 'encoder', ref: 'encoder.0', event: 'cw' });
+      const eTimer = await add(edit, home, { type: 'timer', ref: '', event: '1500' });
+      const eRec = await add(home, edit, { type: 'button', ref: 'button.REC', event: 'press' }, { condition: 'mode == 1' });
+      const eMidi = await add(menu, home, { type: 'midi', ref: 'note:60', event: 'on' });
+      const eKey = await add(edit, menu, { type: 'button', ref: 'key.03', event: 'press' });
+      const motionId = ok(await a.tool('motion.create', { preset: 'slide', durationMs: 1200, assignToEdgeId: ePlay, name: 'Slow slide' }), 'motion.create').motionId;
+      const before = await projectDoc(a);
+      const depth = await undoDepth(a);
+
+      const panel = page.locator('[data-panel="motion.flowEditor"]');
+      const nodeClass = (id) => flowNode(page, id).locator('.fm-motion-node').getAttribute('class');
+      const waitActive = (id, what) => page.waitForFunction((sid) => document.querySelector(`[data-panel="motion.flowEditor"] [data-screen="${sid}"]`)?.classList.contains('is-active'), id, { timeout: 4000 })
+        .catch((err) => { throw new Error(`${what}: screen never became active — ${err.message.split('\n')[0]}`); });
+      const activeScreens = () => page.evaluate(() => [...document.querySelectorAll('[data-panel="motion.flowEditor"] .fm-motion-node.is-active')].map((n) => n.getAttribute('data-screen')));
+      const activeEdges = () => page.evaluate(() => [...document.querySelectorAll('[data-panel="motion.flowEditor"] .fm-motion-edge-label.is-active')].map((n) => n.getAttribute('data-edge')));
+      const pathActive = (id) => page.evaluate((eid) => document.querySelector(`[data-panel="motion.flowEditor"] .react-flow__edge[data-id="${eid}"]`)?.classList.contains('is-active') ?? false, id);
+      const press = async (control) => {
+        const b = await panel.locator(`.fm-motion-sim button[data-control="${control}"]`).boundingBox();
+        assert.ok(b, `virtual control ${control} is on screen`);
+        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await page.mouse.down();
+        await page.mouse.up();
+      };
+
+      await panel.getByRole('button', { name: 'Simulate' }).click();
+      const sim = panel.locator('.fm-motion-sim[data-sim="on"]');
+      await sim.waitFor();
+      // the virtual panel is built from the hardware profile: 14 buttons, 27 keys, 7 encoders
+      const profile = ok(await a.tool('hardware.profile', {}), 'hardware.profile');
+      const ids = (t) => profile.controls.filter((c) => c.type === t).map((c) => c.id);
+      assert.deepEqual(await sim.locator('button[data-control^="button."]').evaluateAll((bs) => bs.map((b) => b.dataset.control)), ids('button'));
+      assert.deepEqual(await sim.locator('button[data-control^="key."]').evaluateAll((bs) => bs.map((b) => b.dataset.control)), ids('key'));
+      assert.equal(await sim.locator('button[aria-label$=" clockwise"]').count(), ids('encoder').length);
+      await waitActive(home, 'start');
+      assert.deepEqual(await activeScreens(), [home]);
+      assert.deepEqual(await activeEdges(), []);
+      const t0 = Date.now();
+
+      // guarded transition: mode is 0, so REC does nothing
+      await press('button.REC');
+      await page.waitForFunction(() => /button\.REC press/.test(document.querySelector('.fm-motion-sim-log')?.textContent ?? ''));
+      assert.deepEqual(await activeScreens(), [home], 'guard "mode == 1" blocks the transition');
+
+      // PLAY: Home → Menu with a 1200 ms motion: the transition is highlighted while it runs
+      const tPress = Date.now();
+      await press('button.PLAY');
+      await waitActive(menu, 'PLAY');
+      const pressToHighlightMs = Date.now() - tPress;
+      assert.deepEqual(await activeScreens(), [menu]);
+      assert.match(await nodeClass(home), /is-leaving/, 'the screen being left is marked while the motion runs');
+      assert.deepEqual(await activeEdges(), [ePlay]);
+      assert.equal(await pathActive(ePlay), true, 'the edge path is highlighted');
+      assert.match(await sim.textContent(), /Home → Menu \(.*1200 ms\)/, 'running transition is named with its motion and duration');
+      await a.shot('motion-simulate-transition');
+      await page.waitForFunction((id) => !document.querySelector(`[data-panel="motion.flowEditor"] [data-screen="${id}"]`)?.classList.contains('is-leaving'), home, { timeout: 4000 });
+      assert.ok(Date.now() - tPress >= 1100, `the motion ran for its duration in real time (${Date.now() - tPress} ms)`);
+      assert.match(await sim.textContent(), /no transition running/);
+      assert.deepEqual(await activeEdges(), [ePlay], 'the transition taken last stays marked');
+
+      // encoder turn: Menu → Edit (a cut): highlighted although no motion runs
+      await sim.locator(`button[aria-label="${profile.controls.find((c) => c.id === 'encoder.0').label} clockwise"]`).click();
+      await waitActive(edit, 'encoder cw');
+      assert.deepEqual(await activeEdges(), [eEnc]);
+      // timer: 1500 ms later the flow returns to Home on its own
+      const tTimer = Date.now();
+      await waitActive(home, 'timer');
+      const timerMs = Date.now() - tTimer;
+      assert.ok(timerMs >= 1200 && timerMs <= 2500, `timer fired after about 1500 ms (${timerMs} ms)`);
+      assert.deepEqual(await activeEdges(), [eTimer]);
+
+      // state: set mode = 1 in the simulator, now REC is allowed
+      const modeInput = sim.locator('input[aria-label="Simulated value of mode"]');
+      await modeInput.click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('1');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => /mode = 1/.test(document.querySelector('.fm-motion-sim-log')?.textContent ?? ''));
+      await press('button.REC');
+      await waitActive(edit, 'REC with mode == 1');
+      assert.deepEqual(await activeEdges(), [eRec]);
+      // a key of the 27-key keyboard: Edit → Menu
+      await press('key.03');
+      await waitActive(menu, 'key.03');
+      assert.deepEqual(await activeEdges(), [eKey]);
+      // MIDI note 60 on (simulated input only): Menu → Home; note 61 does nothing
+      const note = sim.locator('input[aria-label="Simulated MIDI note"]');
+      await note.click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('61');
+      await page.keyboard.press('Enter');
+      await sim.locator('button[data-midi="note-on"]').click();
+      await page.waitForFunction(() => /midi note 61 on/.test(document.querySelector('.fm-motion-sim-log')?.textContent ?? ''));
+      assert.deepEqual(await activeScreens(), [menu], 'another note does not match');
+      await note.click();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.type('60');
+      await page.keyboard.press('Enter');
+      await sim.locator('button[data-midi="note-on"]').click();
+      await waitActive(home, 'MIDI note 60');
+      assert.deepEqual(await activeEdges(), [eMidi]);
+      await a.shot('motion-simulate-walked');
+
+      // a held button shows as held until the pointer is released
+      const playBox = await sim.locator('button[data-control="button.SAVE"]').boundingBox();
+      await page.mouse.move(playBox.x + playBox.width / 2, playBox.y + playBox.height / 2);
+      await page.mouse.down();
+      await page.waitForFunction(() => document.querySelector('.fm-motion-sim button[data-control="button.SAVE"]')?.classList.contains('is-active'));
+      await page.mouse.up();
+      await page.waitForFunction(() => !document.querySelector('.fm-motion-sim button[data-control="button.SAVE"]')?.classList.contains('is-active'));
+
+      // while simulating, the graph cannot be edited by accident
+      const hb = await nodeBox(page, home);
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + 12);
+      await page.mouse.down();
+      await page.mouse.move(hb.x + hb.width / 2 + 60, hb.y + 60, { steps: 6 });
+      await page.mouse.up();
+      const hb2 = await nodeBox(page, home);
+      assert.ok(Math.abs(hb2.x - hb.x) < 1 && Math.abs(hb2.y - hb.y) < 1, 'nodes are not draggable in simulate mode');
+
+      // reset → start screen, nothing highlighted
+      await sim.getByRole('button', { name: 'Reset' }).click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-panel="motion.flowEditor"] .fm-motion-edge-label.is-active').length === 0);
+      assert.deepEqual(await activeScreens(), [home]);
+      // simulation never edits the project
+      const after = await projectDoc(a);
+      assert.deepEqual(after.flow, before.flow, 'the flow is unchanged by simulation');
+      assert.equal(await undoDepth(a), depth, 'no undo steps from simulation');
+      // the tool-side simulator agrees with what the UI just walked
+      const script = ok(await a.tool('flow.simulate', { events: [
+        { type: 'button', control: 'button.REC', action: 'press' }, { type: 'button', control: 'button.REC', action: 'release' },
+        { type: 'button', control: 'button.PLAY', action: 'press' }, { type: 'button', control: 'button.PLAY', action: 'release' }, { type: 'tick', ms: 1300 },
+        { type: 'encoder', control: 'encoder.0', action: 'cw' }, { type: 'tick', ms: 1600 },
+        { type: 'state', name: 'mode', value: 1 },
+        { type: 'button', control: 'button.REC', action: 'press' }, { type: 'button', control: 'button.REC', action: 'release' },
+        { type: 'button', control: 'key.03', action: 'press' }, { type: 'button', control: 'key.03', action: 'release' },
+        { type: 'midi', kind: 'note', note: 61, on: true }, { type: 'midi', kind: 'note', note: 60, on: true },
+      ] }), 'flow.simulate');
+      assert.deepEqual(script.visited, [home, menu, edit, home, edit, menu, home], 'flow.simulate visits the same screens');
+      assert.equal(script.final.screen, home);
+
+      await panel.getByRole('button', { name: 'Simulate' }).click();
+      await sim.waitFor({ state: 'detached' });
+      assert.deepEqual(await activeScreens(), []);
+      await assertClean(a, errors);
+      return { metrics: { pressToHighlightMs, timerFiredAfterMs: timerMs, simulatedWallMs: Date.now() - t0, motionId } };
+    } finally { await a.cleanup(); }
+  },
 };

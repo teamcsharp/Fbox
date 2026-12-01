@@ -67,7 +67,7 @@ export const motionCss = `
 .fm-motion-thumb { display: block; width: 120px; height: 120px; background: #000; image-rendering: pixelated; border: 1px solid var(--fm-border); }
 .fm-motion-node-foot { display: flex; align-items: center; gap: 4px; margin-top: 4px; min-height: 16px; color: var(--fm-muted); }
 .fm-motion-node .react-flow__handle { width: 9px; height: 9px; background: var(--fm-accent); border: 1px solid var(--fm-bg); }
-.fm-motion-edge-label { position: absolute; padding: 1px 5px; border: 1px solid var(--fm-border); border-radius: 3px; background: var(--fm-panel); color: var(--fm-text); font-size: 10px; white-space: nowrap; pointer-events: all; cursor: pointer; }
+.fm-motion-edge-label { position: absolute; max-width: 190px; overflow: hidden; text-overflow: ellipsis; padding: 1px 5px; border: 1px solid var(--fm-border); border-radius: 3px; background: var(--fm-panel); color: var(--fm-text); font-size: 10px; white-space: nowrap; pointer-events: all; cursor: pointer; }
 .fm-motion-graph .react-flow__edgelabel-renderer { z-index: 1001; }
 .fm-motion-edge-label.is-selected { border-color: var(--fm-accent); }
 .fm-motion-edge-label.is-active { border-color: var(--fm-ok); color: var(--fm-ok); }
@@ -89,12 +89,14 @@ export const motionCss = `
 .fm-motion-sim-log li.is-nav { color: var(--fm-ok); }
 .fm-motion-timeline { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--fm-bg); color: var(--fm-text); }
 .fm-motion-timeline-body { display: flex; flex: 1 1 auto; min-height: 0; }
-.fm-motion-preview { flex: 0 0 auto; padding: 6px; border-right: 1px solid var(--fm-border); }
-.fm-motion-preview canvas { display: block; width: 180px; height: 180px; background: #000; image-rendering: pixelated; border: 1px solid var(--fm-border); }
-.fm-motion-preview-info { margin-top: 4px; width: 180px; color: var(--fm-muted); font-size: 10px; }
+.fm-motion-preview { flex: 0 0 auto; display: flex; gap: 6px; min-height: 0; padding: 6px; border-right: 1px solid var(--fm-border); }
+.fm-motion-preview canvas { display: block; flex: 0 0 auto; height: 100%; max-height: 240px; min-height: 48px; width: auto; aspect-ratio: 1 / 1; box-sizing: border-box; background: #000; image-rendering: pixelated; border: 1px solid var(--fm-border); }
+.fm-motion-preview-info { flex: 0 0 132px; width: 132px; overflow: auto; color: var(--fm-muted); font-size: 10px; }
 .fm-motion-tracks { flex: 1 1 auto; min-width: 0; overflow: auto; }
 .fm-motion-tracks canvas { display: block; outline: none; cursor: default; }
-.fm-motion-keybar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; border-top: 1px solid var(--fm-border); background: var(--fm-panel); font-size: 11px; }
+.fm-motion-keybar-hint { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fm-muted); }
+.fm-motion-keybar .fm-btn { flex: 0 0 auto; }
+.fm-motion-keybar { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; padding: 4px 6px; border-top: 1px solid var(--fm-border); background: var(--fm-panel); font-size: 11px; }
 .fm-motion-keybar .fm-number, .fm-motion-keybar .fm-select { width: 84px; }
 .fm-motion-toolbar .fm-number { width: 86px; }
 .fm-motion-toolbar .fm-select { width: auto; }
@@ -272,7 +274,7 @@ const FlowEdgeView = memo(function FlowEdgeView(props: EdgeProps<FlowViewEdge>) 
           <div
             className={cx('fm-motion-edge-label', 'nodrag', 'nopan', selected && 'is-selected', data?.active && 'is-active', model.severity === 'error' && 'is-error', model.severity === 'warning' && 'is-warning')}
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY + stack}px)` }}
-            title={model.messages.join('\n') || undefined}
+            title={[model.label, ...model.messages].join('\n')}
             data-edge={model.id}
             onClick={(e) => {
               useSelection.getState().selectFlowEdge(model.id);
@@ -917,6 +919,8 @@ function MotionForm({ project, motion }: { project: Project; motion: Motion }) {
 // Timeline
 // ---------------------------------------------------------------------------------------------
 
+const KEYBAR_HINT = 'Drag the ruler to scrub · drag a keyframe to move it (Alt = no snapping) · double-click a track to add a keyframe · Delete removes it';
+
 interface TimelineColors { text: string; muted: string; border: string; accent: string; panel: string; bg: string; warn: string }
 
 function readColors(el: Element): TimelineColors {
@@ -1268,8 +1272,8 @@ function TimelineEditor({ project, motion, edge, from, to }: { project: Project;
             <IconButton label="Delete keyframe" onClick={removeSelected}><Trash2 size={12} /></IconButton>
             <IconButton label="Delete track" onClick={() => { commit(removeTrack(motion, env, selected.track), 'Delete track'); setSelected(null); }}><Trash2 size={12} /></IconButton>
           </>
-        ) : <span className="fm-motion-muted">Drag the ruler to scrub · drag a keyframe to move it (Alt = no snapping) · double-click a track to add a keyframe · Delete removes it{motion.tracks.length === 0 && motion.kind !== 'custom' ? ' · editing a preset converts it to keyframes' : ''}</span>}
-        <span style={{ flex: '1 1 auto' }} />
+        ) : null}
+        <span className="fm-motion-keybar-hint" title={KEYBAR_HINT}>{selKey && selTrack && selected ? '' : `${KEYBAR_HINT}${motion.tracks.length === 0 && motion.kind !== 'custom' ? ' · editing a preset converts it to keyframes' : ''}`}</span>
         <Select value={newTarget} options={targetOptions} aria-label="New track target" onChange={setNewTarget} />
         <Select value={propValue} options={propOptions} aria-label="New track property" onChange={(p) => setNewProp(p)} />
         <Button icon={<Plus size={12} />} onClick={() => { const r = addTrack(motion, env, newTarget, propValue); setSelected({ track: r.track, key: 0 }); commit(r.motion, 'Add track'); }}>Track</Button>

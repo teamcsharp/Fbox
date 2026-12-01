@@ -21,6 +21,11 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 | OP-6 | A popup (Firmware Workbench) for dealing with every type of firmware | system/packages/hub/src/ui.tsx | | | IN PROGRESS |
 | OP-7 | Runs on Linux and macOS as well; an `sh` launcher script in the root for Linux | fbox.sh | | | IN PROGRESS |
 | OP-9 | File menu command exports a customer-deployable zip of FM1box (app, launcher, docs, licences; no private data) | system/apps/desktop/src/main/customer-copy.ts; system/apps/desktop/src/renderer/src/shell/CustomerCopy.tsx | | | IN PROGRESS |
+| OP-11.1 | Changelog opens from an icon in the top-left corner; the same icon gives access to the splash screen and the welcome screen | system/apps/desktop/src/renderer/src/shell | | | IN PROGRESS |
+| OP-11.2 | Every change is recorded in a markdown changelog that is kept current as the product changes (tooling + release gate) | docs/changelog.md; system/scripts/changelog.mjs; system/packages/editor/src/changelog.ts | system/packages/editor/src/changelog.test.ts | | IN PROGRESS |
+| OP-11.3 | Markdown source with multiple rendering styles; first style modelled on the operator's ledger reference | system/apps/desktop/src/renderer/src | | | IN PROGRESS |
+| OP-12.1 | Release log viewable in the "groove" style (search, group chips, numbered groups, expandable rows) | system/apps/desktop/src/renderer/src | | | IN PROGRESS |
+| OP-12.2 | Changelog and product documentation displayable in many styles emulating the documentation of the various firmwares | system/apps/desktop/src/renderer/src | | | IN PROGRESS |
 | OP-10.1 | Any element (widget, function, feature, option, behaviour) of any acquired or extracted firmware can be catalogued, analysed and studied | system/packages/anatomy; system/packages/composer | | | NOT STARTED |
 | OP-10.2 | Widgets and other elements can be copied from firmware into custom projects as editable components | system/packages/composer | | | NOT STARTED |
 | OP-10.3 | Custom firmware can be built from amalgamated elements of several favourite firmwares | system/packages/composer; system/packages/sdk | | | NOT STARTED |

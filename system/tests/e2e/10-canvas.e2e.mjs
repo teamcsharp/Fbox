@@ -696,4 +696,264 @@ export const tests = {
     await waitForProject(a, (q) => byId(q, sid, C).x === 0, 'context menu → align left to screen');
     await a.shot('canvas-04-arranged');
   }),
+
+  // R6.1 (layers): the Layers panel lists, selects, reorders (drag), hides, locks, renames and deletes.
+  'layers panel: select, drag to reorder, visibility, lock, rename, delete': scenario('layers', async (a, page) => {
+    await openScreens(a, 'Canvas Layers');
+    const { sid, ids: [A, B, C] } = await seed(a, [
+      { type: 'rect', x: 20, y: 20, w: 60, h: 60, name: 'Red', props: { fill: '#FF0000' } },
+      { type: 'rect', x: 50, y: 50, w: 60, h: 60, name: 'Green', props: { fill: '#00FF00' } },
+      { type: 'rect', x: 80, y: 80, w: 60, h: 60, name: 'Blue', props: { fill: '#0000FF' } },
+    ]);
+    const v = await view(page);
+    await showLayers(page);
+    const rows = () => page.locator('[data-testid="layers-panel"] [data-layer]');
+    const rowIds = () => rows().evaluateAll((els) => els.map((e) => e.getAttribute('data-layer')));
+    const row = (id) => page.locator(`[data-testid="layers-panel"] [data-layer="${id}"]`);
+    const colourAt = async (sx, sy) => { await settle(page); const px = await canvasPixels(page); const i = (sy * 240 + sx) * 4; return [px[i], px[i + 1], px[i + 2]].join(); };
+    assert.deepEqual(await rowIds(), [C, B, A], 'layers are listed top-most first');
+    assert.deepEqual(await rows().locator('.fmc-ellipsis').allTextContents(), ['Blue', 'Green', 'Red']);
+
+    // click selects (canvas and inspector follow), Ctrl+click adds
+    await row(B).locator('.fmc-ellipsis').click();
+    await waitSelection(page, [B], 'clicking a layer selects the widget');
+    assert.equal(await row(B).getAttribute('aria-selected'), 'true');
+    assert.equal(await page.getAttribute('[data-testid="widget-inspector"]', 'data-widget'), B);
+    await row(A).locator('.fmc-ellipsis').click({ modifiers: ['Control'] });
+    await waitSelection(page, [B, A], 'Ctrl+click adds a layer to the selection');
+    // selecting on the canvas highlights the layer row
+    await clickAt(page, v, 130, 130);
+    await waitSelection(page, [C]);
+    assert.equal(await row(C).getAttribute('aria-selected'), 'true');
+    assert.equal(await row(B).getAttribute('aria-selected'), 'false');
+
+    // drag the top layer onto the bottom one: it becomes the back-most widget
+    assert.equal(await colourAt(85, 85), '0,0,255', 'blue is on top where all three overlap');
+    const depth0 = (await history(a)).recent.length;
+    const from = await row(C).locator('.fmc-ellipsis').boundingBox(), to = await row(A).locator('.fmc-ellipsis').boundingBox();
+    await page.mouse.move(from.x + 20, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 24, from.y + from.height / 2 + 6, { steps: 3 });
+    await page.mouse.move(to.x + 20, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.move(to.x + 21, to.y + to.height / 2);
+    await page.mouse.up();
+    let p = await waitForProject(a, (q) => widgetsOf(q, sid).map((w) => w.id).join() === [C, A, B].join(), 'dragging the top layer onto the bottom layer sends it to the back');
+    assert.deepEqual(await rowIds(), [B, A, C]);
+    assert.equal(await colourAt(85, 85), '0,255,0', 'green is now on top in the overlap');
+    assert.equal((await history(a)).recent.length, depth0 + 1, 'a layer drag is one undo step');
+    await page.keyboard.press('Control+z');
+    await waitForProject(a, (q) => widgetsOf(q, sid).map((w) => w.id).join() === [A, B, C].join(), 'undo the reorder');
+    assert.deepEqual(await rowIds(), [C, B, A]);
+
+    // hide: the widget is not painted and cannot be picked on the canvas
+    await row(C).locator('[aria-label="Hide"]').click();
+    p = await waitForProject(a, (q) => byId(q, sid, C).visible === false, 'hide Blue');
+    assert.equal(await colourAt(130, 130), '0,0,0', 'a hidden widget is not painted');
+    assert.equal(await colourAt(85, 85), '0,255,0');
+    assert.equal(await row(C).locator('[aria-label="Show"]').count(), 1, 'the eye button now shows');
+    await clickAt(page, v, 130, 130);
+    await waitSelection(page, [], 'a hidden widget is not picked on the canvas');
+    assert.equal((await diffAgainstRender(a, sid, 'e2e-layers.png')).diff, 0, 'screen.render agrees that the hidden widget is absent');
+    await row(C).locator('[aria-label="Show"]').click();
+    await waitForProject(a, (q) => byId(q, sid, C).visible !== false, 'show Blue');
+    assert.equal(await colourAt(130, 130), '0,0,255');
+
+    // lock: the widget stays painted but cannot be picked or dragged on the canvas
+    await row(C).locator('[aria-label="Lock"]').click();
+    await waitForProject(a, (q) => byId(q, sid, C).locked === true, 'lock Blue');
+    await drag(page, at(v, 130, 130), at(v, 180, 180), { steps: 8 });
+    await page.waitForTimeout(150);
+    p = await projectDoc(a);
+    assert.deepEqual(rect(byId(p, sid, C)), { x: 80, y: 80, w: 60, h: 60 }, 'a locked widget does not move');
+    assert.ok(!(await selection(page)).includes(C), 'a locked widget is not selected by the marquee that started on it');
+    // ... it can still be selected from the layer list, and then shows no resize handles
+    await row(C).locator('.fmc-ellipsis').click();
+    await waitSelection(page, [C]);
+    await settle(page);
+    assert.equal(await overlayCount(page, 'white', { x: edge(v, 80, 80).x - 6, y: edge(v, 80, 80).y - 6, w: 60 * v.zoom + 12, h: 60 * v.zoom + 12 }), 0, 'a locked widget has no resize handles');
+    await page.locator(VIEWPORT).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(150);
+    assert.equal(byId(await projectDoc(a), sid, C).x, 80, 'a locked widget is not nudged');
+    await row(C).locator('[aria-label="Unlock"]').click();
+    await waitForProject(a, (q) => !byId(q, sid, C).locked, 'unlock Blue');
+
+    // rename with a double-click
+    await row(B).locator('.fmc-ellipsis').dblclick();
+    await page.waitForSelector('[data-testid="layers-panel"] input[aria-label="Layer name"]');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('Lime');
+    await page.keyboard.press('Enter');
+    await waitForProject(a, (q) => byId(q, sid, B).name === 'Lime', 'rename a layer');
+    assert.deepEqual(await rows().locator('.fmc-ellipsis').allTextContents(), ['Blue', 'Lime', 'Red']);
+    assert.equal(await page.locator('[data-testid="layers-panel"] input[aria-label="Layer name"]').count(), 0, 'the rename field closes');
+
+    // delete from the layer row
+    await row(A).locator('[aria-label="Delete"]').click();
+    await waitForProject(a, (q) => widgetsOf(q, sid).length === 2 && !byId(q, sid, A), 'delete a layer');
+    assert.deepEqual(await rowIds(), [C, B]);
+    await page.locator(VIEWPORT).focus();
+    await page.keyboard.press('Control+z');
+    await waitForProject(a, (q) => widgetsOf(q, sid).map((w) => w.id).join() === [A, B, C].join(), 'undo the delete restores the layer at its place');
+    assert.deepEqual(await rowIds(), [C, B, A]);
+    // groups are listed with their children indented
+    await ok(a, 'screen.group', { screenId: sid, widgetIds: [A, B], name: 'Pair' });
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="layers-panel"] [data-layer]').length === 4);
+    assert.deepEqual(await rows().locator('.fmc-ellipsis').allTextContents(), ['Blue', 'Pair', 'Lime', 'Red']);
+    await a.shot('canvas-05-layers');
+  }),
+
+  // R6.6, R8.1 (pixel-accurate canvas): zoom, pan, pixel grid at high zoom, 16-row band overlay.
+  'zoom and pan, pixel grid at high zoom, 16-row band overlay, pixel-exact magnification': scenario('zoom', async (a, page) => {
+    await openScreens(a, 'Canvas Zoom');
+    const { sid, ids: [A, T] } = await seed(a, [
+      { type: 'rect', x: 100, y: 100, w: 40, h: 30, name: 'A', props: { fill: '#FF8800' } },
+      { type: 'text', x: 20, y: 20, w: 120, h: 20, name: 'T', props: { text: 'Pixel 123' } },
+    ]);
+    const zoomValue = () => page.inputValue('.fmc-toolbar select[aria-label="Zoom"]');
+    let v = await view(page);
+    const fitZoom = v.zoom;
+    assert.equal(await zoomValue(), String(fitZoom), 'the zoom selector shows the fitted zoom');
+
+    // toolbar buttons step through integer zoom levels, keeping the screen centre fixed
+    const centreBefore = { x: (v.host.left + v.host.width / 2 - v.left) / v.zoom, y: (v.host.top + v.host.height / 2 - v.top) / v.zoom };
+    await page.click(toolbar('Zoom in'));
+    v = await view(page);
+    assert.equal(v.zoom, fitZoom + 1, 'zoom in');
+    assert.equal(await zoomValue(), String(fitZoom + 1));
+    const centreAfter = { x: (v.host.left + v.host.width / 2 - v.left) / v.zoom, y: (v.host.top + v.host.height / 2 - v.top) / v.zoom };
+    assert.ok(Math.abs(centreAfter.x - centreBefore.x) <= 1 && Math.abs(centreAfter.y - centreBefore.y) <= 1, 'zooming keeps the viewport centre on the same device pixel');
+    await page.click(toolbar('Zoom out'));
+    await page.click(toolbar('Zoom out'));
+    v = await view(page);
+    assert.equal(v.zoom, Math.max(1, fitZoom - 1), 'zoom out');
+    await page.selectOption('.fmc-toolbar select[aria-label="Zoom"]', '4');
+    v = await view(page);
+    assert.equal(v.zoom, 4, 'the selector sets the zoom');
+
+    // what is on screen is an exact 4x magnification of the device pixels (no smoothing)
+    const dpr = await page.evaluate(() => window.devicePixelRatio);
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const px = await canvasPixels(page);
+    const clipDev = { x: 20, y: 20, w: 60, h: 16 };
+    const clip = { x: v.left + clipDev.x * 4, y: v.top + clipDev.y * 4, width: clipDev.w * 4, height: clipDev.h * 4 };
+    assert.ok(clip.x >= v.host.left && clip.y >= v.host.top && clip.x + clip.width <= v.host.left + v.host.width && clip.y + clip.height <= v.host.top + v.host.height, 'the compared region is inside the viewport');
+    const shotFile = `${a.workspace}/magnified.png`;
+    await page.screenshot({ path: shotFile, clip, scale: 'css' });
+    const shot = decodePng(shotFile);
+    assert.equal(shot.width, clip.width);
+    let blurry = 0, lit = 0;
+    for (let y = 0; y < shot.height; y++) for (let x = 0; x < shot.width; x++) {
+      const i = (y * shot.width + x) * 4, j = ((clipDev.y + (y >> 2)) * 240 + clipDev.x + (x >> 2)) * 4;
+      if (shot.rgba[i] !== px[j] || shot.rgba[i + 1] !== px[j + 1] || shot.rgba[i + 2] !== px[j + 2]) blurry++;
+      if (px[j] || px[j + 1] || px[j + 2]) lit++;
+    }
+    assert.ok(lit > 200, `the compared region contains text pixels (${lit})`);
+    assert.equal(blurry, 0, `every device pixel is shown as a uniform 4x4 block of the same colour (devicePixelRatio ${dpr}; mismatching screen pixels: ${blurry})`);
+
+    // wheel zoom keeps the device pixel under the pointer in place
+    const anchor = at(v, 120, 115);
+    await page.mouse.move(anchor.x, anchor.y);
+    await page.mouse.wheel(0, -120);
+    await settle(page);
+    v = await view(page);
+    assert.equal(v.zoom, 5, 'wheel up zooms in one level');
+    assert.ok(Math.abs((anchor.x - v.left) / v.zoom - 120.5) <= 0.5 && Math.abs((anchor.y - v.top) / v.zoom - 115.5) <= 0.5, 'the pixel under the pointer stays under the pointer');
+    await page.mouse.wheel(0, 120);
+    await settle(page);
+    assert.equal((await view(page)).zoom, 4, 'wheel down zooms out');
+    // keyboard: + / - / 0 (fit)
+    await page.locator(VIEWPORT).focus();
+    await page.keyboard.press('+');
+    assert.equal((await view(page)).zoom, 5, '+ zooms in');
+    await page.keyboard.press('-');
+    assert.equal((await view(page)).zoom, 4, '- zooms out');
+
+    // pan with the middle mouse button and with Space + drag: the view moves, nothing is edited or selected
+    const depth0 = (await history(a)).recent.length;
+    v = await view(page);
+    const mid = { x: v.host.left + v.host.width / 2, y: v.host.top + v.host.height / 2 };
+    await page.mouse.move(mid.x, mid.y);
+    await page.mouse.down({ button: 'middle' });
+    await page.mouse.move(mid.x - 70, mid.y + 40, { steps: 8 });
+    await page.mouse.up({ button: 'middle' });
+    await settle(page);
+    let v2 = await view(page);
+    assert.deepEqual({ dx: Math.round(v2.left - v.left), dy: Math.round(v2.top - v.top) }, { dx: -70, dy: 40 }, 'middle-button drag pans by the pointer travel');
+    await page.keyboard.down('Space');
+    await drag(page, mid, { x: mid.x + 55, y: mid.y - 25 }, { steps: 8 });
+    await page.keyboard.up('Space');
+    await settle(page);
+    const v3 = await view(page);
+    assert.deepEqual({ dx: Math.round(v3.left - v2.left), dy: Math.round(v3.top - v2.top) }, { dx: 55, dy: -25 }, 'Space + drag pans');
+    assert.equal((await history(a)).recent.length, depth0, 'panning and zooming are not undo steps');
+    assert.deepEqual(await selection(page), [], 'panning selects nothing');
+    assert.deepEqual(rect(byId(await projectDoc(a), sid, A)), { x: 100, y: 100, w: 40, h: 30 }, 'panning moves no widget');
+
+    // pointer mapping stays exact after zoom + pan: click picks A, a drag moves it by the device-pixel travel
+    v = await view(page);
+    await clickAt(page, v, 120, 115);
+    await waitSelection(page, [A], 'click hits the widget at the panned / zoomed position');
+    await page.click(toolbar('Snap to grid'));
+    await drag(page, at(v, 120, 115), at(v, 120 - 17, 115 + 9), { steps: 12 });
+    let p = await waitForProject(a, (q) => byId(q, sid, A).x === 83 && byId(q, sid, A).y === 109, 'drag at 4x moves by exactly (-17,+9) device pixels');
+    await page.click(toolbar('Snap to grid'));
+    await page.keyboard.press('Control+z');
+    await waitForProject(a, (q) => byId(q, sid, A).x === 100, 'undo');
+    await page.keyboard.press('Escape');
+
+    // pixel grid: off below 6x, drawn at 6x and 8x, and it can be switched off
+    const inside = (vv) => ({ x: Math.max(vv.host.left, vv.left) + 8, y: Math.max(vv.host.top, vv.top) + 8, w: 200, h: 200 });
+    await settle(page);
+    assert.equal(await overlayCount(page, 'grid', inside(await view(page))), 0, 'no pixel grid at 4x');
+    await page.selectOption('.fmc-toolbar select[aria-label="Zoom"]', '6');
+    await settle(page);
+    v = await view(page);
+    const grid6 = await overlayCount(page, 'grid', inside(v));
+    // a 200x200 css-px window at 6x holds about 33 vertical and 33 horizontal lines of 200 px each
+    assert.ok(grid6 > 9000 && grid6 < 16000, `pixel grid lines are drawn at 6x (grid pixels in a 200x200 window: ${grid6})`);
+    await a.shot('canvas-06-pixel-grid');
+    assert.equal(await page.getAttribute(toolbar('Pixel grid'), 'aria-pressed'), 'true');
+    await page.click(toolbar('Pixel grid'));
+    await settle(page);
+    assert.equal(await overlayCount(page, 'grid', inside(v)), 0, 'the pixel grid can be switched off');
+    await page.click(toolbar('Pixel grid'));
+    await page.selectOption('.fmc-toolbar select[aria-label="Zoom"]', '8');
+    await settle(page);
+    v = await view(page);
+    const grid8 = await overlayCount(page, 'grid', inside(v));
+    assert.ok(grid8 > 6500 && grid8 < grid6, `at 8x the grid is coarser (${grid8} < ${grid6})`);
+
+    // band overlay: dashed lines every 16 device rows (the panel is rendered in 16-row bands), numbered at the right
+    await page.locator(VIEWPORT).focus();
+    await page.keyboard.press('0');
+    await settle(page);
+    v = await view(page);
+    assert.equal(v.zoom, fitZoom, '0 fits the screen to the panel again');
+    const bandRowsOn = async () => page.evaluate(([sel, left, top, zoom]) => {
+      const c = document.querySelector(`${sel} canvas.fmc-overlay`);
+      const host = document.querySelector(sel).getBoundingClientRect();
+      const dpr = c.width / host.width;
+      const x0 = Math.round((left - host.left + 4) * dpr), w = Math.round((240 * zoom - 8) * dpr);
+      const y0 = Math.round((top - host.top + 2) * dpr), h = Math.round((240 * zoom - 4) * dpr);
+      const d = c.getContext('2d').getImageData(x0, y0, w, h).data;
+      const rows = [];
+      for (let y = 0; y < h; y++) { let n = 0; for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 0) n++; if (n > w * 0.3) rows.push(Math.round(((y0 + y) / dpr - (top - host.top)) / zoom * 100) / 100); }
+      return rows;
+    }, [VIEWPORT, v.left, v.top, v.zoom]);
+    assert.deepEqual(await bandRowsOn(), [], 'no band lines by default');
+    assert.equal(await page.getAttribute(toolbar('Band overlay'), 'aria-pressed'), 'false');
+    await page.click(toolbar('Band overlay'));
+    await settle(page);
+    const lines = await bandRowsOn();
+    assert.deepEqual(lines.map((y) => Math.round(y)), [16, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176, 192, 208, 224], `band boundaries every 16 rows (got ${lines.join(', ')})`);
+    const labels = await overlayCount(page, 'any', { x: v.left + 240 * v.zoom + 3, y: v.top, w: 14, h: 240 * v.zoom });
+    assert.ok(labels > 100, `bands are numbered at the right edge (label pixels: ${labels})`);
+    await a.shot('canvas-06-bands');
+    await page.click(toolbar('Band overlay'));
+    await settle(page);
+    assert.deepEqual(await bandRowsOn(), [], 'the band overlay toggles off');
+    return { metrics: { fitZoom, devicePixelRatio: dpr, magnifiedMismatchPixels: blurry } };
+  }),
 };

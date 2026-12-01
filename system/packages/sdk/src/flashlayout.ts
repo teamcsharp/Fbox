@@ -123,7 +123,8 @@ export function buildFlashMap(src: FlashSource, profile?: HardwareProfile): Flas
     for (const area of [L.appArea, ...L.extraAreas]) {
       for (const r of area.records) if (r.kind === 'file' && r.range) files.push({ name: r.name, start: r.range.start, end: r.range.end, crcOk: r.dataCrcOk });
     }
-    const after = regionRecs.filter((r) => r.name !== 'PRCT' && r.range!.start > L.appArea.start).map((r) => r.range!.start);
+    const areaStart = L.appArea.start;
+    const after = regionRecs.filter((r) => r.name !== 'PRCT' && r.range!.start > areaStart).map((r) => r.range!.start);
     const end = Math.max(L.appArea.start, Math.min(L.imageSize, ...after));
     add('app area', L.appArea.start, end, 'app-area', files);
     if (L.appImage) map.app = { start: L.appImage.start, end: L.appImage.end, slotBytes: L.appImage.end - L.appImage.start, usedBytes: trimmedLength(src.plain, L.appImage.start, L.appImage.end), crcOk: L.appImage.crcOk };

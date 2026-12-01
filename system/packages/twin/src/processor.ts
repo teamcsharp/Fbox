@@ -313,8 +313,9 @@ export class TwinProcessorCore {
     const load = dt / quantumMs;
     this.loadEma += (load - this.loadEma) * 0.05;
     if (this.loadGuard && session.setRealtimeScale) {
-      if (this.loadEma > 0.85) this.budgetScale = Math.max(0.1, this.budgetScale * 0.97);
-      else if (this.budgetScale < 1 && this.loadEma < 0.6) this.budgetScale = Math.min(1, this.budgetScale * 1.01);
+      // only step in when the callback is about to overrun its quantum; give the budget back once there is headroom
+      if (this.loadEma > 0.95) this.budgetScale = Math.max(0.1, this.budgetScale * 0.97);
+      else if (this.budgetScale < 1 && this.loadEma < 0.75) this.budgetScale = Math.min(1, this.budgetScale * 1.01);
       session.setRealtimeScale(this.budgetScale);
       if (this.budgetScale < 1) this.throttled++;
     }

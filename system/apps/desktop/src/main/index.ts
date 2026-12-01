@@ -10,8 +10,13 @@ import type { BridgeEvents } from '@fm1box/editor';
 import { ProjectService, registerProjectTools } from './projects';
 import { registerArchiveTools } from './archives';
 import { registerCustomerCopyTools } from './customer-copy';
+import { registerDocsTools } from './docs';
 import { registerServices } from './services';
 import { APP_ORIGIN, DEV_URL, SECURE_WEB_PREFERENCES, hardenApp, hardenSession, installAppProtocol, isAppUrl, registerAppScheme } from './security';
+
+declare const __FM1BOX_VERSION__: string;
+// Unpackaged runs would otherwise report Electron's version as the product version.
+if (!app.isPackaged) (app as unknown as { setVersion?: (v: string) => void }).setVersion?.(__FM1BOX_VERSION__);
 
 // Test / portable overrides must be applied before the app is ready.
 if (process.env.FM1BOX_USER_DATA) app.setPath('userData', process.env.FM1BOX_USER_DATA);
@@ -167,6 +172,7 @@ if (!gotLock) {
     hardenSession();
     registerProjectTools(registry, projects);
     registerArchiveTools(registry, projects, { getWorkspaceDir, appVersion: app.getVersion() });
+    registerDocsTools(registry, { resourcesDir: app.isPackaged ? join(process.resourcesPath, 'fm1box') : join(__dirname, '../../resources') });
     registerCustomerCopyTools(registry, {
       getWorkspaceDir, getWindow: () => mainWindow,
       resourcesDir: app.isPackaged ? join(process.resourcesPath, 'fm1box') : join(__dirname, '../../resources'),

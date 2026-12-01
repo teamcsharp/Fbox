@@ -45,7 +45,11 @@ export class GhidraOutputError extends Error {
   constructor(message: string) { super(message); this.name = 'GhidraOutputError'; }
 }
 
-const addr = (v: unknown): number => (typeof v === 'number' ? v >>> 0 : typeof v === 'string' ? Number.parseInt(v.replace(/^0x/i, ''), 16) >>> 0 : NaN);
+const addr = (v: unknown): number => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v >>> 0 : NaN;
+  if (typeof v !== 'string' || !/^(0x)?[0-9a-fA-F]{1,16}$/.test(v)) return NaN;
+  return Number.parseInt(v.replace(/^0x/i, '').slice(-8), 16) >>> 0;
+};
 
 /** Parse and validate the exporter's JSON. Throws GhidraOutputError on anything malformed. */
 export function parseGhidraExport(text: string): GhidraExport {

@@ -9,7 +9,7 @@ Device panel → Recovery tab, and the `device.recoveryGuide` tool), which shows
 
 | What | Status |
 | --- | --- |
-| Update engine, gates, failure classification, recovery decision tree | Validated against FM1box's **simulated device** (`system/packages/bridge`, 140 tests) |
+| Update engine, gates, failure classification, recovery decision tree | Validated against FM1box's **simulated device** (`system/packages/bridge`, 141 tests; 3 more emulator cases run on request) |
 | Stage 1 of an update (identity, upgrade command, block pull, staging of the loader, "success") | Validated against **real firmware code running in the emulator** — M-VAVE stock V15 and Felucca 1.8.4 over the emulator's USB host model. Evidence: `system/packages/bridge/evidence/emu-stage1.json`. Stock V15 staged the loader at flash `0xE6020` and wrote its update record at `0xE7F00`; Felucca staged at `0xE0020`, record at `0xE4F00` — as the references describe |
 | Stage 2 (the write), boot of the new firmware, everything in mask-ROM mode | **BLOCKED** — the emulator does not model the boot into the staged loader; needs an authorized device |
 | The external unbricker tool, USB_KEY dongles | Not run by FM1box. Their own authors report hardware tests (cited below) |

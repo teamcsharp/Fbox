@@ -524,6 +524,10 @@ class EditorController {
     return this.state.mode === 'move' || this.state.mode === 'resize';
   }
 
+  focus(): void {
+    this.host.focus({ preventScroll: true });
+  }
+
   dispose(): void {
     for (const c of this.cleanup) c();
     this.cleanup = [];
@@ -975,7 +979,12 @@ function EditorToolbar({ ctl }: { ctl: RefObject<EditorController | null> }) {
   const zoomOptions: SelectOption[] = ZOOM_LEVELS.map((z) => ({ value: String(z), label: `${z}x` }));
   if (!ZOOM_LEVELS.includes(ui.zoom)) zoomOptions.push({ value: String(ui.zoom), label: `${ui.zoom}x` });
   return (
-    <div className="fm-toolbar fmc-toolbar" role="toolbar" aria-label="Screen editor tools">
+    <div
+      className="fm-toolbar fmc-toolbar" role="toolbar" aria-label="Screen editor tools"
+      // A toolbar button pressed with the mouse hands keyboard focus back to the canvas, so arrow keys, Delete,
+      // Ctrl+C ... keep working after it (keyboard activation, detail 0, leaves focus on the button).
+      onClick={(e) => { if (e.detail > 0 && (e.target as HTMLElement).closest('button')) ctl.current?.focus(); }}
+    >
       <IconButton label="Zoom out (-)" onClick={() => ctl.current?.zoomStep(-1)}><ZoomOut size={14} /></IconButton>
       <Select aria-label="Zoom" className="fmc-zoom" value={String(ui.zoom)} options={zoomOptions} onChange={(v) => ctl.current?.setZoom(Number(v))} />
       <IconButton label="Zoom in (+)" onClick={() => ctl.current?.zoomStep(1)}><ZoomIn size={14} /></IconButton>

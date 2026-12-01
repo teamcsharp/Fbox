@@ -165,8 +165,9 @@ assets and components that are absent from the IR are never deleted.
 | `props` | `fm1box_props` (JSON text) |
 | `bindings.<prop>` | `fm1box_binding_<prop>` (JSON, or the short form `source:ref`) |
 | `focusIndex` | `fm1box_focus` (−1 = none) |
-| `visible` / `locked` | `hide_render`+`hide_viewport` / `hide_select` |
+| `visible` / `locked` | `hide_render` (the object stays visible and editable in the viewport) / `hide_select` |
 | render-marked object | `fm1box_render_as_asset`, `fm1box_sprite_frames`, `fm1box_target_format` |
+| rest rectangle of an animated widget | `fm1box_rest` (JSON `[x, y, w, h]`) |
 | motion | one Action per (motion, target) tagged `fm1box_motion`; first one active, further ones on muted NLA tracks |
 | components, source assets, motion settings, foreign tracks | scene property `fm1box_passthrough` (JSON) |
 
@@ -191,7 +192,23 @@ Animation channels ↔ motion properties (60 fps, frame 1 = 0 ms):
 | *(from Blender only)* `SINE CUBIC QUART QUINT EXPO CIRC BACK ELASTIC` | nearest of `easeIn/easeOut/easeInOut` — reported |
 
 The rest rectangle of an animated widget is kept in `fm1box_rest` so the exported `rect` never depends on where
-the playhead is.
+the playhead is. (The first motion of a widget is its active Action, so in the viewport an animated widget shows
+its animated pose; edit `fm1box_rest` in the FM1box panel to move its design position.)
+
+Measuring. Rectangles are computed from each object's own location / rotation / scale and its parents', not
+from Blender's dependency graph — objects disabled in the viewport are not evaluated by Blender and would
+otherwise measure as a unit box at the origin. Constraints and drivers are therefore ignored for widgets;
+render-marked objects that are visible use Blender's evaluated matrices, so rigs are honoured there. Screen
+roots are assumed unrotated.
+
+Screens. *Set up FM-1 scene* creates one placeholder screen so the guides have a home; the first imported
+screen adopts it, and an empty placeholder is never exported.
+
+Rendered assets. Each frame is rendered to a temporary PNG and the final file is re-encoded from its pixels
+only. Blender's own PNGs embed the `.blend` path, date, render time, camera and scene names; re-encoding keeps
+local paths out of projects and makes the output byte-identical for the same scene (the recorded `sha256` is
+stable across runs). For the same reason `provenance.blendFile` and an asset's `provenance.path` hold the
+`.blend` file *name*, never its absolute path.
 
 ## Diagnostics
 

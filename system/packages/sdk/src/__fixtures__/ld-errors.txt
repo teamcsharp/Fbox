@@ -1,0 +1,5 @@
+C:\_tools\Fbox\system\.cache\toolchains\jieli-pi32v2-2.5.3\pi32\bin\pi32v2-ld.exe: undef.elf section `.bss' will not fit in region `RAM'
+C:\_tools\Fbox\system\.cache\toolchains\jieli-pi32v2-2.5.3\pi32\bin\pi32v2-ld.exe: region `RAM' overflowed by 2048 bytes
+undef.o: In function `_start':
+undef.c:(.text.crt0+0x2): undefined reference to `missing_symbol'
+undef.c:(.text.crt0+0x2): relocation truncated to fit: R_PI32V2_LONG_JUMP_23M2 against undefined symbol `missing_symbol'

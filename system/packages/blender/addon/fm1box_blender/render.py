@@ -255,7 +255,8 @@ def asset_for(ctx, obj, widget_id, rect, root):
                        "note": 'Rendered from object "%s" with Blender %s' % (obj.name, bpy.app.version_string)},
     }
     if bpy.data.filepath:
-        record["provenance"]["path"] = bpy.data.filepath.replace("\\", "/")
+        # File name only: an absolute path would carry the user's directory names into the project.
+        record["provenance"]["path"] = os.path.basename(bpy.data.filepath)
     if frames > 1:
         record["frames"] = frames
         record["renderedFrom"]["frameStart"] = info["frameStart"]

@@ -1,0 +1,7 @@
+bad.c:7:5: error: use of undeclared identifier 'widget_t'
+    widget_t w;
+    ^
+bad.c:8:13: error: use of undeclared identifier 'undeclared_thing'
+    int x = undeclared_thing + 1
+            ^
+2 errors generated.

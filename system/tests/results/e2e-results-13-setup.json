@@ -1,15 +1,84 @@
 {
-  "ranAt": "2026-12-01T14:52:22.799Z",
+  "ranAt": "2026-12-01T15:04:26.475Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
     {
       "file": "13-setup.e2e.mjs",
-      "name": "explore",
-      "status": "FAIL",
-      "durationMs": 22104,
-      "metrics": {},
-      "error": "locator.click: Error: strict mode violation: locator('[data-testid=\"dialog-runtime.setup\"]').getByRole('button', { name: /Private network/ }) resolved to 2 elements:\n    1) <button type=\"button\" class=\"fm-rt-card\" aria-pressed=\"false\" data-selected=\"false\">…</button> aka getByRole('button', { name: 'Private network Also use' })\n    2) <button type=\"button\" class=\"fm-rt-card\" aria-pressed=\"false\" data-selected=\"false\">…</button> aka getByRole('button', { name: 'Developer Private network' })\n\nCall log:\n\u001b[2m  - waiting for locator('[data-testid=\"dialog-runtime.setup\"]').getByRole('button', { name: /Private network/ })\u001b[22m\n\n    at explore (C:\\_tools\\Fbox\\system\\tests\\e2e\\13-setup.e2e.mjs:19:64)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:47:19"
+      "name": "wizard: opens on first run and walks detect → discover → profile → LAN → inference → tooling → configure → smoke test → ready with real results",
+      "status": "PASS",
+      "durationMs": 64751,
+      "metrics": {
+        "ollamaVersion": "0.22.1",
+        "ollamaModels": [
+          "qwen3:4b",
+          "llama3:8b",
+          "deepseek-r1:8b",
+          "deepseek-r1:14b"
+        ],
+        "wizardVisibleMs": 520,
+        "detectMs": 14850,
+        "system": {
+          "os": "Windows 11 Pro (10.0.22621)",
+          "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
+          "ramGiB": 63.7,
+          "gpus": [
+            {
+              "name": "NVIDIA GeForce RTX 3070",
+              "memoryGiB": 8,
+              "memoryKind": "dedicated",
+              "driver": "617.14"
+            }
+          ],
+          "acceleration": [
+            "cuda",
+            "vulkan",
+            "cpu"
+          ],
+          "audioEndpoints": 8,
+          "midiEndpoints": 5,
+          "usbDevices": 37,
+          "disks": 4
+        },
+        "stepSwitchMs": 233,
+        "discoverMs": 8487,
+        "dependencies": {
+          "ollama": "outdated 0.22.1",
+          "blender": "found 5.4.0",
+          "ghidra": "missing",
+          "java": "missing",
+          "zig": "missing",
+          "git": "found 2.38.1",
+          "python": "found 3.12.5",
+          "c-compiler": "found 16.11.35706.149",
+          "docker": "found 27.4.0",
+          "jieli-toolchain": "missing"
+        },
+        "probeOfflineMs": 264,
+        "probeIncompatibleMs": 210,
+        "probeReachableMs": 1067,
+        "lanLatency": "9 ms",
+        "lanModels": 6,
+        "lanToolCalling": "yes",
+        "badgeColours": [
+          "offline: rgb(138, 146, 160)",
+          "incompatible: rgb(229, 83, 75)",
+          "reachable: rgb(63, 185, 122)"
+        ],
+        "assistantModel": "qwen3:4b",
+        "smokeMs": 371,
+        "smoke": {
+          "localInference": "blocked",
+          "toolCall": "blocked",
+          "firmwareBuild": "blocked",
+          "emulatorLaunch": "blocked",
+          "audioMidi": "blocked",
+          "deviceDetection": "blocked"
+        },
+        "smokeVerdict": "incomplete",
+        "smokeFailure": "Smoke test did not pass: Local inference — blocked; Model tool call — blocked"
+      },
+      "error": null
     }
   ]
 }

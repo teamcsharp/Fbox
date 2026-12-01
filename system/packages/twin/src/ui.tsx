@@ -829,6 +829,10 @@ function KeyboardTab() {
   const [octave, setOctave] = useState(3);
   const [velocity, setVelocity] = useState(100);
   const [channel, setChannel] = useState(1);
+  const [cc, setCc] = useState(1);
+  const [ccValue, setCcValue] = useState(0);
+  const [bend, setBend] = useState(0);
+  const [program, setProgram] = useState(0);
   const down = useRef(new Map<number, number>());
   const octaves = 3;
   const keys = useMemo(() => {
@@ -860,6 +864,15 @@ function KeyboardTab() {
         <NumberInput value={velocity} min={1} max={127} step={1} unit="vel" aria-label="Velocity" onChange={setVelocity} />
         <NumberInput value={channel} min={1} max={16} step={1} unit="ch" aria-label="MIDI channel" onChange={setChannel} />
         <Button onClick={() => { for (let ch = 1; ch <= 16; ch++) engine().midiToSession(midiMsg.allNotesOff(ch), 'keyboard'); }}>All notes off</Button>
+      </div>
+      <div className="fm-row" data-testid="twin-vk-controllers">
+        <span className="fm-label">Pitch bend</span>
+        <Slider value={bend} min={-8192} max={8191} aria-label="Pitch bend" style={{ maxWidth: 140 }}
+          onChange={(v) => { setBend(v); engine().midiToSession(midiMsg.pitchBend(v, channel), 'keyboard'); }}
+          onPointerUp={() => { setBend(0); engine().midiToSession(midiMsg.pitchBend(0, channel), 'keyboard'); }} />
+        <NumberInput value={cc} min={0} max={127} step={1} unit="CC" aria-label="Controller number" onChange={setCc} />
+        <Slider value={ccValue} min={0} max={127} aria-label="Controller value" style={{ maxWidth: 140 }} onChange={(v) => { setCcValue(v); engine().midiToSession(midiMsg.cc(cc, v, channel), 'keyboard'); }} />
+        <NumberInput value={program} min={0} max={127} step={1} unit="program" aria-label="Program number" onChange={(v, info) => { setProgram(v); if (info.final) engine().midiToSession(midiMsg.program(v, channel), 'keyboard'); }} />
       </div>
       <div className="twin-vkeys" data-testid="twin-vkeys" onPointerLeave={(e) => noteOff(e.pointerId)}>
         {keys.map((k) => (

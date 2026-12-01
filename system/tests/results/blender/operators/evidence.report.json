@@ -58,18 +58,18 @@
     "FINISHED"
   ],
   "warnings": 0,
-  "artistId": "w_blb54fb40990",
+  "artistId": "w_bl192ef13cdb",
   "liveIdle": "Live link on",
-  "liveImportMs": 21.7,
-  "liveImport": "Imported 5 widgets at 09:00:31",
+  "liveImportMs": 23.1,
+  "liveImport": "Imported 5 widgets at 09:11:32",
   "liveImportedRest": null,
   "dirty": true,
   "exportedBeforeDebounce": false,
-  "liveExportMs": 55.8,
-  "liveExport": "Exported at 09:00:32",
+  "liveExportMs": 33.9,
+  "liveExport": "Exported at 09:11:33",
   "selfTriggered": false,
   "rewroteUnchanged": false,
   "tickAfterOff": null,
   "unregistered": true,
-  "totalMs": 1307.0
+  "totalMs": 1246.9
 }

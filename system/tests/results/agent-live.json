@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-01T14:51:09.211Z",
+  "generatedAt": "2026-12-01T15:16:43.545Z",
   "note": "Measured by packages/agent/src/live.test.ts against real servers. totalMs is wall time for the whole task (all model calls + tool execution); firstTokenMs is the first model call; tokensPerSecond is the mean of the server-reported generation speed per call.",
   "endpoints": {
     "local": {
       "url": "http://127.0.0.1:11434",
       "state": "reachable",
       "version": "0.22.1",
-      "latencyMs": 76,
+      "latencyMs": 117,
       "models": 4,
       "down": null
     },
@@ -14,7 +14,7 @@
       "url": "http://10.89.1.246:11434",
       "state": "reachable",
       "version": "0.35.1",
-      "latencyMs": 24,
+      "latencyMs": 31,
       "models": 49,
       "down": null
     }
@@ -29,9 +29,9 @@
       "strategy": "structured",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 590,
-      "totalMs": 5685,
-      "tokensPerSecond": 82.6,
+      "firstTokenMs": 28494,
+      "totalMs": 35318,
+      "tokensPerSecond": 71.8,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
@@ -45,9 +45,9 @@
       "strategy": "structured",
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 6361,
-      "totalMs": 11813,
-      "tokensPerSecond": 11.3,
+      "firstTokenMs": 32863,
+      "totalMs": 45521,
+      "tokensPerSecond": 3.9,
       "modelCalls": 2,
       "toolCalls": 1,
       "repairs": 0,
@@ -134,9 +134,9 @@
       "strategy": null,
       "pass": true,
       "skipped": null,
-      "firstTokenMs": 197,
-      "totalMs": 3681,
-      "tokensPerSecond": 21.7,
+      "firstTokenMs": 154,
+      "totalMs": 4034,
+      "tokensPerSecond": 20,
       "modelCalls": 1,
       "toolCalls": null,
       "repairs": null,
@@ -175,22 +175,22 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 196,
-        "p95": 409,
-        "min": 179,
-        "max": 453
+        "p50": 212,
+        "p95": 377,
+        "min": 169,
+        "max": 413
       },
       "totalMs": {
-        "p50": 5827,
-        "p95": 17449,
-        "min": 5657,
-        "max": 20301
+        "p50": 29306,
+        "p95": 93545,
+        "min": 28117,
+        "max": 109464
       },
       "modelCallsPerRun": 1.4,
       "completionTokensP50": 398,
-      "tokensPerSecond": 76.1,
+      "tokensPerSecond": 13.6,
       "withinTarget": false,
-      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=20301,5657,6043,5827,5802"
+      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=109464,28117,29306,29867,29075"
     },
     {
       "test": "local simple command (structured)",
@@ -204,22 +204,22 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 478,
-        "p95": 545,
-        "min": 409,
-        "max": 549
+        "p50": 432,
+        "p95": 624,
+        "min": 395,
+        "max": 660
       },
       "totalMs": {
-        "p50": 1108,
-        "p95": 1146,
-        "min": 1043,
-        "max": 1150
+        "p50": 3318,
+        "p95": 5278,
+        "min": 2587,
+        "max": 5471
       },
       "modelCallsPerRun": 1,
       "completionTokensP50": 38,
-      "tokensPerSecond": 75.7,
-      "withinTarget": true,
-      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=1150,1066,1128,1043,1108"
+      "tokensPerSecond": 13,
+      "withinTarget": false,
+      "detail": "all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=3318,2587,3166,5471,4504"
     },
     {
       "test": "LAN simple command (native, thinking disabled)",
@@ -233,22 +233,22 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 1990,
-        "p95": 2069,
-        "min": 1899,
-        "max": 2084
+        "p50": 2008,
+        "p95": 2093,
+        "min": 1796,
+        "max": 2097
       },
       "totalMs": {
-        "p50": 2012,
-        "p95": 2102,
-        "min": 1991,
-        "max": 2103
+        "p50": 2094,
+        "p95": 2116,
+        "min": 1813,
+        "max": 2120
       },
       "modelCallsPerRun": 1,
       "completionTokensP50": 43,
-      "tokensPerSecond": 22.1,
+      "tokensPerSecond": 21.9,
       "withinTarget": true,
-      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=2103,2012,1993,2098,1991"
+      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=2098,2120,2094,1813,2068"
     },
     {
       "test": "LAN simple command (native, thinking enabled)",
@@ -262,22 +262,22 @@
       "passes": 5,
       "skipped": null,
       "firstTokenMs": {
-        "p50": 90,
+        "p50": 92,
         "p95": 93,
-        "min": 85,
+        "min": 84,
         "max": 93
       },
       "totalMs": {
-        "p50": 6888,
-        "p95": 7062,
-        "min": 6592,
-        "max": 7099
+        "p50": 7213,
+        "p95": 7643,
+        "min": 6685,
+        "max": 7706
       },
       "modelCallsPerRun": 1,
       "completionTokensP50": 147,
-      "tokensPerSecond": 21.8,
+      "tokensPerSecond": 20.6,
       "withinTarget": false,
-      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=7099,6592,6916,6695,6888"
+      "detail": "loaded context 2048; all 5 runs selected recipe.newSynthProject and it ran 5 registry tools; runs(ms)=7706,7390,7200,7213,6685"
     }
   ]
 }

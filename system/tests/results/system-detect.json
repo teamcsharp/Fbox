@@ -2,18 +2,11 @@
   "generatedBy": "@fm1box/runtime live.test.ts",
   "summary": {
     "system": {
-      "os": "Windows 11 Pro (10.0.22621)",
+      "os": "unknown (10.0.22621)",
       "arch": "x64",
-      "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, 10 cores / 20 threads",
+      "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz, unknown cores / 20 threads",
       "ramGiB": 63.7,
-      "gpus": [
-        {
-          "name": "NVIDIA GeForce RTX 3070",
-          "memoryGiB": 8,
-          "memoryKind": "dedicated",
-          "driver": "617.14"
-        }
-      ],
+      "gpus": "unknown",
       "acceleration": [
         "cuda",
         "vulkan",
@@ -23,7 +16,7 @@
         {
           "role": "workspace",
           "path": "C:\\Users\\Ehm Ecks\\Documents\\FM1box",
-          "freeGiB": 200
+          "freeGiB": 199.9
         },
         {
           "role": "models",
@@ -33,13 +26,13 @@
         {
           "role": "appData",
           "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp",
-          "freeGiB": 200
+          "freeGiB": 199.9
         }
       ],
-      "audioEndpoints": 8,
-      "midiEndpoints": 5,
-      "usbDevices": 37,
-      "warnings": 0
+      "audioEndpoints": "unknown",
+      "midiEndpoints": "unknown",
+      "usbDevices": "unknown",
+      "warnings": 2
     },
     "dependencies": [
       {
@@ -62,8 +55,8 @@
         "name": "Blender",
         "state": "found",
         "need": "optional",
-        "version": "5.4.0",
-        "detail": "Blender 5.4.0 (3 installs found; using the newest).",
+        "version": "4.0",
+        "detail": "Blender 4.0 (3 installs found; using the newest).",
         "remediation": ""
       },
       {
@@ -96,11 +89,11 @@
       {
         "id": "git",
         "name": "Git",
-        "state": "found",
+        "state": "missing",
         "need": "optional",
-        "version": "2.38.1",
-        "detail": "Git 2.38.1 (2 installs found; using the newest).",
-        "remediation": ""
+        "version": null,
+        "detail": "Git was not found (cloning firmware sources and versioning projects).",
+        "remediation": "Install Git from https://git-scm.com/downloads. Firmware packages can still be imported as archives without it."
       },
       {
         "id": "python",
@@ -108,26 +101,26 @@
         "state": "found",
         "need": "optional",
         "version": "3.12.5",
-        "detail": "Python 3.12.5 (3 installs found; using the newest).",
+        "detail": "Python 3.12.5 (2 installs found; using the newest).",
         "remediation": ""
       },
       {
         "id": "c-compiler",
         "name": "C/C++ compiler",
-        "state": "found",
+        "state": "missing",
         "need": "optional",
-        "version": "16.11.35706.149",
-        "detail": "MSVC (Visual Studio Build Tools 2019) 16.11.35706.149; MSVC (Visual Studio Build Tools 2022) 17.12.35707.178; MSVC (Visual Studio Community 2022) 17.10.35122.118",
-        "remediation": ""
+        "version": null,
+        "detail": "No host C compiler (MSVC, gcc, clang) was found.",
+        "remediation": "Not required if the managed zig toolchain is installed (Setup → Firmware tooling); otherwise install MSVC Build Tools, gcc or clang."
       },
       {
         "id": "docker",
         "name": "Docker",
-        "state": "found",
+        "state": "missing",
         "need": "optional",
-        "version": "27.4.0",
-        "detail": "Docker 27.4.0. The Docker daemon is not running.",
-        "remediation": ""
+        "version": null,
+        "detail": "Docker was not found (optional containerised build workers).",
+        "remediation": "Install Docker Desktop / Docker Engine only if you want containerised build workers."
       },
       {
         "id": "jieli-toolchain",
@@ -141,24 +134,24 @@
     ]
   },
   "system": {
-    "detectedAt": "2026-12-01T15:00:05.066Z",
-    "durationMs": 12079,
+    "detectedAt": "2026-12-01T15:09:57.152Z",
+    "durationMs": 35311,
     "os": {
       "platform": {
         "value": "win32",
         "source": "process.platform"
       },
       "name": {
-        "value": "Windows 11 Pro",
-        "source": "Win32_OperatingSystem.Caption"
+        "value": null,
+        "source": "unknown: OS name query failed"
       },
       "version": {
         "value": "10.0.22621",
-        "source": "Win32_OperatingSystem.Version"
+        "source": "os.release()"
       },
       "build": {
-        "value": "22621",
-        "source": "Win32_OperatingSystem.BuildNumber"
+        "value": null,
+        "source": "unknown: not available"
       },
       "arch": {
         "value": "x64",
@@ -168,11 +161,11 @@
     "cpu": {
       "model": {
         "value": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
-        "source": "Win32_Processor.Name"
+        "source": "os.cpus()"
       },
       "physicalCores": {
-        "value": 10,
-        "source": "Win32_Processor.NumberOfCores"
+        "value": null,
+        "source": "unknown: physical core count not reported"
       },
       "logicalCores": {
         "value": 20,
@@ -186,33 +179,8 @@
       }
     },
     "gpus": {
-      "value": [
-        {
-          "name": {
-            "value": "NVIDIA GeForce RTX 3070",
-            "source": "Win32_VideoController.Name"
-          },
-          "vendor": {
-            "value": "nvidia",
-            "source": "PCI vendor id"
-          },
-          "memoryBytes": {
-            "value": 8589934592,
-            "source": "nvidia-smi memory.total"
-          },
-          "memoryKind": {
-            "value": "dedicated",
-            "source": "discrete NVIDIA adapter"
-          },
-          "driverVersion": {
-            "value": "617.14",
-            "source": "nvidia-smi driver_version",
-            "note": "Windows driver package 32.0.16.1714"
-          }
-        }
-      ],
-      "source": "Get-CimInstance Win32_VideoController",
-      "note": "ignored virtual adapters: Virtual Desktop Monitor"
+      "value": null,
+      "source": "unknown: GPU enumeration did not succeed"
     },
     "acceleration": [
       {
@@ -222,8 +190,8 @@
       },
       {
         "id": "rocm",
-        "available": false,
-        "evidence": "no AMD adapter detected"
+        "available": null,
+        "evidence": "GPU list unknown"
       },
       {
         "id": "vulkan",
@@ -254,7 +222,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 214778716160,
+          "value": 214673047552,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -274,7 +242,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 302763782144,
+          "value": 302763524096,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -294,7 +262,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 214778716160,
+          "value": 214673047552,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -304,344 +272,25 @@
       }
     ],
     "audio": {
-      "value": [
-        {
-          "name": "Speakers (Realtek(R) Audio)",
-          "direction": "output",
-          "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{C8D19A58-B571-4676-BA35-D6976F578D3E}"
-        },
-        {
-          "name": "Line (EP-136)",
-          "direction": "input",
-          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{D2DE8F41-DEF6-424D-8F16-82F1FECF3B58}"
-        },
-        {
-          "name": "Line (EP-136)",
-          "direction": "output",
-          "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{279EDA92-A7A6-412E-99FD-91E15862E6D1}"
-        },
-        {
-          "name": "Microphone (2- Arctis Nova Pro Wireless)",
-          "direction": "input",
-          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{DCAC7FF8-D295-4A6F-9497-397108916160}"
-        },
-        {
-          "name": "LG ULTRAWIDE (NVIDIA High Definition Audio)",
-          "direction": "output",
-          "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{1E7CB079-D211-4E18-9E46-CF4835ED38C5}"
-        },
-        {
-          "name": "Line (3- Felucca)",
-          "direction": "input",
-          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{68E08788-0AFE-431B-90BA-150C9A2F0EDA}"
-        },
-        {
-          "name": "Analogue 1/2 (2- Audient iD14)",
-          "direction": "input",
-          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{E1B93643-73EC-4A69-B5BB-A994234F6A8E}"
-        },
-        {
-          "name": "Headphones (2- Arctis Nova Pro Wireless)",
-          "direction": "output",
-          "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{3DFAD92F-4254-442A-813B-1474FE9E84DE}"
-        }
-      ],
-      "source": "Get-PnpDevice -Class AudioEndpoint -PresentOnly"
+      "value": null,
+      "source": "unknown: PowerShell PnP query produced no output"
     },
     "midi": {
-      "value": [
-        {
-          "name": "EP-136",
-          "direction": "input"
-        },
-        {
-          "name": "Felucca",
-          "direction": "input"
-        },
-        {
-          "name": "Microsoft GS Wavetable Synth",
-          "direction": "output"
-        },
-        {
-          "name": "EP-136",
-          "direction": "output"
-        },
-        {
-          "name": "Felucca",
-          "direction": "output"
-        }
-      ],
-      "source": "winmm midiInGetDevCaps / midiOutGetDevCaps"
+      "value": null,
+      "source": "unknown: PowerShell PnP query produced no output"
     },
     "usb": {
-      "value": [
-        {
-          "vid": "0BDA",
-          "pid": "0411",
-          "name": "USB3.2 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0BDA",
-          "pid": "0411",
-          "name": "USB3.2 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0BDA",
-          "pid": "0411",
-          "name": "USB3.2 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0BDA",
-          "pid": "0411",
-          "name": "USB3.2 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0BDA",
-          "pid": "0411",
-          "name": "USB3.2 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0000",
-          "pid": "0002",
-          "name": "Unknown USB Device (Device Descriptor Request Failed)",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0B05",
-          "pid": "18F3",
-          "name": "AURA LED Controller",
-          "manufacturer": null,
-          "serial": "9876543210"
-        },
-        {
-          "vid": "2708",
-          "pid": "0008",
-          "name": "Audient iD14",
-          "manufacturer": "Audient",
-          "serial": null
-        },
-        {
-          "vid": "0B05",
-          "pid": "18D4",
-          "name": "ROG Gaming Display Aura Device",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0B05",
-          "pid": "48F0",
-          "name": "USB Audio",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0BDA",
-          "pid": "5411",
-          "name": "USB2.1 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "1B1C",
-          "pid": "0C32",
-          "name": "CORSAIR iCUE COMMANDER Core",
-          "manufacturer": null,
-          "serial": "207235A73334"
-        },
-        {
-          "vid": "0FD9",
-          "pid": "0060",
-          "name": "Stream Deck",
-          "manufacturer": null,
-          "serial": "AL44H1C18668"
-        },
-        {
-          "vid": "0BDA",
-          "pid": "5411",
-          "name": "USB2.1 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0BDA",
-          "pid": "5411",
-          "name": "USB2.1 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0BDA",
-          "pid": "5411",
-          "name": "USB2.1 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0BDA",
-          "pid": "5411",
-          "name": "USB2.1 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "045E",
-          "pid": "02FF",
-          "name": "USB Input Device",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "05E3",
-          "pid": "0620",
-          "name": "USB3.1 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0B05",
-          "pid": "1872",
-          "name": "AURA LED Controller",
-          "manufacturer": null,
-          "serial": "00000000001A"
-        },
-        {
-          "vid": "045E",
-          "pid": "02E3",
-          "name": "Controller",
-          "manufacturer": "Microsoft",
-          "serial": "7EED819E0D92"
-        },
-        {
-          "vid": "2109",
-          "pid": "0813",
-          "name": "USB3.0 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "056A",
-          "pid": "03AE",
-          "name": "Cintiq 16",
-          "manufacturer": "Wacom",
-          "serial": "0IW00X1000618"
-        },
-        {
-          "vid": "2367",
-          "pid": "9420",
-          "name": "EP-136",
-          "manufacturer": "Microsoft",
-          "serial": "EPDYR26D"
-        },
-        {
-          "vid": "8087",
-          "pid": "0029",
-          "name": "Intel(R) Wireless Bluetooth(R)",
-          "manufacturer": "Intel Corporation",
-          "serial": null
-        },
-        {
-          "vid": "1038",
-          "pid": "12E0",
-          "name": "Arctis Nova Pro Wireless",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "1209",
-          "pid": "0001",
-          "name": "Felucca",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "1038",
-          "pid": "183C",
-          "name": "SteelSeries Rival 5",
-          "manufacturer": "SteelSeries ApS",
-          "serial": null
-        },
-        {
-          "vid": "256F",
-          "pid": "C635",
-          "name": "SpaceMouse Compact",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "05E3",
-          "pid": "0610",
-          "name": "USB2.0 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "056A",
-          "pid": "0331",
-          "name": "ExpressKey Remote",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "0FD9",
-          "pid": "0086",
-          "name": "Stream Deck Pedal",
-          "manufacturer": null,
-          "serial": "FL51K1A04616"
-        },
-        {
-          "vid": "056E",
-          "pid": "010D",
-          "name": "HUGE TrackBall",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "05E3",
-          "pid": "0610",
-          "name": "USB2.1 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "045E",
-          "pid": "02E6",
-          "name": "XBOX ACC",
-          "manufacturer": "Microsoft Corporation",
-          "serial": "463188"
-        },
-        {
-          "vid": "2109",
-          "pid": "2813",
-          "name": "USB2.0 Hub",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
-          "vid": "1532",
-          "pid": "0228",
-          "name": "Razer BlackWidow Elite",
-          "manufacturer": "Razer Inc",
-          "serial": null
-        }
-      ],
-      "source": "Get-PnpDevice -PresentOnly (USB\\VID_*), names from the USB product string where readable"
+      "value": null,
+      "source": "unknown: PowerShell PnP query produced no output"
     },
-    "warnings": []
+    "warnings": [
+      "PowerShell hardware query failed (timeout)",
+      "PowerShell PnP query failed (timeout)"
+    ]
   },
   "dependencies": {
-    "discoveredAt": "2026-12-01T15:00:12.594Z",
-    "durationMs": 7525,
+    "discoveredAt": "2026-12-01T15:10:31.443Z",
+    "durationMs": 34289,
     "reports": [
       {
         "id": "ollama",
@@ -650,7 +299,7 @@
         "instances": [
           {
             "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
-            "version": "0.22.1",
+            "version": null,
             "source": "PATH"
           }
         ],
@@ -705,29 +354,29 @@
         "name": "Blender",
         "need": "optional",
         "state": "found",
-        "version": "5.4.0",
-        "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Blender\\blender.exe",
+        "version": "4.0",
+        "path": "C:\\Program Files\\Blender Foundation\\Blender 4.0\\blender.exe",
         "instances": [
           {
             "path": "C:\\Program Files\\Blender Foundation\\Blender 3.5\\blender.exe",
-            "version": "3.5.0",
+            "version": "3.5",
             "source": "Program Files\\Blender Foundation",
-            "detail": "version from `blender --version`"
+            "detail": "version from the install folder name (blender --version did not answer)"
           },
           {
             "path": "C:\\Program Files\\Blender Foundation\\Blender 4.0\\blender.exe",
-            "version": "4.0.2",
+            "version": "4.0",
             "source": "Program Files\\Blender Foundation",
-            "detail": "version from `blender --version`"
+            "detail": "version from the install folder name (blender --version did not answer)"
           },
           {
             "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Blender\\blender.exe",
-            "version": "5.4.0",
+            "version": null,
             "source": "Steam library",
-            "detail": "version from `blender --version`"
+            "detail": "version unknown"
           }
         ],
-        "detail": "Blender 5.4.0 (3 installs found; using the newest).",
+        "detail": "Blender 4.0 (3 installs found; using the newest).",
         "remediation": ""
       },
       {
@@ -767,23 +416,12 @@
         "id": "git",
         "name": "Git",
         "need": "optional",
-        "state": "found",
-        "version": "2.38.1",
-        "path": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
-        "instances": [
-          {
-            "path": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
-            "version": "2.38.1",
-            "source": "PATH"
-          },
-          {
-            "path": "C:\\Program Files\\Git\\cmd\\git.exe",
-            "version": "2.38.1",
-            "source": "PATH"
-          }
-        ],
-        "detail": "Git 2.38.1 (2 installs found; using the newest).",
-        "remediation": ""
+        "state": "missing",
+        "version": null,
+        "path": null,
+        "instances": [],
+        "detail": "Git was not found (cloning firmware sources and versioning projects).",
+        "remediation": "Install Git from https://git-scm.com/downloads. Firmware packages can still be imported as archives without it."
       },
       {
         "id": "python",
@@ -802,63 +440,32 @@
             "path": "C:\\Python27\\python.exe",
             "version": "2.7",
             "source": "PATH / Python launcher"
-          },
-          {
-            "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
-            "version": "3.10.6",
-            "source": "PATH / Python launcher"
           }
         ],
-        "detail": "Python 3.12.5 (3 installs found; using the newest).",
+        "detail": "Python 3.12.5 (2 installs found; using the newest).",
         "remediation": ""
       },
       {
         "id": "c-compiler",
         "name": "C/C++ compiler",
         "need": "optional",
-        "instances": [
-          {
-            "path": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\BuildTools",
-            "version": "16.11.35706.149",
-            "source": "MSVC (Visual Studio Build Tools 2019)"
-          },
-          {
-            "path": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools",
-            "version": "17.12.35707.178",
-            "source": "MSVC (Visual Studio Build Tools 2022)"
-          },
-          {
-            "path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community",
-            "version": "17.10.35122.118",
-            "source": "MSVC (Visual Studio Community 2022)"
-          }
-        ],
-        "state": "found",
-        "version": "16.11.35706.149",
-        "path": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\BuildTools",
-        "detail": "MSVC (Visual Studio Build Tools 2019) 16.11.35706.149; MSVC (Visual Studio Build Tools 2022) 17.12.35707.178; MSVC (Visual Studio Community 2022) 17.10.35122.118",
-        "remediation": ""
+        "instances": [],
+        "state": "missing",
+        "version": null,
+        "path": null,
+        "detail": "No host C compiler (MSVC, gcc, clang) was found.",
+        "remediation": "Not required if the managed zig toolchain is installed (Setup → Firmware tooling); otherwise install MSVC Build Tools, gcc or clang."
       },
       {
         "id": "docker",
         "name": "Docker",
         "need": "optional",
-        "state": "found",
-        "version": "27.4.0",
-        "path": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
-        "instances": [
-          {
-            "path": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
-            "version": "27.4.0",
-            "source": "PATH"
-          }
-        ],
-        "detail": "Docker 27.4.0. The Docker daemon is not running.",
-        "remediation": "",
-        "extra": {
-          "daemonRunning": false,
-          "daemonVersion": null
-        }
+        "state": "missing",
+        "version": null,
+        "path": null,
+        "instances": [],
+        "detail": "Docker was not found (optional containerised build workers).",
+        "remediation": "Install Docker Desktop / Docker Engine only if you want containerised build workers."
       },
       {
         "id": "jieli-toolchain",
@@ -874,9 +481,9 @@
     ]
   },
   "recommendation": {
-    "mode": "gpu",
-    "gpuName": "NVIDIA GeForce RTX 3070",
-    "gpuMemoryBytes": 8589934592,
+    "mode": "cpu",
+    "gpuName": null,
+    "gpuMemoryBytes": null,
     "ramBytes": 68378341376,
     "default": {
       "tag": "qwen3.5:4b-q4_K_M",
@@ -894,8 +501,8 @@
       "requiresOllama": "0.30.0",
       "license": "Apache-2.0",
       "reason": "Newest Qwen generation with a ~4B size; tools, thinking and vision in one download.",
-      "fit": "fits",
-      "runsOn": "gpu"
+      "fit": "cpu",
+      "runsOn": "cpu"
     },
     "optional7b": {
       "tag": "qwen3:8b",
@@ -912,8 +519,8 @@
       "requiresOllama": null,
       "license": "Apache-2.0",
       "reason": "7–8B option: better quality, slower. Text only.",
-      "fit": "fits",
-      "runsOn": "gpu"
+      "fit": "cpu",
+      "runsOn": "cpu"
     },
     "stepUp": {
       "tag": "qwen3.5:9b-q4_K_M",
@@ -931,8 +538,8 @@
       "requiresOllama": "0.30.0",
       "license": "Apache-2.0",
       "reason": "Same generation as the default with vision; larger.",
-      "fit": "tight",
-      "runsOn": "gpu+cpu"
+      "fit": "cpu",
+      "runsOn": "cpu"
     },
     "vision": {
       "tag": "qwen3.5:4b-q4_K_M",
@@ -950,8 +557,8 @@
       "requiresOllama": "0.30.0",
       "license": "Apache-2.0",
       "reason": "The default model already handles images: no second download.",
-      "fit": "fits",
-      "runsOn": "gpu"
+      "fit": "cpu",
+      "runsOn": "cpu"
     },
     "embedding": {
       "tag": "nomic-embed-text:v1.5",
@@ -967,8 +574,8 @@
       "requiresOllama": null,
       "license": "Apache-2.0",
       "reason": "Small embedding model for local documentation search.",
-      "fit": "fits",
-      "runsOn": "gpu"
+      "fit": "cpu",
+      "runsOn": "cpu"
     },
     "cpuFallback": {
       "tag": "qwen3.5:4b-q4_K_M",
@@ -989,7 +596,9 @@
       "fit": "cpu",
       "runsOn": "cpu"
     },
-    "notes": [],
+    "notes": [
+      "No GPU with known dedicated or unified memory was detected: models will run on the CPU."
+    ],
     "basis": "Memory figures are estimates (download size + KV cache at 8k context + 400 MB), not measurements. Catalog fetched 2026-12-01; no model was benchmarked."
   },
   "provisioningPlan": [
@@ -1045,7 +654,7 @@
     {
       "id": "import-blender",
       "kind": "reuse",
-      "title": "Reuse Blender 5.4.0",
+      "title": "Reuse Blender 4.0",
       "downloadBytes": 0,
       "selectedByDefault": false
     }

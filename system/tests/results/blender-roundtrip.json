@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T14:58:25.459Z",
+  "generatedAt": "2026-12-01T15:11:48.655Z",
   "skipped": false,
   "blender": {
     "path": "C:/Program Files/Blender Foundation/Blender 4.0/blender.exe",
@@ -8,8 +8,8 @@
   "platform": "win32 x64",
   "irVersion": 1,
   "summary": {
-    "assertions": 62,
-    "passed": 62,
+    "assertions": 64,
+    "passed": 64,
     "failed": 0,
     "groups": [
       "roundtrip",
@@ -21,37 +21,37 @@
   },
   "timings": {
     "roundTrip": {
-      "blenderProcessMs": 3697,
-      "importMs": 16.5,
-      "exportMs": 8.7,
-      "totalMs": 3720
+      "blenderProcessMs": 28800,
+      "importMs": 26.4,
+      "exportMs": 13.8,
+      "totalMs": 28861
     },
     "motionMaxAbsError": {
       "tMs": 0,
       "value": 0
     },
-    "blenderReimportMs": 60.1,
+    "blenderReimportMs": 256.3,
     "render": {
-      "blenderProcessMs": 4621,
-      "renderMs": 1331.3,
+      "blenderProcessMs": 17907,
+      "renderMs": 9125.6,
       "engine": "BLENDER_WORKBENCH"
     },
     "renderTool": {
-      "blenderProcessMs": 4206,
-      "exportMs": 1114.4
+      "blenderProcessMs": 11044,
+      "exportMs": 6499.1
     },
     "animation": {
-      "blenderProcessMs": 2774,
-      "scriptMs": 8.9
+      "blenderProcessMs": 4362,
+      "scriptMs": 12
     },
     "liveLink": {
-      "blenderImportMs": 16.8,
-      "blenderExportMs": 9.5,
+      "blenderImportMs": 23.1,
+      "blenderExportMs": 33.9,
       "blenderPollIntervalMs": 500,
       "blenderDebounceMs": 600,
       "fm1boxWatchDebounceMs": 250
     },
-    "installAddonMs": 12654
+    "installAddonMs": 14399
   },
   "assertions": [
     {
@@ -244,7 +244,7 @@
         ],
         "actions": 9,
         "sameSignature": true,
-        "totalMs": 60.1
+        "totalMs": 256.3
       }
     },
     {
@@ -284,9 +284,14 @@
       "id": "sha256-and-size-recorded",
       "pass": true,
       "detail": {
-        "sha256": "24e571b7ba81f98c880a521bec91d9fca7e3f84a2b430f84676a0e12eef2144e",
-        "bytes": 3435
+        "sha256": "d54dfd8481152699c4bb964eef2bc4cf63e24f069874756e07b5461f3e4cc9ce",
+        "bytes": 3006
       }
+    },
+    {
+      "group": "render",
+      "id": "png-carries-no-metadata",
+      "pass": true
     },
     {
       "group": "render",
@@ -313,7 +318,7 @@
         "meanError": 3.7399,
         "transparent": 524,
         "opaque": 1780,
-        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_blf7f028691a.rgb565.png",
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl55991c9981.rgb565.png",
         "targetFormat": "rgb565"
       }
     },
@@ -325,10 +330,12 @@
     {
       "group": "render",
       "id": "blender.render-tool-rerenders-from-the-blend",
-      "pass": true,
-      "detail": {
-        "deterministic": false
-      }
+      "pass": true
+    },
+    {
+      "group": "render",
+      "id": "rerender-is-byte-identical",
+      "pass": true
     },
     {
       "group": "animation",
@@ -473,7 +480,6 @@
       "3D source geometry of rendered assets exists only in the .blend; a scene rebuilt from IR shows the rendered PNG on a plane"
     ],
     "measuredInThisRun": [
-      "re-rendering the same .blend did not produce a byte-identical PNG",
       "animation test: easing_approximated: \"Mover\" h @ 0 ms: Bezier handles are approximated as easeInOut.",
       "animation test: easing_approximated: \"Mover\" h @ 400 ms: Bezier handles are approximated as easeInOut.",
       "animation test: unsupported_channel: \"Mover\": animation channel rotation_euler[2] is not exported: rotation cannot be animated on the device (render it into a sprite sheet instead)."
@@ -483,15 +489,14 @@
     "roundtripIrIn": "tests/results/blender/roundtrip/fm1box.ir.json",
     "roundtripIrOut": "tests/results/blender/roundtrip/blender.ir.json",
     "roundtripDiff": "tests/results/blender/roundtrip/diff.json",
-    "roundtripBlend": "tests/results/blender/roundtrip/scene.blend",
     "roundtripLog": "tests/results/blender/roundtrip/blender.log",
     "roundtripBlenderReport": "tests/results/blender/roundtrip/blender.report.json",
     "roundtripSecondGeneration": "tests/results/blender/roundtrip/blender.second-generation.ir.json",
     "renderIr": "tests/results/blender/render/blender.ir.json",
-    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_blf7f028691a.png",
-    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bld948ab5b97.png",
+    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_bl55991c9981.png",
+    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bl6ba4fccdd7.png",
     "renderBlend": "tests/results/blender/render/scene.blend",
-    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_blf7f028691a.rgb565.png",
+    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_bl55991c9981.rgb565.png",
     "animIr": "tests/results/blender/anim/blender.ir.json",
     "operatorsIr": "tests/results/blender/operators/blender.ir.json"
   }

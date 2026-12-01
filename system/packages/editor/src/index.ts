@@ -52,6 +52,8 @@ export interface Fm1boxBridge {
   on<C extends BridgeChannel>(channel: C, listener: (payload: BridgeEvents[C]) => void): () => void;
 }
 
+export * from './changelog';
+
 export const BRIDGE_CHANNELS: readonly BridgeChannel[] = [
   'project:changed', 'project:opened', 'tool:progress', 'tool:log', 'approval:request', 'agent:event',
   'service:status', 'setup:progress', 'device:event', 'renderer:call', 'log',

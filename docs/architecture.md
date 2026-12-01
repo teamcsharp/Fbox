@@ -114,6 +114,15 @@ Core project tools provided by the desktop main process: `project.get`, `project
 - Downloaded firmware, source, docs and tool output are untrusted data: never executed on the host;
   firmware code only runs inside the WASM sandbox or the instruction emulator.
 
+## 5a. Changelog rule (operator directive OP-11)
+
+`docs/changelog.md` is the single markdown source of the product changelog; the app renders it in several
+visual styles. **Every user-visible change adds an entry in the same commit**:
+`node system/scripts/changelog.mjs add "area: what changed"` (areas in use: app, security, setup, assistant,
+tools, project, screens, motion, dsp, budget, hub, anatomy, composer, emulator, device, build, export, docs,
+fix). Entries describe what the user can now do, in plain words, and say so when something is not yet
+validated on hardware. `node system/scripts/changelog.mjs check --strict` gates release packaging.
+
 ## 5. Evidence rules for engineers
 
 - Never present inferred or unknown data as verified. Carry `confidence` through to the UI.

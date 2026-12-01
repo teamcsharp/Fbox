@@ -9,6 +9,7 @@ const CHANNELS = new Set([
   'service:status', 'setup:progress', 'device:event', 'renderer:call', 'log',
 ]);
 
+declare const __FM1BOX_VERSION__: string;
 type Listener = (payload: unknown) => void;
 const listeners = new Map<string, Set<Listener>>();
 
@@ -22,7 +23,7 @@ ipcRenderer.on('fm1box:event', (_event: IpcRendererEvent, channel: unknown, payl
 });
 
 contextBridge.exposeInMainWorld('fm1box', {
-  appVersion: process.env.npm_package_version ?? '',
+  appVersion: __FM1BOX_VERSION__,
   platform: process.platform,
   arch: process.arch,
   invokeTool: (name: string, input?: unknown, opts?: { callId?: string }) => ipcRenderer.invoke('fm1box:tool:invoke', name, input, opts?.callId),

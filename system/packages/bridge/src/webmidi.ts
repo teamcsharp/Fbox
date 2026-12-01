@@ -18,6 +18,8 @@ export interface WebMidiPortLike {
 }
 export interface WebMidiInputLike extends WebMidiPortLike {
   onmidimessage: ((event: { data: Uint8Array | null }) => void) | null;
+  addEventListener?: (type: 'midimessage', listener: (event: { data: Uint8Array | null }) => void) => void;
+  removeEventListener?: (type: 'midimessage', listener: (event: { data: Uint8Array | null }) => void) => void;
 }
 export interface WebMidiOutputLike extends WebMidiPortLike {
   send(data: number[] | Uint8Array): void;
@@ -47,13 +49,16 @@ export class MidiLink {
   readonly name: string;
   private listeners = new Set<(bytes: Uint8Array) => void>();
   private closed = false;
+  private readonly onEvent = (e: { data: Uint8Array | null }): void => {
+    if (this.closed || !e.data) return;
+    const bytes = Uint8Array.from(e.data);
+    for (const l of this.listeners) l(bytes);
+  };
   constructor(private readonly access: WebMidiAccessLike, readonly input: WebMidiInputLike, readonly output: WebMidiOutputLike) {
     this.name = input.name ?? output.name ?? '';
-    input.onmidimessage = (e) => {
-      if (this.closed || !e.data) return;
-      const bytes = Uint8Array.from(e.data);
-      for (const l of this.listeners) l(bytes);
-    };
+    // A listener, not the onmidimessage property: another part of the app may have its own handler on this port.
+    if (input.addEventListener) input.addEventListener('midimessage', this.onEvent);
+    else input.onmidimessage = this.onEvent;
   }
   static async open(access: WebMidiAccessLike, pair: { inputId: string; outputId: string }): Promise<MidiLink> {
     const input = [...access.inputs.values()].find((p) => p.id === pair.inputId);
@@ -84,7 +89,8 @@ export class MidiLink {
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    this.input.onmidimessage = null;
+    if (this.input.removeEventListener) this.input.removeEventListener('midimessage', this.onEvent);
+    else if (this.input.onmidimessage === this.onEvent) this.input.onmidimessage = null;
     this.listeners.clear();
     await Promise.allSettled([this.input.close?.(), this.output.close?.()]);
   }

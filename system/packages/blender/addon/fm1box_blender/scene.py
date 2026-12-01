@@ -960,7 +960,7 @@ def export_ir(scene, exchange_dir=None, render=False, engine="BLENDER_WORKBENCH"
         "unmanagedObjects": sorted(o.name for o in scene.objects if not is_widget(o) and o.get(IR.P_KIND) is None and screen_root_of(o) is None),
     }
     if bpy.data.filepath:
-        doc["provenance"]["blendFile"] = bpy.data.filepath.replace("\\", "/")
+        doc["provenance"]["blendFile"] = os.path.basename(bpy.data.filepath)  # name only, never the local path
     ctx.diagnostics.extend(V.validate_ir(doc))
     doc["diagnostics"] = ctx.diagnostics
     scene[WARNINGS] = json.dumps(ctx.diagnostics[:200])

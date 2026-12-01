@@ -1,0 +1,4 @@
+bad.c:3:10: fatal error: 'missing_header.h' file not found
+#include "missing_header.h"
+         ^~~~~~~~~~~~~~~~~~
+1 error generated.

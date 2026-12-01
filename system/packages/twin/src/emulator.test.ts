@@ -184,6 +184,32 @@ describe('Fm1Emulator (real core, real firmware)', () => {
     expect(emu.stats().booted).toBe(false);
   });
 
+  it.skipIf(!!skipReason('dinghy-0.6.1'))(title('reports statistics and the core block profile', 'dinghy-0.6.1'), () => {
+    const emu = Fm1Emulator.createSync(wasmModuleOnce(), { jit: true, jitPerRender: 0, now: () => performance.now() });
+    emu.bootPackage(loadSample('dinghy-0.6.1'), { mhz: 100, profile: true });
+    for (let i = 0; i < 700; i++) emu.render(128);
+    const st = emu.stats();
+    expect(st).toMatchObject({ booted: true, board: 0, mhz: 100, halted: false, cpu1Fault: false, flashBusy: false });
+    expect(st.ms).toBeGreaterThan(1500);
+    expect(st.idleMs).toBeGreaterThan(0);
+    expect(st.idleMs).toBeLessThan(st.ms);
+    expect(st.framesRendered).toBe(700 * 128);
+    expect(st.jit.enabled).toBe(true);
+    expect(st.jit.regions).toBeGreaterThan(10);
+    expect(st.jit.failed).toBe(0);
+    expect(st.jit.compileMs).toBeGreaterThan(0);
+    expect(emu.memoryBytes()).toBeGreaterThan(8 << 20);
+    const report = emu.profileReport() as unknown[];
+    expect(Array.isArray(report)).toBe(true);
+    expect(report).toHaveLength(2);                                   // [cpu0, cpu1 | null]
+    expect(report[0]).toBeTypeOf('object');
+    // real-time budgets: generous while booting, 1.5 quanta once audio plays (with run-ahead on)
+    emu.setAhead(1024);
+    expect(emu.realtimeBudget(128)).toBe(Math.ceil(100e6 * 1.5 * 128 / 44100));
+    emu.setBudgetScale(0.5);
+    expect(emu.realtimeBudget(128)).toBe(Math.floor(Math.ceil(100e6 * 1.5 * 128 / 44100) * 0.5));
+  }, 120_000);
+
   it('packs only the changed sectors of a flash image', () => {
     const base = new Uint8Array(FLASH_SIZE).fill(0xff), flash = base.slice();
     flash[5 * SECTOR_SIZE + 7] = 1; flash[200 * SECTOR_SIZE] = 2;

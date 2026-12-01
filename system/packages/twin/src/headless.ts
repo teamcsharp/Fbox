@@ -115,6 +115,17 @@ export interface BenchResult {
   memory: { rss: number; heapUsed: number } | null;
 }
 
+/** Screenshot of any session's LCD as PNG bytes (integer nearest-neighbour scale). */
+export function sessionScreenshot(session: Pick<TwinSession, 'lcd'>, scale = 2): Uint8Array {
+  return lcdToPng(session.lcd(), Math.min(8, Math.max(1, Math.floor(scale))));
+}
+/** Record `ms` of any session's audio offline (events already queued on the runner are applied sample-accurately). */
+export function recordSession(runner: SessionRunner, ms: number, format: 'pcm16' | 'float32' = 'pcm16'): { wav: Uint8Array; analysis: AudioAnalysis; realFrames: number } {
+  const sr = runner.session.sampleRate;
+  const { l, r, realFrames } = renderOffline(runner, Math.round((ms * sr) / 1000));
+  return { wav: encodeWav([l, r], sr, format), analysis: analyzeAudio(l, r, sr), realFrames };
+}
+
 interface Entry { id: string; session: TwinSession; runner: SessionRunner; label: string; lastLcdFnv: string }
 
 function fail(code: string, message: string): never {

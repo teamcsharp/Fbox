@@ -1,6 +1,6 @@
 {
   "benchmark": "GraphProcessor, 8-voice 4-operator FM patch (fm1box.fmKeys), 10 s in 128-frame blocks",
-  "measuredAt": "2026-12-01T15:00:17.782Z",
+  "measuredAt": "2026-12-01T15:09:41.372Z",
   "host": {
     "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
     "threads": 20,
@@ -20,25 +20,39 @@
   "blocks": 3445,
   "blockFrames": 128,
   "blockBudgetMs": 2.9025,
-  "wallMs": 796.2,
-  "processMs": 793.05,
-  "realTimeFactor": 12.6,
+  "wallMs": 776.31,
+  "processMs": 771.91,
+  "realTimeFactor": 13,
   "realTimeFactorAtMedianBlock": 17,
-  "realTimeFactorColdIncludingJit": 12.1,
+  "realTimeFactorColdIncludingJit": 11.8,
   "blockMs": {
-    "p50": 0.1708,
-    "p95": 0.3877,
-    "p99": 1.654,
-    "max": 9.0053,
-    "mean": 0.2302
+    "p50": 0.1712,
+    "p95": 0.3653,
+    "p99": 1.1459,
+    "max": 6.3533,
+    "mean": 0.2241
   },
-  "cpuLoadAtP95Percent": 13.36,
-  "blocksOverBudget": 14,
-  "note": "Blocks over budget are garbage-collector / JIT pauses of the Node test process (the timing loop itself allocates); the audio path allocates nothing in steady state (see graph.test.ts).",
+  "cpuLoadAtP95Percent": 12.59,
+  "blocksOverBudget": 11,
+  "control": {
+    "p50": 0.1075,
+    "p95": 0.321,
+    "p99": 1.503,
+    "max": 60.9802,
+    "mean": 0.2183,
+    "over2xMedian": 251
+  },
+  "note": "Slow blocks occur at random positions, not at note events. Compare blockMs with `control` (same loop, no DSP): a similar tail there means scheduler / garbage-collector noise of the measuring process on a shared machine. The audio path itself allocates nothing in steady state (graph.test.ts).",
   "interpreter": {
     "kernel": "fm.op",
-    "generatedNsPerFrame": 51.39,
-    "interpretedNsPerFrame": 1347.45,
-    "slowdown": 26.2
+    "generatedNsPerFrame": 40.47,
+    "interpretedNsPerFrame": 1578.55,
+    "slowdown": 39
+  },
+  "hotSwap": {
+    "constructMsP50": 0.141,
+    "constructMsMax": 1.24,
+    "compileMsMean": 0.771,
+    "memoryBytes": 18324
   }
 }

@@ -329,8 +329,12 @@ export class UpdateEngine {
         return;
       case 'stage1': case 'stage2': {
         const idle = this.phaseValue === 'stage1' ? this.timing.stage1IdleMs : this.timing.stage2IdleMs;
-        if (now - this.lastActivity < idle) return;
         const stats = this.phaseValue === 'stage1' ? this.stage1 : this.stage2;
+        // "Upgrade exceeded the maximum waiting time": a stage may not run longer than max(3 x idle, 120 s) [WebUpdate.js:343].
+        if (stats.startedAt !== null && now - stats.startedAt >= Math.max(idle * 3, 120_000)) {
+          return this.fail(now, 'timeout', `The stage did not finish within ${Math.max(idle * 3, 120_000)} ms although the device kept requesting data (${stats.requests} requests).`);
+        }
+        if (now - this.lastActivity < idle) return;
         if (this.consecutiveRepeats >= 2 || this.corruptFrames > 0) {
           return this.fail(now, 'checksum_rejected', this.consecutiveRepeats >= 2
             ? `The device asked ${this.consecutiveRepeats + 1} times for the block at 0x${(this.lastRequest?.address ?? 0).toString(16)} and then stopped: it kept rejecting the answer (length or checksum).`

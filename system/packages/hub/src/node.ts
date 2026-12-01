@@ -809,7 +809,12 @@ export class HubService {
     const v = sel.version ? this.findVersion(rec, sel.version) : rec.versions.find((x) => x.package) ?? rec.versions[0];
     const mine = rec.versions.find((x) => v && sameVersion(x, v))?.package ?? v?.package;
     if (!mine || !this.lib.hasBlob(mine.sha256)) {
-      throw new HubError('not_downloaded', `${rec.name}${v ? ` ${v.version}` : ''} is not in the library.`, { hint: rec.linkOnly ? 'It is link-only: download it from its maker\'s page and import the file.' : 'Call hub.download first.', retryable: false });
+      const sourceOnly = rec.versions.some((x) => x.sourcePath) && !rec.versions.some((x) => x.package);
+      const downloadable = !!v && v.route.kind !== 'none';
+      throw new HubError('not_downloaded', sourceOnly ? `${rec.name} is a source tree: there is no package file to inspect.` : `${rec.name}${v ? ` ${v.version}` : ''} is not in the library.`, {
+        hint: sourceOnly ? 'A package appears here once one is built from this source or imported.' : downloadable ? 'Download it first (hub.download).' : 'There is no automated download for it: get the file from its maker\'s page and import it.',
+        details: { sourceOnly, downloadable }, retryable: false,
+      });
     }
     return { bytes: this.lib.readBlob(mine.sha256), sha256: mine.sha256, label: `${rec.name} ${v?.version ?? ''}`.trim() };
   }
@@ -844,6 +849,14 @@ export class HubService {
       out.hex = { target: t, size: buf.length, rows: hexDump(buf, sel.hex.offset, Math.min(4096, sel.hex.length)) };
     }
     return out;
+  }
+
+  /** Bytes of any file in the library (raw binary, flash image, ELF, package): what it is by content, and a hex window. Nothing is interpreted. */
+  hexPreview(sel: { id?: string; version?: string; sha256?: string; offset?: number; length?: number }): Record<string, unknown> {
+    const { bytes, sha256, label } = this.packageBytes(sel);
+    const sniffed = sniffContent(bytes);
+    const offset = Math.max(0, Math.min(sel.offset ?? 0, Math.max(0, bytes.length - 1)));
+    return { label, sha256, size: bytes.length, type: sniffed.type, detail: sniffed.detail, hex: { target: 'file', size: bytes.length, rows: hexDump(bytes, offset - (offset % 16), Math.min(4096, sel.length ?? 256)) } };
   }
 
   extractPackage(sel: { id?: string; version?: string; sha256?: string }): Record<string, unknown> {
@@ -1246,6 +1259,13 @@ export function hubTools(service: HubService): ToolDef[] {
         hex: z.object({ target: z.string().max(32).default('flash'), offset: z.number().int().min(0).default(0), length: z.number().int().min(1).max(4096).default(256) }).optional(),
       }),
       handler: (i) => run(() => s.inspectPackage(i)),
+    }),
+    defineTool({
+      name: 'hub.hexPreview', family: 'hub', version: '1.0.0', readOnly: true, permissions: [],
+      description: 'Hex preview of any file in the firmware library by id or sha256 (raw binary, flash image, ELF, package): type detected from content, size, hash and a byte range. Nothing is interpreted; use hub.inspectPackage for the structure of a .fwsc package.',
+      input: z.object({ id: Id.optional(), version: z.string().max(80).optional(), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional(), offset: z.number().int().min(0).default(0), length: z.number().int().min(1).max(4096).default(256) })
+        .refine((v) => v.id !== undefined || v.sha256 !== undefined, { message: 'Give an id or a sha256.' }),
+      handler: (i) => run(() => s.hexPreview(i)),
     }),
     defineTool({
       name: 'hub.extractPackage', family: 'hub', version: '1.0.0', permissions: ['fs.write'],
