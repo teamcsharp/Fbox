@@ -1,0 +1,15 @@
+{
+  "ranAt": "2026-12-03T02:50:32.584Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "61-stock-generic-playback.e2e.mjs",
+      "name": "stock generic playback",
+      "status": "FAIL",
+      "durationMs": 51261,
+      "metrics": {},
+      "error": "AssertionError [ERR_ASSERTION]: idle starved 642 quanta\n\n642 !== 0\n\n    at stock generic playback (file:///C:/_tools/Fbox/system/tests/e2e/61-stock-generic-playback.e2e.mjs:26:76)\n    at async file:///C:/_tools/Fbox/system/scripts/e2e.mjs:48:19"
+    }
+  ]
+}

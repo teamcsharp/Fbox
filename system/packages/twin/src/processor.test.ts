@@ -5,7 +5,8 @@
  * postMessage fallback, and that process() does not allocate.
  */
 import { PerformanceObserver } from 'node:perf_hooks';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Fm1Emulator } from './emulator.ts';
 import { litPixels } from './png.ts';
 import { PROCESSOR_NAME, TwinProcessorCore, type WorkletReply, type WorkletRequest } from './processor.ts';
 import { EV_MIDI, EV_PRESS, controlIndex, type GraphProcessorLike } from './session.ts';
@@ -76,6 +77,52 @@ function countConstructions(fn: () => void): number {
 }
 
 describe('twin.worklet.ts registers a working processor', () => {
+  /** Changing LCD revisions reach shared readers at 60 Hz without extra messages;
+   * unchanged revisions avoid repeated framebuffer copies. Real firmware still drives audio. */
+  it.skipIf(!!skipReason('stock-v15'))('delivers shared LCD at 60 Hz independently of telemetry', async () => {
+    const replies: WorkletReply[] = [];
+    const core = new TwinProcessorCore({ post: m => replies.push(m), now: () => 0, sampleRate: 44100, currentFrame: () => 0 });
+    const buffer = allocateSharedBuffer(true); mapSharedState(buffer, true);
+    await core.handleMessage({ type: 'init', wasm: loadWasm(), state: buffer });
+    await core.handleMessage({ type: 'boot', seq: 1, tier: 'binary-emu', package: loadSample('stock-v15') });
+    expect(replies.at(-1)).toMatchObject({ type: 'booted' });
+    let revision = 0;
+    const spy = vi.spyOn(Fm1Emulator.prototype, 'lcdRevision').mockImplementation(() => ++revision);
+    try {
+      const h = core.sharedState.header, before = h[H.LCD_SEQ]!, messages = replies.length;
+      const l = new Float32Array(128), r = new Float32Array(128);
+      for (let n = 0; n < 345; n++) core.process(l, r, 128);
+      expect((h[H.LCD_SEQ]! - before) / 2).toBe(60);
+      expect(replies.length).toBe(messages);
+      spy.mockReturnValue(revision);
+      const unchanged = h[H.LCD_SEQ];
+      for (let n = 0; n < 100; n++) core.process(l, r, 128);
+      expect(h[H.LCD_SEQ]).toBe(unchanged);
+    } finally { spy.mockRestore(); }
+  }, 30000);
+  /** Scheduling spikes must remain observable without starving the firmware's bounded audio budget. */
+  it.skipIf(!!skipReason('stock-v15'))('preserves stock audio through sampled wall-clock spikes by default', async () => {
+    let clock = 0;
+    const replies: WorkletReply[] = [];
+    const core = new TwinProcessorCore({ post: (m) => replies.push(m), now: () => (clock += 8), sampleRate: 44100, currentFrame: () => 0 });
+    const buffer = allocateSharedBuffer(true);
+    mapSharedState(buffer, true);
+    await core.handleMessage({ type: 'init', wasm: loadWasm(), state: buffer });
+    await core.handleMessage({ type: 'boot', seq: 1, tier: 'binary-emu', package: loadSample('stock-v15') });
+    expect(replies.at(-1), JSON.stringify(replies)).toMatchObject({ type: 'booted' });
+    const l = new Float32Array(128), r = new Float32Array(128);
+    for (let n = 0; n < 1800; n++) core.process(l, r, 128);
+    const h = core.sharedState.header;
+    expect(h[H.FLAGS]! & FLAG.AUDIO_STARTED).toBeTruthy();
+    expect(h[H.OVERLOADS]).toBeGreaterThan(0);
+    expect(h[H.THROTTLED]).toBe(0);
+    const before = h[H.UNDERRUNS]!;
+    await core.handleMessage({ type: 'midi', bytes: [0x90, 60, 100, 0x90, 64, 100, 0x90, 67, 100] });
+    for (let n = 0; n < 1000; n++) core.process(l, r, 128);
+    expect(h[H.THROTTLED]).toBe(0);
+    expect(h[H.UNDERRUNS]).toBe(before);
+  }, 30000);
+
   it('registers under the published name', () => {
     expect([...registered.keys()]).toEqual([PROCESSOR_NAME]);
   });

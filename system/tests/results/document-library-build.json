@@ -1,0 +1,17 @@
+{
+    "file":  "fbox.exe",
+    "bytes":  365058690,
+    "sha256":  "ac9907277d6b0d7391d6884aa940f60263eb834d1b50010a17df84b654a705df",
+    "builtAt":  "2026-12-02T21:43:17.632Z",
+    "rootUpdated":  true,
+    "checks":  [
+                   "91 targeted tests PASS",
+                   "TypeScript PASS",
+                   "Live document tree: 124/124 collected, no failures",
+                   "Style capture, import/export and unrelated-product viewer E2E PASS",
+                   "F5 packaging/relaunch PASS",
+                   "Matching root/artifact SHA256",
+                   "Visible fBox window verified"
+               ],
+    "windowTitle":  "fBox"
+}

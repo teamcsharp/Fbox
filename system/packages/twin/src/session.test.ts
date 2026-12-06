@@ -29,6 +29,24 @@ describe('tier metadata', () => {
 describe.skipIf(!depsReady)('project-sim with the real instruments / canvas / motion packages', () => {
   const deps = projectSimDeps();
 
+  it('refreshes layouts and selected screens, then resumes flow navigation', () => {
+    const p = demoProject();
+    const session = new ProjectSimSession(p, deps);
+    const initial = fnv1a32Words(session.lcd());
+    const edited = structuredClone(p);
+    edited.screens.s1!.background = '#ff0000';
+    session.updateProject(edited);
+    expect(fnv1a32Words(session.lcd())).not.toBe(initial);
+    session.previewScreen('s2');
+    const second = fnv1a32Words(session.lcd());
+    session.previewScreen('s1');
+    expect(fnv1a32Words(session.lcd())).not.toBe(second);
+    session.input('button.HOME', 'press');
+    session.render(1024); session.render(1024);
+    expect(fnv1a32Words(session.lcd())).toBe(second);
+    session.dispose();
+  });
+
   it('finds all three backends', () => {
     expect(deps.missing).toEqual([]);
     expect(typeof deps.createProcessor).toBe('function');

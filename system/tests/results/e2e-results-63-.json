@@ -1,0 +1,22 @@
+{
+  "ranAt": "2026-12-03T11:29:41.680Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "63-converted-pip.e2e.mjs",
+      "name": "Converted firmware PiP and source conversion portal",
+      "status": "PASS",
+      "durationMs": 33070,
+      "metrics": {
+        "localConvertedPixels": true,
+        "audioPeak": 0.0848,
+        "gaps": 0,
+        "originalBinaryDefaultUnchanged": true,
+        "conversionPortal": true,
+        "flashed": false
+      },
+      "error": null
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 # Licences, provenance and redistribution audit
 
+## Media and Big Screen integration
+
+fBox's independent display decoder interoperates with the wire formats documented by [pfkellogg/FM-1 Big Screen](https://github.com/pfkellogg/fm1-mirror) and [konsumer/foma Big Screen](https://github.com/konsumer/foma/tree/main/bigscreen). The former desktop application is GPL-3.0; its executable and Rust application sources are not bundled into fBox. The latter protocol implementation is MIT. Upstream firmware retains its own license; screen support does not change those licenses.
+
+Media tools and models are externally installed: ImageBoard's configured utilities, FFmpeg, yt-dlp, PyTorch/torchaudio, Demucs, librosa and soundfile. Their respective upstream licenses apply. They are not copied into the portable application executable by this integration. User media and generated stems retain their applicable rights; no upstream song/media ownership is claimed.
+
 Status: living document (first issue 2026-12-01). Sources and line-level citations are in
 [discovery/upstream-inventory.md](discovery/upstream-inventory.md),
 [discovery/hardware-and-toolchain.md](discovery/hardware-and-toolchain.md) §6,
@@ -14,7 +20,7 @@ texts, not legal advice. The machine-readable SBOM is generated at packaging tim
 | fBox application code | `system/apps`, `system/packages` | MIT (`system/LICENSE`) | yes | |
 | Electron, Chromium, Node | runtime | MIT / BSD-style / others | yes | Electron's `LICENSES.chromium.html` ships in every build |
 | npm dependencies (React, dockview, @xyflow/react, zod, zustand, fflate, minisearch, lucide-react, …) | bundled into `out/` | MIT / ISC / Apache-2.0 | yes | exact list + versions come from the lockfile → SBOM |
-| `fm1-emu` emulator core (`fm1-isa`, `fm1-core`, `fm1-soc`, `fm1-web`, two panel sources) | `system/native/fm1-emu` → `packages/twin/assets/fm1_web.wasm` | MIT © 2026 Joakim Eriksson | yes, with LICENSE | unmodified vendored sources at commit `364138f`; see `system/native/fm1-emu/UPSTREAM.md` |
+| `fm1-emu` emulator core (`fm1-isa`, `fm1-core`, `fm1-soc`, `fm1-web`, two panel sources) | `system/native/fm1-emu` → `packages/twin/assets/fm1_web.wasm` | MIT © 2026 Joakim Eriksson | yes, with LICENSE | vendored sources based on commit `364138f` with a local Wasm wide-arithmetic JIT patch; see `system/native/fm1-emu/UPSTREAM.md` |
 | fBox DSP kernels, graphics runtime, flow runtime (C + TS) | `packages/instruments`, `canvas`, `motion` | project's own (originals) | yes | not derived from GPL firmware sources |
 
 ## 2. What fBox downloads or locates at setup (never bundled unless stated)

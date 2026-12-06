@@ -160,16 +160,19 @@ export function ledBrightness(level: number): number {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * `KeyboardEvent.code` -> semitones above the lowest key (F3) for the 27 note keys: the two-row piano
- * layout. The FM-1 keyboard starts at F, so the Z row starts at F3 and the Q row an octave higher.
+ * Physical keyboard codes to semitones above the FM-1's lowest key, F3.
+ * Z through Slash play ten ascending white keys (F3–A4); A through Quote play
+ * eleven ascending black keys (F#3–F#5). The longer black-key row spans more octaves.
+ * Q/W and number keys are excluded so octave and wheel controls cannot also play notes.
  */
 export const COMPUTER_KEY_NOTES: Readonly<Record<string, number>> = (() => {
-  const lower = ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyF', 'KeyV', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period'];
-  // F  F#  G  G#  A  A#  B  C  C#  D  D#  E  F  F#  G
-  const upper = ['KeyQ', 'Digit2', 'KeyW', 'Digit3', 'KeyE', 'Digit4', 'KeyR', 'KeyT', 'Digit6', 'KeyY', 'Digit7', 'KeyU', 'KeyI', 'Digit9', 'KeyO'];
+  const lower = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'];
+  const upper = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
+  const white = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16];
+  const black = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
   const map: Record<string, number> = {};
-  lower.forEach((code, i) => { map[code] = i; });
-  upper.forEach((code, i) => { map[code] = 12 + i; });
+  lower.forEach((code, i) => { map[code] = white[i]!; });
+  upper.forEach((code, i) => { map[code] = black[i]!; });
   return map;
 })();
 

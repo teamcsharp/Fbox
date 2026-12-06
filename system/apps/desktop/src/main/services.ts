@@ -10,6 +10,14 @@ import { getHardwareProfile, listHardwareProfiles } from '@fm1box/project-model'
 import { defineTool, fail, type HostServices, type PolicySettings, type ToolRegistry } from '@fm1box/tools';
 import type { BridgeEvents } from '@fm1box/editor';
 import type { ProjectService } from './projects';
+import { registerFirmwareStarterTools } from './firmware-starters';
+import { registerTemplateLibrary } from './template-library';
+import {registerPipTools} from './pip';
+import {registerRestartTools} from './restart-scene';
+import { registerDiagnostics } from './diagnostics';
+import {registerMusicTools} from './music-workbench';
+import { registerFirmwareCacheTools,type FirmwareCache } from './firmware-cache';
+import {registerFirmwareStudies} from './firmware-study';
 import { createBuiltinGateway, createHostServices, type NetGateway } from './host';
 import { createSecretStore } from './secrets';
 import { registerTestingTools } from './testing';
@@ -233,6 +241,7 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
     });
     ctx.onBeforeQuit(async () => { await twin.dispose(); });
   });
+  await wire(ctx, 'diagnostics', () => registerDiagnostics(registry, host, ctx.onBeforeQuit));
   await wire(ctx, 'blender', () => {
     const b = createBlenderService(host, {
       appVersion: app.getVersion(),
@@ -244,9 +253,11 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
   });
 
   let hubService: ReturnType<typeof createHubService> | null = null;
-  await wire(ctx, 'hub', () => {
+  let firmwareCache:FirmwareCache|null=null;
+  await wire(ctx, 'hub', async () => {
     hubService = createHubService(host, { appVersion: app.getVersion() });
     registerHubTools(registry, hubService);
+    firmwareCache=await registerFirmwareCacheTools(registry,host,hubService,{folders:[app.getPath('downloads'),join(app.getPath('documents'),'fBox')],onQuit:ctx.onBeforeQuit});
   });
   let anatomyService: ReturnType<typeof createAnatomyService> | null = null;
   await wire(ctx, 'anatomy', () => {
@@ -262,7 +273,13 @@ export async function registerServices(ctx: ServiceContext): Promise<HostService
     ctx.onBeforeQuit(async () => { await a.dispose(); });
   });
   await wire(ctx, 'composer', () => { registerComposerTools(registry, host, { anatomy: anatomyService }); });
+  registerFirmwareStarterTools(registry, ctx.projects, anatomyService);
+  registerTemplateLibrary(registry, host, hubService);
+  if(hubService&&firmwareCache)await registerFirmwareStudies(registry,host,hubService,firmwareCache,anatomyService,ctx.onBeforeQuit);
   registerTestingTools(registry, host, { appVersion: app.getVersion() });
+  const pip=registerPipTools(registry,host,ctx.getWindow);
+  registerRestartTools(registry,host,ctx.projects,ctx.userData,pip);
+  await wire(ctx,'music',()=>registerMusicTools(registry,host,process.env.PORTABLE_EXECUTABLE_DIR?join(process.env.PORTABLE_EXECUTABLE_DIR,'system'):join(app.getAppPath(),'..','..'),ctx.onBeforeQuit));
 
   await wire(ctx, 'agent', async () => {
     const agent = createAgentService({

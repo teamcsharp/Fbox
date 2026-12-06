@@ -6,6 +6,8 @@
  */
 import { app } from 'electron';
 import { McpServer, type ToolRegistry } from '@fm1box/tools';
+import { serveMcpStream } from './mcp-stream';
+import { createConnection } from 'node:net';
 
 /** True when fBox was started as an MCP server. */
 export function mcpStdioRequested(argv: string[] = process.argv): boolean {
@@ -19,22 +21,18 @@ export function startMcpStdio(registry: ToolRegistry): void {
     version: app.getVersion(),
     instructions: 'fBox: local AI firmware studio for the M-VAVE FM-1. Tool names are family__verb (e.g. screen__addWidget). Calls run as an extension: destructive, network and device-write tools ask the operator in the fBox window; flashing and secrets are not available over MCP. See docs/mcp-reference.md.',
   });
-  let buffer = '';
-  const pending = new Set<Promise<void>>();
-  process.stdin.setEncoding('utf8');
-  process.stdin.on('data', (chunk: string) => {
-    buffer += chunk;
-    let nl: number;
-    while ((nl = buffer.indexOf('\n')) >= 0) {
-      const line = buffer.slice(0, nl).trim();
-      buffer = buffer.slice(nl + 1);
-      if (!line) continue;
-      let msg: unknown;
-      try { msg = JSON.parse(line); } catch { process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n'); continue; }
-      void server.handle(msg).then((res) => { if (res) process.stdout.write(JSON.stringify(res) + '\n'); });
-    }
-  });
-  // Answer everything that was asked before quitting when the client closes stdin.
-  process.stdin.on('end', () => { void Promise.allSettled([...pending]).then(() => app.quit()); });
+  const failed = (error: Error) => { process.stderr.write(`fbox MCP transport failed: ${error.message}\n`); app.exit(1); };
+  if (process.env.FM1BOX_MCP_PIPE && process.env.FM1BOX_MCP_TOKEN) {
+    const socket = createConnection({ path: process.env.FM1BOX_MCP_PIPE, allowHalfOpen: true });
+    socket.once('error', failed);
+    socket.once('connect', () => {
+      socket.write(process.env.FM1BOX_MCP_TOKEN + '\n');
+      void serveMcpStream((message) => server.handle(message), socket, socket, `fbox-eof:${process.env.FM1BOX_MCP_TOKEN}`).then(
+        () => socket.end(() => app.quit()), failed,
+      );
+    });
+  } else {
+    void serveMcpStream((message) => server.handle(message), process.stdin, process.stdout).then(() => app.quit(), failed);
+  }
   process.stderr.write(`fbox MCP server ready (${registry.list().length} tools registered)\n`);
 }

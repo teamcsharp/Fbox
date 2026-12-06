@@ -14,4 +14,5 @@ export * from './howto';
 export * from './project';
 export * from './app-docs';
 export * from './paths';
+export * from './profiles';
 export { tokenize, parseDocComment, extractApi, extractTools, extractControls, apiDocsToMarkdown, type ApiSymbol, type ControlSource, type DocComment, type Token, type ToolSource } from './coverage';

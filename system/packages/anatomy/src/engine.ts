@@ -459,6 +459,45 @@ export class AnatomyEngine {
   /** Every entity in full (for import planning and bulk consumers). */
   allEntities(key: string): Entity[] { return this.load(key).entities; }
 
+  /** Complete scanned source graph. Unresolved calls remain explicit boundary nodes. */
+  systemGraph(key: string) {
+    const src = this.source(key), entities = this.allEntities(key);
+    const nodes: Array<{id:string;name:string;kind:string;file?:string;line?:number;summary:string;confidence:string}> = [];
+    const edges: Array<{from:string;to:string;kind:string;approximate:boolean}> = [];
+    const ids = new Set<string>();
+    const add = (n: typeof nodes[number]) => { if (!ids.has(n.id)) {ids.add(n.id);nodes.push(n);} };
+    const byName = new Map<string, typeof src.functions>();
+    for (const fn of src.functions) {
+      const list = byName.get(fn.name) ?? []; list.push(fn); byName.set(fn.name,list);
+      add({id:`fn:${fn.id}`,name:fn.name,kind:'function',file:src.files[fn.file]!.path,line:fn.line,summary:fn.signature,confidence:fn.approximate?'inferred':'verified-source'});
+    }
+    for (const fn of src.functions) {
+      for (const id of fn.callees) if(src.functions[id]) edges.push({from:`fn:${fn.id}`,to:`fn:${id}`,kind:'calls',approximate:fn.approximate||fn.ambiguous.includes(src.functions[id]!.name)});
+      for (const [kind,names] of [['external',fn.external],['macro',fn.macros]] as const) for(const name of names) {
+        const id=`${kind}:${name}`;add({id,name,kind,summary:kind==='external'?'Called symbol without a definition in this snapshot.':'Macro invocation; expanded call targets are not proven.',confidence:'unknown'});
+        edges.push({from:`fn:${fn.id}`,to:id,kind,approximate:true});
+      }
+      if(fn.indirectCalls) {
+        const id=`indirect:${fn.id}`;add({id,name:`${fn.indirectCalls} indirect call(s)`,kind:'unresolved',summary:'Function-pointer targets require runtime tracing or a firmware-specific adapter.',confidence:'unknown'});
+        edges.push({from:`fn:${fn.id}`,to:id,kind:'unresolved',approximate:true});
+      }
+    }
+    const entityIds=new Set(entities.map(e=>e.id));
+    for(const e of entities) {
+      const evidence=e.evidence.filter(x=>x.type==='source');
+      add({id:`entity:${e.id}`,name:e.name,kind:e.kind,file:evidence[0]?.file,line:evidence[0]?.line,summary:e.summary,confidence:e.confidence});
+      const linked=new Set<number>();
+      for(const symbol of e.symbols??[]) for(const fn of byName.get(symbol)??[]) {
+        if(evidence.length&&!evidence.some(ev=>ev.file===src.files[fn.file]!.path))continue;
+        linked.add(fn.id);
+      }
+      if(!linked.size)for(const ev of evidence)for(const fn of src.functions)if(src.files[fn.file]!.path===ev.file&&fn.line<=ev.line&&fn.endLine>=ev.line)linked.add(fn.id);
+      for(const id of linked)edges.push({from:`entity:${e.id}`,to:`fn:${id}`,kind:'source evidence',approximate:e.confidence!=='verified-source'});
+      for(const id of e.links??[])if(entityIds.has(id))edges.push({from:`entity:${e.id}`,to:`entity:${id}`,kind:'related entity',approximate:true});
+    }
+    return {nodes,edges,functions:src.functions.length,entities:entities.length,missingIncludes:src.files.flatMap(f=>f.missingLocalIncludes.map(include=>({file:f.path,include}))),note:'Static source relationships, not executable DSP wiring. All scanned functions and semantic entities are included. Dashed links are approximate; indirect calls, macros and missing source are explicit. Runtime-generated pages and signal routing require firmware-specific adapters or tracing.'};
+  }
+
   entity(key: string, id: string): Entity {
     const e = this.load(key).entities.find((x) => x.id === id);
     if (!e) throw new EngineError('not_found', `No entity "${id}" in ${key}.`, 'Ids come from anatomy.entities or anatomy.search.');

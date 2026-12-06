@@ -1,0 +1,21 @@
+{
+  "ranAt": "2026-12-02T22:27:14.900Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "49-play-inspect.e2e.mjs",
+      "name": "play original firmware while its reactive source map assembles",
+      "status": "PASS",
+      "durationMs": 13607,
+      "metrics": {
+        "splitVisibleBeforeAssembly": true,
+        "originalFirmware": true,
+        "observedControls": true,
+        "pinPreservesSelection": true,
+        "screens": 43
+      },
+      "error": null
+    }
+  ]
+}

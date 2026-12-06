@@ -27,6 +27,9 @@ win:
       arch: [x64]
 portable:
   artifactName: fbox.exe
+  # In pinned app-builder-lib 26.18, true omits UNPACK_DIR_NAME and uses per-launch $PLUGINSDIR.
+  # Prevent a second portable process from deleting the running instance's resources on exit.
+  unpackDirName: true
 nsis:
   artifactName: fBox-Setup-${version}-${arch}.exe
   oneClick: false

@@ -1,0 +1,21 @@
+{
+  "ranAt": "2026-12-02T23:29:06.897Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "51-source-inventory-package.e2e.mjs",
+      "name": "source inventory and portable voice package",
+      "status": "PASS",
+      "durationMs": 24519,
+      "metrics": {
+        "namedPages": 8,
+        "nestedElements": true,
+        "instruments": 1,
+        "portableDependencies": true,
+        "integrationVerdict": "adaptable"
+      },
+      "error": null
+    }
+  ]
+}

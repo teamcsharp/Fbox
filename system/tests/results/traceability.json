@@ -1,14 +1,49 @@
 {
-  "generatedAt": "2026-12-01T19:07:12.578Z",
-  "total": 232,
+  "generatedAt": "2026-12-01T19:53:17.666Z",
+  "total": 234,
   "counts": {
+    "IN PROGRESS": 79,
     "PASS": 145,
-    "IN PROGRESS": 77,
     "BLOCKED": 8,
     "NOT STARTED": 2
   },
   "problems": [],
   "requirements": [
+    {
+      "id": "OP-18",
+      "section": "Operator directives",
+      "requirement": "One-click firmware flashing without a project or typed phrases; simulated flow verified, physical run pending operator approval",
+      "implementation": [
+        "system/packages/bridge/src/ui.tsx",
+        "system/packages/bridge/src/oneclick.ts"
+      ],
+      "tests": [
+        "system/tests/e2e/23-oneclick-flash.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-23-.json",
+        "system/tests/results/handoff-bridge-mcp-unit.json"
+      ],
+      "status": "IN PROGRESS"
+    },
+    {
+      "id": "OP-20",
+      "section": "Operator directives",
+      "requirement": "Editable starter templates inspired by popular firmware; native interpretations shipped, automatic upstream source-derived starters pending",
+      "implementation": [
+        "system/packages/composer/src/starters.ts",
+        "system/apps/desktop/src/renderer/src/shell/Welcome.tsx"
+      ],
+      "tests": [
+        "system/packages/composer/src/starters.test.ts",
+        "system/tests/e2e/41-starters.e2e.mjs"
+      ],
+      "evidence": [
+        "system/tests/results/e2e-results-41-.json",
+        "system/tests/results/handoff-starters-mcp-unit.json"
+      ],
+      "status": "IN PROGRESS"
+    },
     {
       "id": "OP-1",
       "section": "Operator directives",

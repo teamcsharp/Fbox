@@ -24,7 +24,7 @@ export const H = {
   FLAGS: 4,
   /** Monotonic session counter: bumped on every boot so the UI can tell sessions apart. */
   SESSION_SEQ: 5,
-  /** Fidelity tier of the running session: 0 none, 1 project-sim, 2 binary-emu. */
+  /** Fidelity tier of the running session: 0 none, 1 project-sim, 2 binary-emu, 3 hardware, 4 source-wasm. */
   TIER: 6,
   QUANTA: 7,
   FRAMES_LO: 8, FRAMES_HI: 9,

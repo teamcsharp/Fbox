@@ -1,0 +1,27 @@
+{
+  "ranAt": "2026-12-03T11:30:12.971Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "57-pip-emulator.e2e.mjs",
+      "name": "PiP emulator pixels and device controls",
+      "status": "PASS",
+      "durationMs": 30338,
+      "metrics": {
+        "customAndStockPixels": true,
+        "hardwareRequired": false,
+        "altFade": true,
+        "musicKeys": 21,
+        "wheelControls": 8,
+        "octaveButtons": 2,
+        "resize": true,
+        "dragMove": true,
+        "hoverVolume": true,
+        "emptySelector": true,
+        "sessionRetained": true
+      },
+      "error": null
+    }
+  ]
+}

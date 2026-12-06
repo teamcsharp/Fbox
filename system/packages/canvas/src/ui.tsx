@@ -1139,6 +1139,7 @@ function addScreen(): void {
   useSelection.getState().selectScreen(s.id);
 }
 
+/** Render selectable, renameable screen headers; overflowing rows support desktop wheel browsing without changing the selected screen. */
 function ScreenTabs({ screenId }: { screenId: string | null }) {
   const sig = useProjectSelector((p) => p.screenOrder.filter((id) => p.screens[id]).map((id) => `${id}\u0001${p.screens[id]!.name}`).join('\u0002'), '');
   const tabs = useMemo(() => (sig ? sig.split('\u0002').map((t) => { const [id, name] = t.split('\u0001'); return { id: id!, name: name ?? '' }; }) : []), [sig]);
@@ -1152,7 +1153,7 @@ function ScreenTabs({ screenId }: { screenId: string | null }) {
     { label: 'Delete screen', danger: true, onSelect: () => { const p = getProject(); if (!p) return; commit(cmd.removeScreen(p, id)); if (useSelection.getState().screenId === id) useSelection.getState().selectScreen(p.screenOrder.find((q) => q !== id) ?? null); } },
   ];
   return (
-    <div className="fm-tabs fmc-screen-tabs" role="tablist" aria-label="Screens">
+    <div className="fm-tabs fmc-screen-tabs" role="tablist" aria-label="Screens" title="Scroll the mouse wheel to browse screens; click a tab to open it">
       {tabs.map((t) => renaming === t.id ? (
         <TextInput key={t.id} className="fmc-tab-rename" value={t.name} autoFocus onCommit={(v) => rename(t.id, v)} onBlur={() => setRenaming(null)} aria-label="Screen name" />
       ) : (

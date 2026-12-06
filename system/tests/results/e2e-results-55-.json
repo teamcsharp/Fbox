@@ -1,0 +1,31 @@
+{
+  "ranAt": "2026-12-03T00:17:16.623Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "55-firmware-study.e2e.mjs",
+      "name": "automatic version study and connected display probe",
+      "status": "PASS",
+      "durationMs": 16440,
+      "metrics": {
+        "starter": "source-cache-e5d8fae08e565d4f97ad",
+        "offlineBoot": true,
+        "partialEvidence": true,
+        "hardware": {
+          "tested": true,
+          "connected": true,
+          "receiving": false,
+          "version": 0,
+          "port": "FM-1",
+          "error": "No display received. This firmware may need a Big Screen build.",
+          "sound": "",
+          "revision": 0,
+          "linked": false
+        },
+        "noHardwareFlash": true
+      },
+      "error": null
+    }
+  ]
+}

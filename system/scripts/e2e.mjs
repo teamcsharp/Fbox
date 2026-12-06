@@ -23,7 +23,8 @@ export async function launchApp(opts = {}) {
   const userData = opts.userData ?? mkdtempSync(join(tmpdir(), 'fm1box-e2e-data-'));
   const workspace = opts.workspace ?? mkdtempSync(join(tmpdir(), 'fm1box-e2e-ws-'));
   const app = await electron.launch({
-    args: [join(desktopDir, process.env.FM1BOX_OUT || 'out', 'main/index.js')],
+    executablePath: process.env.FM1BOX_TEST_EXE || undefined,
+    args: process.env.FM1BOX_TEST_EXE ? [] : [join(desktopDir, process.env.FM1BOX_OUT || 'out', 'main/index.js')],
     cwd: desktopDir,
     env: { ...process.env, FM1BOX_USER_DATA: userData, FM1BOX_WORKSPACE: workspace, FM1BOX_ALLOW_MULTI: '1', FM1BOX_E2E: '1', FM1BOX_SKIP_SETUP: '1', ...(opts.env ?? {}) },
     timeout: 60_000,

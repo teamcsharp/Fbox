@@ -1,12 +1,13 @@
 # fBox MCP interface: glossary and tool reference
 
 Generated from the live tool registry of fBox 0.1.0 by `system/scripts/gen-tool-reference.mjs` — do not edit by hand.
-328 tools in 38 families; 319 are available over MCP.
+389 tools in 43 families; 380 are available over MCP.
 
 ## Connecting
 
-- **Start:** `fbox.exe --mcp` (Windows) or `./fbox --mcp` (Linux/macOS). fBox speaks MCP over stdio (JSON-RPC 2.0, one message per line); logs go to stderr.
-- **Claude Code example:** `claude mcp add fbox -- C:\_tools\Fbox\fbox.exe --mcp`
+- **Windows:** `node system/scripts/mcp-launcher.mjs C:/path/to/fbox.exe` (Node 24+). The launcher relays stdio over an authenticated local named pipe; direct Electron stdin is unreliable on Windows. Packaged installations also include `resources/fm1box/mcp-launcher.mjs`.
+- **Source checkout:** after building, run `node system/scripts/mcp-launcher.mjs` (no executable argument). Linux/macOS may also use `./fbox --mcp` directly.
+- **MCP client configuration:** command `node`; args `["C:/path/to/system/scripts/mcp-launcher.mjs", "C:/path/to/fbox.exe"]`. Logs go to stderr; stdout contains newline-delimited JSON-RPC only. Closing stdin drains outstanding responses before shutdown.
 - **Protocol versions:** 2025-06-18 (preferred), 2025-03-26, 2024-11-05. Capability: `tools`.
 - **Naming:** registry names are `family.verb`; MCP names replace the dot with a double underscore (`screen.addWidget` → `screen__addWidget`).
 - **Results:** `structuredContent` carries the tool's JSON result; `isError: true` with `structuredContent.error = {code, message, hint}` on failure.
@@ -777,6 +778,28 @@ Permissions: `network` · timeout 60 s · v1.0.0
 |---|---|---|---|
 | `url` | string | yes |  |
 
+#### `app.pip` — MCP `app__pip`
+
+Toggle the compact always-on-top FM-1 player without restarting firmware. Restore the previous window on exit.
+
+Permissions: none · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `enabled` | boolean | yes |  |
+
+#### `app.pip.geometry` — MCP `app__pip__geometry`
+
+Move or resize the active PiP by pointer deltas in desktop coordinates; retains minimum size, firmware and audio.
+
+Permissions: none · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `edge` | string | yes |  |
+| `dx` | number | yes |  |
+| `dy` | number | yes |  |
+
 #### `app.removeData` — not available over MCP
 
 Delete fBox data before uninstalling: stored credentials, managed tools, logs, diagnostics exports, settings and setup state, the default cache; `include` adds the optional items (models, cache). The workspace with the user's projects is never deleted. Operator only, needs consent: true; fBox must be restarted afterwards.
@@ -788,6 +811,41 @@ Permissions: `fs.write`, `secrets`, `destructive` · timeout 300 s · v1.0.0
 | `consent` | boolean | no |  |
 | `include` | array | no |  |
 
+#### `app.request.save` — MCP `app__request__save`
+
+Save a contextual user request locally without sending it to a model or external service.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `text` | string | yes |  |
+| `context` | string | no |  |
+
+#### `app.restart.cancel` — MCP `app__restart__cancel`
+
+Discard a pending rebuild checkpoint and resume local emulation.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+No input.
+
+#### `app.restart.prepare` — MCP `app__restart__prepare`
+
+Checkpoint the local scene and pause emulation for a rebuild. Does not launch a build or touch hardware.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+No input.
+
+#### `app.restart.resume` — MCP `app__restart__resume`
+
+Consume the pending local rebuild scene, reopen its project and restore PiP and emulator state. Never connects or flashes hardware.
+
+Permissions: `fs.read`, `fs.write`, `project.write` · timeout 60 s · v1.0.0
+
+No input.
+
 #### `app.uninstallPlan` — MCP `app__uninstallPlan`
 
 What "Remove fBox data" (app.removeData) deletes, what it never touches (user projects), what is deleted only when ticked, and whether the program uninstaller itself deletes app data (as far as this build knows). Reading the plan deletes nothing.
@@ -795,6 +853,51 @@ What "Remove fBox data" (app.removeData) deletes, what it never touches (user pr
 Permissions: none · read-only · timeout 120 s · v1.0.0
 
 No input.
+
+#### `app.window` — MCP `app__window`
+
+Minimize, toggle maximize or normally close the app window; closing follows the normal save lifecycle.
+
+Permissions: none · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `action` | string | yes |  |
+
+### bigscreen
+
+#### `bigscreen.start` — MCP `bigscreen__start`
+
+start the live Big Screen v1/v2 display stream. Requires compatible firmware; never installs firmware.
+
+Permissions: `device.read` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `inputId` | string | no |  |
+| `outputId` | string | no |  |
+
+#### `bigscreen.status` — MCP `bigscreen__status`
+
+status the live Big Screen v1/v2 display stream. Requires compatible firmware; never installs firmware.
+
+Permissions: none · read-only · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `inputId` | string | no |  |
+| `outputId` | string | no |  |
+
+#### `bigscreen.stop` — MCP `bigscreen__stop`
+
+stop the live Big Screen v1/v2 display stream. Requires compatible firmware; never installs firmware.
+
+Permissions: none · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `inputId` | string | no |  |
+| `outputId` | string | no |  |
 
 ### blender
 
@@ -1212,9 +1315,17 @@ Permissions: `project.write`, `fs.read` · timeout 300 s · v1.0.0
 | `mode` | string | no |  |
 | `dryRun` | boolean | no |  |
 
+#### `composer.inspectStarter` — MCP `composer__inspectStarter`
+
+Inspect the current starter project: editable widgets and bindings, DSP nodes, connections, parameters, hardware mappings and provenance. Includes edits since creation; no firmware equivalence is implied.
+
+Permissions: `project.read` · read-only · timeout 60 s · v1.0.0
+
+No input.
+
 #### `composer.plan` — MCP `composer__plan`
 
-Extraction plan of one element of an analysed firmware (an anatomy entity id, or "widget:<screen id>" of the widget study): transitive closure (functions, types, globals, macros), what it needs from its host (APIs, state, init, interrupts, buffers, controls, storage, build defines), what it provides, the files / line ranges to copy, every licence it pulls in, a resource estimate and a portability verdict (portable / adaptable / reimplement / blocked) with reasons and the adapters it needs. full: true returns every member.
+Extraction plan of one element of an analysed firmware (an anatomy entity id, "widget:<screen id>" of the widget study, or "symbol:<entry>" for an exact source definition): transitive closure (functions, types, globals, macros), what it needs from its host (APIs, state, init, interrupts, buffers, controls, storage, build defines), what it provides, the files / line ranges to copy, every licence it pulls in, a resource estimate and a portability verdict (portable / adaptable / reimplement / blocked) with reasons and the adapters it needs. full: true returns every member.
 
 Permissions: `fs.read` · read-only · timeout 180 s · v1.0.0
 
@@ -1349,9 +1460,10 @@ Permissions: `flash`, `device.write` · timeout 1800 s · v1.0.0
 | `expectedSha256` | string | yes | The SHA-256 the package must have. |
 | `buildId` | string | no | FM1 Open only: build id from the SDK build (build-identity.json). |
 | `packageOrigin` | string | no | "external" = an official or community release that fBox did not build (no budget verdict applies). |
-| `mode` | string | no |  |
-| `fullRestoreConfirmation` | string | no | Typed by the operator for full-restore mode. |
+| `mode` | string | no | "full-restore" lets the package's loader rewrite the boot head: operator only (refused for the agent and extensions); confirmed by the operator's click on the flash approval. |
+| `fullRestoreConfirmation` | string | no | Deprecated and ignored: the typed full-restore phrase was replaced by the operator's one-click flash approval (OP-18). |
 | `acknowledge` | object | no |  |
+| `approvalNonce` | string | no | Internal: correlates the approval request with the one-click flash dialog. Grants nothing. |
 | `expectDeviceIdentity` | string | yes | Identity the device answered in device.identify (e.g. "FM-1_015"). The flash is refused if the device answers anything else. |
 
 #### `device.identify` — MCP `device__identify`
@@ -1391,9 +1503,10 @@ Permissions: `device.read`, `fs.read` · read-only · timeout 120 s · v1.0.0
 | `expectedSha256` | string | no | The SHA-256 the package must have (firmware library record or build output). |
 | `buildId` | string | no | FM1 Open only: build id from the SDK build (build-identity.json). |
 | `packageOrigin` | string | no | "external" = an official or community release that fBox did not build (no budget verdict applies). |
-| `mode` | string | no |  |
-| `fullRestoreConfirmation` | string | no | Typed by the operator for full-restore mode. |
+| `mode` | string | no | "full-restore" lets the package's loader rewrite the boot head: operator only (refused for the agent and extensions); confirmed by the operator's click on the flash approval. |
+| `fullRestoreConfirmation` | string | no | Deprecated and ignored: the typed full-restore phrase was replaced by the operator's one-click flash approval (OP-18). |
 | `acknowledge` | object | no |  |
+| `approvalNonce` | string | no | Internal: correlates the approval request with the one-click flash dialog. Grants nothing. |
 | `backupId` | string | no | Check a restore of this backup instead of a package path. |
 
 #### `device.recoveryGuide` — MCP `device__recoveryGuide`
@@ -1532,7 +1645,7 @@ Permissions: none · timeout 60 s · v1.0.0
 
 #### `device.simulate.flash` — MCP `device__simulate__flash`
 
-Rehearsal: flash a package onto a SIMULATED device through the same gates and the same engine as device.flash. The result and the evidence file are marked as simulation; it is never a hardware flash and needs no flash approval.
+Rehearsal: flash a package onto a SIMULATED device through the same gates and the same engine as device.flash. The result and the evidence file are marked as simulation; it is never a hardware flash and needs no flash approval — unless rehearseApproval is set, which makes the call carry the `flash` permission so the operator approval path is rehearsed too.
 
 Permissions: `device.read`, `fs.read` · timeout 600 s · v1.0.0
 
@@ -1543,10 +1656,12 @@ Permissions: `device.read`, `fs.read` · timeout 600 s · v1.0.0
 | `expectedSha256` | string | yes |  |
 | `buildId` | string | no | FM1 Open only: build id from the SDK build (build-identity.json). |
 | `packageOrigin` | string | no | "external" = an official or community release that fBox did not build (no budget verdict applies). |
-| `mode` | string | no |  |
-| `fullRestoreConfirmation` | string | no | Typed by the operator for full-restore mode. |
+| `mode` | string | no | "full-restore" lets the package's loader rewrite the boot head: operator only (refused for the agent and extensions); confirmed by the operator's click on the flash approval. |
+| `fullRestoreConfirmation` | string | no | Deprecated and ignored: the typed full-restore phrase was replaced by the operator's one-click flash approval (OP-18). |
 | `acknowledge` | object | no |  |
+| `approvalNonce` | string | no | Internal: correlates the approval request with the one-click flash dialog. Grants nothing. |
 | `expectDeviceIdentity` | string | yes |  |
+| `rehearseApproval` | boolean | no | Ask for the same per-call flash approval as device.flash (the one-click dialog rehearses its approval path this way). |
 
 #### `device.simulate.list` — MCP `device__simulate__list`
 
@@ -1628,6 +1743,58 @@ Permissions: `device.read` · read-only · timeout 90 s · v1.0.0
 | `expectedIdentity` | string | no |  |
 | `probe` | boolean | no |  |
 
+### diagnostics
+
+#### `diagnostics.command` — MCP `diagnostics__command`
+
+Run one registered fBox tool with the original caller policy and capture its structured result as a retained transcript. No JavaScript evaluation or shell parsing.
+
+Permissions: none · timeout 120 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `tool` | string | yes |  |
+| `input` | object | no |  |
+
+#### `diagnostics.export` — MCP `diagnostics__export`
+
+Export session metrics, machine/core provenance, application output and full bounded terminal transcript as local JSON. No upload.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+
+#### `diagnostics.list` — MCP `diagnostics__list`
+
+List active and retained terminal/profile sessions; includes captured application output.
+
+Permissions: none · read-only · timeout 60 s · v1.0.0
+
+No input.
+
+#### `diagnostics.profile.start` — MCP `diagnostics__profile__start`
+
+Capture live emulator metrics, playback queue gaps, Electron process CPU/memory and optional core WAV. Play normally while capturing. Stops automatically; never sends hardware notes.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `seconds` | integer | no |  |
+| `audio` | boolean | no |  |
+
+#### `diagnostics.read` — MCP `diagnostics__read`
+
+Read a bounded live or retained session transcript and profile samples by ID.
+
+Permissions: none · read-only · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+
 ### docs
 
 #### `docs.coverage` — MCP `docs__coverage`
@@ -1689,6 +1856,14 @@ Permissions: `fs.read` · timeout 1800 s · v1.0.0
 | `scope` | string | no |  |
 | `extensions` | array | no |  |
 
+#### `docs.package.export` — MCP `docs__package__export`
+
+Export a product-independent browser documentation viewer package with dynamic layouts, reusable profiles, an embedding API and a working example. Includes no project content or firmware binaries.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+No input.
+
 #### `docs.render` — MCP `docs__render`
 
 Render a document (product doc, changelog, inline markdown, or a generated app / project doc) in a style to self-contained HTML (inline CSS, no scripts, no external references). Returns the HTML, or with summaryOnly just its size and hash.
@@ -1713,6 +1888,72 @@ Permissions: `fs.read` · read-only · timeout 60 s · v1.0.0
 | `k` | integer | no | Number of passages |
 | `scope` | any | no | Scope name or path prefix |
 | `rerank` | boolean | no | Rerank with the embedding model |
+
+#### `docs.style.apply` — MCP `docs__style__apply`
+
+Embed a saved visual documentation profile in the current project. Future generated docs use current project content with this reusable style.
+
+Permissions: `project.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+
+#### `docs.style.capture` — MCP `docs__style__capture`
+
+Create a reusable documentation visualization style from a cached firmware document or selected passage. Infers editable structure and safe palette/font tokens; records provenance without copying executable markup or branding.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `firmwareId` | string | yes |  |
+| `docId` | string | yes |  |
+| `name` | string | no |  |
+| `selection` | string | no |  |
+
+#### `docs.style.export` — MCP `docs__style__export`
+
+Export reusable data-only documentation profiles as a versioned JSON library in workspace/docs-exports, independent of project content.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `ids` | array | no |  |
+
+#### `docs.style.import` — MCP `docs__style__import`
+
+Import a portable versioned documentation-style library. Validates all profiles before saving; conflicting ids receive fresh ids so existing styles remain intact.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `library` | object | yes |  |
+
+#### `docs.style.save` — MCP `docs__style__save`
+
+Save an editable reusable documentation style profile. Uses constrained layout, colours and system-font settings.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+| `name` | string | yes |  |
+| `base` | string | yes |  |
+| `accent` | string | yes |  |
+| `background` | string | yes |  |
+| `foreground` | string | yes |  |
+| `font` | string | yes |  |
+| `fontSize` | integer | yes |  |
+| `sections` | array | yes |  |
+| `sourceUrl` | string | yes |  |
+| `evidence` | array | yes |  |
+| `sourceFirmware` | string | no |  |
+| `sourceDocument` | string | no |  |
+| `selection` | string | no |  |
 
 #### `docs.styles` — MCP `docs__styles`
 
@@ -2131,15 +2372,64 @@ Permissions: `project.write` · timeout 60 s · v1.0.0
 | `role` | string | yes |  |
 | `version` | string | no |  |
 
+#### `hub.cache.configure` — MCP `hub__cache__configure`
+
+Set the shared firmware cache path and local discovery folders. Changes no firmware and deletes no cache data.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `sharedRoot` | string | no |  |
+| `folders` | array | no |  |
+| `autoSync` | boolean | no |  |
+| `sharedEnabled` | boolean | no |  |
+
+#### `hub.cache.installStarter` — MCP `hub__cache__installStarter`
+
+Make a mirrored source snapshot available as a personal project starter. Binaries alone do not become editable source.
+
+Permissions: `fs.read`, `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `sha256` | string | yes |  |
+
+#### `hub.cache.list` — MCP `hub__cache__list`
+
+List every indexed local firmware/source version and its hash, scan folders, shared root and remaining warnings. Never contacts the share.
+
+Permissions: `fs.read` · read-only · timeout 60 s · v1.0.0
+
+No input.
+
+#### `hub.cache.scan` — MCP `hub__cache__scan`
+
+Index Hub versions, source starters, Downloads and configured local folders into an offline mirror. Bounded to depth 10 and 20,000 local entries; skips links and malformed packages.
+
+Permissions: `fs.read`, `fs.write` · timeout 120 s · v1.0.0
+
+No input.
+
+#### `hub.cache.sync` — MCP `hub__cache__sync`
+
+Merge local firmware/source snapshots with the shared version cache using SHA-256 and atomic per-entry manifests. Retains both builds with the same version label. First successful sync enables periodic synchronization.
+
+Permissions: `fs.read`, `fs.write`, `network` · timeout 120 s · v1.0.0
+
+No input.
+
 #### `hub.docs.collect` — MCP `hub__docs__collect`
 
-Fetch and store a firmware's README and linked documents (manuals, release notes) from hosts fBox is allowed to fetch from; other links are reported as skipped.
+Discover public manual chapters and repository documents, cache a browsable tree with provenance, and report missing, blocked or limited pages. Optional URLs supply missing manuals; complete means the discovered public tree, not private or undisclosed documents.
 
 Permissions: `network`, `fs.write` · timeout 300 s · v1.0.0
 
 | Input | Type | Required | Description |
 |---|---|---|---|
 | `id` | string | yes | Firmware id from hub.search, e.g. "hub:felucca". |
+| `urls` | array | no |  |
+| `maxPages` | integer | no |  |
 
 #### `hub.docs.compare` — MCP `hub__docs__compare`
 
@@ -2186,6 +2476,28 @@ Permissions: none · read-only · timeout 60 s · v1.0.0
 | `docId` | string | yes |  |
 | `offset` | integer | no |  |
 | `maxChars` | integer | no |  |
+
+#### `hub.docs.search` — MCP `hub__docs__search`
+
+Search full cached documentation text across the firmware tree. Returns matching documents with snippets and any unreadable attachments explicitly.
+
+Permissions: none · read-only · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes | Firmware id from hub.search, e.g. "hub:felucca". |
+| `query` | string | yes |  |
+
+#### `hub.docs.styleSource` — MCP `hub__docs__styleSource`
+
+Read cached document markup for data-only style inference. This is untrusted text, never executable HTML.
+
+Permissions: none · read-only · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes | Firmware id from hub.search, e.g. "hub:felucca". |
+| `docId` | string | yes |  |
 
 #### `hub.download` — MCP `hub__download`
 
@@ -2352,6 +2664,24 @@ Permissions: `fs.write` · timeout 60 s · v1.0.0
 | `version` | string | yes |  |
 | `pinned` | boolean | no |  |
 
+#### `hub.portal.open` — MCP `hub__portal__open`
+
+Open/focus the isolated Firmware Hub browser, optionally at its source converter or Web Player. Conversion needs supported source and a Hub account; no conversion job, upload or device write starts automatically.
+
+Permissions: `network` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `page` | string | no | Explicit destination; omitted focuses the existing page. |
+
+#### `hub.portal.status` — MCP `hub__portal__status`
+
+Report firmware responses retained from the isolated Hub portal and explicit capture failures. Acquisition is not proof that a hardware installation completed.
+
+Permissions: none · read-only · timeout 60 s · v1.0.0
+
+No input.
+
 #### `hub.refresh` — MCP `hub__refresh`
 
 Read a source's firmware listing from the network. Each source has a minimum interval (The Firmware Hub: once per 24 h) that cannot be overridden; inside it the cached catalogue is served and the reply says when the next refresh is allowed.
@@ -2425,6 +2755,35 @@ Permissions: none · read-only · timeout 60 s · v1.0.0
 
 No input.
 
+#### `hub.studies.explain` — MCP `hub__studies__explain`
+
+Explain a control or function using cached manual snippets and source/binary entities with evidence and confidence. Does not invent runtime function tracing.
+
+Permissions: `fs.read` · read-only · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+| `query` | string | yes |  |
+
+#### `hub.studies.list` — MCP `hub__studies__list`
+
+List automatic firmware studies, categories, exact versions, starter IDs, document counts and explicit recovery gaps.
+
+Permissions: `fs.read` · read-only · timeout 60 s · v1.0.0
+
+No input.
+
+#### `hub.studies.refresh` — MCP `hub__studies__refresh`
+
+Retry firmware dissection and cached documentation/source starter generation. Never switches the current project or flashes hardware.
+
+Permissions: `fs.read`, `fs.write`, `exec` · timeout 1800 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `retry` | boolean | no |  |
+
 #### `hub.versions` — MCP `hub__versions`
 
 Versions of a firmware known without the network: the catalogue version plus the cached release history (works offline). Call hub.loadHistory to read the releases published by its maker.
@@ -2482,6 +2841,16 @@ Permissions: `project.read`, `project.write` · timeout 60 s · v1.0.0
 |---|---|---|---|
 | `instrumentId` | string | yes |  |
 | `presetId` | string | yes |  |
+
+#### `instrument.prepareIntegration` — MCP `instrument__prepareIntegration`
+
+Analyse a source instrument dependency snapshot and add its exact entry symbol to Composer for host/control mapping and adapter generation. Returns unresolved dependencies and portability verdict; never claims a compatible build or executes upstream scripts.
+
+Permissions: `project.read`, `project.write`, `fs.read`, `exec` · timeout 900 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `instrumentId` | string | yes |  |
 
 #### `instrument.remove` — MCP `instrument__remove`
 
@@ -2672,6 +3041,130 @@ Permissions: `project.write` · timeout 60 s · v1.0.0
 | `spriteAssetId` | string,null | no |  |
 | `expandPreset` | boolean | no |  |
 
+### music
+
+#### `music.arrangement` — MCP `music__arrangement`
+
+Read an editable cached arrangement with stem paths, MIDI notes, confidence, target firmware and mapping limitations.
+
+Permissions: `fs.read` · read-only · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+
+#### `music.autoplay` — MCP `music__autoplay`
+
+Play an editable quiet arpeggio on the currently installed FM-1 firmware by default, or the Twin. No firmware change. MIDI channel/program meaning depends on the firmware.
+
+Permissions: none · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `target` | string | no |  |
+| `bpm` | number | no |  |
+| `root` | integer | no |  |
+| `bars` | integer | no |  |
+| `channel` | integer | no |  |
+| `velocity` | integer | no |  |
+
+#### `music.cancel` — MCP `music__cancel`
+
+Cancel one queued/running media conversion and retain completed local outputs for inspection.
+
+Permissions: none · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+
+#### `music.configure` — MCP `music__configure`
+
+Configure trusted local ImageBoard, Python environment and Demucs model locations. Media URLs cannot select these executable paths.
+
+Permissions: `fs.write`, `exec` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `imageBoardRoot` | string | no |  |
+| `python` | string | no |  |
+| `modelDir` | string | no |  |
+
+#### `music.edit` — MCP `music__edit`
+
+Save reviewed per-track sample/MIDI/hybrid modes, instrument references, channels, programs and note timings. Does not send hardware messages.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+| `tracks` | array | yes |  |
+| `firmwareId` | string | no |  |
+
+#### `music.export` — MCP `music__export`
+
+Export reviewed channel MIDI, editable MusicXML sheet music and stem WAVs and a reusable arrangement manifest into the current project or a standalone cached export folder. Sample upload remains firmware-specific.
+
+Permissions: `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+
+#### `music.import` — MCP `music__import`
+
+Queue an ImageBoard URL/local media clip, precise time-range conversion, local Demucs stems and editable monophonic note/onset estimates. Never auto-plays or flashes hardware.
+
+Permissions: `fs.read`, `fs.write`, `exec` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `source` | string | yes |  |
+| `start` | number | no |  |
+| `end` | number | yes |  |
+| `name` | string | no |  |
+| `firmwareId` | string | no |  |
+
+#### `music.play` — MCP `music__play`
+
+Play reviewed MIDI/hybrid tracks through the connected FM-1 by default, or the running Twin. Sample-only tracks require a firmware-specific loader and are reported, never silently uploaded.
+
+Permissions: none · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+| `target` | string | no |  |
+| `outputId` | string | no |  |
+
+#### `music.previewStem` — MCP `music__previewStem`
+
+Prepare a bounded 20-second local stem preview for audition; never uploads samples to hardware.
+
+Permissions: `fs.read`, `fs.write`, `exec` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+| `trackId` | string | yes |  |
+
+#### `music.status` — MCP `music__status`
+
+List cached media arrangements, processing progress and ImageBoard/separation dependency readiness. No download or playback.
+
+Permissions: `fs.read` · read-only · timeout 60 s · v1.0.0
+
+No input.
+
+#### `music.stop` — MCP `music__stop`
+
+Stop fBox music playback, clear scheduled messages and release active notes on its selected output. Does not flash or reset firmware.
+
+Permissions: none · timeout 60 s · v1.0.0
+
+No input.
+
 ### net
 
 #### `net.auditLog` — MCP `net__auditLog`
@@ -2733,9 +3226,9 @@ Permissions: `secrets` · timeout 60 s · v1.0.0
 
 #### `element.export` — MCP `element__export`
 
-Export one instrument (.fm1instrument), screen (.fm1screen), motion (.fm1motion) or component (.fm1component) with its assets.
+Export an instrument (.fm1instrument), screen, motion or component. Source instruments include an available dependency snapshot and licence notices; missing external dependencies and target adaptation still require review.
 
-Permissions: `project.read`, `fs.write` · timeout 60 s · v1.0.0
+Permissions: `project.read`, `fs.read`, `fs.write` · timeout 60 s · v1.0.0
 
 | Input | Type | Required | Description |
 |---|---|---|---|
@@ -2745,9 +3238,9 @@ Permissions: `project.read`, `fs.write` · timeout 60 s · v1.0.0
 
 #### `element.import` — MCP `element__import`
 
-Import a .fm1instrument / .fm1screen / .fm1motion / .fm1component archive into the open project (one undo step).
+Import an element archive with fresh IDs and retained licences. Instrument source dependencies go into a unique module folder. Document changes are one undo step; copied files remain on disk. No embedded build scripts are executed.
 
-Permissions: `project.write`, `fs.read` · timeout 60 s · v1.0.0
+Permissions: `project.write`, `fs.read`, `fs.write` · timeout 60 s · v1.0.0
 
 | Input | Type | Required | Description |
 |---|---|---|---|
@@ -2768,7 +3261,7 @@ Permissions: `project.write` · timeout 60 s · v1.0.0
 
 #### `project.close` — MCP `project__close`
 
-Save and close the open project.
+Close the open project. Saved projects flush edits; temporary projects remain scratch data and do not appear in the workspace.
 
 Permissions: `project.write` · timeout 60 s · v1.0.0
 
@@ -2776,13 +3269,25 @@ No input.
 
 #### `project.create` — MCP `project__create`
 
-Create a new empty project in the workspace and open it.
+Create a temporary editable project, firmware source workspace or native example. It stays outside Recent and the workspace until project.save is explicitly called.
 
 Permissions: `project.write` · timeout 60 s · v1.0.0
 
 | Input | Type | Required | Description |
 |---|---|---|---|
-| `name` | string | yes |  |
+| `name` | string | no |  |
+| `templateId` | string | no | Optional id from project.templates |
+
+#### `project.delete` — MCP `project__delete`
+
+Move a saved workspace project folder to the OS Recycle Bin. Requires confirmation from the project-row delete control; external folders and symbolic links are rejected.
+
+Permissions: `project.write`, `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `path` | string | yes |  |
+| `confirm` | boolean | yes |  |
 
 #### `project.duplicate` — MCP `project__duplicate`
 
@@ -2826,7 +3331,7 @@ Permissions: `project.read` · read-only · timeout 60 s · v1.0.0
 
 #### `project.import` — MCP `project__import`
 
-Import a .fm1box archive as a new project in the workspace (validated paths + hashes) and open it.
+Import a validated .fm1box archive into a temporary working copy. Explicit project.save keeps it in the workspace.
 
 Permissions: `project.write`, `fs.read` · timeout 300 s · v1.0.0
 
@@ -2864,15 +3369,93 @@ No input.
 
 #### `project.save` — MCP `project__save`
 
-Write pending changes to disk now (changes are also autosaved).
+Explicitly save: promote a temporary project and all its files into a unique workspace folder, or flush an existing saved project.
 
 Permissions: `project.write` · timeout 60 s · v1.0.0
 
 No input.
 
+#### `project.source.analyze` — MCP `project__source__analyze`
+
+Statically dissect the current editable original source in Anatomy and Composer; never run its scripts.
+
+Permissions: `project.write`, `fs.read`, `exec` · timeout 900 s · v1.0.0
+
+No input.
+
+#### `project.source.boot` — MCP `project__source__boot`
+
+Acquire an upstream release package and boot it in the on-screen binary FM-1 emulator. Source/layout edits are not applied to this release; use project preview or rebuild for changes. Never flashes hardware.
+
+Permissions: `fs.read`, `fs.write`, `project.write` · timeout 1200 s · v1.0.0
+
+No input.
+
+#### `project.source.graph` — MCP `project__source__graph`
+
+Connected source map: every scanned function and semantic entity, direct calls, evidence links and explicit unresolved boundaries. Not executable DSP wiring.
+
+Permissions: `project.read`, `fs.read` · read-only · timeout 60 s · v1.0.0
+
+No input.
+
+#### `project.source.inventory` — MCP `project__source__inventory`
+
+All discovered source entities plus conversion coverage, including source-only systems.
+
+Permissions: `project.read`, `fs.read` · read-only · timeout 60 s · v1.0.0
+
+No input.
+
+#### `project.source.list` — MCP `project__source__list`
+
+List the original firmware source files and provenance of this template.
+
+Permissions: `project.read`, `fs.read` · read-only · timeout 60 s · v1.0.0
+
+No input.
+
+#### `project.source.prepare` — MCP `project__source__prepare`
+
+Analyse a source template and populate its sidebar with recoverable widgets, screens, instruments and controls. Preserve existing edits and report unconverted findings. Does not claim exhaustive runtime recovery.
+
+Permissions: `project.write`, `fs.read`, `fs.write`, `exec` · timeout 900 s · v1.0.0
+
+No input.
+
+#### `project.source.read` — MCP `project__source__read`
+
+Read an editable source file, with its hash for conflict-safe saving.
+
+Permissions: `project.read`, `fs.read` · read-only · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `file` | string | yes |  |
+
+#### `project.source.write` — MCP `project__source__write`
+
+Save a source edit with optimistic conflict detection and a recoverable prior copy. Does not run source code.
+
+Permissions: `project.write`, `fs.read`, `fs.write` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `file` | string | yes |  |
+| `text` | string | yes |  |
+| `expectedHash` | string | yes |  |
+
 #### `project.summary` — MCP `project__summary`
 
 Compact overview of the open project: ids and names of screens, instruments, graphs, motions, assets and firmware references.
+
+Permissions: `project.read` · read-only · timeout 60 s · v1.0.0
+
+No input.
+
+#### `project.templates` — MCP `project__templates`
+
+List offline editable starter templates, their upstream inspiration and included capabilities.
 
 Permissions: `project.read` · read-only · timeout 60 s · v1.0.0
 
@@ -3489,6 +4072,43 @@ Permissions: `device.read` · read-only · timeout 90 s · v1.0.0
 | `refresh` | boolean | no |  |
 | `detail` | boolean | no |  |
 
+### templates
+
+#### `templates.importLink` — MCP `templates__importLink`
+
+Assimilate a GitHub or Firmware Hub link into a reusable local source template and documentation style. Pins a revision; copies text/licences only; never executes upstream code. Optional documentation URL contributes inline HTML/CSS structure.
+
+Permissions: `network`, `fs.read`, `fs.write` · timeout 1200 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `url` | string | yes |  |
+| `documentationUrl` | string | no |  |
+
+### terminal
+
+#### `terminal.run` — MCP `terminal__run`
+
+Run an explicitly supplied PowerShell command in a hidden, noninteractive job. Captures stdout/stderr and exit status. Each command uses a fresh shell; cwd is explicit. Arbitrary scripts can modify files/devices; agent callers require approval.
+
+Permissions: `exec`, `destructive` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `command` | string | yes |  |
+| `cwd` | string | no |  |
+| `timeoutSeconds` | integer | no |  |
+
+#### `terminal.stop` — MCP `terminal__stop`
+
+Cancel a terminal job owned by fBox, or finish a live profile. Does not kill unrelated processes.
+
+Permissions: `exec` · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `id` | string | yes |  |
+
 ### tests
 
 #### `tests.add` — MCP `tests__add`
@@ -3796,6 +4416,16 @@ Permissions: none · timeout 300 s · v1.0.0
 | `script` | array | yes |  |
 | `settleMs` | number | no |  |
 
+#### `twin.live.backend` — MCP `twin__live__backend`
+
+Select buffered worker playback (default) or direct AudioWorklet for A/B profiling. Power off first; no hardware is touched.
+
+Permissions: none · timeout 60 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `backend` | string | yes |  |
+
 #### `twin.live.input` — MCP `twin__live__input`
 
 Send control / MIDI events to the on-screen Twin in real time ({atMs, control\|midi, action, value}; atMs is a delay from now).
@@ -3805,6 +4435,14 @@ Permissions: none · timeout 60 s · v1.0.0
 | Input | Type | Required | Description |
 |---|---|---|---|
 | `script` | array | yes |  |
+
+#### `twin.live.inspect` — MCP `twin__live__inspect`
+
+Inspect the active core, including actual JIT region compilation, failures and timing; no hardware access.
+
+Permissions: none · read-only · timeout 60 s · v1.0.0
+
+No input.
 
 #### `twin.live.screenshot` — MCP `twin__live__screenshot`
 

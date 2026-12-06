@@ -1,12 +1,12 @@
 {
  "appVersion": "0.1.0",
  "totals": {
-  "exports": 3400,
-  "documented": 2573,
-  "tools": 328,
-  "toolsDescribed": 328,
-  "controls": 528,
-  "controlsWithTooltip": 509
+  "exports": 3543,
+  "documented": 2691,
+  "tools": 386,
+  "toolsDescribed": 386,
+  "controls": 671,
+  "controlsWithTooltip": 627
  },
  "packages": {
   "@fm1box/agent": {
@@ -53,16 +53,16 @@
   },
   "@fm1box/bridge": {
    "exports": {
-    "total": 354,
-    "documented": 219
+    "total": 375,
+    "documented": 240
    },
    "tools": {
     "total": 26,
     "described": 26
    },
    "controls": {
-    "total": 53,
-    "withTooltip": 53
+    "total": 66,
+    "withTooltip": 66
    }
   },
   "@fm1box/budget": {
@@ -95,30 +95,30 @@
   },
   "@fm1box/composer": {
    "exports": {
-    "total": 101,
-    "documented": 101
+    "total": 109,
+    "documented": 109
    },
    "tools": {
-    "total": 14,
-    "described": 14
+    "total": 15,
+    "described": 15
    },
    "controls": {
-    "total": 16,
-    "withTooltip": 16
+    "total": 53,
+    "withTooltip": 35
    }
   },
   "@fm1box/docs": {
    "exports": {
-    "total": 122,
-    "documented": 122
+    "total": 133,
+    "documented": 127
    },
    "tools": {
-    "total": 6,
-    "described": 6
+    "total": 12,
+    "described": 12
    },
    "controls": {
-    "total": 23,
-    "withTooltip": 23
+    "total": 34,
+    "withTooltip": 34
    }
   },
   "@fm1box/editor": {
@@ -137,30 +137,30 @@
   },
   "@fm1box/hub": {
    "exports": {
-    "total": 290,
-    "documented": 161
+    "total": 304,
+    "documented": 170
    },
    "tools": {
-    "total": 27,
-    "described": 27
+    "total": 29,
+    "described": 29
    },
    "controls": {
-    "total": 48,
-    "withTooltip": 47
+    "total": 55,
+    "withTooltip": 54
    }
   },
   "@fm1box/instruments": {
    "exports": {
-    "total": 198,
-    "documented": 198
+    "total": 200,
+    "documented": 200
    },
    "tools": {
     "total": 23,
     "described": 23
    },
    "controls": {
-    "total": 38,
-    "withTooltip": 38
+    "total": 44,
+    "withTooltip": 44
    }
   },
   "@fm1box/motion": {
@@ -235,30 +235,30 @@
   },
   "@fm1box/twin": {
    "exports": {
-    "total": 352,
-    "documented": 239
+    "total": 393,
+    "documented": 275
    },
    "tools": {
     "total": 32,
     "described": 32
    },
    "controls": {
-    "total": 65,
-    "withTooltip": 61
+    "total": 82,
+    "withTooltip": 77
    }
   },
   "@fm1box/desktop": {
    "exports": {
-    "total": 122,
-    "documented": 121
+    "total": 168,
+    "documented": 158
    },
    "tools": {
-    "total": 40,
-    "described": 40
+    "total": 89,
+    "described": 89
    },
    "controls": {
-    "total": 61,
-    "withTooltip": 61
+    "total": 113,
+    "withTooltip": 107
    }
   }
  }

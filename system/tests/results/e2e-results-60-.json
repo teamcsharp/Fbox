@@ -1,0 +1,63 @@
+{
+  "ranAt": "2026-12-03T01:53:11.409Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "60-stock-profile.e2e.mjs",
+      "name": "stock clock and compilation profile",
+      "status": "PASS",
+      "durationMs": 59466,
+      "metrics": {
+        "clocks": [
+          {
+            "mhz": 100,
+            "gaps": 1649,
+            "jit": {
+              "enabled": true,
+              "regions": 1400,
+              "failed": 0,
+              "bytes": 1980545,
+              "tableSlots": 1645,
+              "compileMs": 996.5549961328506,
+              "compileMaxMs": 48.330000042915344,
+              "error": ""
+            },
+            "short": 0
+          },
+          {
+            "mhz": 50,
+            "gaps": 1624,
+            "jit": {
+              "enabled": true,
+              "regions": 1763,
+              "failed": 0,
+              "bytes": 2209125,
+              "tableSlots": 1901,
+              "compileMs": 1118.83500289917,
+              "compileMaxMs": 45.52499997615814,
+              "error": ""
+            },
+            "short": 0
+          },
+          {
+            "mhz": 25,
+            "gaps": 1707,
+            "jit": {
+              "enabled": true,
+              "regions": 1765,
+              "failed": 0,
+              "bytes": 2155449,
+              "tableSlots": 1901,
+              "compileMs": 1182.3099983930588,
+              "compileMaxMs": 44.264999985694885,
+              "error": ""
+            },
+            "short": 0
+          }
+        ]
+      },
+      "error": null
+    }
+  ]
+}

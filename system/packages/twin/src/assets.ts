@@ -18,6 +18,10 @@
  */
 import workletUrl from './twin.worklet.ts?worker&url';
 import wasmUrl from '../assets/fm1_web.wasm?url';
+import playbackUrl from './playback.worklet.ts?worker&url';
+import renderWorkerUrl from './playback.worker.ts?worker&url';
 
 export const TWIN_WORKLET_URL: string = workletUrl;
 export const TWIN_WASM_URL: string = wasmUrl;
+export const PLAYBACK_WORKLET_URL: string = playbackUrl;
+export const PLAYBACK_WORKER_URL: string = renderWorkerUrl;

@@ -1,0 +1,12 @@
+﻿{
+    "file":  "fbox.exe",
+    "bytes":  364218642,
+    "sha256":  "786759354a970c2708687d16106c7013eeedb6efd09db3d3a4123eeb4c8bec05",
+    "builtAt":  "2026-12-02T18:40:30.590Z",
+    "rootUpdated":  true,
+    "checks":  [
+                   "typecheck PASS",
+                   "Bodhi UI auto-boot, source switching, power cycle and reopen PASS",
+                   "source and link-template regressions PASS"
+               ]
+}

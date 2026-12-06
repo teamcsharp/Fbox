@@ -1,6 +1,11 @@
 /* fBox application shell: chrome, dock theme, built-in panels. Uses only the --fm-* design tokens. */
 
 .fm-app { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--fm-bg); }
+.fm-window-bar { display:flex; flex:none; height:26px; align-items:center; background:var(--fm-panel); }
+.fm-window-drag { flex:1; align-self:stretch; padding:5px 10px; -webkit-app-region:drag; user-select:none; }
+.fm-window-bar button { width:44px; height:26px; border:0; background:transparent; color:var(--fm-text); -webkit-app-region:no-drag; }
+.fm-window-bar button:hover { background:var(--fm-panel-3); }
+.fm-window-bar button:last-child:hover { background:#b32d3b; color:white; }
 .fm-app-main { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; display: flex; }
 
 /* ------------------------------------------------------------------------------------------- */
@@ -31,11 +36,11 @@
 .fm-palette-button .fm-kbd { height: 16px; }
 
 /* narrow windows (minimum is 1100 px): drop labels before anything is clipped */
-@media (max-width: 1500px) {
+@media (max-width: 1800px) {
   .fm-palette-button > span { display: none; }
   .fm-titlebar-name { max-width: 180px; }
 }
-@media (max-width: 1320px) {
+@media (max-width: 1650px) {
   .fm-save-state > span { display: none; }
   .fm-workspace-tabs .fm-tab { padding: 0 7px; }
   .fm-status-chip > span { display: none; }

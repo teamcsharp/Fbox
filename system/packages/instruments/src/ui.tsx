@@ -12,6 +12,7 @@
  *     that tool is not registered.
  */
 import '@xyflow/react/dist/style.css';
+import {ImportInstrumentPackage,InstrumentPackageActions} from './PackageActions';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent } from 'react';
 import {
   Background, Controls, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow,
@@ -553,6 +554,7 @@ export function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: L
         <Select<LibraryFilter> value={filter} aria-label="Kind" title="Show all entries, or only instruments, firmware engines or DSP node types" onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'instrument', label: 'Instruments' }, { value: 'engine', label: 'Engines' }, { value: 'node', label: 'Nodes' }]} />
       </div>
       <div className="fm-inst-lib-body">
+        {project&&<ImportInstrumentPackage/>}
         {project ? (
           <Section title={`In this project (${instruments.length})`} actions={<IconButton label="New empty instrument" title="New empty instrument: a graph with just an output node" onClick={createBlankInstrument}><Plus size={13} /></IconButton>}>
             {instruments.length === 0 ? <div className="fm-muted">No instruments yet. Double-click or drag an entry below.</div> : instruments.map((inst) => (
@@ -681,7 +683,8 @@ function GraphParamList({ project, graph, manage }: { project: Project; graph: D
 
 /**
  * Inspector for an instrument (the given id, else the selected one): name, tier / licence / provenance,
- * exposed parameters, presets, and for firmware engines their catalogue facts and evidence. Edits are undoable commands.
+ * exposed parameters, presets, source confidence and package export/integration actions. Source candidates
+ * are labeled separately from confirmed engines. Property edits are undoable; exported/copied files persist.
  */
 export function InstrumentInspector({ instrumentId }: { instrumentId?: string }) {
   const project = useProject();
@@ -700,7 +703,7 @@ export function InstrumentInspector({ instrumentId }: { instrumentId?: string })
         <Field label="Name"><TextInput value={instrument.name} aria-label="Instrument name" title="Instrument name (Enter to rename, Escape to cancel)" onCommit={(v) => v.trim() && applyCommand(dspCmd.renameInstrument(instrument.id, v.trim()))} /></Field>
         <div className="fm-inst-item-meta">
           <Badge tone={tier.tone} title={tier.title}>{tier.label}</Badge>
-          <Badge tone="muted">{instrument.kind === 'graph' ? 'DSP graph' : 'firmware engine'}</Badge>
+          <Badge tone="muted">{instrument.kind === 'graph' ? 'DSP graph' : instrument.category === 'unverified' ? 'source candidate' : 'firmware engine'}</Badge>
           <span>{instrument.provenance?.license ?? 'no licence recorded'}</span>
           <ConfidenceBadge level={instrument.provenance?.confidence ?? 'unknown'} evidence={instrument.provenance ? `${instrument.provenance.origin}${instrument.provenance.note ? ` — ${instrument.provenance.note}` : ''}` : 'No provenance recorded'} />
         </div>
@@ -717,6 +720,7 @@ export function InstrumentInspector({ instrumentId }: { instrumentId?: string })
       ) : null}
       {engineEntry ? <EngineFacts entry={engineEntry} /> : null}
       <PresetList project={project} instrument={instrument} graph={graph} />
+      <InstrumentPackageActions key={instrument.id} instrument={instrument}/>
     </div>
   );
 }

@@ -22,8 +22,8 @@
   {
    "package": "@fm1box/bridge",
    "file": "bridge.json",
-   "exports": 354,
-   "documented": 219
+   "exports": 375,
+   "documented": 240
   },
   {
    "package": "@fm1box/budget",
@@ -40,14 +40,14 @@
   {
    "package": "@fm1box/composer",
    "file": "composer.json",
-   "exports": 101,
-   "documented": 101
+   "exports": 109,
+   "documented": 109
   },
   {
    "package": "@fm1box/docs",
    "file": "docs.json",
-   "exports": 122,
-   "documented": 122
+   "exports": 133,
+   "documented": 127
   },
   {
    "package": "@fm1box/editor",
@@ -58,14 +58,14 @@
   {
    "package": "@fm1box/hub",
    "file": "hub.json",
-   "exports": 290,
-   "documented": 161
+   "exports": 304,
+   "documented": 170
   },
   {
    "package": "@fm1box/instruments",
    "file": "instruments.json",
-   "exports": 198,
-   "documented": 198
+   "exports": 200,
+   "documented": 200
   },
   {
    "package": "@fm1box/motion",
@@ -100,14 +100,14 @@
   {
    "package": "@fm1box/twin",
    "file": "twin.json",
-   "exports": 352,
-   "documented": 239
+   "exports": 393,
+   "documented": 275
   },
   {
    "package": "@fm1box/desktop",
    "file": "desktop.json",
-   "exports": 122,
-   "documented": 121
+   "exports": 168,
+   "documented": 158
   }
  ]
 }

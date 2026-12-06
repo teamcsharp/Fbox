@@ -22,7 +22,7 @@ import { fnLabel } from './binary.ts';
 import type { BinFunction, CarvedAsset, CodeAnalysis, RegionInfo } from './binary.ts';
 
 /** Version of the semantic extractors; part of the cache keys. */
-export const SEMANTIC_VERSION = 'sem5';
+export const SEMANTIC_VERSION = 'sem6';
 
 // ---------------------------------------------------------------------------------------------
 // API worlds
@@ -234,6 +234,7 @@ export function unitKey(ctx: SourceContext, file: number, world: ApiWorld): stri
   return hashText(SEMANTIC_VERSION, world, f.path, f.hash, ...ctx.closure(file).map((k) => ctx.model.files[k]!.hash));
 }
 
+/** Extract evidenced semantic entities from one device source unit, including inferred note/render lifecycle modules; test/tool sources are excluded and classification confidence remains explicit. */
 function extractUnit(ctx: SourceContext, file: number, world: ApiWorld): Entity[] {
   const sc = ctx.facts[file]?.scan as CScanResult | null | undefined;
   if (!sc) return [];
@@ -247,6 +248,15 @@ function extractUnit(ctx: SourceContext, file: number, world: ApiWorld): Entity[
   for (const k of [...closure, file]) for (const mac of ctx.facts[k]?.scan?.macros ?? []) if (mac.body && mac.body.length < 300) localMacros.set(mac.name, { params: mac.params, body: mac.body });
   const hostSim = rec.role === 'host-sim';
   const common = { world, attrs: hostSim ? { hostSimulation: true } : undefined };
+
+  // Sound modules without a platform registration table still expose a note/trigger and render lifecycle.
+  const modules=new Map<string,typeof sc.functions>();
+  for(const fn of sc.functions){const match=/^(.*)_(note_on|noteoff|note_off|noteon|render|process|trigger|strike)$/.exec(fn.name);if(match&&match[1]){const list=modules.get(match[1])??[];list.push(fn);modules.set(match[1],list);}}
+  for(const [prefix,functions]of modules){
+    const render=functions.find(fn=>/_(render|process)$/.test(fn.name));
+    if(!render||!functions.some(fn=>/_(note_?on|trigger|strike)$/.test(fn.name)))continue;
+    sink.add({...common,kind:'instrument',name:prefix.replace(/_/g,' '),confidence:'inferred',extractor:'heuristic.instrument-lifecycle',summary:`Candidate sound module: ${functions.map(fn=>fn.name).join(', ')} share note/trigger and audio-processing entry points in ${rec.path}. Source-backed candidate, not proof of an independently playable or active engine.`,evidence:functions.map(fn=>srcEv(ctx,file,fn.line,fn.endLine,fn.name)),symbols:[render.name,...functions.filter(fn=>fn!==render).map(fn=>fn.name)]},`${fstem}-sound-${prefix}`);
+  }
 
   // -- engine tables (Felucca lineage): `static const engine_t ENG_X = { "NAME", …, { {"WAVE", F_ENUM, 0, 4, 0, …}, … }, …, note_on, render }`
   for (const g of sc.globals) {

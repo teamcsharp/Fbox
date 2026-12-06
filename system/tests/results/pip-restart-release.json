@@ -1,0 +1,33 @@
+{
+    "at":  "2026-12-03T06:31:35.2526818-06:00",
+    "executable":  "C:\\_tools\\Fbox\\fbox.exe",
+    "sha256":  "9398D60E343105CFC3CCD89114B8EEA7782F5F85BEECE0D5AEFD8CABAB5076AA",
+    "coreSha256":  "A7FB8EFBB07D43421A61551348E9F8C2F6C895306492BF09DC79BCBE04609053",
+    "visibleWindows":  [
+                           {
+                               "Id":  93908,
+                               "MainWindowTitle":  "fBox",
+                               "Path":  "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\nsk5B8D.tmp\\app\\fbox.exe"
+                           }
+                       ],
+    "validation":  [
+                       "30 focused tests passed across runs",
+                       "TypeScript passed",
+                       "Packaged E2E 64 passed including temporary project, source, volume, bounds and master pot",
+                       "Same-core continuation audio and LCD hashes match",
+                       "Strict changelog and generated API/tool/bundled docs passed"
+                   ],
+    "playback":  {
+                     "afterLcdHz":  17.45,
+                     "beforeGaps":  6430,
+                     "beforeLcdHz":  12.51,
+                     "gapless":  false,
+                     "afterGaps":  3964
+                 },
+    "limitations":  [
+                        "Exact restart requires unchanged core and compatible scene schema",
+                        "Nonbinary playback reboots",
+                        "Hardware connections and unfinished recordings do not resume",
+                        "Original stock firmware playback remains unstable"
+                    ]
+}

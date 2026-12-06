@@ -11,7 +11,12 @@ import { Dock } from './shell/dock';
 import { ResourceBar } from './shell/ResourceBar';
 import { useShell } from './shell/state';
 import { TitleBar } from './shell/TitleBar';
+import {MiniPlayer} from '@fm1box/twin/ui';
+import {usePip} from './pip-state';
 import { BootScreen, Welcome } from './shell/Welcome';
+
+/** Frameless studio title strip preserves dragging and normal window actions; PiP supplies transient chrome. */
+function WindowBar(){return <div className="fm-window-bar"><span className="fm-window-drag" title="Drag to move fBox; double-click to maximize or restore" onDoubleClick={()=>void invokeTool('app.window',{action:'maximize'})}>fBox</span>{(['minimize','maximize','close'] as const).map((action,index)=><button key={action} title={`${action[0]!.toUpperCase()+action.slice(1)} window`} aria-label={`${action} window`} onClick={()=>void invokeTool('app.window',{action})}>{['−','□','×'][index]}</button>)}</div>;}
 
 /**
  * Save indicator. The main process autosaves 400 ms after a change and reports the authoritative state as
@@ -22,8 +27,9 @@ const DIRTY_FIRST_CHECK_MS = 550;
 const DIRTY_RECHECK_MS = 400;
 const DIRTY_MAX_CHECKS = 20;
 
+/** Track working-file checkpoints; keep temporary projects out of Recent until explicit Save. */
 function SaveStateTracker() {
-  const { revision, path, open } = useProjectMeta();
+  const { revision, path, open, temporary } = useProjectMeta();
   const setDirty = useShell((s) => s.setDirty);
   const addRecent = useShell((s) => s.addRecent);
   const seen = useRef<{ path: string | null; revision: number }>({ path: null, revision: 0 });
@@ -37,7 +43,7 @@ function SaveStateTracker() {
       // a different project was opened: ids selected in the previous one mean nothing here
       useSelection.setState({ screenId: null, widgetIds: [], graphId: null, nodeIds: [], instrumentId: null, flowEdgeId: null, motionId: null, assetId: null, focus: null, fileRef: null });
       const name = getProject()?.name;
-      if (path && name) addRecent({ name, path });
+      if (path && name && !temporary) addRecent({ name, path });
     } else if (!changed) {
       return;
     }
@@ -57,7 +63,7 @@ function SaveStateTracker() {
     timer = setTimeout(check, switched ? 0 : DIRTY_FIRST_CHECK_MS);
     return () => { alive = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [revision, path, open]);
+  }, [revision, path, open, temporary]);
 
   return null;
 }
@@ -84,6 +90,7 @@ function GlobalKeys() {
  * records first-render timings in `window.__fm1boxPerf` for the e2e report.
  */
 export function App() {
+  const pip=usePip(s=>s.enabled);
   const ready = useShell((s) => s.ready);
   const bootError = useShell((s) => s.bootError);
   const projectOpen = useProjectSelector(() => true, false);
@@ -106,11 +113,11 @@ export function App() {
 
   return (
     <div className="fm-app" data-ready={ready ? 'true' : 'false'} data-project={projectOpen ? 'open' : 'none'}>
-      <TitleBar />
+      {!pip&&<><WindowBar/><TitleBar /></>}
       <div className="fm-app-main">
-        {!ready ? <BootScreen error={bootError} /> : projectOpen ? <Dock /> : <Welcome />}
+        {pip?<MiniPlayer/>:!ready ? <BootScreen error={bootError} /> : projectOpen ? <Dock /> : <Welcome />}
       </div>
-      <ResourceBar />
+      {!pip&&<ResourceBar />}
       <DialogHost />
       <CommandPalette />
       <ApprovalHost />

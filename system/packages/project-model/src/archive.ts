@@ -301,7 +301,7 @@ function collectWidgetAssets(widgets: Widget[], out: Set<string>, components: Se
   }
 }
 
-const InstrumentBundle = z.object({ instrument: Instrument, graph: DspGraph.optional() });
+const InstrumentBundle = z.object({ instrument: Instrument, graph: DspGraph.optional(), sourceRoot:z.literal('source/').optional() });
 const ScreenBundle = z.object({ screen: Screen, assets: z.array(Asset).default([]), components: z.array(Component).default([]) });
 const MotionBundle = z.object({ motion: Motion, assets: z.array(Asset).default([]) });
 const ComponentBundle = z.object({ component: Component, assets: z.array(Asset).default([]) });
@@ -321,13 +321,17 @@ function addAssets(project: Project, ids: Iterable<string>, read: AssetReader, f
   return assets;
 }
 
-/** Pack one instrument and its DSP graph (presets included) as a `.fm1instrument` archive. Throws `ArchiveError('invalid_content')` if the id is unknown. */
-export function exportInstrument(project: Project, instrumentId: string): Uint8Array {
+/** Pack an instrument, graph and presets with an optional dependency snapshot. Source paths are validated and namespaced under source/; the caller supplies source and licence bytes, never executable host actions. */
+export function exportInstrument(project: Project, instrumentId: string, sourceFiles:Record<string,Uint8Array>={}): Uint8Array {
   const instrument = project.instruments[instrumentId];
   if (!instrument) throw new ArchiveError('invalid_content', `Instrument ${instrumentId} not found`);
   const graph = instrument.graphId ? project.graphs[instrument.graphId] : undefined;
+  const files:Record<string,Uint8Array>={};
+  for(const [path,bytes]of Object.entries(sourceFiles))files[`source/${assertSafeRelativePath(path)}`]=bytes;
+  const sourceRoot=Object.keys(files).length?'source/' as const:undefined;
+  files[DATA_FILE.fm1instrument]=json({instrument,graph,sourceRoot});
   return packArchive({
-    kind: 'fm1instrument', name: instrument.name, files: { [DATA_FILE.fm1instrument]: json({ instrument, graph }) },
+    kind: 'fm1instrument', name: instrument.name, files,
     provenance: instrument.provenance ? [instrument.provenance] : [], licenses: project.licenses,
   }).bytes;
 }
@@ -389,10 +393,13 @@ export interface ElementImport {
   assets: Asset[];
   /** Asset files to write into the project directory: relative path → bytes. */
   assetFiles: Record<string, Uint8Array>;
+  /** Validated source dependency snapshot remapped into an isolated modules/<new instrument id>/ directory. */
+  sourceFiles?: Record<string,Uint8Array>;
+  sourceRoot?:string;
   manifest: ArchiveManifest;
 }
 
-/** Parse + validate an element archive and re-id its contents for insertion into a project. */
+/** Validate an element archive and allocate fresh IDs. Instrument source snapshots move under a unique module directory; no archive contents are executed. Missing declared source files reject the import before writes. */
 export function importElement(bytes: Uint8Array, opts: { limits?: Partial<ArchiveLimits> } = {}): ElementImport {
   const { manifest, files } = unpackArchive(bytes, { limits: opts.limits });
   if (manifest.kind === 'fm1box') throw new ArchiveError('wrong_kind', 'This is a complete project archive; use project import instead');
@@ -419,6 +426,15 @@ export function importElement(bytes: Uint8Array, opts: { limits?: Partial<Archiv
     const graphId = b.graph ? newId('g') : undefined;
     out.graph = b.graph ? { ...b.graph, id: graphId! } : undefined;
     out.instrument = { ...b.instrument, id: newId('ins'), graphId, screenIds: [] };
+    if(b.sourceRoot){
+      out.sourceRoot=`modules/${out.instrument.id}`;out.sourceFiles={};
+      for(const [path,bytes]of Object.entries(files))if(path.startsWith('source/'))out.sourceFiles[`${out.sourceRoot}/${assertSafeRelativePath(path.slice(7))}`]=bytes;
+      if(out.instrument.sourceRef){
+        const refs=out.instrument.sourceRef.files.map(path=>assertSafeRelativePath(path));
+        for(const path of refs)if(!files[`source/${path}`])throw new ArchiveError('invalid_content',`Instrument dependency missing: ${path}`);
+        out.instrument.sourceRef={...out.instrument.sourceRef,files:refs.map(path=>`${out.sourceRoot}/${path}`)};
+      }
+    }
   } else if (manifest.kind === 'fm1screen') {
     const b = safe(ScreenBundle);
     takeAssets(b.assets);

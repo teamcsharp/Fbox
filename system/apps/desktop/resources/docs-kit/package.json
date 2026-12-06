@@ -1,0 +1,9 @@
+{
+  "name": "@fbox/documentation-viewer",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "main": "index.js",
+  "exports": "./index.js",
+  "description": "Product-independent browser documentation viewer with dynamic styles."
+}

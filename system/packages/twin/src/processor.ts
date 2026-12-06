@@ -6,15 +6,28 @@
  *   - no allocation: all buffers, rings and the event heap are created at init/boot; LCD / LEDs / meters /
  *     scope / recording / MIDI-out go into the shared state block (see shared.ts)
  *   - no blocking: no Atomics.wait, no I/O; the emulator's work per quantum is capped by a run budget, and a
- *     load guard shrinks that budget when the host cannot keep up (a counted short render, not a stall)
+ *     optional load guard can shrink that budget (off by default: shrinking causes audible starvation)
  *   - no postMessage per quantum: with a SharedArrayBuffer nothing is posted at all while running; without
  *     one, a single throttled (~30 Hz) frame message carries the same data (that fallback allocates)
- * The one exception is upstream's block JIT: compiling a hot block instantiates a tiny wasm module inside
+ * Converted source modules may allocate within their own code or session storage; they do not inherit
+ * a real-time allocation guarantee from this host.
+ * The one exception for the binary backend is upstream's block JIT: compiling a hot block instantiates a tiny wasm module inside
  * a render (bounded per render by `jitPerRender`, front-loaded in the first seconds). Boot with jit:false
  * for a strictly allocation-free audio thread at 2-4x the CPU cost.
  */
+import { ConvertedSession } from './converted-session';
 import { LevelMeter } from './audio.ts';
-import { Fm1Emulator, type Fm1Snapshot } from './emulator.ts';
+import { Fm1Emulator, type Fm1Snapshot, type EmulatorCheckpoint } from './emulator.ts';
+import { captureData, restoreData, type CheckpointData } from './checkpoint-data';
+
+/** Restart-only binary and host musical state, captured between complete audio quanta. */
+export interface ProcessorCheckpoint {
+  emulator: EmulatorCheckpoint;
+  session: CheckpointData;
+  runner: CheckpointData;
+  queue: CheckpointData;
+  musician: CheckpointData;
+}
 import { Musician, SessionRunner, SEQ_STEPS, packMidi } from './scheduler.ts';
 import { BinaryEmuSession, EV_MIDI, ProjectSimSession, type GraphProcessorLike, type SimProject, type TwinSession } from './session.ts';
 import { FLAG, H, M, OUT_SRC, allocateSharedBuffer, drainCommands, drainOut, drainRecording, mapSharedState, pushOut, pushRecording, pushScope, publishLcd, type SharedState } from './shared.ts';
@@ -29,7 +42,7 @@ export interface BootRequest {
   type: 'boot';
   seq: number;
   tier: FidelityTier;
-  /** binary-emu: the .fwsc package. */
+  /** binary-emu: FWSC package; source-wasm: explicitly selected compatible converted Wasm. */
   package?: ArrayBuffer | Uint8Array;
   /** project-sim: the project fields the audio side needs (graphs, instruments, controlMap) … */
   project?: SimProject;
@@ -52,6 +65,7 @@ export interface ConfigRequest {
   gain?: number; muted?: boolean; paused?: boolean; recording?: boolean;
   metronome?: boolean; clickGain?: number; beatsPerBar?: number; bpm?: number; sendClock?: boolean;
   seqEnabled?: boolean; seqChannel?: number; seqGate?: number; seqLength?: number; seqStepsPerBeat?: number;
+  /** Opt into lossy instruction-budget throttling. Default false preserves audio; true may cause gaps. */
   loadGuard?: boolean; timelineLoop?: boolean;
 }
 
@@ -67,6 +81,8 @@ export type WorkletRequest =
   | { type: 'timeline'; events: TimedMidi[]; play?: boolean }
   | { type: 'timeline-control'; command: 'play' | 'stop' }
   | { type: 'snapshot'; request: number }
+  | { type: 'checkpoint'; request: number }
+  | { type: 'resume-checkpoint'; request: number; checkpoint: ProcessorCheckpoint }
   | { type: 'restore'; request: number; snapshot: Fm1Snapshot }
   | { type: 'reset'; factory?: boolean }
   | { type: 'status'; request: number }
@@ -78,6 +94,7 @@ export type WorkletReply =
   | { type: 'booted'; seq: number; tier: FidelityTier; board: number; notes: string[]; restoredSectors: number }
   | { type: 'error'; seq?: number; request?: number; code: string; message: string; fatal?: boolean }
   | { type: 'snapshot'; request: number; snapshot: Fm1Snapshot }
+  | { type: 'checkpoint'; request: number; checkpoint: ProcessorCheckpoint }
   | { type: 'restored'; request: number }
   | { type: 'status'; request: number; status: unknown }
   | { type: 'frame'; header: Int32Array; meters: Float32Array; leds: Float32Array; lcd: Uint16Array | null; scope: Float32Array; rec: Float32Array | null; out: Int32Array | null };
@@ -97,7 +114,7 @@ export interface ProcessorHost {
   createGraphProcessor?: (plan: unknown) => GraphProcessorLike;
 }
 
-const TIER_CODE: Record<FidelityTier, number> = { 'project-sim': 1, 'binary-emu': 2, hardware: 3 };
+const TIER_CODE: Record<FidelityTier, number> = { 'project-sim': 1, 'binary-emu': 2, hardware: 3, 'source-wasm': 4 };
 /** The audio-thread load is timed on 1 quantum in this many (a power of two); overloads count sampled quanta. */
 export const LOAD_SAMPLE_EVERY = 16;
 
@@ -118,7 +135,9 @@ export class TwinProcessorCore {
   private muted = false;
   private paused = false;
   private recording = false;
-  private loadGuard = true;
+  // Preserve the core's bounded run-ahead budget. Cutting it on sampled callback spikes
+  // starves stock firmware even when the following callbacks have spare capacity.
+  private loadGuard = false;
   private budgetScale = 1;
   private loadEma = 0;
 
@@ -131,6 +150,7 @@ export class TwinProcessorCore {
   private worstMs = 0;
   private intervalQuanta = 0;
   private reportFrames = 0;
+  private displayFrames = 0;
   private lastLcdRevision = -1;
   private quantumStartFrame = 0;
   private fatal = false;
@@ -147,6 +167,7 @@ export class TwinProcessorCore {
 
   // ---- messages (not the audio callback: may allocate) ---------------------------------------------
 
+  /** Dispatch serialized controls and restart checkpoints; replies carry failures without discarding a healthy session. */
   async handleMessage(m: WorkletRequest): Promise<void> {
     try {
       switch (m.type) {
@@ -178,6 +199,24 @@ export class TwinProcessorCore {
         case 'timeline': if (this.musician) { this.musician.loadTimeline(m.events); if (m.play) this.musician.playTimeline(); } break;
         case 'timeline-control': if (this.musician) { if (m.command === 'play') this.musician.playTimeline(); else this.musician.stopTimeline(); } break;
         case 'snapshot': this.host.post({ type: 'snapshot', request: m.request, snapshot: this.requireSession().snapshot() }); break;
+        case 'checkpoint': {
+          if (!(this.session instanceof BinaryEmuSession) || !this.runner || !this.musician) throw Error('Exact restart checkpoints currently require original binary emulation.');
+          drainCommands(this.state, this);
+          this.host.post({ type: 'checkpoint', request: m.request, checkpoint: {
+            emulator: this.session.emulator.checkpoint(), session: captureData(this.session),
+            runner: captureData(this.runner), queue: captureData(this.runner.queue), musician: captureData(this.musician),
+          } });
+          break;
+        }
+        case 'resume-checkpoint': {
+          if (!(this.session instanceof BinaryEmuSession) || !this.runner || !this.musician) throw Error('No binary session to resume.');
+          const saved = m.checkpoint;
+          this.session.emulator.restoreCheckpoint(saved.emulator);
+          restoreData(this.session, saved.session); restoreData(this.runner, saved.runner);
+          restoreData(this.runner.queue, saved.queue); restoreData(this.musician, saved.musician);
+          this.afterReboot(); this.host.post({ type: 'restored', request: m.request });
+          break;
+        }
         case 'restore': this.requireSession().restore(m.snapshot); this.afterReboot(); this.host.post({ type: 'restored', request: m.request }); break;
         case 'reset': this.requireSession().reset({ factory: m.factory }); this.afterReboot(); break;
         case 'status': this.host.post({ type: 'status', request: m.request, status: this.session ? this.session.status() : null }); break;
@@ -194,16 +233,20 @@ export class TwinProcessorCore {
     return this.session;
   }
 
+  /** Build a session before replacing the old one; cap synchronous compilation bursts to four regions per render. */
   private boot(m: BootRequest): void {
     let session: TwinSession;
     let restoredSectors = 0;
     if (m.tier === 'binary-emu') {
       if (!this.wasm) throw Object.assign(new Error('The emulator core was not delivered to the audio thread (init without wasm)'), { code: 'no_core' });
       if (!m.package) throw Object.assign(new Error('boot: binary-emu needs a .fwsc package'), { code: 'invalid_input' });
-      const emu = Fm1Emulator.createSync(this.wasm, { jit: m.jit !== false, jitPerRender: 16, ahead: m.ahead ?? 1024, now: this.host.now });
+      const emu = Fm1Emulator.createSync(this.wasm, { jit: m.jit !== false, jitPerRender: 4, ahead: m.ahead ?? 1024, now: this.host.now });
       const pkg = m.package instanceof Uint8Array ? m.package : new Uint8Array(m.package);
       restoredSectors = emu.bootPackage(pkg, { mhz: m.mhz, flashImage: m.flashImage, lcdTimed: m.lcdTimed, flashPart: m.flashPart }).restoredSectors;
       session = new BinaryEmuSession(emu);
+    } else if (m.tier === 'source-wasm') {
+      if (!m.package) throw new Error('Converted playback requires an explicitly selected .wasm file.');
+      session = new ConvertedSession(m.package instanceof Uint8Array ? m.package : new Uint8Array(m.package));
     } else if (m.tier === 'project-sim') {
       const make = this.host.createGraphProcessor;
       if (!make) throw Object.assign(new Error('Project simulation audio is unavailable: @fm1box/instruments/worklet is not bundled into the audio worklet'), { code: 'tier_unavailable' });
@@ -239,8 +282,10 @@ export class TwinProcessorCore {
     this.host.post({ type: 'booted', seq: m.seq, tier: session.tier, board: status.board, notes: status.notes, restoredSectors });
   }
 
+  /** Clear source-specific display cadence and overload history, then immediately publish the new source. */
   private afterReboot(): void {
     this.lastLcdRevision = -1;
+    this.displayFrames = 0; this.reportFrames = 0;
     this.meterL.reset(); this.meterR.reset();
     this.overloads = 0; this.throttled = 0;
     this.publish(true);
@@ -337,11 +382,30 @@ export class TwinProcessorCore {
     this.quanta++;
     this.frames += frames;
     this.intervalQuanta++;
+    // Shared LCD delivery has its own 60 Hz cadence; telemetry and fallback messages stay at 30 Hz.
+    this.displayFrames += frames;
+    if (this.state.shared && this.displayFrames >= host.sampleRate / 60) {
+      this.displayFrames %= host.sampleRate / 60;
+      this.publishDisplay(false);
+    }
     this.reportFrames += frames;
     if (this.reportFrames >= host.sampleRate / 30) {
       this.reportFrames = 0;
       this.publish(false);
     }
+  }
+
+  /** Publish changed RGB565 pixels through the seqlock without copying meters/scope or posting messages.
+   * Returns whether a frame was copied. Forced boot/reset publishes also replace stale-source pixels.
+   * Firmware revisions include partial LCD writes; this is a delivery cadence, not invented animation. */
+  private publishDisplay(force: boolean): boolean {
+    const session = this.session;
+    if (!session) return false;
+    const revision = session.lcdRevision();
+    if (!force && revision === this.lastLcdRevision) return false;
+    publishLcd(this.state, session.lcd(), revision);
+    this.lastLcdRevision = revision;
+    return true;
   }
 
   /** Copy LCD / LEDs / counters into the state block; in fallback mode also post them (throttled by the caller). */
@@ -350,8 +414,7 @@ export class TwinProcessorCore {
     let flags = 0;
     let lcdChanged = false;
     if (session) {
-      const revision = session.lcdRevision();
-      if (revision !== this.lastLcdRevision || force) { publishLcd(state, session.lcd(), revision); this.lastLcdRevision = revision; lcdChanged = true; }
+      if (force || !state.shared) lcdChanged = this.publishDisplay(force);
       state.leds.set(session.leds());
       Atomics.add(h, H.LED_SEQ, 1);
       flags |= FLAG.BOOTED;

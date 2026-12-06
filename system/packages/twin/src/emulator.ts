@@ -14,6 +14,17 @@
  * (https://github.com/joakimeriksson/fm1-emu, MIT, Copyright (c) 2026 Joakim Eriksson).
  */
 import { CORE_LED_COUNT, CORE_POT_MAX, FM1_CONTROL_BINDINGS, indexBindings, type ControlBinding } from './controls.ts';
+import { captureData, restoreData, type CheckpointData } from './checkpoint-data';
+
+/** Same-core restart image, distinct from the public flash-only snapshot format. */
+export interface EmulatorCheckpoint {
+  package: Uint8Array;
+  bootOptions: BootOptions;
+  memory: Uint8Array;
+  jit: { code: Uint8Array; slot: number; hRead: number; hWrite: number; hOp: number }[];
+  fields: CheckpointData;
+  stats: CheckpointData;
+}
 
 export const LCD_WIDTH = 240;
 export const LCD_HEIGHT = 240;
@@ -174,6 +185,16 @@ function toBytes(src: Uint8Array | ArrayBuffer): Uint8Array {
   return src instanceof Uint8Array ? src : new Uint8Array(src);
 }
 
+/** Original firmware CPU/peripheral host.
+ * `checkpoint(): EmulatorCheckpoint` captures a booted machine's full linear memory, package,
+ * boot options, JIT module bytes/table slots and scalar host fields between Wasm calls. It allocates
+ * and throws when no package is booted; it performs no disk/device I/O.
+ * `restoreCheckpoint(saved: EmulatorCheckpoint): void` replaces the instance with the saved heap
+ * and reconstructs compiled functions, rejecting mismatched package identity, invalid bounds or
+ * incompatible field types. The host MUST verify identical executable-core SHA-256 before calling.
+ * These internal same-core restart methods preserve CPU/RAM/LCD/audio state and are distinct from
+ * the portable flash-only snapshot/restore methods. Never accept arbitrary memory images from a
+ * firmware download or treat this checkpoint as a firmware package. */
 export class Fm1Emulator {
   private x!: CoreExports;
   private readonly module: WebAssembly.Module;
@@ -184,6 +205,7 @@ export class Fm1Emulator {
   private aheadFrames: number;
   private readonly jitStats: JitStats & { enabled: boolean } = { enabled: false, regions: 0, failed: 0, bytes: 0, tableSlots: 0, compileMs: 0, compileMaxMs: 0, error: '' };
   private nextSlot = -1;
+  private jitImages: EmulatorCheckpoint['jit'] = [];
 
   private pkg: Uint8Array | null = null;
   private pkgFnv = '';
@@ -244,6 +266,7 @@ export class Fm1Emulator {
           if (this.nextSlot < 0 || this.nextSlot >= table.length) { this.nextSlot = table.length; table.grow(256); }
           const slot = this.nextSlot++;
           table.set(slot, run as unknown as Function);
+          this.jitImages.push({ code, slot, hRead, hWrite, hOp });
           stats.regions++; stats.bytes += len; stats.tableSlots = table.length;
           return slot;
         } catch (err) {
@@ -258,6 +281,7 @@ export class Fm1Emulator {
       },
     };
     this.nextSlot = -1;
+    this.jitImages = [];
     this.x = new WebAssembly.Instance(this.module, { env }).exports as unknown as CoreExports;
     this.x.fm1_jit(this.jitOn ? 1 : 0, this.jitPerRender);
     this.x.fm1_ahead(this.aheadFrames);
@@ -438,6 +462,39 @@ export class Fm1Emulator {
   }
 
   // ---- flash / snapshots ------------------------------------------------------------------------
+
+  /** Capture CPU/RAM/peripherals, LCD, flash, audio queue and compiled JIT slots at an export boundary.
+   * Only restore against the exact same core bytes (verified by the host), never as a portable firmware format. */
+  checkpoint(): EmulatorCheckpoint {
+    if (!this.booted) throw new EmulatorError('no_session', 'No firmware is running.');
+    return { package: this.pkg!.slice(), bootOptions: structuredClone(this.bootOpts), memory: new Uint8Array(this.x.memory.buffer).slice(), jit: structuredClone(this.jitImages),
+      fields: captureData(this, ['pkg', 'memBuffer', 'viewL', 'viewR', 'viewLcd', 'viewLeds', 'blankLcd']), stats: captureData(this.jitStats) };
+  }
+
+  /** Restore a trusted same-core image into a fresh instance; rebuild function-table slots before executing it.
+   * The package must already be booted and match the checkpoint. Rejects invalid bounds or package identity. */
+  restoreCheckpoint(saved: EmulatorCheckpoint): void {
+    if (saved.fields.pkgFnv !== this.pkgFnv || !saved.memory.byteLength || saved.memory.byteLength % 65536 || saved.memory.byteLength > 256 * 1024 * 1024) throw Error('Incompatible emulator checkpoint.');
+    this.instantiate();
+    const x = this.x, pages = (saved.memory.byteLength - x.memory.buffer.byteLength) / 65536;
+    if (pages < 0) throw Error('Checkpoint memory is smaller than this core.');
+    if (pages) x.memory.grow(pages);
+    new Uint8Array(x.memory.buffer).set(saved.memory);
+    const table = x.__indirect_function_table;
+    for (const entry of saved.jit) {
+      if (!Number.isInteger(entry.slot) || entry.slot < 0 || entry.slot > 1_000_000) throw Error('Invalid saved JIT slot.');
+      if (entry.slot >= table.length) table.grow(entry.slot + 1 - table.length);
+      const imports = { env: { memory: x.memory, h_read: table.get(entry.hRead), h_write: table.get(entry.hWrite), h_op: table.get(entry.hOp) } };
+      table.set(entry.slot, new WebAssembly.Instance(new WebAssembly.Module(entry.code as unknown as BufferSource), imports).exports.run as Function);
+    }
+    // Reserve unused slots too: nextSlot may point into the prior growth block.
+    const slots = Number(saved.stats.tableSlots);
+    if (slots > table.length) table.grow(slots - table.length);
+    restoreData(this, saved.fields); restoreData(this.jitStats, saved.stats);
+    this.jitImages = structuredClone(saved.jit);
+    this.bootOpts = structuredClone(saved.bootOptions);
+    this.memBuffer = null; this.viewLcd = null; this.refreshViews();
+  }
 
   /** Copy of the full 1 MiB flash image. */
   flashImage(): Uint8Array {

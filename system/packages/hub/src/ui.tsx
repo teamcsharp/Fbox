@@ -13,6 +13,7 @@ import { create } from 'zustand';
 import { callTool, getBridge, getDialog, invokeTool, listWorkbenchTabs, registerDialog, registerPanels, registerWorkbenchTab, useBridgeEvent, useDialog, type WorkbenchTab } from '@fm1box/editor/ui';
 import { HUB_ATTRIBUTION } from './catalog';
 import { parseMarkdown, type DocsComparison, type MdBlock, type OutlineItem } from './docs';
+import type { DocumentTree } from './doc-tree';
 import type { FwscSummary } from './fwsc';
 import { CAPABILITY_INFO, SOURCE_LABEL, type CapabilityInfo, type FirmwareRecord, type FirmwareSummary, type SourceId } from './model';
 import { installDocsMediaLookup, loadMediaList, mediaCss, MediaRefreshButton, MediaThumb, ProductPage, refreshMedia, useHubMedia } from './media-ui';
@@ -1184,6 +1185,7 @@ export function CompareView({ cmp }: { cmp: Compare }) {
   );
 }
 
+/** Load a firmware's stored document tree, fetch public chapters and expose failures and paginated study text. */
 function DocsTab({ firmwareId }: { firmwareId: string }) {
   const [docs, setDocs] = useState<DocRow[] | null>(null);
   const [docId, setDocId] = useState<string | null>(null);
@@ -1193,9 +1195,13 @@ function DocsTab({ firmwareId }: { firmwareId: string }) {
   const [other, setOther] = useState('');
   const [matches, setMatches] = useState<FirmwareSummary[]>([]);
   const [cmp, setCmp] = useState<Compare | null>(null);
+  const [collection,setCollection]=useState<DocumentTree|null>(null);
+  const [manualUrl,setManualUrl]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
+  const [treeQuery,setTreeQuery]=useState(''),[treeMatches,setTreeMatches]=useState<Array<{id:string;title:string;snippet:string}>>([]);
+  /** Refresh cached documents and their discovery report after collection or export. */
   const list = async (): Promise<void> => {
-    const r = await invokeTool<{ docs: DocRow[] }>('hub.docs.list', { id: firmwareId });
-    if (r.ok) { setDocs(r.data.docs); setDocId((cur) => cur ?? r.data.docs.find((d) => d.kind === 'readme' && d.stored)?.id ?? r.data.docs[0]?.id ?? null); } else setNote({ tone: 'danger', text: r.error.message });
+    const r = await invokeTool<{ docs: DocRow[];collection:DocumentTree|null }>('hub.docs.list', { id: firmwareId });
+    if (r.ok) { setDocs(r.data.docs);setCollection(r.data.collection);setRevision(n=>n+1); setDocId((cur) => cur ?? r.data.docs.find((d) => d.kind === 'readme' && d.stored)?.id ?? r.data.docs[0]?.id ?? null); } else setNote({ tone: 'danger', text: r.error.message });
   };
   useEffect(() => { setDocs(null); setDocId(null); setCmp(null); void list(); }, [firmwareId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -1203,7 +1209,8 @@ function DocsTab({ firmwareId }: { firmwareId: string }) {
     let alive = true;
     void invokeTool<DocRead>('hub.docs.read', { id: firmwareId, docId, maxChars: 200000 }).then((r) => { if (alive) { if (r.ok) setDoc(r.data); else { setDoc(null); setNote({ tone: 'danger', text: r.error.message }); } } });
     return () => { alive = false; };
-  }, [firmwareId, docId]);
+  }, [firmwareId, docId, revision]);
+  useEffect(()=>{let alive=true;const timer=setTimeout(()=>{if(!treeQuery.trim()){setTreeMatches([]);return;}void invokeTool<{matches:Array<{id:string;title:string;snippet:string}>}>('hub.docs.search',{id:firmwareId,query:treeQuery}).then(r=>{if(alive&&r.ok)setTreeMatches(r.data.matches);});},250);return()=>{alive=false;clearTimeout(timer);};},[firmwareId,treeQuery,revision]);
   useEffect(() => {
     if (other.trim().length < 2) { setMatches([]); return; }
     let alive = true;
@@ -1217,12 +1224,15 @@ function DocsTab({ firmwareId }: { firmwareId: string }) {
     setNote(r.ok ? { tone: 'ok', text: ok(r.data) } : { tone: 'danger', text: `${r.error.message}${r.error.hint ? ` — ${r.error.hint}` : ''}` });
     if (r.ok) await list();
   };
-  return <DocsView docs={docs} docId={docId} doc={doc} blocks={blocks} find={find} hits={hits} note={note} other={other} matches={matches} cmp={cmp}
+  return <><div className="fm-toolbar"><input className="fm-input" aria-label="Additional manual URL" title="Supply a public manual URL when the catalogue has no documentation link. Its reachable chapters will be collected." placeholder="Additional manual URL (optional)" value={manualUrl} onChange={e=>setManualUrl(e.target.value)}/><input className="fm-input" aria-label="Search document tree" title="Search the full stored text of every readable document, including chapters not currently open. PDF/DOCX attachments are listed for external reading." placeholder="Search all documents" value={treeQuery} onChange={e=>setTreeQuery(e.target.value)}/><button className="fm-btn" disabled={!doc?.text||busy} title="Save a reusable visual style from this cached document. Select a passage first to capture that section's structure. Open Documentation styles to preview, edit, apply or export it." onClick={()=>void run('docs.style.capture',{firmwareId,docId,selection:window.getSelection()?.toString().trim()||undefined},d=>`Saved ${d.name}. Open Help → Documentation styles to preview and reuse it.`)}>Save this style</button></div>
+    {!!treeQuery&&<div role="status">{treeMatches.length} matching documents{treeMatches.map(m=><button className="fm-btn" key={m.id} title={m.snippet} onClick={()=>{setDocId(m.id);setFind(treeQuery);}}>{m.title}</button>)}</div>}
+    <DocsView docs={docs} docId={docId} doc={doc} blocks={blocks} find={find} hits={hits} note={note} other={other} matches={matches} cmp={cmp} collection={collection} busy={busy}
     onDoc={(id) => { setDocId(id); setCmp(null); }} onFind={setFind} onOther={setOther}
-    onCollect={() => void run('hub.docs.collect', { id: firmwareId }, (d) => `Stored ${d.stored.length} document(s)${d.skipped.length ? `; skipped ${d.skipped.map((s: any) => `${s.title} (${s.reason})`).join(', ')}` : ''}.`)}
+    onCollect={()=>void(async()=>{setBusy(true);setNote({tone:'warn',text:'Discovering and fetching the public document tree…'});try{const r=await invokeTool<any>('hub.docs.collect',{id:firmwareId,urls:manualUrl.trim()?[manualUrl.trim()]:undefined});if(r.ok){setNote({tone:r.data.collection.complete?'ok':'warn',text:`Stored ${r.data.stored.length} documents. ${r.data.collection.complete?'Discovered public tree collected.':'Collection incomplete; see the tree for unavailable pages and limits.'}`});await list();}else setNote({tone:'danger',text:r.error.message});}finally{setBusy(false);}})()}
+    onLoadMore={()=>void(async()=>{if(!docId||!doc?.text)return;const r=await invokeTool<DocRead>('hub.docs.read',{id:firmwareId,docId,offset:doc.text.length,maxChars:200000});if(r.ok)setDoc({...r.data,text:doc.text+r.data.text});})()}
     onExport={(format) => void run('hub.docs.export', { id: firmwareId, format }, (d) => `Exported ${d.documents} document(s) to ${d.path} in the project.`)}
     onCompare={(id) => void invokeTool<Compare>('hub.docs.compare', { a: firmwareId, b: id }).then((r) => { if (r.ok) { setCmp(r.data); setMatches([]); } else setNote({ tone: 'danger', text: r.error.message }); })}
-    onCloseCompare={() => setCmp(null)} />;
+    onCloseCompare={() => setCmp(null)} /></>;
 }
 
 /** A message under the Documentation toolbar; a plain string is shown as a warning. */
@@ -1233,7 +1243,7 @@ export type DocsNote = { tone: 'ok' | 'warn' | 'danger'; text: string };
  * project's reports/ folder, and the side-by-side comparison with another firmware's documentation.
  */
 export function DocsView(p: {
-  docs: DocRow[] | null; docId: string | null; doc: DocRead | null; blocks: readonly MdBlock[]; find: string; hits: number; note: DocsNote | string | null; other: string; matches: FirmwareSummary[]; cmp: Compare | null;
+  docs: DocRow[] | null; docId: string | null; doc: DocRead | null; blocks: readonly MdBlock[]; find: string; hits: number; note: DocsNote | string | null; other: string; matches: FirmwareSummary[]; cmp: Compare | null; collection?:DocumentTree|null;busy?:boolean;onLoadMore?:()=>void;
   onDoc: (id: string) => void; onFind: (s: string) => void; onOther: (s: string) => void; onCollect: () => void; onExport: (f: 'folder' | 'zip') => void; onCompare: (id: string) => void; onCloseCompare: () => void;
 }) {
   if (!p.docs) return <div className="fm-empty">Collecting documentation…</div>;
@@ -1242,7 +1252,7 @@ export function DocsView(p: {
   return (
     <div className="hub-tab hub-docs">
       <div className="fm-toolbar hub-actions">
-        <button type="button" className="fm-btn" onClick={p.onCollect} title="Fetch the README and linked documents from hosts fBox may fetch from"><Download size={14} /> Fetch documents</button>
+        <button type="button" className="fm-btn" disabled={p.busy} onClick={p.onCollect} title="Discover public manual chapters and repository documentation recursively. Store the tree for offline study and report missing or blocked pages. Wait while an active collection finishes."><Download size={14} /> {p.busy?'Fetching tree…':'Fetch documents'}</button>
         <button type="button" className="fm-btn" title="Copy this firmware's stored documents, with an index of origins, revisions and licences, into the project's reports/firmware-docs/ folder" onClick={() => p.onExport('folder')}><FolderDown size={14} /> Export folder</button>
         <button type="button" className="fm-btn" title="Write the same export as one zip file under the project's reports/firmware-docs/" onClick={() => p.onExport('zip')}>Export zip</button>
         <div className="hub-search"><Search size={14} /><input className="fm-input" type="search" placeholder="Find in document" aria-label="Find in document" title="Highlight every occurrence of this text in the open document" value={p.find} onChange={(e) => p.onFind(e.target.value)} /></div>
@@ -1258,8 +1268,9 @@ export function DocsView(p: {
       ) : (
         <div className="hub-docs-body hub-docs-cols">
           <nav className="hub-doclist" aria-label="Documents">
+            {p.collection&&<><div className="fm-section-title" title="Coverage describes discovered public pages, not private or undisclosed manuals.">Document tree — {p.collection.complete?'collected':'incomplete'}</div>{p.collection.notes.map((n,i)=><p className="fm-muted" key={i}>{n}</p>)}<DocumentTreeView collection={p.collection} selected={p.docId} onDoc={p.onDoc}/></>}
             <div className="fm-list">
-              {p.docs.map((d) => (
+              {p.docs.filter(d=>!p.collection?.nodes.some(n=>n.id===d.id)).map((d) => (
                 <button type="button" key={d.id} className={cx('fm-list-item', d.id === p.docId && 'is-selected')} onClick={() => p.onDoc(d.id)} title={`${d.origin}${d.revision ? ` @ ${d.revision}` : ''}`}>
                   <FileText size={13} /> <span className="fm-ellipsis fm-grow">{d.title}</span> <span className={cx('fm-badge', d.stored ? 'fm-badge-muted' : 'fm-badge-warn')}>{d.stored ? d.kind : 'link'}</span>
                 </button>
@@ -1272,12 +1283,25 @@ export function DocsView(p: {
             {p.doc && <div className="fm-muted hub-text">{p.doc.title} · from <span className="fm-code">{p.doc.provenance.origin}</span>{p.doc.provenance.revision ? ` @ ${p.doc.provenance.revision.slice(0, 12)}` : ''}{p.doc.provenance.license ? ` · ${p.doc.provenance.license}` : ''}</div>}
             {p.doc && p.doc.text === null && <div className="fm-empty"><div className="fm-empty-text">{p.doc.note}</div><div className="fm-code hub-url">{p.doc.path ?? p.doc.url}</div></div>}
             {p.doc?.text != null && <MarkdownView blocks={p.blocks} highlight={p.find} />}
-            {p.doc?.truncated && <div className="fm-muted">Showing the first part of {p.doc.totalChars} characters.</div>}
+            {p.doc?.truncated && <div className="fm-muted">Showing {p.doc.text?.length} of {p.doc.totalChars} characters. <button className="fm-btn" title="Append the next part of this stored document without discarding the text already loaded" onClick={p.onLoadMore}>Load more text</button></div>}
           </article>
         </div>
       )}
     </div>
   );
+}
+
+/** Render discovery parent/child relationships with accessible expandable branches and explicit failure reasons.
+ * Documents are selected by stable cache id; unresolved nodes remain visible and cannot open nonexistent files.
+ */
+function DocumentTreeView({collection,selected,onDoc}:{collection:DocumentTree;selected:string|null;onDoc:(id:string)=>void}){
+  /** Render one branch with a cycle guard for older or externally modified cache manifests. */
+  const branch=(parent:string|null,seen:Set<string>):ReactNode=>collection.nodes.filter(n=>n.parentId===parent).map(n=>{
+    if(seen.has(n.id))return null;const next=new Set(seen).add(n.id);const children=collection.nodes.some(c=>c.parentId===n.id);
+    const item=<><button className={cx('fm-list-item',selected===n.id&&'is-selected')} disabled={n.status!=='stored'} title={`${n.url}\n${n.reason??'Open cached document'}`} onClick={()=>onDoc(n.id)}><FileText size={12}/>{n.title} <small>{n.status}</small></button>{n.reason&&<small className="fm-muted">{n.reason}</small>}</>;
+    return children?<details key={n.id} open title="Expand or collapse this document's discovered chapters"><summary>{item}</summary><div style={{paddingLeft:12}}>{branch(n.id,next)}</div></details>:<div key={n.id}>{item}</div>;
+  });
+  return <div aria-label="Document tree">{branch(null,new Set())}</div>;
 }
 
 // ---------------------------------------------------------------------------------------------

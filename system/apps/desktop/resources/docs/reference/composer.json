@@ -2,6 +2,34 @@
  "package": "@fm1box/composer",
  "modules": [
   {
+   "file": "packages/composer/src/SourceWorkspace.tsx",
+   "symbols": [
+    {
+     "name": "SourceWorkspace",
+     "kind": "function",
+     "line": 5,
+     "documented": true,
+     "summary": "Original source editor. Saves keep previous versions; analysis never executes upstream scripts.",
+     "signature": "function SourceWorkspace({onDissect}:{onDissect:()=>void})",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/SystemMap.tsx",
+   "symbols": [
+    {
+     "name": "FirmwareSystemMap",
+     "kind": "function",
+     "line": 11,
+     "documented": true,
+     "summary": "Inspect the current firmware source graph alongside playback; runtime input and inferred handlers remain distinct.",
+     "signature": "function FirmwareSystemMap()",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "packages/composer/src/adapters.ts",
    "symbols": [
     {
@@ -116,6 +144,38 @@
      "summary": "A C identifier prefix for a new element, unique among `taken`.",
      "signature": "function uniquePrefix(seed: string, taken: Iterable<string>): string",
      "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/control-follow.ts",
+   "symbols": [
+    {
+     "name": "ControlNode",
+     "kind": "interface",
+     "line": 2,
+     "documented": true,
+     "summary": "Source node subset used to suggest input handlers without claiming a runtime call trace.",
+     "signature": "interface ControlNode",
+     "tags": []
+    },
+    {
+     "name": "controlCandidates",
+     "kind": "function",
+     "line": 7,
+     "documented": true,
+     "summary": "Rank explicit mapping targets first, then source-handler naming evidence. Empty means no known match.",
+     "signature": "function controlCandidates(nodes:ControlNode[],input:{controlId:string;label:string},references:string[]=[]):Array<{id:string;reason:string}>",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "nodes Scanned source nodes. @param input Observed device control id and label."
+      },
+      {
+       "tag": "param",
+       "text": "references Explicit project control-map targets, which may still represent recovered approximations."
+      }
+     ]
     }
    ]
   },
@@ -614,7 +674,7 @@
     {
      "name": "IndexEntry",
      "kind": "interface",
-     "line": 33,
+     "line": 34,
      "documented": true,
      "summary": "One analysis of the anatomy cache index (the fields the composer reads).",
      "signature": "interface IndexEntry",
@@ -623,7 +683,7 @@
     {
      "name": "AnatomyLike",
      "kind": "interface",
-     "line": 36,
+     "line": 37,
      "documented": true,
      "summary": "What the composer needs of the anatomy service (the app passes its AnatomyService).",
      "signature": "interface AnatomyLike",
@@ -632,7 +692,7 @@
     {
      "name": "ComposerOptions",
      "kind": "interface",
-     "line": 42,
+     "line": 43,
      "documented": true,
      "summary": "Options of {@link registerComposerTools}.",
      "signature": "interface ComposerOptions",
@@ -641,7 +701,7 @@
     {
      "name": "FirmwareInfo",
      "kind": "interface",
-     "line": 55,
+     "line": 56,
      "documented": true,
      "summary": "Compact firmware summary the composer works with.",
      "signature": "interface FirmwareInfo",
@@ -650,7 +710,7 @@
     {
      "name": "ComposerService",
      "kind": "class",
-     "line": 64,
+     "line": 65,
      "documented": true,
      "summary": "The composer service: plans, composition, generation, copying, reimplementation and verification.",
      "signature": "class ComposerService",
@@ -659,7 +719,7 @@
     {
      "name": "composerTools",
      "kind": "function",
-     "line": 635,
+     "line": 641,
      "documented": true,
      "summary": "The composer.* tool definitions bound to a service.",
      "signature": "function composerTools(s: ComposerService): ToolDef[]",
@@ -668,10 +728,51 @@
     {
      "name": "registerComposerTools",
      "kind": "function",
-     "line": 820,
+     "line": 832,
      "documented": true,
      "summary": "Register the composer.* tools; returns the service.",
      "signature": "function registerComposerTools(registry: ToolRegistry, host: HostServices, options: ComposerOptions = {}): ComposerService",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/composer/src/starters.ts",
+   "symbols": [
+    {
+     "name": "STARTER_TEMPLATES",
+     "kind": "const",
+     "line": 7,
+     "documented": true,
+     "summary": "Offline starter catalogue. These are native designs, not copied engines or recovered firmware.",
+     "signature": "const STARTER_TEMPLATES",
+     "tags": []
+    },
+    {
+     "name": "createStarterProject",
+     "kind": "function",
+     "line": 15,
+     "documented": true,
+     "summary": "Create a complete independent project; all graphs, widgets and control bindings remain editable.",
+     "signature": "function createStarterProject(templateId: string, name: string): Project",
+     "tags": []
+    },
+    {
+     "name": "createStudioDemo",
+     "kind": "function",
+     "line": 64,
+     "documented": true,
+     "summary": "Complete native demo: playable DSP, parameter mappings, screen flow and animated transitions.",
+     "signature": "function createStudioDemo(name='fBox studio demo'):Project",
+     "tags": []
+    },
+    {
+     "name": "inspectStarterProject",
+     "kind": "function",
+     "line": 85,
+     "documented": true,
+     "summary": "Dissect the current editable design, including any edits made since template creation.",
+     "signature": "function inspectStarterProject(project: Project)",
      "tags": []
     }
    ]
@@ -682,7 +783,7 @@
     {
      "name": "composerCss",
      "kind": "const",
-     "line": 18,
+     "line": 21,
      "documented": true,
      "summary": "Stylesheet of the composer panels (injected once by the shell).",
      "signature": "const composerCss",
@@ -691,7 +792,7 @@
     {
      "name": "DRAG_TYPE",
      "kind": "const",
-     "line": 63,
+     "line": 66,
      "documented": true,
      "summary": "Drag payload of an element (dataTransfer type).",
      "signature": "const DRAG_TYPE",
@@ -700,7 +801,7 @@
     {
      "name": "verdictTone",
      "kind": "function",
-     "line": 66,
+     "line": 69,
      "documented": true,
      "summary": "Badge tone of a portability verdict.",
      "signature": "function verdictTone(v: string | null | undefined): BadgeTone",
@@ -709,7 +810,7 @@
     {
      "name": "verdictTitle",
      "kind": "function",
-     "line": 70,
+     "line": 73,
      "documented": true,
      "summary": "One-line meaning of a verdict, for tooltips.",
      "signature": "function verdictTitle(v: string | null | undefined): string",
@@ -718,7 +819,7 @@
     {
      "name": "ElementCard",
      "kind": "function",
-     "line": 92,
+     "line": 95,
      "documented": true,
      "summary": "One extractable element: name, kind, licence and verdict badges; draggable onto the board.",
      "signature": "function ElementCard({ el, firmwareKey, selected, onSelect, onAdd }: { el: ElementRow; firmwareKey: string; selected?: boolean; onSelect?: () => void; onAdd?: () => void })",
@@ -727,7 +828,7 @@
     {
      "name": "ConflictRow",
      "kind": "function",
-     "line": 114,
+     "line": 117,
      "documented": true,
      "summary": "A conflict with its one-click resolutions.",
      "signature": "function ConflictRow({ c, onResolve }: { c: Conflict; onResolve: (action: string, value?: string | number) => void })",
@@ -736,7 +837,7 @@
     {
      "name": "BudgetView",
      "kind": "function",
-     "line": 127,
+     "line": 130,
      "documented": true,
      "summary": "Budget impact bars (estimates are inferred until a build measures them).",
      "signature": "function BudgetView({ b }: { b: AnalyzeResult['budget'] })",
@@ -745,7 +846,7 @@
     {
      "name": "OriginalField",
      "kind": "function",
-     "line": 144,
+     "line": 147,
      "documented": true,
      "summary": "The original firmware package a source element is regression-tested against (Enter saves).",
      "signature": "function OriginalField({ element, onSave }: { element: CompositionElement; onSave: (path: string) => void })",
@@ -754,7 +855,7 @@
     {
      "name": "ComposerPanel",
      "kind": "function",
-     "line": 158,
+     "line": 161,
      "documented": true,
      "summary": "Composer board: favourites, element browser, composition with conflicts, licences, budget and verification.",
      "signature": "function ComposerPanel()",
@@ -763,7 +864,7 @@
     {
      "name": "ComposeTab",
      "kind": "function",
-     "line": 343,
+     "line": 358,
      "documented": true,
      "summary": "Workbench tab \"Compose\": the firmware's extractable elements with \"Add to composition\".",
      "signature": "function ComposeTab({ firmwareId }: { firmwareId: string })",
@@ -772,7 +873,7 @@
     {
      "name": "registerComposerUi",
      "kind": "function",
-     "line": 362,
+     "line": 377,
      "documented": true,
      "summary": "Register the composer board (deployment workspace, centre) and the Firmware Workbench tab \"Compose\".",
      "signature": "function registerComposerUi(): void",

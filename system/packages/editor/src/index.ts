@@ -38,8 +38,10 @@ export interface ProjectSnapshot {
   project: Project | null;
   /** Monotonic edit counter of the main-process store (bumps on apply, undo and redo). */
   revision: number;
-  /** File on disk, or null for a project that has never been saved. */
+  /** Working directory (temporary scratch directory until explicit Save), or null when closed. */
   path: string | null;
+  /** True until explicit Save promotes this working copy into the workspace. */
+  temporary?: boolean;
   canUndo: boolean;
   canRedo: boolean;
 }

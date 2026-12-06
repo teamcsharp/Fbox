@@ -1,0 +1,22 @@
+{
+  "ranAt": "2026-12-02T23:26:34.691Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "53-shared-firmware-cache.e2e.mjs",
+      "name": "shared versions and offline starter reuse",
+      "status": "PASS",
+      "durationMs": 67532,
+      "metrics": {
+        "clients": 2,
+        "entries": 11,
+        "binaryReadable": true,
+        "sourceStarter": true,
+        "offlineMirror": true,
+        "shared": "\\\\10.89.1.125\\QuickSwap\\fBox\\cache"
+      },
+      "error": null
+    }
+  ]
+}

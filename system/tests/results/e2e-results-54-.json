@@ -1,0 +1,24 @@
+{
+  "ranAt": "2026-12-03T00:48:48.460Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "54-music-pip.e2e.mjs",
+      "name": "media tracks, scores and Big Screen PiP",
+      "status": "PASS",
+      "durationMs": 142805,
+      "metrics": {
+        "stems": 4,
+        "stemPreview": true,
+        "score": true,
+        "midi": true,
+        "pip": true,
+        "livePixels": true,
+        "keyboard": true,
+        "noHardwareFlash": true
+      },
+      "error": null
+    }
+  ]
+}

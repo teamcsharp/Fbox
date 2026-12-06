@@ -48,12 +48,35 @@
    ]
   },
   {
+   "file": "apps/desktop/src/main/diagnostics.ts",
+   "symbols": [
+    {
+     "name": "captureDiagnosticOutput",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "Capture bounded application/tool/renderer output for later profile exports. Does not inspect files or secrets and does not execute text.",
+     "signature": "function captureDiagnosticOutput(source: string, text: string): void",
+     "tags": []
+    },
+    {
+     "name": "registerDiagnostics",
+     "kind": "function",
+     "line": 22,
+     "documented": true,
+     "summary": "Register terminal job control, transcript/export and live profile tools. Jobs survive panel closure, are bounded, and stop on app shutdown.",
+     "signature": "function registerDiagnostics(registry: ToolRegistry, host: HostServices, onQuit: (fn: () => Promise<void>) => void): void",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "apps/desktop/src/main/docs.ts",
    "symbols": [
     {
      "name": "htmlToPdf",
      "kind": "function",
-     "line": 83,
+     "line": 84,
      "documented": true,
      "summary": "Print self-contained HTML to PDF in an offscreen, sandboxed window with JavaScript disabled.",
      "signature": "async function htmlToPdf(html: string, opts: { landscape?: boolean } = {}): Promise<Buffer>",
@@ -62,10 +85,124 @@
     {
      "name": "registerDocsTools",
      "kind": "function",
-     "line": 104,
+     "line": 105,
      "documented": true,
      "summary": "Register the app.* documentation tools. `registry` is also used to read the open project and settings.",
      "signature": "function registerDocsTools(registry: ToolRegistry, deps: { resourcesDir: string }): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/firmware-cache.ts",
+   "symbols": [
+    {
+     "name": "DEFAULT_FIRMWARE_SHARE",
+     "kind": "const",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "const DEFAULT_FIRMWARE_SHARE",
+     "tags": []
+    },
+    {
+     "name": "FirmwareCache",
+     "kind": "class",
+     "line": 31,
+     "documented": true,
+     "summary": "Versioned firmware/source cache with a local offline mirror and an optional shared filesystem root. Local discovery scans only configured folders (bounded depth/count), skips links and never deletes originals. Share sync merges immutable per-entry manifests, avoiding a shared mutable global index. Hashes validate transfer integrity, not author authenticity; source/binary portability remains unknown.",
+     "signature": "class FirmwareCache",
+     "tags": []
+    },
+    {
+     "name": "registerFirmwareCacheTools",
+     "kind": "function",
+     "line": 82,
+     "documented": true,
+     "summary": "Register local cache browsing/configuration and explicitly network-authorized sync; run periodic refresh only after the first successful sync.",
+     "signature": "async function registerFirmwareCacheTools(registry:ToolRegistry,host:HostServices,hub:HubService,opts:{folders:string[];onQuit:(handler:()=>Promise<void>)=>void}):Promise<FirmwareCache>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/firmware-starters.ts",
+   "symbols": [
+    {
+     "name": "FIRMWARE_TEMPLATES",
+     "kind": "const",
+     "line": 16,
+     "documented": false,
+     "summary": "",
+     "signature": "const FIRMWARE_TEMPLATES",
+     "tags": []
+    },
+    {
+     "name": "SourceManifest",
+     "kind": "interface",
+     "line": 18,
+     "documented": false,
+     "summary": "",
+     "signature": "interface SourceManifest",
+     "tags": []
+    },
+    {
+     "name": "FirmwareTemplate",
+     "kind": "interface",
+     "line": 19,
+     "documented": false,
+     "summary": "",
+     "signature": "interface FirmwareTemplate",
+     "tags": []
+    },
+    {
+     "name": "listFirmwareTemplates",
+     "kind": "function",
+     "line": 21,
+     "documented": true,
+     "summary": "Read personal templates without letting malformed optional catalogue data block bundled or blank projects.",
+     "signature": "async function listFirmwareTemplates(userResources?:string):Promise<FirmwareTemplate[]>",
+     "tags": []
+    },
+    {
+     "name": "installFirmwareStarter",
+     "kind": "function",
+     "line": 32,
+     "documented": true,
+     "summary": "Copy the shipped text snapshot, preserving paths, licences and an explicit omissions manifest.",
+     "signature": "async function installFirmwareStarter(project: Project, dir: string, resources: string, id: string, userResources?:string): Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "registerFirmwareStarterTools",
+     "kind": "function",
+     "line": 59,
+     "documented": true,
+     "summary": "Tools operate only on manifest-listed files in the currently open source workspace.",
+     "signature": "function registerFirmwareStarterTools(registry: ToolRegistry, projects: ProjectService, anatomy: AnatomyService | null): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/firmware-study.ts",
+   "symbols": [
+    {
+     "name": "FirmwareStudies",
+     "kind": "class",
+     "line": 21,
+     "documented": true,
+     "summary": "Own a serial, resumable study queue; downloaded packages remain usable when analysis/docs fail.",
+     "signature": "class FirmwareStudies",
+     "tags": []
+    },
+    {
+     "name": "registerFirmwareStudies",
+     "kind": "function",
+     "line": 95,
+     "documented": true,
+     "summary": "Register offline study browsing, explicit retry and evidence-based explanation tools for UI and MCP.",
+     "signature": "async function registerFirmwareStudies(registry:ToolRegistry,host:HostServices,hub:HubService,cache:FirmwareCache,anatomy:AnatomyService|null,onQuit:(fn:()=>Promise<void>)=>void)",
      "tags": []
     }
    ]
@@ -140,12 +277,53 @@
    ]
   },
   {
+   "file": "apps/desktop/src/main/hub-portal.ts",
+   "symbols": [
+    {
+     "name": "HUB_HOME",
+     "kind": "const",
+     "line": 10,
+     "documented": false,
+     "summary": "",
+     "signature": "const HUB_HOME",
+     "tags": []
+    },
+    {
+     "name": "isHubOrigin",
+     "kind": "function",
+     "line": 12,
+     "documented": true,
+     "summary": "True only for HTTPS Hub origins permitted to request MIDI; arbitrary maker sites never inherit device access.",
+     "signature": "function isHubOrigin(url:string):boolean",
+     "tags": []
+    },
+    {
+     "name": "isPortalUrl",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "Permit public HTTPS browser navigation; local files, app schemes, custom protocols and embedded credentials are rejected.",
+     "signature": "function isPortalUrl(url:string):boolean",
+     "tags": []
+    },
+    {
+     "name": "registerHubPortalTools",
+     "kind": "function",
+     "line": 26,
+     "documented": true,
+     "summary": "Register the actual Hub website browser. Remote pages have a fresh memory-only session, no preload, no fBox IPC and no Node. MIDI/SysEx is granted only after a native user decision for the top-level Hub origin. The site's own Install actions control updates; this tool never selects or flashes firmware. Network is blocked and the window closes when strict offline becomes active. Returns no page content.",
+     "signature": "function registerHubPortalTools(registry:ToolRegistry,opts:{getWindow:()=>BrowserWindow|null;offline:()=>boolean}):void",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "apps/desktop/src/main/mcp-stdio.ts",
    "symbols": [
     {
      "name": "mcpStdioRequested",
      "kind": "function",
-     "line": 11,
+     "line": 13,
      "documented": true,
      "summary": "True when fBox was started as an MCP server.",
      "signature": "function mcpStdioRequested(argv: string[] = process.argv): boolean",
@@ -154,10 +332,93 @@
     {
      "name": "startMcpStdio",
      "kind": "function",
-     "line": 16,
+     "line": 18,
      "documented": true,
      "summary": "Attach the MCP server to stdin/stdout. The app keeps running until stdin closes.",
      "signature": "function startMcpStdio(registry: ToolRegistry): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/mcp-stream.ts",
+   "symbols": [
+    {
+     "name": "serveMcpStream",
+     "kind": "function",
+     "line": 5,
+     "documented": true,
+     "summary": "Serve messages until EOF, including a final line without a newline; transport failures reject.",
+     "signature": "function serveMcpStream( handle: (message: unknown) => Promise<unknown>, input: Readable, output: Writable, eofLine?: string, ): Promise<void>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/music-score.ts",
+   "symbols": [
+    {
+     "name": "musicXml",
+     "kind": "function",
+     "line": 6,
+     "documented": true,
+     "summary": "Write parts, rests, polyphonic voices, barline ties and channel/program mappings without requiring a notation application.",
+     "signature": "function musicXml(title:string,tracks:ScoreTrack[]):string",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/music-workbench.ts",
+   "symbols": [
+    {
+     "name": "performanceEvents",
+     "kind": "function",
+     "line": 18,
+     "documented": true,
+     "summary": "Encode reviewed track notes as safe channel MIDI only. Samples require a target-specific loader and are excluded.",
+     "signature": "function performanceEvents(tracks:Track[])",
+     "tags": []
+    },
+    {
+     "name": "mediaProcess",
+     "kind": "function",
+     "line": 21,
+     "documented": true,
+     "summary": "Run one installed converter without a shell, bound output and cancellation, and surface its real exit status.",
+     "signature": "function mediaProcess(executable:string,args:string[],signal:AbortSignal,onProgress:(message:string)=>void,env?:NodeJS.ProcessEnv):Promise<string>",
+     "tags": []
+    },
+    {
+     "name": "registerMusicTools",
+     "kind": "function",
+     "line": 28,
+     "documented": true,
+     "summary": "Persist cancellable media jobs and route performances to the connected FM-1 by default, never to firmware flashing.",
+     "signature": "async function registerMusicTools(registry:ToolRegistry,host:HostServices,systemDir:string,onQuit:(fn:()=>Promise<void>)=>void)",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/pip.ts",
+   "symbols": [
+    {
+     "name": "PipRestartState",
+     "kind": "interface",
+     "line": 5,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PipRestartState",
+     "tags": []
+    },
+    {
+     "name": "registerPipTools",
+     "kind": "function",
+     "line": 7,
+     "documented": true,
+     "summary": "Toggle a resizable always-on-top player and restore original bounds, minimum size and maximization.",
+     "signature": "function registerPipTools(registry:ToolRegistry,host:HostServices,getWindow:()=>BrowserWindow|null)",
      "tags": []
     }
    ]
@@ -168,7 +429,7 @@
     {
      "name": "PROJECT_FILE",
      "kind": "const",
-     "line": 14,
+     "line": 17,
      "documented": true,
      "summary": "File name of the project document inside a project directory (JSON of the `Project` schema).",
      "signature": "const PROJECT_FILE",
@@ -177,7 +438,7 @@
     {
      "name": "CommandSchema",
      "kind": "const",
-     "line": 23,
+     "line": 26,
      "documented": true,
      "summary": "Zod schema for a project edit command arriving over a tool call: a label (≤ 200 chars), up to 5000 set/insert/remove/move ops, optional coalesce key.",
      "signature": "const CommandSchema",
@@ -186,7 +447,7 @@
     {
      "name": "ProjectServiceDeps",
      "kind": "interface",
-     "line": 26,
+     "line": 29,
      "documented": true,
      "summary": "What the ProjectService needs from the host: the workspace directory, the bridge event emitter (`project:opened` / `project:changed`) and the log.",
      "signature": "interface ProjectServiceDeps",
@@ -195,7 +456,7 @@
     {
      "name": "ProjectService",
      "kind": "class",
-     "line": 39,
+     "line": 48,
      "documented": true,
      "summary": "Holds the one open project. Every change goes through `apply` (validated by the store; failures become `invalid_change` and leave the project untouched), is broadcast as `project:changed`, autosaved 400 ms after the last change (atomic temp-file + rename) and appended to `.fm1box/history.jsonl`. `requireStore` / `requireDir` throw `no_project` when nothing is open; `resolveInProject` throws `path_outside_project` for paths escaping the project; `open` throws `not_found` / `invalid_project`.",
      "signature": "class ProjectService",
@@ -204,10 +465,88 @@
     {
      "name": "registerProjectTools",
      "kind": "function",
-     "line": 203,
+     "line": 297,
      "documented": true,
      "summary": "Register the core project tools: `project.get`, `project.summary`, `project.apply` (returns `resync: true` when `baseRevision` no longer matches, so the caller re-reads), `project.undo` / `project.redo`, `project.historyState`, `project.create`, `project.open`, `project.save`, `project.close` and `project.list`. Changes made by the assistant are recorded with source `agent`, everything else as `user`.",
      "signature": "function registerProjectTools(registry: ToolRegistry, service: ProjectService): void",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/rebuild.ts",
+   "symbols": [
+    {
+     "name": "installRebuildShortcut",
+     "kind": "function",
+     "line": 14,
+     "documented": true,
+     "summary": "Bind plain F5 to the local Windows repository rebuild script.",
+     "signature": "function installRebuildShortcut(win: BrowserWindow): void",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "win Application window receiving the key; repeated requests are ignored while rebuilding."
+      },
+      {
+       "tag": "returns",
+       "text": "Nothing. The detached helper builds, closes this app normally and launches its replacement. Captures and pauses the local scene before spawning; capture failure aborts rebuilding, and build failure resumes it. Shows failures in a dialog and writes build output to system/tests/results/rebuild-relaunch.log. Distributed copies without the source checkout cannot rebuild and display an actionable explanation."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/restart-codec.ts",
+   "symbols": [
+    {
+     "name": "encodeRestart",
+     "kind": "function",
+     "line": 5,
+     "documented": true,
+     "summary": "Encode scene data with base64 typed arrays, avoiding numeric-property expansion of emulator heaps.",
+     "signature": "function encodeRestart(value:unknown):Buffer",
+     "tags": []
+    },
+    {
+     "name": "decodeRestart",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "Decode only whitelisted numeric arrays into fresh buffers; malformed types/lengths reject the scene.",
+     "signature": "function decodeRestart(bytes:Uint8Array):unknown",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/restart-scene.ts",
+   "symbols": [
+    {
+     "name": "prepareRestart",
+     "kind": "function",
+     "line": 15,
+     "documented": true,
+     "summary": "Flush and checkpoint the current scene before starting the build; failures leave the app open.",
+     "signature": "function prepareRestart():Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "cancelRestart",
+     "kind": "function",
+     "line": 17,
+     "documented": true,
+     "summary": "Remove a pending restart and unpause the existing scene after a build failure.",
+     "signature": "function cancelRestart():Promise<void>",
+     "tags": []
+    },
+    {
+     "name": "registerRestartTools",
+     "kind": "function",
+     "line": 21,
+     "documented": true,
+     "summary": "Register local checkpoint capture/resume. Data stays in app userData, compressed and consumed once. Only the trusted renderer supplies CPU memory. No hardware connection or remote operation is replayed.",
+     "signature": "function registerRestartTools(registry:ToolRegistry,host:HostServices,projects:ProjectService,userData:string,pip:ReturnType<typeof registerPipTools>):void",
      "tags": []
     }
    ]
@@ -320,18 +659,27 @@
      "tags": []
     },
     {
+     "name": "registerIsolatedSession",
+     "kind": "function",
+     "line": 130,
+     "documented": true,
+     "summary": "Register main-owned hardening for a dedicated remote session before creating its window. Never use the privileged default session.",
+     "signature": "function registerIsolatedSession(ses: Session, harden: (wc: WebContents) => void): void",
+     "tags": []
+    },
+    {
      "name": "hardenApp",
      "kind": "function",
-     "line": 129,
+     "line": 136,
      "documented": true,
-     "summary": "Apply {@link hardenWebContents} to every WebContents the app ever creates (windows, devtools, workers' hosts). Call once at startup.",
+     "summary": "Harden every WebContents at creation; explicitly registered isolated browser sessions use their own remote-page policy. All others retain app-only navigation.",
      "signature": "function hardenApp(): void",
      "tags": []
     },
     {
      "name": "SECURE_WEB_PREFERENCES",
      "kind": "const",
-     "line": 138,
+     "line": 145,
      "documented": true,
      "summary": "`webPreferences` for every BrowserWindow: context isolation and the Chromium sandbox on, no Node.js in the renderer, workers or subframes, web security on, no insecure content, no `<webview>`. The renderer reaches privileged code only through the preload bridge.",
      "signature": "const SECURE_WEB_PREFERENCES",
@@ -340,7 +688,7 @@
     {
      "name": "BrowserWindow",
      "kind": "type",
-     "line": 151,
+     "line": 158,
      "documented": true,
      "summary": "Electron's BrowserWindow type, re-exported so main-process modules can type windows without importing electron directly.",
      "signature": "type BrowserWindow",
@@ -386,7 +734,7 @@
     {
      "name": "ServiceContext",
      "kind": "interface",
-     "line": 37,
+     "line": 45,
      "documented": true,
      "summary": "Main-process wiring handed to {@link registerServices}: the tool registry, project service, bridge emitter, scoped log, the live (mutable) policy settings object, user-data directory, the main window, and hooks through which the runtime package takes over policy, the workspace directory and quit-time cleanup.",
      "signature": "interface ServiceContext",
@@ -395,7 +743,7 @@
     {
      "name": "registerServices",
      "kind": "function",
-     "line": 70,
+     "line": 78,
      "documented": true,
      "summary": "Register the app-level tools (`app.info`, `tools.list`, `renderer.reply`, `hardware.profile`, `policy.get`, `policy.set`) and wire every package's tools. A package that fails to load is logged and skipped, never fatal. Network: until the runtime package is up, requests go through the built-in offline/LAN gateway (audited to `<userData>/logs/net-audit.jsonl`); afterwards through the runtime's audited gateway. `policy.set` needs the `secrets` permission, so the assistant can never change offline/LAN mode. Renderer-service calls time out after 30 s by default (`timeout`) and fail with `renderer_unavailable` without a window. Test-only `e2e.fakeFlash` is registered only when `FM1BOX_E2E=1` in unpackaged builds.",
      "signature": "async function registerServices(ctx: ServiceContext): Promise<HostServices>",
@@ -405,6 +753,70 @@
        "text": "the HostServices passed to the packages."
       }
      ]
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/source-presentation.ts",
+   "symbols": [
+    {
+     "name": "SOURCE_PRESENTATION_VERSION",
+     "kind": "const",
+     "line": 5,
+     "documented": true,
+     "summary": "Presentation adapter version; old temporary/saved templates can be enriched without replacing edits.",
+     "signature": "const SOURCE_PRESENTATION_VERSION",
+     "tags": []
+    },
+    {
+     "name": "SourcePresentation",
+     "kind": "interface",
+     "line": 7,
+     "documented": true,
+     "summary": "Evidence-backed additions; reconstructed widgets are study layouts, not native execution adapters.",
+     "signature": "interface SourcePresentation",
+     "tags": []
+    },
+    {
+     "name": "sourcePresentation",
+     "kind": "function",
+     "line": 14,
+     "documented": true,
+     "summary": "Build study pages from explicit page tables and named sound modules from Bodhi's documented implementation. Existing IDs are preserved, so repeating enrichment never overwrites user edits. Generic page tables retain their literal names and parameter references; geometry is explicitly a study layout. Bodhi's four-control page geometry is supported only when its source contract matches. Missing/dynamic tables are not invented.",
+     "signature": "function sourcePresentation(project:Project,files:Record<string,string>,firmwareId:string):SourcePresentation",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/main/template-library.ts",
+   "symbols": [
+    {
+     "name": "parseFirmwareLink",
+     "kind": "function",
+     "line": 15,
+     "documented": true,
+     "summary": "Normalize only supported source/catalogue links; reject credentials and unrelated domains.",
+     "signature": "function parseFirmwareLink(link:string):",
+     "tags": []
+    },
+    {
+     "name": "collectTemplateSource",
+     "kind": "function",
+     "line": 35,
+     "documented": true,
+     "summary": "Copy bounded text data only, without following links or running project tools.",
+     "signature": "async function collectTemplateSource(root:string)",
+     "tags": []
+    },
+    {
+     "name": "registerTemplateLibrary",
+     "kind": "function",
+     "line": 54,
+     "documented": false,
+     "summary": "",
+     "signature": "function registerTemplateLibrary(registry:ToolRegistry,host:HostServices,hub:HubService|null)",
+     "tags": []
     }
    ]
   },
@@ -496,10 +908,24 @@
     {
      "name": "App",
      "kind": "function",
-     "line": 86,
+     "line": 92,
      "documented": true,
      "summary": "Root component: title bar, then the boot screen (until the project mirror connects), the dock (project open) or the welcome screen, the resource bar, and the global hosts (dialogs, palette, approvals, context menu, toasts, save-state tracking, global shortcuts). Opens the setup wizard on first run and records first-render timings in `window.__fm1boxPerf` for the e2e report.",
      "signature": "function App()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/MusicWorkbench.tsx",
+   "symbols": [
+    {
+     "name": "registerMusicUi",
+     "kind": "function",
+     "line": 51,
+     "documented": true,
+     "summary": "Keep media import available from the File menu before a project is saved.",
+     "signature": "function registerMusicUi()",
      "tags": []
     }
    ]
@@ -552,7 +978,7 @@
     {
      "name": "navigatorApi",
      "kind": "const",
-     "line": 95,
+     "line": 120,
      "documented": true,
      "summary": "Imperative access to the mounted navigator for the shell's Edit commands (F2 rename, Mod+D duplicate, Delete, Alt+Up/Down move screen). Every method is a no-op (or null/false) while no navigator is mounted.",
      "signature": "const navigatorApi",
@@ -561,10 +987,47 @@
     {
      "name": "NavigatorPanel",
      "kind": "function",
-     "line": 115,
+     "line": 140,
      "documented": true,
      "summary": "Panel `shell.navigator` (\"Project\"): a tree of the project's screens, instruments, DSP graphs, motions, assets and firmware references. Selecting a node selects the entity for the editors and inspector; activating it switches to its workspace; the context menu and shortcuts rename, duplicate, delete and reorder screens (drag or Alt+Up/Down). Each group has an \"Add\" button for kinds that can be created here.",
      "signature": "function NavigatorPanel()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/panels/TerminalPanel.tsx",
+   "symbols": [
+    {
+     "name": "TerminalPanel",
+     "kind": "function",
+     "line": 8,
+     "documented": true,
+     "summary": "Poll bounded reports while visible, run explicit PowerShell or typed tools, and export local evidence. Commands never execute automatically on selection/paste.",
+     "signature": "function TerminalPanel()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/pip-state.ts",
+   "symbols": [
+    {
+     "name": "usePip",
+     "kind": "const",
+     "line": 4,
+     "documented": false,
+     "summary": "",
+     "signature": "const usePip",
+     "tags": []
+    },
+    {
+     "name": "registerPipUi",
+     "kind": "function",
+     "line": 6,
+     "documented": true,
+     "summary": "Connect main-owned window changes and the View menu command to the existing renderer.",
+     "signature": "function registerPipUi()",
      "tags": []
     }
    ]
@@ -575,7 +1038,7 @@
     {
      "name": "FeatureEntry",
      "kind": "type",
-     "line": 36,
+     "line": 42,
      "documented": true,
      "summary": "One pluggable feature package: its name (also the `data-fm-pkg` of its stylesheet), its `register<Pkg>Ui` function and optional CSS text.",
      "signature": "type FeatureEntry",
@@ -584,7 +1047,7 @@
     {
      "name": "FEATURE_UI",
      "kind": "const",
-     "line": 42,
+     "line": 48,
      "documented": true,
      "summary": "The feature packages the shell loads, in registration order (every feature package is plugged in).",
      "signature": "const FEATURE_UI: readonly FeatureEntry[]",
@@ -593,7 +1056,7 @@
     {
      "name": "FeatureRegistration",
      "kind": "interface",
-     "line": 61,
+     "line": 69,
      "documented": true,
      "summary": "Result of registering one feature package; `error` is the message when it threw and was skipped.",
      "signature": "interface FeatureRegistration",
@@ -602,7 +1065,7 @@
     {
      "name": "injectPackageCss",
      "kind": "function",
-     "line": 64,
+     "line": 72,
      "documented": true,
      "summary": "Inject a package stylesheet once. Re-registration (hot reload) replaces the text instead of adding a second element.",
      "signature": "function injectPackageCss(name: string, css: string): void",
@@ -611,10 +1074,33 @@
     {
      "name": "registerFeatures",
      "kind": "function",
-     "line": 78,
+     "line": 86,
      "documented": true,
      "summary": "Register every feature UI. One broken package can never blank the app: it is logged and skipped.",
      "signature": "function registerFeatures(entries: readonly FeatureEntry[] = FEATURE_UI): FeatureRegistration[]",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/restart-scene.ts",
+   "symbols": [
+    {
+     "name": "registerRestartUi",
+     "kind": "function",
+     "line": 6,
+     "documented": true,
+     "summary": "Register capture/cancel/restore before startup consumes the one-shot checkpoint. CPU restoration never sends hardware MIDI.",
+     "signature": "function registerRestartUi():void",
+     "tags": []
+    },
+    {
+     "name": "resumeRestartUi",
+     "kind": "function",
+     "line": 23,
+     "documented": true,
+     "summary": "Resume only a deliberately prepared rebuild scene; ordinary launches continue to use the welcome page.",
+     "signature": "async function resumeRestartUi():Promise<void>",
      "tags": []
     }
    ]
@@ -625,7 +1111,7 @@
     {
      "name": "useAppOverlay",
      "kind": "const",
-     "line": 15,
+     "line": 19,
      "documented": true,
      "summary": "Which app-menu overlay is open.",
      "signature": "const useAppOverlay",
@@ -634,7 +1120,7 @@
     {
      "name": "AppMenu",
      "kind": "const",
-     "line": 90,
+     "line": 96,
      "documented": true,
      "summary": "The top-left fBox icon button (with the wordmark) and its overlays.",
      "signature": "const AppMenu",
@@ -646,18 +1132,9 @@
    "file": "apps/desktop/src/renderer/src/shell/ApprovalHost.tsx",
    "symbols": [
     {
-     "name": "FLASH_CONFIRM_WORD",
-     "kind": "const",
-     "line": 16,
-     "documented": true,
-     "summary": "Word the operator must type before a request carrying the `flash` permission can be approved.",
-     "signature": "const FLASH_CONFIRM_WORD",
-     "tags": []
-    },
-    {
      "name": "ApprovalHost",
      "kind": "function",
-     "line": 149,
+     "line": 137,
      "documented": true,
      "summary": "Queues `approval:request` events and shows them one at a time as a modal (tool, caller, permissions, summary, raw input). Deny / Esc / closing all deny; the backdrop does not close it. A request still open after 10 minutes is dropped with a warning, matching the main process, which has denied it by then. Every decision is written to the Log panel. Mounted once at the app root.",
      "signature": "function ApprovalHost()",
@@ -710,23 +1187,28 @@
      "kind": "function",
      "line": 24,
      "documented": true,
-     "summary": "Renders the dialog currently opened through `useDialog` in a modal (Esc / close button closes it); a dialog that throws shows an error message instead of blanking the app. Opening an unregistered id shows an error toast and closes. Mounted once at the app root.",
+     "summary": "Renders the dialog currently opened through `useDialog` in a modal (Esc / close button closes it); a dialog that throws shows an error message instead of blanking the app. Opening an unregistered id shows an error toast and closes. Registered header actions appear beside Close. Mounted once at the app root.",
      "signature": "function DialogHost()",
      "tags": []
     },
     {
      "name": "ShortcutsDialog",
      "kind": "function",
-     "line": 44,
+     "line": 46,
      "documented": true,
-     "summary": "Dialog \"shell.shortcuts\": every registered shortcut, grouped.",
+     "summary": "Render the keyboard reference, including native F5 rebuild and every registered renderer shortcut.",
      "signature": "function ShortcutsDialog()",
-     "tags": []
+     "tags": [
+      {
+       "tag": "returns",
+       "text": "Grouped shortcut help; subscribes to command registration changes without executing commands."
+      }
+     ]
     },
     {
      "name": "isSetupIncomplete",
      "kind": "function",
-     "line": 80,
+     "line": 83,
      "documented": true,
      "summary": "Reads the answer of `setup.state` without assuming more than the documented wizard shapes.",
      "signature": "function isSetupIncomplete(data: unknown): boolean | null",
@@ -735,10 +1217,33 @@
     {
      "name": "openSetupIfNeeded",
      "kind": "function",
-     "line": 95,
+     "line": 98,
      "documented": true,
      "summary": "First run: if the setup wizard dialog is registered and `setup.state` reports setup incomplete, open it.",
      "signature": "async function openSetupIfNeeded(): Promise<void>",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/RequestDialog.tsx",
+   "symbols": [
+    {
+     "name": "pickRequestTarget",
+     "kind": "function",
+     "line": 5,
+     "documented": true,
+     "summary": "Capture one clicked UI target without activating it. Escape cancels picking.",
+     "signature": "function pickRequestTarget()",
+     "tags": []
+    },
+    {
+     "name": "RequestDialog",
+     "kind": "function",
+     "line": 12,
+     "documented": false,
+     "summary": "",
+     "signature": "function RequestDialog()",
      "tags": []
     }
    ]
@@ -786,7 +1291,7 @@
     {
      "name": "StatusArea",
      "kind": "const",
-     "line": 251,
+     "line": 269,
      "documented": true,
      "summary": "The title-bar status chips: feature status items, then models, device, services and strict offline — each only when its tool is registered. The offline chip opens a menu that switches strict-offline mode through `policy.set` (an operator-only tool). The tool list is re-read whenever the window regains focus.",
      "signature": "const StatusArea",
@@ -800,9 +1305,9 @@
     {
      "name": "TitleBar",
      "kind": "const",
-     "line": 151,
+     "line": 160,
      "documented": true,
-     "summary": "The window's title bar: app menu, File/Edit/View/Help menus, new/open/save and undo/redo, project name with save state, workspace tabs (Mod+1..7), status area, command palette, shortcuts and settings buttons.",
+     "summary": "Show project-only controls conditionally; keep application volume, menus, status and settings available on Welcome and across workspaces.",
      "signature": "const TitleBar",
      "tags": []
     }
@@ -814,7 +1319,7 @@
     {
      "name": "Welcome",
      "kind": "function",
-     "line": 131,
+     "line": 176,
      "documented": true,
      "summary": "Welcome screen: shown when no project is open, and on demand from the app-icon menu (`overlay`, inside a dialog, also while a project is open; `onDone` closes it after a project was created or opened).",
      "signature": "function Welcome({ overlay, onDone }: { overlay?: boolean; onDone?: () => void } = {})",
@@ -823,7 +1328,7 @@
     {
      "name": "NewProjectDialog",
      "kind": "function",
-     "line": 151,
+     "line": 205,
      "documented": true,
      "summary": "Dialog \"shell.newProject\".",
      "signature": "function NewProjectDialog()",
@@ -832,7 +1337,7 @@
     {
      "name": "OpenProjectDialog",
      "kind": "function",
-     "line": 162,
+     "line": 216,
      "documented": true,
      "summary": "Dialog \"shell.openProject\".",
      "signature": "function OpenProjectDialog()",
@@ -841,7 +1346,7 @@
     {
      "name": "BootScreen",
      "kind": "function",
-     "line": 168,
+     "line": 222,
      "documented": true,
      "summary": "Start-up screen: the splash screen until the shell is ready (or the connection error).",
      "signature": "function BootScreen({ error }: { error: string | null })",
@@ -855,7 +1360,7 @@
     {
      "name": "registerShellUi",
      "kind": "function",
-     "line": 14,
+     "line": 16,
      "documented": true,
      "summary": "Register the shell's panels (Project navigator, Inspector, History, Log — shown in every workspace) and its dialogs (new / open project, keyboard shortcuts). Call once at startup.",
      "signature": "function registerShellUi(): void",
@@ -867,11 +1372,20 @@
    "file": "apps/desktop/src/renderer/src/shell/commands.ts",
    "symbols": [
     {
+     "name": "FLASH_DIALOG_ID",
+     "kind": "const",
+     "line": 9,
+     "documented": true,
+     "summary": "Dialog id of the one-click flash dialog (registered by @fm1box/bridge/ui as `FLASH_DIALOG`).",
+     "signature": "const FLASH_DIALOG_ID",
+     "tags": []
+    },
+    {
      "name": "registerShellCommands",
      "kind": "function",
-     "line": 22,
+     "line": 25,
      "documented": true,
-     "summary": "Register the shell commands with their shortcuts (Mod = Ctrl, or Cmd on macOS): File (new Mod+N, open Mod+O, save Mod+S, close, settings Mod+,, customer copy), Edit (undo Mod+Z, redo Mod+Shift+Z / Mod+Y, rename F2, duplicate Mod+D, delete Delete, move screen Alt+Up/Down), View (palette Mod+K / Mod+Shift+P, workspaces Mod+1..7, reset layout) and Help (shortcuts Mod+/ or ?, setup wizard). Call once at startup.",
+     "summary": "Register the shell commands with their shortcuts (Mod = Ctrl, or Cmd on macOS): File (new Mod+N, open Mod+O, save Mod+S, close, flash firmware Mod+Shift+F, settings Mod+,, customer copy), Edit (undo Mod+Z, redo Mod+Shift+Z / Mod+Y, rename F2, duplicate Mod+D, delete Delete, move screen Alt+Up/Down), View (palette Mod+K / Mod+Shift+P, workspaces Mod+1..7, reset layout) and Help (shortcuts Mod+/ or ?, setup wizard). Call once at startup.",
      "signature": "function registerShellCommands(): void",
      "tags": []
     }
@@ -901,7 +1415,7 @@
     {
      "name": "dock",
      "kind": "const",
-     "line": 298,
+     "line": 308,
      "documented": true,
      "summary": "The single dock controller. `loadWorkspace` restores the saved arrangement of a workspace (localStorage `fm1box.layout.v1.<workspace>`, saved 250 ms after each layout change) or builds the default one; `resetLayout`, `openPanel(id)`, `closePanel(id)`, `isOpen(id)`, `openPanelIds()` and `subscribe` serve commands and menus. All methods are no-ops while the dock is not attached (no project open).",
      "signature": "const dock",
@@ -910,7 +1424,7 @@
     {
      "name": "useOpenPanelIds",
      "kind": "function",
-     "line": 301,
+     "line": 311,
      "documented": true,
      "summary": "Ids of the panels currently open in the dock (re-renders when panels are added or removed).",
      "signature": "function useOpenPanelIds(): string[]",
@@ -919,7 +1433,7 @@
     {
      "name": "Dock",
      "kind": "function",
-     "line": 361,
+     "line": 371,
      "documented": true,
      "summary": "The dock area. Mounted only while a project is open.",
      "signature": "function Dock()",
@@ -1010,16 +1524,16 @@
     {
      "name": "createProject",
      "kind": "function",
-     "line": 21,
+     "line": 48,
      "documented": true,
-     "summary": "Create and open a new project in the workspace (`project.create`) and add it to the recent list. Failures are shown as a toast; resolves false then.",
-     "signature": "async function createProject(name: string): Promise<boolean>",
+     "summary": "Open a temporary project; only explicit Save adds it to the workspace and Recent. Failures show a toast.",
+     "signature": "async function createProject(name: string, templateId?: string): Promise<boolean>",
      "tags": []
     },
     {
      "name": "openProject",
      "kind": "function",
-     "line": 29,
+     "line": 62,
      "documented": true,
      "summary": "Open the project at `path` (`project.open`) and record it as recent. On `not_found` the stale recent entry is removed; other failures show a toast.",
      "signature": "async function openProject(path: string): Promise<boolean>",
@@ -1028,25 +1542,25 @@
     {
      "name": "saveProject",
      "kind": "function",
-     "line": 44,
+     "line": 85,
      "documented": true,
-     "summary": "Flush pending changes to disk now (`project.save`) and update the shell's dirty / save-error state. `silent` suppresses the success and failure toasts (autosave paths). Resolves false when no project is open or saving failed.",
+     "summary": "Explicitly save, promoting temporary files into the workspace and updating Recent and save state. `silent` suppresses toasts only; this must not be called by background autosave. Returns false on failure.",
      "signature": "async function saveProject(opts: { silent?: boolean } = {}): Promise<boolean>",
      "tags": []
     },
     {
      "name": "closeProject",
      "kind": "function",
-     "line": 58,
+     "line": 100,
      "documented": true,
-     "summary": "Save and close the open project (`project.close`); a no-op without a project. Failures show a toast.",
+     "summary": "Close the working copy without implicitly saving a temporary project into the workspace. Failures show a toast.",
      "signature": "async function closeProject(): Promise<void>",
      "tags": []
     },
     {
      "name": "showNewProjectDialog",
      "kind": "function",
-     "line": 65,
+     "line": 108,
      "documented": true,
      "summary": "Open the \"New project\" dialog (`shell.newProject`).",
      "signature": "function showNewProjectDialog(): void",
@@ -1055,7 +1569,7 @@
     {
      "name": "showOpenProjectDialog",
      "kind": "function",
-     "line": 67,
+     "line": 110,
      "documented": true,
      "summary": "Open the \"Open project\" dialog (`shell.openProject`: recent and workspace projects).",
      "signature": "function showOpenProjectDialog(): void",
@@ -1064,7 +1578,7 @@
     {
      "name": "undoEdit",
      "kind": "function",
-     "line": 70,
+     "line": 113,
      "documented": true,
      "summary": "Undo the last project change (manual or assistant); ignored when no project is open.",
      "signature": "function undoEdit(): void",
@@ -1073,7 +1587,7 @@
     {
      "name": "redoEdit",
      "kind": "function",
-     "line": 72,
+     "line": 115,
      "documented": true,
      "summary": "Redo the last undone project change; ignored when no project is open.",
      "signature": "function redoEdit(): void",
@@ -1082,7 +1596,7 @@
     {
      "name": "EntityKind",
      "kind": "type",
-     "line": 79,
+     "line": 122,
      "documented": true,
      "summary": "Project entity kinds listed in the navigator.",
      "signature": "type EntityKind",
@@ -1091,7 +1605,7 @@
     {
      "name": "EntityRef",
      "kind": "interface",
-     "line": 81,
+     "line": 124,
      "documented": true,
      "summary": "Reference to one project entity by kind and id.",
      "signature": "interface EntityRef",
@@ -1100,7 +1614,7 @@
     {
      "name": "parseNodeId",
      "kind": "function",
-     "line": 84,
+     "line": 127,
      "documented": true,
      "summary": "Parse a navigator node id of the form `<kind>:<id>` (inverse of {@link nodeIdOf}); null for group nodes, unknown kinds or empty input.",
      "signature": "function parseNodeId(nodeId: string | null | undefined): EntityRef | null",
@@ -1109,7 +1623,7 @@
     {
      "name": "nodeIdOf",
      "kind": "const",
-     "line": 93,
+     "line": 136,
      "documented": true,
      "summary": "Navigator tree node id for an entity: `<kind>:<id>`.",
      "signature": "const nodeIdOf",
@@ -1118,7 +1632,7 @@
     {
      "name": "selectEntity",
      "kind": "function",
-     "line": 108,
+     "line": 151,
      "documented": true,
      "summary": "Select an entity in the shared selection store (what the inspector and the editors follow).",
      "signature": "function selectEntity(ref: EntityRef | null): void",
@@ -1127,7 +1641,7 @@
     {
      "name": "addEntity",
      "kind": "function",
-     "line": 123,
+     "line": 166,
      "documented": true,
      "summary": "Create a new entity with defaults. Returns its ref, or null when that kind cannot be created here.",
      "signature": "function addEntity(kind: EntityKind): EntityRef | null",
@@ -1136,7 +1650,7 @@
     {
      "name": "entityName",
      "kind": "function",
-     "line": 155,
+     "line": 197,
      "documented": true,
      "summary": "Display name of an entity, or null when it does not exist in `p` (also used as the existence check).",
      "signature": "function entityName(p: Project, ref: EntityRef): string | null",
@@ -1145,7 +1659,7 @@
     {
      "name": "canRename",
      "kind": "const",
-     "line": 167,
+     "line": 209,
      "documented": true,
      "summary": "Whether the navigator offers Rename for this kind (everything except firmware references, whose names come from the Firmware Hub).",
      "signature": "const canRename",
@@ -1154,7 +1668,7 @@
     {
      "name": "canDuplicate",
      "kind": "const",
-     "line": 169,
+     "line": 211,
      "documented": true,
      "summary": "Whether the navigator offers Duplicate for this kind (screens, instruments, graphs and motions).",
      "signature": "const canDuplicate",
@@ -1163,7 +1677,7 @@
     {
      "name": "renameEntity",
      "kind": "function",
-     "line": 172,
+     "line": 214,
      "documented": true,
      "summary": "Rename an entity as one undo step. The name is trimmed; empty or unchanged names and firmware references are ignored.",
      "signature": "function renameEntity(ref: EntityRef, name: string): void",
@@ -1172,7 +1686,7 @@
     {
      "name": "duplicateEntity",
      "kind": "function",
-     "line": 191,
+     "line": 233,
      "documented": true,
      "summary": "Copy an entity as one undo step with fresh ids and a unique \"<name> copy\" name; screens are inserted right after their source and get new widget ids, instruments get a copy of their DSP graph (and no screen links). Returns the copy's ref, or null for kinds that cannot be duplicated or a missing source.",
      "signature": "function duplicateEntity(ref: EntityRef): EntityRef | null",
@@ -1181,7 +1695,7 @@
     {
      "name": "deleteEntity",
      "kind": "function",
-     "line": 240,
+     "line": 282,
      "documented": true,
      "summary": "Delete an entity as one undo step and clear it from the selection. Deleting a graph still used by instruments, or a motion used by flow transitions, proceeds but warns with a toast (undo restores it). Returns false when there is no project or the entity does not exist.",
      "signature": "function deleteEntity(ref: EntityRef): boolean",
@@ -1190,7 +1704,7 @@
     {
      "name": "moveScreen",
      "kind": "function",
-     "line": 279,
+     "line": 321,
      "documented": true,
      "summary": "Move a screen one step up (-1) or down (+1), or to an absolute index.",
      "signature": "function moveScreen(screenId: string, target: { delta: number } | { index: number }): void",
@@ -1280,6 +1794,20 @@
      "documented": true,
      "summary": "The shell's zustand store. Select narrowly (`useShell((s) => s.dirty)`). The active workspace and recent projects persist in localStorage; approvals are de-duplicated by id; `setDirty` is a no-op when nothing changed.",
      "signature": "const useShell",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "apps/desktop/src/renderer/src/shell/tabWheel.ts",
+   "symbols": [
+    {
+     "name": "installTabWheel",
+     "kind": "function",
+     "line": 7,
+     "documented": true,
+     "summary": "Install delegated wheel navigation for current and future horizontal tab groups, including dock tabs. Vertical wheel motion scrolls the hovered overflowing strip without changing its active tab. Pixel, line and page deltas and horizontal trackpads are supported; Ctrl-wheel and vertical lists are left alone. Consumed gestures stay inside the strip, including at its ends. Returns listener cleanup.",
+     "signature": "function installTabWheel(root: Document = document): () => void",
      "tags": []
     }
    ]

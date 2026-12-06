@@ -2,6 +2,20 @@
  "package": "@fm1box/docs",
  "modules": [
   {
+   "file": "packages/docs/src/StyleLibrary.tsx",
+   "symbols": [
+    {
+     "name": "DocumentationStyleLibrary",
+     "kind": "function",
+     "line": 12,
+     "documented": true,
+     "summary": "Manage portable documentation styles with live previews, project application and data/package exports. Style changes affect presentation only. Preview content can be replaced with any unrelated product's Markdown.",
+     "signature": "function DocumentationStyleLibrary()",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "packages/docs/src/app-docs.ts",
    "symbols": [
     {
@@ -806,9 +820,18 @@
    "file": "packages/docs/src/node.ts",
    "symbols": [
     {
+     "name": "saveDocProfile",
+     "kind": "function",
+     "line": 32,
+     "documented": true,
+     "summary": "Persist a reusable style without executable CSS, scripts or external assets.",
+     "signature": "function saveDocProfile(host:HostServices,input:unknown):DocProfile",
+     "tags": []
+    },
+    {
      "name": "DocsToolOptions",
      "kind": "interface",
-     "line": 53,
+     "line": 70,
      "documented": true,
      "summary": "Options for registerDocsTools (tests inject fakes).",
      "signature": "interface DocsToolOptions",
@@ -817,7 +840,7 @@
     {
      "name": "registerDocsTools",
      "kind": "function",
-     "line": 59,
+     "line": 76,
      "documented": true,
      "summary": "Register the documentation tools.",
      "signature": "function registerDocsTools(registry: ToolRegistry, host: HostServices, opts: DocsToolOptions = {}): void",
@@ -871,6 +894,105 @@
      "documented": true,
      "summary": "Validate a requested export path: absolute, with the expected extension, no traversal, inside one of the approved roots. Returns the normalised path or an error message.",
      "signature": "function validateExportPath(path: string, roots: readonly string[], ext: 'html' | 'md' | 'pdf'):",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/portable.tsx",
+   "symbols": [
+    {
+     "name": "DocumentationOptions",
+     "kind": "interface",
+     "line": 8,
+     "documented": false,
+     "summary": "",
+     "signature": "interface DocumentationOptions",
+     "tags": []
+    },
+    {
+     "name": "createDocumentationViewer",
+     "kind": "function",
+     "line": 25,
+     "documented": true,
+     "summary": "Mount documentation for any product; returns update, exportHtml and destroy lifecycle methods.",
+     "signature": "function createDocumentationViewer(element:HTMLElement,initial:DocumentationOptions)",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "element Host DOM element; the embedding product controls size and lifetime."
+      },
+      {
+       "tag": "param",
+       "text": "initial Markdown, title, kind, starting style and optional data-only profiles."
+      },
+      {
+       "tag": "throws",
+       "text": "Invalid profile data or an invalid mount target. Performs no network requests or telemetry."
+      },
+      {
+       "tag": "example",
+       "text": "const v=createDocumentationViewer(node,{markdown:'# Product'}); v.update({markdown:'# Updated'});"
+      }
+     ]
+    },
+    {
+     "name": "buildDocModel",
+     "kind": "const",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    },
+    {
+     "name": "registerDocProfile",
+     "kind": "const",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    },
+    {
+     "name": "listDocStyles",
+     "kind": "const",
+     "line": 39,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    },
+    {
+     "name": "DocProfile",
+     "kind": "const",
+     "line": 40,
+     "documented": false,
+     "summary": "",
+     "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/docs/src/profiles.ts",
+   "symbols": [
+    {
+     "name": "DocProfile",
+     "kind": "const",
+     "line": 3,
+     "documented": false,
+     "summary": "",
+     "signature": "const DocProfile",
+     "tags": []
+    },
+    {
+     "name": "assimilateDocProfile",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "Infer a reusable presentation profile from document headings and constrained CSS tokens. Returns editable values and evidence, not a pixel-perfect clone; never copies scripts, assets or executable CSS.",
+     "signature": "function assimilateDocProfile(id:string,name:string,sourceUrl:string,text:string):DocProfile",
      "tags": []
     }
    ]
@@ -983,9 +1105,18 @@
    "file": "packages/docs/src/styles.tsx",
    "symbols": [
     {
+     "name": "registerDocProfile",
+     "kind": "function",
+     "line": 16,
+     "documented": true,
+     "summary": "Register a validated data-only custom style in either the renderer or HTML exporter.",
+     "signature": "function registerDocProfile(input:unknown):void",
+     "tags": []
+    },
+    {
      "name": "DocStyleProps",
      "kind": "interface",
-     "line": 16,
+     "line": 25,
      "documented": true,
      "summary": "Props every style component receives.",
      "signature": "interface DocStyleProps",
@@ -994,7 +1125,7 @@
     {
      "name": "DocStyle",
      "kind": "interface",
-     "line": 24,
+     "line": 33,
      "documented": true,
      "summary": "A registered documentation style.",
      "signature": "interface DocStyle",
@@ -1003,7 +1134,7 @@
     {
      "name": "registerDocStyle",
      "kind": "function",
-     "line": 40,
+     "line": 49,
      "documented": true,
      "summary": "Register (or replace) a documentation style.",
      "signature": "function registerDocStyle(style: DocStyle): void",
@@ -1012,7 +1143,7 @@
     {
      "name": "listDocStyles",
      "kind": "function",
-     "line": 45,
+     "line": 54,
      "documented": true,
      "summary": "All registered styles in registration order.",
      "signature": "function listDocStyles(): DocStyle[]",
@@ -1021,7 +1152,7 @@
     {
      "name": "getDocStyle",
      "kind": "function",
-     "line": 49,
+     "line": 58,
      "documented": true,
      "summary": "One style by id.",
      "signature": "function getDocStyle(id: string): DocStyle | undefined",
@@ -1030,7 +1161,7 @@
     {
      "name": "defaultStyleFor",
      "kind": "function",
-     "line": 53,
+     "line": 62,
      "documented": true,
      "summary": "The style a document kind opens in by default (the changelog opens in the ledger, OP-11).",
      "signature": "function defaultStyleFor(kind: DocKind): string",
@@ -1039,7 +1170,7 @@
     {
      "name": "BASE_CSS",
      "kind": "const",
-     "line": 78,
+     "line": 87,
      "documented": true,
      "summary": "Shared base stylesheet (every exported page includes it).",
      "signature": "const BASE_CSS",
@@ -1048,7 +1179,7 @@
     {
      "name": "FirmwareCardMedia",
      "kind": "interface",
-     "line": 459,
+     "line": 468,
      "documented": true,
      "summary": "What the firmware hub can tell this style about a firmware it names: the maker's cached hero, logo and accent colour (raster data URIs, in the app only — exported files never embed maker imagery) and a credit with the source.",
      "signature": "interface FirmwareCardMedia",
@@ -1062,7 +1193,7 @@
     {
      "name": "DocSource",
      "kind": "interface",
-     "line": 29,
+     "line": 31,
      "documented": true,
      "summary": "Source of a document for the docs.* tools (mirrors the zod schema in node.ts).",
      "signature": "interface DocSource",
@@ -1071,7 +1202,7 @@
     {
      "name": "uiInfo",
      "kind": "function",
-     "line": 51,
+     "line": 53,
      "documented": true,
      "summary": "Renderer registrations for the app reference (only the renderer knows them).",
      "signature": "function uiInfo()",
@@ -1080,7 +1211,7 @@
     {
      "name": "openDocLink",
      "kind": "function",
-     "line": 60,
+     "line": 62,
      "documented": true,
      "summary": "Handle a link clicked inside a document: https → system browser, fm1box: → an app action.",
      "signature": "function openDocLink(href: string): void",
@@ -1089,7 +1220,7 @@
     {
      "name": "DocViewProps",
      "kind": "interface",
-     "line": 86,
+     "line": 88,
      "documented": true,
      "summary": "Props of DocView.",
      "signature": "interface DocViewProps",
@@ -1098,7 +1229,7 @@
     {
      "name": "DocView",
      "kind": "function",
-     "line": 102,
+     "line": 104,
      "documented": true,
      "summary": "Interactive viewer: style switcher, search, version filter, outline, copy and export.",
      "signature": "function DocView({ doc, source, images, toolbarStart, toolbarEnd, status, testId, outline = true }: DocViewProps)",
@@ -1107,7 +1238,7 @@
     {
      "name": "ChangelogViewer",
      "kind": "function",
-     "line": 198,
+     "line": 203,
      "documented": true,
      "summary": "The product changelog, ledger style by default; refreshes when docs/changelog.md changes.",
      "signature": "function ChangelogViewer()",
@@ -1116,7 +1247,7 @@
     {
      "name": "DocsBrowser",
      "kind": "function",
-     "line": 233,
+     "line": 238,
      "documented": true,
      "summary": "Every product document plus the generated app reference / hotkeys / API reference, in any style.",
      "signature": "function DocsBrowser({ props }: { props?: { doc?: string } })",
@@ -1125,7 +1256,7 @@
     {
      "name": "DocsPanel",
      "kind": "function",
-     "line": 293,
+     "line": 298,
      "documented": true,
      "summary": "Dock panel \"docs.viewer\": the documentation browser, loaded only while its tab is visible.",
      "signature": "function DocsPanel()",
@@ -1134,7 +1265,7 @@
     {
      "name": "lineDiff",
      "kind": "function",
-     "line": 307,
+     "line": 312,
      "documented": true,
      "summary": "Line diff (LCS) for the polish preview.",
      "signature": "function lineDiff(a: string, b: string):",
@@ -1143,7 +1274,7 @@
     {
      "name": "ProjectDocsPanel",
      "kind": "function",
-     "line": 350,
+     "line": 355,
      "documented": true,
      "summary": "Dock panel \"docs.project\": the open project's generated documentation.",
      "signature": "function ProjectDocsPanel()",
@@ -1152,7 +1283,7 @@
     {
      "name": "registerDocsUi",
      "kind": "function",
-     "line": 423,
+     "line": 428,
      "documented": true,
      "summary": "Register the docs dialogs, panels and commands.",
      "signature": "function registerDocsUi(): void",
@@ -1161,7 +1292,7 @@
     {
      "name": "docsCss",
      "kind": "const",
-     "line": 442,
+     "line": 449,
      "documented": true,
      "summary": "Stylesheet of the docs package: every style's CSS plus the viewer chrome.",
      "signature": "const docsCss",

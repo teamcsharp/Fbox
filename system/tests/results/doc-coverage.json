@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T19:16:56.146Z",
+  "generatedAt": "2026-12-03T12:30:06.453Z",
   "appVersion": "0.1.0",
   "extractor": "packages/docs/src/coverage.ts (TS-aware tokenizer; TypeScript 7 has no JS compiler API)",
   "packages": {
@@ -25,7 +25,7 @@
         "total": 235,
         "documented": 232,
         "missing": [
-          "packages/anatomy/src/engine.ts:775 SweepTable",
+          "packages/anatomy/src/engine.ts:814 SweepTable",
           "packages/anatomy/src/index.ts:19 PACKAGE",
           "packages/anatomy/src/node.ts:843 anatomySlug"
         ]
@@ -63,8 +63,8 @@
     },
     "@fm1box/bridge": {
       "exports": {
-        "total": 354,
-        "documented": 219,
+        "total": 375,
+        "documented": 240,
         "missing": [
           "packages/bridge/src/backup.ts:19 BACKUP_SCHEMA",
           "packages/bridge/src/backup.ts:20 FULL_DUMP_BYTES",
@@ -98,12 +98,12 @@
           "packages/bridge/src/gates.ts:15 CheckStatus",
           "packages/bridge/src/gates.ts:17 Check",
           "packages/bridge/src/gates.ts:25 FlashMode",
-          "packages/bridge/src/gates.ts:32 BackupFacts",
-          "packages/bridge/src/gates.ts:50 StabilityFacts",
-          "packages/bridge/src/gates.ts:56 PreflightContext",
-          "packages/bridge/src/gates.ts:296 RefusalCode",
-          "packages/bridge/src/gates.ts:300 PreflightVerdict",
-          "packages/bridge/src/gates.ts:343 PRODUCT_FM1",
+          "packages/bridge/src/gates.ts:28 BackupFacts",
+          "packages/bridge/src/gates.ts:46 StabilityFacts",
+          "packages/bridge/src/gates.ts:52 PreflightContext",
+          "packages/bridge/src/gates.ts:293 RefusalCode",
+          "packages/bridge/src/gates.ts:297 PreflightVerdict",
+          "packages/bridge/src/gates.ts:340 PRODUCT_FM1",
           "packages/bridge/src/identity.ts:10 FirmwareFamily",
           "packages/bridge/src/identity.ts:11 LoaderState",
           "packages/bridge/src/identity.ts:12 IdentityConfidence",
@@ -118,8 +118,8 @@
           "packages/bridge/src/identity.ts:183 IdentityObservation",
           "packages/bridge/src/index.ts:18 PACKAGE",
           "packages/bridge/src/node.ts:41 BridgeDeps",
-          "packages/bridge/src/node.ts:112 BridgeService",
-          "packages/bridge/src/node.ts:1042 analyzeImage",
+          "packages/bridge/src/node.ts:120 BridgeService",
+          "packages/bridge/src/node.ts:1055 analyzeImage",
           "packages/bridge/src/package.ts:17 ProtectedRegion",
           "packages/bridge/src/package.ts:26 BridgeHardwareFacts",
           "packages/bridge/src/package.ts:95 LoaderKind",
@@ -209,8 +209,8 @@
         "missing": []
       },
       "controls": {
-        "total": 53,
-        "withTooltip": 53,
+        "total": 66,
+        "withTooltip": 66,
         "missing": []
       }
     },
@@ -375,53 +375,79 @@
         "total": 73,
         "withTooltip": 60,
         "missing": [
-          "packages/canvas/src/ui.tsx:1300 <Button>",
-          "packages/canvas/src/ui.tsx:1348 <Button>",
-          "packages/canvas/src/ui.tsx:1692 <Button>",
+          "packages/canvas/src/ui.tsx:1301 <Button>",
+          "packages/canvas/src/ui.tsx:1349 <Button>",
           "packages/canvas/src/ui.tsx:1693 <Button>",
           "packages/canvas/src/ui.tsx:1694 <Button>",
           "packages/canvas/src/ui.tsx:1695 <Button>",
-          "packages/canvas/src/ui.tsx:1747 <Checkbox>",
+          "packages/canvas/src/ui.tsx:1696 <Button>",
           "packages/canvas/src/ui.tsx:1748 <Checkbox>",
-          "packages/canvas/src/ui.tsx:1775 <Button>",
-          "packages/canvas/src/ui.tsx:1859 <Button>",
+          "packages/canvas/src/ui.tsx:1749 <Checkbox>",
+          "packages/canvas/src/ui.tsx:1776 <Button>",
           "packages/canvas/src/ui.tsx:1860 <Button>",
           "packages/canvas/src/ui.tsx:1861 <Button>",
-          "packages/canvas/src/ui.tsx:1862 <Checkbox>"
+          "packages/canvas/src/ui.tsx:1862 <Button>",
+          "packages/canvas/src/ui.tsx:1863 <Checkbox>"
         ]
       }
     },
     "@fm1box/composer": {
       "exports": {
-        "total": 101,
-        "documented": 101,
+        "total": 109,
+        "documented": 109,
         "missing": []
       },
       "tools": {
-        "total": 14,
-        "described": 14,
+        "total": 15,
+        "described": 15,
         "missing": []
       },
       "controls": {
-        "total": 16,
-        "withTooltip": 16,
-        "missing": []
+        "total": 53,
+        "withTooltip": 35,
+        "missing": [
+          "packages/composer/src/SourceWorkspace.tsx:25 <Button>",
+          "packages/composer/src/SourceWorkspace.tsx:26 <Button>",
+          "packages/composer/src/SourceWorkspace.tsx:27 <Button>",
+          "packages/composer/src/SourceWorkspace.tsx:28 <Button>",
+          "packages/composer/src/SourceWorkspace.tsx:29 <Button>",
+          "packages/composer/src/SourceWorkspace.tsx:30 <Button>",
+          "packages/composer/src/SourceWorkspace.tsx:31 <Button>",
+          "packages/composer/src/SourceWorkspace.tsx:32 <Button>",
+          "packages/composer/src/SourceWorkspace.tsx:34 <button>",
+          "packages/composer/src/SourceWorkspace.tsx:34 <Button>",
+          "packages/composer/src/SystemMap.tsx:73 <Button>",
+          "packages/composer/src/SystemMap.tsx:75 <Button>",
+          "packages/composer/src/SystemMap.tsx:75 <Button>",
+          "packages/composer/src/SystemMap.tsx:78 <Button>",
+          "packages/composer/src/SystemMap.tsx:79 <button>",
+          "packages/composer/src/SystemMap.tsx:84 <Button>",
+          "packages/composer/src/SystemMap.tsx:84 <Button>",
+          "packages/composer/src/ui.tsx:217 <Button>"
+        ]
       }
     },
     "@fm1box/docs": {
       "exports": {
-        "total": 122,
-        "documented": 122,
-        "missing": []
+        "total": 133,
+        "documented": 127,
+        "missing": [
+          "packages/docs/src/portable.tsx:8 DocumentationOptions",
+          "packages/docs/src/portable.tsx:39 buildDocModel",
+          "packages/docs/src/portable.tsx:39 registerDocProfile",
+          "packages/docs/src/portable.tsx:39 listDocStyles",
+          "packages/docs/src/portable.tsx:40 DocProfile",
+          "packages/docs/src/profiles.ts:3 DocProfile"
+        ]
       },
       "tools": {
-        "total": 6,
-        "described": 6,
+        "total": 12,
+        "described": 12,
         "missing": []
       },
       "controls": {
-        "total": 23,
-        "withTooltip": 23,
+        "total": 34,
+        "withTooltip": 34,
         "missing": []
       }
     },
@@ -444,8 +470,8 @@
     },
     "@fm1box/hub": {
       "exports": {
-        "total": 290,
-        "documented": 161,
+        "total": 304,
+        "documented": 170,
         "missing": [
           "packages/hub/src/catalog.ts:21 HUB_URL",
           "packages/hub/src/catalog.ts:22 HUB_CATALOG_URL",
@@ -454,6 +480,9 @@
           "packages/hub/src/catalog.ts:34 FM1_DEVICE",
           "packages/hub/src/catalog.ts:152 HubCatalog",
           "packages/hub/src/catalog.ts:587 normalizeFm1Editor",
+          "packages/hub/src/doc-tree.ts:8 DocumentNode",
+          "packages/hub/src/doc-tree.ts:9 DocumentTree",
+          "packages/hub/src/doc-tree.ts:10 DocumentPage",
           "packages/hub/src/docs.ts:35 normalizeHeading",
           "packages/hub/src/docs.ts:122 OutlineItem",
           "packages/hub/src/docs.ts:128 outlineOf",
@@ -515,11 +544,11 @@
           "packages/hub/src/model.ts:359 importStatusOf",
           "packages/hub/src/model.ts:367 provenance",
           "packages/hub/src/model.ts:394 summarize",
-          "packages/hub/src/node.ts:35 HubServiceOptions",
-          "packages/hub/src/node.ts:103 HubService",
-          "packages/hub/src/node.ts:1145 createHubService",
-          "packages/hub/src/node.ts:1175 hubTools",
-          "packages/hub/src/node.ts:1378 registerHubTools",
+          "packages/hub/src/node.ts:36 HubServiceOptions",
+          "packages/hub/src/node.ts:104 HubService",
+          "packages/hub/src/node.ts:1172 createHubService",
+          "packages/hub/src/node.ts:1202 hubTools",
+          "packages/hub/src/node.ts:1407 registerHubTools",
           "packages/hub/src/safety.ts:13 ContentType",
           "packages/hub/src/safety.ts:16 Sniffed",
           "packages/hub/src/safety.ts:45 sniffContent",
@@ -558,43 +587,45 @@
           "packages/hub/src/sources.ts:721 githubRepoSource",
           "packages/hub/src/sources.ts:743 localSource",
           "packages/hub/src/sources.ts:763 FIRMWARE_SOURCES",
-          "packages/hub/src/ui.tsx:21 HubFilters",
-          "packages/hub/src/ui.tsx:46 HubUiState",
-          "packages/hub/src/ui.tsx:74 useHubUi",
-          "packages/hub/src/ui.tsx:100 runSearch",
-          "packages/hub/src/ui.tsx:115 loadSources",
-          "packages/hub/src/ui.tsx:120 loadRecord",
-          "packages/hub/src/ui.tsx:160 cancelJob",
-          "packages/hub/src/ui.tsx:165 downloadFirmware",
-          "packages/hub/src/ui.tsx:289 openWorkbench",
-          "packages/hub/src/ui.tsx:327 localTypeOf",
-          "packages/hub/src/ui.tsx:334 FirmwareBadges",
-          "packages/hub/src/ui.tsx:390 selectFirmware",
-          "packages/hub/src/ui.tsx:682 FirmwareHubPanel",
-          "packages/hub/src/ui.tsx:1040 PackageView",
-          "packages/hub/src/ui.tsx:1124 CompareView",
-          "packages/hub/src/ui.tsx:1317 HUB_WORKBENCH_TABS",
-          "packages/hub/src/ui.tsx:1324 registerHubUi",
-          "packages/hub/src/ui.tsx:1334 hubCss"
+          "packages/hub/src/ui.tsx:44 HubFilters",
+          "packages/hub/src/ui.tsx:69 HubUiState",
+          "packages/hub/src/ui.tsx:97 useHubUi",
+          "packages/hub/src/ui.tsx:123 runSearch",
+          "packages/hub/src/ui.tsx:138 loadSources",
+          "packages/hub/src/ui.tsx:143 loadRecord",
+          "packages/hub/src/ui.tsx:183 cancelJob",
+          "packages/hub/src/ui.tsx:188 downloadFirmware",
+          "packages/hub/src/ui.tsx:312 openWorkbench",
+          "packages/hub/src/ui.tsx:350 localTypeOf",
+          "packages/hub/src/ui.tsx:357 FirmwareBadges",
+          "packages/hub/src/ui.tsx:413 selectFirmware",
+          "packages/hub/src/ui.tsx:727 FirmwareHubPanel",
+          "packages/hub/src/ui.tsx:1085 PackageView",
+          "packages/hub/src/ui.tsx:1169 CompareView",
+          "packages/hub/src/ui.tsx:1386 HUB_WORKBENCH_TABS",
+          "packages/hub/src/ui.tsx:1393 registerHubUi",
+          "packages/hub/src/ui.tsx:1403 hubCss",
+          "packages/hub/src/ui.tsx:22 MediaThumb",
+          "packages/hub/src/ui.tsx:22 loadMediaList"
         ]
       },
       "tools": {
-        "total": 27,
-        "described": 27,
+        "total": 29,
+        "described": 29,
         "missing": []
       },
       "controls": {
-        "total": 48,
-        "withTooltip": 47,
+        "total": 55,
+        "withTooltip": 54,
         "missing": [
-          "packages/hub/src/ui.tsx:660 <input>"
+          "packages/hub/src/ui.tsx:705 <input>"
         ]
       }
     },
     "@fm1box/instruments": {
       "exports": {
-        "total": 198,
-        "documented": 198,
+        "total": 200,
+        "documented": 200,
         "missing": []
       },
       "tools": {
@@ -603,8 +634,8 @@
         "missing": []
       },
       "controls": {
-        "total": 38,
-        "withTooltip": 38,
+        "total": 44,
+        "withTooltip": 44,
         "missing": []
       }
     },
@@ -1016,16 +1047,21 @@
     },
     "@fm1box/twin": {
       "exports": {
-        "total": 352,
-        "documented": 239,
+        "total": 393,
+        "documented": 275,
         "missing": [
-          "packages/twin/src/assets.ts:22 TWIN_WORKLET_URL",
-          "packages/twin/src/assets.ts:23 TWIN_WASM_URL",
+          "packages/twin/src/FirmwareCache.tsx:3 CacheView",
+          "packages/twin/src/assets.ts:24 TWIN_WORKLET_URL",
+          "packages/twin/src/assets.ts:25 TWIN_WASM_URL",
+          "packages/twin/src/assets.ts:26 PLAYBACK_WORKLET_URL",
+          "packages/twin/src/assets.ts:27 PLAYBACK_WORKER_URL",
           "packages/twin/src/audio.ts:75 AudioAnalysis",
           "packages/twin/src/audio.ts:96 toDb",
           "packages/twin/src/audio.ts:172 analyzeAudio",
           "packages/twin/src/audio.ts:270 AudioComparison",
           "packages/twin/src/audio.ts:360 SpectrumComparison",
+          "packages/twin/src/bigscreen.ts:6 useBigScreen",
+          "packages/twin/src/bigscreen.ts:7 bigScreenFrame",
           "packages/twin/src/controls.ts:18 ControlBinding",
           "packages/twin/src/controls.ts:39 CORE_FIRST_KEY",
           "packages/twin/src/controls.ts:40 CORE_KEY_COUNT",
@@ -1038,30 +1074,27 @@
           "packages/twin/src/controls.ts:93 indexBindings",
           "packages/twin/src/controls.ts:101 PANEL",
           "packages/twin/src/controls.ts:103 PanelShape",
-          "packages/twin/src/controls.ts:176 ShortcutAction",
-          "packages/twin/src/emulator.ts:18 LCD_WIDTH",
-          "packages/twin/src/emulator.ts:19 LCD_HEIGHT",
-          "packages/twin/src/emulator.ts:20 FLASH_SIZE",
-          "packages/twin/src/emulator.ts:21 SECTOR_SIZE",
-          "packages/twin/src/emulator.ts:22 EMU_SAMPLE_RATE",
-          "packages/twin/src/emulator.ts:49 JitStats",
-          "packages/twin/src/emulator.ts:51 EmulatorOptions",
-          "packages/twin/src/emulator.ts:63 BootOptions",
-          "packages/twin/src/emulator.ts:79 AudioBlock",
-          "packages/twin/src/emulator.ts:88 EmulatorStats",
-          "packages/twin/src/emulator.ts:112 Fm1Snapshot",
-          "packages/twin/src/emulator.ts:127 EmulatorError",
-          "packages/twin/src/emulator.ts:177 Fm1Emulator",
-          "packages/twin/src/engine.ts:34 TwinSourceRef",
-          "packages/twin/src/engine.ts:41 MidiInputState",
-          "packages/twin/src/engine.ts:42 MidiOutputState",
-          "packages/twin/src/engine.ts:43 MonitorEntry",
-          "packages/twin/src/engine.ts:45 TwinPerf",
-          "packages/twin/src/engine.ts:59 TwinUiState",
-          "packages/twin/src/engine.ts:95 useTwin",
-          "packages/twin/src/engine.ts:108 bytesToBase64",
-          "packages/twin/src/engine.ts:113 base64ToBytes",
-          "packages/twin/src/engine.ts:127 TwinEngine",
+          "packages/twin/src/controls.ts:179 ShortcutAction",
+          "packages/twin/src/emulator.ts:29 LCD_WIDTH",
+          "packages/twin/src/emulator.ts:30 LCD_HEIGHT",
+          "packages/twin/src/emulator.ts:31 FLASH_SIZE",
+          "packages/twin/src/emulator.ts:32 SECTOR_SIZE",
+          "packages/twin/src/emulator.ts:33 EMU_SAMPLE_RATE",
+          "packages/twin/src/emulator.ts:60 JitStats",
+          "packages/twin/src/emulator.ts:62 EmulatorOptions",
+          "packages/twin/src/emulator.ts:74 BootOptions",
+          "packages/twin/src/emulator.ts:90 AudioBlock",
+          "packages/twin/src/emulator.ts:99 EmulatorStats",
+          "packages/twin/src/emulator.ts:123 Fm1Snapshot",
+          "packages/twin/src/emulator.ts:138 EmulatorError",
+          "packages/twin/src/engine.ts:45 TwinSourceRef",
+          "packages/twin/src/engine.ts:52 MidiInputState",
+          "packages/twin/src/engine.ts:53 MidiOutputState",
+          "packages/twin/src/engine.ts:54 MonitorEntry",
+          "packages/twin/src/engine.ts:75 TwinUiState",
+          "packages/twin/src/engine.ts:115 useTwin",
+          "packages/twin/src/engine.ts:128 bytesToBase64",
+          "packages/twin/src/engine.ts:133 base64ToBytes",
           "packages/twin/src/fake-session.ts:11 FakeSession",
           "packages/twin/src/headless.ts:17 HeadlessEnv",
           "packages/twin/src/headless.ts:28 OpenRequest",
@@ -1086,6 +1119,9 @@
           "packages/twin/src/midi.ts:272 TimedMidi",
           "packages/twin/src/node.ts:125 FirmwareSource",
           "packages/twin/src/node.ts:539 twinTools",
+          "packages/twin/src/pip-window.ts:4 PipEdge",
+          "packages/twin/src/playback-ring.ts:3 P",
+          "packages/twin/src/playback-ring.ts:4 PlaybackRing",
           "packages/twin/src/png.ts:17 crc32",
           "packages/twin/src/png.ts:110 lcdToPng",
           "packages/twin/src/png.ts:128 SnapshotMeta",
@@ -1104,9 +1140,9 @@
           "packages/twin/src/session.ts:57 TwinSession",
           "packages/twin/src/session.ts:91 controlIndex",
           "packages/twin/src/session.ts:122 BinaryEmuOptions",
-          "packages/twin/src/session.ts:246 SimRenderEnv",
-          "packages/twin/src/session.ts:248 ProjectSimDeps",
-          "packages/twin/src/session.ts:335 ProjectSimOptions",
+          "packages/twin/src/session.ts:247 SimRenderEnv",
+          "packages/twin/src/session.ts:249 ProjectSimDeps",
+          "packages/twin/src/session.ts:336 ProjectSimOptions",
           "packages/twin/src/shared.ts:15 SHARED_MAGIC",
           "packages/twin/src/shared.ts:16 SHARED_VERSION",
           "packages/twin/src/shared.ts:19 H",
@@ -1128,10 +1164,10 @@
           "packages/twin/src/tiers.ts:19 TierInfo",
           "packages/twin/src/tiers.ts:86 PROJECT_SIM_UNMODELLED",
           "packages/twin/src/tiers.ts:101 TIER_INFO",
-          "packages/twin/src/tiers.ts:137 TwinUnavailableError",
+          "packages/twin/src/tiers.ts:146 TwinUnavailableError",
           "packages/twin/src/twin.worker.ts:15 WorkerCall",
           "packages/twin/src/twin.worker.ts:16 WorkerData",
-          "packages/twin/src/ui.tsx:39 twinCss"
+          "packages/twin/src/ui.tsx:52 twinCss"
         ]
       },
       "tools": {
@@ -1140,42 +1176,59 @@
         "missing": []
       },
       "controls": {
-        "total": 65,
-        "withTooltip": 61,
+        "total": 82,
+        "withTooltip": 77,
         "missing": [
-          "packages/twin/src/ui.tsx:408 <input>",
-          "packages/twin/src/ui.tsx:529 <Button>",
-          "packages/twin/src/ui.tsx:632 <input>",
-          "packages/twin/src/ui.tsx:1086 <Button>"
+          "packages/twin/src/ui.tsx:456 <Button>",
+          "packages/twin/src/ui.tsx:457 <input>",
+          "packages/twin/src/ui.tsx:583 <Button>",
+          "packages/twin/src/ui.tsx:686 <input>",
+          "packages/twin/src/ui.tsx:1140 <Button>"
         ]
       }
     },
     "@fm1box/desktop": {
       "exports": {
-        "total": 122,
-        "documented": 121,
+        "total": 168,
+        "documented": 158,
         "missing": [
-          "apps/desktop/src/main/window-state.ts:10 WindowState"
+          "apps/desktop/src/main/firmware-cache.ts:10 DEFAULT_FIRMWARE_SHARE",
+          "apps/desktop/src/main/firmware-starters.ts:16 FIRMWARE_TEMPLATES",
+          "apps/desktop/src/main/firmware-starters.ts:18 SourceManifest",
+          "apps/desktop/src/main/firmware-starters.ts:19 FirmwareTemplate",
+          "apps/desktop/src/main/hub-portal.ts:10 HUB_HOME",
+          "apps/desktop/src/main/pip.ts:5 PipRestartState",
+          "apps/desktop/src/main/template-library.ts:54 registerTemplateLibrary",
+          "apps/desktop/src/main/window-state.ts:10 WindowState",
+          "apps/desktop/src/renderer/src/pip-state.ts:4 usePip",
+          "apps/desktop/src/renderer/src/shell/RequestDialog.tsx:12 RequestDialog"
         ]
       },
       "tools": {
-        "total": 40,
-        "described": 40,
+        "total": 89,
+        "described": 89,
         "missing": []
       },
       "controls": {
-        "total": 61,
-        "withTooltip": 61,
-        "missing": []
+        "total": 113,
+        "withTooltip": 107,
+        "missing": [
+          "apps/desktop/src/renderer/src/panels/TerminalPanel.tsx:50 <input>",
+          "apps/desktop/src/renderer/src/shell/RequestDialog.tsx:15 <Button>",
+          "apps/desktop/src/renderer/src/shell/RequestDialog.tsx:15 <Button>",
+          "apps/desktop/src/renderer/src/shell/Welcome.tsx:50 <Button>",
+          "apps/desktop/src/renderer/src/shell/Welcome.tsx:55 <button>",
+          "apps/desktop/src/renderer/src/shell/Welcome.tsx:57 <Button>"
+        ]
       }
     }
   },
   "totals": {
-    "exports": 3400,
-    "documented": 2573,
-    "tools": 328,
-    "toolsDescribed": 328,
-    "controls": 528,
-    "controlsWithTooltip": 509
+    "exports": 3543,
+    "documented": 2691,
+    "tools": 386,
+    "toolsDescribed": 386,
+    "controls": 671,
+    "controlsWithTooltip": 627
   }
 }

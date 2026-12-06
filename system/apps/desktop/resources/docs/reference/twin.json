@@ -2,12 +2,35 @@
  "package": "@fm1box/twin",
  "modules": [
   {
+   "file": "packages/twin/src/FirmwareCache.tsx",
+   "symbols": [
+    {
+     "name": "CacheView",
+     "kind": "interface",
+     "line": 3,
+     "documented": false,
+     "summary": "",
+     "signature": "interface CacheView",
+     "tags": []
+    },
+    {
+     "name": "FirmwareCacheDialog",
+     "kind": "function",
+     "line": 6,
+     "documented": true,
+     "summary": "Browse offline versions, configure local discovery and explicitly connect the shared version library. Source snapshots can become temporary projects; binaries remain Twin/flash packages.",
+     "signature": "function FirmwareCacheDialog({props,createSourceProject}:{props?:{onPick?:(path:string)=>void;onRefresh?:()=>void};createSourceProject?:(name:string,templateId:string)=>Promise<boolean>})",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "packages/twin/src/assets.ts",
    "symbols": [
     {
      "name": "TWIN_WORKLET_URL",
      "kind": "const",
-     "line": 22,
+     "line": 24,
      "documented": false,
      "summary": "",
      "signature": "const TWIN_WORKLET_URL: string",
@@ -16,10 +39,28 @@
     {
      "name": "TWIN_WASM_URL",
      "kind": "const",
-     "line": 23,
+     "line": 25,
      "documented": false,
      "summary": "",
      "signature": "const TWIN_WASM_URL: string",
+     "tags": []
+    },
+    {
+     "name": "PLAYBACK_WORKLET_URL",
+     "kind": "const",
+     "line": 26,
+     "documented": false,
+     "summary": "",
+     "signature": "const PLAYBACK_WORKLET_URL: string",
+     "tags": []
+    },
+    {
+     "name": "PLAYBACK_WORKER_URL",
+     "kind": "const",
+     "line": 27,
+     "documented": false,
+     "summary": "",
+     "signature": "const PLAYBACK_WORKER_URL: string",
      "tags": []
     }
    ]
@@ -192,6 +233,111 @@
    ]
   },
   {
+   "file": "packages/twin/src/bigscreen-codec.ts",
+   "symbols": [
+    {
+     "name": "BigScreenFrame",
+     "kind": "class",
+     "line": 5,
+     "documented": true,
+     "summary": "Independent bounded implementation of FM-1 Big Screen v1/v2 wire formats. Protocols: pfkellogg/fm1-mirror and konsumer/foma/bigscreen (MIT protocol implementation). Only display messages are decoded; no updater or remote code is executed.",
+     "signature": "class BigScreenFrame",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/bigscreen.ts",
+   "symbols": [
+    {
+     "name": "useBigScreen",
+     "kind": "const",
+     "line": 6,
+     "documented": false,
+     "summary": "",
+     "signature": "const useBigScreen",
+     "tags": []
+    },
+    {
+     "name": "bigScreenFrame",
+     "kind": "let",
+     "line": 7,
+     "documented": false,
+     "summary": "",
+     "signature": "let bigScreenFrame",
+     "tags": []
+    },
+    {
+     "name": "stopBigScreen",
+     "kind": "function",
+     "line": 11,
+     "documented": true,
+     "summary": "Release only PiP's keys and turn off watching; firmware stops streaming when its heartbeat expires.",
+     "signature": "function stopBigScreen()",
+     "tags": []
+    },
+    {
+     "name": "bigScreenKey",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "Forward supported MIDI key messages, without SysEx or an implied firmware installation.",
+     "signature": "function bigScreenKey(note:number,down:boolean)",
+     "tags": []
+    },
+    {
+     "name": "startBigScreen",
+     "kind": "function",
+     "line": 15,
+     "documented": true,
+     "summary": "Open an unambiguous FM-1 pair, probe v2, fall back to v1, and retain exact live display pixels.",
+     "signature": "async function startBigScreen(options:{inputId?:string;outputId?:string}={})",
+     "tags": []
+    },
+    {
+     "name": "registerBigScreen",
+     "kind": "function",
+     "line": 34,
+     "documented": true,
+     "summary": "Expose display-only transport to UI/MCP and suspend it around native or portal firmware updates.",
+     "signature": "function registerBigScreen()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/checkpoint-data.ts",
+   "symbols": [
+    {
+     "name": "CheckpointData",
+     "kind": "type",
+     "line": 2,
+     "documented": true,
+     "summary": "Internal restart data: copy scalar/array fields, never callbacks or object references.",
+     "signature": "type CheckpointData",
+     "tags": []
+    },
+    {
+     "name": "captureData",
+     "kind": "function",
+     "line": 5,
+     "documented": true,
+     "summary": "Copy owned scalar and typed-array fields except explicitly excluded references. Allocates only at restart.",
+     "signature": "function captureData(value: object, omit: string[] = []): CheckpointData",
+     "tags": []
+    },
+    {
+     "name": "restoreData",
+     "kind": "function",
+     "line": 15,
+     "documented": true,
+     "summary": "Restore only existing data fields with matching scalar/array types; reject incompatible restart schemas.",
+     "signature": "function restoreData(target: object, data: CheckpointData): void",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "packages/twin/src/controls.ts",
    "symbols": [
     {
@@ -359,16 +505,16 @@
     {
      "name": "COMPUTER_KEY_NOTES",
      "kind": "const",
-     "line": 166,
+     "line": 168,
      "documented": true,
-     "summary": "`KeyboardEvent.code` -> semitones above the lowest key (F3) for the 27 note keys: the two-row piano layout. The FM-1 keyboard starts at F, so the Z row starts at F3 and the Q row an octave higher.",
-     "signature": "const COMPUTER_KEY_NOTES: Readonly<Record<string, number>> = (() => { const lower = ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyF', 'KeyV', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period']; // F F# G G# A A# B C C# D D# E",
+     "summary": "Physical keyboard codes to semitones above the FM-1's lowest key, F3. Z through Slash play ten ascending white keys (F3–A4); A through Quote play eleven ascending black keys (F#3–F#5). The longer black-key row spans more octaves. Q/W and number keys are excluded so octave and wheel controls cannot also play notes.",
+     "signature": "const COMPUTER_KEY_NOTES: Readonly<Record<string, number>> = (() => { const lower = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash']; const upper = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ',",
      "tags": []
     },
     {
      "name": "ShortcutAction",
      "kind": "interface",
-     "line": 176,
+     "line": 179,
      "documented": false,
      "summary": "",
      "signature": "interface ShortcutAction",
@@ -377,7 +523,7 @@
     {
      "name": "COMPUTER_KEY_CONTROLS",
      "kind": "const",
-     "line": 179,
+     "line": 182,
      "documented": true,
      "summary": "`KeyboardEvent.code` -> control action for the non-note controls.",
      "signature": "const COMPUTER_KEY_CONTROLS: Readonly<Record<string, ShortcutAction>> = { F1: { control: 'button.FX', action: 'hold' }, F2: { control: 'button.SCL', action: 'hold' }, F3: { control: 'button.ENV', action: 'hold' }, F4: { control: 'button.LFO",
@@ -386,10 +532,33 @@
     {
      "name": "computerKeyToControl",
      "kind": "function",
-     "line": 192,
+     "line": 195,
      "documented": true,
      "summary": "Resolve a keyboard code to a note-key control id (`key.NN`) or null.",
      "signature": "function computerKeyToControl(code: string): string | null",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/converted-session.ts",
+   "symbols": [
+    {
+     "name": "isConvertedWasm",
+     "kind": "function",
+     "line": 32,
+     "documented": true,
+     "summary": "Identify an explicitly selected Wasm file by its versioned magic; this never auto-converts FWSC.",
+     "signature": "function isConvertedWasm(bytes: Uint8Array): boolean",
+     "tags": []
+    },
+    {
+     "name": "ConvertedSession",
+     "kind": "class",
+     "line": 39,
+     "documented": true,
+     "summary": "Runs compatible converted FM-1 modules in the existing buffered worker and 240x240 PiP. Only the documented logging/storage imports are exposed. Files stay in bounded session memory. Native VIBE instruments without an FM-1 screen are rejected rather than cropped or mislabelled.",
+     "signature": "class ConvertedSession implements TwinSession",
      "tags": []
     }
    ]
@@ -538,9 +707,18 @@
    "file": "packages/twin/src/emulator.ts",
    "symbols": [
     {
+     "name": "EmulatorCheckpoint",
+     "kind": "interface",
+     "line": 20,
+     "documented": true,
+     "summary": "Same-core restart image, distinct from the public flash-only snapshot format.",
+     "signature": "interface EmulatorCheckpoint",
+     "tags": []
+    },
+    {
      "name": "LCD_WIDTH",
      "kind": "const",
-     "line": 18,
+     "line": 29,
      "documented": false,
      "summary": "",
      "signature": "const LCD_WIDTH",
@@ -549,7 +727,7 @@
     {
      "name": "LCD_HEIGHT",
      "kind": "const",
-     "line": 19,
+     "line": 30,
      "documented": false,
      "summary": "",
      "signature": "const LCD_HEIGHT",
@@ -558,7 +736,7 @@
     {
      "name": "FLASH_SIZE",
      "kind": "const",
-     "line": 20,
+     "line": 31,
      "documented": false,
      "summary": "",
      "signature": "const FLASH_SIZE",
@@ -567,7 +745,7 @@
     {
      "name": "SECTOR_SIZE",
      "kind": "const",
-     "line": 21,
+     "line": 32,
      "documented": false,
      "summary": "",
      "signature": "const SECTOR_SIZE",
@@ -576,7 +754,7 @@
     {
      "name": "EMU_SAMPLE_RATE",
      "kind": "const",
-     "line": 22,
+     "line": 33,
      "documented": false,
      "summary": "",
      "signature": "const EMU_SAMPLE_RATE",
@@ -585,7 +763,7 @@
     {
      "name": "MAX_RENDER_FRAMES",
      "kind": "const",
-     "line": 24,
+     "line": 35,
      "documented": true,
      "summary": "`fm1_render` hands out at most this many frames per call.",
      "signature": "const MAX_RENDER_FRAMES",
@@ -594,7 +772,7 @@
     {
      "name": "DEFAULT_MHZ",
      "kind": "const",
-     "line": 26,
+     "line": 37,
      "documented": true,
      "summary": "Emulated CPU clock used when none is given (upstream page default; the chip's nominal clock is 240 MHz).",
      "signature": "const DEFAULT_MHZ",
@@ -603,7 +781,7 @@
     {
      "name": "OFFLINE_BUDGET",
      "kind": "const",
-     "line": 28,
+     "line": 39,
      "documented": true,
      "summary": "Run budget per render for offline use: the machine runs until the frames exist (never short once audio plays).",
      "signature": "const OFFLINE_BUDGET",
@@ -612,7 +790,7 @@
     {
      "name": "JitStats",
      "kind": "interface",
-     "line": 49,
+     "line": 60,
      "documented": false,
      "summary": "",
      "signature": "interface JitStats",
@@ -621,7 +799,7 @@
     {
      "name": "EmulatorOptions",
      "kind": "interface",
-     "line": 51,
+     "line": 62,
      "documented": false,
      "summary": "",
      "signature": "interface EmulatorOptions",
@@ -630,7 +808,7 @@
     {
      "name": "BootOptions",
      "kind": "interface",
-     "line": 63,
+     "line": 74,
      "documented": false,
      "summary": "",
      "signature": "interface BootOptions",
@@ -639,7 +817,7 @@
     {
      "name": "AudioBlock",
      "kind": "interface",
-     "line": 79,
+     "line": 90,
      "documented": false,
      "summary": "",
      "signature": "interface AudioBlock",
@@ -648,7 +826,7 @@
     {
      "name": "EmulatorStats",
      "kind": "interface",
-     "line": 88,
+     "line": 99,
      "documented": false,
      "summary": "",
      "signature": "interface EmulatorStats",
@@ -657,7 +835,7 @@
     {
      "name": "Fm1Snapshot",
      "kind": "interface",
-     "line": 112,
+     "line": 123,
      "documented": false,
      "summary": "",
      "signature": "interface Fm1Snapshot",
@@ -666,7 +844,7 @@
     {
      "name": "EmulatorError",
      "kind": "class",
-     "line": 127,
+     "line": 138,
      "documented": false,
      "summary": "",
      "signature": "class EmulatorError extends Error",
@@ -675,7 +853,7 @@
     {
      "name": "fnv1a32",
      "kind": "function",
-     "line": 137,
+     "line": 148,
      "documented": true,
      "summary": "FNV-1a 32-bit, as 8 hex digits. Cheap, allocation-free content fingerprint (not cryptographic).",
      "signature": "function fnv1a32(bytes: ArrayLike<number>, length: number = bytes.length): string",
@@ -684,7 +862,7 @@
     {
      "name": "fnv1a32Words",
      "kind": "function",
-     "line": 146,
+     "line": 157,
      "documented": true,
      "summary": "FNV-1a over 16-bit words (LCD frames).",
      "signature": "function fnv1a32Words(words: Uint16Array): string",
@@ -693,7 +871,7 @@
     {
      "name": "packChangedSectors",
      "kind": "function",
-     "line": 157,
+     "line": 168,
      "documented": true,
      "summary": "Sectors of `flash` that differ from `base`, packed as the core's restore records (u32 LE offset + 4 KiB).",
      "signature": "function packChangedSectors(base: Uint8Array, flash: Uint8Array):",
@@ -702,9 +880,9 @@
     {
      "name": "Fm1Emulator",
      "kind": "class",
-     "line": 177,
-     "documented": false,
-     "summary": "",
+     "line": 198,
+     "documented": true,
+     "summary": "Original firmware CPU/peripheral host. `checkpoint(): EmulatorCheckpoint` captures a booted machine's full linear memory, package, boot options, JIT module bytes/table slots and scalar host fields between Wasm calls. It allocates and throws when no package is booted; it performs no disk/device I/O. `restoreCheckpoint(saved: EmulatorCheckpoint): void` replaces the instance with the saved heap and reconstructs compiled functions, rejecting mismatched package identity, invalid bounds or incompatible field types. The host MUST verify identical executable-core SHA-256 before calling. These internal same-core restart methods preserve CPU/RAM/LCD/audio state and are distinct from the portable flash-only snapshot/restore methods. Never accept arbitrary memory images from a firmware download or treat this checkpoint as a firmware package.",
      "signature": "class Fm1Emulator",
      "tags": []
     }
@@ -714,9 +892,18 @@
    "file": "packages/twin/src/engine.ts",
    "symbols": [
     {
+     "name": "TwinRestartScene",
+     "kind": "interface",
+     "line": 31,
+     "documented": true,
+     "summary": "Local rebuild scene; binary checkpoints require identical core bytes. Hardware connections are not resumed.",
+     "signature": "interface TwinRestartScene",
+     "tags": []
+    },
+    {
      "name": "TwinSourceRef",
      "kind": "type",
-     "line": 34,
+     "line": 45,
      "documented": false,
      "summary": "",
      "signature": "type TwinSourceRef",
@@ -725,7 +912,7 @@
     {
      "name": "MidiInputState",
      "kind": "interface",
-     "line": 41,
+     "line": 52,
      "documented": false,
      "summary": "",
      "signature": "interface MidiInputState",
@@ -734,7 +921,7 @@
     {
      "name": "MidiOutputState",
      "kind": "interface",
-     "line": 42,
+     "line": 53,
      "documented": false,
      "summary": "",
      "signature": "interface MidiOutputState",
@@ -743,7 +930,7 @@
     {
      "name": "MonitorEntry",
      "kind": "interface",
-     "line": 43,
+     "line": 54,
      "documented": false,
      "summary": "",
      "signature": "interface MonitorEntry",
@@ -752,16 +939,16 @@
     {
      "name": "TwinPerf",
      "kind": "interface",
-     "line": 45,
-     "documented": false,
-     "summary": "",
+     "line": 59,
+     "documented": true,
+     "summary": "Live processor diagnostics sampled for the UI. `displayHz` counts changed emulator images submitted to canvas per wall-clock second (zero is valid for static/hidden screens). Load is processing cost, not measured playback speed; actual output starvation is in liveStatus.playback.",
      "signature": "interface TwinPerf",
      "tags": []
     },
     {
      "name": "TwinUiState",
      "kind": "interface",
-     "line": 59,
+     "line": 75,
      "documented": false,
      "summary": "",
      "signature": "interface TwinUiState",
@@ -770,7 +957,7 @@
     {
      "name": "useTwin",
      "kind": "const",
-     "line": 95,
+     "line": 115,
      "documented": false,
      "summary": "",
      "signature": "const useTwin",
@@ -779,7 +966,7 @@
     {
      "name": "bytesToBase64",
      "kind": "function",
-     "line": 108,
+     "line": 128,
      "documented": false,
      "summary": "",
      "signature": "function bytesToBase64(bytes: Uint8Array): string",
@@ -788,7 +975,7 @@
     {
      "name": "base64ToBytes",
      "kind": "function",
-     "line": 113,
+     "line": 133,
      "documented": false,
      "summary": "",
      "signature": "function base64ToBytes(b64: string): Uint8Array",
@@ -797,16 +984,16 @@
     {
      "name": "TwinEngine",
      "kind": "class",
-     "line": 127,
-     "documented": false,
-     "summary": "",
+     "line": 164,
+     "documented": true,
+     "summary": "Own the window's live emulator, output queue, MIDI routing and display diagnostics. `displayPresented(): void` records one changed image after successful canvas submission; call once per rendered emulator image, never for idle RAF ticks or physical Big Screen frames. `liveStatus(): Record<string, unknown>` returns a read-only diagnostic snapshot: display contains canvasUpdatesHz (one-second sample), publishedFrames (shared LCD seqlock count) and targetHz (60 shared, 30 fallback). Static/hidden displays can report zero. Playback gaps are counted separately from core short renders and recordings. These two diagnostic methods perform no device I/O and require no firmware to be running. `captureRestart(): Promise<TwinRestartScene>` captures source/settings and, for original binaries, CPU memory plus queued musical state, then suspends playback. It allocates and rejects capture failures without starting a rebuild. Other tiers retain source/settings for reboot only. `cancelRestart(): void` unpauses the current engine after a failed rebuild; no source is replaced. `restoreRestart(scene: TwinRestartScene): Promise<{exact:boolean}>` restores source, output volume, master pot and musical state. Exact binary resume requires the saved SHA-256 to match the current core; otherwise it boots the source with an explicit limitation note and returns exact:false. Invalid scenes or failed worker boot/restore reject. Physical ports, Big Screen capture and active recording buffers are not restored, and these methods never send physical-device MIDI.",
      "signature": "class TwinEngine",
      "tags": []
     },
     {
      "name": "learnMidiSource",
      "kind": "function",
-     "line": 808,
+     "line": 991,
      "documented": true,
      "summary": "MIDI learn hook for other panels (e.g. a parameter inspector): arms learn and resolves with the next CC / note / program / pitch-bend received from an enabled MIDI input. Call the returned `cancel` to give up.",
      "signature": "function learnMidiSource():",
@@ -815,7 +1002,7 @@
     {
      "name": "getTwinEngine",
      "kind": "function",
-     "line": 818,
+     "line": 1001,
      "documented": true,
      "summary": "The one live Twin of this window.",
      "signature": "function getTwinEngine(): TwinEngine",
@@ -2112,7 +2299,7 @@
      "tags": [
       {
        "tag": "fm1box",
-       "text": "/twin — the fBox Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).  controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm) tiers      fidelity tiers (project-sim | binary-emu | hardware), unmodelled peripherals, snapshot limits session    TwinSession + BinaryEmuSession / ProjectSimSession device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline audio      WAV codec, analysis (peak, RMS, clipping, spectrum peak), meters midi       message description, routing, Standard MIDI File read/write, recorder, clock follower png        PNG encoder, RGB565 conversion, snapshot container shared     the worklet <-> UI shared state block and its lock-free rings processor  the AudioWorklet processor logic (TwinProcessorCore) headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker) hardware   capture of a real FM-1 (pure core): ring, state machine, MIDI allowlist, health, drift, timeline, alignment, hardware-in-the-loop comparison, pairing, manifest (docs/device-io-design.md §6) live       LiveValueHub: latest MIDI / parameter values the live Twin sees, batched subscriptions (also `@fm1box/twin/live`)  Renderer-only parts (Web Audio / Web MIDI / Vite asset imports) are reached through `@fm1box/twin/ui`: engine.ts, assets.ts, hardware/web-io.ts, hardware/services.ts, hardware/assets.ts.  Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`."
+       "text": "/twin — the fBox Twin: the integrated virtual M-VAVE FM-1 (pure entry: no DOM, no React, no node:).  controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm) tiers      fidelity tiers (project-sim | binary-emu | source-wasm | hardware), unmodelled peripherals, snapshot limits session    TwinSession + BinaryEmuSession / ProjectSimSession device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline audio      WAV codec, analysis (peak, RMS, clipping, spectrum peak), meters midi       message description, routing, Standard MIDI File read/write, recorder, clock follower png        PNG encoder, RGB565 conversion, snapshot container shared     the worklet <-> UI shared state block and its lock-free rings processor  the AudioWorklet processor logic (TwinProcessorCore) headless   HeadlessTwin: sessions, offline audio, compat probe, bench (runs in the Node worker) hardware   capture of a real FM-1 (pure core): ring, state machine, MIDI allowlist, health, drift, timeline, alignment, hardware-in-the-loop comparison, pairing, manifest (docs/device-io-design.md §6) live       LiveValueHub: latest MIDI / parameter values the live Twin sees, batched subscriptions (also `@fm1box/twin/live`)  Renderer-only parts (Web Audio / Web MIDI / Vite asset imports) are reached through `@fm1box/twin/ui`: engine.ts, assets.ts, hardware/web-io.ts, hardware/services.ts, hardware/assets.ts.  Main-process tools: `@fm1box/twin/node`. Panels: `@fm1box/twin/ui`."
       }
      ]
     }
@@ -2191,6 +2378,42 @@
      "documented": true,
      "summary": "Shorthand for `liveValues().subscribe(listener, opts)`.",
      "signature": "function subscribeLiveValues(listener: (u: LiveUpdate) => void, opts?: { maxHz?: number }): () => void",
+     "tags": []
+    },
+    {
+     "name": "TwinControlObservation",
+     "kind": "interface",
+     "line": 246,
+     "documented": true,
+     "summary": "Observed input submitted to the running Twin; this is not proof of which firmware function executed.",
+     "signature": "interface TwinControlObservation",
+     "tags": []
+    },
+    {
+     "name": "observeTwinControl",
+     "kind": "function",
+     "line": 251,
+     "documented": true,
+     "summary": "Publish accepted Twin input for reactive inspection; listeners cannot interrupt device execution. Null resets on power/source changes.",
+     "signature": "function observeTwinControl(input:Omit<TwinControlObservation,'sequence'|'at'>|null):void",
+     "tags": []
+    },
+    {
+     "name": "getTwinControlObservation",
+     "kind": "function",
+     "line": 256,
+     "documented": true,
+     "summary": "Return the stable latest input snapshot for useSyncExternalStore without polling.",
+     "signature": "function getTwinControlObservation():TwinControlObservation|null",
+     "tags": []
+    },
+    {
+     "name": "subscribeTwinControls",
+     "kind": "function",
+     "line": 258,
+     "documented": true,
+     "summary": "Subscribe to accepted control input; returned cleanup removes this listener.",
+     "signature": "function subscribeTwinControls(listener:()=>void):()=>void",
      "tags": []
     }
    ]
@@ -2390,6 +2613,34 @@
    ]
   },
   {
+   "file": "packages/twin/src/mini-player.tsx",
+   "symbols": [
+    {
+     "name": "MiniPlayer",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "Reuse the active firmware/audio session; physical display capability never gates emulation. Alt chrome reports actual changed-canvas updates; it does not count physical Big Screen frames. Volume appears only while the pointer is over its top-right hit area. F5 checkpoints the binary scene before rebuilding.",
+     "signature": "function MiniPlayer()",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/music-performance.ts",
+   "symbols": [
+    {
+     "name": "registerMusicPerformance",
+     "kind": "function",
+     "line": 8,
+     "documented": true,
+     "summary": "Register a single owned performance, defaulting to an explicitly identified FM-1 MIDI port.",
+     "signature": "function registerMusicPerformance():void",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "packages/twin/src/node.ts",
    "symbols": [
     {
@@ -2444,6 +2695,124 @@
      "documented": true,
      "summary": "Register the twin.* tools. Returns the service (call `dispose()` on shutdown to stop the worker).",
      "signature": "function registerTwinTools(registry: ToolRegistry, host: HostServices, options: TwinToolOptions = {}): TwinService",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/pip-window.ts",
+   "symbols": [
+    {
+     "name": "PipEdge",
+     "kind": "type",
+     "line": 4,
+     "documented": false,
+     "summary": "",
+     "signature": "type PipEdge",
+     "tags": []
+    },
+    {
+     "name": "usePipWindowDrag",
+     "kind": "function",
+     "line": 11,
+     "documented": true,
+     "summary": "Move the PiP from its pixels and resize its edges without stealing ordinary clicks, notes or context menus. Screen coordinates remain stable as the window moves. Serialized updates coalesce pointer traffic; a four-pixel threshold distinguishes a click from a move. Unmount/blur cancels unsent deltas.",
+     "signature": "function usePipWindowDrag(report:(message:string)=>void)",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/twin/src/playback-ring.ts",
+   "symbols": [
+    {
+     "name": "PLAYBACK_CAPACITY",
+     "kind": "const",
+     "line": 2,
+     "documented": true,
+     "summary": "Single producer (emulator worker), single consumer (audio worklet) stereo playback queue.",
+     "signature": "const PLAYBACK_CAPACITY",
+     "tags": []
+    },
+    {
+     "name": "P",
+     "kind": "const",
+     "line": 3,
+     "documented": false,
+     "summary": "",
+     "signature": "const P",
+     "tags": []
+    },
+    {
+     "name": "PlaybackRing",
+     "kind": "interface",
+     "line": 4,
+     "documented": false,
+     "summary": "",
+     "signature": "interface PlaybackRing",
+     "tags": []
+    },
+    {
+     "name": "playbackTarget",
+     "kind": "function",
+     "line": 8,
+     "documented": true,
+     "summary": "Increase queue runway after measured scheduler OR core stalls, bounded to 186 ms at 44.1 kHz. This absorbs transient stalls only; insufficient sustained throughput still reports output gaps.",
+     "signature": "function playbackTarget(current:number,stallMs:number,missed=false):number",
+     "tags": []
+    },
+    {
+     "name": "createPlaybackRing",
+     "kind": "function",
+     "line": 13,
+     "documented": true,
+     "summary": "Allocate a fresh shared stereo queue. Throws when SharedArrayBuffer is unavailable.",
+     "signature": "function createPlaybackRing(): SharedArrayBuffer",
+     "tags": []
+    },
+    {
+     "name": "mapPlaybackRing",
+     "kind": "function",
+     "line": 17,
+     "documented": true,
+     "summary": "Map existing shared memory; no copy or ownership transfer occurs.",
+     "signature": "function mapPlaybackRing(buffer: SharedArrayBuffer): PlaybackRing",
+     "tags": []
+    },
+    {
+     "name": "queuedFrames",
+     "kind": "function",
+     "line": 21,
+     "documented": true,
+     "summary": "Unsigned queue depth remains valid when the frame counters wrap after long sessions.",
+     "signature": "function queuedFrames(ring: PlaybackRing): number",
+     "tags": []
+    },
+    {
+     "name": "writePlayback",
+     "kind": "function",
+     "line": 25,
+     "documented": true,
+     "summary": "Publish one complete block, refusing overflow without overwriting unread audio.",
+     "signature": "function writePlayback(ring: PlaybackRing, left: Float32Array, right: Float32Array): boolean",
+     "tags": []
+    },
+    {
+     "name": "readPlayback",
+     "kind": "function",
+     "line": 35,
+     "documented": true,
+     "summary": "Consume without allocation or blocking; return the number of real frames copied. Reset handshakes discard old-source samples; true gaps output silence and are counted separately from core underruns. Notify the producer after 512 frames of runway are consumed, or immediately when low. This batches normal refills instead of scheduling a worker wake for every 128-frame audio quantum.",
+     "signature": "function readPlayback(ring: PlaybackRing, left: Float32Array, right: Float32Array | null): number",
+     "tags": []
+    },
+    {
+     "name": "PlaybackConsumer",
+     "kind": "class",
+     "line": 55,
+     "documented": true,
+     "summary": "Output-only underrun recovery. Healthy samples pass unchanged after the initial 64-sample fade-in. A shortage fades the last stereo sample to zero over 64 samples (~1.45 ms at 44.1 kHz), waits for the advertised bounded queue target, then fades in. No allocation, blocking or firmware-state changes occur. All interrupted frames, including recovery silence, stay counted. The tiny fade is click suppression, not reconstruction of missing music or a throughput fix.",
+     "signature": "class PlaybackConsumer",
      "tags": []
     }
    ]
@@ -2556,9 +2925,18 @@
    "file": "packages/twin/src/processor.ts",
    "symbols": [
     {
+     "name": "ProcessorCheckpoint",
+     "kind": "interface",
+     "line": 24,
+     "documented": true,
+     "summary": "Restart-only binary and host musical state, captured between complete audio quanta.",
+     "signature": "interface ProcessorCheckpoint",
+     "tags": []
+    },
+    {
      "name": "PROCESSOR_NAME",
      "kind": "const",
-     "line": 25,
+     "line": 38,
      "documented": true,
      "summary": "Name the Twin AudioWorklet processor is registered under.",
      "signature": "const PROCESSOR_NAME",
@@ -2567,7 +2945,7 @@
     {
      "name": "BootRequest",
      "kind": "interface",
-     "line": 28,
+     "line": 41,
      "documented": true,
      "summary": "Worklet message that boots a session (binary-emu package or project-sim plan).",
      "signature": "interface BootRequest",
@@ -2576,7 +2954,7 @@
     {
      "name": "ConfigRequest",
      "kind": "interface",
-     "line": 50,
+     "line": 63,
      "documented": true,
      "summary": "Worklet message with live settings (gain, mute, transport, sequencer, load guard).",
      "signature": "interface ConfigRequest",
@@ -2585,7 +2963,7 @@
     {
      "name": "WorkletRequest",
      "kind": "type",
-     "line": 59,
+     "line": 73,
      "documented": true,
      "summary": "Messages the UI thread posts to the worklet.",
      "signature": "type WorkletRequest",
@@ -2594,7 +2972,7 @@
     {
      "name": "WorkletReply",
      "kind": "type",
-     "line": 76,
+     "line": 92,
      "documented": true,
      "summary": "Messages the worklet posts back.",
      "signature": "type WorkletReply",
@@ -2603,7 +2981,7 @@
     {
      "name": "ProcessorHost",
      "kind": "interface",
-     "line": 86,
+     "line": 103,
      "documented": true,
      "summary": "What TwinProcessorCore needs from its global scope (post, clock, sample rate, frame counter, DSP VM).",
      "signature": "interface ProcessorHost",
@@ -2612,7 +2990,7 @@
     {
      "name": "LOAD_SAMPLE_EVERY",
      "kind": "const",
-     "line": 102,
+     "line": 119,
      "documented": true,
      "summary": "The audio-thread load is timed on 1 quantum in this many (a power of two); overloads count sampled quanta.",
      "signature": "const LOAD_SAMPLE_EVERY",
@@ -2621,7 +2999,7 @@
     {
      "name": "TwinProcessorCore",
      "kind": "class",
-     "line": 105,
+     "line": 122,
      "documented": true,
      "summary": "The audio-thread logic of the Twin worklet: sessions, scheduler, metering, shared state. Allocation-free in process().",
      "signature": "class TwinProcessorCore",
@@ -2847,7 +3225,7 @@
     {
      "name": "SimRenderEnv",
      "kind": "interface",
-     "line": 246,
+     "line": 247,
      "documented": false,
      "summary": "",
      "signature": "interface SimRenderEnv",
@@ -2856,7 +3234,7 @@
     {
      "name": "ProjectSimDeps",
      "kind": "interface",
-     "line": 248,
+     "line": 249,
      "documented": false,
      "summary": "",
      "signature": "interface ProjectSimDeps",
@@ -2865,7 +3243,7 @@
     {
      "name": "RawGraphProcessor",
      "kind": "interface",
-     "line": 264,
+     "line": 265,
      "documented": true,
      "summary": "The methods of @fm1box/instruments' GraphProcessor this package calls.",
      "signature": "interface RawGraphProcessor",
@@ -2874,7 +3252,7 @@
     {
      "name": "adaptGraphProcessor",
      "kind": "function",
-     "line": 274,
+     "line": 275,
      "documented": true,
      "summary": "Wrap a GraphProcessor (which takes pitch bend as -1..1 and has no channels) as a GraphProcessorLike.",
      "signature": "function adaptGraphProcessor(gp: RawGraphProcessor): GraphProcessorLike",
@@ -2883,7 +3261,7 @@
     {
      "name": "adaptProjectSimModules",
      "kind": "function",
-     "line": 291,
+     "line": 292,
      "documented": true,
      "summary": "Build ProjectSimDeps from the instruments / canvas / motion module namespaces by probing their exports (instruments: compileGraph + GraphProcessor; canvas: compileScreen + rasterize; motion: createFlowRuntime). Anything not found is listed in `missing` instead of failing the import.",
      "signature": "function adaptProjectSimModules(mods: { instruments?: AnyModule; canvas?: AnyModule; motion?: AnyModule }): ProjectSimDeps",
@@ -2892,7 +3270,7 @@
     {
      "name": "ProjectSimOptions",
      "kind": "interface",
-     "line": 335,
+     "line": 336,
      "documented": false,
      "summary": "",
      "signature": "interface ProjectSimOptions",
@@ -2901,7 +3279,7 @@
     {
      "name": "ProjectSimSession",
      "kind": "class",
-     "line": 338,
+     "line": 339,
      "documented": true,
      "summary": "Host simulation of an fBox project. NOT proof of binary compatibility (see TIER_INFO['project-sim']).",
      "signature": "class ProjectSimSession implements TwinSession",
@@ -3266,13 +3644,13 @@
      "line": 101,
      "documented": false,
      "summary": "",
-     "signature": "const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = { 'project-sim': { tier: 'project-sim', label: 'Project simulation', summary: 'Host simulation of an fBox project from shared DSP / screen / flow code. Fast and editable, but no ta",
+     "signature": "const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = { 'source-wasm': { tier: 'source-wasm', label: 'Converted firmware (WebAssembly)', summary: 'Explicitly selected source-converted FM-1 firmware, hosted through the VIBE ABI.', prov",
      "tags": []
     },
     {
      "name": "SNAPSHOT_LIMITS",
      "kind": "const",
-     "line": 126,
+     "line": 135,
      "documented": true,
      "summary": "What a `binary-emu` snapshot is and is not (the core exports flash only).",
      "signature": "const SNAPSHOT_LIMITS",
@@ -3281,7 +3659,7 @@
     {
      "name": "TwinUnavailableError",
      "kind": "class",
-     "line": 137,
+     "line": 146,
      "documented": false,
      "summary": "",
      "signature": "class TwinUnavailableError extends Error",
@@ -3316,9 +3694,18 @@
    "file": "packages/twin/src/ui.tsx",
    "symbols": [
     {
+     "name": "GlobalVolume",
+     "kind": "function",
+     "line": 43,
+     "documented": true,
+     "summary": "Application-wide output control, available before opening a project; all host playback and auditions share this bus. Session-only level starts at 5%; firmware parameters and recordings are unaffected.",
+     "signature": "function GlobalVolume()",
+     "tags": []
+    },
+    {
      "name": "twinCss",
      "kind": "const",
-     "line": 39,
+     "line": 52,
      "documented": false,
      "summary": "",
      "signature": "const twinCss",
@@ -3327,25 +3714,52 @@
     {
      "name": "TwinDeviceView",
      "kind": "function",
-     "line": 142,
+     "line": 156,
      "documented": true,
-     "summary": "The virtual FM-1. The LCD is scaled by an integer number of device pixels per LCD pixel (crisp, nearest-neighbour); the faceplate follows that scale.",
-     "signature": "function TwinDeviceView({ className }: { className?: string })",
+     "summary": "The virtual FM-1. The LCD is scaled by an integer number of device pixels per LCD pixel (crisp, nearest-neighbour); the faceplate follows that scale. Compact mode fills its bounded stage with LCD pixels; changed canvas submissions feed the performance readout. Hold 1–8 and wheel to turn controls; Q/W hold octave +/- buttons.",
+     "signature": "function TwinDeviceView({ className,compact=false }: { className?: string;compact?:boolean })",
      "tags": []
     },
     {
      "name": "TierBadge",
      "kind": "function",
-     "line": 341,
+     "line": 371,
      "documented": true,
      "summary": "The fidelity tier, always visible, with what it does not model / prove on hover or focus.",
      "signature": "function TierBadge({ info, notes }: { info: TierInfo | null; notes?: string[] })",
      "tags": []
     },
     {
+     "name": "encodeSource",
+     "kind": "const",
+     "line": 398,
+     "documented": true,
+     "summary": "Encode an active engine source for the source picker; byte imports keep their local-file option.",
+     "signature": "const encodeSource",
+     "tags": []
+    },
+    {
+     "name": "useSources",
+     "kind": "function",
+     "line": 408,
+     "documented": true,
+     "summary": "Load current Twin sources and local mirrored versions; never wait on an SMB server to show the picker.",
+     "signature": "function useSources():",
+     "tags": []
+    },
+    {
+     "name": "SourcePicker",
+     "kind": "function",
+     "line": 422,
+     "documented": true,
+     "summary": "Source picker: project previews/builds, grouped library and mirrored cache versions, file opening and shared-cache management. Original binaries remain the default. Converted Wasm requires its own explicit picker and is labeled separately; the Hub conversion portal needs source and may require sign-in. No selection flashes hardware.",
+     "signature": "function SourcePicker({ value, onChange }: { value: string; onChange: (value: string, ref: TwinSourceRef) => void })",
+     "tags": []
+    },
+    {
      "name": "TwinPanel",
      "kind": "function",
-     "line": 541,
+     "line": 595,
      "documented": true,
      "summary": "Center panel: the virtual FM-1.",
      "signature": "function TwinPanel()",
@@ -3354,7 +3768,7 @@
     {
      "name": "TwinIoPanel",
      "kind": "function",
-     "line": 1056,
+     "line": 1110,
      "documented": true,
      "summary": "Bottom / right panel: MIDI, audio diagnostics, sequencer, keyboard, hardware device.",
      "signature": "function TwinIoPanel()",
@@ -3363,7 +3777,7 @@
     {
      "name": "TwinEmulateTab",
      "kind": "function",
-     "line": 1076,
+     "line": 1130,
      "documented": true,
      "summary": "\"Emulate\" tab of the Firmware Workbench: boots a downloaded version of this firmware in the same device view.",
      "signature": "function TwinEmulateTab({ firmwareId }: { firmwareId: string })",
@@ -3372,16 +3786,16 @@
     {
      "name": "registerTwinUi",
      "kind": "function",
-     "line": 1152,
+     "line": 1216,
      "documented": true,
-     "summary": "Plug the Twin into the shell: panels, the workbench tab, the renderer services and the hardware capture path (a WebHardwareIo installed with setHardwareIo). The shell injects `twinCss`.",
-     "signature": "function registerTwinUi(): void",
+     "summary": "Plug the Twin into the shell: panels, the workbench tab, the renderer services and the hardware capture path (a WebHardwareIo installed with setHardwareIo). The shell injects `twinCss` and its source-project lifecycle so cached starters receive the same background preparation and boot as Welcome.",
+     "signature": "function registerTwinUi(options:{createSourceProject?:(name:string,templateId:string)=>Promise<boolean>}={}): void",
      "tags": []
     },
     {
      "name": "__testing",
      "kind": "const",
-     "line": 1162,
+     "line": 1227,
      "documented": true,
      "summary": "Pieces exposed for tests.",
      "signature": "const __testing",

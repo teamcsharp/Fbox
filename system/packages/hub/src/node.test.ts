@@ -282,10 +282,10 @@ describe('hub tools through a real ToolRegistry', () => {
   });
 
   it('download: release assets resolve from GitHub\'s HTML fragment when the catalogue has no asset id; link-only entries never download', async () => {
-    const before = w.host.requests.filter((q) => q.url.startsWith('https://api.github.com/')).length;
+    const before = w.host.requests.filter((q) => q.url.startsWith('https://api.github.com/')&&!q.url.includes('/git/trees/')).length;
     expect(await w.ok('hub.download', { id: 'hub:tagged' })).toMatchObject({ sha256: sha256(TAGGED), identity: 'FM-1_TAG', verifiedBy: 'hub-catalog' });
     expect(w.host.requests.map((q) => q.url)).toContain('https://github.com/acme/tagged/releases/expanded_assets/v2.0');
-    expect(w.host.requests.filter((q) => q.url.startsWith('https://api.github.com/')).length).toBe(before); // no API quota used
+    expect(w.host.requests.filter((q) => q.url.startsWith('https://api.github.com/')&&!q.url.includes('/git/trees/')).length).toBe(before); // acquisition uses HTML; documentation enumerates repository paths separately
     const n = w.host.requests.length;
     const e = errOf(await w.call('hub.download', { id: 'hub:manual' }));
     expect(e).toMatchObject({ code: 'link_only', details: { openUrl: 'https://maker.example/manual/install' } });
@@ -512,13 +512,13 @@ describe('hub tools through a real ToolRegistry', () => {
     const folder = await w.ok('hub.docs.export', { id: 'github:acme/src', format: 'folder' });
     expect(folder).toMatchObject({ path: 'reports/firmware-docs/github-acme-src', documents: 5 });
     const names = readdirSync(folder.absolutePath).sort();
-    expect(names).toEqual(['INDEX.md', 'docs-datasheet.pdf', 'docs-manual.md', 'license.txt', 'readme.md', 'src-listing.md']);
+    expect(names).toEqual(['INDEX.md', 'docs-datasheet.pdf', 'docs-manual.md', 'document-tree.json', 'license.txt', 'readme.md', 'src-listing.md']);
     expect(folder.absolutePath.startsWith(w.host.projectDir)).toBe(true);
     const idx = readFileSync(join(folder.absolutePath, 'INDEX.md'), 'utf8');
     expect(idx).toMatch(new RegExp(`\\| readme\\.md \\| README\\.md \\| readme \\| github:acme/src \\| ${COMMIT} \\| MIT \\|`));
     const zip = await w.ok('hub.docs.export', { id: 'hub:demo', format: 'zip' });
     expect(zip.path).toBe('reports/firmware-docs/hub-demo.zip');
-    expect(Object.keys(unzipSync(readBytes(zip.absolutePath))).sort()).toEqual(['INDEX.md', 'demo-listing.md', 'demo-release-notes.md', 'readme.md']);
+    expect(Object.keys(unzipSync(readBytes(zip.absolutePath))).sort()).toEqual(['INDEX.md', 'demo-listing.md', 'demo-release-notes.md', 'document-tree.json', 'readme.md']);
     w.host.store = null;
     expect(errOf(await w.call('hub.docs.export', { id: 'hub:demo' })).code).toBe('no_project');
   });

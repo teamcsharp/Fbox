@@ -1,0 +1,41 @@
+{
+  "completedAt": "2026-12-03T02:04:22.353Z",
+  "executable": "C:/_tools/Fbox/fbox.exe",
+  "sha256": "9c1df0e3dca8f06d097951be8ca90516fc7abe5ca3b2c6e23d2503bbec05e24d",
+  "visiblePortableWindow": {
+    "pid": 74200,
+    "title": "fBox",
+    "verified": true
+  },
+  "checks": {
+    "typecheck": true,
+    "strictChangelog": true,
+    "generatedApiAndBundledDocs": true,
+    "processorTests": 13,
+    "playbackRingTests": 3,
+    "rendererUiTests": 14,
+    "pipE2E": [
+      {
+        "name": "PiP emulator pixels and device controls",
+        "status": "PASS"
+      }
+    ],
+    "packagedDiagnosticsE2E": [
+      {
+        "name": "terminal and live firmware profiles",
+        "status": "PASS"
+      }
+    ],
+    "stockComparison": [
+      {
+        "name": "stock clock and compilation profile",
+        "status": "PASS"
+      }
+    ]
+  },
+  "limitations": [
+    "Stock chords still exceed real-time playback capacity; diagnostic tests passing does not mean seamless audio.",
+    "Core WAV is before buffering and output gain, not system loopback.",
+    "No device flashed or hardware notes sent."
+  ]
+}

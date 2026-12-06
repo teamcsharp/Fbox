@@ -10,6 +10,15 @@
 import { useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Blocks, DocEnvContext, DocImage, DocLink, Inlines, type DocRenderEnv, type RenderMode } from './blocks';
 import { inlineText, type Block } from './markdown';
+import {DocProfile} from './profiles';
+
+/** Register a validated data-only custom style in either the renderer or HTML exporter. */
+export function registerDocProfile(input:unknown):void {
+  const p=DocProfile.parse(input), base=getDocStyle(p.base)!;
+  const font=p.font==='mono'?'monospace':p.font==='serif'?'Georgia,serif':'system-ui,sans-serif';
+  const css=`${base.exportCss}\n.fmd-${p.id} .fmd-root{background:${p.background};color:${p.foreground};font-family:${font};font-size:${p.fontSize}px}.fmd-${p.id} h1,.fmd-${p.id} h2,.fmd-${p.id} h3{color:${p.foreground}}.fmd-${p.id} a{color:${p.accent}}`;
+  registerDocStyle({id:p.id,name:p.name,description:p.evidence.join(' '),kinds:['manual','reference','hotkeys','pitch','firmware-page'],exportCss:css,Component:(props)=><div className={`fmd-${p.id}`}><style>{css}</style><base.Component {...props}/></div>});
+}
 import { docCounts, firstSentence, itemMatches, queryTerms, summaryRest, type DocGroup, type DocItem, type DocKind, type DocModel } from './model';
 
 /** Props every style component receives. */

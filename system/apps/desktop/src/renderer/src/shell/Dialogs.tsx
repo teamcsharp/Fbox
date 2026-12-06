@@ -19,7 +19,7 @@ class DialogBoundary extends Component<{ children: ReactNode }, { error: Error |
 /**
  * Renders the dialog currently opened through `useDialog` in a modal (Esc / close button closes it); a
  * dialog that throws shows an error message instead of blanking the app. Opening an unregistered id shows
- * an error toast and closes. Mounted once at the app root.
+ * an error toast and closes. Registered header actions appear beside Close. Mounted once at the app root.
  */
 export function DialogHost() {
   const open = useDialog((s) => s.open);
@@ -34,13 +34,15 @@ export function DialogHost() {
   if (!open || !def) return null;
   const Body = def.component;
   return (
-    <Modal key={open.id} title={def.title} width={def.width} height={def.height} onClose={close} testId={`dialog-${open.id}`}>
+    <Modal key={open.id} title={def.title} headerActions={def.headerActions} width={def.width} height={def.height} onClose={close} testId={`dialog-${open.id}`}>
       <DialogBoundary><Body props={open.props} /></DialogBoundary>
     </Modal>
   );
 }
 
-/** Dialog "shell.shortcuts": every registered shortcut, grouped. */
+/** Render the keyboard reference, including native F5 rebuild and every registered renderer shortcut.
+ * @returns Grouped shortcut help; subscribes to command registration changes without executing commands.
+ */
 export function ShortcutsDialog() {
   const version = useSyncExternalStore(subscribeCommands, getCommandsVersion, getCommandsVersion);
   const groups = useMemo(() => {
@@ -71,7 +73,8 @@ export function ShortcutsDialog() {
           </table>
         </section>
       ))}
-      <p className="fm-muted fm-shortcuts-note">Shortcuts do not fire while you type in a text field (except the command palette and save).</p>
+      <p title="F5 checks and rebuilds the Windows source checkout, refreshes documentation, replaces fbox.exe and restarts. Save source-editor text first. Build failures are recorded in system/tests/results/rebuild-relaunch.log."><Kbd>F5</Kbd> Rebuild and relaunch fBox (Windows source checkout required).</p>
+      <p className="fm-muted fm-shortcuts-note">Shortcuts do not fire while you type in a text field (except F5, the command palette and save). Save source-editor text before rebuilding.</p>
     </div>
   );
 }

@@ -1,5 +1,13 @@
 # fBox setup
 
+## Local media conversion setup
+
+Media jobs use an installed ImageBoard's system/mediafetch.js classifier and system/bin/ffmpeg.exe and yt-dlp.exe. Configure trusted absolute paths through `music.configure` (imageBoardRoot, python, modelDir); Music ? Media setup reports every dependency. No model or executable is downloaded by a media job.
+
+The repository setup uses Python 3.11, CPU torch/torchaudio 2.5.1, Demucs 4.0.1, librosa 0.11.0 and soundfile 0.13.1. The local Demucs htdemucs checkpoint is `955717e8-8726e21a.th`. Install these in a dedicated environment and place the checkpoint in the configured model directory. `scripts/media-analyze.py` is bundled as a resource; libraries/weights and ImageBoard remain external dependencies on each client. Separation runs on CPU and can take longer than the clip duration.
+
+Strict offline allows local conversions with installed tools/models and denies remote media imports. Direct downloads use the fBox gateway and a 256 MiB bound. Site extraction invokes installed yt-dlp for the requested range; extractor subprocesses perform their own site requests after the entry URL is approved. They do not support authenticated/DRM media universally. Conversion failures and missing dependencies are shown, never substituted with fabricated tracks.
+
 fBox is a desktop application. It runs locally, needs no account, sends no telemetry and never falls
 back to a cloud service. Everything below happens on your own computer.
 

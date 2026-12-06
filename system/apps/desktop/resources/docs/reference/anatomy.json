@@ -806,7 +806,7 @@
     {
      "name": "SweepTable",
      "kind": "const",
-     "line": 775,
+     "line": 814,
      "documented": false,
      "summary": "",
      "signature": "",
@@ -1451,7 +1451,7 @@
      "kind": "function",
      "line": 59,
      "documented": true,
-     "summary": "Plan the editable reconstruction of a source-available firmware in a project (instruments, screen stubs, control mappings) as one command.",
+     "summary": "Plan source-backed instruments (including explicitly labeled candidates), screen stubs and controls. Existing instrument references are preserved; candidate classification is retained in provenance and is not a playback guarantee.",
      "signature": "function planImport(summary: AnalysisSummary, entities: readonly Entity[], project: Project, opts: ImportOptions):",
      "tags": []
     }
@@ -1508,7 +1508,7 @@
     {
      "name": "SourceSemantics",
      "kind": "interface",
-     "line": 450,
+     "line": 460,
      "documented": true,
      "summary": "Result of the source extractors.",
      "signature": "interface SourceSemantics",
@@ -1517,7 +1517,7 @@
     {
      "name": "extractSourceEntities",
      "kind": "function",
-     "line": 453,
+     "line": 463,
      "documented": true,
      "summary": "Deterministic source extractors per API world plus generic ones; incremental per file.",
      "signature": "function extractSourceEntities(ctx: SourceContext, opts: { cache?: UnitCache; world?: ApiWorld } = {}): SourceSemantics",
@@ -1526,7 +1526,7 @@
     {
      "name": "BinarySemanticInput",
      "kind": "interface",
-     "line": 630,
+     "line": 640,
      "documented": true,
      "summary": "Facts the binary extractors read.",
      "signature": "interface BinarySemanticInput",
@@ -1535,7 +1535,7 @@
     {
      "name": "extractBinaryEntities",
      "kind": "function",
-     "line": 643,
+     "line": 653,
      "documented": true,
      "summary": "Entities established from a binary (directory, entry, peripherals, strings, assets, coverage) plus explicit unknowns.",
      "signature": "function extractBinaryEntities(b: BinarySemanticInput): Entity[]",
@@ -1544,7 +1544,7 @@
     {
      "name": "RuntimeObservation",
      "kind": "interface",
-     "line": 826,
+     "line": 836,
      "documented": true,
      "summary": "Runtime observations from the emulator (PC samples, profile, per-event activity).",
      "signature": "interface RuntimeObservation",
@@ -1553,7 +1553,7 @@
     {
      "name": "parseProfileReport",
      "kind": "function",
-     "line": 839,
+     "line": 849,
      "documented": true,
      "summary": "Parse the JSON text returned by `fm1_profile_report()` (`[core0, core1|null]`).",
      "signature": "function parseProfileReport(json: string): RuntimeObservation['profile']",
@@ -1562,7 +1562,7 @@
     {
      "name": "applyObservations",
      "kind": "function",
-     "line": 850,
+     "line": 860,
      "documented": true,
      "summary": "Mark entities touched by a runtime observation and add `observed` entities. Returns the updated list.",
      "signature": "function applyObservations(entities: Entity[], code: CodeAnalysis | null, obs: readonly RuntimeObservation[], world: ApiWorld): Entity[]",
@@ -1571,7 +1571,7 @@
     {
      "name": "cTokens",
      "kind": "const",
-     "line": 908,
+     "line": 918,
      "documented": true,
      "summary": "Tokens helper re-exported for tools that want to show a fragment's structure.",
      "signature": "const cTokens",

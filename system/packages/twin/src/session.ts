@@ -237,6 +237,7 @@ export interface FlowRuntimeLike {
 }
 /** The project fields the simulation reads (structurally compatible with @fm1box/project-model Project). */
 export interface SimProject {
+  flow?: unknown;
   screens?: Record<string, unknown>;
   screenOrder?: string[];
   instruments?: Record<string, { id: string; graphId?: string; kind?: string }>;
@@ -343,7 +344,7 @@ export class ProjectSimSession implements TwinSession {
   readonly capabilities: SessionCapabilities = { midiOut: false, snapshots: false, leds: false, lcd: true, panelControls: true };
   onMidiOut: ((status: number, d1: number, d2: number, length: number) => void) | null = null;
 
-  private readonly project: SimProject;
+  private project: SimProject;
   private readonly deps: ProjectSimDeps;
   private readonly opts: ProjectSimOptions;
   private processor: GraphProcessorLike | null = null;
@@ -363,6 +364,7 @@ export class ProjectSimSession implements TwinSession {
   private flowDebtFrames = 0;
   private gain = 900 / CORE_POT_MAX;
   private screenOverride: string | null;
+  private lastFlowScreen: string | null = null;
   private renderErrors = 0;
 
   constructor(project: SimProject, deps: ProjectSimDeps, opts: ProjectSimOptions = {}) {
@@ -400,13 +402,33 @@ export class ProjectSimSession implements TwinSession {
       } else this.notes.push('audio: the project has no DSP graph to simulate');
     }
     this.flow = deps.createFlow ? deps.createFlow(project) : null;
+    this.lastFlowScreen = this.flow?.getState().screen ?? null;
     if (deps.renderScreen && !this.currentScreen()) this.notes.push('display: the project has no screen');
     this.dirty = true;
   }
 
+  /** Refresh editable layouts and navigation without resetting the audio processor. */
+  updateProject(project: SimProject): void {
+    const flowChanged = project.flow !== this.project.flow;
+    this.project = project;
+    if (flowChanged) this.flow = this.deps.createFlow?.(project) ?? null;
+    if (this.screenOverride && !project.screens?.[this.screenOverride]) this.screenOverride = null;
+    this.dirty = true;
+    this.lastDrawFrame = -1e9;
+  }
+  /** Inspect a selected editor screen; normal navigation resumes on the next flow transition. */
+  previewScreen(id: string): void {
+    if (!this.project.screens?.[id]) return;
+    this.screenOverride = id;
+    this.lastFlowScreen = this.flow?.getState().screen ?? null;
+    this.dirty = true;
+    this.lastDrawFrame = -1e9;
+  }
   private currentScreen(): string | null {
     const p = this.project;
     const fromFlow = this.flow?.getState().screen ?? null;
+    if (fromFlow !== this.lastFlowScreen) this.screenOverride = null;
+    this.lastFlowScreen = fromFlow;
     const id = this.screenOverride ?? fromFlow ?? p.screenOrder?.[0] ?? Object.keys(p.screens ?? {})[0] ?? null;
     return id && p.screens?.[id] ? id : null;
   }

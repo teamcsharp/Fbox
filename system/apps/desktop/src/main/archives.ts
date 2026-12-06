@@ -3,7 +3,7 @@
  * Export walks the project directory and leaves out secrets, device backups, conversations and caches;
  * import validates every path and hash before a single byte is written.
  */
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile,realpath,lstat } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
@@ -55,6 +55,29 @@ export function registerArchiveTools(registry: ToolRegistry, service: ProjectSer
     try { return new Uint8Array(await readFile(input.path!)); } catch { return fail('not_found', `Cannot read ${input.path}`); }
   };
 
+  /** Locate a source instrument's retained module or upstream workspace; never follow a link outside the project. */
+  const sourceRoot=async(id:string)=>{
+    const project=service.requireStore().project,instrument=project.instruments[id];
+    if(!instrument?.sourceRef)fail('no_source','Select a source-backed instrument.');
+    const packages=project.settings.instrumentPackages as Record<string,{root:string}>|undefined;
+    const relativeRoot=packages?.[id]?.root??'upstream',path=service.resolveInProject(relativeRoot);
+    if((await lstat(path)).isSymbolicLink())fail('unsafe_path','Linked module roots cannot be packaged.');
+    const root=await realpath(path),projectRoot=await realpath(service.requireDir());
+    if(!root.startsWith(projectRoot+sep))fail('unsafe_path','Source root leaves the project.');
+    return {instrument:instrument!,root,relativeRoot};
+  };
+
+  /** Copy a conservative source/dependency snapshot, retaining licences and source layout; unresolved external/submodule dependencies stay documented rather than downloaded or executed. */
+  const sourceSnapshot=async(id:string)=>{
+    const {instrument,root,relativeRoot}=await sourceRoot(id),paths:string[]=[],files:Record<string,Uint8Array>={};
+    await walk(root,root,paths);let total=0;
+    for(const path of paths){if(exclusionReason(path))continue;const absolute=await realpath(join(root,path));if(!absolute.startsWith(root+sep))fail('unsafe_path','A dependency leaves the source root.');const bytes=await readFile(absolute);total+=bytes.length;if(total>MAX_EXPORT_BYTES)fail('too_large','Instrument source snapshot exceeds 512 MiB.');files[path]=bytes;}
+    const refs=instrument.sourceRef!.files.map(path=>path.startsWith(relativeRoot+'/')?path.slice(relativeRoot.length+1):path);
+    for(const path of refs)if(!files[path])fail('missing_dependency',`Source dependency is unavailable: ${path}`);
+    files['FBOX-PACKAGE-NOTES.md']=new TextEncoder().encode('# Instrument source package\n\nConservative source snapshot, including sibling code, headers, build definitions and available licence notices. This is not a minimal dependency closure or a ready-to-run transplant. External libraries, omitted media and submodules may still be required. Use Prepare integration to inspect host requirements and control mappings, then Composer to generate adapters and verify the target build. No upstream scripts are executed during import.\n');
+    return {files,refs};
+  };
+
   registry.registerAll([
     defineTool({
       name: 'project.export', family: 'project', version: '1.0.0', permissions: ['project.read', 'fs.write'], timeoutMs: 300_000,
@@ -92,7 +115,7 @@ export function registerArchiveTools(registry: ToolRegistry, service: ProjectSer
     }),
     defineTool({
       name: 'project.import', family: 'project', version: '1.0.0', permissions: ['project.write', 'fs.read'], timeoutMs: 300_000,
-      description: 'Import a .fm1box archive as a new project in the workspace (validated paths + hashes) and open it.',
+      description: 'Import a validated .fm1box archive into a temporary working copy. Explicit project.save keeps it in the workspace.',
       input: z.object({ path: z.string().optional(), base64: z.string().optional(), name: z.string().max(80).optional() }),
       handler: async (input) => {
         const bytes = await loadBytes(input);
@@ -102,12 +125,7 @@ export function registerArchiveTools(registry: ToolRegistry, service: ProjectSer
           project = readProjectFromArchive(unpacked);
         } catch (err) { return archiveFail(err); }
         if (input.name) project = { ...project, name: input.name };
-        const ws = deps.getWorkspaceDir();
-        await mkdir(ws, { recursive: true });
-        const base = safeName(project.name);
-        let slug = base;
-        for (let i = 2; existsSync(join(ws, slug)); i++) slug = `${base}-${i}`;
-        const dir = resolve(ws, slug);
+        const dir = await service.createScratchDirectory();
         for (const [rel, data] of Object.entries(unpacked.files)) {
           if (rel === DATA_FILE.fm1box) continue;
           const abs = resolve(dir, rel);
@@ -119,7 +137,7 @@ export function registerArchiveTools(registry: ToolRegistry, service: ProjectSer
         await writeFile(join(dir, PROJECT_FILE), JSON.stringify(project, null, 2), 'utf8');
         await service.flush();
         const snap = await service.open(dir);
-        return { path: snap.path, id: project.id, name: project.name, files: unpacked.manifest.contents.length, dependencyLocks: unpacked.manifest.dependencyLocks, sourceCreatedWith: unpacked.manifest.createdWith };
+        return { path: snap.path, temporary: true, id: project.id, name: project.name, files: unpacked.manifest.contents.length, dependencyLocks: unpacked.manifest.dependencyLocks, sourceCreatedWith: unpacked.manifest.createdWith };
       },
     }),
     defineTool({
@@ -135,8 +153,8 @@ export function registerArchiveTools(registry: ToolRegistry, service: ProjectSer
       },
     }),
     defineTool({
-      name: 'element.export', family: 'project', version: '1.0.0', permissions: ['project.read', 'fs.write'],
-      description: 'Export one instrument (.fm1instrument), screen (.fm1screen), motion (.fm1motion) or component (.fm1component) with its assets.',
+      name: 'element.export', family: 'project', version: '1.0.0', permissions: ['project.read', 'fs.read','fs.write'],
+      description: 'Export an instrument (.fm1instrument), screen, motion or component. Source instruments include an available dependency snapshot and licence notices; missing external dependencies and target adaptation still require review.',
       input: z.object({ kind: z.enum(['instrument', 'screen', 'motion', 'component']), id: z.string(), outPath: z.string().optional() }),
       handler: async (input) => {
         const project = service.requireStore().project;
@@ -145,7 +163,14 @@ export function registerArchiveTools(registry: ToolRegistry, service: ProjectSer
         void dir;
         let bytes: Uint8Array, name: string, ext: string;
         try {
-          if (input.kind === 'instrument') { bytes = exportInstrument(project, input.id); name = project.instruments[input.id]!.name; ext = ARCHIVE_EXTENSION.fm1instrument; }
+          if (input.kind === 'instrument') {
+            const instrument=project.instruments[input.id];
+            if(instrument?.kind==='source'){
+              const snapshot=await sourceSnapshot(input.id);
+              bytes=exportInstrument({...project,instruments:{...project.instruments,[input.id]:{...instrument,sourceRef:{...instrument.sourceRef!,files:snapshot.refs}}}},input.id,snapshot.files);
+            }else bytes = exportInstrument(project, input.id);
+            name = project.instruments[input.id]!.name; ext = ARCHIVE_EXTENSION.fm1instrument;
+          }
           else if (input.kind === 'screen') { bytes = exportScreen(project, input.id, read); name = project.screens[input.id]!.name; ext = ARCHIVE_EXTENSION.fm1screen; }
           else if (input.kind === 'motion') { bytes = exportMotion(project, input.id, read); name = project.motions[input.id]!.name; ext = ARCHIVE_EXTENSION.fm1motion; }
           else { bytes = exportComponent(project, input.id, read); name = project.components[input.id]!.name; ext = ARCHIVE_EXTENSION.fm1component; }
@@ -157,25 +182,31 @@ export function registerArchiveTools(registry: ToolRegistry, service: ProjectSer
       },
     }),
     defineTool({
-      name: 'element.import', family: 'project', version: '1.0.0', permissions: ['project.write', 'fs.read'],
-      description: 'Import a .fm1instrument / .fm1screen / .fm1motion / .fm1component archive into the open project (one undo step).',
+      name: 'element.import', family: 'project', version: '1.0.0', permissions: ['project.write', 'fs.read','fs.write'],
+      description: 'Import an element archive with fresh IDs and retained licences. Instrument source dependencies go into a unique module folder. Document changes are one undo step; copied files remain on disk. No embedded build scripts are executed.',
       input: z.object({ path: z.string().optional(), base64: z.string().optional() }),
       handler: async (input, ctx) => {
         const bytes = await loadBytes(input);
         let imp;
         try { imp = importElement(bytes); } catch (err) { return archiveFail(err); }
-        const project = service.requireStore().project;
-        for (const [rel, data] of Object.entries(imp.assetFiles)) {
-          const abs = service.resolveInProject(rel);
+        const store = service.requireStore(), project = store.project;
+        // Resolve every destination before awaiting writes so a project switch cannot redirect files.
+        const sourceDestinations=Object.entries(imp.sourceFiles??{}).map(([rel,data])=>({abs:service.resolveInProject(rel),data}));
+        const assetDestinations=Object.entries(imp.assetFiles).map(([rel,data])=>({abs:service.resolveInProject(rel),data}));
+        for(const {abs,data} of sourceDestinations){await mkdir(dirname(abs),{recursive:true});await writeFile(abs,data);}
+        for (const {abs, data} of assetDestinations) {
           await mkdir(dirname(abs), { recursive: true });
           await writeFile(abs, data);
         }
+        if(service.requireStore()!==store)fail('project_changed','Project changed during import; no document changes were applied.');
         const ops = [
           ...imp.assets.flatMap((a) => cmd.putAsset(a).ops),
           ...imp.components.flatMap((c) => cmd.saveComponent(c).ops),
           ...(imp.instrument ? cmd.addInstrument(imp.instrument, imp.graph).ops : []),
           ...(imp.screen ? cmd.addScreen(project, imp.screen).ops : []),
           ...(imp.motion ? cmd.putMotion(imp.motion).ops : []),
+          ...(imp.sourceRoot&&imp.instrument?cmd.setSetting('instrumentPackages',{...project.settings.instrumentPackages as object,[imp.instrument.id]:{root:imp.sourceRoot,files:Object.keys(imp.sourceFiles??{}),note:'Imported dependency snapshot; prepare integration and verify before building.'}}).ops:[]),
+          ...imp.manifest.licenses.filter(license=>!project.licenses.some(existing=>existing.spdx===license.spdx&&existing.scope===license.scope)).map((license,index)=>({op:'insert' as const,path:['licenses'],index:project.licenses.length+index,value:license})),
         ];
         const label = `Import ${imp.kind.replace('fm1', '')} "${imp.manifest.name}"`;
         service.apply({ label, ops }, ctx.source === 'agent' ? 'agent' : 'import');
@@ -184,6 +215,24 @@ export function registerArchiveTools(registry: ToolRegistry, service: ProjectSer
           ids: { instrument: imp.instrument?.id, graph: imp.graph?.id, screen: imp.screen?.id, motion: imp.motion?.id, components: imp.components.map((c) => c.id), assets: imp.assets.map((a) => a.id) },
         };
       },
+    }),
+    defineTool({
+      name:'instrument.prepareIntegration',family:'instrument',version:'1.0.0',permissions:['project.read','project.write','fs.read','exec'],timeoutMs:15*60_000,
+      description:'Analyse a source instrument dependency snapshot and add its exact entry symbol to Composer for host/control mapping and adapter generation. Returns unresolved dependencies and portability verdict; never claims a compatible build or executes upstream scripts.',
+      input:z.object({instrumentId:z.string()}),
+      handler:async({instrumentId},ctx)=>{
+        const projectId=service.requireStore().project.id,{instrument,root}=await sourceRoot(instrumentId);
+        if(!instrument.sourceRef?.symbol)fail('no_symbol','This candidate has no resolved source entry point. Inspect its evidence first.');
+        /** Propagate structured tool errors while preserving the requesting context and cancellation. */
+        const invoke=async(name:string,input:unknown)=>{const result=await registry.invoke<any>(name,input,{source:ctx.source,signal:ctx.signal});if(!result.ok)fail(result.error.code,result.error.message);return (result as {data:any}).data;};
+        const analysis=await invoke('anatomy.analyze',{firmwareId:`local:module:${instrumentId}`,name:instrument.name,version:instrument.provenance?.revision??'',sourceDir:root,license:instrument.provenance?.license??null,sourceAvailability:'open'});
+        if(service.requireStore().project.id!==projectId)fail('project_changed','Project changed during dependency analysis.');
+        const key=analysis.summary?.key??analysis.key,entityId=`symbol:${instrument.sourceRef!.symbol}`;
+        const plan=await invoke('composer.plan',{key,entityId,full:true});
+        const existing=(service.requireStore().project.settings.composer as {elements?:Array<{id:string;analysisKey:string;entityId:string}>}|undefined)?.elements?.find(element=>element.analysisKey===key&&element.entityId===entityId);
+        const added=existing?{element:existing}:await invoke('composer.add',{key,entityId,name:instrument.name.slice(0,60),mode:'source'});
+        return {elementId:added.element.id,verdict:plan.verdict,reasons:plan.reasons,requires:plan.requires,adapters:plan.adapters,note:'Added to Composer. Review host dependencies/control mappings, generate adapters, and run component/integration verification before use.'};
+      }
     }),
   ]);
 }

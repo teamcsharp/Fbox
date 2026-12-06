@@ -1,0 +1,16 @@
+﻿{
+    "at":  "2026-12-02T21:22:51.0238718-06:00",
+    "executable":  "A3E4BC4B66425F4C74DF3261BAF19D5C76B6BC45F60A9483F70D621F4BEA8955",
+    "core":  "A7FB8EFBB07D43421A61551348E9F8C2F6C895306492BF09DC79BCBE04609053",
+    "visible":  [
+                    {
+                        "Id":  116484,
+                        "MainWindowTitle":  "fBox",
+                        "Path":  "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\nseBE9B.tmp\\app\\fbox.exe"
+                    }
+                ],
+    "unitTests":  "17/17 passed",
+    "packagedDiagnostic":  "62-player-frame-pacing passed; stock-frame-packaged.json",
+    "smoothPlayback":  "NOT met: 24.70 LCD updates/sec; 35 output gaps",
+    "hardware":  "No physical MIDI played or firmware flashed"
+}

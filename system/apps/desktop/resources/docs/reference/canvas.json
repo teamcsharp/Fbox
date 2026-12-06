@@ -2314,7 +2314,7 @@
     {
      "name": "ScreenEditor",
      "kind": "function",
-     "line": 1278,
+     "line": 1279,
      "documented": true,
      "summary": "Centre panel: screen tabs, toolbar and the pixel-accurate canvas of the selected screen.",
      "signature": "function ScreenEditor()",
@@ -2323,7 +2323,7 @@
     {
      "name": "WidgetLibrary",
      "kind": "function",
-     "line": 1354,
+     "line": 1355,
      "documented": true,
      "summary": "Left panel: draggable widget types, saved components and image import.",
      "signature": "function WidgetLibrary()",
@@ -2332,7 +2332,7 @@
     {
      "name": "LayersPanel",
      "kind": "function",
-     "line": 1411,
+     "line": 1412,
      "documented": true,
      "summary": "Left panel: layers of the current screen, top-most first. Does not re-render on pure moves.",
      "signature": "function LayersPanel()",
@@ -2341,7 +2341,7 @@
     {
      "name": "defaultMap",
      "kind": "function",
-     "line": 1586,
+     "line": 1587,
      "documented": true,
      "summary": "Map a binding starts with when \"Map range\" is switched on: the source's natural range (MIDI CC 0..127, pitch bend -8192..8191, a parameter's min..max, battery 0..100; 0..1 for sources without one) onto the widget's min..max, so switching the map on does not change what the widget shows.",
      "signature": "function defaultMap(binding: Binding, widget: Widget, project: Project): NonNullable<Binding['map']>",
@@ -2350,7 +2350,7 @@
     {
      "name": "WidgetInspector",
      "kind": "function",
-     "line": 1703,
+     "line": 1704,
      "documented": true,
      "summary": "Inspector for the selected widget(s): geometry, generated property fields, bindings and cost.",
      "signature": "function WidgetInspector()",
@@ -2359,7 +2359,7 @@
     {
      "name": "ScreenInspector",
      "kind": "function",
-     "line": 1824,
+     "line": 1825,
      "documented": true,
      "summary": "Inspector for the current screen: settings, cost, validation findings, focus order and display facts.",
      "signature": "function ScreenInspector()",
@@ -2368,7 +2368,7 @@
     {
      "name": "registerCanvasUi",
      "kind": "function",
-     "line": 1902,
+     "line": 1903,
      "documented": true,
      "summary": "Register the canvas panels and inspectors with the shell. Safe to call more than once.",
      "signature": "function registerCanvasUi(): void",
@@ -2377,7 +2377,7 @@
     {
      "name": "canvasCss",
      "kind": "const",
-     "line": 1913,
+     "line": 1914,
      "documented": true,
      "summary": "Extra styles for the canvas panels (the shell injects this once).",
      "signature": "const canvasCss",

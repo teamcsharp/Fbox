@@ -1,0 +1,12 @@
+{
+    "file":  "fbox.exe",
+    "bytes":  364238014,
+    "sha256":  "7251ce43ae1e29d9ecf1f69b25b73a2df92045407d6ea01f71e8e2466765239f",
+    "builtAt":  "2026-12-02T19:37:04.399Z",
+    "checks":  [
+                   "F5 rebuild/relaunch pipeline PASS",
+                   "4 shortcut tests PASS",
+                   "typecheck PASS",
+                   "new window verified"
+               ]
+}

@@ -1,0 +1,24 @@
+﻿{
+    "builtAt":  "2026-12-02T13:56:06.6710813Z",
+    "artifact":  "C:\\_tools\\Fbox\\system\\distribution\\artifacts\\fbox.exe",
+    "bytes":  364216859,
+    "sha256":  "8a7b9c5391592fe3451ec6bb1b17d6b9789d39fdb2b89023cd39a22472dc6a46",
+    "rootUpdated":  true,
+    "typecheck":  "PASS",
+    "unitTests":  67,
+    "packagedMcpTools":  331,
+    "sourceTemplates":  7,
+    "limitations":  [
+                        "Static recovery is partial, not exhaustive runtime firmware equivalence.",
+                        "Original binary edits require the upstream toolchain.",
+                        "Binary boot tested with Bodhi; hardware was not flashed."
+                    ],
+    "tests":  [
+                  "e2e-results-41-.json",
+                  "e2e-results-42-.json",
+                  "e2e-results-43-.json",
+                  "e2e-results-44-.json",
+                  "e2e-results-45-.json",
+                  "mcp-stdio-packaged.json"
+              ]
+}

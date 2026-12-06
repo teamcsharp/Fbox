@@ -1,0 +1,38 @@
+{
+  "ranAt": "2026-12-01T19:41:09.485Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "23-oneclick-flash.e2e.mjs",
+      "name": "one-click flash from a firmware card: 2 clicks to a running flash, no second modal, result with the new identity (simulated FM-1)",
+      "status": "PASS",
+      "durationMs": 8120,
+      "metrics": {
+        "clicksFromCardToRunningFlash": 2,
+        "clickToDialogReadyMs": 177,
+        "dialogPrepareMs": 43,
+        "firmware": "Felucca"
+      },
+      "error": null
+    },
+    {
+      "file": "23-oneclick-flash.e2e.mjs",
+      "name": "File → Flash firmware… without a project: stock V16 refused by Skiff (nothing written) → one click \"Try V15 instead\" → flashed (simulated FM-1)",
+      "status": "PASS",
+      "durationMs": 6821,
+      "metrics": {
+        "fallbackClicks": 1
+      },
+      "error": null
+    },
+    {
+      "file": "23-oneclick-flash.e2e.mjs",
+      "name": "the app menu opens the dialog too; Cancel closes it without contacting any device",
+      "status": "PASS",
+      "durationMs": 5330,
+      "metrics": {},
+      "error": null
+    }
+  ]
+}

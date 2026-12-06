@@ -4,7 +4,7 @@
  */
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { listPanels, listRendererServices, listWorkbenchTabs } from '@fm1box/editor/ui';
 import { FM1_CONTROL_BINDINGS } from './controls.ts';
 import { bytesToBase64, getTwinEngine, useTwin } from './engine.ts';
@@ -15,7 +15,7 @@ import { TierBadge, TwinDeviceView, TwinEmulateTab, TwinIoPanel, TwinPanel, __te
 // react-dom/server reads a zustand store through getInitialState(), so the tests stage their state there.
 const initial = { ...useTwin.getInitialState() };
 const stage = (patch: Partial<typeof initial>): void => { Object.assign(useTwin.getInitialState(), patch); };
-afterEach(() => { Object.assign(useTwin.getInitialState(), initial); });
+afterEach(() => { Object.assign(useTwin.getInitialState(), initial); vi.unstubAllGlobals(); });
 /** Rendered markup without React's text-node separators. */
 const html = (el: Parameters<typeof renderToString>[0]): string => renderToString(el).replace(/<!-- -->/g, '');
 
@@ -145,6 +145,8 @@ describe('workbench tab and registration', () => {
   });
 
   it('registerTwinUi registers the panels, the workbench tab and the renderer services', () => {
+    vi.stubGlobal('fm1box', { on: () => () => undefined });
+    vi.stubGlobal('window', { addEventListener: () => undefined });
     registerTwinUi();
     registerTwinUi();                                   // idempotent
     const panels = listPanels().filter((p) => p.id.startsWith('twin.'));
@@ -156,7 +158,7 @@ describe('workbench tab and registration', () => {
     expect(tab.appliesTo!({ capability: 'docs-only' })).toBe(false);
     expect(listRendererServices().filter((s) => s.startsWith('twin.'))).toEqual([
       'twin.audition', 'twin.hardware.capture', 'twin.hardware.devices', 'twin.hw.list', 'twin.hw.start', 'twin.hw.status', 'twin.hw.stop',
-      'twin.live.input', 'twin.live.screenshot', 'twin.live.start', 'twin.live.status', 'twin.live.stop', 'twin.liveValues', 'twin.midi.devices',
+      'twin.live.backend', 'twin.live.input', 'twin.live.inspect', 'twin.live.screenshot', 'twin.live.start', 'twin.live.status', 'twin.live.stop', 'twin.liveValues', 'twin.midi.devices', 'twin.profile.audio',
     ]);
   });
 

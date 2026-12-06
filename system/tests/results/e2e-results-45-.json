@@ -1,0 +1,409 @@
+{
+  "ranAt": "2026-12-02T18:41:03.065Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "45-template-boot.e2e.mjs",
+      "name": "Bodhi upstream release boots in the visible Twin and survives power cycle",
+      "status": "PASS",
+      "durationMs": 38079,
+      "metrics": {
+        "tier": "binary-emu",
+        "litPixels": 33806,
+        "powerCycle": true,
+        "starter": {
+          "id": "source-bodhi",
+          "name": "Bodhi",
+          "repo": "aastaneh/bodhi",
+          "license": "GPL-3.0-only",
+          "description": "MonkSynth chanting voice, drone, ritual percussion, scale lock and stereo echo.",
+          "revision": "27f722ea8a6409df56286d4083facb91f5c8ffd0",
+          "url": "https://github.com/aastaneh/bodhi/tree/27f722ea8a6409df56286d4083facb91f5c8ffd0",
+          "omitted": [
+            ".gitignore",
+            "app/.gitignore",
+            "app/docs/img/demo-poster.png",
+            "app/docs/img/monk-dorje.png",
+            "app/docs/img/monk-jamyang.png",
+            "app/docs/img/monk-monastary.png",
+            "app/docs/img/monk-ngawang.png",
+            "app/docs/img/monk-rabten.png",
+            "app/docs/img/monk-tinley.png",
+            "app/docs/img/screen-choir.png",
+            "app/docs/img/screen-playing.png",
+            "app/docs/img/screen-trip.png",
+            "app/words.tsv",
+            "base/.gitignore",
+            "base/assets/fonts/BarlowSemiCondensed-Bold.ttf",
+            "base/assets/fonts/BarlowSemiCondensed-Medium.ttf",
+            "base/assets/fonts/BarlowSemiCondensed-SemiBold.ttf",
+            "base/assets/fonts/ter-u12n.bdf",
+            "base/assets/fonts/ter-u16b.bdf",
+            "base/assets/fonts/ter-u16n.bdf",
+            "base/assets/fonts/ter-u24b.bdf",
+            "base/assets/fonts/ter-u32b.bdf",
+            "base/bsp/.gitignore",
+            "base/bsp/examples/hwtest/.gitignore",
+            "base/examples/ble_own/.gitignore",
+            "base/examples/ble_own/docs/img/screen-playing.png",
+            "base/examples/ble_own/docs/img/screen-ready.png",
+            "base/examples/ble_own/docs/img/screen-settings.png",
+            "base/examples/ble_own/words.tsv",
+            "base/examples/link/words.tsv",
+            "base/examples/sd/words.tsv",
+            "base/examples/wifi/words.tsv",
+            "base/template/.gitignore",
+            "base/template/docs/img/screen-playing.png",
+            "base/template/docs/img/screen-ready.png",
+            "base/template/docs/img/screen-settings.png",
+            "base/template/words.tsv",
+            "base/tests/backup_app/words.tsv",
+            "base/tests/battery_app/words.tsv",
+            "base/tests/bta_app/.gitignore",
+            "base/tests/bta_app/words.tsv",
+            "base/tests/bta_mem_app/.gitignore",
+            "base/tests/bta_mem_app/words.tsv",
+            "base/tests/companion_app/words.tsv",
+            "base/tests/core_app/words.tsv",
+            "base/tests/cpukhz_app/words.tsv",
+            "base/tests/dim_app/words.tsv",
+            "base/tests/midirt_app/words.tsv",
+            "base/tests/peers_app/words.tsv",
+            "base/tests/reboot_app/words.tsv",
+            "base/tests/route_app/words.tsv",
+            "base/tests/sysex_app/words.tsv",
+            "base/tests/usbh_app/words.tsv",
+            "base/tools/toolchain.lock",
+            "base/uv.lock",
+            "base/web/fonts/Barlow-400.woff2",
+            "base/web/fonts/Barlow-600.woff2",
+            "base/web/fonts/BarlowSemiCondensed-600.woff2",
+            "base/web/fonts/BarlowSemiCondensed-700.woff2",
+            "base/web/m-bootloader/fm1-uboot-2.4.boot",
+            "base/web/m-bootloader/fm1-uboot-2.4.fwsc"
+          ],
+          "submodules": [
+            "[submodule \"base\"]\r\n\tpath = base\r\n\turl = https://github.com/charlesvestal/fm1-base\r\n",
+            "base: pinned 0a31f39f6cf4d263e34debda6ebf03375c799ffb; readable files included"
+          ],
+          "note": "Original readable source snapshot. Binary/media assets and oversized files are omitted (see omitted). External/submodule dependencies may need fetching at their upstream revisions. Inspect and edit freely; a complete upstream rebuild and hardware behaviour are not verified by this template.",
+          "kind": "source",
+          "sourceDir": "upstream",
+          "analysisKey": "local-starter-prj-mx6h15w811gpik@27f722ea8a64-e37018e490e7",
+          "analysisStale": false,
+          "prepared": {
+            "analysisKey": "local-starter-prj-mx6h15w811gpik@27f722ea8a64-e37018e490e7",
+            "discoveredRoutines": 43,
+            "converted": [
+              {
+                "name": "draw",
+                "screenId": "scr_mx6h18txh1fc78",
+                "widgets": 13,
+                "unmapped": 0
+              },
+              {
+                "name": "app_ui_init",
+                "screenId": "scr_mx6h18u4l6yz84",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "ellipse",
+                "screenId": "scr_mx6h18u7q5atea",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "thick_line",
+                "screenId": "scr_mx6h18uav3yuh2",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "robe",
+                "screenId": "scr_mx6h18uc104u3mi",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "eye",
+                "screenId": "scr_mx6h18ue15937p0",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "monk",
+                "screenId": "scr_mx6h18uh1c7ez2y",
+                "widgets": 4,
+                "unmapped": 0
+              },
+              {
+                "name": "stars",
+                "screenId": "scr_mx6h18uk1h4v6jw",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "rings",
+                "screenId": "scr_mx6h18um1l463co",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "ota_show",
+                "screenId": "scr_mx6h18uo1s89vnv",
+                "widgets": 4,
+                "unmapped": 0
+              },
+              {
+                "name": "scr_sweep_step",
+                "screenId": "scr_mx6h18up1x73mon",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "scr_percent",
+                "screenId": "scr_mx6h18ur214e76p",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "ldr_screen_init",
+                "screenId": "scr_mx6h18ut273ft7q",
+                "widgets": 3,
+                "unmapped": 0
+              },
+              {
+                "name": "ldr_screen_progress",
+                "screenId": "scr_mx6h18uv2c411td",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "ldr_screen_heard",
+                "screenId": "scr_mx6h18uy2g1purh",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "ldr_screen_tick",
+                "screenId": "scr_mx6h18uz2k2bd56",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "ldr_screen_done",
+                "screenId": "scr_mx6h18v02o5nqf7",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "lcd_init",
+                "screenId": "scr_mx6h18v22s9uxt0",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "fm1_fault",
+                "screenId": "scr_mx6h18v32w8e0yr",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "enter_uboot",
+                "screenId": "scr_mx6h18v4303ea1h",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "safe_main",
+                "screenId": "scr_mx6h18v6346dih6",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "splash",
+                "screenId": "scr_mx6h18v7381qei1",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "panel_setup",
+                "screenId": "scr_mx6h18v93e7qsnb",
+                "widgets": 3,
+                "unmapped": 0
+              },
+              {
+                "name": "sys_text",
+                "screenId": "scr_mx6h18va3i36vez",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "ota_show",
+                "screenId": "scr_mx6h18vd3m707aw",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "rs_screen",
+                "screenId": "scr_mx6h18ve3q6op5b",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "rs_show",
+                "screenId": "scr_mx6h18vg3u7xxoc",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "cell",
+                "screenId": "scr_mx6h18vh3za6u3",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "key_cell",
+                "screenId": "scr_mx6h18vi45hk4j",
+                "widgets": 3,
+                "unmapped": 0
+              },
+              {
+                "name": "draw",
+                "screenId": "scr_mx6h18vk4q66xfj",
+                "widgets": 18,
+                "unmapped": 0
+              },
+              {
+                "name": "app_ui_init",
+                "screenId": "scr_mx6h18vl4um40y",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "draw",
+                "screenId": "scr_mx6h18vn5a83rc9",
+                "widgets": 13,
+                "unmapped": 0
+              },
+              {
+                "name": "app_ui_init",
+                "screenId": "scr_mx6h18vp5e7hn65",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "line",
+                "screenId": "scr_mx6h18vr5j2z5ou",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "draw",
+                "screenId": "scr_mx6h18vs5q9ccku",
+                "widgets": 4,
+                "unmapped": 0
+              },
+              {
+                "name": "app_ui_init",
+                "screenId": "scr_mx6h18vu5u767ru",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "line",
+                "screenId": "scr_mx6h18vw606gh1g",
+                "widgets": 3,
+                "unmapped": 0
+              },
+              {
+                "name": "draw",
+                "screenId": "scr_mx6h18vy673onvz",
+                "widgets": 4,
+                "unmapped": 0
+              },
+              {
+                "name": "app_ui_init",
+                "screenId": "scr_mx6h18w26b7pdnx",
+                "widgets": 1,
+                "unmapped": 0
+              },
+              {
+                "name": "cell",
+                "screenId": "scr_mx6h18w36g527gx",
+                "widgets": 2,
+                "unmapped": 0
+              },
+              {
+                "name": "key_cell",
+                "screenId": "scr_mx6h18w66m9pkkn",
+                "widgets": 3,
+                "unmapped": 0
+              },
+              {
+                "name": "draw",
+                "screenId": "scr_mx6h18w9772zknw",
+                "widgets": 18,
+                "unmapped": 0
+              },
+              {
+                "name": "app_ui_init",
+                "screenId": "scr_mx6h18wc7b7sble",
+                "widgets": 1,
+                "unmapped": 0
+              }
+            ],
+            "unconverted": [],
+            "instruments": 0,
+            "controlMappings": 35,
+            "unmapped": [
+              {
+                "entityId": "input:link-k-sess",
+                "name": "K_SESS in link.c",
+                "reason": "no hardware control matches the constant K_SESS"
+              },
+              {
+                "entityId": "input:link-k-gt",
+                "name": "K_GT in link.c",
+                "reason": "no hardware control matches the constant K_GT"
+              },
+              {
+                "entityId": "input:link-k-pgt",
+                "name": "K_PGT in link.c",
+                "reason": "no hardware control matches the constant K_PGT"
+              },
+              {
+                "entityId": "input:link-k-ht",
+                "name": "K_HT in link.c",
+                "reason": "no hardware control matches the constant K_HT"
+              },
+              {
+                "entityId": "input:link-k-tmln",
+                "name": "K_TMLN in link.c",
+                "reason": "no hardware control matches the constant K_TMLN"
+              },
+              {
+                "entityId": "input:link-k-stst",
+                "name": "K_STST in link.c",
+                "reason": "no hardware control matches the constant K_STST"
+              },
+              {
+                "entityId": "input:link-k-mep4",
+                "name": "K_MEP4 in link.c",
+                "reason": "no hardware control matches the constant K_MEP4"
+              }
+            ],
+            "entities": 557,
+            "note": "Static source reconstruction. Dynamic pages, computed geometry and custom DSP may remain source-only. No claim of complete firmware equivalence."
+          },
+          "binaryPath": "upstream-package/original.fwsc",
+          "binaryVersion": "0.4",
+          "binarySha256": "be6c64519d5b257d6f7cc3fb20ae0b78ded0b8ece9b2c02a3ffc5ebd83a80592"
+        }
+      },
+      "error": null
+    }
+  ]
+}

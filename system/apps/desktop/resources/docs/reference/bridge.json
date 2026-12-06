@@ -380,18 +380,9 @@
      "tags": []
     },
     {
-     "name": "fullRestorePhrase",
-     "kind": "function",
-     "line": 28,
-     "documented": true,
-     "summary": "The phrase the operator must type for a full restore; it names the device so it cannot be reused blindly.",
-     "signature": "function fullRestorePhrase(deviceIdentity: string | null): string",
-     "tags": []
-    },
-    {
      "name": "BackupFacts",
      "kind": "interface",
-     "line": 32,
+     "line": 28,
      "documented": false,
      "summary": "",
      "signature": "interface BackupFacts",
@@ -400,7 +391,7 @@
     {
      "name": "StabilityFacts",
      "kind": "interface",
-     "line": 50,
+     "line": 46,
      "documented": false,
      "summary": "",
      "signature": "interface StabilityFacts",
@@ -409,7 +400,7 @@
     {
      "name": "PreflightContext",
      "kind": "interface",
-     "line": 56,
+     "line": 52,
      "documented": false,
      "summary": "",
      "signature": "interface PreflightContext",
@@ -418,7 +409,7 @@
     {
      "name": "preflightChecks",
      "kind": "function",
-     "line": 142,
+     "line": 141,
      "documented": true,
      "summary": "The gate table. Order is the order shown to the operator. Every check is blocking unless noted.",
      "signature": "function preflightChecks(ctx: PreflightContext): Check[]",
@@ -427,7 +418,7 @@
     {
      "name": "RefusalCode",
      "kind": "type",
-     "line": 296,
+     "line": 293,
      "documented": false,
      "summary": "",
      "signature": "type RefusalCode",
@@ -436,7 +427,7 @@
     {
      "name": "PreflightVerdict",
      "kind": "interface",
-     "line": 300,
+     "line": 297,
      "documented": false,
      "summary": "",
      "signature": "interface PreflightVerdict",
@@ -445,7 +436,7 @@
     {
      "name": "preflightVerdict",
      "kind": "function",
-     "line": 308,
+     "line": 305,
      "documented": true,
      "summary": "Flashing is allowed only when every blocking check passed. The refusal names the most specific cause.",
      "signature": "function preflightVerdict(checks: Check[]): PreflightVerdict",
@@ -454,7 +445,7 @@
     {
      "name": "engineEntry",
      "kind": "function",
-     "line": 338,
+     "line": 335,
      "documented": true,
      "summary": "Which engine entry a device/package pair needs; only meaningful when the target gate passed.",
      "signature": "function engineEntry(device: DeviceIdentity, pkg: PackageFacts): 'legacy' | 'tagged' | 'loader'",
@@ -463,7 +454,7 @@
     {
      "name": "PRODUCT_FM1",
      "kind": "const",
-     "line": 343,
+     "line": 340,
      "documented": false,
      "summary": "",
      "signature": "",
@@ -690,7 +681,7 @@
     {
      "name": "BridgeService",
      "kind": "class",
-     "line": 112,
+     "line": 120,
      "documented": false,
      "summary": "",
      "signature": "class BridgeService",
@@ -699,7 +690,7 @@
     {
      "name": "registerBridgeTools",
      "kind": "function",
-     "line": 673,
+     "line": 681,
      "documented": true,
      "summary": "Register the `device.*` tools. Returns the service (the desktop shell may inject a ROM transport through `deps`).",
      "signature": "function registerBridgeTools(registry: ToolRegistry, host: HostServices, deps: BridgeDeps = {}): BridgeService",
@@ -708,10 +699,87 @@
     {
      "name": "analyzeImage",
      "kind": "const",
-     "line": 1042,
+     "line": 1055,
      "documented": false,
      "summary": "",
      "signature": "",
+     "tags": []
+    }
+   ]
+  },
+  {
+   "file": "packages/bridge/src/oneclick.ts",
+   "symbols": [
+    {
+     "name": "OneClickTool",
+     "kind": "type",
+     "line": 22,
+     "documented": true,
+     "summary": "The tools a one-click claim can approve.",
+     "signature": "type OneClickTool",
+     "tags": []
+    },
+    {
+     "name": "OneClickClaim",
+     "kind": "interface",
+     "line": 25,
+     "documented": true,
+     "summary": "What one Flash click approves.",
+     "signature": "interface OneClickClaim",
+     "tags": []
+    },
+    {
+     "name": "ONE_CLICK_TTL_MS",
+     "kind": "const",
+     "line": 37,
+     "documented": true,
+     "summary": "A claim expires this long after the click (the approval request follows the click within milliseconds).",
+     "signature": "const ONE_CLICK_TTL_MS",
+     "tags": []
+    },
+    {
+     "name": "armOneClickApproval",
+     "kind": "function",
+     "line": 53,
+     "documented": true,
+     "summary": "Arm the approval for ONE flash call the operator just clicked. Returns the nonce to put in the tool input as `approvalNonce`. Call it in the click handler, immediately before invoking the tool.",
+     "signature": "function armOneClickApproval(c: Omit<OneClickClaim, 'nonce' | 'armedAt'>, now: number = Date.now()): string",
+     "tags": []
+    },
+    {
+     "name": "disarmOneClickApproval",
+     "kind": "function",
+     "line": 61,
+     "documented": true,
+     "summary": "Drop a claim that was not used (the call failed before asking, or the dialog closed).",
+     "signature": "function disarmOneClickApproval(nonce: string): void",
+     "tags": []
+    },
+    {
+     "name": "armedOneClickApprovals",
+     "kind": "function",
+     "line": 66,
+     "documented": true,
+     "summary": "Number of armed, unexpired claims (tests and diagnostics).",
+     "signature": "function armedOneClickApprovals(now: number = Date.now()): number",
+     "tags": []
+    },
+    {
+     "name": "ApprovalRequestLike",
+     "kind": "interface",
+     "line": 73,
+     "documented": true,
+     "summary": "The parts of an `approval:request` the match looks at.",
+     "signature": "interface ApprovalRequestLike",
+     "tags": []
+    },
+    {
+     "name": "claimOneClickApproval",
+     "kind": "function",
+     "line": 85,
+     "documented": true,
+     "summary": "If `request` is exactly the flash call a Flash click armed, consume that claim and return it (the caller then answers the request with \"approved\"); otherwise return null. A request carrying an armed nonce but anything else (other tool, package, hash, device or simulator) also consumes the claim, so it can never be used afterwards.",
+     "signature": "function claimOneClickApproval(request: ApprovalRequestLike, now: number = Date.now()): OneClickClaim | null",
      "tags": []
     }
    ]
@@ -2970,7 +3038,7 @@
     {
      "name": "bridgeCss",
      "kind": "const",
-     "line": 29,
+     "line": 31,
      "documented": true,
      "summary": "Stylesheet of the Device panel, the Deploy tab and the extraction dialog.",
      "signature": "const bridgeCss",
@@ -2979,7 +3047,7 @@
     {
      "name": "DeviceInfo",
      "kind": "interface",
-     "line": 57,
+     "line": 59,
      "documented": true,
      "summary": "What the panel shows about the identified device (from `device.identify`).",
      "signature": "interface DeviceInfo",
@@ -2988,7 +3056,7 @@
     {
      "name": "BackupRow",
      "kind": "interface",
-     "line": 73,
+     "line": 75,
      "documented": true,
      "summary": "One row of the backups list.",
      "signature": "interface BackupRow",
@@ -2997,7 +3065,7 @@
     {
      "name": "GateView",
      "kind": "interface",
-     "line": 77,
+     "line": 79,
      "documented": true,
      "summary": "`device.preflight` result as the panel uses it.",
      "signature": "interface GateView",
@@ -3006,7 +3074,7 @@
     {
      "name": "FlashOutcome",
      "kind": "interface",
-     "line": 91,
+     "line": 94,
      "documented": true,
      "summary": "`device.flash` / `device.simulate.flash` result as the panel uses it.",
      "signature": "interface FlashOutcome",
@@ -3015,7 +3083,7 @@
     {
      "name": "SimInfo",
      "kind": "interface",
-     "line": 97,
+     "line": 104,
      "documented": true,
      "summary": "A simulated device created for rehearsal.",
      "signature": "interface SimInfo",
@@ -3024,7 +3092,7 @@
     {
      "name": "PickablePackage",
      "kind": "interface",
-     "line": 100,
+     "line": 107,
      "documented": true,
      "summary": "One package the firmware picker offers: from the hub library, the simulator, or a local file.",
      "signature": "interface PickablePackage",
@@ -3033,7 +3101,7 @@
     {
      "name": "RehearsalVariant",
      "kind": "type",
-     "line": 112,
+     "line": 121,
      "documented": true,
      "summary": "Firmware a rehearsal device can run.",
      "signature": "type RehearsalVariant",
@@ -3042,7 +3110,7 @@
     {
      "name": "BridgeTab",
      "kind": "type",
-     "line": 119,
+     "line": 128,
      "documented": true,
      "summary": "Panel tabs.",
      "signature": "type BridgeTab",
@@ -3051,7 +3119,7 @@
     {
      "name": "BridgeUiState",
      "kind": "interface",
-     "line": 122,
+     "line": 131,
      "documented": true,
      "summary": "The panel's state (zustand).",
      "signature": "interface BridgeUiState",
@@ -3060,7 +3128,7 @@
     {
      "name": "EMPTY_FORM",
      "kind": "const",
-     "line": 145,
+     "line": 154,
      "documented": true,
      "summary": "A blank flash form.",
      "signature": "const EMPTY_FORM: BridgeUiState['form']",
@@ -3069,7 +3137,7 @@
     {
      "name": "useBridgeUi",
      "kind": "const",
-     "line": 148,
+     "line": 157,
      "documented": true,
      "summary": "The panel's store.",
      "signature": "const useBridgeUi",
@@ -3078,7 +3146,7 @@
     {
      "name": "bridgeActions",
      "kind": "const",
-     "line": 185,
+     "line": 194,
      "documented": true,
      "summary": "Panel actions; each one is one or more tool calls.",
      "signature": "const bridgeActions",
@@ -3087,7 +3155,7 @@
     {
      "name": "stockCandidates",
      "kind": "function",
-     "line": 308,
+     "line": 317,
      "documented": true,
      "summary": "Stock packages in the picker, V16 first (its hash is the published one), then V15.",
      "signature": "function stockCandidates(items: PickablePackage[]): PickablePackage[]",
@@ -3096,7 +3164,7 @@
     {
      "name": "sameLineCandidates",
      "kind": "function",
-     "line": 314,
+     "line": 323,
      "documented": true,
      "summary": "Packages of the device's own firmware line other than the installed one, newest identity first.",
      "signature": "function sameLineCandidates(items: PickablePackage[], device: Pick<DeviceInfo, 'identity' | 'midi'>): PickablePackage[]",
@@ -3105,7 +3173,7 @@
     {
      "name": "DeviceCard",
      "kind": "function",
-     "line": 329,
+     "line": 338,
      "documented": true,
      "summary": "Identity card: what the device said and how sure fBox is.",
      "signature": "function DeviceCard({ device }: { device: DeviceInfo | null })",
@@ -3114,7 +3182,7 @@
     {
      "name": "GateTable",
      "kind": "function",
-     "line": 347,
+     "line": 356,
      "documented": true,
      "summary": "The live gate table of `device.preflight`.",
      "signature": "function GateTable({ gates }: { gates: GateView | null })",
@@ -3123,7 +3191,7 @@
     {
      "name": "RecoveryStepView",
      "kind": "function",
-     "line": 403,
+     "line": 412,
      "documented": true,
      "summary": "One step of the recovery decision tree.",
      "signature": "function RecoveryStepView({ step }: { step: RecoveryStep })",
@@ -3132,7 +3200,7 @@
     {
      "name": "RecoveryDocView",
      "kind": "function",
-     "line": 420,
+     "line": 429,
      "documented": true,
      "summary": "docs/recovery.md, rendered as text (never as HTML).",
      "signature": "function RecoveryDocView({ doc }: { doc: BridgeUiState['recoveryDoc'] })",
@@ -3141,7 +3209,7 @@
     {
      "name": "PlanView",
      "kind": "function",
-     "line": 472,
+     "line": 481,
      "documented": true,
      "summary": "The plan for the chosen package: route, risk, ordered steps, what the operator does, refusals and recovery.",
      "signature": "function PlanView({ plan, items, mode }: { plan: FlashPlan | null | undefined; items: PickablePackage[]; mode: 'app-only' | 'full-restore' })",
@@ -3150,7 +3218,7 @@
     {
      "name": "DevicePanel",
      "kind": "function",
-     "line": 676,
+     "line": 685,
      "documented": true,
      "summary": "The Device panel (id `bridge.device`, deployment workspace).",
      "signature": "function DevicePanel()",
@@ -3159,7 +3227,7 @@
     {
      "name": "libraryBlobPath",
      "kind": "function",
-     "line": 723,
+     "line": 732,
      "documented": true,
      "summary": "Path of a library blob from the library root (the renderer has no `node:path`).",
      "signature": "function libraryBlobPath(root: string, sha256: string): string",
@@ -3168,18 +3236,144 @@
     {
      "name": "DeployTab",
      "kind": "function",
-     "line": 729,
+     "line": 738,
      "documented": true,
      "summary": "Workbench tab: pick a library package of this firmware, check it against the connected device, hand it to the Device panel.",
      "signature": "function DeployTab({ firmwareId }: { firmwareId: string })",
      "tags": []
     },
     {
+     "name": "FLASH_DIALOG",
+     "kind": "const",
+     "line": 789,
+     "documented": true,
+     "summary": "Dialog id of the one-click flash dialog. The hub (cards, list rows, workbench) and the shell open it by this id.",
+     "signature": "const FLASH_DIALOG",
+     "tags": []
+    },
+    {
+     "name": "FlashTarget",
+     "kind": "interface",
+     "line": 800,
+     "documented": true,
+     "summary": "What the operator asked to flash: a hub firmware (optionally one version) or a local file.",
+     "signature": "interface FlashTarget",
+     "tags": []
+    },
+    {
+     "name": "ResolvedPackage",
+     "kind": "interface",
+     "line": 811,
+     "documented": true,
+     "summary": "The package the dialog resolved for the target.",
+     "signature": "interface ResolvedPackage",
+     "tags": []
+    },
+    {
+     "name": "FlashPhase",
+     "kind": "type",
+     "line": 824,
+     "documented": true,
+     "summary": "Phases of the dialog.",
+     "signature": "type FlashPhase",
+     "tags": []
+    },
+    {
+     "name": "FlashDialogState",
+     "kind": "interface",
+     "line": 827,
+     "documented": true,
+     "summary": "State of the one-click flash dialog (zustand, so it survives closing and reopening while a flash runs).",
+     "signature": "interface FlashDialogState",
+     "tags": []
+    },
+    {
+     "name": "useFlashDialog",
+     "kind": "const",
+     "line": 861,
+     "documented": true,
+     "summary": "Store of the one-click flash dialog.",
+     "signature": "const useFlashDialog",
+     "tags": []
+    },
+    {
+     "name": "ONE_CLICK_CONFIRMS",
+     "kind": "const",
+     "line": 870,
+     "documented": true,
+     "summary": "Operator statements the click on Flash makes (shown next to the button). fBox cannot measure them; the Device panel keeps them as separate checkboxes for power users.",
+     "signature": "const ONE_CLICK_CONFIRMS",
+     "tags": []
+    },
+    {
+     "name": "openFlashDialog",
+     "kind": "function",
+     "line": 883,
+     "documented": true,
+     "summary": "Open the one-click flash dialog: with a target it starts checking at once; without one it shows the picker.",
+     "signature": "function openFlashDialog(target?: FlashTarget | null): void",
+     "tags": []
+    },
+    {
+     "name": "simKeyFor",
+     "kind": "function",
+     "line": 891,
+     "documented": true,
+     "summary": "The simulator package that stands in for a hub firmware in rehearsal (synthetic, never flashable to hardware): stock V15/V16, Felucca, Skiff, FM1 Open, or \"other firmware\".",
+     "signature": "function simKeyFor(t: FlashTarget): string",
+     "tags": []
+    },
+    {
+     "name": "riskLine",
+     "kind": "function",
+     "line": 902,
+     "documented": true,
+     "summary": "The one-line route/risk statement the dialog shows (plain language).",
+     "signature": "function riskLine(plan: FlashPlan | null | undefined):",
+     "tags": []
+    },
+    {
+     "name": "blockedReason",
+     "kind": "function",
+     "line": 910,
+     "documented": true,
+     "summary": "Plain-language reason a preflight refuses, for the dialog.",
+     "signature": "function blockedReason(g: GateView): string | null",
+     "tags": []
+    },
+    {
+     "name": "fallbackFor",
+     "kind": "function",
+     "line": 917,
+     "documented": true,
+     "summary": "The stock-version fallback after a refused stock flash on an equal-head updater (Skiff, Felucca < 1.7).",
+     "signature": "function fallbackFor(o: FlashOutcome | null, gates: GateView | null, pkg: ResolvedPackage | null, target: FlashTarget | null, items: PickablePackage[], sim: SimInfo | null): FlashDialogState['fallback']",
+     "tags": []
+    },
+    {
+     "name": "flashDialogActions",
+     "kind": "const",
+     "line": 956,
+     "documented": true,
+     "summary": "Actions of the one-click flash dialog. Every device contact is a tool call; the only write is `flash()`.",
+     "signature": "const flashDialogActions",
+     "tags": []
+    },
+    {
+     "name": "FlashDialog",
+     "kind": "function",
+     "line": 1136,
+     "documented": true,
+     "summary": "The one-click flash dialog (id {@link FLASH_DIALOG}): device + firmware + one line of risk + Flash.",
+     "signature": "function FlashDialog({ props }: { props?: { target?: FlashTarget } })",
+     "tags": []
+    },
+    {
      "name": "registerBridgeUi",
      "kind": "function",
-     "line": 779,
+     "line": 1272,
      "documented": true,
-     "summary": "Register the Device panel, the Deploy workbench tab, the extraction dialog and the Web MIDI renderer services.",
+     "summary": "Register the one-click flash dialog, the Device panel, the Deploy workbench tab, the extraction dialog and the Web MIDI renderer services.",
      "signature": "function registerBridgeUi(): void",
      "tags": []
     }

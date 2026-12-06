@@ -23,3 +23,8 @@ system/apps/desktop/resources/anatomy/
 system/apps/desktop/resources/twin/
 
 nul
+system/.media-cache/
+system/.media-python/
+system/.media-venv/
+system/.media-models/
+system/apps/desktop/resources/media/

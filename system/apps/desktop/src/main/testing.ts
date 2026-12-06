@@ -46,7 +46,7 @@ export const TestSpec = z.object({
 /** A parsed {@link TestSpec} (the `spec` of a `ProjectTest`). */
 export type TestSpec = z.infer<typeof TestSpec>;
 
-const READ_ONLY_FAMILIES_BLOCKLIST = new Set(['device.flash', 'device.restore', 'project.close', 'project.create', 'project.open', 'project.import', 'tests.run', 'tests.add', 'tests.remove', 'policy.set', 'renderer.reply']);
+const READ_ONLY_FAMILIES_BLOCKLIST = new Set(['device.flash', 'device.restore', 'project.close', 'project.create', 'project.open', 'project.import', 'project.delete', 'tests.run', 'tests.add', 'tests.remove', 'policy.set', 'renderer.reply']);
 
 function getPath(obj: unknown, path: string): unknown {
   if (!path) return obj;

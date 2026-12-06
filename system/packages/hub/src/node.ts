@@ -14,6 +14,7 @@ import {
   DENIED_HOSTS, HUB_ATTRIBUTION, KNOWN_OFFICIAL_PACKAGES, forbiddenUrlReason, isAutomatedDownloadHost, isPrivateVendorFile, normalizeHubCatalog, normalizeSourcesSnapshot,
 } from './catalog';
 import { compareDocs, outlineOf, parseMarkdown, type DocInput } from './docs';
+import { collectDocumentTree, htmlDocument, type DocumentTree } from './doc-tree';
 import { describeFwsc, FwscError, fwscEntryData, hexDump, parseFwsc, protectionApplies, type FwscPackage } from './fwsc';
 import { atomicWrite, FileKv, hashFile, Library, readJson, resolveInside, resumableDownload, sha256Hex, type CatalogFile } from './library';
 import {
@@ -83,7 +84,7 @@ function decodeText(bytes: Uint8Array): string {
 }
 
 const DOC_NAME = /^(readme|changelog|changes|history|release[-_ ]?notes?|license|licence|copying|notice|third[-_]party|manual|guide|cheat[-_ ]?sheet|faq|install|usage)([-_. ].*)?$/i;
-const DOC_EXT = /\.(md|markdown|txt|rst|pdf|docx)$/i;
+const DOC_EXT = /\.(md|markdown|txt|rst|pdf|docx|html?)$/i;
 function docKind(name: string): DocRef['kind'] {
   const n = name.toLowerCase();
   if (/^readme/.test(n)) return 'readme';
@@ -101,6 +102,9 @@ function docFormat(name: string, sniffed: Sniffed['type']): DocRef['format'] {
 }
 
 export class HubService {
+  private libraryObservers=new Set<(id:string)=>void>();
+  /** Observe persisted library changes. Callbacks must enqueue work; failures never invalidate acquisition. Returns an unsubscribe function. */
+  onLibraryChange(listener:(id:string)=>void):()=>void {this.libraryObservers.add(listener);return ()=>this.libraryObservers.delete(listener);}
   readonly lib: Library;
   readonly ctx: SourceContext;
   /** Maker imagery cache (pictures, logos, taglines, README text) under host.cacheDir('hub-media'). */
@@ -185,11 +189,13 @@ export class HubService {
     this.index.replaceAll([...merged.values()]);
   }
 
+  /** Persist a firmware record, refresh its catalog entry and notify acquisition observers without allowing their failures to break imports. */
   private save(rec: FirmwareRecord): FirmwareRecord {
     const out = { ...rec, importStatus: importStatusOf(rec, rec.importStatus === 'withdrawn') };
     this.lib.writeEntry(out);
     this.local.set(out.id, out);
     this.index.upsert(out);
+    for(const listener of this.libraryObservers)try{listener(out.id);}catch{/* acquisition remains successful */}
     return out;
   }
 
@@ -989,10 +995,11 @@ export class HubService {
     return [...gen, ...rec.docs.filter((d) => !gen.some((g) => g.id === d.id) && !(d.path && isPrivateVendorFile(d.path)))];
   }
 
+  /** List cached documents and the last discovery tree, including unresolved pages and collection limits. */
   docsList(id: string): Record<string, unknown> {
     const rec = this.get(id);
     return {
-      id, name: rec.name,
+      id, name: rec.name, collection: this.ctx.kv.get<DocumentTree>(`docs-tree:${id}`) ?? null,
       docs: this.allDocs(rec).map((d) => ({ id: d.id, title: d.title, kind: d.kind, format: d.format, size: d.size, stored: !!d.path, url: d.url, origin: d.provenance.origin, revision: d.provenance.revision ?? null })),
       hint: rec.repo && !rec.versions.some((v) => v.sourcePath) ? 'hub.docs.collect fetches the README and linked documents; hub.importGithub pins the whole source tree with its docs.' : null,
     };
@@ -1005,6 +1012,25 @@ export class HubService {
     return new Uint8Array(readFileSync(full));
   }
 
+  /** Search full cached text across every readable document, returning bounded context and binary coverage gaps.
+   * No network is used. Matching is case-insensitive; the first hit per document supplies a study snippet.
+   */
+  docsSearch(id:string,query:string):Record<string,unknown>{
+    const matches:Array<{id:string;title:string;snippet:string}>=[],unreadable:Array<{id:string;title:string;reason:string}>=[];
+    for(const d of this.allDocs(this.get(id))){if(!d.path)continue;if(!['markdown','text','html'].includes(d.format)){unreadable.push({id:d.id,title:d.title,reason:'Attachment requires an external document viewer'});continue;}
+      try{const raw=decodeText(this.docBytes(d)),text=d.format==='html'?htmlDocument(raw):raw;const at=text.toLowerCase().indexOf(query.toLowerCase());if(at>=0)matches.push({id:d.id,title:d.title,snippet:text.slice(Math.max(0,at-100),at+query.length+220)});}catch(e){unreadable.push({id:d.id,title:d.title,reason:(e as Error).message});}}
+    return {matches,unreadable};
+  }
+
+  /** Return cached original markup for constrained style inference; callers must never execute this text. */
+  docsStyleSource(id:string,docId:string):Record<string,unknown>{
+    const d=this.allDocs(this.get(id)).find(x=>x.id===docId);if(!d)throw new HubError('not_found','Document not found');
+    const raw=this.lib.abs(`${this.docDir(id)}/originals/${slugify(docId)}.html`);
+    const text=existsSync(raw)?readFileSync(raw,'utf8'):decodeText(this.docBytes(d));
+    return {title:d.title,text:text.slice(0,2_000_000),url:d.url??d.provenance.url??'',truncated:text.length>2_000_000};
+  }
+
+  /** Read a stored document as inert text with provenance and a paginated outline; binaries remain downloadable. */
   docsRead(id: string, docId: string, opts: { offset?: number; maxChars?: number } = {}): Record<string, unknown> {
     const rec = this.get(id);
     const d = this.allDocs(rec).find((x) => x.id === docId);
@@ -1016,58 +1042,56 @@ export class HubService {
       return { ...base, text: null, path: this.lib.abs(d.path!), openExternally: true, note: `${d.format.toUpperCase()} documents are stored and opened with the system viewer.` };
     }
     let text = decodeText(this.docBytes(d));
-    if (d.format === 'html') text = text.replace(/<script[\s\S]*?<\/script\s*>|<style[\s\S]*?<\/style\s*>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*\n\s*\n+/g, '\n\n');
+    if (d.format === 'html') text = htmlDocument(text);
     const offset = Math.max(0, opts.offset ?? 0);
     const max = Math.max(200, Math.min(200_000, opts.maxChars ?? 60_000));
-    const outline = d.format === 'markdown' ? outlineOf(parseMarkdown(text)).slice(0, 200) : [];
+    const outline = d.format === 'markdown' || d.format === 'html' ? outlineOf(parseMarkdown(text)) : [];
     return { ...base, text: text.slice(offset, offset + max), totalChars: text.length, offset, truncated: offset + max < text.length, outline };
   }
 
-  /** Fetch the README and the linked documents fBox may fetch, and store them with provenance. */
-  async docsCollect(id: string, p: Progress = {}): Promise<Record<string, unknown>> {
+  /** Discover and cache a public document tree, preserving raw HTML and recording failures instead of a false success.
+   * Optional URLs seed missing maker manuals; maxPages controls bounded crawling. Cancellation preserves completed pages.
+   * Returns stored documents, unresolved nodes, and coverage of the discovered public tree, never a claim about private docs.
+   */
+  async docsCollect(id: string, p: Progress & {urls?:string[];maxPages?:number} = {}): Promise<Record<string, unknown>> {
+    if(this.ctx.host.isOffline())throw new HubError('offline','Strict offline mode: collecting documentation needs the network. Cached documents remain available.');
     const rec = this.get(id);
     const dir = this.docDir(id);
     const added: DocRef[] = [];
-    const skipped: Array<{ title: string; reason: string }> = [];
-    const store = async (docId: string, title: string, kind: DocRef['kind'], url: string, prov: DocRef['provenance'], optional = false): Promise<void> => {
-      const reason = forbiddenUrlReason(url) ?? (isAutomatedDownloadHost(url) ? null : 'this host is not on the list fBox fetches from automatically; open the link in a browser');
-      if (reason) { skipped.push({ title, reason }); return; }
-      const res = await guardedFetch(this.ctx, url, { headers: { Accept: '*/*' }, signal: p.signal }, 'download', `Fetching ${title}`);
-      if (!res.ok) { if (!(optional && res.status === 404)) skipped.push({ title, reason: `HTTP ${res.status}` }); return; }
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      if (bytes.length > 40 * MIB || bytes.length === 0) { skipped.push({ title, reason: 'empty or larger than 40 MiB' }); return; }
-      const name = basename(new URL(url).pathname) || docId;
-      const format = docFormat(decodeURIComponent(name), sniffContent(bytes).type);
-      if (format === 'binary') { skipped.push({ title, reason: 'not a text, PDF or DOCX document' }); return; }
-      const ext = format === 'pdf' ? '.pdf' : format === 'docx' ? '.docx' : format === 'markdown' ? '.md' : format === 'html' ? '.html' : '.txt';
-      const rel = `${dir}/${slugify(docId)}${ext}`;
-      atomicWrite(this.lib.abs(rel), bytes);
-      added.push({ id: docId, title, kind, format, path: rel, url, size: bytes.length, sha256: sha256Hex(bytes), provenance: { ...prov, url, sha256: sha256Hex(bytes) } });
-    };
-    const v = rec.versions.find((x) => x.sourceRev) ?? rec.versions[0];
-    if (rec.repo && !rec.versions.some((x) => x.sourcePath)) {
-      const rev = v?.sourceRev ?? v?.tag ?? 'HEAD';
-      const prov = provenance(`github:${rec.repo}`, { revision: rev, license: rec.license ?? undefined }, 'verified-source');
-      for (const [n, kind, optional] of [['README.md', 'readme', false], ['CHANGELOG.md', 'changelog', true], ['docs/README.md', 'manual', true], ['MANUAL.md', 'manual', true]] as const) {
-        p.progress?.(0.1, n);
-        await store(`repo-${slugify(n)}`, n, kind, `https://raw.githubusercontent.com/${rec.repo}/${encodeURIComponent(rev)}/${n}`, { ...prov, path: n }, optional);
-      }
-    }
-    for (const d of rec.docs.filter((x) => x.format === 'link' && x.url)) {
-      p.progress?.(0.5, d.title);
-      await store(d.id, d.title, d.kind, d.url!, d.provenance);
-    }
-    if (added.length) this.save({ ...rec, docs: [...rec.docs.filter((d) => !added.some((a) => a.id === d.id)), ...added] });
+    const collection=await collectDocumentTree(this.ctx,rec,{...p,previous:this.ctx.kv.get<DocumentTree>(`docs-tree:${id}`),store:page=>{
+      const {node,bytes,format}=page;
+      const rel=`${dir}/${slugify(node.id)}.${format==='markdown'?'md':format==='text'?'txt':format}`;
+      atomicWrite(this.lib.abs(rel),bytes);
+      if(page.originalFormat==='html')atomicWrite(this.lib.abs(`${dir}/originals/${slugify(node.id)}.html`),page.originalBytes);
+      const repoDoc=rec.repo&&new URL(node.url).hostname==='raw.githubusercontent.com';
+      added.push({id:node.id,title:node.title,kind:docKind(basename(new URL(node.url).pathname)),format,path:rel,url:node.url,size:bytes.length,sha256:sha256Hex(bytes),provenance:provenance(repoDoc?`github:${rec.repo}`:node.url,{url:node.url,sha256:sha256Hex(bytes),revision:repoDoc?(rec.versions.find(v=>v.sourceRev)?.sourceRev??rec.versions[0]?.tag??'HEAD'):undefined,license:rec.license??undefined,note:'Public documentation collected by fBox; HTML converted to inert study text, original retained.'},'observed')});
+    }});
+    const latest=this.get(id);
+    for(const d of latest.docs)if(d.path&&!collection.nodes.some(n=>n.id===d.id))collection.nodes.push({id:d.id,title:d.title,url:d.url??`library:${d.path}`,parentId:null,depth:0,status:'stored',format:d.format});
+    if(collection.nodes.length)collection.notes=collection.notes.filter(n=>!n.startsWith('No public documentation'));
+    collection.complete=collection.nodes.length>0&&collection.nodes.every(n=>n.status==='stored')&&!collection.notes.length;
+    if(added.length)this.save({...latest,docs:[...latest.docs.filter(d=>!added.some(a=>a.id===d.id)),...added]});
+    this.ctx.kv.set(`docs-tree:${id}`,collection);
+    this.ctx.kv.set(`docs-tree-version:${id}`,this.get(id).versions.map(v=>v.sourceRev??v.tag??v.version).join('|'));
+    atomicWrite(this.lib.abs(`${dir}/tree.json`),JSON.stringify(collection,null,2));
     p.progress?.(1);
-    return { id, stored: added.map((d) => ({ id: d.id, title: d.title, format: d.format, size: d.size })), skipped };
+    return {id,stored:added.map(d=>({id:d.id,title:d.title,format:d.format,size:d.size})),skipped:collection.nodes.filter(n=>n.status!=='stored').map(n=>({title:n.title,url:n.url,reason:n.reason})),collection};
   }
 
+  /** Collect documents after acquisition without turning a successfully verified firmware into a failed download. */
+  async collectAfterDownload(id:string,p:Progress={}):Promise<Record<string,unknown>> {
+    const cached=this.ctx.kv.get<DocumentTree>(`docs-tree:${id}`);
+    if(cached&&this.ctx.kv.get<string>(`docs-tree-version:${id}`)===this.get(id).versions.map(v=>v.sourceRev??v.tag??v.version).join('|'))return {collection:cached,cached:true};
+    try{return await this.docsCollect(id,p);}catch(e){const collection={complete:false,notes:[(e as Error).message],nodes:[],at:new Date().toISOString(),maxPages:256};this.ctx.kv.set(`docs-tree:${id}`,collection);return {collection};}
+  }
+
+  /** Prepare cached readable text for deterministic comparisons; HTML is inert, binary attachments are excluded. */
   private textDocs(rec: FirmwareRecord): DocInput[] {
     const out: DocInput[] = [];
     for (const d of this.allDocs(rec)) {
-      if (!d.path || (d.format !== 'markdown' && d.format !== 'text')) continue;
+      if (!d.path || (d.format !== 'markdown' && d.format !== 'text' && d.format !== 'html')) continue;
       if (d.kind === 'license') continue;
-      try { out.push({ title: d.title, text: decodeText(this.docBytes(d)).slice(0, 400_000) }); } catch { /* a missing file is simply not compared */ }
+      try { const text=decodeText(this.docBytes(d));out.push({ title: d.title, text: (d.format==='html'?htmlDocument(text):text).slice(0, 400_000) }); } catch { /* a missing file is simply not compared */ }
     }
     return out;
   }
@@ -1087,10 +1111,13 @@ export class HubService {
     };
   }
 
+  /** Export cached documents and the discovery manifest, preserving coverage gaps and provenance in the project. */
   docsExport(id: string, format: 'folder' | 'zip'): Record<string, unknown> {
     const rec = this.get(id);
     const docs = this.allDocs(rec);
     const files: Record<string, Uint8Array> = {};
+    const collection=this.ctx.kv.get<DocumentTree>(`docs-tree:${id}`);
+    if(collection)files['document-tree.json']=strToU8(JSON.stringify(collection,null,2));
     const index = [`# ${rec.name} — documentation export`, '', `Exported by fBox on ${new Date(this.now()).toISOString()}.`, '', '| File | Title | Kind | Origin | Revision | Licence |', '| --- | --- | --- | --- | --- | --- |'];
     const linksOnly: string[] = [];
     for (const d of docs) {
@@ -1106,7 +1133,7 @@ export class HubService {
     if (linksOnly.length) index.push('', '## Linked documents (not stored)', '', ...linksOnly);
     files['INDEX.md'] = strToU8(index.join('\n') + '\n');
     const slug = slugify(rec.id.replace(':', '-'));
-    const count = Object.keys(files).length - 1;
+    const count = Object.keys(files).length - 1 - (collection?1:0);
     if (format === 'zip') {
       const rel = `reports/firmware-docs/${slug}.zip`;
       const target = this.host.resolveInProject(rel);
@@ -1231,7 +1258,7 @@ export function hubTools(service: HubService): ToolDef[] {
       description: 'Download one firmware package from its maker\'s release into the offline library. Resumes partial downloads, verifies SHA-256 against the catalogue (a mismatch quarantines the file and fails), then checks the package. Reports progress; can be cancelled.',
       input: z.object({ id: Id, version: z.string().max(80).optional() }),
       summarize: (i) => `Download firmware ${i.id}${i.version ? ` ${i.version}` : ''}`,
-      handler: (i, ctx) => run(() => s.download(i.id, i.version ?? null, { signal: ctx.signal, progress: ctx.progress })),
+      handler: (i, ctx) => run(async() => {let last=0;const progress=(f:number,m?:string)=>{last=Math.max(last,f);ctx.progress?.(last,m);};const result=await s.download(i.id,i.version??null,{signal:ctx.signal,progress:(f,m)=>progress(f*.7,m)});return {...result,documentation:await s.collectAfterDownload(i.id,{signal:ctx.signal,progress:(f,m)=>progress(.7+f*.3,m)})};}),
     }),
     defineTool({
       name: 'hub.pin', family: 'hub', version: '1.0.0', permissions: ['fs.write'],
@@ -1256,7 +1283,7 @@ export function hubTools(service: HubService): ToolDef[] {
       input: z.object({ repo: z.string().max(220).optional(), id: Id.optional(), ref: z.string().max(200).optional().describe('Branch, tag or commit; default: the entry\'s release tag, else the default branch.'), source: z.boolean().default(true) })
         .refine((v) => (v.repo === undefined) !== (v.id === undefined), { message: 'Give exactly one of repo or id.' }),
       summarize: (i) => `Import ${i.repo ?? i.id} from GitHub${i.source ? ' with its source' : ''}`,
-      handler: (i, ctx) => run(() => s.importGithub(i, { signal: ctx.signal, progress: ctx.progress })),
+      handler: (i, ctx) => run(async() => {const result=await s.importGithub(i,{signal:ctx.signal,progress:ctx.progress});return {...result,documentation:await s.collectAfterDownload(String(result.id),{signal:ctx.signal,progress:ctx.progress})};}),
     }),
     defineTool({
       name: 'hub.library', family: 'hub', version: '1.0.0', readOnly: true, permissions: [],
@@ -1339,6 +1366,8 @@ export function hubTools(service: HubService): ToolDef[] {
       input: z.object({ id: Id }),
       handler: (i) => run(() => s.docsList(i.id)),
     }),
+    defineTool({name:'hub.docs.search',family:'hub',version:'1.0.0',readOnly:true,permissions:[],description:'Search full cached documentation text across the firmware tree. Returns matching documents with snippets and any unreadable attachments explicitly.',input:z.object({id:Id,query:z.string().trim().min(1).max(300)}),handler:i=>run(()=>s.docsSearch(i.id,i.query))}),
+    defineTool({name:'hub.docs.styleSource',family:'hub',version:'1.0.0',readOnly:true,permissions:[],description:'Read cached document markup for data-only style inference. This is untrusted text, never executable HTML.',input:z.object({id:Id,docId:z.string().max(200)}),handler:i=>run(()=>s.docsStyleSource(i.id,i.docId))}),
     defineTool({
       name: 'hub.docs.read', family: 'hub', version: '1.0.0', readOnly: true, permissions: [],
       description: 'Read one document as text with its heading outline. PDF/DOCX documents return the stored file path to open externally.',
@@ -1347,10 +1376,10 @@ export function hubTools(service: HubService): ToolDef[] {
     }),
     defineTool({
       name: 'hub.docs.collect', family: 'hub', version: '1.0.0', permissions: ['network', 'fs.write'], timeoutMs: 5 * 60_000,
-      description: 'Fetch and store a firmware\'s README and linked documents (manuals, release notes) from hosts fBox is allowed to fetch from; other links are reported as skipped.',
-      input: z.object({ id: Id }),
+      description: 'Discover public manual chapters and repository documents, cache a browsable tree with provenance, and report missing, blocked or limited pages. Optional URLs supply missing manuals; complete means the discovered public tree, not private or undisclosed documents.',
+      input: z.object({ id: Id, urls:z.array(z.string().url()).max(20).optional(),maxPages:z.number().int().min(1).max(2000).optional() }),
       summarize: (i) => `Fetch the documentation of ${i.id}`,
-      handler: (i, ctx) => run(() => s.docsCollect(i.id, { signal: ctx.signal, progress: ctx.progress })),
+      handler: (i, ctx) => run(() => s.docsCollect(i.id, { urls:i.urls,maxPages:i.maxPages,signal: ctx.signal, progress: ctx.progress })),
     }),
     defineTool({
       name: 'hub.docs.export', family: 'hub', version: '1.0.0', permissions: ['project.write'],

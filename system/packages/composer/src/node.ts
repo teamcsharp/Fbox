@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { z } from 'zod';
+import { inspectStarterProject } from './starters';
 import { analyzeSourceTree, type Entity, type SourceContext, type SourceFileInput } from '@fm1box/anatomy';
 import { instantiateInstrument } from '@fm1box/instruments';
 import { cmd, getHardwareProfile, newId, type Command, type ControlMapping, type FirmwareRef, type Project, type Provenance } from '@fm1box/project-model';
@@ -221,7 +222,7 @@ export class ComposerService {
   }
 
   // ---- plans ---------------------------------------------------------------------------------------------
-  /** The extraction plan of one entity (or studied widget screen) of an analysed firmware. */
+  /** Plan an analysed entity, widget screen, or explicit symbol:<name> source module. Symbol mode requires a real definition and retains inferred instrument classification; dependency closure and portability checks remain unchanged. */
   async plan(key: string, entityId: string, extraSeeds: string[] = [], ctx?: Pick<ToolContext, 'signal'>): Promise<ExtractionPlan> {
     const ck = `${key}#${entityId}#${[...extraSeeds].sort().join(',')}`;
     const hit = this.plans.get(ck);
@@ -237,6 +238,11 @@ export class ComposerService {
       const m = /^(.*):(\d+)-(\d+)$/.exec(sc.where);
       entity = { id: entityId, kind: 'screen', name: sc.name, summary: `Drawing routine ${sc.name} (${sc.elements} UI element(s), ${sc.convertible} convertible) from the widget study.`, confidence: 'inferred', world: tree.info.world as Entity['world'], extractor: 'composer.widget-study', evidence: m ? [{ type: 'source', file: m[1]!, line: Number(m[2]), endLine: Number(m[3]) }] : [], symbols: [sc.name] };
       widgetScreenId = sid;
+    } else if(entityId.startsWith('symbol:')){
+      const name=entityId.slice(7),symbol=tree.ctx?.model.symbols.find(symbol=>symbol.name===name&&(symbol.kind==='function'||symbol.kind==='global'));
+      if(!symbol||!tree.ctx)fail('not_found',`No source definition for ${name}.`);
+      const file=tree.ctx!.model.files[symbol!.file]!;
+      entity={id:entityId,kind:'instrument',name,summary:`Source module selected by entry ${name}; review its dependencies before integration.`,confidence:'inferred',world:tree.info.world as Entity['world'],extractor:'composer.explicit-symbol',symbols:[name],evidence:[{type:'source',file:file.path,line:symbol!.line,endLine:symbol!.line}]};
     } else {
       entity = await this.entity(key, entityId);
       widgetScreenId = screens.find((s) => s.entityId === entityId || (entity.symbols ?? []).includes(s.name))?.id ?? null;
@@ -636,8 +642,14 @@ export function composerTools(s: ComposerService): ToolDef[] {
   const keyOf = (i: { key?: string; firmwareId?: string; version?: string }): Promise<string> => s.resolveKey(i);
   return [
     defineTool({
+      name: 'composer.inspectStarter', family: 'composer', version: '1.0.0', readOnly: true, permissions: ['project.read'],
+      description: 'Inspect the current starter project: editable widgets and bindings, DSP nodes, connections, parameters, hardware mappings and provenance. Includes edits since creation; no firmware equivalence is implied.',
+      input: z.object({}),
+      handler: () => inspectStarterProject(s.host.requireProject()),
+    }),
+    defineTool({
       name: 'composer.plan', family: 'composer', version: '1.0.0', readOnly: true, permissions: ['fs.read'], timeoutMs: 180_000,
-      description: 'Extraction plan of one element of an analysed firmware (an anatomy entity id, or "widget:<screen id>" of the widget study): transitive closure (functions, types, globals, macros), what it needs from its host (APIs, state, init, interrupts, buffers, controls, storage, build defines), what it provides, the files / line ranges to copy, every licence it pulls in, a resource estimate and a portability verdict (portable / adaptable / reimplement / blocked) with reasons and the adapters it needs. full: true returns every member.',
+      description: 'Extraction plan of one element of an analysed firmware (an anatomy entity id, "widget:<screen id>" of the widget study, or "symbol:<entry>" for an exact source definition): transitive closure (functions, types, globals, macros), what it needs from its host (APIs, state, init, interrupts, buffers, controls, storage, build defines), what it provides, the files / line ranges to copy, every licence it pulls in, a resource estimate and a portability verdict (portable / adaptable / reimplement / blocked) with reasons and the adapters it needs. full: true returns every member.',
       input: z.object({ ...Ref, entityId: z.string().min(1), extraSeeds: z.array(z.string()).max(40).default([]).describe('More symbols to extract together with the entity (e.g. the other routines of one page)'), full: z.boolean().default(false) }),
       handler: async (i, ctx) => compactPlan(await s.plan(await keyOf(i), i.entityId, i.extraSeeds, ctx), i.full),
     }),

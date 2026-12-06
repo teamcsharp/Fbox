@@ -1,0 +1,26 @@
+{
+    "file":  "fbox.exe",
+    "bytes":  365078622,
+    "sha256":  "1f6b7571774f53af774a7eabbd666319cd3fe2f42a5d37ba0052228dc1403f9e",
+    "builtAt":  "2026-12-02T22:13:26.214Z",
+    "rootUpdated":  true,
+    "checks":  [
+                   "34 focused unit tests PASS",
+                   "TypeScript PASS",
+                   "Archive round-trip/import/fork E2E PASS",
+                   "Packaged temporary/save/delete/welcome UI PASS",
+                   "Packaged original firmware and reactive split map PASS",
+                   "Second real portable launch preserves live resources PASS",
+                   "Packaged MCP 340 tools PASS",
+                   "Installed SHA256 matches artifact",
+                   "Visible fBox window verified"
+               ],
+    "windowTitle":  "fBox",
+    "evidence":  [
+                     "e2e-results-03-.json",
+                     "e2e-results-48-.json",
+                     "e2e-results-49-.json",
+                     "portable-resource-lifetime.json",
+                     "mcp-stdio-packaged.json"
+                 ]
+}

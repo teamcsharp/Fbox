@@ -319,7 +319,7 @@
     {
      "name": "Fm1boxBridge",
      "kind": "interface",
-     "line": 48,
+     "line": 50,
      "documented": true,
      "summary": "The only API exposed to the sandboxed renderer (window.fm1box). Everything else is a tool call.",
      "signature": "interface Fm1boxBridge",
@@ -328,7 +328,7 @@
     {
      "name": "BRIDGE_CHANNELS",
      "kind": "const",
-     "line": 66,
+     "line": 68,
      "documented": true,
      "summary": "Every main → renderer push channel, as a runtime list (keep in sync with {@link BridgeEvents}). All channels travel over the single `fm1box:event` IPC message; this list is informational, not a filter.",
      "signature": "const BRIDGE_CHANNELS: readonly BridgeChannel[]",
@@ -470,14 +470,14 @@
      "kind": "function",
      "line": 292,
      "documented": true,
-     "summary": "Native drop-down in the kit style with a typed value. The `title` tooltip should say what is being chosen.",
+     "summary": "Native drop-down with typed values and optional labeled option groups. Group headings cannot be selected; tooltips describe the action.",
      "signature": "function Select<T extends string = string>({ value, options, onChange, className, title, ...rest }: SelectProps<T>)",
      "tags": []
     },
     {
      "name": "CheckboxProps",
      "kind": "interface",
-     "line": 304,
+     "line": 303,
      "documented": true,
      "summary": "Props of {@link Checkbox}: native input attributes (minus type/checked/onChange) plus an optional label.",
      "signature": "interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'checked' | 'type'>",
@@ -486,7 +486,7 @@
     {
      "name": "Checkbox",
      "kind": "function",
-     "line": 311,
+     "line": 310,
      "documented": true,
      "summary": "Labelled checkbox. Tooltip: `title`, or the label text when the label is a plain string.",
      "signature": "function Checkbox({ checked, onChange, label, className, title, ...rest }: CheckboxProps)",
@@ -495,7 +495,7 @@
     {
      "name": "SliderProps",
      "kind": "interface",
-     "line": 322,
+     "line": 321,
      "documented": true,
      "summary": "Props of {@link Slider}: native range-input attributes (`min`, `max`, `step`, `title`, `aria-label` …).",
      "signature": "interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'type'>",
@@ -504,7 +504,7 @@
     {
      "name": "Slider",
      "kind": "function",
-     "line": 328,
+     "line": 327,
      "documented": true,
      "summary": "Native range slider in the kit style. Tooltip: `title`, else `aria-label: value`, else the current value.",
      "signature": "function Slider({ value, onChange, className, title, ...rest }: SliderProps)",
@@ -513,7 +513,7 @@
     {
      "name": "TabItem",
      "kind": "interface",
-     "line": 338,
+     "line": 337,
      "documented": true,
      "summary": "One tab of {@link Tabs}. `title` is its tooltip (defaults to the label when that is plain text).",
      "signature": "interface TabItem<T extends string = string>",
@@ -522,7 +522,7 @@
     {
      "name": "TabsProps",
      "kind": "interface",
-     "line": 340,
+     "line": 339,
      "documented": true,
      "summary": "Props of {@link Tabs}. The component is controlled: it renders `active` and reports clicks via `onChange`.",
      "signature": "interface TabsProps<T extends string = string>",
@@ -531,16 +531,16 @@
     {
      "name": "Tabs",
      "kind": "function",
-     "line": 349,
+     "line": 348,
      "documented": true,
-     "summary": "Horizontal tab strip (`role=\"tablist\"`; each tab carries `data-tab={id}` for tests). Renders only the strip, not the tab content.",
+     "summary": "Horizontal tab strip with stable tab IDs and accessible selection. Renders only headers; desktop wheel navigation scrolls overflowing headers without changing selection.",
      "signature": "function Tabs<T extends string = string>({ tabs, active, onChange, className, ...rest }: TabsProps<T>)",
      "tags": []
     },
     {
      "name": "SectionProps",
      "kind": "interface",
-     "line": 374,
+     "line": 373,
      "documented": true,
      "summary": "Props of {@link Section}.",
      "signature": "interface SectionProps",
@@ -549,7 +549,7 @@
     {
      "name": "Section",
      "kind": "function",
-     "line": 391,
+     "line": 390,
      "documented": true,
      "summary": "Titled, collapsible group inside a panel or inspector. The body is unmounted (not just hidden) while collapsed. The toggle button carries `aria-expanded` and a \"Collapse / Expand <title>\" tooltip.",
      "signature": "function Section({ title, children, actions, defaultOpen = true, collapsible = true, className, toggleTitle }: SectionProps)",
@@ -558,7 +558,7 @@
     {
      "name": "BadgeTone",
      "kind": "type",
-     "line": 411,
+     "line": 410,
      "documented": true,
      "summary": "Colour role of a {@link Badge}: ok = green, warn = amber, danger = red, accent = theme accent.",
      "signature": "type BadgeTone",
@@ -567,7 +567,7 @@
     {
      "name": "Badge",
      "kind": "function",
-     "line": 413,
+     "line": 412,
      "documented": true,
      "summary": "Small inline pill for a status or count. Not interactive; give it a `title` when the text is abbreviated.",
      "signature": "function Badge({ tone = 'default', children, title, className }: { tone?: BadgeTone; children: ReactNode; title?: string; className?: string })",
@@ -576,7 +576,7 @@
     {
      "name": "ConfidenceLevel",
      "kind": "type",
-     "line": 418,
+     "line": 417,
      "documented": true,
      "summary": "Evidence level of a fact. Accepts the project-model `Confidence` values and the short forms.",
      "signature": "type ConfidenceLevel",
@@ -585,7 +585,7 @@
     {
      "name": "ConfidenceBadge",
      "kind": "function",
-     "line": 429,
+     "line": 428,
      "documented": true,
      "summary": "Shows how strongly a value is established. Never render inferred / unknown data without one of these.",
      "signature": "function ConfidenceBadge({ level, evidence, compact }: { level: ConfidenceLevel | null | undefined; evidence?: string; compact?: boolean })",
@@ -594,7 +594,7 @@
     {
      "name": "ProgressBar",
      "kind": "function",
-     "line": 442,
+     "line": 441,
      "documented": true,
      "summary": "Progress bar (`role=\"progressbar\"`, aria-valuenow in percent). `value` is a fraction 0..1, clamped; null / undefined / NaN shows an indeterminate animation.",
      "signature": "function ProgressBar({ value, label, tone, className }: { /** 0..1, or null/undefined for indeterminate */ value?: number | null; label?: ReactNode; tone?: 'accent' | 'ok' | 'warn' | 'danger'; className?: string })",
@@ -603,7 +603,7 @@
     {
      "name": "EmptyState",
      "kind": "function",
-     "line": 460,
+     "line": 459,
      "documented": true,
      "summary": "Placeholder for a panel with nothing to show: icon, title, explanatory text and next-step actions.",
      "signature": "function EmptyState({ icon, title, children, actions, className }: { icon?: ReactNode; title: ReactNode; children?: ReactNode; actions?: ReactNode; className?: string })",
@@ -612,7 +612,7 @@
     {
      "name": "Kbd",
      "kind": "function",
-     "line": 472,
+     "line": 471,
      "documented": true,
      "summary": "Keyboard-key chip for shortcut hints; pass text from `formatKeys()` so it matches the platform.",
      "signature": "function Kbd({ children }: { children: ReactNode })",
@@ -621,7 +621,7 @@
     {
      "name": "TreeNode",
      "kind": "interface",
-     "line": 481,
+     "line": 480,
      "documented": true,
      "summary": "One row of a {@link Tree}. `id` must be unique across the whole tree (it is the selection / DOM key).",
      "signature": "interface TreeNode",
@@ -630,7 +630,7 @@
     {
      "name": "TreeProps",
      "kind": "interface",
-     "line": 500,
+     "line": 499,
      "documented": true,
      "summary": "Props of {@link Tree}. Selection, rename and reorder are controlled by the caller; collapse state is internal.",
      "signature": "interface TreeProps",
@@ -639,7 +639,7 @@
     {
      "name": "Tree",
      "kind": "function",
-     "line": 527,
+     "line": 528,
      "documented": true,
      "summary": "Keyboard-navigable tree (`role=\"tree\"`). Keys: ↑/↓ move the selection, ←/→ collapse/expand, Enter activates; click selects (group rows toggle), double-click activates, right-click selects then opens `onContextMenu`. Rows with `draggable` can be dropped before/after a sibling of the same parent only.",
      "signature": "function Tree(props: TreeProps)",
@@ -648,7 +648,7 @@
     {
      "name": "ModalProps",
      "kind": "interface",
-     "line": 682,
+     "line": 691,
      "documented": true,
      "summary": "Props of {@link Modal}.",
      "signature": "interface ModalProps",
@@ -657,16 +657,16 @@
     {
      "name": "Modal",
      "kind": "function",
-     "line": 710,
+     "line": 721,
      "documented": true,
      "summary": "Modal dialog portaled to `document.body`. Focus moves to the first `[data-autofocus]` element (else the first focusable in the body) and returns to the previously focused element on unmount; Tab is trapped inside. Key presses never reach the global shortcut listener. Escape / backdrop / close button call `onClose` only when `dismissable` (backdrop also requires `closeOnBackdrop`).",
-     "signature": "function Modal({ title, children, footer, onClose, width, height, dismissable = true, closeOnBackdrop = true, danger, className, testId, placement = 'center' }: ModalProps)",
+     "signature": "function Modal({ title, headerActions, children, footer, onClose, width, height, dismissable = true, closeOnBackdrop = true, danger, className, testId, placement = 'center' }: ModalProps)",
      "tags": []
     },
     {
      "name": "MenuItem",
      "kind": "interface",
-     "line": 769,
+     "line": 781,
      "documented": true,
      "summary": "One context-menu entry (or a separator when `separator` is set).",
      "signature": "interface MenuItem",
@@ -675,7 +675,7 @@
     {
      "name": "ContextMenuProps",
      "kind": "interface",
-     "line": 787,
+     "line": 799,
      "documented": true,
      "summary": "Props of {@link ContextMenu}; `x` / `y` are viewport (client) pixels.",
      "signature": "interface ContextMenuProps",
@@ -684,7 +684,7 @@
     {
      "name": "ContextMenu",
      "kind": "function",
-     "line": 799,
+     "line": 811,
      "documented": true,
      "summary": "Context menu portaled to `document.body`, kept inside the viewport. Keys: ↑/↓ move, Enter/Space pick, Escape closes. Prefer {@link openContextMenu} over mounting this directly.",
      "signature": "function ContextMenu({ items, x, y, onClose, minWidth }: ContextMenuProps)",
@@ -693,7 +693,7 @@
     {
      "name": "openContextMenu",
      "kind": "function",
-     "line": 878,
+     "line": 890,
      "documented": true,
      "summary": "Open a context menu at a mouse event or an explicit point.",
      "signature": "function openContextMenu(at: { clientX: number; clientY: number; preventDefault?: () => void } | { x: number; y: number }, items: MenuItem[], opts: { minWidth?: number } = {}): void",
@@ -702,7 +702,7 @@
     {
      "name": "closeContextMenu",
      "kind": "function",
-     "line": 883,
+     "line": 895,
      "documented": true,
      "summary": "Close the menu opened with {@link openContextMenu}, if any.",
      "signature": "function closeContextMenu(): void",
@@ -711,7 +711,7 @@
     {
      "name": "ContextMenuHost",
      "kind": "function",
-     "line": 887,
+     "line": 899,
      "documented": true,
      "summary": "Renders the imperative context menu; mounted once by the shell. At most one menu is open at a time.",
      "signature": "function ContextMenuHost()",
@@ -720,7 +720,7 @@
     {
      "name": "ToastKind",
      "kind": "type",
-     "line": 898,
+     "line": 910,
      "documented": true,
      "summary": "Severity of a toast; also sets its default lifetime (error 9 s, warn 6 s, others 3.5 s).",
      "signature": "type ToastKind",
@@ -729,7 +729,7 @@
     {
      "name": "ToastItem",
      "kind": "interface",
-     "line": 900,
+     "line": 912,
      "documented": true,
      "summary": "A visible toast. `id` is the value returned by {@link toast}.",
      "signature": "interface ToastItem",
@@ -738,7 +738,7 @@
     {
      "name": "dismissToast",
      "kind": "function",
-     "line": 909,
+     "line": 921,
      "documented": true,
      "summary": "Remove a toast now (no-op when it already expired).",
      "signature": "function dismissToast(id: number): void",
@@ -747,7 +747,7 @@
     {
      "name": "toast",
      "kind": "function",
-     "line": 917,
+     "line": 929,
      "documented": true,
      "summary": "Show a transient notification. Returns its id. At most 5 are visible (the oldest is dropped). Lifetime `timeoutMs` (ms) defaults by kind (error 9000, warn 6000, else 3500); 0 or less keeps it until clicked. Also `toast.ok / toast.warn / toast.error(message, detail?)`.",
      "signature": "function toast(message: string, opts: { kind?: ToastKind; detail?: string; timeoutMs?: number } = {}): number",
@@ -756,7 +756,7 @@
     {
      "name": "ToastHost",
      "kind": "function",
-     "line": 930,
+     "line": 942,
      "documented": true,
      "summary": "Renders the toast stack (an `aria-live=\"polite\"` region); mounted once by the shell. Click a toast to dismiss it.",
      "signature": "function ToastHost()",
@@ -765,7 +765,7 @@
     {
      "name": "TooltipProps",
      "kind": "interface",
-     "line": 954,
+     "line": 966,
      "documented": true,
      "summary": "Props of {@link Tooltip}. `delayMs` = hover/focus delay before showing (default 350 ms); `placement` defaults to below the anchor and flips above when there is no room.",
      "signature": "interface TooltipProps",
@@ -774,7 +774,7 @@
     {
      "name": "Tooltip",
      "kind": "function",
-     "line": 956,
+     "line": 968,
      "documented": true,
      "summary": "Rich tooltip (portal, never clipped by a panel). For plain text the native `title` attribute is cheaper.",
      "signature": "function Tooltip({ content, children, delayMs = 350, placement = 'bottom' }: TooltipProps)",
@@ -783,7 +783,7 @@
     {
      "name": "SplitPaneProps",
      "kind": "interface",
-     "line": 987,
+     "line": 999,
      "documented": true,
      "summary": "Props of {@link SplitPane}. Sizes are CSS pixels of the fixed pane.",
      "signature": "interface SplitPaneProps",
@@ -792,7 +792,7 @@
     {
      "name": "SplitPane",
      "kind": "function",
-     "line": 1008,
+     "line": 1020,
      "documented": true,
      "summary": "Two panes with a draggable divider. While dragging, the fixed pane's size is written to the DOM directly (no React re-render per pointer move); the final size is committed on release and, with `storageKey`, persisted to localStorage (storage failures are ignored).",
      "signature": "function SplitPane({ children, direction = 'horizontal', fixed = 'first', initial = 240, min = 80, max = 2000, storageKey, className }: SplitPaneProps)",
@@ -915,7 +915,7 @@
     {
      "name": "resyncProject",
      "kind": "function",
-     "line": 135,
+     "line": 137,
      "documented": true,
      "summary": "Replace the renderer's project mirror with the authoritative snapshot from `project.get` (discarding any optimistic local state). Used after a rejected/diverged edit or when a remote change cannot be applied incrementally. A failed read leaves the mirror unchanged.",
      "signature": "async function resyncProject(): Promise<void>",
@@ -924,7 +924,7 @@
     {
      "name": "connectProjectMirror",
      "kind": "function",
-     "line": 141,
+     "line": 143,
      "documented": true,
      "summary": "Connect the mirror to the main process. Called once by the app shell at startup.",
      "signature": "async function connectProjectMirror(): Promise<void>",
@@ -933,7 +933,7 @@
     {
      "name": "applyCommand",
      "kind": "function",
-     "line": 173,
+     "line": 175,
      "documented": true,
      "summary": "Apply an edit. The mirror updates synchronously (so the UI responds within the same frame, with no IPC round-trip and no AI involvement); the main process then applies it authoritatively. If the main process rejects it or revisions diverge, the mirror resyncs from the authoritative state.",
      "signature": "function applyCommand(command: Command): void",
@@ -942,7 +942,7 @@
     {
      "name": "undo",
      "kind": "function",
-     "line": 198,
+     "line": 200,
      "documented": true,
      "summary": "Ask the main process to undo the last project edit (fire-and-forget; the mirror updates from the change event).",
      "signature": "function undo(): void",
@@ -951,7 +951,7 @@
     {
      "name": "redo",
      "kind": "function",
-     "line": 200,
+     "line": 202,
      "documented": true,
      "summary": "Ask the main process to redo the last undone edit (fire-and-forget; the mirror updates from the change event).",
      "signature": "function redo(): void",
@@ -960,7 +960,7 @@
     {
      "name": "getProject",
      "kind": "function",
-     "line": 203,
+     "line": 205,
      "documented": true,
      "summary": "Current mirrored project (immutable; replaced, never mutated, on change), or null when no project is open. Non-reactive.",
      "signature": "function getProject(): Project | null",
@@ -969,7 +969,7 @@
     {
      "name": "useProject",
      "kind": "function",
-     "line": 207,
+     "line": 209,
      "documented": true,
      "summary": "React hook: the mirrored project; the component re-renders on every project change. Prefer {@link useProjectSelector} for slices.",
      "signature": "function useProject(): Project | null",
@@ -978,7 +978,7 @@
     {
      "name": "useProjectSelector",
      "kind": "function",
-     "line": 211,
+     "line": 213,
      "documented": true,
      "summary": "Subscribe to a slice; `select` should return a stable reference for unchanged data (structural sharing makes this natural).",
      "signature": "function useProjectSelector<T>(select: (project: Project) => T, fallback: T): T",
@@ -987,7 +987,7 @@
     {
      "name": "useProjectMeta",
      "kind": "function",
-     "line": 222,
+     "line": 224,
      "documented": true,
      "summary": "React hook: project document state — file path (null when unsaved), undo/redo availability, mirror revision and whether a project is open. Re-renders on every mirror change.",
      "signature": "function useProjectMeta():",
@@ -996,7 +996,7 @@
     {
      "name": "__setMirrorProject",
      "kind": "function",
-     "line": 228,
+     "line": 230,
      "documented": true,
      "summary": "Test helper: load a project into the mirror without a main process.",
      "signature": "function __setMirrorProject(project: Project | null): void",
@@ -1005,7 +1005,7 @@
     {
      "name": "SelectionState",
      "kind": "interface",
-     "line": 241,
+     "line": 243,
      "documented": true,
      "summary": "Shared editor selection (one per window). Each `select*` action also sets `focus`, which decides the inspector shown; selecting a screen clears the widget selection and selecting a graph clears its nodes. Ids refer to entities in the mirrored project and may dangle briefly after a delete.",
      "signature": "interface SelectionState",
@@ -1014,7 +1014,7 @@
     {
      "name": "useSelection",
      "kind": "const",
-     "line": 270,
+     "line": 272,
      "documented": true,
      "summary": "Zustand store hook holding the {@link SelectionState}; use `useSelection.getState()` outside React.",
      "signature": "const useSelection",
@@ -1023,7 +1023,7 @@
     {
      "name": "DockLocation",
      "kind": "type",
-     "line": 291,
+     "line": 293,
      "documented": true,
      "summary": "Dock area of the shell workspace a panel is placed in.",
      "signature": "type DockLocation",
@@ -1032,7 +1032,7 @@
     {
      "name": "WorkspaceId",
      "kind": "type",
-     "line": 293,
+     "line": 295,
      "documented": true,
      "summary": "Workspace (top-level mode switched in the title bar) a panel can belong to.",
      "signature": "type WorkspaceId",
@@ -1041,7 +1041,7 @@
     {
      "name": "PanelDef",
      "kind": "interface",
-     "line": 296,
+     "line": 298,
      "documented": true,
      "summary": "A dockable panel contributed by a package (see {@link registerPanel}).",
      "signature": "interface PanelDef",
@@ -1050,7 +1050,7 @@
     {
      "name": "registerPanel",
      "kind": "function",
-     "line": 311,
+     "line": 313,
      "documented": true,
      "summary": "Contribute a dock panel. Re-registering the same id replaces it. Register before the shell renders the dock (at module load).",
      "signature": "function registerPanel(def: PanelDef): void",
@@ -1059,7 +1059,7 @@
     {
      "name": "registerPanels",
      "kind": "function",
-     "line": 315,
+     "line": 317,
      "documented": true,
      "summary": "{@link registerPanel} for several panels.",
      "signature": "function registerPanels(defs: PanelDef[]): void",
@@ -1068,7 +1068,7 @@
     {
      "name": "listPanels",
      "kind": "function",
-     "line": 319,
+     "line": 321,
      "documented": true,
      "summary": "All registered panels sorted by `order` (default 100; stable for ties).",
      "signature": "function listPanels(): PanelDef[]",
@@ -1077,7 +1077,7 @@
     {
      "name": "DialogState",
      "kind": "interface",
-     "line": 324,
+     "line": 326,
      "documented": true,
      "summary": "Modal / popup dialogs any package can open through the shell (e.g. the Firmware Workbench).",
      "signature": "interface DialogState",
@@ -1086,7 +1086,7 @@
     {
      "name": "useDialog",
      "kind": "const",
-     "line": 330,
+     "line": 332,
      "documented": true,
      "summary": "Zustand store of the one open shell dialog; `show(id, props)` replaces any dialog already open.",
      "signature": "const useDialog",
@@ -1095,16 +1095,16 @@
     {
      "name": "registerDialog",
      "kind": "function",
-     "line": 340,
+     "line": 343,
      "documented": true,
-     "summary": "Register a dialog the shell can open with `useDialog.getState().show(id, props)`. The component receives the `props` passed to `show`; `width` / `height` are CSS pixels. Re-registering an id replaces it.",
-     "signature": "function registerDialog(id: string, def: { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number }): void",
+     "summary": "Register a dialog the shell can open with `useDialog.getState().show(id, props)`. The component receives the `props` passed to `show`; `width` / `height` are CSS pixels. Optional header actions sit beside Close and must carry their own tooltip/accessibility labels. Re-registering an id replaces it.",
+     "signature": "function registerDialog(id: string, def: { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number; headerActions?: ReactNode }): void",
      "tags": []
     },
     {
      "name": "getDialog",
      "kind": "function",
-     "line": 344,
+     "line": 347,
      "documented": true,
      "summary": "The registered dialog definition for `id`, or undefined.",
      "signature": "function getDialog(id: string)",
@@ -1113,7 +1113,7 @@
     {
      "name": "registerInspector",
      "kind": "function",
-     "line": 355,
+     "line": 358,
      "documented": true,
      "summary": "Register the inspector section shown when `SelectionState.focus` equals `focus` (one per focus; last wins).",
      "signature": "function registerInspector(focus: NonNullable<SelectionState['focus']>, component: ComponentType): void",
@@ -1122,7 +1122,7 @@
     {
      "name": "getInspector",
      "kind": "function",
-     "line": 359,
+     "line": 362,
      "documented": true,
      "summary": "Inspector component for a selection focus, or undefined when none is registered / nothing is focused.",
      "signature": "function getInspector(focus: string | null): ComponentType | undefined",
@@ -1131,7 +1131,7 @@
     {
      "name": "registerResourceBar",
      "kind": "function",
-     "line": 366,
+     "line": 369,
      "documented": true,
      "summary": "Install the bottom resource bar component (single slot; a later registration replaces the earlier one).",
      "signature": "function registerResourceBar(component: ComponentType): void",
@@ -1140,7 +1140,7 @@
     {
      "name": "getResourceBar",
      "kind": "function",
-     "line": 370,
+     "line": 373,
      "documented": true,
      "summary": "The registered resource bar component, or null when no package provided one.",
      "signature": "function getResourceBar(): ComponentType | null",
@@ -1149,7 +1149,7 @@
     {
      "name": "WorkbenchTab",
      "kind": "interface",
-     "line": 378,
+     "line": 381,
      "documented": true,
      "summary": "Firmware Workbench (dialog id \"firmware.workbench\", opened with props { firmwareId }): the popup for working with one firmware of any type. Packages contribute tabs; `appliesTo` filters by capability.",
      "signature": "interface WorkbenchTab",
@@ -1158,7 +1158,7 @@
     {
      "name": "registerWorkbenchTab",
      "kind": "function",
-     "line": 388,
+     "line": 391,
      "documented": true,
      "summary": "Contribute a tab to the Firmware Workbench dialog; re-registering an id replaces it.",
      "signature": "function registerWorkbenchTab(tab: WorkbenchTab): void",
@@ -1167,7 +1167,7 @@
     {
      "name": "listWorkbenchTabs",
      "kind": "function",
-     "line": 392,
+     "line": 395,
      "documented": true,
      "summary": "All Workbench tabs sorted by `order` (default 100). Callers apply `appliesTo` per firmware.",
      "signature": "function listWorkbenchTabs(): WorkbenchTab[]",
@@ -1176,7 +1176,7 @@
     {
      "name": "listDialogs",
      "kind": "function",
-     "line": 406,
+     "line": 409,
      "documented": true,
      "summary": "Registered dialogs (id + title), for the command palette.",
      "signature": "function listDialogs():",

@@ -14,6 +14,7 @@ const main = join(desktopDir, process.env.FM1BOX_OUT || 'out', 'main/index.js');
 if (!existsSync(main)) { console.error('gen-tool-reference: build the app first (pnpm build)'); process.exit(2); }
 
 const userData = mkdtempSync(join(tmpdir(), 'fbox-ref-'));
+delete process.env.ELECTRON_RUN_AS_NODE;
 const app = await electron.launch({ args: [main], cwd: desktopDir, env: { ...process.env, FM1BOX_USER_DATA: userData, FM1BOX_WORKSPACE: join(userData, 'w'), FM1BOX_ALLOW_MULTI: '1', FM1BOX_E2E: '1', FM1BOX_SKIP_SETUP: '1' } });
 const page = await app.firstWindow();
 await page.waitForFunction(() => !!window.fm1box);
@@ -38,8 +39,9 @@ const lines = [
   '',
   '## Connecting',
   '',
-  '- **Start:** `fbox.exe --mcp` (Windows) or `./fbox --mcp` (Linux/macOS). fBox speaks MCP over stdio (JSON-RPC 2.0, one message per line); logs go to stderr.',
-  '- **Claude Code example:** `claude mcp add fbox -- C:\\_tools\\Fbox\\fbox.exe --mcp`',
+  '- **Windows:** `node system/scripts/mcp-launcher.mjs C:/path/to/fbox.exe` (Node 24+). The launcher relays stdio over an authenticated local named pipe; direct Electron stdin is unreliable on Windows. Packaged installations also include `resources/fm1box/mcp-launcher.mjs`.',
+  '- **Source checkout:** after building, run `node system/scripts/mcp-launcher.mjs` (no executable argument). Linux/macOS may also use `./fbox --mcp` directly.',
+  '- **MCP client configuration:** command `node`; args `["C:/path/to/system/scripts/mcp-launcher.mjs", "C:/path/to/fbox.exe"]`. Logs go to stderr; stdout contains newline-delimited JSON-RPC only. Closing stdin drains outstanding responses before shutdown.',
   '- **Protocol versions:** 2025-06-18 (preferred), 2025-03-26, 2024-11-05. Capability: `tools`.',
   '- **Naming:** registry names are `family.verb`; MCP names replace the dot with a double underscore (`screen.addWidget` → `screen__addWidget`).',
   '- **Results:** `structuredContent` carries the tool\'s JSON result; `isError: true` with `structuredContent.error = {code, message, hint}` on failure.',

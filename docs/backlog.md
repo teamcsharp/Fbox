@@ -151,6 +151,15 @@ LAN: `lilspark` 10.89.1.246 (Ollama on :11434 with tool-capable ~3–4B models),
 
 ## Open blockers
 
+### Focused continuation, 2026-12-01
+
+| ID | Task | Owner | Status | Evidence / notes |
+|---|---|---|---|---|
+| T-048 | Finish OP-18 simulated one-click verification | Codex | DONE | `system/tests/results/e2e-results-23-.json`: 3/3; physical flash still needs operator approval and hardware evidence. |
+| T-049 | Working MCP stdio transport | Codex | DONE | Windows uses `system/scripts/mcp-launcher.mjs`; source and packaged process tests in `system/tests/results/mcp-stdio*.json`; 321 exposed tools. |
+| T-050 | OP-20 editable starter templates | Codex | DONE (native interpretations) | Four offline starters; `system/tests/results/e2e-results-41-.json`; source-derived/faithful upstream templates remain future work. |
+| T-051 | OP-19 pre-commit docs hook and conventions | Codex | TODO | Deferred to keep this pass focused at operator request. |
+
 | ID | Blocker | Needed to resolve |
 |---|---|---|
 | B-1 | (Partly lifted) An FM-1 is attached. Detection and play/capture can now be evidenced on hardware. Flashing waits for the bridge review + the operator's in-app approval; extraction waits for the operator's decision; recovery cannot be rehearsed on hardware without risking the unit | Bridge + capture packages integrated and reviewed; operator present for approvals |

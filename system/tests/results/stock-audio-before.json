@@ -1,0 +1,1074 @@
+[
+  {
+    "keys": [],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0,
+        0
+      ],
+      "rms": [
+        0,
+        0
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": null,
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 0.7439234256744385,
+      "loadWorst": 0.6890624761581421,
+      "underruns": 756,
+      "starved": 0,
+      "overloads": 46,
+      "throttled": 2304,
+      "clipped": 0,
+      "emulatedMs": 6025,
+      "framesRendered": 310272,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0,
+        0
+      ],
+      "rms": [
+        0,
+        0
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": null,
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 1.0417152643203735,
+      "loadWorst": 0,
+      "underruns": 909,
+      "starved": 0,
+      "overloads": 60,
+      "throttled": 2848,
+      "clipped": 0,
+      "emulatedMs": 7392,
+      "framesRendered": 380928,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": true,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0,
+        0
+      ],
+      "rms": [
+        0,
+        0
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": null,
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 0.8509981036186218,
+      "loadWorst": 1.033593773841858,
+      "underruns": 1055,
+      "starved": 0,
+      "overloads": 69,
+      "throttled": 3344,
+      "clipped": 0,
+      "emulatedMs": 8744,
+      "framesRendered": 450048,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0,
+        0
+      ],
+      "rms": [
+        0,
+        0
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": null,
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 0.6708248257637024,
+      "loadWorst": 0.6890624761581421,
+      "underruns": 1306,
+      "starved": 0,
+      "overloads": 78,
+      "throttled": 3792,
+      "clipped": 0,
+      "emulatedMs": 9703,
+      "framesRendered": 511488,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [
+      "KeyZ"
+    ],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0.0222,
+        0.0222
+      ],
+      "rms": [
+        0.0229,
+        0.0229
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": {
+      "controlId": "key.00",
+      "label": "F3",
+      "action": "press",
+      "sequence": 1,
+      "at": 1796260437340
+    },
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 0.6662718653678894,
+      "loadWorst": 0.34453123807907104,
+      "underruns": 1472,
+      "starved": 0,
+      "overloads": 88,
+      "throttled": 4240,
+      "clipped": 0,
+      "emulatedMs": 10894,
+      "framesRendered": 576000,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [
+      "KeyZ"
+    ],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0.0171,
+        0.0171
+      ],
+      "rms": [
+        0.0121,
+        0.0121
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": {
+      "controlId": "key.00",
+      "label": "F3",
+      "action": "press",
+      "sequence": 1,
+      "at": 1796260437340
+    },
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 0.5788879990577698,
+      "loadWorst": 0.34453123807907104,
+      "underruns": 1827,
+      "starved": 0,
+      "overloads": 100,
+      "throttled": 4784,
+      "clipped": 0,
+      "emulatedMs": 11873,
+      "framesRendered": 646656,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [
+      "KeyZ"
+    ],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0.0147,
+        0.0147
+      ],
+      "rms": [
+        0.0105,
+        0.0105
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": {
+      "controlId": "key.00",
+      "label": "F3",
+      "action": "press",
+      "sequence": 1,
+      "at": 1796260437340
+    },
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 0.8642506003379822,
+      "loadWorst": 0.34453123807907104,
+      "underruns": 2110,
+      "starved": 4,
+      "overloads": 113,
+      "throttled": 5328,
+      "clipped": 0,
+      "emulatedMs": 12957,
+      "framesRendered": 715776,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [
+      "KeyZ"
+    ],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0.0057,
+        0.0057
+      ],
+      "rms": [
+        0.004,
+        0.004
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": {
+      "controlId": "key.00",
+      "label": "F3",
+      "action": "press",
+      "sequence": 1,
+      "at": 1796260437340
+    },
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 0.7065061330795288,
+      "loadWorst": 0.6890624761581421,
+      "underruns": 2327,
+      "starved": 4,
+      "overloads": 125,
+      "throttled": 5888,
+      "clipped": 0,
+      "emulatedMs": 14262,
+      "framesRendered": 787968,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [
+      "KeyZ",
+      "KeyC",
+      "KeyB",
+      "KeyM"
+    ],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0.0115,
+        0.0115
+      ],
+      "rms": [
+        0.0351,
+        0.0351
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": {
+      "controlId": "key.11",
+      "label": "E4",
+      "action": "press",
+      "sequence": 6,
+      "at": 1796260443499
+    },
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 1.0527842044830322,
+      "loadWorst": 1.033593773841858,
+      "underruns": 2620,
+      "starved": 4,
+      "overloads": 136,
+      "throttled": 6304,
+      "clipped": 0,
+      "emulatedMs": 15064,
+      "framesRendered": 844800,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": true,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [
+      "KeyZ",
+      "KeyC",
+      "KeyB",
+      "KeyM"
+    ],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0.0318,
+        0.0318
+      ],
+      "rms": [
+        0.0292,
+        0.0292
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": {
+      "controlId": "key.11",
+      "label": "E4",
+      "action": "press",
+      "sequence": 6,
+      "at": 1796260443499
+    },
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 0.8324400782585144,
+      "loadWorst": 1.033593773841858,
+      "underruns": 2955,
+      "starved": 7,
+      "overloads": 147,
+      "throttled": 6848,
+      "clipped": 0,
+      "emulatedMs": 16087,
+      "framesRendered": 913920,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [
+      "KeyZ",
+      "KeyC",
+      "KeyB",
+      "KeyM"
+    ],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0.0167,
+        0.0167
+      ],
+      "rms": [
+        0.0139,
+        0.0139
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": {
+      "controlId": "key.11",
+      "label": "E4",
+      "action": "press",
+      "sequence": 6,
+      "at": 1796260443499
+    },
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 1.164013147354126,
+      "loadWorst": 1.3781249523162842,
+      "underruns": 3334,
+      "starved": 7,
+      "overloads": 161,
+      "throttled": 7376,
+      "clipped": 0,
+      "emulatedMs": 16955,
+      "framesRendered": 981504,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": true,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  {
+    "keys": [
+      "KeyZ",
+      "KeyC",
+      "KeyB",
+      "KeyM"
+    ],
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "file",
+      "path": "C:\\_tools\\Fbox\\system\\tests\\results\\seed-firmware-cache\\packages\\db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc"
+    },
+    "sourceLabel": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a.fwsc",
+    "tier": "binary-emu",
+    "tierLabel": "Binary emulation (fm1-emu)",
+    "unmodelled": [
+      "bluetooth",
+      "usb",
+      "midi-out",
+      "audio-in",
+      "key-velocity",
+      "timing",
+      "lcd-timing",
+      "reset-update",
+      "battery",
+      "cpu-state"
+    ],
+    "notes": [],
+    "mhz": 100,
+    "jit": true,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0.0116,
+        0.0116
+      ],
+      "rms": [
+        0.0089,
+        0.0089
+      ]
+    },
+    "globalVolume": 0.05,
+    "lastControl": {
+      "controlId": "key.11",
+      "label": "E4",
+      "action": "press",
+      "sequence": 6,
+      "at": 1796260443499
+    },
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "load": 0.8664965629577637,
+      "loadWorst": 0.6890624761581421,
+      "underruns": 3734,
+      "starved": 7,
+      "overloads": 175,
+      "throttled": 7920,
+      "clipped": 0,
+      "emulatedMs": 17799,
+      "framesRendered": 1052160,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 50,
+      "inputLatencyMs": 26.122448979591837,
+      "roundTripMs": 76.12244897959184,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  }
+]

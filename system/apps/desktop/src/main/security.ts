@@ -1,9 +1,9 @@
 /**
  * Renderer hardening: privileged app scheme, CSP, navigation/window/permission lockdown and a network
- * block for the renderer session. The renderer can only load its own bundled files; every external
- * request is made by main-process services through the policy-enforcing net gateway.
+ * block for the privileged renderer session. The app loads bundled files; service requests use the net
+ * gateway. A separately registered, bridge-free Hub browser session has its own remote-page policy.
  */
-import { app, protocol, session, type BrowserWindow as ElectronBrowserWindow, type WebContents } from 'electron';
+import { app, protocol, session, type BrowserWindow as ElectronBrowserWindow, type WebContents, type Session } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 
@@ -125,9 +125,16 @@ export function hardenWebContents(wc: WebContents): void {
   wc.on('will-attach-webview', (event) => event.preventDefault());
 }
 
-/** Apply {@link hardenWebContents} to every WebContents the app ever creates (windows, devtools, workers' hosts). Call once at startup. */
+const isolatedSessions = new WeakMap<Session, (wc: WebContents) => void>();
+/** Register main-owned hardening for a dedicated remote session before creating its window. Never use the privileged default session. */
+export function registerIsolatedSession(ses: Session, harden: (wc: WebContents) => void): void {
+  if(ses === session.defaultSession) throw new Error('The app session cannot host remote pages');
+  isolatedSessions.set(ses,harden);
+}
+
+/** Harden every WebContents at creation; explicitly registered isolated browser sessions use their own remote-page policy. All others retain app-only navigation. */
 export function hardenApp(): void {
-  app.on('web-contents-created', (_e, wc) => hardenWebContents(wc));
+  app.on('web-contents-created', (_e, wc) => (isolatedSessions.get(wc.session) ?? hardenWebContents)(wc));
 }
 
 /**

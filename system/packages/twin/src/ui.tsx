@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { Activity, Camera, Circle, Cpu, FolderOpen, History, Keyboard, Music, Pause, Play, Power, RefreshCw, RotateCcw, Save, Square, Timer, Trash2, Usb, Volume2, VolumeX } from 'lucide-react';
 import {
   Badge, Button, Checkbox, EmptyState, IconButton, NumberInput, Select, Slider, Tabs, TextInput, callTool, cx, registerPanels, registerRendererService, registerWorkbenchTab,
-  toast, usePanelVisible, useProjectMeta,
+  toast, usePanelVisible, useProjectMeta, useProjectSelector, registerDialog, useDialog,
 } from '@fm1box/editor/ui';
 import { getCaptureController, registerHardwareCapture, useCapture } from './hardware/services.ts';
 import { magnitudeSpectrumDb } from './audio.ts';
@@ -22,12 +22,15 @@ import { COMPUTER_KEY_CONTROLS, CORE_POT_MAX, FM1_CONTROL_BINDINGS, PANEL, compu
 import { onHardwareIoChange, HARDWARE_UNAVAILABLE } from './device.ts';
 import { LCD_HEIGHT, LCD_WIDTH } from './emulator.ts';
 import { base64ToBytes, bytesToBase64, getTwinEngine, useTwin, type TwinSourceRef } from './engine.ts';
+import {registerBigScreen} from './bigscreen';
+import {registerMusicPerformance} from './music-performance';
 import { liveValues } from './live.ts';
 import { midiMsg, midiNoteName } from './midi.ts';
 import { lcdToPng, litPixels, rgb565ToRgba } from './png.ts';
 import { SEQ_STEPS, type ScriptEvent } from './scheduler.ts';
 import { M } from './shared.ts';
 import { SNAPSHOT_LIMITS, TIER_INFO, type TierInfo } from './tiers.ts';
+import {FirmwareCacheDialog,type CacheView} from './FirmwareCache';
 
 /** Live values the Twin sees (MIDI + exposed parameters), batched ≤ 60 Hz; also importable alone as `@fm1box/twin/live`. */
 export { LiveValueHub, liveValues, subscribeLiveValues, type LiveSourceValues, type LiveUpdate, type LiveValuesSnapshot } from './live.ts';
@@ -35,6 +38,16 @@ export { LiveValueHub, liveValues, subscribeLiveValues, type LiveSourceValues, t
 // ---------------------------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------------------------
+
+/** Application-wide output control, available before opening a project; all host playback and auditions share this bus. Session-only level starts at 5%; firmware parameters and recordings are unaffected. */
+export function GlobalVolume() {
+  const volume = useTwin(s => s.globalVolume);
+  return <label className="fm-row" style={{gap:5,flexShrink:0}} title="Application output volume: all firmware playback and auditions. Starts at 5% each app launch; does not change recordings or hardware volume.">
+    <Volume2 size={14} aria-hidden="true"/>
+    <input type="range" min={0} max={100} step={1} value={Math.round(volume*100)} aria-label="Application volume" data-testid="global-volume" style={{width:80,accentColor:'var(--fm-accent)'}} onChange={event=>getTwinEngine().config({globalVolume:Number(event.target.value)/100})}/>
+    <output style={{minWidth:29,fontVariantNumeric:'tabular-nums'}} data-testid="global-volume-value">{Math.round(volume*100)}%</output>
+  </label>;
+}
 
 export const twinCss = `
 .twin-root { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--fm-panel); }
@@ -137,9 +150,10 @@ const SHORTCUT_OF: Record<string, string> = (() => {
 
 /**
  * The virtual FM-1. The LCD is scaled by an integer number of device pixels per LCD pixel (crisp,
- * nearest-neighbour); the faceplate follows that scale.
+ * nearest-neighbour); the faceplate follows that scale. Compact mode fills its bounded stage
+ * with LCD pixels; changed canvas submissions feed the performance readout. Hold 1–8 and wheel to turn controls; Q/W hold octave +/- buttons.
  */
-export function TwinDeviceView({ className }: { className?: string }) {
+export function TwinDeviceView({ className,compact=false }: { className?: string;compact?:boolean }) {
   const status = useTwin((s) => s.status);
   const tier = useTwin((s) => s.tier);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -151,23 +165,28 @@ export function TwinDeviceView({ className }: { className?: string }) {
   });
   const held = useRef(new Set<string>());
   const latched = useRef(new Set<string>());
-  const potValue = useRef(900 / CORE_POT_MAX);
+  const masterPot = useTwin(s=>s.masterPot);
+  const potValue = useRef(masterPot);
+  const wheelKeys = useRef(new Set<string>());
+  const wheelControls: Record<string,string> = {Digit1:'pot.MASTER',Digit2:'encoder.0',Digit3:'encoder.6',Digit4:'encoder.1',Digit5:'encoder.2',Digit6:'encoder.3',Digit7:'encoder.4',Digit8:'encoder.5'};
 
-  // integer LCD scale: k device pixels per LCD pixel, the largest that fits the stage
+  // Prefer integer LCD pixels; allow fractional downscaling in a narrow split so every control stays reachable.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || typeof ResizeObserver === 'undefined') return;
+    /** Fit the panel in studio mode or the complete LCD in PiP; never size the stage from its scaled child. */
     const fit = () => {
       const dpr = window.devicePixelRatio || 1;
-      const maxScale = Math.min((stage.clientWidth - 16) / PANEL.width, (stage.clientHeight - 16) / PANEL.height);
+      if (compact) { setScale(Math.max(0,Math.min(stage.clientWidth,stage.clientHeight)/LCD_WIDTH)); return; }
+      const maxScale = Math.min((stage.clientWidth - 16) / (compact?240:PANEL.width), (stage.clientHeight - 16) / (compact?240:PANEL.height));
       const k = Math.max(1, Math.floor((maxScale * PANEL.lcd.w * dpr) / LCD_WIDTH));
-      setScale((k * LCD_WIDTH) / dpr / PANEL.lcd.w);
+      setScale(Math.max(0, Math.min(maxScale, (k * LCD_WIDTH) / dpr / PANEL.lcd.w)));
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(stage);
     return () => ro.disconnect();
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     const d = draw.current, face = faceRef.current, canvas = canvasRef.current;
@@ -177,14 +196,18 @@ export function TwinDeviceView({ className }: { className?: string }) {
     d.leds = Array.from(face.querySelectorAll<HTMLElement>('[data-led]'));
     d.marks = new Map(Array.from(face.querySelectorAll<HTMLElement>('[data-mark]')).map((el) => [el.dataset.mark!, el]));
     // wheel must be a non-passive native listener to keep the page from scrolling while a knob is turned
+    /** Route a wheel detent to the most recently held number or the hovered panel knob. */
     const onWheel = (e: WheelEvent) => {
+      const selected = Array.from(wheelKeys.current).at(-1);
+      if (selected && e.deltaY) { e.preventDefault(); turnKnob(wheelControls[selected]!, e.deltaY < 0 ? 1 : -1); return; }
       const knob = (e.target as HTMLElement).closest<HTMLElement>('[data-knob]');
       if (!knob) return;
       e.preventDefault();
       turnKnob(knob.dataset.controlId!, e.deltaY < 0 ? 1 : -1);
     };
-    face.addEventListener('wheel', onWheel, { passive: false });
-    return () => face.removeEventListener('wheel', onWheel);
+    const stage=stageRef.current!;
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onWheel);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -197,7 +220,7 @@ export function TwinDeviceView({ className }: { className?: string }) {
       return;
     }
     const revision = e.readLcd(d.frame, d.revision);
-    if (revision >= 0) { d.revision = revision; rgb565ToRgba(d.frame, d.image.data); d.ctx.putImageData(d.image, 0, 0); d.blank = false; }
+    if (revision >= 0) { d.revision = revision; rgb565ToRgba(d.frame, d.image.data); d.ctx.putImageData(d.image, 0, 0); e.displayPresented(); d.blank = false; }
     const leds = e.leds();
     for (let i = 0; i < d.leds.length; i++) {
       const el = d.leds[i]!;
@@ -224,7 +247,7 @@ export function TwinDeviceView({ className }: { className?: string }) {
   const turnKnob = useCallback((id: string, clicks: number) => {
     if (clicks === 0) return;
     if (id.startsWith('pot.')) {
-      const cur = potValue.current + clicks / 40;
+      const cur = useTwin.getState().masterPot + clicks / 40;
       potValue.current = Math.min(1, Math.max(0, cur));
       rotateMark(id, -135 + 270 * potValue.current);
       engine().control(id, 'set', potValue.current);
@@ -233,7 +256,7 @@ export function TwinDeviceView({ className }: { className?: string }) {
       engine().control(id, 'turn', clicks);
     }
   }, []);
-  useEffect(() => { rotateMark('pot.MASTER', -135 + 270 * potValue.current); }, []);
+  useEffect(() => { potValue.current=masterPot;rotateMark('pot.MASTER', -135 + 270 * masterPot); }, [masterPot]);
 
   const drag = useRef<{ id: string; y: number; acc: number } | null>(null);
   const onKnobDown = (e: ReactPointerEvent<HTMLElement>, id: string) => {
@@ -270,8 +293,11 @@ export function TwinDeviceView({ className }: { className?: string }) {
 
   // computer keyboard: note keys and control shortcuts while the stage has focus
   const codesDown = useRef(new Map<string, string>());
+  /** Reserve number keys for wheel controls and Q/W for octave buttons before translating note shortcuts. */
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if(wheelControls[e.code]) { e.preventDefault(); wheelKeys.current.add(e.code); return; }
+    if(e.code==='KeyQ'||e.code==='KeyW') { e.preventDefault(); if(!e.repeat){const id=e.code==='KeyQ'?'button.OCT_UP':'button.OCT_DOWN';codesDown.current.set(e.code,id);press(id,true);}return; }
     const note = computerKeyToControl(e.code), action = COMPUTER_KEY_CONTROLS[e.code];
     if (!note && !action) return;
     e.preventDefault();
@@ -279,22 +305,26 @@ export function TwinDeviceView({ className }: { className?: string }) {
     else if (action!.action === 'hold') { if (!e.repeat) { codesDown.current.set(e.code, action!.control); press(action!.control, true); } }
     else turnKnob(action!.control, action!.control.startsWith('pot.') ? Math.sign(action!.value ?? 1) : action!.value ?? 1);
   };
+  /** Release both wheel modifiers and pressed firmware buttons, including octave controls. */
   const onKeyUp = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    wheelKeys.current.delete(e.code);
     const id = codesDown.current.get(e.code);
     if (id) { codesDown.current.delete(e.code); press(id, false); }
   };
-  const releaseAll = () => { for (const id of codesDown.current.values()) press(id, false); codesDown.current.clear(); };
+  /** Clear modifiers and release keys when focus leaves or the device view unmounts. */
+  const releaseAll = () => { wheelKeys.current.clear(); for (const id of codesDown.current.values()) press(id, false); codesDown.current.clear(); };
+  useEffect(()=>{window.addEventListener('blur',releaseAll);return()=>{window.removeEventListener('blur',releaseAll);releaseAll();};},[]);
 
-  const faceStyle: CSSProperties = { width: PANEL.width * scale, height: PANEL.height * scale, fontSize: Math.max(7, 20 * scale) };
+  const faceStyle: CSSProperties = { width: (compact?240:PANEL.width) * scale, height: (compact?240:PANEL.height) * scale, fontSize: Math.max(7, 20 * scale) };
   const panelControls = tier !== 'hardware';
   return (
-    <div ref={stageRef} className={cx('twin-stage', className)} tabIndex={0} onKeyDown={onKeyDown} onKeyUp={onKeyUp} onBlur={releaseAll} data-testid="twin-stage" aria-label="Virtual FM-1">
+    <div ref={stageRef} className={cx('twin-stage',compact&&'twin-compact', className)} style={compact?{position:'absolute',inset:0,width:'100%',height:'100%',overflow:'hidden'}:undefined} tabIndex={0} onPointerDown={compact?()=>stageRef.current?.focus():undefined} onKeyDown={onKeyDown} onKeyUp={onKeyUp} onBlur={releaseAll} data-testid="twin-stage" aria-label="Virtual FM-1" title="Z to /: white piano keys. A to ': black piano keys. Q: octave +; W: octave −. Hold 1–4 and wheel: Master, Select, Presets, Algorithm. Hold 5–8 and wheel: Knobs 1–4. Alt: PiP controls.">
       <div ref={faceRef} className="twin-face" style={faceStyle} data-testid="twin-face" data-status={status} data-controls={panelControls ? 'on' : 'off'}>
         <div className="twin-tray" style={place({ x: 50, y: 388, w: 260, h: 64 })} />
         <div className="twin-tray" style={place({ x: 896, y: 222, w: 360, h: 160 })} />
         <div className="twin-tray" style={place({ x: 34, y: 562, w: 1212, h: 236 })} />
         <div className="twin-bezel" style={place(PANEL.bezel)} />
-        <canvas ref={canvasRef} className="twin-lcd" width={LCD_WIDTH} height={LCD_HEIGHT} style={place(PANEL.lcd)} data-testid="twin-lcd" />
+        <canvas ref={canvasRef} className="twin-lcd" width={LCD_WIDTH} height={LCD_HEIGHT} style={compact?{left:0,top:0,width:'100%',height:'100%'}:place(PANEL.lcd)} data-testid="twin-lcd" />
         {SHAPES.map((s) => {
           const binding = FM1_CONTROL_BINDINGS.find((b) => b.id === s.id)!;
           if (s.kind === 'encoder' || s.kind === 'pot') {
@@ -359,11 +389,13 @@ export function TierBadge({ info, notes }: { info: TierInfo | null; notes?: stri
 }
 
 interface Sources {
+  cached?: CacheView['items'];
   project: { name: string; buildPackages: { path: string }[]; graphs: number; screens: number } | null;
   library: { id: string; name: string; versions: string[] }[];
   tiers: { tier: string; label: string; available: boolean; reason: string | null }[];
 }
-const encodeSource = (s: TwinSourceRef | null): string => (!s ? '' : s.kind === 'project-sim' ? 'sim' : s.kind === 'project-build' ? 'build' : s.kind === 'library' ? `lib:${s.firmwareId}@${s.version ?? ''}` : s.kind === 'file' ? `file:${s.path}` : 'bytes');
+/** Encode an active engine source for the source picker; byte imports keep their local-file option. */
+export const encodeSource = (s: TwinSourceRef | null): string => (!s ? '' : s.kind === 'project-sim' ? 'sim' : s.kind === 'project-build' ? 'build' : s.kind === 'library' ? `lib:${s.firmwareId}@${s.version ?? ''}` : s.kind === 'file' ? `file:${s.path}` : 'bytes');
 function decodeSource(value: string): TwinSourceRef | null {
   if (value === 'sim') return { kind: 'project-sim' };
   if (value === 'build') return { kind: 'project-build' };
@@ -372,39 +404,56 @@ function decodeSource(value: string): TwinSourceRef | null {
   return null;
 }
 
-function useSources(): { sources: Sources | null; error: string | null; reload: () => void } {
+/** Load current Twin sources and local mirrored versions; never wait on an SMB server to show the picker. */
+export function useSources(): { sources: Sources | null; error: string | null; reload: () => void } {
   const [sources, setSources] = useState<Sources | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const meta = useProjectMeta();
   useEffect(() => {
     let alive = true;
-    callTool<Sources>('twin.sources').then((s) => { if (alive) { setSources(s); setError(null); } }, (err) => { if (alive) setError(errorText(err)); });
+    Promise.all([callTool<Sources>('twin.sources'),callTool<CacheView>('hub.cache.list').catch(()=>null)]).then(([s,cache]) => { if (alive) { setSources({...s,cached:cache?.items}); setError(null); } }, (err) => { if (alive) setError(errorText(err)); });
     return () => { alive = false; };
   }, [tick, meta.path, meta.open]);
   return { sources, error, reload: () => setTick((t) => t + 1) };
 }
 
-/** Source picker: project simulation, project build output, any library firmware, or a local .fwsc file. */
-function SourcePicker({ value, onChange }: { value: string; onChange: (value: string, ref: TwinSourceRef) => void }) {
+/** Source picker: project previews/builds, grouped library and mirrored cache versions, file opening and shared-cache management. Original binaries remain the default. Converted Wasm requires its own explicit picker and is labeled separately; the Hub conversion portal needs source and may require sign-in. No selection flashes hardware. */
+export function SourcePicker({ value, onChange }: { value: string; onChange: (value: string, ref: TwinSourceRef) => void }) {
   const { sources, error, reload } = useSources();
-  const fileRef = useRef<HTMLInputElement>(null);
+  const sourceLabel = useTwin(state => state.sourceLabel);
+  const starter = useProjectSelector(p => p.settings.starter as {kind?:string; name?:string} | undefined, undefined);
+  const original = starter?.kind === 'source';
+  const [booting, setBooting] = useState(false);
+  const bootOriginal = async () => {
+    setBooting(true);
+    try { await callTool('twin.live.stop'); await callTool('project.source.boot'); reload(); }
+    catch (err) { toast.error('Firmware could not start', errorText(err)); }
+    finally { setBooting(false); }
+  };
+  const fileRef = useRef<HTMLInputElement>(null), wasmRef = useRef<HTMLInputElement>(null);
   const options = useMemo(() => {
-    const out: { value: string; label: string; disabled?: boolean }[] = [{ value: '', label: 'Choose what to run…', disabled: true }];
+    const out: { value: string; label: string; disabled?: boolean;group?:string }[] = [{ value: '', label: 'Choose what to run…', disabled: true }];
     const sim = sources?.tiers.find((t) => t.tier === 'project-sim');
-    out.push({ value: 'sim', label: `Project simulation${sources?.project ? ` — ${sources.project.name}` : ''}${sim && !sim.available ? ` (${sim.reason})` : ''}`, disabled: !sources?.project });
+    if (original) out.push({value:'original', label:`Original firmware — ${starter?.name ?? 'template'}`});
+    out.push({ value: 'sim', label: `${original ? 'Recovered layouts (partial preview)' : 'Project simulation'}${sources?.project ? ` — ${sources.project.name}` : ''}${sim && !sim.available ? ` (${sim.reason})` : ''}`, disabled: !sources?.project });
     out.push({ value: 'build', label: `Project build output${sources?.project?.buildPackages.length ? '' : ' (no .fwsc under build/)'}`, disabled: !sources?.project?.buildPackages.length });
-    for (const fw of sources?.library ?? []) for (const v of fw.versions) out.push({ value: `lib:${fw.id}@${v}`, label: `${fw.name} ${v}` });
-    if (value === 'bytes' || value.startsWith('file:')) out.push({ value, label: useTwin.getState().sourceLabel ?? 'local file' });
+    for (const fw of sources?.library ?? []) for (const v of fw.versions) out.push({ value: `lib:${fw.id}@${v}`, label: `${fw.name} ${v}`,group:`Downloaded firmware / ${fw.name}` });
+    const seen=new Set<string>();for(const entry of sources?.cached??[]){if(entry.kind!=='firmware'||seen.has(entry.path))continue;seen.add(entry.path);out.push({value:`file:${entry.path}`,label:`${entry.name} ${entry.version} (${entry.sha256.slice(0,8)})`,group:'Local / shared cached firmware'});}
+    if ((value === 'bytes' || value.startsWith('file:'))&&!out.some(option=>option.value===value)) out.push({ value, label: sourceLabel ?? 'local file' });
+    out.push({value:'cache',label:'Browse / sync firmware cache…'});
     out.push({ value: 'open', label: 'Open a .fwsc file…' });
+    out.push({ value: 'wasm', label: 'Play converted FM-1 .wasm...' });
+    out.push({ value: 'convert', label: 'Convert firmware source (Hub)...' });
     return out;
-  }, [sources, value]);
+  }, [sources, value, original, starter?.name, sourceLabel]);
   return (
     <>
       <Select
-        value={value} options={options} aria-label="Twin source" data-testid="twin-source" title={error ?? 'What the Twin runs'}
-        onChange={(v) => { if (v === 'open') fileRef.current?.click(); else { const ref = decodeSource(v); if (ref) onChange(v, ref); } }}
+        value={value} options={options} disabled={booting} aria-label="Twin source" data-testid="twin-source" title={error ?? 'What the Twin runs'}
+        onChange={(v) => { if(v==='wasm')wasmRef.current?.click();else if(v==='convert')void callTool('hub.portal.open',{page:'convert'}).catch(err=>toast.error('Conversion portal',errorText(err)));else if(v==='cache')useDialog.getState().show('twin.firmwareCache',{onPick:(path:string)=>onChange(`file:${path}`,{kind:'file',path}),onRefresh:reload});else if (v === 'original') void bootOriginal(); else if (v === 'open') fileRef.current?.click(); else { const ref = decodeSource(v); if (ref) onChange(v, ref); } }}
       />
+      {original && <Button disabled={booting} data-testid="twin-run-original" onClick={()=>void bootOriginal()}>{booting ? 'Loading firmware…' : 'Run firmware'}</Button>}
       <input
         ref={fileRef} type="file" accept=".fwsc" hidden data-testid="twin-open-file"
         onChange={(e) => {
@@ -413,6 +462,8 @@ function SourcePicker({ value, onChange }: { value: string; onChange: (value: st
           if (file) void file.arrayBuffer().then((buf) => onChange('bytes', { kind: 'bytes', label: file.name, data: new Uint8Array(buf) }));
         }}
       />
+      <input ref={wasmRef} type="file" accept=".wasm" hidden data-testid="twin-open-wasm" aria-label="Open compatible converted FM-1 WebAssembly"
+        onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file){if(file.size>32*1024*1024){toast.error('Converted firmware','Maximum file size is 32 MiB.');return;}void file.arrayBuffer().then(buf=>onChange('bytes',{kind:'bytes',label:file.name,data:new Uint8Array(buf),format:'vibe-wasm'})).catch(err=>toast.error('Read converted firmware',errorText(err)));}}}/>
       <IconButton label="Refresh sources" onClick={reload}><RefreshCw size={14} /></IconButton>
     </>
   );
@@ -422,6 +473,7 @@ function SourcePicker({ value, onChange }: { value: string; onChange: (value: st
 // TwinPanel
 // ---------------------------------------------------------------------------------------------
 
+/** Show processing load, changed LCD submissions and latency; a static screen legitimately has zero updates. */
 function PerfReadout() {
   const perf = useTwin((s) => s.perf);
   const status = useTwin((s) => s.status);
@@ -430,9 +482,10 @@ function PerfReadout() {
   if (status !== 'running') return <span className="twin-perf" data-testid="twin-perf">not running</span>;
   const headroom = perf.load > 0.001 ? 1 / perf.load : null;
   return (
-    <span className="twin-perf" data-testid="twin-perf" title={`Audio-thread load (wall time used per quantum), headroom = 1 / load.\nUnderruns: renders that came back short of firmware audio. Overloads: quanta that took longer than their own duration.\nThrottled: quanta whose emulation budget the load guard cut.\nShared memory channel: ${shared ? 'SharedArrayBuffer' : 'postMessage fallback'}.`}>
+    <span className="twin-perf" data-testid="twin-perf" title={`Processing load (wall time used per quantum); capacity = 1 / load estimates processing headroom, not measured playback speed.\nUnderruns: renders that came back short of firmware audio. Overloads: quanta that took longer than their own duration.\nThrottled: quanta whose emulation budget the load guard cut.\nShared memory channel: ${shared ? 'SharedArrayBuffer' : 'postMessage fallback'}.`}>
       load <b className={cx(perf.overloaded && 'is-bad')}>{Math.round(perf.load * 100)}%</b>
-      {headroom ? <> · <b>{headroom >= 10 ? Math.round(headroom) : headroom.toFixed(1)}×</b> realtime</> : null}
+      {' · '}<span title="Changed firmware images submitted to the canvas per second, measured over at least one second. Static screens can read zero. This is not your monitor refresh rate.">LCD <b>{Math.round(perf.displayHz)}</b>/s</span>
+      {headroom ? <> · <b>{headroom >= 10 ? Math.round(headroom) : headroom.toFixed(1)}×</b> capacity</> : null}
       {' · '}underruns <b className={cx(perf.underruns > 0 && 'is-bad')}>{perf.underruns}</b>
       {perf.overloads ? <> · overloads <b className="is-bad">{perf.overloads}</b></> : null}
       {perf.throttled ? <> · throttled <b className="is-bad">{perf.throttled}</b></> : null}
@@ -488,6 +541,7 @@ function DeviceToolbar({ fixedSource }: { fixedSource?: ReactNode }) {
   const recM = useTwin((s) => s.recordingMidi);
   const recSeconds = useTwin((s) => s.recordedSeconds);
   const [choice, setChoice] = useState<{ value: string; ref: TwinSourceRef } | null>(null);
+  useEffect(() => { setChoice(null); }, [source]);
   const running = status === 'running', starting = status === 'starting';
   const selected = choice?.value ?? encodeSource(source);
   const start = (ref: TwinSourceRef | null, opts: { mhz?: number; jit?: boolean } = {}) => { if (ref) run(engine().start(ref, opts)); };
@@ -888,7 +942,7 @@ function KeyboardTab() {
         ))}
       </div>
       <div className="twin-help">
-        This keyboard sends MIDI to the Twin's MIDI IN (velocity sensitive). The keys on the faceplate are the FM-1's own 27 keys; with the device view focused the computer keyboard plays them (Z row from F3, Q row an octave up), F1–F12 hold the buttons, PageUp / PageDown are OCT±, arrow keys turn SELECT / ALGORITHM, [ ] turn PRESETS, − = move MASTER.
+        This keyboard sends MIDI to the Twin's MIDI IN (velocity sensitive). The keys on the faceplate are the FM-1's own 27 keys; with the device view focused the computer keyboard plays them (Z to / plays white keys F3 to A4; A to ' plays black keys F#3 to F#5; Q/W change octave), F1–F12 hold the buttons, PageUp / PageDown are OCT±, arrow keys turn SELECT / ALGORITHM, [ ] turn PRESETS, − = move MASTER.
       </div>
     </div>
   );
@@ -1112,12 +1166,21 @@ export function TwinEmulateTab({ firmwareId }: { firmwareId: string }) {
 
 /** Renderer services: what main-process tools (and so the agent) can ask the live Twin to do. */
 function registerTwinServices(): void {
+  registerMusicPerformance();
+  registerBigScreen();
   const e = engine;
   registerRendererService('twin.live.status', () => e().liveStatus());
+  registerRendererService('twin.live.inspect', () => e().sessionStatus());
+  registerRendererService('twin.profile.audio', async payload => {
+    const p = payload as { action: 'start' | 'stop'; name?: string };
+    if (p.action === 'start') { if (useTwin.getState().recordingAudio) throw new Error('An audio recording is already active.'); e().startAudioRecording(); return { recording: true }; }
+    return e().stopAudioRecording({ name: p.name });
+  });
+  registerRendererService('twin.live.backend', async payload => e().setAudioBackend((payload as { backend: 'buffered-worker' | 'audio-worklet' }).backend));
   registerRendererService('twin.midi.devices', async () => { await e().initMidi(); return e().midiDevices(); });
   registerRendererService('twin.live.start', async (payload) => {
-    const p = (payload ?? {}) as { firmwareId?: string; version?: string; path?: string; source?: string; mhz?: number; jit?: boolean };
-    const ref: TwinSourceRef | null = p.firmwareId ? { kind: 'library', firmwareId: p.firmwareId, version: p.version } : p.path ? { kind: 'file', path: p.path } : p.source === 'project-sim' ? { kind: 'project-sim' } : p.source === 'project-build' ? { kind: 'project-build' } : useTwin.getState().source;
+    const p = (payload ?? {}) as { firmwareId?: string; version?: string; path?: string; source?: string; label?: string; mhz?: number; jit?: boolean };
+    const ref: TwinSourceRef | null = p.firmwareId ? { kind: 'library', firmwareId: p.firmwareId, version: p.version } : p.path ? { kind: 'file', path: p.path, label:p.label } : p.source === 'project-sim' ? { kind: 'project-sim' } : p.source === 'project-build' ? { kind: 'project-build' } : useTwin.getState().source;
     if (!ref) throw Object.assign(new Error('Name what to start: firmwareId, path or source'), { code: 'invalid_input' });
     await e().start(ref, { mhz: p.mhz, jit: p.jit });
     return e().liveStatus();
@@ -1147,9 +1210,11 @@ function registerTwinServices(): void {
 let registered = false;
 /**
  * Plug the Twin into the shell: panels, the workbench tab, the renderer services and the hardware capture
- * path (a WebHardwareIo installed with setHardwareIo). The shell injects `twinCss`.
+ * path (a WebHardwareIo installed with setHardwareIo). The shell injects `twinCss` and its
+ * source-project lifecycle so cached starters receive the same background preparation and boot as Welcome.
  */
-export function registerTwinUi(): void {
+export function registerTwinUi(options:{createSourceProject?:(name:string,templateId:string)=>Promise<boolean>}={}): void {
+  registerDialog('twin.firmwareCache',{title:'Firmware cache and versions',width:850,component:({props})=><FirmwareCacheDialog props={props} createSourceProject={options.createSourceProject}/>});
   registerPanels([
     { id: 'twin.device', title: 'FM-1 Twin', component: TwinPanel, location: 'center', workspaces: ['instruments', 'screens', 'testing'], order: 40 },
     { id: 'twin.io', title: 'Twin I/O', component: TwinIoPanel, location: 'bottom', workspaces: ['instruments', 'testing'], order: 40 },
@@ -1160,3 +1225,7 @@ export function registerTwinUi(): void {
 
 /** Pieces exposed for tests. */
 export const __testing = { MidiTab, AudioTab, SequencerTab, KeyboardTab, DeviceTab, DeviceToolbar, PerfReadout, decodeSource, encodeSource, base64ToBytes };
+
+export {MiniPlayer} from './mini-player';
+
+export {useTwin,getTwinEngine,type TwinRestartScene} from './engine';

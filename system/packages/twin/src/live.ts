@@ -241,3 +241,18 @@ export function liveValues(): LiveValueHub {
 export function subscribeLiveValues(listener: (u: LiveUpdate) => void, opts?: { maxHz?: number }): () => void {
   return liveValues().subscribe(listener, opts);
 }
+
+/** Observed input submitted to the running Twin; this is not proof of which firmware function executed. */
+export interface TwinControlObservation {sequence:number;controlId:string;label:string;action:string;value?:number;at:number}
+let controlObservation:TwinControlObservation|null=null;
+let controlSequence=0;
+const controlListeners=new Set<()=>void>();
+/** Publish accepted Twin input for reactive inspection; listeners cannot interrupt device execution. Null resets on power/source changes. */
+export function observeTwinControl(input:Omit<TwinControlObservation,'sequence'|'at'>|null):void {
+  controlObservation=input?{...input,sequence:++controlSequence,at:Date.now()}:null;
+  for(const listener of controlListeners)try{listener();}catch{/* observer errors must not interrupt playback */}
+}
+/** Return the stable latest input snapshot for useSyncExternalStore without polling. */
+export function getTwinControlObservation():TwinControlObservation|null{return controlObservation;}
+/** Subscribe to accepted control input; returned cleanup removes this listener. */
+export function subscribeTwinControls(listener:()=>void):()=>void{controlListeners.add(listener);return()=>{controlListeners.delete(listener);};}

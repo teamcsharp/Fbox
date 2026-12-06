@@ -1,0 +1,100 @@
+{
+  "tracks": [
+    {
+      "id": "drums",
+      "name": "Drums",
+      "sample": "drums.wav",
+      "mode": "hybrid",
+      "channel": 10,
+      "program": null,
+      "notes": [
+        {
+          "atMs": 80,
+          "durationMs": 100,
+          "note": 36,
+          "velocity": 64,
+          "confidence": 0.4
+        },
+        {
+          "atMs": 272,
+          "durationMs": 100,
+          "note": 36,
+          "velocity": 64,
+          "confidence": 0.4
+        },
+        {
+          "atMs": 3056,
+          "durationMs": 100,
+          "note": 36,
+          "velocity": 64,
+          "confidence": 0.4
+        },
+        {
+          "atMs": 3984,
+          "durationMs": 100,
+          "note": 36,
+          "velocity": 64,
+          "confidence": 0.4
+        }
+      ],
+      "noteMethod": "onset estimates; drum class unverified"
+    },
+    {
+      "id": "bass",
+      "name": "Bass",
+      "sample": "bass.wav",
+      "mode": "hybrid",
+      "channel": 2,
+      "program": null,
+      "notes": [
+        {
+          "atMs": 0,
+          "durationMs": 4032,
+          "note": 57,
+          "velocity": 64,
+          "confidence": 0.98
+        }
+      ],
+      "noteMethod": "monophonic pYIN estimate; chords require manual editing"
+    },
+    {
+      "id": "other",
+      "name": "Other",
+      "sample": "other.wav",
+      "mode": "hybrid",
+      "channel": 3,
+      "program": null,
+      "notes": [
+        {
+          "atMs": 0,
+          "durationMs": 4032,
+          "note": 57,
+          "velocity": 64,
+          "confidence": 0.068
+        }
+      ],
+      "noteMethod": "monophonic pYIN estimate; chords require manual editing"
+    },
+    {
+      "id": "vocals",
+      "name": "Vocals",
+      "sample": "vocals.wav",
+      "mode": "hybrid",
+      "channel": 4,
+      "program": null,
+      "notes": [
+        {
+          "atMs": 96,
+          "durationMs": 3904,
+          "note": 58,
+          "velocity": 64,
+          "confidence": 0.018
+        }
+      ],
+      "noteMethod": "monophonic pYIN estimate; chords require manual editing"
+    }
+  ],
+  "durationMs": 4000,
+  "method": "Demucs htdemucs, local CPU; stem leakage possible. Note estimates require review.",
+  "firmwareMapping": "MIDI channels/programs require confirmation against the selected firmware. Sample transfer requires a firmware-specific loader."
+}

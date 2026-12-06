@@ -1,0 +1,31 @@
+{
+  "ranAt": "2026-12-02T19:02:57.985Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "46-system-map-window.e2e.mjs",
+      "name": "loaded app is visible and reopening restores a hidden window",
+      "status": "PASS",
+      "durationMs": 6752,
+      "metrics": {
+        "visibleOnLoad": true,
+        "hiddenWindowRecovered": true
+      },
+      "error": null
+    },
+    {
+      "file": "46-system-map-window.e2e.mjs",
+      "name": "Bodhi has a connected searchable source map with editable code",
+      "status": "PASS",
+      "durationMs": 12529,
+      "metrics": {
+        "nodes": 6811,
+        "edges": 18046,
+        "functions": 5719,
+        "entities": 557
+      },
+      "error": null
+    }
+  ]
+}

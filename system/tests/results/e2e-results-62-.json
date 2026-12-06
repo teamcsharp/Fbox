@@ -1,0 +1,30 @@
+{
+  "ranAt": "2026-12-03T12:20:46.875Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "62-player-frame-pacing.e2e.mjs",
+      "name": "player display and audio pacing",
+      "status": "PASS",
+      "durationMs": 50902,
+      "metrics": {
+        "raf": {
+          "count": 6174,
+          "hz": 199.83664147552662,
+          "p95Ms": 5.110000000000582,
+          "maxMs": 10.030000000002474
+        },
+        "lcd": {
+          "count": 539,
+          "hz": 17.44605600183169,
+          "p95Ms": 99.67999994754791,
+          "maxMs": 224.44000005722046
+        },
+        "gaps": 3964,
+        "longTasks": 0
+      },
+      "error": null
+    }
+  ]
+}

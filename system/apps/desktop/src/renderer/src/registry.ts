@@ -13,6 +13,12 @@
  * other packages keep working.
  */
 import { appendLog } from './shell/logStore';
+import {createProject} from './shell/projectActions';
+import {registerPipUi} from './pip-state';
+import {registerMusicUi} from './MusicWorkbench';
+
+/** Connect cached starter creation to the shell's temporary-project, background analysis and Twin boot lifecycle. */
+function registerDesktopTwin():void {registerTwinUi({createSourceProject:createProject});}
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // FEATURE PACKAGES — one import per package …
@@ -40,6 +46,8 @@ export type FeatureEntry = readonly [name: string, register: () => void, css?: s
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 /** The feature packages the shell loads, in registration order (every feature package is plugged in). */
 export const FEATURE_UI: readonly FeatureEntry[] = [
+  ['music',registerMusicUi],
+  ['pip',registerPipUi],
   ['budget', registerBudgetUi, budgetCss],
   ['runtime', registerRuntimeUi, runtimeCss],
   ['canvas', registerCanvasUi, canvasCss],
@@ -47,7 +55,7 @@ export const FEATURE_UI: readonly FeatureEntry[] = [
   ['instruments', registerInstrumentsUi, instrumentsCss],
   ['hub', registerHubUi, hubCss],
   ['agent', registerAgentUi, agentCss],
-  ['twin', registerTwinUi, twinCss],
+  ['twin', registerDesktopTwin, twinCss],
   ['sdk', registerSdkUi, sdkCss],
   ['anatomy', registerAnatomyUi, anatomyCss],
   ['composer', registerComposerUi, composerCss],

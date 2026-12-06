@@ -63,6 +63,20 @@ describe('engine on a synthetic tree: cache key, incremental re-analysis, querie
     for (const banned of ['lossless', 'universal', '100 % accurate', 'fully recovered', 'guaranteed']) expect(text).not.toContain(banned);
   });
 
+  it('connects source functions and entities without hiding unresolved call boundaries', () => {
+    const graph=engine.systemGraph(key);
+    const ids=new Set(graph.nodes.map(n=>n.id));
+    expect(ids.size).toBe(graph.nodes.length);
+    expect(graph.nodes.filter(n=>n.kind==='function')).toHaveLength(graph.functions);
+    expect(graph.entities).toBe(all(key).length);
+    for(const edge of graph.edges){expect(ids.has(edge.from)).toBe(true);expect(ids.has(edge.to)).toBe(true);}
+    const draw=graph.nodes.find(n=>n.kind==='function'&&n.name==='draw_home')!;
+    const lcd=graph.nodes.find(n=>n.kind==='function'&&n.name==='lcd_fill')!;
+    expect(graph.edges).toContainEqual({from:draw.id,to:lcd.id,kind:'calls',approximate:false});
+    expect(graph.nodes.some(n=>n.kind==='external'&&n.name==='fm1_input_edges')).toBe(true);
+    expect(graph.nodes.some(n=>n.kind==='unresolved')).toBe(true);
+  });
+
   it('answers queries: entities, entity, source.read, callers / callees, search, chunks', () => {
     const page = engine.entities(key, { kind: 'input', limit: 2 });
     expect(page.total).toBeGreaterThan(2);

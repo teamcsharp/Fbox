@@ -1,0 +1,155 @@
+{
+  "at": "2026-12-02T23:32:36.217Z",
+  "executable": "C:/_tools/Fbox/fbox.exe",
+  "sha256": "28b31f4c35ce74d4f9dc0eb71c7f50ddb56f8007b8061c6fc58237542f026bae",
+  "typecheck": "PASS",
+  "packagedTests": [
+    {
+      "file": "e2e-results-51-.json",
+      "evidence": {
+        "ranAt": "2026-12-02T23:29:06.897Z",
+        "platform": "win32",
+        "arch": "x64",
+        "results": [
+          {
+            "file": "51-source-inventory-package.e2e.mjs",
+            "name": "source inventory and portable voice package",
+            "status": "PASS",
+            "durationMs": 24519,
+            "metrics": {
+              "namedPages": 8,
+              "nestedElements": true,
+              "instruments": 1,
+              "portableDependencies": true,
+              "integrationVerdict": "adaptable"
+            },
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "file": "e2e-results-52-.json",
+      "evidence": {
+        "ranAt": "2026-12-02T23:32:03.816Z",
+        "platform": "win32",
+        "arch": "x64",
+        "results": [
+          {
+            "file": "52-hub-portal.e2e.mjs",
+            "name": "Firmware Hub browser isolation and connection",
+            "status": "PASS",
+            "durationMs": 16633,
+            "metrics": {
+              "actualWebsite": true,
+              "noAppBridge": true,
+              "webMidiAvailable": true,
+              "connection": "On your FM-1: JIANT FM or Felucca [Salt]",
+              "offlineBlocked": true,
+              "flashed": false
+            },
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "file": "mcp-stdio-packaged.json",
+      "evidence": {
+        "at": "2026-12-02T23:28:54.389Z",
+        "status": "PASS",
+        "platform": "win32",
+        "transport": "node-stdio-to-private-pipe",
+        "packaged": true,
+        "responses": [
+          1,
+          2,
+          3
+        ],
+        "tools": 347,
+        "trailingNewline": false
+      }
+    }
+  ],
+  "developmentTests": [
+    {
+      "file": "e2e-results-49-.json",
+      "evidence": {
+        "ranAt": "2026-12-02T22:27:14.900Z",
+        "platform": "win32",
+        "arch": "x64",
+        "results": [
+          {
+            "file": "49-play-inspect.e2e.mjs",
+            "name": "play original firmware while its reactive source map assembles",
+            "status": "PASS",
+            "durationMs": 13607,
+            "metrics": {
+              "splitVisibleBeforeAssembly": true,
+              "originalFirmware": true,
+              "observedControls": true,
+              "pinPreservesSelection": true,
+              "screens": 43
+            },
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "file": "e2e-results-50-.json",
+      "evidence": {
+        "ranAt": "2026-12-02T22:54:20.076Z",
+        "platform": "win32",
+        "arch": "x64",
+        "results": [
+          {
+            "file": "50-global-volume.e2e.mjs",
+            "name": "application volume covers playback and auditions",
+            "status": "PASS",
+            "durationMs": 9063,
+            "metrics": {
+              "defaultPercent": 5,
+              "sharedAuditionBus": true,
+              "muteSurvivesFirmwareRestart": true
+            },
+            "error": null
+          }
+        ]
+      }
+    },
+    {
+      "file": "e2e-results-53-.json",
+      "evidence": {
+        "ranAt": "2026-12-02T23:26:34.691Z",
+        "platform": "win32",
+        "arch": "x64",
+        "results": [
+          {
+            "file": "53-shared-firmware-cache.e2e.mjs",
+            "name": "shared versions and offline starter reuse",
+            "status": "PASS",
+            "durationMs": 67532,
+            "metrics": {
+              "clients": 2,
+              "entries": 11,
+              "binaryReadable": true,
+              "sourceStarter": true,
+              "offlineMirror": true,
+              "shared": "\\\\10.89.1.125\\QuickSwap\\fBox\\cache"
+            },
+            "error": null
+          }
+        ]
+      }
+    }
+  ],
+  "cache": "\\\\10.89.1.125\\QuickSwap\\fBox\\cache",
+  "hardwareFlashPerformed": false,
+  "limitations": [
+    "Source maps are static evidence, not runtime traces.",
+    "Cross-firmware instrument compatibility requires target integration.",
+    "Hub-internal installer downloads are not automatically cached."
+  ],
+  "hardwareTestNote": "Packaged Hub test passed with one app instance; simultaneous instances caused MIDI discovery timeout."
+}

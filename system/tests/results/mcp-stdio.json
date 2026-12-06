@@ -1,0 +1,14 @@
+{
+  "at": "2026-12-01T19:47:52.538Z",
+  "status": "PASS",
+  "platform": "win32",
+  "transport": "node-stdio-to-private-pipe",
+  "packaged": false,
+  "responses": [
+    1,
+    2,
+    3
+  ],
+  "tools": 321,
+  "trailingNewline": false
+}

@@ -1,4 +1,5 @@
 // Generates apps/desktop/resources (read-only data shipped with the app, served as host.resourcesDir).
+import './build-docs-kit.mjs';
 //   hub/  first-run seed of the firmware catalogs, from the discovery snapshots. Local dev-machine paths
 //         are stripped; nothing here is firmware, only catalog metadata (the thefirmwarehub.com catalog is
 //         CC BY 4.0; attribution is shown in the Hub browser).
@@ -42,7 +43,7 @@ for (const name of ['firmware-hub-catalog.json', 'firmware-sources-catalog.json'
 const docsOut = resolve(systemDir, 'apps/desktop/resources/docs');
 rmSync(docsOut, { recursive: true, force: true });
 mkdirSync(resolve(docsOut, 'third-party'), { recursive: true });
-const CUSTOMER_DOCS = ['changelog.md', 'first-firmware.md', 'setup.md', 'recovery.md', 'licenses.md', 'hardware-profiles.md', 'firmware-compatibility.md', 'user-guide.md', 'release.md'];
+const CUSTOMER_DOCS = ['changelog.md', 'first-firmware.md', 'setup.md', 'recovery.md', 'licenses.md', 'hardware-profiles.md', 'firmware-compatibility.md', 'user-guide.md', 'emulation-analysis.md', 'mcp-reference.md', 'release.md'];
 for (const name of CUSTOMER_DOCS) {
   const src = resolve(systemDir, '../docs', name);
   if (!existsSync(src)) { console.log(`resources/docs/${name} — not written yet, skipped`); continue; }
@@ -69,6 +70,9 @@ console.log('resources/docs/reference/ (API reference and coverage)');
 //   native/<platform>-<arch>   the fm1box-usb helper with its provenance
 import { cpSync } from 'node:fs';
 const resRoot = resolve(systemDir, 'apps/desktop/resources');
+mkdirSync(resolve(resRoot, 'media'), {recursive:true});
+copyFileSync(resolve(systemDir, 'scripts/media-analyze.py'), resolve(resRoot, 'media/media-analyze.py'));
+copyFileSync(resolve(systemDir, 'scripts/mcp-launcher.mjs'), resolve(resRoot, 'mcp-launcher.mjs'));
 for (const pkg of ['sdk', 'canvas', 'motion', 'instruments']) {
   const src = resolve(systemDir, 'packages', pkg, 'native');
   if (!existsSync(src)) continue;

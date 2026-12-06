@@ -1,0 +1,202 @@
+{
+  "before": {
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "bytes",
+      "label": "felucca-converted.wasm"
+    },
+    "sourceLabel": "felucca-converted.wasm",
+    "tier": "source-wasm",
+    "tierLabel": "Converted firmware (WebAssembly)",
+    "unmodelled": [
+      "converted-host"
+    ],
+    "notes": [
+      "Source-converted WebAssembly, not the original FM-1 binary. Conversion fidelity depends on its maker.",
+      "Session-only storage; no flash snapshots, hardware peripherals, external sample/media folders, audio input, MIDI output or native VIBE stage/editor.",
+      "MASTER adjusts host output. Highest black panel key uses MIDI because the converted panel has only ten black keys.",
+      "LED feedback is unavailable in converted playback."
+    ],
+    "mhz": null,
+    "jit": null,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0,
+        0
+      ],
+      "rms": [
+        0,
+        0
+      ]
+    },
+    "globalVolume": 0.05,
+    "backend": "buffered-worker",
+    "playback": {
+      "queuedFrames": 1664,
+      "targetFrames": 2048,
+      "bufferMs": 46.439909297052154,
+      "gaps": 0,
+      "missingFrames": 0,
+      "recoveries": 0,
+      "rebuffering": false,
+      "worstRenderMs": 1.61
+    },
+    "display": {
+      "canvasUpdatesHz": 0,
+      "publishedFrames": 2,
+      "targetHz": 60
+    },
+    "lastControl": null,
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "displayHz": 0,
+      "load": 0.023696893826127052,
+      "loadWorst": 0.03962109610438347,
+      "underruns": 0,
+      "starved": 0,
+      "overloads": 0,
+      "throttled": 0,
+      "clipped": 0,
+      "emulatedMs": 0,
+      "framesRendered": 175104,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 52.00000000000001,
+      "inputLatencyMs": 49.342403628117914,
+      "roundTripMs": 101.34240362811792,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  "after": {
+    "status": "running",
+    "error": null,
+    "source": {
+      "kind": "bytes",
+      "label": "felucca-converted.wasm"
+    },
+    "sourceLabel": "felucca-converted.wasm",
+    "tier": "source-wasm",
+    "tierLabel": "Converted firmware (WebAssembly)",
+    "unmodelled": [
+      "converted-host"
+    ],
+    "notes": [
+      "Source-converted WebAssembly, not the original FM-1 binary. Conversion fidelity depends on its maker.",
+      "Session-only storage; no flash snapshots, hardware peripherals, external sample/media folders, audio input, MIDI output or native VIBE stage/editor.",
+      "MASTER adjusts host output. Highest black panel key uses MIDI because the converted panel has only ten black keys.",
+      "LED feedback is unavailable in converted playback."
+    ],
+    "mhz": null,
+    "jit": null,
+    "audio": {
+      "state": "running",
+      "sampleRate": 44100,
+      "sharedArrayBuffer": true,
+      "gain": 1,
+      "muted": false,
+      "peak": [
+        0.0048,
+        0.0068
+      ],
+      "rms": [
+        0.0231,
+        0.0234
+      ]
+    },
+    "globalVolume": 0.05,
+    "backend": "buffered-worker",
+    "playback": {
+      "queuedFrames": 2688,
+      "targetFrames": 2688,
+      "bufferMs": 60.95238095238095,
+      "gaps": 0,
+      "missingFrames": 0,
+      "recoveries": 0,
+      "rebuffering": false,
+      "worstRenderMs": 4.455
+    },
+    "display": {
+      "canvasUpdatesHz": 32.530753180746174,
+      "publishedFrames": 689,
+      "targetHz": 60
+    },
+    "lastControl": {
+      "controlId": "key.00",
+      "label": "F3",
+      "action": "release",
+      "sequence": 40,
+      "at": 1796297379296
+    },
+    "outputVolume": 0.05000000074505806,
+    "perf": {
+      "displayHz": 32.530753180746174,
+      "load": 0.017544914036989212,
+      "loadWorst": 0.006890618242323399,
+      "underruns": 0,
+      "starved": 0,
+      "overloads": 0,
+      "throttled": 0,
+      "clipped": 0,
+      "emulatedMs": 0,
+      "framesRendered": 1082880,
+      "lateEvents": 0,
+      "droppedEvents": 0,
+      "recDropped": 0,
+      "outputLatencyMs": 52.00000000000001,
+      "inputLatencyMs": 63.85487528344671,
+      "roundTripMs": 115.85487528344672,
+      "overloaded": false,
+      "halted": false,
+      "cpu1Fault": false,
+      "audioStarted": true
+    },
+    "transport": {
+      "playing": false,
+      "bpm": 120,
+      "metronome": false,
+      "sendClock": false,
+      "followedBpm": null
+    },
+    "recording": {
+      "audio": false,
+      "midi": false
+    },
+    "device": {
+      "available": false,
+      "reason": "unavailable: no device bridge (no HardwareIo implementation is installed)",
+      "open": false,
+      "label": null
+    }
+  },
+  "gaps": 0,
+  "peak": 0.0848,
+  "pixels": true,
+  "originalBinaryDefaultUnchanged": true
+}

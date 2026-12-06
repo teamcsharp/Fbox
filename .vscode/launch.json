@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "fBox: rebuild and relaunch (F5)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"${workspaceFolder}/system/scripts/rebuild-relaunch.ps1\"",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

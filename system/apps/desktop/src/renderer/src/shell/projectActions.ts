@@ -6,8 +6,10 @@
 import {
   cmd, newId, type Asset, type DspGraph, type Instrument, type Motion, type Project, type Screen, type Widget,
 } from '@fm1box/project-model';
-import { applyCommand, getProject, invokeTool, toast, undo, redo, useDialog, useSelection } from '@fm1box/editor/ui';
+import { applyCommand, getProject, getBridge, invokeTool, toast, undo, redo, useDialog, useSelection } from '@fm1box/editor/ui';
 import { useShell } from './state';
+import { instantiateInstrument } from '@fm1box/instruments';
+import { dock } from './dock';
 
 // ---------------------------------------------------------------------------------------------
 // Lifecycle
@@ -17,29 +19,68 @@ function reportFailure(what: string, error: { message: string; hint?: string }):
   toast.error(`${what} failed`, error.hint ? `${error.message}\n${error.hint}` : error.message);
 }
 
-/** Create and open a new project in the workspace (`project.create`) and add it to the recent list. Failures are shown as a toast; resolves false then. */
-export async function createProject(name: string): Promise<boolean> {
-  const r = await invokeTool<{ path: string; id: string; name: string }>('project.create', { name: name.trim() });
+let preparationTask:Promise<unknown>=Promise.resolve();
+let preparationCall:string|null=null;
+/** Cancel old background source work on project switches; the next job waits for its lock to release. */
+function cancelPreparation():void {if(preparationCall)void getBridge().cancelTool(preparationCall);}
+
+/** Open the playable original Twin immediately and assemble source connections concurrently, guarded against project switches. */
+async function bootSourceTemplate(projectId: string): Promise<void> {
+  await invokeTool('twin.live.stop', {});
+  if(getProject()?.id!==projectId)return;
+  useShell.getState().setWorkspace('screens');
+  await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+  if(getProject()?.id!==projectId)return;
+  dock.openPanel('twin.device');
+  dock.openBeside('composer.system','twin.device');
+  toast('Loading template firmware', {detail: 'Downloading the original release if needed, then booting the FM-1 Twin.'});
+  const boot = invokeTool('project.source.boot', {});
+  preparationTask=preparationTask.catch(()=>undefined).then(async()=>{
+    if(getProject()?.id!==projectId)return;
+    const callId=`source-prepare-${projectId}-${Date.now()}`;preparationCall=callId;
+    try{const r=await invokeTool('project.source.prepare',{}, {callId});if(!r.ok&&getProject()?.id===projectId)reportFailure('Prepare editable firmware',r.error);}
+    finally{if(preparationCall===callId)preparationCall=null;}
+  });
+  void boot.then(r=>{if(!r.ok&&getProject()?.id===projectId)reportFailure('Boot template firmware',r.error);});
+}
+
+/** Open a temporary project; only explicit Save adds it to the workspace and Recent. Failures show a toast. */
+export async function createProject(name: string, templateId?: string): Promise<boolean> {
+  cancelPreparation();
+  const r = await invokeTool<{ path: string; id: string; name: string }>('project.create', { name: name.trim(), templateId });
   if (!r.ok) { reportFailure('Create project', r.error); return false; }
-  useShell.getState().addRecent({ name: r.data.name, path: r.data.path });
+  if(templateId==='studio-demo')useShell.getState().setWorkspace('screens');
+  if(templateId?.startsWith('source-')) void bootSourceTemplate(r.data.id);
+  if(templateId==='studio-demo'){
+    const preview=await invokeTool('twin.live.start',{source:'project-sim'});
+    if(!preview.ok)reportFailure('Start project preview',preview.error);
+  }
   return true;
 }
 
 /** Open the project at `path` (`project.open`) and record it as recent. On `not_found` the stale recent entry is removed; other failures show a toast. */
 export async function openProject(path: string): Promise<boolean> {
-  const r = await invokeTool<{ path: string; id: string; name: string }>('project.open', { path });
+  cancelPreparation();
+  const r = await invokeTool<{ path: string; id: string; name: string; temporary?: boolean }>('project.open', { path });
   if (!r.ok) {
     reportFailure('Open project', r.error);
     if (r.error.code === 'not_found') useShell.getState().removeRecent(path);
     return false;
   }
-  useShell.getState().addRecent({ name: r.data.name, path: r.data.path });
+  if (!r.data.temporary) useShell.getState().addRecent({ name: r.data.name, path: r.data.path });
+  const current = await invokeTool<{project: Project}>('project.get', {});
+  const starter = current.ok ? current.data.project.settings.starter as {kind?: string; id?: string} | undefined : undefined;
+  if (starter?.kind === 'source') void bootSourceTemplate(r.data.id);
+  if (starter?.id === 'studio-demo') {
+    const preview = await invokeTool('twin.live.start', {source: 'project-sim'});
+    if (!preview.ok) reportFailure('Start project preview', preview.error);
+  }
   return true;
 }
 
 /**
- * Flush pending changes to disk now (`project.save`) and update the shell's dirty / save-error state.
- * `silent` suppresses the success and failure toasts (autosave paths). Resolves false when no project is open or saving failed.
+ * Explicitly save, promoting temporary files into the workspace and updating Recent and save state.
+ * `silent` suppresses toasts only; this must not be called by background autosave. Returns false on failure.
  */
 export async function saveProject(opts: { silent?: boolean } = {}): Promise<boolean> {
   if (!getProject()) return false;
@@ -50,13 +91,15 @@ export async function saveProject(opts: { silent?: boolean } = {}): Promise<bool
     return false;
   }
   useShell.getState().setDirty(false);
+  if (r.data.path) useShell.getState().addRecent({ name: getProject()!.name, path: r.data.path });
   if (!opts.silent) toast.ok('Project saved');
   return true;
 }
 
-/** Save and close the open project (`project.close`); a no-op without a project. Failures show a toast. */
+/** Close the working copy without implicitly saving a temporary project into the workspace. Failures show a toast. */
 export async function closeProject(): Promise<void> {
   if (!getProject()) return;
+  cancelPreparation();
   const r = await invokeTool('project.close', {});
   if (!r.ok) reportFailure('Close project', r.error);
 }
@@ -130,14 +173,13 @@ export function addEntity(kind: EntityKind): EntityRef | null {
       return { kind, id: screen.id };
     }
     case 'graph': {
-      const graph: DspGraph = { id: newId('gr'), name: uniqueName('Graph 1', namesOf(p.graphs)), polyphony: 1, nodes: [], edges: [], params: [] };
+      const graph = instantiateInstrument('fm1box.fmKeys', p).graph!;
+      graph.name = uniqueName('FM keys graph', namesOf(p.graphs));
       applyCommand(cmd.addGraph(graph));
       return { kind, id: graph.id };
     }
     case 'instrument': {
-      const name = uniqueName('Instrument 1', namesOf(p.instruments));
-      const graph: DspGraph = { id: newId('gr'), name: uniqueName(`${name} graph`, namesOf(p.graphs)), polyphony: 1, nodes: [], edges: [], params: [] };
-      const instrument: Instrument = { id: newId('ins'), name, category: 'custom', kind: 'graph', graphId: graph.id, presets: [], screenIds: [] };
+      const {instrument, graph} = instantiateInstrument('fm1box.fmKeys', p);
       applyCommand(cmd.addInstrument(instrument, graph));
       return { kind, id: instrument.id };
     }

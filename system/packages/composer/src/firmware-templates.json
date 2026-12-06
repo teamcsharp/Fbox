@@ -1,0 +1,9 @@
+[
+  {"id":"source-bodhi","name":"Bodhi","repo":"aastaneh/bodhi","license":"GPL-3.0-only","description":"MonkSynth chanting voice, drone, ritual percussion, scale lock and stereo echo."},
+  {"id":"source-h1","name":"h1","repo":"jakehandy/h1","license":"MIT","description":"Animated instruments, sound engines, knob mappings, arpeggiator and loop recorder."},
+  {"id":"source-skiff","name":"Skiff","repo":"illuminus5/skiff","license":"GPL-3.0-only","description":"Synth and drum engines, sequencer, performance scenes, themes and controls."},
+  {"id":"source-felucca","name":"Felucca","repo":"hugelton/Felucca","license":"GPL-3.0-only","description":"Synth engines, sequencer, effects, hardware interfaces and screen rendering."},
+  {"id":"source-choppah","name":"CHOPPAH","repo":"profikid/fm1-break-choppah","license":"MPL-2.0","description":"Break slicing, live generator, performance pads and effect chains."},
+  {"id":"source-loafbreaker","name":"LOAF BREAKER","repo":"FLEXOR-R/loaf-breaker","license":"MPL-2.0","description":"Kick synthesis, distortion, break chopping, drums and song controls."},
+  {"id":"source-jiant","name":"JIANT FM","repo":"juanjiant-bit/JIANT","license":"GPL-3.0-only","description":"Bio-synthetic instrument visuals, synthesis engines, macros and song sequencing."}
+]

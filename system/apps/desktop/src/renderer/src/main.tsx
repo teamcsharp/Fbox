@@ -12,10 +12,14 @@ import { connectProjectMirror, getBridge } from '@fm1box/editor/ui';
 import { App } from './App';
 import { registerFeatures, type FeatureRegistration } from './registry';
 import { registerShellUi } from './shell/builtins';
+import {registerRestartUi,resumeRestartUi} from './restart-scene';
 import { registerShellCommands } from './shell/commands';
 import { appendLog } from './shell/logStore';
 import { useShell } from './shell/state';
 import { BootScreen } from './shell/Welcome';
+import { installTabWheel } from './shell/tabWheel';
+
+installTabWheel();
 
 // Shell first-render metric, read by the e2e suite (window.__fm1boxPerf).
 const perf: Record<string, number> = { bootAt: performance.now() };
@@ -69,6 +73,7 @@ if (!(globalThis as { fm1box?: unknown }).fm1box) {
   registerShellUi();
   registerShellCommands();
   diag.features = registerFeatures();
+  registerRestartUi();
   perf.registeredMs = Math.round((performance.now() - perf.bootAt!) * 10) / 10;
 
   root.render(<App />);
@@ -77,6 +82,7 @@ if (!(globalThis as { fm1box?: unknown }).fm1box) {
     () => {
       perf.mirrorReadyMs = Math.round((performance.now() - perf.bootAt!) * 10) / 10;
       useShell.getState().setReady(true);
+      void resumeRestartUi().catch(error=>console.error('Scene restore failed:',error));
     },
     (err: unknown) => {
       const message = String((err as Error)?.message ?? err);

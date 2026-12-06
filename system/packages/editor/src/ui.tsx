@@ -8,7 +8,7 @@
  *   - useSelection: shared selection state (screen, widgets, graph, nodes, instrument)
  *   - registerPanel()/listPanels(): contribute dockable panels to the workspace
  */
-import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { ProjectStore, type Command, type Project } from '@fm1box/project-model';
 import type { ToolResult } from '@fm1box/tools';
@@ -97,6 +97,7 @@ export function useTool<T = unknown>(name: string | null, input?: unknown, deps:
 
 interface MirrorState {
   store: ProjectStore | null;
+  temporary?: boolean;
   path: string | null;
   canUndo: boolean;
   canRedo: boolean;
@@ -122,6 +123,7 @@ function adopt(snap: ProjectSnapshot): void {
   mirror.store = snap.project ? new ProjectStore(snap.project) : null;
   if (mirror.store) (mirror.store as any).rev = snap.revision;
   mirror.path = snap.path;
+  mirror.temporary = snap.temporary ?? false;
   mirror.canUndo = snap.canUndo;
   mirror.canRedo = snap.canRedo;
   notify();
@@ -219,9 +221,9 @@ export function useProjectSelector<T>(select: (project: Project) => T, fallback:
  * React hook: project document state — file path (null when unsaved), undo/redo availability, mirror
  * revision and whether a project is open. Re-renders on every mirror change.
  */
-export function useProjectMeta(): { path: string | null; canUndo: boolean; canRedo: boolean; revision: number; open: boolean } {
+export function useProjectMeta(): { path: string | null; temporary: boolean; canUndo: boolean; canRedo: boolean; revision: number; open: boolean } {
   useSyncExternalStore(subscribeMirror, () => mirror.version, () => mirror.version);
-  return { path: mirror.path, canUndo: mirror.canUndo, canRedo: mirror.canRedo, revision: mirror.store?.revision ?? 0, open: !!mirror.store };
+  return { path: mirror.path, temporary: mirror.temporary ?? false, canUndo: mirror.canUndo, canRedo: mirror.canRedo, revision: mirror.store?.revision ?? 0, open: !!mirror.store };
 }
 
 /** Test helper: load a project into the mirror without a main process. */
@@ -332,12 +334,13 @@ export const useDialog = create<DialogState>((set) => ({
   show: (id, props) => set({ open: { id, props } }),
   close: () => set({ open: null }),
 }));
-const dialogs = new Map<string, { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number }>();
+const dialogs = new Map<string, { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number; headerActions?: ReactNode }>();
 /**
  * Register a dialog the shell can open with `useDialog.getState().show(id, props)`. The component receives
- * the `props` passed to `show`; `width` / `height` are CSS pixels. Re-registering an id replaces it.
+ * the `props` passed to `show`; `width` / `height` are CSS pixels. Optional header actions sit beside Close
+ * and must carry their own tooltip/accessibility labels. Re-registering an id replaces it.
  */
-export function registerDialog(id: string, def: { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number }): void {
+export function registerDialog(id: string, def: { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number; headerActions?: ReactNode }): void {
   dialogs.set(id, def);
 }
 /** The registered dialog definition for `id`, or undefined. */

@@ -163,6 +163,16 @@ class DockController {
     api.getPanel(id)?.api.setActive();
     return true;
   }
+  /** Open a registered panel to the right of an anchor for simultaneous play/inspection; existing separate groups are retained. */
+  openBeside(id: string, anchorId: string): boolean {
+    const api=this.api,def=panelDef(id),anchor=api?.getPanel(anchorId);
+    if(!api||!def||!anchor)return false;
+    const existing=api.getPanel(id);
+    if(existing&&existing.group!==anchor.group){existing.api.setActive();return true;}
+    if(existing)api.removePanel(existing);
+    api.addPanel({id,component:id,title:def.title,position:{referencePanel:anchorId,direction:'right'},initialWidth:Math.max(360,Math.round(api.width*.30))});
+    return true;
+  }
   closePanel(id: string): void {
     const panel = this.api?.getPanel(id);
     if (panel) this.api!.removePanel(panel);

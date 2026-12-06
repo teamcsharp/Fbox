@@ -1,0 +1,45 @@
+{
+  "observedAt": "2026-12-03T11:22:54.472Z",
+  "files": [
+    {
+      "name": "groove.html",
+      "bytes": 166943,
+      "sha256": "bd138a3671e4bc527d0678520f30fffc42b4fa7dd7fb2e2e3bc4773e9b9f8392"
+    },
+    {
+      "name": "groove-emu.js",
+      "bytes": 13632,
+      "sha256": "4fd557a7406638ca92c3c0d566a8890c9545c72808db2c5fe09ece31206e36b2"
+    },
+    {
+      "name": "hub-current.html",
+      "bytes": 27840,
+      "sha256": "2d6efaadac01f6c60ef386305d7808a4cf5f87ff09ee1d0d703d8f359b3e026b"
+    },
+    {
+      "name": "hub-library.json",
+      "bytes": 72299,
+      "sha256": "305a54c3e75cd55cdb8b38774a240e61546a723c91ae196f351c4740d98bb6a8"
+    },
+    {
+      "name": "felucca-converted.wasm",
+      "bytes": 1068356,
+      "sha256": "2d5ddc59228de163608d1ea6e95306fa14b44f7292561f070bab51229bb7d7ff"
+    },
+    {
+      "name": "felucca-vibe.zip",
+      "bytes": 2663884,
+      "sha256": "f576fc08b22def2ea24a9a0fdcbde5c6ce8ff3ac0b15384e77bea99c6b31fa46"
+    },
+    {
+      "name": "vibe.h",
+      "bytes": 58013,
+      "sha256": "cbc24b11c81c7e1b208dfc176a0f7f3bff93543a187e26363b1ac2f7151c887b"
+    },
+    {
+      "name": "FROM-FM1.md",
+      "bytes": 9309,
+      "sha256": "a8d5f3d21534f27b02e58aaf5fa8b90b6165ad2e68eb02386d3aaa27927cc26a"
+    }
+  ]
+}

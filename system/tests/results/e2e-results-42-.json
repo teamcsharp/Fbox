@@ -1,0 +1,54 @@
+{
+  "ranAt": "2026-12-02T18:40:28.650Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "42-source-starters.e2e.mjs",
+      "name": "seven offline originals: create, edit, conflict protection, reopen and dissect",
+      "status": "PASS",
+      "durationMs": 73284,
+      "metrics": {
+        "templates": [
+          {
+            "name": "Bodhi",
+            "files": 762,
+            "entities": 557
+          },
+          {
+            "name": "h1",
+            "files": 531,
+            "entities": 437
+          },
+          {
+            "name": "Skiff",
+            "files": 326,
+            "entities": 624
+          },
+          {
+            "name": "Felucca",
+            "files": 329,
+            "entities": 601
+          },
+          {
+            "name": "CHOPPAH",
+            "files": 173,
+            "entities": 261
+          },
+          {
+            "name": "LOAF BREAKER",
+            "files": 345,
+            "entities": 373
+          },
+          {
+            "name": "JIANT FM",
+            "files": 582,
+            "entities": 740
+          }
+        ],
+        "sourceEditorSaved": true
+      },
+      "error": null
+    }
+  ]
+}

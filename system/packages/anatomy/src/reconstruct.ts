@@ -55,7 +55,7 @@ export function mapControlConstant(name: string, controls: ImportOptions['contro
   return hit ? { id: hit.id, via: viaAlias ? `alias ${m[2]} = ${key}` : 'name match' } : null;
 }
 
-/** Plan the editable reconstruction of a source-available firmware in a project (instruments, screen stubs, control mappings) as one command. */
+/** Plan source-backed instruments (including explicitly labeled candidates), screen stubs and controls. Existing instrument references are preserved; candidate classification is retained in provenance and is not a playback guarantee. */
 export function planImport(summary: AnalysisSummary, entities: readonly Entity[], project: Project, opts: ImportOptions): { command: Command | null; report: ImportReport } {
   const report: ImportReport = { firmwareId: summary.firmwareId, version: summary.version, allowed: false, refusal: null, instruments: [], screens: [], controlMappings: [], firmwareRefAdded: false, licence: summary.license, licenceNote: null, unmapped: [], notes: [] };
   if (!summary.hasSource || summary.capabilityClass === 'binary-only' || summary.capabilityClass === 'docs-only') {
@@ -81,7 +81,9 @@ export function planImport(summary: AnalysisSummary, entities: readonly Entity[]
       if (e.kind !== 'instrument' || (only && !only.has(e.id))) continue;
       if (e.confidence === 'unknown') continue;
       if (e.attrs?.paramTable === true || e.extractor === 'felucca.engine-registry') continue; // tables are folded into their instrument; registries are indexes
-      if (e.confidence !== 'verified-source') { report.unmapped.push({ entityId: e.id, name: e.name, reason: `confidence is ${e.confidence}: only instruments established from source are imported` }); continue; }
+      if(e.attrs?.hostSimulation)continue;
+      if(e.confidence!=='verified-source'&&entities.some(known=>known.kind==='instrument'&&known.confidence==='verified-source'&&!known.attrs?.paramTable&&e.symbols?.some(symbol=>known.symbols?.includes(symbol))))continue;
+      if(Object.values(project.instruments).some(instrument=>instrument.sourceRef?.firmwareId===summary.firmwareId&&instrument.sourceRef?.symbol===e.symbols?.[0]))continue;
       const files = [...new Set(e.evidence.filter((x) => x.type === 'source').map((x) => (x as { file: string }).file))];
       if (!files.length) { report.unmapped.push({ entityId: e.id, name: e.name, reason: 'no source location' }); continue; }
       const id = uid('ins', e.name);
@@ -89,7 +91,7 @@ export function planImport(summary: AnalysisSummary, entities: readonly Entity[]
       const values: Record<string, number> = {};
       const seen = new Set<string>();
       const schema = params.map((p) => { let pid = slugify(p.name, 24).replace(/-/g, '_') || 'p'; let n = 2; while (seen.has(pid)) pid = `${pid}_${n++}`; seen.add(pid); values[pid] = p.default; return { id: pid, name: p.name, type: 'int', min: p.min, max: p.max, default: p.default, ...(p.unit ? { unit: p.unit } : {}) }; });
-      const ins: Instrument = { id, name: e.name, category: 'imported', kind: 'source', sourceRef: { firmwareId: summary.firmwareId, symbol: e.symbols?.[0], files }, presets: params.length ? [{ id: `${id}_defaults`, name: 'Source defaults', values }] : [], screenIds: [], provenance: prov(e) };
+      const ins: Instrument = { id, name: e.name, category: e.confidence==='verified-source'?'imported':'unverified', kind: 'source', sourceRef: { firmwareId: summary.firmwareId, symbol: e.symbols?.[0], files }, presets: params.length ? [{ id: `${id}_defaults`, name: 'Source defaults', values }] : [], screenIds: [], provenance: {...prov(e),note:`${e.summary} ${e.extractor}; analysis ${summary.key}. Source review entry; no independent DSP graph recovered.`} };
       ops.push({ op: 'set', path: ['instruments', id], value: ins });
       if (schema.length) paramSchemas[id] = schema;
       report.instruments.push({ id, name: e.name, params: params.length, entityId: e.id });

@@ -1,0 +1,27 @@
+﻿{
+    "checkedAt":  "2026-12-03T05:30:28.0404929-06:00",
+    "visible":  [
+                    {
+                        "Id":  112364,
+                        "MainWindowTitle":  "fBox",
+                        "Path":  "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\nshFBA6.tmp\\app\\fbox.exe"
+                    }
+                ],
+    "executableSha256":  "F327BDB75A19A4256E8E40DC7FF10D52CE372D508D2F56534F5903F0F3EC080C",
+    "coreSha256":  "A7FB8EFBB07D43421A61551348E9F8C2F6C895306492BF09DC79BCBE04609053",
+    "validation":  [
+                       "Typecheck and strict changelog passed",
+                       "API and bundled docs regenerated",
+                       "22 conversion/playback/processor tests passed",
+                       "Packaged E2E 63 converted playback and portal passed",
+                       "Packaged E2E 57 original PiP controls/pixels passed"
+                   ],
+    "originalBinaryDefault":  true,
+    "hardwarePlayed":  false,
+    "hardwareFlashed":  false,
+    "limitations":  [
+                        "Original Bodhi binary stalls remain unresolved",
+                        "Source conversion uses the official Hub workflow and requires compatible source/account",
+                        "Initial converted host implements a subset of VIBE ABI; temporary storage only"
+                    ]
+}

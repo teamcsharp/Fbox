@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { AudioWaveform, Clapperboard, Image, Microchip, Monitor, Piano, Plus, Workflow } from 'lucide-react';
-import type { Project } from '@fm1box/project-model';
+import type { Project, Widget } from '@fm1box/project-model';
 import { cmd } from '@fm1box/project-model';
 import {
   ConfidenceBadge, IconButton, Tree, applyCommand, formatKeys, getDialog, getProject, openContextMenu, useDialog, useProjectSelector,
@@ -15,6 +15,7 @@ import {
   type EntityKind, type EntityRef,
 } from '../shell/projectActions';
 import { useShell } from '../shell/state';
+import { dock } from '../shell/dock';
 
 // ---------------------------------------------------------------------------------------------
 // Derived, render-stable view of the project (the tree does not re-render while widgets are dragged)
@@ -22,8 +23,8 @@ import { useShell } from '../shell/state';
 
 interface NavData {
   name: string;
-  screens: { id: string; name: string; kind: string; widgets: number; initial: boolean }[];
-  instruments: { id: string; name: string; category: string }[];
+  screens: { id: string; name: string; kind: string; widgets: NavWidget[]; initial: boolean; recovered: boolean }[];
+  instruments: { id: string; name: string; category: string; evidence?:string; files:string[];symbol?:string }[];
   graphs: { id: string; name: string; nodes: number }[];
   motions: { id: string; name: string; kind: string }[];
   assets: { id: string; name: string; kind: string }[];
@@ -31,14 +32,36 @@ interface NavData {
 }
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name, undefined, { numeric: true });
 
+/** Stable widget outline; geometry is omitted so dragging does not rebuild the tree. */
+interface NavWidget {id:string;name:string;type:string;component?:string;bindings:string[];children:NavWidget[]}
+/** Preserve actual widget/group nesting and component/binding references without inventing missing elements. */
+function widgetOutline(widget:Widget,project:Project):NavWidget {
+  return {id:widget.id,name:widget.name,type:widget.type,component:widget.componentId?project.components[widget.componentId]?.name??widget.componentId:undefined,bindings:Object.entries(widget.bindings).map(([prop,binding])=>`${prop} ← ${binding.source}: ${binding.ref??''}`),children:(widget.children??[]).map(child=>widgetOutline(child,project))};
+}
+/** Map widgets to selectable rows, retaining screen identity for canvas and inspector selection. */
+function widgetNodes(widgets:NavWidget[],screenId:string):TreeNode[] {
+  return widgets.map(widget=>({id:`widget:${screenId}:${widget.id}`,label:widget.name||widget.type,title:`${widget.type}${widget.component?` · component ${widget.component}`:''}. Select to inspect; double-click to open Screens.`,badge:<span>{widget.type}</span>,children:widget.children.length||widget.bindings.length||widget.component?[...widgetNodes(widget.children,screenId),...(widget.component?[{id:`module:${screenId}:${widget.id}`,label:`Module: ${widget.component}`,selectable:false,title:'Reusable component referenced by this widget'}]:[]),...widget.bindings.map((binding,index)=>({id:`binding:${screenId}:${widget.id}:${index}`,label:binding,selectable:false,title:'Live data binding defined on this element'}))]:undefined}));
+}
+/** Decode only widget IDs; group/source-detail rows are not project entities. */
+function widgetRef(id:string|null):{screenId:string;widgetId:string}|null {const match=/^widget:([^:]+):(.+)$/.exec(id??'');return match?{screenId:match[1]!,widgetId:match[2]!}:null;}
+
+/** Separate named pages from primitive routine studies while preserving every editable widget and source-study row. */
+function screenNodes(screens:NavData['screens']):TreeNode[]{
+  /** Describe a page or routine and its real nested elements; an empty recovery is explicit. */
+  const row=(screen:NavData['screens'][number]):TreeNode=>({id:`screen:${screen.id}`,label:screen.name,icon:<Monitor size={13}/>,draggable:!screen.recovered,title:`${screen.recovered?'Recovered drawing routine; not a confirmed page':screen.kind}. Expand to inspect elements and modules.`,badge:<span>{screen.widgets.length}</span>,children:screen.widgets.length?widgetNodes(screen.widgets,screen.id):[{id:`screen-empty:${screen.id}`,label:'No editable elements recovered',selectable:false,muted:true,title:'Play the original firmware in the Twin; source recovery did not establish this layout.'}]});
+  const routines=screens.filter(screen=>screen.recovered);
+  return [...screens.filter(screen=>!screen.recovered).map(row),...(routines.length?[{id:'studies:screen',label:'Drawing routine studies',selectable:false,title:'Source drawing functions and helpers; these are not necessarily complete firmware pages.',badge:<span>{routines.length}</span>,children:routines.map(row)}]:[])];
+}
+
+/** Derive labels and nested element outlines, identifying reconstructed routines as such. */
 function deriveNav(p: Project): NavData {
   return {
     name: p.name,
     screens: p.screenOrder.filter((id) => p.screens[id]).map((id) => {
       const s = p.screens[id]!;
-      return { id, name: s.name, kind: s.kind, widgets: s.widgets.length, initial: p.flow.initial === id };
+      return { id, name: s.name, kind: s.kind, widgets: s.widgets.map(widget=>widgetOutline(widget,p)), initial: p.flow.initial === id, recovered:!!s.notes?.startsWith('Rebuilt from ') };
     }),
-    instruments: Object.values(p.instruments).map((i) => ({ id: i.id, name: i.name, category: i.category })).sort(byName),
+    instruments: Object.values(p.instruments).map((i) => ({ id: i.id, name: i.name, category: i.category,evidence:i.provenance?.note,files:i.sourceRef?.files??[],symbol:i.sourceRef?.symbol })).sort(byName),
     graphs: Object.values(p.graphs).map((g) => ({ id: g.id, name: g.name, nodes: g.nodes.length })).sort(byName),
     // Only fields that change rarely: values edited by dragging (durations, positions) stay out of the tree.
     motions: Object.values(p.motions).map((m) => ({ id: m.id, name: m.name, kind: m.kind })).sort(byName),
@@ -52,7 +75,7 @@ function makeNavSelector(): (p: Project) => string {
   let deps: unknown[] = [];
   let cached = '';
   return (p) => {
-    const next = [p.name, p.screens, p.screenOrder, p.flow.initial, p.instruments, p.graphs, p.motions, p.assets, p.firmware];
+    const next = [p.name, p.screens, p.screenOrder, p.flow.initial, p.instruments, p.graphs, p.motions, p.assets, p.firmware,p.components];
     if (next.length === deps.length && next.every((d, i) => d === deps[i])) return cached;
     deps = next;
     const key = JSON.stringify(deriveNav(p));
@@ -61,9 +84,11 @@ function makeNavSelector(): (p: Project) => string {
   };
 }
 
+/** Reflect canvas element selection in the project tree as well as top-level entities. */
 function selectionNodeId(s: SelectionState): string | null {
   switch (s.focus) {
-    case 'screen': case 'widget': return s.screenId ? `screen:${s.screenId}` : null;
+    case 'widget': return s.screenId&&s.widgetIds[0]?`widget:${s.screenId}:${s.widgetIds[0]}`:s.screenId?`screen:${s.screenId}`:null;
+    case 'screen': return s.screenId ? `screen:${s.screenId}` : null;
     case 'instrument': return s.instrumentId ? `instrument:${s.instrumentId}` : null;
     case 'graph': case 'node': return s.graphId ? `graph:${s.graphId}` : null;
     case 'motion': return s.motionId ? `motion:${s.motionId}` : null;
@@ -131,8 +156,11 @@ export function NavigatorPanel() {
   const refocusAfterEdit = () => requestAnimationFrame(() => {
     if (!document.activeElement || document.activeElement === document.body) focusTree();
   });
+  /** Select a nested element in its owning screen, or a top-level entity. */
   const select = (nodeId: string) => {
     setCursor(nodeId);
+    const widget=widgetRef(nodeId);
+    if(widget){useSelection.getState().selectScreen(widget.screenId);useSelection.getState().selectWidgets([widget.widgetId]);return;}
     selectEntity(parseNodeId(nodeId));
   };
   const add = (kind: EntityKind) => {
@@ -186,14 +214,10 @@ export function NavigatorPanel() {
       children: children.length ? children : [{ id: `empty:${kind}`, label: emptyText, selectable: false, muted: true }],
     });
     return [
-      group('screen', 'Screens', data.screens.map((s) => ({
-        id: `screen:${s.id}`, label: s.name, icon: <Monitor size={13} />, draggable: true,
-        title: `${s.kind} · ${s.widgets} widget${s.widgets === 1 ? '' : 's'}${s.initial ? ' · start screen' : ''}`,
-        badge: <>{s.initial ? <span className="fm-badge fm-badge-accent" title="Shown first when the firmware starts">start</span> : null}{s.kind !== 'screen' ? <span>{s.kind}</span> : null}</>,
-      })), 'No screens yet', true),
+      group('screen', 'Screens', screenNodes(data.screens), 'No screens yet', true),
       group('instrument', 'Instruments', data.instruments.map((i) => ({
-        id: `instrument:${i.id}`, label: i.name, icon: <Piano size={13} />, badge: <span>{i.category}</span>,
-      })), 'No instruments yet', true),
+        id: `instrument:${i.id}`, label: i.name, icon: <Piano size={13} />, badge: <span>{i.category}</span>,title:i.evidence??'Select to inspect, export or reuse this instrument',children:i.files.length?[{id:`instrument-entry:${i.id}`,label:`Entry: ${i.symbol??'unresolved'}`,selectable:false,title:i.evidence},...i.files.map((file,index)=>({id:`instrument-file:${i.id}:${index}`,label:file,selectable:false,title:`Source dependency: ${file}`}))]:undefined,
+      })), data.firmware.length?'No instruments identified; coverage incomplete':'No instruments yet', true),
       group('graph', 'DSP graphs', data.graphs.map((g) => ({
         id: `graph:${g.id}`, label: g.name, icon: <Workflow size={13} />, badge: <span>{g.nodes} node{g.nodes === 1 ? '' : 's'}</span>,
       })), 'No DSP graphs yet', true),
@@ -254,7 +278,9 @@ export function NavigatorPanel() {
     moveScreen(from.id, { index });
   };
 
+  /** Open the editor for an entity or nested screen element. */
   const onActivate = (nodeId: string) => {
+    if(widgetRef(nodeId)){select(nodeId);useShell.getState().setWorkspace('screens');return;}
     const ref = parseNodeId(nodeId);
     if (!ref) return;
     const ws = WORKSPACE_FOR[ref.kind];
@@ -275,8 +301,10 @@ export function NavigatorPanel() {
         <span className="fm-ellipsis">{data.name}</span>
       </button>
       <div className="fm-panel-body">
+        {!!data.firmware.length && <button type="button" className="fm-btn" title="Inspect recovered source connections and evidence; original firmware playback is available in the Twin" data-testid="open-firmware-map" onClick={()=>dock.openPanel('composer.system')}>Firmware system map</button>}
         <Tree
           aria-label="Project"
+          collapseNewBranchesAtDepth={1}
           nodes={nodes}
           selectedId={cursor}
           editingId={editing}

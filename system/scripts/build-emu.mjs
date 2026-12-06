@@ -20,6 +20,7 @@ const rustc = execFileSync('rustc', ['--version']).toString().trim();
 const info = {
   file: 'fm1_web.wasm', bytes: statSync(out).size, sha256: createHash('sha256').update(readFileSync(out)).digest('hex'),
   upstream: 'https://github.com/joakimeriksson/fm1-emu', commit: '364138f70a030d95d2003dbf16f5d191ffaffe01', version: '0.5.1', license: 'MIT',
+  localPatches: ['wasm-wide-arithmetic: inline route 21 multiply/accumulate and non-saturating immediate shifts with exact flags and interpreter differential self-tests'],
   rustc, target: 'wasm32-unknown-unknown', builtAt: new Date().toISOString(),
 };
 writeFileSync(resolve(outDir, 'fm1_web.wasm.json'), JSON.stringify(info, null, 2) + '\n');

@@ -1,0 +1,17 @@
+<!doctype html><html><meta charset="utf-8"><title>Documentation viewer example</title><body><label>Product content <textarea id="content" rows="5" style="width:95%"># Acme Calendar
+
+## Getting started
+
+Create an event and invite your team.
+
+## Keyboard shortcuts
+
+- N: new event
+- S: search</textarea></label><div id="docs"></div><script type="module">
+import {createDocumentationViewer} from './index.js';
+const library=await fetch('./styles.json').then(r=>r.json());
+const content=document.getElementById('content');
+const viewer=createDocumentationViewer(document.getElementById('docs'),{markdown:content.value,title:'Acme Calendar',profiles:library.profiles});
+content.addEventListener('input',()=>viewer.update({markdown:content.value}));
+window.documentationViewer=viewer;
+</script></body></html>

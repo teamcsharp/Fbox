@@ -376,11 +376,13 @@ const LOCAL_GET: u8 = 0x20;
 const LOCAL_SET: u8 = 0x21;
 const LOCAL_TEE: u8 = 0x22;
 const I32_LOAD: u8 = 0x28;
+const I64_LOAD: u8 = 0x29;
 const I32_LOAD8_S: u8 = 0x2c;
 const I32_LOAD8_U: u8 = 0x2d;
 const I32_LOAD16_S: u8 = 0x2e;
 const I32_LOAD16_U: u8 = 0x2f;
 const I32_STORE: u8 = 0x36;
+const I64_STORE: u8 = 0x37;
 const I32_STORE8: u8 = 0x3a;
 const I32_STORE16: u8 = 0x3b;
 const I32_CONST: u8 = 0x41;
@@ -417,8 +419,17 @@ const I32_SHR_S: u8 = 0x75;
 const I32_SHR_U: u8 = 0x76;
 const I32_WRAP_I64: u8 = 0xa7;
 const I64_SHR_U: u8 = 0x88;
+const I64_SHL: u8 = 0x86;
+const I64_SHR_S: u8 = 0x87;
 const I64_CONST: u8 = 0x42;
 const I64_EQZ: u8 = 0x50;
+const I64_LT_U: u8 = 0x54;
+const I64_GE_U: u8 = 0x5a;
+const I64_ADD: u8 = 0x7c;
+const I64_SUB: u8 = 0x7d;
+const I64_MUL: u8 = 0x7e;
+const I64_EXTEND_I32_S: u8 = 0xac;
+const I64_EXTEND_I32_U: u8 = 0xad;
 const F32_REINTERPRET_I32: u8 = 0xbe;
 const I32_REINTERPRET_F32: u8 = 0xbc;
 const SELECT: u8 = 0x1b;
@@ -564,6 +575,67 @@ impl Gen<'_> {
         self.get(L_CPU);
         self.get(l);
         self.mem_op(I32_STORE, 2, off_reg(d));
+    }
+    /// Emit route 21's signed/unsigned 32x32 multiply or 64-bit accumulate. Read all operands
+    /// before writing the pair, including aliases. Accumulates preserve N/Z/V and replace C
+    /// with carry (addition) or no-borrow (subtraction); plain multiply leaves flags untouched.
+    fn wide_mul(&mut self, raw: u32) {
+        let lo = (((raw >> 29) & 7) * 2) as u8;
+        let kind = raw & 0xff;
+        let extend = if raw & (1 << 28) != 0 { I64_EXTEND_I32_S } else { I64_EXTEND_I32_U };
+        self.ld_reg(((raw >> 20) & 15) as u8); self.op(extend);
+        self.ld_reg(((raw >> 24) & 15) as u8); self.op(extend);
+        self.op(I64_MUL); self.set(L_OPRES);
+        let flags = offset_of!(Cpu, flags) as u32;
+        if kind == 0xfe {
+            self.get(L_CPU);
+            self.ld_field(flags); self.i32c(!crate::F_C); self.op(I32_AND);
+            self.i32c(crate::F_C); self.i32c(0);
+            self.get(L_CPU); self.mem_op(I64_LOAD, 2, off_reg(lo));
+            self.get(L_OPRES); self.op(I64_GE_U); self.op(SELECT);
+            self.op(I32_OR); self.mem_op(I32_STORE, 2, flags);
+        }
+        if kind != 0xf8 {
+            self.get(L_CPU); self.mem_op(I64_LOAD, 2, off_reg(lo));
+            self.get(L_OPRES); self.op(if kind == 0xfc { I64_ADD } else { I64_SUB });
+            self.set(L_OPRES);
+        }
+        if kind == 0xfc {
+            self.get(L_CPU);
+            self.ld_field(flags); self.i32c(!crate::F_C); self.op(I32_AND);
+            self.i32c(crate::F_C); self.i32c(0);
+            self.get(L_OPRES);
+            self.get(L_CPU); self.mem_op(I64_LOAD, 2, off_reg(lo));
+            self.op(I64_LT_U); self.op(SELECT);
+            self.op(I32_OR); self.mem_op(I32_STORE, 2, flags);
+        }
+        self.get(L_CPU); self.get(L_OPRES); self.mem_op(I64_STORE, 2, off_reg(lo));
+    }
+    /// Emit the non-saturating immediate pair shifts. Immediate zero encodes 64, not zero;
+    /// logical shifts then clear the pair and arithmetic right shifts repeat its sign.
+    /// Replace only C with the last bit shifted out; preserve the other flags and all aliases.
+    fn wide_shift_imm(&mut self, raw: u32) {
+        let lo = (((raw >> 29) & 7) * 2) as u8;
+        let n = ((raw >> 16) & 15) | (((raw >> 24) & 3) << 4);
+        let n = if n == 0 { 64 } else { n };
+        let kind = (raw >> 26) & 3;
+        self.get(L_CPU); self.mem_op(I64_LOAD, 2, off_reg(lo)); self.set(L_OPRES);
+        let flags = offset_of!(Cpu, flags) as u32;
+        self.get(L_CPU);
+        self.ld_field(flags); self.i32c(!crate::F_C); self.op(I32_AND);
+        self.get(L_OPRES); self.op(I64_CONST);
+        sleb(&mut self.c, if kind == 0 { 64 - n } else { n - 1 } as i64);
+        self.op(I64_SHR_U); self.op(I32_WRAP_I64); self.i32c(1); self.op(I32_AND);
+        self.i32c(crate::F_C); self.op(I32_MUL); self.op(I32_OR);
+        self.mem_op(I32_STORE, 2, flags);
+        self.get(L_CPU);
+        if n == 64 && kind != 3 {
+            self.op(I64_CONST); sleb(&mut self.c, 0);
+        } else {
+            self.get(L_OPRES); self.op(I64_CONST); sleb(&mut self.c, n.min(63) as i64);
+            self.op(match kind { 0 => I64_SHL, 2 => I64_SHR_U, _ => I64_SHR_S });
+        }
+        self.mem_op(I64_STORE, 2, off_reg(lo));
     }
     fn ld_field(&mut self, off: u32) {
         self.get(L_CPU);
@@ -2024,6 +2096,12 @@ fn block_ops<B: Bus>(g: &mut Gen<'_>, pc0: u32, ops: &[crate::BOp], probe: bool)
                 g.jump_local(L_VAL, count, 5);
                 ended = true;
             }
+            Fast::Raw { route: 21, raw } if matches!(raw & 0xff, 0xf8 | 0xfc | 0xfe) => {
+                g.wide_mul(raw);
+            }
+            Fast::Raw { route: 21, raw } if raw & 0xff == 0xd0 && (raw >> 26) & 3 != 1 => {
+                g.wide_shift_imm(raw);
+            }
             // ---- everything else: the interpreter's executor for this one op
             other => {
                 let p: &'static Fast = Box::leak(Box::new(other));
@@ -2107,7 +2185,9 @@ fn no_mem() -> JitMem {
 /// a width of 0 among them) against the executor: every kind on the edge values (zero, the signs,
 /// the extremes, the halfword bounds, shift counts about 32 and 256) and random words, four
 /// register choices. The mismatches, 0 when all agree; the detail follows
-/// `fop_selftest`'s in `SELFTEST_DETAIL`.
+/// `fop_selftest`'s in `SELFTEST_DETAIL`. Wide multiply/accumulate also checks every flag,
+/// signedness, destination pair and operand alias, using the interpreter as its oracle.
+/// Immediate pair shifts include the encoded-64 case and boundaries around 32 bits.
 pub fn int_selftest() -> u32 {
     let mem = no_mem();
     let specials: [u32; 28] = [0, 1, 2, 3, 0xffff_ffff, 0xffff_fffe, 0x8000_0000, 0x7fff_ffff, 0x8000_0001, 0x7fff_fffe,
@@ -2144,6 +2224,20 @@ pub fn int_selftest() -> u32 {
             ops.push(Fast::BitIns { d, s: a, p, l });
         }
     }
+    for pair in 0..8u32 {
+        for kind in [0, 2, 3] {
+            for n in [0, 1, 15, 16, 31, 32, 33, 63] {
+                ops.push(Fast::Raw { route: 21, raw: (pair << 29) | (kind << 26) | ((n >> 4) << 24) | ((n & 15) << 16) | 0xe1d0 });
+            }
+        }
+        for signed in 0..2u32 {
+            for kind in [0xf8, 0xfc, 0xfe] {
+                for (a, b) in [(1, 2), (2 * pair, 2 * pair + 1), (2 * pair + 1, 2 * pair), (1, 1)] {
+                    ops.push(Fast::Raw { route: 21, raw: (pair << 29) | (signed << 28) | (b << 24) | (a << 20) | 0xe100 | kind });
+                }
+            }
+        }
+    }
     for fast in ops {
         let bop = crate::BOp { fast, len: 2, careful: false, pair_head: false, glue: false };
         let m = compile::<NoBus>(&[(0, 0x0200_0000, vec![bop])], &mem, false, false);
@@ -2160,13 +2254,24 @@ pub fn int_selftest() -> u32 {
             for r in &mut cpu.regs { *r = rnd(); }
             cpu.regs[1] = x;
             cpu.regs[2] = y;
+            if let Fast::Raw { route: 21, raw } = fast {
+                let lo = (((raw >> 29) & 7) * 2) as usize;
+                cpu.regs[lo] = x; cpu.regs[lo + 1] = y;
+                if matches!(raw & 0xff, 0xf8 | 0xfc | 0xfe) {
+                    cpu.regs[((raw >> 20) & 15) as usize] = x;
+                    cpu.regs[((raw >> 24) & 15) as usize] = y;
+                }
+            }
+            cpu.flags = rnd() & 15;
             let mut want = Cpu::new(0x0200_0000);
             want.regs = cpu.regs;
+            want.flags = cpu.flags;
             want.exec_fast(&mut bus, fast, 0x0200_0002);
             want.pc = 0x0200_0002;
             // SAFETY: `f` is the module just installed, built for NoBus
             let k = unsafe { run::<NoBus>(f, 0, &mut cpu, &mut bus, 0, 1 << 20) };
-            if k != 1 || cpu.regs != want.regs || cpu.pc != want.pc {
+            if k != 1 || cpu.regs != want.regs || cpu.pc != want.pc
+                || (matches!(fast, Fast::Raw { route: 21, .. }) && cpu.flags != want.flags) {
                 let d = match fast {
                     Fast::Un { d, .. } | Fast::Div { d, .. } | Fast::Alu3 { d, .. } | Fast::A4 { d, .. }
                     | Fast::BitExt { d, .. } | Fast::BitIns { d, .. } => d as usize,

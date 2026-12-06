@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T17:39:06.841Z",
+  "ranAt": "2026-12-02T22:12:30.378Z",
   "platform": "win32",
   "arch": "x64",
   "results": [
@@ -7,9 +7,9 @@
       "file": "03-archives.e2e.mjs",
       "name": "project exports on one machine and imports intact on another",
       "status": "PASS",
-      "durationMs": 10304,
+      "durationMs": 107776,
       "metrics": {
-        "archiveBytes": 1579
+        "archiveBytes": 1787
       },
       "error": null
     },
@@ -17,7 +17,7 @@
       "file": "03-archives.e2e.mjs",
       "name": "element archives round-trip into another project as one undo step",
       "status": "PASS",
-      "durationMs": 5898,
+      "durationMs": 45309,
       "metrics": {},
       "error": null
     },
@@ -25,7 +25,7 @@
       "file": "03-archives.e2e.mjs",
       "name": "unsafe and corrupted archives are rejected and nothing is written",
       "status": "PASS",
-      "durationMs": 5027,
+      "durationMs": 6915,
       "metrics": {},
       "error": null
     }

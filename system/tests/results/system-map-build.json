@@ -1,0 +1,18 @@
+{
+    "file":  "fbox.exe",
+    "bytes":  364232434,
+    "sha256":  "1d8bd5c433b8b65d6f0dc40b4f9ac0e4c08eb57ed87e70a08a4a57a5ccdfafd9",
+    "builtAt":  "2026-12-02T19:03:03.624Z",
+    "rootUpdated":  true,
+    "checks":  [
+                   "typecheck PASS",
+                   "9 anatomy tests PASS",
+                   "packaged window recovery and Bodhi connected map PASS"
+               ],
+    "launchVerified":  {
+                           "processId":  110616,
+                           "windowHandle":  65937250,
+                           "windowTitle":  "fBox",
+                           "rootMatchesArtifact":  true
+                       }
+}

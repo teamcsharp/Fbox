@@ -1,140 +1,107 @@
 # fBox user guide
 
-fBox is a desktop studio for making, studying and playing firmware for the M-VAVE FM-1. Everything runs on
-your computer. This guide walks through the main jobs; [setup.md](setup.md) covers installation and the first-run
-wizard, and [recovery.md](recovery.md) covers device safety and recovery.
+## Rebuild from PiP
 
-## The window
+Press **F5** inside the repository-backed Windows app, including PiP, to save the current scene,
+rebuild and reopen it. Playback pauses during the build. Your original-binary firmware, screen,
+parameters, queued musical events, sequencer/timeline position, application volume, project selection
+and PiP position/size return. Leaving PiP restores the previous studio window dimensions.
 
-- **Top left: the fBox icon.** Opens the splash screen, the welcome screen, the changelog, the documentation
-  and the About box.
-- **Menus:** File (new, open, save, close, settings, export customer copy), Edit (undo, redo, rename, duplicate,
-  delete), View (command palette, workspaces, reset layout), Help (shortcuts, setup wizard).
-- **Workspaces** across the top: Instruments, Screens, DSP, Motion, Anatomy, Testing and Deployment
-  (`Ctrl+1` … `Ctrl+7`). Each has its own arrangement of panels; drag tabs to rearrange, View → Reset layout to
-  restore.
-- **Panels:** project navigator and libraries on the left, the main editor in the centre, the deployment
-  explorer and inspector on the right, flow / timeline / assistant / log at the bottom.
-- **Bottom bar:** the hardware budget — application flash, RAM, heap, stack, audio buffers, graphics, storage
-  and CPU. Each value says whether it is an *estimate*, *measured* from a build or run, or *unknown*. Click a
-  segment for the breakdown.
-- **Command palette:** `Ctrl+K` finds any command, panel or dialog. `?` shows all keyboard shortcuts.
+Exact CPU-state restoration requires the same emulator core. If the core changed, or you were using
+converted WebAssembly or project simulation, firmware restarts and its status notes explain the
+limitation. Hardware MIDI/Big Screen connections and unfinished audio/MIDI recordings do not resume.
+This restart checkpoint is distinct from the older flash-only snapshots. A failed build leaves the
+old application available and resumes its emulator. Ordinary launches without a prepared rebuild
+continue to open normally.
 
-Every change — by you or by the assistant — can be undone with `Ctrl+Z`, and projects save automatically.
+## Media links, tracks and sheet music
 
-## Start a project
+Choose **Music** in the title bar or **File ? Media ? FM-1 tracks**. Paste a supported public HTTPS URL or absolute local media path, select start/end seconds (maximum ten minutes), and choose **Create tracks**. Jobs continue while you work. Review the four stems' estimated notes before playback: pitched tracks use monophonic pYIN estimates; percussion uses onset estimates with an unverified drum classification. This does not recover every chord or reproduce a recording exactly.
 
-File → New project (`Ctrl+N`), or ask the assistant ("make a two-screen FM synth with a filter page"). A project
-holds screens, instruments, DSP graphs, transitions, assets, tests and reports. It lives in your workspace
-folder and can be exported as a single `.fm1box` file (File → Export) and imported on another computer.
+**Preview** auditions the first 20 seconds of a stem locally at the global volume. **Stop music** or closing the dialog stops the preview.
 
-## Design screens (Screens workspace)
+Choose a firmware study, search its cached mapping documentation, then set each track's MIDI channel (1?16), optional zero-based program (0?127), instrument reference and MIDI/Sample/Both mode. A name alone does not change routing; verify assignments against the installed firmware. One physical FM-1 or Twin runs one firmware at a time, not different firmwares per channel. Sample-only tracks export their WAV audio and require that firmware's own loader to run on hardware.
 
-The centre editor shows the FM-1's 240×240 display pixel for pixel, including the 16-row bands the device draws
-in.
+**Play arrangement** saves edits first. Connected FM-1 is the default target; choose Twin for a running virtual firmware. **Stop music** cancels scheduled events and releases notes. Autoplay provides a quiet four-bar example. The app's volume controls local audio, not the physical synth's volume.
 
-- Drag a widget from the **Widgets** library onto the screen: text, shapes, images, icons, knobs, faders,
-  meters, waveform, scope, envelope, tracker, piano roll, sequencer, lists, groups or custom drawings.
-- Move, resize, align, distribute, group and order widgets; snapping guides help line things up. Arrow keys
-  nudge by one pixel (`Shift` for ten).
-- The **inspector** edits a widget's properties. **Bindings** connect a value (a knob position, a meter level)
-  to a sound parameter, a MIDI controller, device state, storage or a state variable. *Simulate values* previews
-  them moving.
-- Save a selection as a **component** to reuse it on other screens or in other projects.
-- The FM-1 has no touchscreen: set the **focus order** so the encoders and buttons can move between controls.
+**Export MIDI + sheet music** writes arrangement.mid, score.musicxml, stem WAVs and arrangement.json under assets/music in an open project, or the arrangement's standalone cache export directory. The resulting path is displayed. Open MusicXML in notation software to edit/print; it uses estimated 120 BPM, 4/4, sixteenth-note quantization, with barline ties and separate voices. Review rhythm, harmony and percussion notation.
 
-## Navigation and transitions (Motion workspace)
+## Optional WebAssembly conversion for PiP
 
-The **flow** graph has one node per screen. Drag from one node to another to create a transition, then choose
-what triggers it — a button, an encoder turn, a MIDI message, a timer or a state condition — and an optional
-guard such as `mode == 1 && shift`. *Simulate* lets you click the virtual controls and watch the active screen
-change.
+Original **.fwsc** files still run through binary emulation by default. For a source-converted alternative,
+right-click PiP and choose **Convert firmware source to WebAssembly...**, or use that entry in the
+firmware dropdown. The isolated Hub browser opens its converter: select a supported GitHub repository
+and version, sign in to the Hub when requested, then start the job yourself. Existing converted releases
+may already be in its library. Conversion requires compatible source/dependencies; a closed binary alone
+cannot be converted by this workflow. A failed or unavailable conversion leaves original playback available.
 
-The **timeline** edits the animation of a transition: slide, fade, wipe, scroll, sprite or custom keyframes,
-with easing and duration. A cost badge warns when an effect is expensive or not supported by the hardware (the
-FM-1 draws in bands and cannot hold two full frames in memory).
+Keep the downloaded archive (including its source and licence). Extract its **.wasm**, then choose
+**Play converted FM-1 .wasm...** from PiP's right-click menu or firmware dropdown. In the full Twin,
+select the file and power on if stopped. It runs locally through the same volume, keyboard and audio
+queue, labelled **Converted firmware (WebAssembly)**. Network is not required to play an already
+obtained compatible module. Nothing in this workflow flashes the physical FM-1.
 
-## Instruments and sound (Instruments and DSP workspaces)
+This first host supports VIBE-compatible FM-1 conversions that export their original 240x240 screen,
+not arbitrary WebAssembly or native VIBE instruments. MASTER controls host gain; the highest black key
+uses MIDI because the converted VIBE keyboard has only ten black keys. LEDs, flash snapshots, external
+media folders/sample packs, audio input, MIDI/SysEx output and native VIBE editor/stage features are not
+implemented. Saved state is temporary in-memory storage and is lost on restart/source change; keep
+using original firmware when those features matter. The converted file is retained only for the current
+session; reopen your saved file next time. Exact sound/behavior equivalence requires separate testing.
 
-The **instrument library** lists fBox's own instruments and components (FM operators, oscillators, filters,
-envelopes, LFOs, modulation, sampler, drums, wavetable, granular, physical modelling, mixers, effects) and the
-engines found in official and community firmware, each with its licence. Drag one into the project.
+The Hub browser menu also opens the real **Groove OS browser demo**, which uses its own implementation
+and controls. Website audio is separate and initially muted. This does not import Groove OS's proprietary
+code or make its demo a local FM-1 binary.
 
-The **DSP graph** editor connects nodes with typed audio, control and event cables. Set polyphony, expose
-parameters, assign MIDI CCs and save presets. Validation reports type mismatches, illegal feedback loops and
-resource use. Press audition to hear it.
+## PiP and live Big Screen
 
-## The Twin: play the virtual FM-1
+The Twin performance readout's **LCD /s** (also visible in PiP's Alt footer) measures changed firmware images submitted to the display
+per second. A static screen can correctly read zero. Shared-memory display delivery supports up to
+60 updates per second; the firmware's own drawing speed and emulation performance determine the
+actual rate. **Capacity** estimates processing headroom from sampled load; it is not playback speed.
+Terminal `twin.live.status` includes display measurements alongside actual audio queue gaps.
 
-The Twin is a virtual FM-1 with its screen, every button, key, encoder and the MASTER knob. It runs in three
-clearly labelled ways:
+Stock firmware update files leave the device's separate preset bank untouched. When that bank is absent in emulation, the emulator supplies its own demonstration voices: **EMU E.PNO**, EMU BASS and similar names are not factory presets. Matching the physical device's sounds requires its matching patch data or a compatible DX7 bank; loading the update alone cannot reproduce them. The core supports bank loading, but fBox does not yet expose a live bank-import control.
 
-- **project simulation** — your project, from fBox's own engine and screens;
-- **binary emulation** — a real firmware package, executed instruction by instruction (official and community
-  firmware boot here);
-- **hardware** — your connected FM-1.
+Playback preserves the emulator's bounded audio-processing budget instead of cutting it after timing spikes. This prevents the former automatic-throttling dropouts; it does not guarantee every firmware or chord runs without host audio overloads. The full Twin performance display reports underruns, overloads and clipping separately. Lowering the volume cannot repair missing audio buffers. Output recovery briefly fades into silence and waits for the queue to refill before fading back in, reducing clicks without reconstructing missing music. Terminal `twin.live.status.playback` reports recovery episodes (`recoveries`), current refill state (`rebuffering`) and every interrupted output block (`gaps`), including refill silence.
 
-Play it with the mouse, the computer keyboard or a MIDI keyboard; record audio and MIDI; take screenshots and
-snapshots. Emulation is very close to the device but is not proof of hardware behaviour — the fidelity label
-and the list of unmodelled parts say exactly what is and is not covered.
+When PiP has no running firmware, the top firmware dropdown stays visible so you can choose what to play without pressing Alt. It also stays visible during loading or a failed boot. Once firmware runs, the usual Alt-to-show controls apply; powering off brings the selector back.
 
-## Find and study firmware (Anatomy workspace)
+**Drag the firmware display** to reposition PiP without revealing controls. Drag an edge or corner to resize it; the screen fits dynamically and firmware/audio keep running. A simple click still focuses the music keyboard. **Hover over the volume area near the top-right** to show the global volume slider; it disappears when the pointer leaves that area. Hovering elsewhere over the display leaves it hidden. This is the same application output volume as the studio, starts at 5% per launch, and does not change the physical FM-1's volume.
 
-The **firmware browser** combines The Firmware Hub, fm1-editor.com and M-VAVE's downloads (over a thousand
-entries). Search, filter by style, licence or source availability, and download packages from their makers —
-each download is checked against its published hash and kept for offline use. Closed-source firmware is listed
-too, marked as such. You can also import your own files: packages, binaries, zip archives, source folders.
+Music keys use two physical keyboard rows: **Z X C V B N M , . /** plays ascending white notes **F3 G3 A3 B3 C4 D4 E4 F4 G4 A4**. **A S D F G H J K L ; '** plays ascending black notes **F#3 G#3 A#3 C#4 D#4 F#4 G#4 A#4 C#5 D#5 F#5**. Because every home-row key plays a distinct black note, that row spans more octaves. Q/W still operate firmware octave +/−, and numbers 1–8 remain wheel modifiers. Firmware octave settings can shift these base pitches. Physical Big Screen MIDI mode uses the same music rows on channel 1.
 
-Double-click a firmware to open the **Firmware Workbench**: overview and licence, versions, the package layout
-(with the protected boot area marked), documentation (read, search, export, compare two firmwares side by side),
-the anatomy, emulation and compose tabs.
+PiP is primarily the **firmware emulator viewer**. Its selected downloaded/custom firmware runs locally and displays its own LCD even without hardware or Big Screen support. The window starts at 440 × 440, has a five-pixel rounded outline on Windows, stays on top and can be resized from its edges. Unsupported or invalid firmware reports its actual boot error in the controls; emulation is not universal for arbitrary binary formats.
 
-**Anatomy** dissects a firmware: for source firmware its functions, call graph, instruments, screens, controls,
-MIDI handling and storage, each linked to the source line; for binary packages the memory layout, strings,
-assets and a disassembly. Every finding carries its confidence (verified source, observed, inferred, unknown).
-Compare two versions to see what changed.
+While firmware is running, PiP chrome stays hidden. Hover over the volume slider's top-right area to reveal volume; hovering elsewhere over the display leaves it hidden. Tap **Alt** to reveal the other controls for five seconds, followed by a short fade. Choose a firmware version in the source menu; it boots immediately. Drag the revealed top strip to move the window; use ↗ or right-click **Return to full studio** to restore the studio without stopping playback. Right-click options and media-link paste also work while chrome is hidden. Physical Big Screen pixels are an optional explicitly selected view, not a prerequisite for emulation.
 
-## Reuse parts of other firmware (Composer)
+With the virtual display focused, hold **1 / 2 / 3 / 4** and roll the mouse wheel over the display to adjust **Master / Select / Presets / Algorithm**. Hold **5 / 6 / 7 / 8** for **Knob 1 / 2 / 3 / 4**. Wheel up increases; wheel down decreases. If several numbers are held, the latest one wins. **Q = Octave +**, **W = Octave −**, with press/release behavior like the device. These keys replace their old note mappings; remaining musical letter keys, arrows, brackets and function-key shortcuts still work. Changing focus releases keys and wheel modifiers. These controls address the emulator; physical display mode does not assume hardware knob commands exist over MIDI.
 
-Pick favourite firmwares, then drag their elements — an instrument, an effect, a UI page or widget, a control
-mapping, an animation — into your project. For each element fBox works out what it depends on, whether it can
-be reused as is, needs an adapter, or must be re-created, and what licence it brings with it. Conflicts (two
-engines, the same button used twice, overlapping storage) are listed with one-click fixes. Widgets you study in
-another firmware become editable fBox components, never flattened pictures.
+Choose **PiP** in the title bar or **View ? Mini player / PiP**. Paste an HTTPS media link on the player to start downloading, extracting audio, separating stems and estimating MIDI notes (up to the first ten minutes). The track dialog targets the active emulator and automatically opens the completed arrangement for review. Choose **Play arrangement** to hear it on the running firmware. Channel and instrument assignments depend on firmware support; sample-only tracks need its sample loader. You can cancel or choose a smaller timestamp range and create tracks again. A site requiring authentication reports its error; use an authorized locally downloaded clip through the same dialog.
+# Terminal, profiling and PiP firmware switching
 
-## Build and test (Deployment and Testing workspaces)
+Open **View > Terminal & Profiler** with **Ctrl+Shift+T**, including without an open project.
+PiP's right-click menu also opens it. Select **PowerShell** for explicit local commands, or **fBox
+command** for `tool.name { JSON }` (for example `twin.live.inspect {}`). Ctrl+Enter runs; Up/Down recalls
+commands. Each PowerShell command starts a fresh noninteractive shell. Choose its working directory
+when needed; scripts have your Windows permissions and are outside fBox's network gateway.
 
-**Build** compiles your project into an FM-1 update package with the verified compiler, shows the source tree,
-objects, linker map and final package with sizes and hashes, and replaces the budget's estimates with measured
-values. Builds are reproducible and incremental. Compiler errors appear as a clickable list; the assistant can
-fix simple ones.
+Output retains separate stdout/stderr and exit status. Stop cancels the selected shell process and its
+children. Sessions survive closing the panel; exports are local JSON files under the user-data
+`diagnostics` folder. The display shows recent output; the retained transcript is bounded to 8 MiB per
+job. At most four jobs run together. Shell commands time out after two minutes by default.
 
-**Emulate** boots the build in the Twin. **Tests** (Testing workspace) re-run scripted checks — screens, MIDI,
-DSP, audio, timing, resources — and write reports with expected and actual values.
+Start firmware, choose 5–120 seconds and **Record profile**, then play it normally. Optional WAV captures
+core output before global volume and playback buffering. Reports include queue gaps, short renders,
+JIT statistics and process CPU/memory. These measure different failures: zero core short renders alone
+does not prove uninterrupted playback. Stock V15 still has measured idle and single-note output gaps
+on the tested host; see the bundled emulation analysis. **Export** shows the report path. Power off first to switch
+between buffered worker playback and the direct worklet comparison backend.
 
-## Put firmware on your FM-1
+In PiP, right-click **Downloaded firmware >** and choose a library version or cached package to replace
+the current emulation. The submenu scrolls in small windows and marks the selected source. It includes
+locally mirrored shared-cache versions; Browse / sync retrieves other shared entries. This switches
+the local emulator and never flashes the connected FM-1.
 
-The **Device** panel detects the connected FM-1 and identifies its firmware. Before any flash, fBox checks the
-device identity, the package, the memory layout, the protected regions, the budget, the connection and your
-backup, and it asks you to approve that specific flash by typing `FLASH`. It never retries a failed write on its
-own. Read [recovery.md](recovery.md) first.
-
-## The assistant
-
-The assistant panel takes requests in plain language, reference images and screenshots. It works through the
-same tools as the editors, shows each step, lists the changes it made and can undo a whole turn. It uses a small
-local model (about 4 B parameters) through Ollama by default; larger local or network models can be added in
-Settings. Nothing is sent to a cloud service.
-
-## Documentation and changelog
-
-The fBox icon → Documentation shows these documents, the generated reference and the keyboard shortcuts in
-several visual styles. For your own project, the **Project docs** panel generates a manual, a quick-start pitch
-page, a controls card and how-to guides from your screens, instruments and navigation, and exports them as HTML,
-Markdown or PDF.
-
-## Sharing fBox
-
-File → Export customer copy writes a zip with the application, launcher, documentation and licence notices for
-someone else to install. It never contains your settings, credentials, servers, projects (unless you select
-them), backups, firmware library or models.
+See [the playback investigation](emulation-analysis.md) for website comparisons, measurements and
+remaining stock-patch/performance limitations.

@@ -1,0 +1,24 @@
+{
+  "ranAt": "2026-12-03T12:26:40.311Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "64-restart-scene.e2e.mjs",
+      "name": "PiP scene survives application restart",
+      "status": "PASS",
+      "durationMs": 30419,
+      "metrics": {
+        "before": 5599,
+        "after": 7360,
+        "bounds": {
+          "x": 920,
+          "y": 206,
+          "width": 511,
+          "height": 469
+        }
+      },
+      "error": null
+    }
+  ]
+}

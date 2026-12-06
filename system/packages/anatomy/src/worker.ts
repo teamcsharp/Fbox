@@ -18,7 +18,7 @@ const cfg = workerData as { cacheDir: string; wasmPath: string | null; cancel: S
 const cancel = new Int32Array(cfg.cancel);
 const engine = new AnatomyEngine({ cacheDir: cfg.cacheDir, wasmPath: cfg.wasmPath });
 
-const QUERIES = new Set(['list', 'resolveKey', 'summary', 'entities', 'allEntities', 'entity', 'search', 'chunks', 'files', 'sourceRead', 'callGraph', 'functions', 'strings', 'assets', 'regions', 'disassemble', 'compare', 'observe', 'drop', 'widgets', 'uiElements', 'assetPreview']);
+const QUERIES = new Set(['list', 'resolveKey', 'summary', 'entities', 'allEntities', 'systemGraph', 'entity', 'search', 'chunks', 'files', 'sourceRead', 'callGraph', 'functions', 'strings', 'assets', 'regions', 'disassemble', 'compare', 'observe', 'drop', 'widgets', 'uiElements', 'assetPreview']);
 
 parentPort!.on('message', (msg: Request) => {
   const { id, method, args } = msg;

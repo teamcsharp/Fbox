@@ -1,0 +1,19 @@
+{
+  "ranAt": "2026-12-03T00:16:26.203Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "56-portal-capture.e2e.mjs",
+      "name": "isolated Hub response retention",
+      "status": "PASS",
+      "durationMs": 9182,
+      "metrics": {
+        "captured": true,
+        "isolated": true,
+        "noHardwareFlash": true
+      },
+      "error": null
+    }
+  ]
+}

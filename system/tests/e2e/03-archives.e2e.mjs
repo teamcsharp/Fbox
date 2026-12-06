@@ -55,9 +55,15 @@ export const tests = {
       assert.equal(readFileSync(join(imp.data.path, 'src', 'user.c'), 'utf8'), 'int user(void){return 7;}\n');
       assert.ok(!existsSync(join(imp.data.path, 'backups')), 'backups must not be imported');
       assert.ok(!existsSync(join(imp.data.path, '.env')));
+      assert.equal(got.data.temporary,true);
+      assert.equal((await b.tool('project.list',{})).data.projects.length,0);
+      assert.equal((await b.tool('project.save',{})).ok,true);
       // fork
       const dup = await b.tool('project.duplicate', { name: 'Portable Synth Fork' });
       assert.equal(dup.ok, true, JSON.stringify(dup));
+      assert.equal((await b.tool('project.get',{})).data.temporary,true);
+      assert.equal((await b.tool('project.list',{})).data.projects.length,1);
+      assert.equal((await b.tool('project.save',{})).ok,true);
       const list = await b.tool('project.list', {});
       assert.equal(list.data.projects.length, 2);
       assert.notEqual(dup.data.id, imp.data.id);

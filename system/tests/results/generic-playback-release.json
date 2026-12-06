@@ -1,0 +1,10 @@
+{
+  "at": "2026-12-03T02:56:00.765Z",
+  "exeSha256": "75d18ae00a0c23f002ae191516d8517dbd6b5f856330574d4d2194d907b3837b",
+  "coreSha256": "a7fb8efbb07d43421a61551348e9f8c2f6c895306492bf09dc79bcbe04609053",
+  "shippedCoreSha256": "a7fb8efbb07d43421a61551348e9f8c2f6c895306492bf09dc79bcbe04609053",
+  "visibleWindowPid": 94728,
+  "gaplessAcceptance": "FAIL: idle 642, single-note 1289, continued-note 909 gaps in development windows",
+  "equivalence": "zero interpreter mismatches; exact stereo/LCD/flash hashes match",
+  "hardwareFlashed": false
+}

@@ -1,8 +1,7 @@
 /**
- * Types for the two Vite asset imports of this package (see assets.ts). Declared with patterns narrower
- * than vite/client's (`*?worker&url`, `*?url`) so they never collide with it if the shell references it.
+ * Types for Vite's worker/worklet URL imports and the emulator WASM asset (see assets.ts).
  */
-declare module '*.worklet.ts?worker&url' {
+declare module '*?worker&url' {
   const url: string;
   export default url;
 }

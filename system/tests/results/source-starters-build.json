@@ -1,0 +1,19 @@
+﻿{
+    "originalSourceE2E":  "PASS",
+    "nativeStarterE2E":  "PASS",
+    "rootUpdated":  true,
+    "sourceFiles":  2222,
+    "at":  "2026-12-02T07:58:00.5383578Z",
+    "typecheck":  "PASS",
+    "sha256":  "aa6fc4654714df82f523b85a5f2f12c85b5e12e7dfcf1d5ffa4256ecfb4dc478",
+    "templates":  [
+                      "h1",
+                      "Skiff",
+                      "Felucca",
+                      "CHOPPAH",
+                      "LOAF BREAKER",
+                      "JIANT FM"
+                  ],
+    "bytes":  356554140,
+    "portableMcp":  "PASS"
+}

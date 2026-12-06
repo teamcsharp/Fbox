@@ -6,8 +6,9 @@
  * undo/redo buttons and the save indicator — never the whole bar.
  */
 import { memo, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react';
+import { GlobalVolume } from '@fm1box/twin/ui';
 import { Check, CircleDot, FilePlus2, FolderOpen, Keyboard, Redo2, Save, Search, Settings, Undo2 } from 'lucide-react';
-import {
+import { 
   IconButton, Tabs, cx, formatKeys, getCommandsVersion, getDialog, isCommandEnabled, listCommands, listPanels, openContextMenu, runCommand,
   subscribeCommands, useDialog, useProjectMeta, useProjectSelector, type CommandDef, type MenuItem, type WorkspaceId,
 } from '@fm1box/editor/ui';
@@ -15,6 +16,7 @@ import { AppMenu } from './AppMenu';
 import { dock, panelsForWorkspace } from './dock';
 import { StatusArea } from './StatusArea';
 import { WORKSPACES, useShell } from './state';
+import {pickRequestTarget} from './RequestDialog';
 
 const MENUS = ['File', 'Edit', 'View', 'Help'] as const;
 
@@ -88,23 +90,26 @@ const QuickActions = memo(function QuickActions() {
       <IconButton label={`Save (${formatKeys('Mod+S')})`} data-testid="tb-save" disabled={!open} onClick={() => runCommand('shell.save')}><Save size={15} /></IconButton>
       <span className="fm-toolbar-sep" />
       <HistoryButtons />
+      <IconButton label="Request anything: click here, then click a target" data-testid="request-picker" onClick={pickRequestTarget}><CircleDot size={15}/></IconButton>
     </div>
   );
 });
 
+/** Show saved/checkpoint status while distinguishing an unsaved temporary project from a workspace project. */
 function ProjectTitle() {
+  const { temporary } = useProjectMeta();
   const name = useProjectSelector((p) => p.name, null as string | null);
   const dirty = useShell((s) => s.dirty);
   const saveError = useShell((s) => s.saveError);
   if (name === null) return <div className="fm-titlebar-project fm-muted" data-testid="project-title">No project open</div>;
-  const state = saveError ? 'error' : dirty ? 'dirty' : 'saved';
+  const state = saveError ? 'error' : temporary ? 'temporary' : dirty ? 'dirty' : 'saved';
   const title = saveError ? `Not saved: ${saveError}` : dirty ? 'Unsaved changes — autosave is pending' : 'All changes are saved to disk';
   return (
-    <div className="fm-titlebar-project" data-testid="project-title" data-save-state={state} title={title}>
+    <div className="fm-titlebar-project" data-testid="project-title" data-save-state={state} title={temporary ? 'Temporary working copy. Press Ctrl+S to keep it in the workspace and Recent before closing.' : title}>
       <span className="fm-ellipsis fm-titlebar-name" data-testid="project-name">{name}</span>
       <span className={cx('fm-save-state', `is-${state}`)} data-testid="save-state">
         {state === 'saved' ? <Check size={12} /> : <CircleDot size={12} />}
-        <span>{state === 'saved' ? 'Saved' : state === 'dirty' ? 'Unsaved' : 'Save failed'}</span>
+        <span>{state === 'temporary' ? 'Temporary' : state === 'saved' ? 'Saved' : state === 'dirty' ? 'Unsaved' : 'Save failed'}</span>
       </span>
     </div>
   );
@@ -124,16 +129,20 @@ const WorkspaceSwitcher = memo(function WorkspaceSwitcher() {
   );
 });
 
+/** Keep settings/help accessible on Welcome; show the command launcher only with an open project. */
 const RightButtons = memo(function RightButtons() {
+  const open = useProjectSelector(() => true, false);
   const dialogOpen = useDialog((s) => s.open?.id ?? null);
   const hasSettings = !!getDialog('runtime.settings');
   return (
     <div className="fm-titlebar-group">
-      <button type="button" className="fm-btn fm-btn-ghost fm-palette-button" data-testid="tb-palette" title={`Search commands, panels and dialogs (${formatKeys('Mod+K')})`} onClick={() => runCommand('shell.commandPalette')}>
+      {open && <button type="button" className="fm-btn fm-btn-ghost fm-palette-button" data-testid="tb-palette" title={`Search commands, panels and dialogs (${formatKeys('Mod+K')})`} onClick={() => runCommand('shell.commandPalette')}>
         <Search size={13} />
         <span>Commands</span>
         <kbd className="fm-kbd">{formatKeys('Mod+K')}</kbd>
-      </button>
+      </button>}
+      <button className="fm-btn fm-btn-ghost" title="Media links, stems, MIDI tracks and sheet music" onClick={()=>runCommand('music.open')}>Music</button>
+      <button className="fm-btn fm-btn-ghost" title="Compact always-on-top FM-1 player and Big Screen display" onClick={()=>runCommand('app.pip')}>PiP</button>
       <IconButton label="Keyboard shortcuts" title={`Keyboard shortcuts (${formatKeys('Mod+/')})`} data-testid="tb-shortcuts" active={dialogOpen === 'shell.shortcuts'} onClick={() => runCommand('shell.shortcuts')}><Keyboard size={15} /></IconButton>
       <IconButton
         label={hasSettings ? `Settings (${formatKeys('Mod+,')})` : 'Settings (the runtime package that provides the settings dialog is not loaded)'}
@@ -147,19 +156,21 @@ const RightButtons = memo(function RightButtons() {
   );
 });
 
-/** The window's title bar: app menu, File/Edit/View/Help menus, new/open/save and undo/redo, project name with save state, workspace tabs (Mod+1..7), status area, command palette, shortcuts and settings buttons. */
+/** Show project-only controls conditionally; keep application volume, menus, status and settings available on Welcome and across workspaces. */
 export const TitleBar = memo(function TitleBar() {
+  const open = useProjectSelector(() => true, false);
   return (
     <header className="fm-titlebar" data-testid="titlebar">
       <AppMenu />
       <MenuBar />
-      <span className="fm-toolbar-sep" />
+      {open && <><span className="fm-toolbar-sep" />
       <QuickActions />
       <span className="fm-toolbar-sep" />
-      <ProjectTitle />
-      <div className="fm-titlebar-center"><WorkspaceSwitcher /></div>
+      <ProjectTitle /></>}
+      <div className="fm-titlebar-center">{open && <WorkspaceSwitcher />}</div>
       <StatusArea />
       <RightButtons />
+      <GlobalVolume />
     </header>
   );
 });

@@ -279,7 +279,7 @@ export function NumberInput(props: NumberInputProps) {
 }
 
 /** One entry of a {@link Select}. */
-export interface SelectOption<T extends string = string> { value: T; label: string; disabled?: boolean }
+export interface SelectOption<T extends string = string> { value: T; label: string; disabled?: boolean; group?: string }
 /** Props of {@link Select}: native select attributes (pass `title` / `aria-label`) plus typed options. */
 export interface SelectProps<T extends string = string> extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange'> {
   value: T;
@@ -288,14 +288,13 @@ export interface SelectProps<T extends string = string> extends Omit<SelectHTMLA
   /** Called with the chosen option's value (typed as `T`). */
   onChange: (value: T) => void;
 }
-/** Native drop-down in the kit style with a typed value. The `title` tooltip should say what is being chosen. */
+/** Native drop-down with typed values and optional labeled option groups. Group headings cannot be selected; tooltips describe the action. */
 export function Select<T extends string = string>({ value, options, onChange, className, title, ...rest }: SelectProps<T>) {
+  const blocks:Array<{group?:string;items:SelectOption<T>[]}> = [];
+  for(const option of options){const item=typeof option==='string'?{value:option,label:option}:option;let block=blocks.at(-1);if(!block||block.group!==item.group){block={group:item.group,items:[]};blocks.push(block);}block.items.push(item);}
   return (
     <select className={cx('fm-select', className)} title={title} value={value} onChange={(e) => onChange(e.target.value as T)} {...rest}>
-      {options.map((o) => {
-        const opt = typeof o === 'string' ? { value: o, label: o } : o;
-        return <option key={opt.value} value={opt.value} disabled={opt.disabled}>{opt.label}</option>;
-      })}
+      {blocks.map((block,index)=>{const entries=block.items.map(opt=><option key={opt.value} value={opt.value} disabled={opt.disabled}>{opt.label}</option>);return block.group?<optgroup key={index} label={block.group}>{entries}</optgroup>:entries;})}
     </select>
   );
 }
@@ -345,10 +344,10 @@ export interface TabsProps<T extends string = string> {
   /** Names the tab list for screen readers. */
   'aria-label'?: string;
 }
-/** Horizontal tab strip (`role="tablist"`; each tab carries `data-tab={id}` for tests). Renders only the strip, not the tab content. */
+/** Horizontal tab strip with stable tab IDs and accessible selection. Renders only headers; desktop wheel navigation scrolls overflowing headers without changing selection. */
 export function Tabs<T extends string = string>({ tabs, active, onChange, className, ...rest }: TabsProps<T>) {
   return (
-    <div className={cx('fm-tabs', className)} role="tablist" aria-label={rest['aria-label']}>
+    <div className={cx('fm-tabs', className)} role="tablist" aria-label={rest['aria-label']} title="Scroll the mouse wheel to browse overflowing tabs; click a tab to open it">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -514,6 +513,8 @@ export interface TreeProps {
   onKeyDown?: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
   /** Ids of nodes that start collapsed (read once on mount). */
   defaultCollapsed?: readonly string[];
+  /** Collapse newly discovered branches at/under this depth, preserving later user toggles during asynchronous population. */
+  collapseNewBranchesAtDepth?: number;
   className?: string;
   'aria-label'?: string;
 }
@@ -527,6 +528,14 @@ interface FlatRow { node: TreeNode; depth: number; parent: string | null; hasChi
 export function Tree(props: TreeProps) {
   const { nodes, selectedId, onSelect, onActivate, onContextMenu, editingId, onRename, onRenameCancel, onMove } = props;
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(props.defaultCollapsed ?? []));
+  const seenBranches=useRef(new Set<string>());
+  useLayoutEffect(()=>{
+    if(props.collapseNewBranchesAtDepth===undefined)return;
+    const added:string[]=[];
+    /** Visit each branch once so later project updates preserve the user's expansion choices. */
+    const visit=(items:TreeNode[],depth:number)=>{for(const item of items){if(item.children){if(!seenBranches.current.has(item.id)){seenBranches.current.add(item.id);if(depth>=props.collapseNewBranchesAtDepth!)added.push(item.id);}visit(item.children,depth+1);}}};
+    visit(nodes,0);if(added.length)setCollapsed(previous=>new Set([...previous,...added]));
+  },[nodes,props.collapseNewBranchesAtDepth]);
   const [drop, setDrop] = useState<{ id: string; where: 'before' | 'after' } | null>(null);
   const dragId = useRef<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -682,6 +691,8 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 export interface ModalProps {
   /** Header text; when undefined no header (and no close button) is rendered. */
   title?: ReactNode;
+  /** Optional controls between the title and Close; each control must provide accessible help. */
+  headerActions?: ReactNode;
   children: ReactNode;
   /** Button row at the bottom (put the primary action last). */
   footer?: ReactNode;
@@ -707,7 +718,7 @@ export interface ModalProps {
  * inside. Key presses never reach the global shortcut listener. Escape / backdrop / close button call
  * `onClose` only when `dismissable` (backdrop also requires `closeOnBackdrop`).
  */
-export function Modal({ title, children, footer, onClose, width, height, dismissable = true, closeOnBackdrop = true, danger, className, testId, placement = 'center' }: ModalProps) {
+export function Modal({ title, headerActions, children, footer, onClose, width, height, dismissable = true, closeOnBackdrop = true, danger, className, testId, placement = 'center' }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -748,6 +759,7 @@ export function Modal({ title, children, footer, onClose, width, height, dismiss
         {title !== undefined ? (
           <div className="fm-modal-header">
             <div className="fm-modal-title">{title}</div>
+            {headerActions}
             {dismissable && onClose ? (
               <button type="button" className="fm-btn fm-btn-icon fm-btn-ghost" aria-label="Close" title="Close (Esc)" onClick={onClose}><X size={14} /></button>
             ) : null}

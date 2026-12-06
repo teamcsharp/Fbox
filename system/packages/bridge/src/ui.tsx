@@ -788,6 +788,14 @@ export function DeployTab({ firmwareId }: { firmwareId: string }) {
 /** Dialog id of the one-click flash dialog. The hub (cards, list rows, workbench) and the shell open it by this id. */
 export const FLASH_DIALOG = 'bridge.flash';
 
+/** Open the real Firmware Hub in its isolated desktop browser; show network/load errors without starting a flash. */
+function FirmwareHubPortalButton() {
+  const [busy,setBusy]=useState(false);
+  /** Launch/focus the portal; MIDI permission and installation remain explicit actions inside that window. */
+  const open=async()=>{setBusy(true);try{const result=await invokeTool('hub.portal.open',{});if(!result.ok)toast.error('Firmware Hub could not open',result.error.message);}finally{setBusy(false);}};
+  return <Button disabled={busy} variant="ghost" data-testid="firmware-hub-portal" aria-label="Open The Firmware Hub website" title="The Firmware Hub: browse the real website, connect your FM-1 and use its Install buttons in a separate fBox window" onClick={()=>void open()}><strong style={{fontSize:11}}>FH</strong></Button>;
+}
+
 /** What the operator asked to flash: a hub firmware (optionally one version) or a local file. */
 export interface FlashTarget {
   /** Hub library / catalogue id; null for a simulator package chosen directly. */
@@ -1262,7 +1270,7 @@ let registered = false;
 
 /** Register the one-click flash dialog, the Device panel, the Deploy workbench tab, the extraction dialog and the Web MIDI renderer services. */
 export function registerBridgeUi(): void {
-  registerDialog(FLASH_DIALOG, { title: 'Flash firmware to FM-1', component: FlashDialog, width: 640 });
+  registerDialog(FLASH_DIALOG, { title: 'Flash firmware to FM-1', component: FlashDialog, width: 640, headerActions:<FirmwareHubPortalButton/> });
   registerPanel({ id: 'bridge.device', title: 'Device', component: DevicePanel, location: 'right', workspaces: ['deployment'], order: 20 });
   registerWorkbenchTab({ id: 'bridge.deploy', title: 'Deploy', order: 60, component: DeployTab, appliesTo: (fw) => fw.capability !== 'docs-only' });
   registerRomHelperUi();

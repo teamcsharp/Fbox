@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LiveValueHub, liveValues, subscribeLiveValues, type LiveUpdate } from './live.ts';
+import { LiveValueHub, liveValues, subscribeLiveValues, observeTwinControl, getTwinControlObservation, subscribeTwinControls, type LiveUpdate } from './live.ts';
+
+it('publishes stable control snapshots, isolates observer failures, unsubscribes and clears observations',()=>{
+  let calls=0;const unsubscribe=subscribeTwinControls(()=>{calls++;});const throwing=subscribeTwinControls(()=>{throw new Error('observer');});
+  observeTwinControl({controlId:'encoder.0',label:'SELECT',action:'turn',value:1});const value=getTwinControlObservation();
+  expect(value?.label).toBe('SELECT');expect(getTwinControlObservation()).toBe(value);expect(calls).toBe(1);
+  unsubscribe();throwing();observeTwinControl(null);expect(calls).toBe(1);expect(getTwinControlObservation()).toBeNull();
+});
 
 /** A hub on a manual clock with manual timers. */
 function rig() {

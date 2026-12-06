@@ -17,7 +17,9 @@ import {
 } from '@fm1box/editor/ui';
 import { buildDocModel, docCounts, filterDoc, type DocKind, type DocModel } from './model';
 import { PROJECT_DOC_KINDS, type ProjectDocKind } from './project';
-import { BASE_CSS, defaultStyleFor, getDocStyle, listDocStyles } from './styles';
+import { BASE_CSS, defaultStyleFor, getDocStyle, listDocStyles, registerDocProfile } from './styles';
+import type {DocProfile} from './profiles';
+import {DocumentationStyleLibrary} from './StyleLibrary';
 
 export { registerDocStyle, listDocStyles, getDocStyle, defaultStyleFor, type DocStyle, type DocStyleProps } from './styles';
 
@@ -101,6 +103,8 @@ export interface DocViewProps {
 /** Interactive viewer: style switcher, search, version filter, outline, copy and export. */
 export function DocView({ doc, source, images, toolbarStart, toolbarEnd, status, testId, outline = true }: DocViewProps) {
   const [style, setStyle] = useState(() => storedStyle(doc.kind));
+  const [,refreshProfiles]=useState(0);
+  useEffect(()=>{let active=true;void callTool<{profiles:DocProfile[];projectStyle?:string}>('docs.styles',{}).then(r=>{if(!active)return;r.profiles.forEach(registerDocProfile);refreshProfiles(n=>n+1);if(source?.type==='project'&&r.projectStyle)setStyle(r.projectStyle);}).catch(()=>undefined);return()=>{active=false;};},[doc.id,doc.markdown]);
   const [query, setQuery] = useState('');
   const [version, setVersion] = useState('');
   const [lastExport, setLastExport] = useState<string | null>(null);
@@ -140,6 +144,7 @@ export function DocView({ doc, source, images, toolbarStart, toolbarEnd, status,
     <div className="fmdv" data-testid={testId} data-doc-id={doc.id} data-doc-kind={doc.kind} data-style={def.id}>
       <div className="fmdv-toolbar">
         {toolbarStart}
+        <Button title="Browse, edit, preview, import and export reusable documentation styles and the standalone viewer package" onClick={()=>useDialog.getState().show('docs.styles')}>Style library</Button>
         <Select
           value={def.id}
           data-testid="docs-style"
@@ -421,6 +426,8 @@ export function ProjectDocsPanel() {
 
 /** Register the docs dialogs, panels and commands. */
 export function registerDocsUi(): void {
+  registerDialog('docs.styles',{title:'Documentation styles',component:DocumentationStyleLibrary,width:1300,height:880});
+  registerCommand({id:'docs.openStyles',title:'Documentation styles',group:'Help',run:()=>useDialog.getState().show('docs.styles')});
   registerDialog('docs.changelog', { title: 'Changelog', component: ChangelogViewer, width: 1280, height: 860 });
   registerDialog('docs.browser', { title: 'Documentation', component: DocsBrowser, width: 1320, height: 880 });
   registerPanels([

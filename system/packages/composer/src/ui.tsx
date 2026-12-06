@@ -13,6 +13,9 @@ import {
   type BadgeTone,
 } from '@fm1box/editor/ui';
 import { readComposition, type CompositionElement, type Conflict } from './model.ts';
+import { inspectStarterProject } from './starters';
+import { SourceWorkspace } from './SourceWorkspace';
+import { FirmwareSystemMap } from './SystemMap';
 
 /** Stylesheet of the composer panels (injected once by the shell). */
 export const composerCss = `
@@ -157,6 +160,8 @@ export function OriginalField({ element, onSave }: { element: CompositionElement
 /** Composer board: favourites, element browser, composition with conflicts, licences, budget and verification. */
 export function ComposerPanel() {
   const project = useProject();
+  const [sourceMode,setSourceMode] = useState(true);
+  const sourceStarter = project?.settings.starter as {kind?:string;analysisKey?:string;analysisStale?:boolean} | undefined;
   const comp = useMemo(() => (project ? readComposition(project.settings).composition : null), [project]);
   const analyses = useTool<{ analyses: AnalysisRow[] }>(project ? 'composer.analyses' : null, {}, [project?.id]);
   const [fwKey, setFwKey] = useState<string | null>(null);
@@ -168,16 +173,20 @@ export function ComposerPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [verify, setVerify] = useState<VerifyResult | null>(null);
   const [gen, setGen] = useState<{ files: string[]; problems: string[]; notes: string[] } | null>(null);
-  const elements = useTool<ElementsResult>(fwKey ? 'composer.elements' : null, { key: fwKey, kind: kind || undefined, query: query || undefined, limit: 40 }, [fwKey, kind, query]);
+  const elementRequest = useTool<ElementsResult>(fwKey ? 'composer.elements' : null, { key: fwKey, kind: kind || undefined, query: query || undefined, limit: 40 }, [fwKey, kind, query]);
+  const elements = {...elementRequest, data: elementRequest.data?.key === fwKey ? elementRequest.data : undefined};
   const plan = useTool<Record<string, any>>(fwKey && selected ? 'composer.plan' : null, { key: fwKey, entityId: selected }, [fwKey, selected]);
   const analysis = useTool<AnalyzeResult>(project && comp?.elements.length ? 'composer.analyze' : null, {}, [project?.id, JSON.stringify(comp?.elements.map((e) => [e.id, e.prefix, e.mode])), comp?.resolutions.length, project?.controlMap.length]);
   const library = useTool<{ items: Array<{ id: string; name: string; packages?: Array<{ version: string; present: boolean }> }> }>(project ? 'hub.library' : null, {}, [project?.id]);
   const list = analyses.data?.analyses ?? [];
   const favs = list.filter((a) => comp?.favourites.includes(a.firmwareId));
   const notAnalysed = (library.data?.items ?? []).filter((i) => !list.some((a) => a.firmwareId === i.id));
-  useEffect(() => { if (!fwKey && list.length) setFwKey((favs[0] ?? list.find((a) => a.hasSource) ?? list[0])!.key); }, [list.length]);
+  useEffect(() => { if (!fwKey && list.length && sourceStarter?.kind !== 'source') setFwKey((favs[0] ?? list.find((a) => a.hasSource) ?? list[0])!.key); }, [list.length]);
+  useEffect(()=>{setSourceMode(true);setFwKey(null);setSelected(null);},[project?.id]);
+  useEffect(()=>{if(sourceStarter?.analysisKey)setFwKey(sourceStarter.analysisKey);},[sourceStarter?.analysisKey]);
 
   if (!project) return <EmptyState icon={<Blocks size={20} />} title="No project open">Open or create a project to compose firmware from analysed firmwares.</EmptyState>;
+  if(sourceStarter?.kind==='source' && sourceMode) return <SourceWorkspace key={project.id} onDissect={()=>{setSourceMode(false);analyses.reload();}}/>;
 
   const run = async (label: string, f: () => Promise<void>): Promise<void> => {
     setBusy(label);
@@ -205,6 +214,12 @@ export function ComposerPanel() {
       <div className="cmp-col" data-testid="composer-favourites">
         <div className="cmp-head"><Star size={14} /> Firmwares <span className="cmp-grow" /><Button variant="ghost" icon={<RefreshCw size={12} />} onClick={() => analyses.reload()} title="Reload the analysed firmware list (composer.analyses)" aria-label="Reload firmware list" /></div>
         <div className="cmp-scroll">
+          {sourceStarter?.kind==='source' ? <><Button onClick={()=>setSourceMode(true)}>Edit original source</Button>{sourceStarter.analysisStale?<p className="cmp-muted">Source needs analysis. Open the source editor and choose Analyse &amp; dissect.</p>:null}</> : null}
+          {project.settings.starter && sourceStarter?.kind!=='source' ? <section className="cmp-section" data-testid="starter-inspection">
+            <h4>Starter anatomy</h4>
+            <p className="cmp-muted">Editable fBox-native design. Inspect its widgets, bindings, DSP and provenance below; edit in Screens or DSP. Analyse the original firmware in Anatomy to compare or compose its source elements.</p>
+            <details><summary title="Show the current design, including your edits">Inspect starter contents</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 10 }}>{JSON.stringify(inspectStarterProject(project), null, 2)}</pre></details>
+          </section> : null}
           {analyses.loading && !list.length ? <ProgressBar value={null} label="Loading analyses…" /> : null}
           {!list.length && !analyses.loading ? <EmptyState title="Nothing analysed">Analyse a firmware in the Anatomy workspace first.</EmptyState> : null}
           {[...favs, ...list.filter((a) => !favs.includes(a))].map((a) => (
@@ -360,6 +375,7 @@ export function ComposeTab({ firmwareId }: { firmwareId: string }) {
 
 /** Register the composer board (deployment workspace, centre) and the Firmware Workbench tab "Compose". */
 export function registerComposerUi(): void {
+  registerPanels([{id:'composer.system',title:'Firmware map',component:FirmwareSystemMap,location:'center',workspaces:'*',order:80}]);
   registerPanels([{ id: 'composer.board', title: 'Composer', component: ComposerPanel, location: 'center', workspaces: ['deployment'], order: 10 }]);
   registerWorkbenchTab({ id: 'composer.extract', title: 'Compose', order: 60, component: ComposeTab, appliesTo: (fw) => fw.kind !== 'link-only' });
 }

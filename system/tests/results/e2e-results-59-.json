@@ -1,0 +1,181 @@
+{
+  "ranAt": "2026-12-03T02:03:35.524Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "59-diagnostics.e2e.mjs",
+      "name": "terminal and live firmware profiles",
+      "status": "PASS",
+      "durationMs": 68018,
+      "metrics": {
+        "profiles": [
+          {
+            "label": "Stock V15",
+            "playback": {
+              "queuedFrames": 0,
+              "targetFrames": 8192,
+              "bufferMs": 185.75963718820861,
+              "gaps": 615,
+              "missingFrames": 78720,
+              "worstRenderMs": 267.605
+            },
+            "perf": {
+              "load": 0.48611658811569214,
+              "loadWorst": 0.4341093599796295,
+              "underruns": 0,
+              "starved": 0,
+              "overloads": 40,
+              "throttled": 0,
+              "clipped": 0,
+              "emulatedMs": 8309,
+              "framesRendered": 351744,
+              "lateEvents": 0,
+              "droppedEvents": 0,
+              "recDropped": 0,
+              "outputLatencyMs": 52.00000000000001,
+              "inputLatencyMs": 211.88208616780045,
+              "roundTripMs": 263.8820861678005,
+              "overloaded": false,
+              "halted": false,
+              "cpu1Fault": false,
+              "audioStarted": true
+            }
+          },
+          {
+            "label": "Bodhi",
+            "playback": {
+              "queuedFrames": 2048,
+              "targetFrames": 2048,
+              "bufferMs": 46.439909297052154,
+              "gaps": 1,
+              "missingFrames": 128,
+              "worstRenderMs": 54.695
+            },
+            "perf": {
+              "load": 0.3953414857387543,
+              "loadWorst": 0.32041409611701965,
+              "underruns": 0,
+              "starved": 0,
+              "overloads": 4,
+              "throttled": 0,
+              "clipped": 0,
+              "emulatedMs": 10809,
+              "framesRendered": 821760,
+              "lateEvents": 0,
+              "droppedEvents": 0,
+              "recDropped": 0,
+              "outputLatencyMs": 52.00000000000001,
+              "inputLatencyMs": 72.56235827664399,
+              "roundTripMs": 124.562358276644,
+              "overloaded": false,
+              "halted": false,
+              "cpu1Fault": false,
+              "audioStarted": true
+            }
+          },
+          {
+            "label": "felucca-1.8.4",
+            "playback": {
+              "queuedFrames": 1920,
+              "targetFrames": 2048,
+              "bufferMs": 46.439909297052154,
+              "gaps": 5,
+              "missingFrames": 640,
+              "worstRenderMs": 59.855
+            },
+            "perf": {
+              "load": 0.46948277950286865,
+              "loadWorst": 0.5116289258003235,
+              "underruns": 0,
+              "starved": 0,
+              "overloads": 2,
+              "throttled": 0,
+              "clipped": 0,
+              "emulatedMs": 10698,
+              "framesRendered": 1288704,
+              "lateEvents": 0,
+              "droppedEvents": 0,
+              "recDropped": 0,
+              "outputLatencyMs": 52.00000000000001,
+              "inputLatencyMs": 72.56235827664399,
+              "roundTripMs": 124.562358276644,
+              "overloaded": false,
+              "halted": false,
+              "cpu1Fault": false,
+              "audioStarted": true
+            }
+          },
+          {
+            "label": "sloop-2.8.5",
+            "playback": {
+              "queuedFrames": 8192,
+              "targetFrames": 8192,
+              "bufferMs": 185.75963718820861,
+              "gaps": 21,
+              "missingFrames": 2688,
+              "worstRenderMs": 59.04
+            },
+            "perf": {
+              "load": 0.5162330269813538,
+              "loadWorst": 0.4427226483821869,
+              "underruns": 0,
+              "starved": 0,
+              "overloads": 5,
+              "throttled": 0,
+              "clipped": 0,
+              "emulatedMs": 10980,
+              "framesRendered": 1772544,
+              "lateEvents": 0,
+              "droppedEvents": 0,
+              "recDropped": 0,
+              "outputLatencyMs": 52.00000000000001,
+              "inputLatencyMs": 211.88208616780045,
+              "roundTripMs": 263.8820861678005,
+              "overloaded": false,
+              "halted": false,
+              "cpu1Fault": false,
+              "audioStarted": true
+            }
+          },
+          {
+            "label": "dinghy-0.6.1",
+            "playback": {
+              "queuedFrames": 1664,
+              "targetFrames": 2048,
+              "bufferMs": 46.439909297052154,
+              "gaps": 0,
+              "missingFrames": 0,
+              "worstRenderMs": 65.375
+            },
+            "perf": {
+              "load": 0.17264705896377563,
+              "loadWorst": 0,
+              "underruns": 0,
+              "starved": 0,
+              "overloads": 2,
+              "throttled": 0,
+              "clipped": 0,
+              "emulatedMs": 10276,
+              "framesRendered": 2213376,
+              "lateEvents": 0,
+              "droppedEvents": 0,
+              "recDropped": 0,
+              "outputLatencyMs": 52.00000000000001,
+              "inputLatencyMs": 72.56235827664399,
+              "roundTripMs": 124.562358276644,
+              "overloaded": false,
+              "halted": false,
+              "cpu1Fault": false,
+              "audioStarted": true
+            }
+          }
+        ],
+        "shellCapture": true,
+        "cancellation": true,
+        "backendComparison": true
+      },
+      "error": null
+    }
+  ]
+}

@@ -6,7 +6,7 @@ version: 0.1.0
 
 # fBox API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2573 of 3400 exports are documented (75.7%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2691 of 3543 exports are documented (76%).
 
 ## @fm1box/agent
 
@@ -1218,7 +1218,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **mapControlConstant** (function) — Map a control constant from firmware source (\`BTN\_PLAY\`, \`B\_OCTDN\`, \`EN\_K1\`, \`ENC\_PRESETS\`) to a hardware control id.
   `function mapControlConstant(name: string, controls: ImportOptions['controls']):`
 
-- **planImport** (function) — Plan the editable reconstruction of a source-available firmware in a project (instruments, screen stubs, control mappings) as one command.
+- **planImport** (function) — Plan source-backed instruments (including explicitly labeled candidates), screen stubs and controls. Existing instrument references are preserved; candidate classification is retained in provenance and is not a playback guarantee.
   `function planImport(summary: AnalysisSummary, entities: readonly Entity[], project: Project, opts: ImportOptions):`
 
 ### packages/anatomy/src/semantic.ts
@@ -1838,9 +1838,6 @@ Exported functions, types and constants of every package, with their docstrings 
 - **FlashMode** (type) — _undocumented_
   `type FlashMode`
 
-- **fullRestorePhrase** (function) — The phrase the operator must type for a full restore; it names the device so it cannot be reused blindly.
-  `function fullRestorePhrase(deviceIdentity: string | null): string`
-
 - **BackupFacts** (interface) — _undocumented_
   `interface BackupFacts`
 
@@ -1948,6 +1945,32 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **analyzeImage** (const) — _undocumented_
   `analyzeImage`
+
+### packages/bridge/src/oneclick.ts
+
+- **OneClickTool** (type) — The tools a one-click claim can approve.
+  `type OneClickTool`
+
+- **OneClickClaim** (interface) — What one Flash click approves.
+  `interface OneClickClaim`
+
+- **ONE\_CLICK\_TTL\_MS** (const) — A claim expires this long after the click (the approval request follows the click within milliseconds).
+  `const ONE_CLICK_TTL_MS`
+
+- **armOneClickApproval** (function) — Arm the approval for ONE flash call the operator just clicked. Returns the nonce to put in the tool input as \`approvalNonce\`. Call it in the click handler, immediately before invoking the tool.
+  `function armOneClickApproval(c: Omit<OneClickClaim, 'nonce' | 'armedAt'>, now: number = Date.now()): string`
+
+- **disarmOneClickApproval** (function) — Drop a claim that was not used (the call failed before asking, or the dialog closed).
+  `function disarmOneClickApproval(nonce: string): void`
+
+- **armedOneClickApprovals** (function) — Number of armed, unexpired claims (tests and diagnostics).
+  `function armedOneClickApprovals(now: number = Date.now()): number`
+
+- **ApprovalRequestLike** (interface) — The parts of an \`approval:request\` the match looks at.
+  `interface ApprovalRequestLike`
+
+- **claimOneClickApproval** (function) — If \`request\` is exactly the flash call a Flash click armed, consume that claim and return it (the caller then answers the request with "approved"); otherwise return null. A request carrying an armed nonce but anything else (other tool, package, hash, device or simulator) also consumes the claim, so it can never be used afterwards.
+  `function claimOneClickApproval(request: ApprovalRequestLike, now: number = Date.now()): OneClickClaim | null`
 
 ### packages/bridge/src/package.ts
 
@@ -2777,7 +2800,49 @@ Exported functions, types and constants of every package, with their docstrings 
 - **DeployTab** (function) — Workbench tab: pick a library package of this firmware, check it against the connected device, hand it to the Device panel.
   `function DeployTab({ firmwareId }: { firmwareId: string })`
 
-- **registerBridgeUi** (function) — Register the Device panel, the Deploy workbench tab, the extraction dialog and the Web MIDI renderer services.
+- **FLASH\_DIALOG** (const) — Dialog id of the one-click flash dialog. The hub (cards, list rows, workbench) and the shell open it by this id.
+  `const FLASH_DIALOG`
+
+- **FlashTarget** (interface) — What the operator asked to flash: a hub firmware (optionally one version) or a local file.
+  `interface FlashTarget`
+
+- **ResolvedPackage** (interface) — The package the dialog resolved for the target.
+  `interface ResolvedPackage`
+
+- **FlashPhase** (type) — Phases of the dialog.
+  `type FlashPhase`
+
+- **FlashDialogState** (interface) — State of the one-click flash dialog (zustand, so it survives closing and reopening while a flash runs).
+  `interface FlashDialogState`
+
+- **useFlashDialog** (const) — Store of the one-click flash dialog.
+  `const useFlashDialog`
+
+- **ONE\_CLICK\_CONFIRMS** (const) — Operator statements the click on Flash makes (shown next to the button). fBox cannot measure them; the Device panel keeps them as separate checkboxes for power users.
+  `const ONE_CLICK_CONFIRMS`
+
+- **openFlashDialog** (function) — Open the one-click flash dialog: with a target it starts checking at once; without one it shows the picker.
+  `function openFlashDialog(target?: FlashTarget | null): void`
+
+- **simKeyFor** (function) — The simulator package that stands in for a hub firmware in rehearsal (synthetic, never flashable to hardware): stock V15/V16, Felucca, Skiff, FM1 Open, or "other firmware".
+  `function simKeyFor(t: FlashTarget): string`
+
+- **riskLine** (function) — The one-line route/risk statement the dialog shows (plain language).
+  `function riskLine(plan: FlashPlan | null | undefined):`
+
+- **blockedReason** (function) — Plain-language reason a preflight refuses, for the dialog.
+  `function blockedReason(g: GateView): string | null`
+
+- **fallbackFor** (function) — The stock-version fallback after a refused stock flash on an equal-head updater (Skiff, Felucca \< 1.7).
+  `function fallbackFor(o: FlashOutcome | null, gates: GateView | null, pkg: ResolvedPackage | null, target: FlashTarget | null, items: PickablePackage[], sim: SimInfo | null): FlashDialogState['fallback']`
+
+- **flashDialogActions** (const) — Actions of the one-click flash dialog. Every device contact is a tool call; the only write is \`flash()\`.
+  `const flashDialogActions`
+
+- **FlashDialog** (function) — The one-click flash dialog (id {@link FLASH\_DIALOG}): device + firmware + one line of risk + Flash.
+  `function FlashDialog({ props }: { props?: { target?: FlashTarget } })`
+
+- **registerBridgeUi** (function) — Register the one-click flash dialog, the Device panel, the Deploy workbench tab, the extraction dialog and the Web MIDI renderer services.
   `function registerBridgeUi(): void`
 
 ### packages/bridge/src/webmidi.ts
@@ -3816,6 +3881,16 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ## @fm1box/composer
 
+### packages/composer/src/SourceWorkspace.tsx
+
+- **SourceWorkspace** (function) — Original source editor. Saves keep previous versions; analysis never executes upstream scripts.
+  `function SourceWorkspace({onDissect}:{onDissect:()=>void})`
+
+### packages/composer/src/SystemMap.tsx
+
+- **FirmwareSystemMap** (function) — Inspect the current firmware source graph alongside playback; runtime input and inferred handlers remain distinct.
+  `function FirmwareSystemMap()`
+
 ### packages/composer/src/adapters.ts
 
 - **GeneratedFile** (interface) — A file the generator wants in the project: generated text, or a byte-identical copy of a file of an analysed tree.
@@ -3855,6 +3930,14 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **uniquePrefix** (function) — A C identifier prefix for a new element, unique among \`taken\`.
   `function uniquePrefix(seed: string, taken: Iterable<string>): string`
+
+### packages/composer/src/control-follow.ts
+
+- **ControlNode** (interface) — Source node subset used to suggest input handlers without claiming a runtime call trace.
+  `interface ControlNode`
+
+- **controlCandidates** (function) — Rank explicit mapping targets first, then source-handler naming evidence. Empty means no known match.
+  `function controlCandidates(nodes:ControlNode[],input:{controlId:string;label:string},references:string[]=[]):Array<{id:string;reason:string}>`
 
 ### packages/composer/src/extract.ts
 
@@ -4044,6 +4127,20 @@ Exported functions, types and constants of every package, with their docstrings 
 - **registerComposerTools** (function) — Register the composer.\* tools; returns the service.
   `function registerComposerTools(registry: ToolRegistry, host: HostServices, options: ComposerOptions = {}): ComposerService`
 
+### packages/composer/src/starters.ts
+
+- **STARTER\_TEMPLATES** (const) — Offline starter catalogue. These are native designs, not copied engines or recovered firmware.
+  `const STARTER_TEMPLATES`
+
+- **createStarterProject** (function) — Create a complete independent project; all graphs, widgets and control bindings remain editable.
+  `function createStarterProject(templateId: string, name: string): Project`
+
+- **createStudioDemo** (function) — Complete native demo: playable DSP, parameter mappings, screen flow and animated transitions.
+  `function createStudioDemo(name='fBox studio demo'):Project`
+
+- **inspectStarterProject** (function) — Dissect the current editable design, including any edits made since template creation.
+  `function inspectStarterProject(project: Project)`
+
 ### packages/composer/src/ui.tsx
 
 - **composerCss** (const) — Stylesheet of the composer panels (injected once by the shell).
@@ -4146,6 +4243,11 @@ Exported functions, types and constants of every package, with their docstrings 
   `function mapControlName(constant: string, controls: ReadonlyArray<{ id: string; type: string; label: string }>): string | null`
 
 ## @fm1box/docs
+
+### packages/docs/src/StyleLibrary.tsx
+
+- **DocumentationStyleLibrary** (function) — Manage portable documentation styles with live previews, project application and data/package exports. Style changes affect presentation only. Preview content can be replaced with any unrelated product's Markdown.
+  `function DocumentationStyleLibrary()`
 
 ### packages/docs/src/app-docs.ts
 
@@ -4419,6 +4521,9 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/docs/src/node.ts
 
+- **saveDocProfile** (function) — Persist a reusable style without executable CSS, scripts or external assets.
+  `function saveDocProfile(host:HostServices,input:unknown):DocProfile`
+
 - **DocsToolOptions** (interface) — Options for registerDocsTools (tests inject fakes).
   `interface DocsToolOptions`
 
@@ -4441,6 +4546,34 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **validateExportPath** (function) — Validate a requested export path: absolute, with the expected extension, no traversal, inside one of the approved roots. Returns the normalised path or an error message.
   `function validateExportPath(path: string, roots: readonly string[], ext: 'html' | 'md' | 'pdf'):`
+
+### packages/docs/src/portable.tsx
+
+- **DocumentationOptions** (interface) — _undocumented_
+  `interface DocumentationOptions`
+
+- **createDocumentationViewer** (function) — Mount documentation for any product; returns update, exportHtml and destroy lifecycle methods.
+  `function createDocumentationViewer(element:HTMLElement,initial:DocumentationOptions)`
+
+- **buildDocModel** (const) — _undocumented_
+  `buildDocModel`
+
+- **registerDocProfile** (const) — _undocumented_
+  `registerDocProfile`
+
+- **listDocStyles** (const) — _undocumented_
+  `listDocStyles`
+
+- **DocProfile** (const) — _undocumented_
+  `DocProfile`
+
+### packages/docs/src/profiles.ts
+
+- **DocProfile** (const) — _undocumented_
+  `const DocProfile`
+
+- **assimilateDocProfile** (function) — Infer a reusable presentation profile from document headings and constrained CSS tokens. Returns editable values and evidence, not a pixel-perfect clone; never copies scripts, assets or executable CSS.
+  `function assimilateDocProfile(id:string,name:string,sourceUrl:string,text:string):DocProfile`
 
 ### packages/docs/src/project.ts
 
@@ -4478,6 +4611,9 @@ Exported functions, types and constants of every package, with their docstrings 
   `function generateProjectDoc(kind: ProjectDocKind, input: ProjectDocInput): GeneratedDoc`
 
 ### packages/docs/src/styles.tsx
+
+- **registerDocProfile** (function) — Register a validated data-only custom style in either the renderer or HTML exporter.
+  `function registerDocProfile(input:unknown):void`
 
 - **DocStyleProps** (interface) — Props every style component receives.
   `interface DocStyleProps`
@@ -4700,7 +4836,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **SelectProps** (interface) — Props of {@link Select}: native select attributes (pass \`title\` / \`aria-label\`) plus typed options.
   `interface SelectProps<T extends string = string> extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange'>`
 
-- **Select** (function) — Native drop-down in the kit style with a typed value. The \`title\` tooltip should say what is being chosen.
+- **Select** (function) — Native drop-down with typed values and optional labeled option groups. Group headings cannot be selected; tooltips describe the action.
   `function Select<T extends string = string>({ value, options, onChange, className, title, ...rest }: SelectProps<T>)`
 
 - **CheckboxProps** (interface) — Props of {@link Checkbox}: native input attributes (minus type/checked/onChange) plus an optional label.
@@ -4721,7 +4857,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **TabsProps** (interface) — Props of {@link Tabs}. The component is controlled: it renders \`active\` and reports clicks via \`onChange\`.
   `interface TabsProps<T extends string = string>`
 
-- **Tabs** (function) — Horizontal tab strip (\`role="tablist"\`; each tab carries \`data-tab={id}\` for tests). Renders only the strip, not the tab content.
+- **Tabs** (function) — Horizontal tab strip with stable tab IDs and accessible selection. Renders only headers; desktop wheel navigation scrolls overflowing headers without changing selection.
   `function Tabs<T extends string = string>({ tabs, active, onChange, className, ...rest }: TabsProps<T>)`
 
 - **SectionProps** (interface) — Props of {@link Section}.
@@ -4764,7 +4900,7 @@ Exported functions, types and constants of every package, with their docstrings 
   `interface ModalProps`
 
 - **Modal** (function) — Modal dialog portaled to \`document.body\`. Focus moves to the first \`\[data-autofocus\]\` element (else the first focusable in the body) and returns to the previously focused element on unmount; Tab is trapped inside. Key presses never reach the global shortcut listener. Escape / backdrop / close button call \`onClose\` only when \`dismissable\` (backdrop also requires \`closeOnBackdrop\`).
-  `function Modal({ title, children, footer, onClose, width, height, dismissable = true, closeOnBackdrop = true, danger, className, testId, placement = 'center' }: ModalProps)`
+  `function Modal({ title, headerActions, children, footer, onClose, width, height, dismissable = true, closeOnBackdrop = true, danger, className, testId, placement = 'center' }: ModalProps)`
 
 - **MenuItem** (interface) — One context-menu entry (or a separator when \`separator\` is set).
   `interface MenuItem`
@@ -4908,8 +5044,8 @@ Exported functions, types and constants of every package, with their docstrings 
 - **useDialog** (const) — Zustand store of the one open shell dialog; \`show(id, props)\` replaces any dialog already open.
   `const useDialog`
 
-- **registerDialog** (function) — Register a dialog the shell can open with \`useDialog.getState().show(id, props)\`. The component receives the \`props\` passed to \`show\`; \`width\` / \`height\` are CSS pixels. Re-registering an id replaces it.
-  `function registerDialog(id: string, def: { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number }): void`
+- **registerDialog** (function) — Register a dialog the shell can open with \`useDialog.getState().show(id, props)\`. The component receives the \`props\` passed to \`show\`; \`width\` / \`height\` are CSS pixels. Optional header actions sit beside Close and must carry their own tooltip/accessibility labels. Re-registering an id replaces it.
+  `function registerDialog(id: string, def: { title: string; component: ComponentType<{ props?: any }>; width?: number; height?: number; headerActions?: ReactNode }): void`
 
 - **getDialog** (function) — The registered dialog definition for \`id\`, or undefined.
   `function getDialog(id: string)`
@@ -5013,6 +5149,32 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **normalizeSourcesSnapshot** (function) — Split the discovery \`firmware-sources-catalog.json\` into per-source catalogues.
   `function normalizeSourcesSnapshot(input: unknown):`
+
+### packages/hub/src/doc-tree.ts
+
+- **DocumentNode** (interface) — _undocumented_
+  `interface DocumentNode`
+
+- **DocumentTree** (interface) — _undocumented_
+  `interface DocumentTree`
+
+- **DocumentPage** (interface) — _undocumented_
+  `interface DocumentPage`
+
+- **documentText** (function) — Decode common HTML entities and numeric references into text; malformed references remain harmless text.
+  `function documentText(text:string):string`
+
+- **htmlDocument** (function) — Convert a public HTML document to inert Markdown, preserving headings, lists, tables and code for study.
+  `function htmlDocument(html:string):string`
+
+- **documentUrl** (function) — Resolve a documentation link, remove fragment/tracking duplicates, and reject credentials/non-HTTP URLs. Network DNS/address restrictions remain enforced by the application's gateway for every request.
+  `function documentUrl(value:string,base?:string):string|null`
+
+- **documentLinks** (function) — Extract HTML anchors and Markdown inline/reference links without fetching them; ignores image links.
+  `function documentLinks(text:string,base:string):Array<{url:string;title:string}>`
+
+- **collectDocumentTree** (function) — Collect reachable public documentation from catalogue links, maker sites and a recursive repository tree.
+  `async function collectDocumentTree(ctx:SourceContext,rec:FirmwareRecord,options:{urls?:string[];maxPages?:number;signal?:AbortSignal;previous?:DocumentTree;store:(page:DocumentPage)=>void;progress?:(fraction:number,message:string)=>void}):P`
 
 ### packages/hub/src/docs.ts
 
@@ -5724,6 +5886,15 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/hub/src/ui.tsx
 
+- **FLASH\_DIALOG\_ID** (const) — Dialog id of the one-click flash dialog registered by @fm1box/bridge/ui (\`FLASH\_DIALOG\` there). Referenced by id, not imported, because the bridge UI depends on this package.
+  `const FLASH_DIALOG_ID`
+
+- **openFlash** (function) — Open the one-click flash dialog for one firmware (and version; null = newest). It finds the FM-1, downloads the package when it is not in the library, plans the route and runs every safety gate; one more click flashes.
+  `function openFlash(fw: { id: string; name: string; version?: string | null }): void`
+
+- **canFlash** (const) — The one-click flash dialog is available (the bridge UI is loaded).
+  `const canFlash`
+
 - **HubFilters** (interface) — _undocumented_
   `interface HubFilters`
 
@@ -5787,6 +5958,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **selectFirmware** (function) — _undocumented_
   `function selectFirmware(id: string): void`
 
+- **FlashButton** (function) — "Flash to FM-1" (OP-18): opens the one-click flash dialog for this firmware (and version). Shown on every grid card, list row, the details pane and the workbench header; not for documentation-only or withdrawn entries. It never selects the card or opens the workbench (clicks and keys stop here).
+  `function FlashButton({ fw, version, primary }: { fw: Pick<FirmwareSummary, 'id' | 'name' | 'capability' | 'importStatus'>; version?: string | null; primary?: boolean })`
+
 - **VerifiedBadge** (function) — How a package in the library was checked — never "verified" for a file nothing vouches for. A match with a hash fBox recorded itself is shown as such, not as a verification. \`origin\` (where the hash came from) goes in the tooltip.
   `function VerifiedBadge({ by, origin }: { by: string; origin?: { source: string; at: string | null } | null })`
 
@@ -5838,7 +6012,21 @@ Exported functions, types and constants of every package, with their docstrings 
 - **hubCss** (const) — _undocumented_
   `const hubCss`
 
+- **MediaThumb** (const) — _undocumented_
+  `MediaThumb`
+
+- **loadMediaList** (const) — _undocumented_
+  `loadMediaList`
+
 ## @fm1box/instruments
+
+### packages/instruments/src/PackageActions.tsx
+
+- **ImportInstrumentPackage** (function) — Import a validated instrument/dependency archive into the open project; file selection never runs embedded code.
+  `function ImportInstrumentPackage()`
+
+- **InstrumentPackageActions** (function) — Export a reusable instrument bundle and inspect/adapt its dependency closure using Composer. Unresolved target requirements remain visible and no source voice is advertised as independently playable.
+  `function InstrumentPackageActions({instrument}:{instrument:Instrument})`
 
 ### packages/instruments/src/analysis.ts
 
@@ -6474,7 +6662,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **InstrumentLibrary** (function) — Left panel: catalogue of fBox instruments, firmware engines and node types, plus the project's own instruments.
   `function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: LibraryFilter })`
 
-- **InstrumentInspector** (function) — Inspector for an instrument (the given id, else the selected one): name, tier / licence / provenance, exposed parameters, presets, and for firmware engines their catalogue facts and evidence. Edits are undoable commands.
+- **InstrumentInspector** (function) — Inspector for an instrument (the given id, else the selected one): name, tier / licence / provenance, exposed parameters, presets, source confidence and package export/integration actions. Source candidates are labeled separately from confirmed engines. Property edits are undoable; exported/copied files persist.
   `function InstrumentInspector({ instrumentId }: { instrumentId?: string })`
 
 - **NodeInspector** (function) — Inspector for a DSP node (the given id, else the first selected node of the active graph): name, findings, parameters (with Expose), connections and estimated cost.
@@ -7192,8 +7380,8 @@ Exported functions, types and constants of every package, with their docstrings 
 - **AssetReader** (type) — \`readAsset(asset)\` returns the asset's bytes from the project directory (or null if unavailable).
   `type AssetReader`
 
-- **exportInstrument** (function) — Pack one instrument and its DSP graph (presets included) as a \`.fm1instrument\` archive. Throws \`ArchiveError('invalid\_content')\` if the id is unknown.
-  `function exportInstrument(project: Project, instrumentId: string): Uint8Array`
+- **exportInstrument** (function) — Pack an instrument, graph and presets with an optional dependency snapshot. Source paths are validated and namespaced under source/; the caller supplies source and licence bytes, never executable host actions.
+  `function exportInstrument(project: Project, instrumentId: string, sourceFiles:Record<string,Uint8Array>={}): Uint8Array { const instrument = project.instruments[instrumentId]; if (!instrument) throw new ArchiveError('invalid_content', 'Inst`
 
 - **exportScreen** (function) — Pack one screen with the components it instantiates and every asset they reference (bytes via \`read\`; missing bytes are skipped) as a \`.fm1screen\` archive.
   `function exportScreen(project: Project, screenId: string, read: AssetReader): Uint8Array`
@@ -7207,7 +7395,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ElementImport** (interface) — An element archive ready to insert into a project: all entities carry fresh ids and asset references are remapped; the caller writes \`assetFiles\` and applies the commands.
   `interface ElementImport`
 
-- **importElement** (function) — Parse + validate an element archive and re-id its contents for insertion into a project.
+- **importElement** (function) — Validate an element archive and allocate fresh IDs. Instrument source snapshots move under a unique module directory; no archive contents are executed. Missing declared source files reject the import before writes.
   `function importElement(bytes: Uint8Array, opts: { limits?: Partial<ArchiveLimits> } = {}): ElementImport`
 
 - **readProjectFromArchive** (function) — Validate the project document inside an unpacked \`.fm1box\` and give it a new identity (fork/import).
@@ -9292,6 +9480,14 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ## @fm1box/twin
 
+### packages/twin/src/FirmwareCache.tsx
+
+- **CacheView** (interface) — _undocumented_
+  `interface CacheView`
+
+- **FirmwareCacheDialog** (function) — Browse offline versions, configure local discovery and explicitly connect the shared version library. Source snapshots can become temporary projects; binaries remain Twin/flash packages.
+  `function FirmwareCacheDialog({props,createSourceProject}:{props?:{onPick?:(path:string)=>void;onRefresh?:()=>void};createSourceProject?:(name:string,templateId:string)=>Promise<boolean>})`
+
 ### packages/twin/src/assets.ts
 
 - **TWIN\_WORKLET\_URL** (const) — _undocumented_
@@ -9299,6 +9495,12 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **TWIN\_WASM\_URL** (const) — _undocumented_
   `const TWIN_WASM_URL: string`
+
+- **PLAYBACK\_WORKLET\_URL** (const) — _undocumented_
+  `const PLAYBACK_WORKLET_URL: string`
+
+- **PLAYBACK\_WORKER\_URL** (const) — _undocumented_
+  `const PLAYBACK_WORKER_URL: string`
 
 ### packages/twin/src/audio.ts
 
@@ -9356,6 +9558,42 @@ Exported functions, types and constants of every package, with their docstrings 
 - **compareSpectra** (function) — Phase-independent comparison: long-term spectra reduced to third-octave bands. Bands in which both signals are below \`floorDb\` are ignored. Use this when captures are not sample-aligned (analog path, resampling, different DAC filters).
   `function compareSpectra(a: Float32Array, b: Float32Array, sampleRate: number, opts: { size?: number; floorDb?: number } = {}): SpectrumComparison`
 
+### packages/twin/src/bigscreen-codec.ts
+
+- **BigScreenFrame** (class) — Independent bounded implementation of FM-1 Big Screen v1/v2 wire formats. Protocols: pfkellogg/fm1-mirror and konsumer/foma/bigscreen (MIT protocol implementation). Only display messages are decoded; no updater or remote code is executed.
+  `class BigScreenFrame`
+
+### packages/twin/src/bigscreen.ts
+
+- **useBigScreen** (const) — _undocumented_
+  `const useBigScreen`
+
+- **bigScreenFrame** (let) — _undocumented_
+  `let bigScreenFrame`
+
+- **stopBigScreen** (function) — Release only PiP's keys and turn off watching; firmware stops streaming when its heartbeat expires.
+  `function stopBigScreen()`
+
+- **bigScreenKey** (function) — Forward supported MIDI key messages, without SysEx or an implied firmware installation.
+  `function bigScreenKey(note:number,down:boolean)`
+
+- **startBigScreen** (function) — Open an unambiguous FM-1 pair, probe v2, fall back to v1, and retain exact live display pixels.
+  `async function startBigScreen(options:{inputId?:string;outputId?:string}={})`
+
+- **registerBigScreen** (function) — Expose display-only transport to UI/MCP and suspend it around native or portal firmware updates.
+  `function registerBigScreen()`
+
+### packages/twin/src/checkpoint-data.ts
+
+- **CheckpointData** (type) — Internal restart data: copy scalar/array fields, never callbacks or object references.
+  `type CheckpointData`
+
+- **captureData** (function) — Copy owned scalar and typed-array fields except explicitly excluded references. Allocates only at restart.
+  `function captureData(value: object, omit: string[] = []): CheckpointData`
+
+- **restoreData** (function) — Restore only existing data fields with matching scalar/array types; reject incompatible restart schemas.
+  `function restoreData(target: object, data: CheckpointData): void`
+
 ### packages/twin/src/controls.ts
 
 - **ControlKind** (type) — Control mapping between fBox hardware-profile control ids (\`button.HOME\`, \`key.07\`, \`encoder.2\`, \`pot.MASTER\`) and the ids the vendored fm1-emu core understands.
@@ -9412,8 +9650,8 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ledBrightness** (function) — LED level (fraction of time lit) -\> brightness 0..1. panel.rs: "a fully lit LED is on ~1 tick in 11".
   `function ledBrightness(level: number): number`
 
-- **COMPUTER\_KEY\_NOTES** (const) — \`KeyboardEvent.code\` -\> semitones above the lowest key (F3) for the 27 note keys: the two-row piano layout. The FM-1 keyboard starts at F, so the Z row starts at F3 and the Q row an octave higher.
-  `const COMPUTER_KEY_NOTES: Readonly<Record<string, number>> = (() => { const lower = ['KeyZ', 'KeyS', 'KeyX', 'KeyD', 'KeyC', 'KeyF', 'KeyV', 'KeyB', 'KeyH', 'KeyN', 'KeyJ', 'KeyM', 'Comma', 'KeyL', 'Period']; // F F# G G# A A# B C C# D D# E`
+- **COMPUTER\_KEY\_NOTES** (const) — Physical keyboard codes to semitones above the FM-1's lowest key, F3. Z through Slash play ten ascending white keys (F3–A4); A through Quote play eleven ascending black keys (F\#3–F\#5). The longer black-key row spans more octaves. Q/W and number keys are excluded so octave and wheel controls cannot also play notes.
+  `const COMPUTER_KEY_NOTES: Readonly<Record<string, number>> = (() => { const lower = ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash']; const upper = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ',`
 
 - **ShortcutAction** (interface) — _undocumented_
   `interface ShortcutAction`
@@ -9423,6 +9661,14 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **computerKeyToControl** (function) — Resolve a keyboard code to a note-key control id (\`key.NN\`) or null.
   `function computerKeyToControl(code: string): string | null`
+
+### packages/twin/src/converted-session.ts
+
+- **isConvertedWasm** (function) — Identify an explicitly selected Wasm file by its versioned magic; this never auto-converts FWSC.
+  `function isConvertedWasm(bytes: Uint8Array): boolean`
+
+- **ConvertedSession** (class) — Runs compatible converted FM-1 modules in the existing buffered worker and 240x240 PiP. Only the documented logging/storage imports are exposed. Files stay in bounded session memory. Native VIBE instruments without an FM-1 screen are rejected rather than cropped or mislabelled.
+  `class ConvertedSession implements TwinSession`
 
 ### packages/twin/src/device.ts
 
@@ -9472,6 +9718,9 @@ Exported functions, types and constants of every package, with their docstrings 
   `function tierAvailability(ctx: { wasm: boolean; projectSim?: ProjectSimDeps | null; hasProject?: boolean; hardwareIo?: HardwareIo | null }): TierAvailability[]`
 
 ### packages/twin/src/emulator.ts
+
+- **EmulatorCheckpoint** (interface) — Same-core restart image, distinct from the public flash-only snapshot format.
+  `interface EmulatorCheckpoint`
 
 - **LCD\_WIDTH** (const) — _undocumented_
   `const LCD_WIDTH`
@@ -9527,10 +9776,13 @@ Exported functions, types and constants of every package, with their docstrings 
 - **packChangedSectors** (function) — Sectors of \`flash\` that differ from \`base\`, packed as the core's restore records (u32 LE offset + 4 KiB).
   `function packChangedSectors(base: Uint8Array, flash: Uint8Array):`
 
-- **Fm1Emulator** (class) — _undocumented_
+- **Fm1Emulator** (class) — Original firmware CPU/peripheral host. \`checkpoint(): EmulatorCheckpoint\` captures a booted machine's full linear memory, package, boot options, JIT module bytes/table slots and scalar host fields between Wasm calls. It allocates and throws when no package is booted; it performs no disk/device I/O. \`restoreCheckpoint(saved: EmulatorCheckpoint): void\` replaces the instance with the saved heap and reconstructs compiled functions, rejecting mismatched package identity, invalid bounds or incompatible field types. The host MUST verify identical executable-core SHA-256 before calling. These internal same-core restart methods preserve CPU/RAM/LCD/audio state and are distinct from the portable flash-only snapshot/restore methods. Never accept arbitrary memory images from a firmware download or treat this checkpoint as a firmware package.
   `class Fm1Emulator`
 
 ### packages/twin/src/engine.ts
+
+- **TwinRestartScene** (interface) — Local rebuild scene; binary checkpoints require identical core bytes. Hardware connections are not resumed.
+  `interface TwinRestartScene`
 
 - **TwinSourceRef** (type) — _undocumented_
   `type TwinSourceRef`
@@ -9544,7 +9796,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MonitorEntry** (interface) — _undocumented_
   `interface MonitorEntry`
 
-- **TwinPerf** (interface) — _undocumented_
+- **TwinPerf** (interface) — Live processor diagnostics sampled for the UI. \`displayHz\` counts changed emulator images submitted to canvas per wall-clock second (zero is valid for static/hidden screens). Load is processing cost, not measured playback speed; actual output starvation is in liveStatus.playback.
   `interface TwinPerf`
 
 - **TwinUiState** (interface) — _undocumented_
@@ -9559,7 +9811,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **base64ToBytes** (function) — _undocumented_
   `function base64ToBytes(b64: string): Uint8Array`
 
-- **TwinEngine** (class) — _undocumented_
+- **TwinEngine** (class) — Own the window's live emulator, output queue, MIDI routing and display diagnostics. \`displayPresented(): void\` records one changed image after successful canvas submission; call once per rendered emulator image, never for idle RAF ticks or physical Big Screen frames. \`liveStatus(): Record\<string, unknown\>\` returns a read-only diagnostic snapshot: display contains canvasUpdatesHz (one-second sample), publishedFrames (shared LCD seqlock count) and targetHz (60 shared, 30 fallback). Static/hidden displays can report zero. Playback gaps are counted separately from core short renders and recordings. These two diagnostic methods perform no device I/O and require no firmware to be running. \`captureRestart(): Promise\<TwinRestartScene\>\` captures source/settings and, for original binaries, CPU memory plus queued musical state, then suspends playback. It allocates and rejects capture failures without starting a rebuild. Other tiers retain source/settings for reboot only. \`cancelRestart(): void\` unpauses the current engine after a failed rebuild; no source is replaced. \`restoreRestart(scene: TwinRestartScene): Promise\<{exact:boolean}\>\` restores source, output volume, master pot and musical state. Exact binary resume requires the saved SHA-256 to match the current core; otherwise it boots the source with an explicit limitation note and returns exact:false. Invalid scenes or failed worker boot/restore reject. Physical ports, Big Screen capture and active recording buffers are not restored, and these methods never send physical-device MIDI.
   `class TwinEngine`
 
 - **learnMidiSource** (function) — MIDI learn hook for other panels (e.g. a parameter inspector): arms learn and resolves with the next CC / note / program / pitch-bend received from an enabled MIDI input. Call the returned \`cancel\` to give up.
@@ -10032,6 +10284,18 @@ Exported functions, types and constants of every package, with their docstrings 
 - **subscribeLiveValues** (function) — Shorthand for \`liveValues().subscribe(listener, opts)\`.
   `function subscribeLiveValues(listener: (u: LiveUpdate) => void, opts?: { maxHz?: number }): () => void`
 
+- **TwinControlObservation** (interface) — Observed input submitted to the running Twin; this is not proof of which firmware function executed.
+  `interface TwinControlObservation`
+
+- **observeTwinControl** (function) — Publish accepted Twin input for reactive inspection; listeners cannot interrupt device execution. Null resets on power/source changes.
+  `function observeTwinControl(input:Omit<TwinControlObservation,'sequence'|'at'>|null):void`
+
+- **getTwinControlObservation** (function) — Return the stable latest input snapshot for useSyncExternalStore without polling.
+  `function getTwinControlObservation():TwinControlObservation|null`
+
+- **subscribeTwinControls** (function) — Subscribe to accepted control input; returned cleanup removes this listener.
+  `function subscribeTwinControls(listener:()=>void):()=>void`
+
 ### packages/twin/src/midi.ts
 
 - **MIDI** (const) — MIDI helpers: message description (monitor), routing filters, Standard MIDI File read/write, a recorder, and a MIDI-clock follower. Pure: no Web MIDI, no DOM (the Web MIDI glue lives in engine.ts).
@@ -10097,6 +10361,16 @@ Exported functions, types and constants of every package, with their docstrings 
 - **ClockFollower** (class) — Estimates tempo from incoming MIDI clock ticks (24 per quarter note) and tracks transport state.
   `class ClockFollower`
 
+### packages/twin/src/mini-player.tsx
+
+- **MiniPlayer** (function) — Reuse the active firmware/audio session; physical display capability never gates emulation. Alt chrome reports actual changed-canvas updates; it does not count physical Big Screen frames. Volume appears only while the pointer is over its top-right hit area. F5 checkpoints the binary scene before rebuilding.
+  `function MiniPlayer()`
+
+### packages/twin/src/music-performance.ts
+
+- **registerMusicPerformance** (function) — Register a single owned performance, defaulting to an explicitly identified FM-1 MIDI port.
+  `function registerMusicPerformance():void`
+
 ### packages/twin/src/node.ts
 
 - **TwinToolOptions** (interface) — Options of registerTwinTools (core path, worker entry, worker factory, concurrency cap, main-process HardwareIo).
@@ -10116,6 +10390,46 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **registerTwinTools** (function) — Register the twin.\* tools. Returns the service (call \`dispose()\` on shutdown to stop the worker).
   `function registerTwinTools(registry: ToolRegistry, host: HostServices, options: TwinToolOptions = {}): TwinService`
+
+### packages/twin/src/pip-window.ts
+
+- **PipEdge** (type) — _undocumented_
+  `type PipEdge`
+
+- **usePipWindowDrag** (function) — Move the PiP from its pixels and resize its edges without stealing ordinary clicks, notes or context menus. Screen coordinates remain stable as the window moves. Serialized updates coalesce pointer traffic; a four-pixel threshold distinguishes a click from a move. Unmount/blur cancels unsent deltas.
+  `function usePipWindowDrag(report:(message:string)=>void)`
+
+### packages/twin/src/playback-ring.ts
+
+- **PLAYBACK\_CAPACITY** (const) — Single producer (emulator worker), single consumer (audio worklet) stereo playback queue.
+  `const PLAYBACK_CAPACITY`
+
+- **P** (const) — _undocumented_
+  `const P`
+
+- **PlaybackRing** (interface) — _undocumented_
+  `interface PlaybackRing`
+
+- **playbackTarget** (function) — Increase queue runway after measured scheduler OR core stalls, bounded to 186 ms at 44.1 kHz. This absorbs transient stalls only; insufficient sustained throughput still reports output gaps.
+  `function playbackTarget(current:number,stallMs:number,missed=false):number`
+
+- **createPlaybackRing** (function) — Allocate a fresh shared stereo queue. Throws when SharedArrayBuffer is unavailable.
+  `function createPlaybackRing(): SharedArrayBuffer`
+
+- **mapPlaybackRing** (function) — Map existing shared memory; no copy or ownership transfer occurs.
+  `function mapPlaybackRing(buffer: SharedArrayBuffer): PlaybackRing`
+
+- **queuedFrames** (function) — Unsigned queue depth remains valid when the frame counters wrap after long sessions.
+  `function queuedFrames(ring: PlaybackRing): number`
+
+- **writePlayback** (function) — Publish one complete block, refusing overflow without overwriting unread audio.
+  `function writePlayback(ring: PlaybackRing, left: Float32Array, right: Float32Array): boolean`
+
+- **readPlayback** (function) — Consume without allocation or blocking; return the number of real frames copied. Reset handshakes discard old-source samples; true gaps output silence and are counted separately from core underruns. Notify the producer after 512 frames of runway are consumed, or immediately when low. This batches normal refills instead of scheduling a worker wake for every 128-frame audio quantum.
+  `function readPlayback(ring: PlaybackRing, left: Float32Array, right: Float32Array | null): number`
+
+- **PlaybackConsumer** (class) — Output-only underrun recovery. Healthy samples pass unchanged after the initial 64-sample fade-in. A shortage fades the last stereo sample to zero over 64 samples (~1.45 ms at 44.1 kHz), waits for the advertised bounded queue target, then fades in. No allocation, blocking or firmware-state changes occur. All interrupted frames, including recovery silence, stay counted. The tiny fade is click suppression, not reconstruction of missing music or a throughput fix.
+  `class PlaybackConsumer`
 
 ### packages/twin/src/png.ts
 
@@ -10153,6 +10467,9 @@ Exported functions, types and constants of every package, with their docstrings 
   `function decodeSnapshot(bytes: Uint8Array):`
 
 ### packages/twin/src/processor.ts
+
+- **ProcessorCheckpoint** (interface) — Restart-only binary and host musical state, captured between complete audio quanta.
+  `interface ProcessorCheckpoint`
 
 - **PROCESSOR\_NAME** (const) — Name the Twin AudioWorklet processor is registered under.
   `const PROCESSOR_NAME`
@@ -10392,7 +10709,7 @@ Exported functions, types and constants of every package, with their docstrings 
   `const HARDWARE_UNOBSERVABLE: readonly UnmodelledItem[]`
 
 - **TIER\_INFO** (const) — _undocumented_
-  `const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = { 'project-sim': { tier: 'project-sim', label: 'Project simulation', summary: 'Host simulation of an fBox project from shared DSP / screen / flow code. Fast and editable, but no ta`
+  `const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = { 'source-wasm': { tier: 'source-wasm', label: 'Converted firmware (WebAssembly)', summary: 'Explicitly selected source-converted FM-1 firmware, hosted through the VIBE ABI.', prov`
 
 - **SNAPSHOT\_LIMITS** (const) — What a \`binary-emu\` snapshot is and is not (the core exports flash only).
   `const SNAPSHOT_LIMITS`
@@ -10410,14 +10727,26 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/twin/src/ui.tsx
 
+- **GlobalVolume** (function) — Application-wide output control, available before opening a project; all host playback and auditions share this bus. Session-only level starts at 5%; firmware parameters and recordings are unaffected.
+  `function GlobalVolume()`
+
 - **twinCss** (const) — _undocumented_
   `const twinCss`
 
-- **TwinDeviceView** (function) — The virtual FM-1. The LCD is scaled by an integer number of device pixels per LCD pixel (crisp, nearest-neighbour); the faceplate follows that scale.
-  `function TwinDeviceView({ className }: { className?: string })`
+- **TwinDeviceView** (function) — The virtual FM-1. The LCD is scaled by an integer number of device pixels per LCD pixel (crisp, nearest-neighbour); the faceplate follows that scale. Compact mode fills its bounded stage with LCD pixels; changed canvas submissions feed the performance readout. Hold 1–8 and wheel to turn controls; Q/W hold octave +/- buttons.
+  `function TwinDeviceView({ className,compact=false }: { className?: string;compact?:boolean })`
 
 - **TierBadge** (function) — The fidelity tier, always visible, with what it does not model / prove on hover or focus.
   `function TierBadge({ info, notes }: { info: TierInfo | null; notes?: string[] })`
+
+- **encodeSource** (const) — Encode an active engine source for the source picker; byte imports keep their local-file option.
+  `const encodeSource`
+
+- **useSources** (function) — Load current Twin sources and local mirrored versions; never wait on an SMB server to show the picker.
+  `function useSources():`
+
+- **SourcePicker** (function) — Source picker: project previews/builds, grouped library and mirrored cache versions, file opening and shared-cache management. Original binaries remain the default. Converted Wasm requires its own explicit picker and is labeled separately; the Hub conversion portal needs source and may require sign-in. No selection flashes hardware.
+  `function SourcePicker({ value, onChange }: { value: string; onChange: (value: string, ref: TwinSourceRef) => void })`
 
 - **TwinPanel** (function) — Center panel: the virtual FM-1.
   `function TwinPanel()`
@@ -10428,8 +10757,8 @@ Exported functions, types and constants of every package, with their docstrings 
 - **TwinEmulateTab** (function) — "Emulate" tab of the Firmware Workbench: boots a downloaded version of this firmware in the same device view.
   `function TwinEmulateTab({ firmwareId }: { firmwareId: string })`
 
-- **registerTwinUi** (function) — Plug the Twin into the shell: panels, the workbench tab, the renderer services and the hardware capture path (a WebHardwareIo installed with setHardwareIo). The shell injects \`twinCss\`.
-  `function registerTwinUi(): void`
+- **registerTwinUi** (function) — Plug the Twin into the shell: panels, the workbench tab, the renderer services and the hardware capture path (a WebHardwareIo installed with setHardwareIo). The shell injects \`twinCss\` and its source-project lifecycle so cached starters receive the same background preparation and boot as Welcome.
+  `function registerTwinUi(options:{createSourceProject?:(name:string,templateId:string)=>Promise<boolean>}={}): void`
 
 - **\_\_testing** (const) — Pieces exposed for tests.
   `const __testing`
@@ -10452,6 +10781,14 @@ Exported functions, types and constants of every package, with their docstrings 
 - **registerCustomerCopyTools** (function) — Register \`app.customerCopy.plan\` (read-only preview), \`app.customerCopy.export\` (streams the zip to \`\<target\>.part\`, renames on success, deletes it on failure or cancel), \`app.customerCopy.reveal\` and \`app.customerCopy.verify\`. Safety: every text file is scanned for this user's name, computer name, home path and private IP ranges and the export aborts with \`private\_data\_found\` on a hit; only the operator (\`source: 'user'\`) may use the native save dialog (\`pick\`) or reveal a file (\`denied\` otherwise); without the dialog the output must stay in the workspace (\`path\_not\_allowed\`); only workspace projects may be included. Other errors: \`nothing\_to\_export\`, \`cancelled\`, \`not\_found\`, \`invalid\_project\`.
   `function registerCustomerCopyTools(registry: ToolRegistry, deps: CustomerCopyDeps): void`
 
+### apps/desktop/src/main/diagnostics.ts
+
+- **captureDiagnosticOutput** (function) — Capture bounded application/tool/renderer output for later profile exports. Does not inspect files or secrets and does not execute text.
+  `function captureDiagnosticOutput(source: string, text: string): void`
+
+- **registerDiagnostics** (function) — Register terminal job control, transcript/export and live profile tools. Jobs survive panel closure, are bounded, and stop on app shutdown.
+  `function registerDiagnostics(registry: ToolRegistry, host: HostServices, onQuit: (fn: () => Promise<void>) => void): void`
+
 ### apps/desktop/src/main/docs.ts
 
 - **htmlToPdf** (function) — Print self-contained HTML to PDF in an offscreen, sandboxed window with JavaScript disabled.
@@ -10459,6 +10796,45 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **registerDocsTools** (function) — Register the app.\* documentation tools. \`registry\` is also used to read the open project and settings.
   `function registerDocsTools(registry: ToolRegistry, deps: { resourcesDir: string }): void`
+
+### apps/desktop/src/main/firmware-cache.ts
+
+- **DEFAULT\_FIRMWARE\_SHARE** (const) — _undocumented_
+  `const DEFAULT_FIRMWARE_SHARE`
+
+- **FirmwareCache** (class) — Versioned firmware/source cache with a local offline mirror and an optional shared filesystem root. Local discovery scans only configured folders (bounded depth/count), skips links and never deletes originals. Share sync merges immutable per-entry manifests, avoiding a shared mutable global index. Hashes validate transfer integrity, not author authenticity; source/binary portability remains unknown.
+  `class FirmwareCache`
+
+- **registerFirmwareCacheTools** (function) — Register local cache browsing/configuration and explicitly network-authorized sync; run periodic refresh only after the first successful sync.
+  `async function registerFirmwareCacheTools(registry:ToolRegistry,host:HostServices,hub:HubService,opts:{folders:string[];onQuit:(handler:()=>Promise<void>)=>void}):Promise<FirmwareCache>`
+
+### apps/desktop/src/main/firmware-starters.ts
+
+- **FIRMWARE\_TEMPLATES** (const) — _undocumented_
+  `const FIRMWARE_TEMPLATES`
+
+- **SourceManifest** (interface) — _undocumented_
+  `interface SourceManifest`
+
+- **FirmwareTemplate** (interface) — _undocumented_
+  `interface FirmwareTemplate`
+
+- **listFirmwareTemplates** (function) — Read personal templates without letting malformed optional catalogue data block bundled or blank projects.
+  `async function listFirmwareTemplates(userResources?:string):Promise<FirmwareTemplate[]>`
+
+- **installFirmwareStarter** (function) — Copy the shipped text snapshot, preserving paths, licences and an explicit omissions manifest.
+  `async function installFirmwareStarter(project: Project, dir: string, resources: string, id: string, userResources?:string): Promise<void>`
+
+- **registerFirmwareStarterTools** (function) — Tools operate only on manifest-listed files in the currently open source workspace.
+  `function registerFirmwareStarterTools(registry: ToolRegistry, projects: ProjectService, anatomy: AnatomyService | null): void`
+
+### apps/desktop/src/main/firmware-study.ts
+
+- **FirmwareStudies** (class) — Own a serial, resumable study queue; downloaded packages remain usable when analysis/docs fail.
+  `class FirmwareStudies`
+
+- **registerFirmwareStudies** (function) — Register offline study browsing, explicit retry and evidence-based explanation tools for UI and MCP.
+  `async function registerFirmwareStudies(registry:ToolRegistry,host:HostServices,hub:HubService,cache:FirmwareCache,anatomy:AnatomyService|null,onQuit:(fn:()=>Promise<void>)=>void)`
 
 ### apps/desktop/src/main/host.ts
 
@@ -10480,6 +10856,20 @@ Exported functions, types and constants of every package, with their docstrings 
 - **createHostServices** (function) — Build the HostServices object every package's \`register\<Pkg\>Tools()\` receives: project access through the ProjectService (\`apply\` normalises the change source to user/agent/import/system), \`userDataDir\`, \`cacheDir(name)\` (creates \`\<userData\>/cache/\<name\>\`; names must match \`\[a-z0-9\]\[a-z0-9.\_-\]{0,40}\`, else \`invalid\_input\`), the bundled \`resourcesDir\`, policy-enforced \`fetch\` through the current gateway, \`isOffline\`, renderer calls, event emission and logging.
   `function createHostServices(deps: { projects: ProjectService; policySettings: PolicySettings; emit: (channel: string, payload: unknown) => void; log: HostServices['log']; gateway: () => NetGateway; callRenderer: HostServices['callRenderer']`
 
+### apps/desktop/src/main/hub-portal.ts
+
+- **HUB\_HOME** (const) — _undocumented_
+  `const HUB_HOME`
+
+- **isHubOrigin** (function) — True only for HTTPS Hub origins permitted to request MIDI; arbitrary maker sites never inherit device access.
+  `function isHubOrigin(url:string):boolean`
+
+- **isPortalUrl** (function) — Permit public HTTPS browser navigation; local files, app schemes, custom protocols and embedded credentials are rejected.
+  `function isPortalUrl(url:string):boolean`
+
+- **registerHubPortalTools** (function) — Register the actual Hub website browser. Remote pages have a fresh memory-only session, no preload, no fBox IPC and no Node. MIDI/SysEx is granted only after a native user decision for the top-level Hub origin. The site's own Install actions control updates; this tool never selects or flashes firmware. Network is blocked and the window closes when strict offline becomes active. Returns no page content.
+  `function registerHubPortalTools(registry:ToolRegistry,opts:{getWindow:()=>BrowserWindow|null;offline:()=>boolean}):void`
+
 ### apps/desktop/src/main/mcp-stdio.ts
 
 - **mcpStdioRequested** (function) — True when fBox was started as an MCP server.
@@ -10487,6 +10877,35 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **startMcpStdio** (function) — Attach the MCP server to stdin/stdout. The app keeps running until stdin closes.
   `function startMcpStdio(registry: ToolRegistry): void`
+
+### apps/desktop/src/main/mcp-stream.ts
+
+- **serveMcpStream** (function) — Serve messages until EOF, including a final line without a newline; transport failures reject.
+  `function serveMcpStream( handle: (message: unknown) => Promise<unknown>, input: Readable, output: Writable, eofLine?: string, ): Promise<void>`
+
+### apps/desktop/src/main/music-score.ts
+
+- **musicXml** (function) — Write parts, rests, polyphonic voices, barline ties and channel/program mappings without requiring a notation application.
+  `function musicXml(title:string,tracks:ScoreTrack[]):string`
+
+### apps/desktop/src/main/music-workbench.ts
+
+- **performanceEvents** (function) — Encode reviewed track notes as safe channel MIDI only. Samples require a target-specific loader and are excluded.
+  `function performanceEvents(tracks:Track[])`
+
+- **mediaProcess** (function) — Run one installed converter without a shell, bound output and cancellation, and surface its real exit status.
+  `function mediaProcess(executable:string,args:string[],signal:AbortSignal,onProgress:(message:string)=>void,env?:NodeJS.ProcessEnv):Promise<string>`
+
+- **registerMusicTools** (function) — Persist cancellable media jobs and route performances to the connected FM-1 by default, never to firmware flashing.
+  `async function registerMusicTools(registry:ToolRegistry,host:HostServices,systemDir:string,onQuit:(fn:()=>Promise<void>)=>void)`
+
+### apps/desktop/src/main/pip.ts
+
+- **PipRestartState** (interface) — _undocumented_
+  `interface PipRestartState`
+
+- **registerPipTools** (function) — Toggle a resizable always-on-top player and restore original bounds, minimum size and maximization.
+  `function registerPipTools(registry:ToolRegistry,host:HostServices,getWindow:()=>BrowserWindow|null)`
 
 ### apps/desktop/src/main/projects.ts
 
@@ -10504,6 +10923,30 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **registerProjectTools** (function) — Register the core project tools: \`project.get\`, \`project.summary\`, \`project.apply\` (returns \`resync: true\` when \`baseRevision\` no longer matches, so the caller re-reads), \`project.undo\` / \`project.redo\`, \`project.historyState\`, \`project.create\`, \`project.open\`, \`project.save\`, \`project.close\` and \`project.list\`. Changes made by the assistant are recorded with source \`agent\`, everything else as \`user\`.
   `function registerProjectTools(registry: ToolRegistry, service: ProjectService): void`
+
+### apps/desktop/src/main/rebuild.ts
+
+- **installRebuildShortcut** (function) — Bind plain F5 to the local Windows repository rebuild script.
+  `function installRebuildShortcut(win: BrowserWindow): void`
+
+### apps/desktop/src/main/restart-codec.ts
+
+- **encodeRestart** (function) — Encode scene data with base64 typed arrays, avoiding numeric-property expansion of emulator heaps.
+  `function encodeRestart(value:unknown):Buffer`
+
+- **decodeRestart** (function) — Decode only whitelisted numeric arrays into fresh buffers; malformed types/lengths reject the scene.
+  `function decodeRestart(bytes:Uint8Array):unknown`
+
+### apps/desktop/src/main/restart-scene.ts
+
+- **prepareRestart** (function) — Flush and checkpoint the current scene before starting the build; failures leave the app open.
+  `function prepareRestart():Promise<void>`
+
+- **cancelRestart** (function) — Remove a pending restart and unpause the existing scene after a build failure.
+  `function cancelRestart():Promise<void>`
+
+- **registerRestartTools** (function) — Register local checkpoint capture/resume. Data stays in app userData, compressed and consumed once. Only the trusted renderer supplies CPU memory. No hardware connection or remote operation is replayed.
+  `function registerRestartTools(registry:ToolRegistry,host:HostServices,projects:ProjectService,userData:string,pip:ReturnType<typeof registerPipTools>):void`
 
 ### apps/desktop/src/main/secrets.ts
 
@@ -10542,7 +10985,10 @@ Exported functions, types and constants of every package, with their docstrings 
 - **hardenWebContents** (function) — Deny navigation away from the app, new windows, and webviews.
   `function hardenWebContents(wc: WebContents): void`
 
-- **hardenApp** (function) — Apply {@link hardenWebContents} to every WebContents the app ever creates (windows, devtools, workers' hosts). Call once at startup.
+- **registerIsolatedSession** (function) — Register main-owned hardening for a dedicated remote session before creating its window. Never use the privileged default session.
+  `function registerIsolatedSession(ses: Session, harden: (wc: WebContents) => void): void`
+
+- **hardenApp** (function) — Harden every WebContents at creation; explicitly registered isolated browser sessions use their own remote-page policy. All others retain app-only navigation.
   `function hardenApp(): void`
 
 - **SECURE\_WEB\_PREFERENCES** (const) — \`webPreferences\` for every BrowserWindow: context isolation and the Chromium sandbox on, no Node.js in the renderer, workers or subframes, web security on, no insecure content, no \`\<webview\>\`. The renderer reaches privileged code only through the preload bridge.
@@ -10569,6 +11015,28 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **registerServices** (function) — Register the app-level tools (\`app.info\`, \`tools.list\`, \`renderer.reply\`, \`hardware.profile\`, \`policy.get\`, \`policy.set\`) and wire every package's tools. A package that fails to load is logged and skipped, never fatal. Network: until the runtime package is up, requests go through the built-in offline/LAN gateway (audited to \`\<userData\>/logs/net-audit.jsonl\`); afterwards through the runtime's audited gateway. \`policy.set\` needs the \`secrets\` permission, so the assistant can never change offline/LAN mode. Renderer-service calls time out after 30 s by default (\`timeout\`) and fail with \`renderer\_unavailable\` without a window. Test-only \`e2e.fakeFlash\` is registered only when \`FM1BOX\_E2E=1\` in unpackaged builds.
   `async function registerServices(ctx: ServiceContext): Promise<HostServices>`
+
+### apps/desktop/src/main/source-presentation.ts
+
+- **SOURCE\_PRESENTATION\_VERSION** (const) — Presentation adapter version; old temporary/saved templates can be enriched without replacing edits.
+  `const SOURCE_PRESENTATION_VERSION`
+
+- **SourcePresentation** (interface) — Evidence-backed additions; reconstructed widgets are study layouts, not native execution adapters.
+  `interface SourcePresentation`
+
+- **sourcePresentation** (function) — Build study pages from explicit page tables and named sound modules from Bodhi's documented implementation. Existing IDs are preserved, so repeating enrichment never overwrites user edits. Generic page tables retain their literal names and parameter references; geometry is explicitly a study layout. Bodhi's four-control page geometry is supported only when its source contract matches. Missing/dynamic tables are not invented.
+  `function sourcePresentation(project:Project,files:Record<string,string>,firmwareId:string):SourcePresentation`
+
+### apps/desktop/src/main/template-library.ts
+
+- **parseFirmwareLink** (function) — Normalize only supported source/catalogue links; reject credentials and unrelated domains.
+  `function parseFirmwareLink(link:string):`
+
+- **collectTemplateSource** (function) — Copy bounded text data only, without following links or running project tools.
+  `async function collectTemplateSource(root:string)`
+
+- **registerTemplateLibrary** (function) — _undocumented_
+  `function registerTemplateLibrary(registry:ToolRegistry,host:HostServices,hub:HubService|null)`
 
 ### apps/desktop/src/main/testing.ts
 
@@ -10603,6 +11071,11 @@ Exported functions, types and constants of every package, with their docstrings 
 - **App** (function) — Root component: title bar, then the boot screen (until the project mirror connects), the dock (project open) or the welcome screen, the resource bar, and the global hosts (dialogs, palette, approvals, context menu, toasts, save-state tracking, global shortcuts). Opens the setup wizard on first run and records first-render timings in \`window.\_\_fm1boxPerf\` for the e2e report.
   `function App()`
 
+### apps/desktop/src/renderer/src/MusicWorkbench.tsx
+
+- **registerMusicUi** (function) — Keep media import available from the File menu before a project is saved.
+  `function registerMusicUi()`
+
 ### apps/desktop/src/renderer/src/panels/HistoryPanel.tsx
 
 - **HistoryPanel** (function) — Panel \`shell.history\`: the last 200 undo steps (label, source badge for assistant/system changes, time), refreshed 120 ms after changes while visible. Clicking a row undoes every later step one by one; the toolbar has undo / redo.
@@ -10626,6 +11099,19 @@ Exported functions, types and constants of every package, with their docstrings 
 - **NavigatorPanel** (function) — Panel \`shell.navigator\` ("Project"): a tree of the project's screens, instruments, DSP graphs, motions, assets and firmware references. Selecting a node selects the entity for the editors and inspector; activating it switches to its workspace; the context menu and shortcuts rename, duplicate, delete and reorder screens (drag or Alt+Up/Down). Each group has an "Add" button for kinds that can be created here.
   `function NavigatorPanel()`
 
+### apps/desktop/src/renderer/src/panels/TerminalPanel.tsx
+
+- **TerminalPanel** (function) — Poll bounded reports while visible, run explicit PowerShell or typed tools, and export local evidence. Commands never execute automatically on selection/paste.
+  `function TerminalPanel()`
+
+### apps/desktop/src/renderer/src/pip-state.ts
+
+- **usePip** (const) — _undocumented_
+  `const usePip`
+
+- **registerPipUi** (function) — Connect main-owned window changes and the View menu command to the existing renderer.
+  `function registerPipUi()`
+
 ### apps/desktop/src/renderer/src/registry.ts
 
 - **FeatureEntry** (type) — One pluggable feature package: its name (also the \`data-fm-pkg\` of its stylesheet), its \`register\<Pkg\>Ui\` function and optional CSS text.
@@ -10643,6 +11129,14 @@ Exported functions, types and constants of every package, with their docstrings 
 - **registerFeatures** (function) — Register every feature UI. One broken package can never blank the app: it is logged and skipped.
   `function registerFeatures(entries: readonly FeatureEntry[] = FEATURE_UI): FeatureRegistration[]`
 
+### apps/desktop/src/renderer/src/restart-scene.ts
+
+- **registerRestartUi** (function) — Register capture/cancel/restore before startup consumes the one-shot checkpoint. CPU restoration never sends hardware MIDI.
+  `function registerRestartUi():void`
+
+- **resumeRestartUi** (function) — Resume only a deliberately prepared rebuild scene; ordinary launches continue to use the welcome page.
+  `async function resumeRestartUi():Promise<void>`
+
 ### apps/desktop/src/renderer/src/shell/AppMenu.tsx
 
 - **useAppOverlay** (const) — Which app-menu overlay is open.
@@ -10652,9 +11146,6 @@ Exported functions, types and constants of every package, with their docstrings 
   `const AppMenu`
 
 ### apps/desktop/src/renderer/src/shell/ApprovalHost.tsx
-
-- **FLASH\_CONFIRM\_WORD** (const) — Word the operator must type before a request carrying the \`flash\` permission can be approved.
-  `const FLASH_CONFIRM_WORD`
 
 - **ApprovalHost** (function) — Queues \`approval:request\` events and shows them one at a time as a modal (tool, caller, permissions, summary, raw input). Deny / Esc / closing all deny; the backdrop does not close it. A request still open after 10 minutes is dropped with a warning, matching the main process, which has denied it by then. Every decision is written to the Log panel. Mounted once at the app root.
   `function ApprovalHost()`
@@ -10674,10 +11165,10 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/Dialogs.tsx
 
-- **DialogHost** (function) — Renders the dialog currently opened through \`useDialog\` in a modal (Esc / close button closes it); a dialog that throws shows an error message instead of blanking the app. Opening an unregistered id shows an error toast and closes. Mounted once at the app root.
+- **DialogHost** (function) — Renders the dialog currently opened through \`useDialog\` in a modal (Esc / close button closes it); a dialog that throws shows an error message instead of blanking the app. Opening an unregistered id shows an error toast and closes. Registered header actions appear beside Close. Mounted once at the app root.
   `function DialogHost()`
 
-- **ShortcutsDialog** (function) — Dialog "shell.shortcuts": every registered shortcut, grouped.
+- **ShortcutsDialog** (function) — Render the keyboard reference, including native F5 rebuild and every registered renderer shortcut.
   `function ShortcutsDialog()`
 
 - **isSetupIncomplete** (function) — Reads the answer of \`setup.state\` without assuming more than the documented wizard shapes.
@@ -10685,6 +11176,14 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **openSetupIfNeeded** (function) — First run: if the setup wizard dialog is registered and \`setup.state\` reports setup incomplete, open it.
   `async function openSetupIfNeeded(): Promise<void>`
+
+### apps/desktop/src/renderer/src/shell/RequestDialog.tsx
+
+- **pickRequestTarget** (function) — Capture one clicked UI target without activating it. Escape cancels picking.
+  `function pickRequestTarget()`
+
+- **RequestDialog** (function) — _undocumented_
+  `function RequestDialog()`
 
 ### apps/desktop/src/renderer/src/shell/ResourceBar.tsx
 
@@ -10706,7 +11205,7 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/TitleBar.tsx
 
-- **TitleBar** (const) — The window's title bar: app menu, File/Edit/View/Help menus, new/open/save and undo/redo, project name with save state, workspace tabs (Mod+1..7), status area, command palette, shortcuts and settings buttons.
+- **TitleBar** (const) — Show project-only controls conditionally; keep application volume, menus, status and settings available on Welcome and across workspaces.
   `const TitleBar`
 
 ### apps/desktop/src/renderer/src/shell/Welcome.tsx
@@ -10730,7 +11229,10 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/commands.ts
 
-- **registerShellCommands** (function) — Register the shell commands with their shortcuts (Mod = Ctrl, or Cmd on macOS): File (new Mod+N, open Mod+O, save Mod+S, close, settings Mod+,, customer copy), Edit (undo Mod+Z, redo Mod+Shift+Z / Mod+Y, rename F2, duplicate Mod+D, delete Delete, move screen Alt+Up/Down), View (palette Mod+K / Mod+Shift+P, workspaces Mod+1..7, reset layout) and Help (shortcuts Mod+/ or ?, setup wizard). Call once at startup.
+- **FLASH\_DIALOG\_ID** (const) — Dialog id of the one-click flash dialog (registered by @fm1box/bridge/ui as \`FLASH\_DIALOG\`).
+  `const FLASH_DIALOG_ID`
+
+- **registerShellCommands** (function) — Register the shell commands with their shortcuts (Mod = Ctrl, or Cmd on macOS): File (new Mod+N, open Mod+O, save Mod+S, close, flash firmware Mod+Shift+F, settings Mod+,, customer copy), Edit (undo Mod+Z, redo Mod+Shift+Z / Mod+Y, rename F2, duplicate Mod+D, delete Delete, move screen Alt+Up/Down), View (palette Mod+K / Mod+Shift+P, workspaces Mod+1..7, reset layout) and Help (shortcuts Mod+/ or ?, setup wizard). Call once at startup.
   `function registerShellCommands(): void`
 
 ### apps/desktop/src/renderer/src/shell/dock.tsx
@@ -10778,16 +11280,16 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### apps/desktop/src/renderer/src/shell/projectActions.ts
 
-- **createProject** (function) — Create and open a new project in the workspace (\`project.create\`) and add it to the recent list. Failures are shown as a toast; resolves false then.
-  `async function createProject(name: string): Promise<boolean>`
+- **createProject** (function) — Open a temporary project; only explicit Save adds it to the workspace and Recent. Failures show a toast.
+  `async function createProject(name: string, templateId?: string): Promise<boolean>`
 
 - **openProject** (function) — Open the project at \`path\` (\`project.open\`) and record it as recent. On \`not\_found\` the stale recent entry is removed; other failures show a toast.
   `async function openProject(path: string): Promise<boolean>`
 
-- **saveProject** (function) — Flush pending changes to disk now (\`project.save\`) and update the shell's dirty / save-error state. \`silent\` suppresses the success and failure toasts (autosave paths). Resolves false when no project is open or saving failed.
+- **saveProject** (function) — Explicitly save, promoting temporary files into the workspace and updating Recent and save state. \`silent\` suppresses toasts only; this must not be called by background autosave. Returns false on failure.
   `async function saveProject(opts: { silent?: boolean } = {}): Promise<boolean>`
 
-- **closeProject** (function) — Save and close the open project (\`project.close\`); a no-op without a project. Failures show a toast.
+- **closeProject** (function) — Close the working copy without implicitly saving a temporary project into the workspace. Failures show a toast.
   `async function closeProject(): Promise<void>`
 
 - **showNewProjectDialog** (function) — Open the "New project" dialog (\`shell.newProject\`).
@@ -10869,3 +11371,8 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **useShell** (const) — The shell's zustand store. Select narrowly (\`useShell((s) =\> s.dirty)\`). The active workspace and recent projects persist in localStorage; approvals are de-duplicated by id; \`setDirty\` is a no-op when nothing changed.
   `const useShell`
+
+### apps/desktop/src/renderer/src/shell/tabWheel.ts
+
+- **installTabWheel** (function) — Install delegated wheel navigation for current and future horizontal tab groups, including dock tabs. Vertical wheel motion scrolls the hovered overflowing strip without changing its active tab. Pixel, line and page deltas and horizontal trackpads are supported; Ctrl-wheel and vertical lists are left alone. Consumed gestures stay inside the strip, including at its ends. Returns listener cleanup.
+  `function installTabWheel(root: Document = document): () => void`

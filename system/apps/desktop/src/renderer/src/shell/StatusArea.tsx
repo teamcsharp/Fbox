@@ -4,13 +4,13 @@
  * Data sources are real tools, and an indicator only appears when its tool is registered:
  *   models   — agent.listProviders (+ agent:event kinds "providers" / "roles"; agent.listModels on click;
  *              opens dialog "agent.models" when a package registered it)
- *   device   — device.status (+ device:event)
+ *   device   — passive device.scan topology + device.identify on changes (+ flash lifecycle events)
  *   services — services.list (+ service:status)
  *   offline  — policy.get / policy.set
  * Nothing is shown for a subsystem that is not loaded (no placeholder data).
  * Feature packages can add richer indicators with registerStatusItem().
  */
-import { memo, useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { Bot, Globe, Server, Usb, WifiOff } from 'lucide-react';
 import { cx, getBridge, getDialog, invokeTool, listStatusItems, openContextMenu, toast, useBridgeEvent, useDialog, type MenuItem } from '@fm1box/editor/ui';
 
@@ -72,7 +72,7 @@ function OfflineIndicator({ available }: { available: boolean }) {
   };
   return policy.offline
     ? <Chip icon={<WifiOff size={13} />} text="Strict offline" tone="ok" testId="status-offline" title="Strict offline is ON: every network tool is denied. Click to change." onClick={openMenu} />
-    : <Chip icon={<Globe size={13} />} text={policy.lanEnabled ? 'Network + LAN allowed' : 'Network allowed'} tone="warn" testId="status-offline" title="Strict offline is OFF: network tools can run (the renderer itself never opens connections). Click to change." onClick={openMenu} />;
+    : <Chip icon={<Globe size={13} />} text={policy.lanEnabled ? 'Network + LAN allowed' : 'Network allowed'} tone="warn" testId="status-offline" title="Strict offline is OFF: network tools and the isolated Hub browser can connect. Click to change." onClick={openMenu} />;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -225,22 +225,40 @@ function ModelIndicator({ available, canListModels }: { available: boolean; canL
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
+/** Detect MIDI topology at startup and every three seconds; identify on change only, pause during flashing, and expose Hub/update/rescan actions. Candidate ports are never labeled confirmed devices without an identity reply. */
 function DeviceIndicator({ available }: { available: boolean }) {
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [tick, setTick] = useState(0);
-  useBridgeEvent('device:event', () => setTick((t) => t + 1));
+  const flashing=useRef(false);
+  useBridgeEvent('device:event', (event) => {const e=event as {type?:string;simulated?:boolean};if(e.simulated)return;if(e.type==='flash-starting')flashing.current=true;if(e.type==='flash-finished'){flashing.current=false;setTick(t=>t+1);}});
   useEffect(() => {
     if (!available) { setData(null); return; }
-    let alive = true;
-    const timer = setTimeout(() => {
-      void invokeTool<Record<string, unknown>>('device.status', {}).then((r) => { if (alive) setData(r.ok && r.data && typeof r.data === 'object' ? r.data : null); });
-    }, tick === 0 ? 0 : 250);
-    return () => { alive = false; clearTimeout(timer); };
+    let alive = true,busy=false,signature:string|null=null;
+    /** Enumerate ports without MIDI writes; issue one read-only identity query only for new topology or a user rescan. */
+    const scan=async()=>{if(busy||flashing.current)return;busy=true;try{
+      const result=await invokeTool<{candidates:Array<{midiInputId:string;midiOutputId:string;portName:string}>}>('device.scan',{});
+      if(!alive)return;if(!result.ok){setData({error:result.error.message});return;}
+      const next=JSON.stringify(result.data.candidates);if(next===signature)return;
+      if(signature!==null&&!document.hasFocus()&&result.data.candidates.length)return;
+      signature=next;if(!result.data.candidates.length){setData({});return;}
+      setData({candidates:result.data.candidates.length,checking:true});
+      const identified=await invokeTool<Record<string,unknown>>('device.identify',{});
+      if(alive)setData(identified.ok?{...identified.data,candidates:result.data.candidates.length}:{candidates:result.data.candidates.length,error:identified.error.message});
+    }finally{busy=false;}};
+    void scan();const timer=setInterval(()=>void scan(),3000);
+    window.addEventListener('focus',scan);
+    return () => { alive = false; clearInterval(timer);window.removeEventListener('focus',scan); };
   }, [available, tick]);
-  if (!data) return null;
-  const connected = data.connected === true;
-  const name = str(data.name) ?? str((data.device as { name?: unknown } | undefined)?.name);
-  return <Chip icon={<Usb size={13} />} text={connected ? name ?? 'Device connected' : 'No device'} tone={connected ? 'ok' : 'muted'} testId="status-device" title={connected ? `Connected: ${name ?? 'unidentified device'}` : 'No FM-1 is connected'} />;
+  if (!available) return null;
+  const connected=!!str(data?.identity),name=str(data?.firmwareName)??str(data?.identity),candidate=Number(data?.candidates??0)>0;
+  const text=connected?`FM-1: ${name}`:!data||data.checking?'Detecting FM-1…':candidate?'MIDI device (unidentified)':data.error?'Device scan unavailable':'No device';
+  /** Open the actual Hub installer or the native cached-file updater; neither menu action automatically flashes. */
+  const menu=(event:ReactMouseEvent<HTMLElement>)=>{const box=event.currentTarget.getBoundingClientRect();openContextMenu({x:box.left,y:box.bottom+2},[
+    {id:'device-hub',label:'Choose firmware on The Firmware Hub…',onSelect:()=>{void invokeTool('hub.portal.open',{}).then(result=>{if(!result.ok)toast.error('Firmware Hub could not open',result.error.message);});}},
+    {id:'device-flash',label:'Flash downloaded / local firmware…',onSelect:()=>useDialog.getState().show('bridge.flash',{})},
+    {id:'device-rescan',label:'Rescan connected FM-1',disabled:flashing.current,onSelect:()=>setTick(t=>t+1)}
+  ]);};
+  return <Chip icon={<Usb size={13}/>} text={text} tone={connected?'ok':candidate||data?.error?'warn':'muted'} testId="status-device" title={`${connected?`Connected: ${name}`:str(data?.error)??text}. Automatically checks connection changes. Click to choose firmware on the Hub, flash a local package or rescan.`} onClick={menu}/>;
 }
 
 /**
@@ -255,7 +273,7 @@ export const StatusArea = memo(function StatusArea() {
     <div className="fm-status-area" data-testid="status-area">
       {items.map((item) => { const Item = item.component; return <Item key={item.id} />; })}
       <ModelIndicator available={!!tools?.has('agent.listProviders')} canListModels={!!tools?.has('agent.listModels')} />
-      <DeviceIndicator available={!!tools?.has('device.status')} />
+      <DeviceIndicator available={!!tools?.has('device.scan')&&!!tools?.has('device.identify')} />
       <ServicesIndicator tool={tools?.has('services.list') ? 'services.list' : null} />
       <OfflineIndicator available={!!tools?.has('policy.get')} />
     </div>

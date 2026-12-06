@@ -1,0 +1,9 @@
+﻿{
+    "builtAt":  "2026-12-01T19:56:25.4172727Z",
+    "artifact":  "system/distribution/artifacts/fbox.exe",
+    "bytes":  105436761,
+    "sha256":  "ebf59f6533b71b4825572728b332ca6bbe0e8c84b49777c9166c7ed6fd981c5e",
+    "portableMcpTest":  "system/tests/results/mcp-stdio-packaged.json",
+    "rootUpdated":  true,
+    "rootBlocker":  null
+}

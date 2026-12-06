@@ -1,0 +1,242 @@
+[
+  {
+    "mode": "boot",
+    "ms": 14578.9866,
+    "audioMs": 5804.988662131519,
+    "peak": 0.000030517578125,
+    "stats": {
+      "booted": true,
+      "board": 0,
+      "mhz": 100,
+      "ms": 6138,
+      "idleMs": 2398,
+      "starved": 0,
+      "halted": false,
+      "cpu1Fault": false,
+      "shortRenders": 0,
+      "framesRendered": 256000,
+      "lcdRevision": 66273,
+      "flashRevision": 103,
+      "flashBusy": false,
+      "budgetMinsns": 374,
+      "jit": {
+        "enabled": true,
+        "regions": 1559,
+        "failed": 0,
+        "bytes": 1852584,
+        "tableSlots": 1901,
+        "compileMs": 0,
+        "compileMaxMs": 0,
+        "error": ""
+      }
+    },
+    "profile": [
+      {
+        "entries": 0,
+        "instructions": 0,
+        "insns": 374076939,
+        "helpers": {},
+        "exits": {},
+        "exit_insns": {},
+        "mem": {
+          "ld_ram": 0,
+          "ld_xip": 0,
+          "ld_bus": 0,
+          "st_ram": 0,
+          "st_code": 0,
+          "st_bus": 0
+        },
+        "regions": 1526,
+        "bytes": 1784359,
+        "bytes_max": 39452,
+        "drops": 0,
+        "resets": 0,
+        "region_blocks": 4928,
+        "compiled_blocks": 4928
+      },
+      {
+        "entries": 0,
+        "instructions": 0,
+        "insns": 17018549,
+        "helpers": {},
+        "exits": {},
+        "exit_insns": {},
+        "mem": {
+          "ld_ram": 0,
+          "ld_xip": 0,
+          "ld_bus": 0,
+          "st_ram": 0,
+          "st_code": 0,
+          "st_bus": 0
+        },
+        "regions": 31,
+        "bytes": 62238,
+        "bytes_max": 17874,
+        "drops": 0,
+        "resets": 0,
+        "region_blocks": 65,
+        "compiled_blocks": 65
+      }
+    ]
+  },
+  {
+    "mode": "idle",
+    "ms": 6477.0314,
+    "audioMs": 5804.988662131519,
+    "peak": 0,
+    "stats": {
+      "booted": true,
+      "board": 0,
+      "mhz": 100,
+      "ms": 11941,
+      "idleMs": 4775,
+      "starved": 0,
+      "halted": false,
+      "cpu1Fault": false,
+      "shortRenders": 0,
+      "framesRendered": 512000,
+      "lcdRevision": 66273,
+      "flashRevision": 103,
+      "flashBusy": false,
+      "budgetMinsns": 716,
+      "jit": {
+        "enabled": true,
+        "regions": 2159,
+        "failed": 0,
+        "bytes": 2189735,
+        "tableSlots": 2413,
+        "compileMs": 0,
+        "compileMaxMs": 0,
+        "error": ""
+      }
+    },
+    "profile": [
+      {
+        "entries": 0,
+        "instructions": 0,
+        "insns": 716556939,
+        "helpers": {},
+        "exits": {},
+        "exit_insns": {},
+        "mem": {
+          "ld_ram": 0,
+          "ld_xip": 0,
+          "ld_bus": 0,
+          "st_ram": 0,
+          "st_code": 0,
+          "st_bus": 0
+        },
+        "regions": 2124,
+        "bytes": 2119464,
+        "bytes_max": 39452,
+        "drops": 0,
+        "resets": 0,
+        "region_blocks": 5767,
+        "compiled_blocks": 5767
+      },
+      {
+        "entries": 0,
+        "instructions": 0,
+        "insns": 34870647,
+        "helpers": {},
+        "exits": {},
+        "exit_insns": {},
+        "mem": {
+          "ld_ram": 0,
+          "ld_xip": 0,
+          "ld_bus": 0,
+          "st_ram": 0,
+          "st_code": 0,
+          "st_bus": 0
+        },
+        "regions": 33,
+        "bytes": 64284,
+        "bytes_max": 17874,
+        "drops": 0,
+        "resets": 0,
+        "region_blocks": 67,
+        "compiled_blocks": 67
+      }
+    ]
+  },
+  {
+    "mode": "note",
+    "ms": 7844.691500000001,
+    "audioMs": 5804.988662131519,
+    "peak": 0.090667724609375,
+    "stats": {
+      "booted": true,
+      "board": 0,
+      "mhz": 100,
+      "ms": 17744,
+      "idleMs": 7101,
+      "starved": 3,
+      "halted": false,
+      "cpu1Fault": false,
+      "shortRenders": 0,
+      "framesRendered": 768000,
+      "lcdRevision": 144949,
+      "flashRevision": 103,
+      "flashBusy": false,
+      "budgetMinsns": 1064,
+      "jit": {
+        "enabled": true,
+        "regions": 2882,
+        "failed": 0,
+        "bytes": 2693776,
+        "tableSlots": 3181,
+        "compileMs": 0,
+        "compileMaxMs": 0,
+        "error": ""
+      }
+    },
+    "profile": [
+      {
+        "entries": 0,
+        "instructions": 0,
+        "insns": 1064236939,
+        "helpers": {},
+        "exits": {},
+        "exit_insns": {},
+        "mem": {
+          "ld_ram": 0,
+          "ld_xip": 0,
+          "ld_bus": 0,
+          "st_ram": 0,
+          "st_code": 0,
+          "st_bus": 0
+        },
+        "regions": 2691,
+        "bytes": 2421786,
+        "bytes_max": 39452,
+        "drops": 0,
+        "resets": 0,
+        "region_blocks": 6588,
+        "compiled_blocks": 6588
+      },
+      {
+        "entries": 0,
+        "instructions": 0,
+        "insns": 100238522,
+        "helpers": {},
+        "exits": {},
+        "exit_insns": {},
+        "mem": {
+          "ld_ram": 0,
+          "ld_xip": 0,
+          "ld_bus": 0,
+          "st_ram": 0,
+          "st_code": 0,
+          "st_bus": 0
+        },
+        "regions": 189,
+        "bytes": 266003,
+        "bytes_max": 17874,
+        "drops": 0,
+        "resets": 0,
+        "region_blocks": 307,
+        "compiled_blocks": 307
+      }
+    ]
+  }
+]

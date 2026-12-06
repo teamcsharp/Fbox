@@ -55,12 +55,21 @@ describe('control mapping', () => {
   it('maps the computer keyboard onto existing controls', () => {
     const ids = new Set(FM1_CONTROL_BINDINGS.map((b) => b.id));
     expect(computerKeyToControl('KeyZ')).toBe('key.00');
-    expect(computerKeyToControl('KeyQ')).toBe('key.12');
-    expect(computerKeyToControl('KeyO')).toBe('key.26');
+    expect(computerKeyToControl('Slash')).toBe('key.16');
+    expect(computerKeyToControl('KeyA')).toBe('key.01');
+    expect(computerKeyToControl('Quote')).toBe('key.25');
+    for (const code of ['KeyQ','KeyW',...Array.from({length:10},(_,i)=>`Digit${i}`)]) expect(computerKeyToControl(code)).toBeNull();
     expect(computerKeyToControl('KeyP')).toBeNull();
     for (const a of Object.values(COMPUTER_KEY_CONTROLS)) expect(ids.has(a.control), a.control).toBe(true);
     expect(ledBrightness(0)).toBe(0);
     expect(ledBrightness(1 / 11)).toBeCloseTo(1);
     expect(ledBrightness(0.5)).toBe(1);
+  });
+
+  it('plays only white notes on Z–/ and black notes on A–quote, with no duplicate controls', () => {
+    const rows=[['KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','Comma','Period','Slash'],['KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon','Quote']];
+    const blackPitchClasses=new Set([1,3,6,8,10]);
+    const ids=rows.flatMap((row,index)=>row.map(code=>{const id=computerKeyToControl(code);const binding=FM1_CONTROL_BINDINGS.find(b=>b.id===id);expect(binding?.kind).toBe('key');expect(blackPitchClasses.has(binding!.note!%12)).toBe(index===1);return id;}));
+    expect(new Set(ids).size).toBe(21);
   });
 });

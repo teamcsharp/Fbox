@@ -2,6 +2,29 @@
  "package": "@fm1box/instruments",
  "modules": [
   {
+   "file": "packages/instruments/src/PackageActions.tsx",
+   "symbols": [
+    {
+     "name": "ImportInstrumentPackage",
+     "kind": "function",
+     "line": 6,
+     "documented": true,
+     "summary": "Import a validated instrument/dependency archive into the open project; file selection never runs embedded code.",
+     "signature": "function ImportInstrumentPackage()",
+     "tags": []
+    },
+    {
+     "name": "InstrumentPackageActions",
+     "kind": "function",
+     "line": 14,
+     "documented": true,
+     "summary": "Export a reusable instrument bundle and inspect/adapt its dependency closure using Composer. Unresolved target requirements remain visible and no source voice is advertised as independently playable.",
+     "signature": "function InstrumentPackageActions({instrument}:{instrument:Instrument})",
+     "tags": []
+    }
+   ]
+  },
+  {
    "file": "packages/instruments/src/analysis.ts",
    "symbols": [
     {
@@ -1833,7 +1856,7 @@
     {
      "name": "instrumentsCss",
      "kind": "const",
-     "line": 45,
+     "line": 46,
      "documented": true,
      "summary": "Stylesheet of the instrument library, DSP graph editor and inspectors (`.fm-dsp*`, `.fm-inst*`); the shell injects it once.",
      "signature": "const instrumentsCss",
@@ -1842,7 +1865,7 @@
     {
      "name": "useToolAvailable",
      "kind": "function",
-     "line": 107,
+     "line": 108,
      "documented": true,
      "summary": "Whether a tool is registered in the main process (false until known, and during server rendering).",
      "signature": "function useToolAvailable(name: string): boolean",
@@ -1851,7 +1874,7 @@
     {
      "name": "DspGraphEditorProps",
      "kind": "interface",
-     "line": 243,
+     "line": 244,
      "documented": true,
      "summary": "Props of `DspGraphEditor`.",
      "signature": "interface DspGraphEditorProps",
@@ -1860,7 +1883,7 @@
     {
      "name": "DspGraphEditor",
      "kind": "function",
-     "line": 263,
+     "line": 264,
      "documented": true,
      "summary": "Node-based DSP editor: typed ports, drag-and-drop from the library, live validation and cost.",
      "signature": "function DspGraphEditor({ graphId, fixedSize }: DspGraphEditorProps)",
@@ -1869,7 +1892,7 @@
     {
      "name": "InstrumentLibrary",
      "kind": "function",
-     "line": 517,
+     "line": 518,
      "documented": true,
      "summary": "Left panel: catalogue of fBox instruments, firmware engines and node types, plus the project's own instruments.",
      "signature": "function InstrumentLibrary({ initialFilter = 'all' }: { initialFilter?: LibraryFilter })",
@@ -1878,16 +1901,16 @@
     {
      "name": "InstrumentInspector",
      "kind": "function",
-     "line": 686,
+     "line": 689,
      "documented": true,
-     "summary": "Inspector for an instrument (the given id, else the selected one): name, tier / licence / provenance, exposed parameters, presets, and for firmware engines their catalogue facts and evidence. Edits are undoable commands.",
+     "summary": "Inspector for an instrument (the given id, else the selected one): name, tier / licence / provenance, exposed parameters, presets, source confidence and package export/integration actions. Source candidates are labeled separately from confirmed engines. Property edits are undoable; exported/copied files persist.",
      "signature": "function InstrumentInspector({ instrumentId }: { instrumentId?: string })",
      "tags": []
     },
     {
      "name": "NodeInspector",
      "kind": "function",
-     "line": 728,
+     "line": 732,
      "documented": true,
      "summary": "Inspector for a DSP node (the given id, else the first selected node of the active graph): name, findings, parameters (with Expose), connections and estimated cost.",
      "signature": "function NodeInspector({ graphId, nodeId }: { graphId?: string; nodeId?: string })",
@@ -1896,7 +1919,7 @@
     {
      "name": "GraphInspector",
      "kind": "function",
-     "line": 796,
+     "line": 800,
      "documented": true,
      "summary": "Inspector for a DSP graph (the given id, else the active graph): name, polyphony and voice plan, actions (audition / offline render / generate C, shown only when those tools are registered), validation findings, estimated target resources against the hardware profile, and exposed parameters.",
      "signature": "function GraphInspector({ graphId }: { graphId?: string })",
@@ -1905,7 +1928,7 @@
     {
      "name": "registerInstrumentsUi",
      "kind": "function",
-     "line": 860,
+     "line": 864,
      "documented": true,
      "summary": "Panels: instruments.graphEditor center of the DSP and Instruments workspaces instruments.library left of the Instruments, DSP and Screens workspaces plus the `instrument`, `node` and `graph` inspectors.",
      "signature": "function registerInstrumentsUi(): void",

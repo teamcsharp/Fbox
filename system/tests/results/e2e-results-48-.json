@@ -1,0 +1,33 @@
+{
+  "ranAt": "2026-12-02T22:15:16.584Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "48-project-lifecycle.e2e.mjs",
+      "name": "temporary projects, saved-project deletion and uncluttered welcome",
+      "status": "PASS",
+      "durationMs": 31794,
+      "metrics": {
+        "emptyWithoutName": true,
+        "draftHiddenUntilSave": true,
+        "deleteCancel": true,
+        "recycled": true,
+        "sourceEditsPreserved": true,
+        "welcomeChromeHidden": true
+      },
+      "error": null
+    },
+    {
+      "file": "48-project-lifecycle.e2e.mjs",
+      "name": "parallel portable launches retain bundled templates",
+      "status": "PASS",
+      "durationMs": 36422,
+      "metrics": {
+        "resourcesSurviveSecondExit": true,
+        "templateCreated": true
+      },
+      "error": null
+    }
+  ]
+}

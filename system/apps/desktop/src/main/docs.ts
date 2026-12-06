@@ -18,11 +18,12 @@ import { safeExportName, validateExportPath } from '@fm1box/docs';
 import { isAppUrl } from './security';
 
 /** Customer-facing documents, in reading order. Internal PM documents are never exposed here. */
-const DOC_ORDER = ['changelog.md', 'first-firmware.md', 'user-guide.md', 'setup.md', 'recovery.md', 'firmware-compatibility.md', 'hardware-profiles.md', 'licenses.md', 'release.md', 'api-reference.md'];
+const DOC_ORDER = ['changelog.md', 'first-firmware.md', 'user-guide.md', 'setup.md', 'recovery.md', 'firmware-compatibility.md', 'hardware-profiles.md', 'licenses.md', 'release.md', 'mcp-reference.md', 'api-reference.md'];
 const TITLES: Record<string, string> = {
   'changelog.md': 'Changelog', 'first-firmware.md': 'Make your first firmware', 'user-guide.md': 'User guide', 'setup.md': 'Setup', 'recovery.md': 'Device recovery',
   'firmware-compatibility.md': 'Firmware compatibility', 'hardware-profiles.md': 'Hardware profiles', 'licenses.md': 'Licences', 'release.md': 'Release notes',
   'api-reference.md': 'API reference',
+  'mcp-reference.md': 'MCP interface and tool reference',
 };
 /** Documents generated at build time (scripts/gen-api-docs.mjs) rather than written in docs/. */
 const GENERATED: Record<string, string> = { 'api-reference.md': join('reference', 'api.md') };

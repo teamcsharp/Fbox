@@ -1,0 +1,224 @@
+{
+  "at": "2026-12-03T02:48:57.056Z",
+  "node": "v24.14.1",
+  "fixture": "db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a",
+  "selftest": 0,
+  "rows": [
+    {
+      "label": "before",
+      "sha256": "b1679a6cca4789de73ab5b8ce0ef567ce18b1b442830eb3543dcc480251ce8aa",
+      "stages": [
+        {
+          "mode": "boot",
+          "ms": 7194.5252,
+          "audioMs": 5804.988662131519,
+          "audio": "d015be772a86be2500cb9e20f1d78216c5d9e43bd8e674d5c5cdeed420828f01",
+          "lcd": "56b7a5e299094ee2367be0e28769b19ebeb9b955099965be423a0140778ea31f",
+          "flash": "0ed23ea4fb3415512b125c1af2c27d947c66f96c053791540e838ed326d12282",
+          "stats": {
+            "booted": true,
+            "board": 0,
+            "mhz": 100,
+            "ms": 6138,
+            "idleMs": 2398,
+            "starved": 0,
+            "halted": false,
+            "cpu1Fault": false,
+            "shortRenders": 0,
+            "framesRendered": 256000,
+            "lcdRevision": 66273,
+            "flashRevision": 103,
+            "flashBusy": false,
+            "budgetMinsns": 374,
+            "jit": {
+              "enabled": true,
+              "regions": 1559,
+              "failed": 0,
+              "bytes": 1852584,
+              "tableSlots": 1901,
+              "compileMs": 519.0070999999876,
+              "compileMaxMs": 8.194999999999709,
+              "error": ""
+            }
+          }
+        },
+        {
+          "mode": "idle",
+          "ms": 5096.084499999999,
+          "audioMs": 5804.988662131519,
+          "audio": "e09534d59390e996d03db62710722cd319f787613231ec0ab6b4d53b0837c94f",
+          "lcd": "56b7a5e299094ee2367be0e28769b19ebeb9b955099965be423a0140778ea31f",
+          "flash": "0ed23ea4fb3415512b125c1af2c27d947c66f96c053791540e838ed326d12282",
+          "stats": {
+            "booted": true,
+            "board": 0,
+            "mhz": 100,
+            "ms": 11941,
+            "idleMs": 4775,
+            "starved": 0,
+            "halted": false,
+            "cpu1Fault": false,
+            "shortRenders": 0,
+            "framesRendered": 512000,
+            "lcdRevision": 66273,
+            "flashRevision": 103,
+            "flashBusy": false,
+            "budgetMinsns": 716,
+            "jit": {
+              "enabled": true,
+              "regions": 2159,
+              "failed": 0,
+              "bytes": 2189735,
+              "tableSlots": 2413,
+              "compileMs": 730.4370999999979,
+              "compileMaxMs": 8.78570000000036,
+              "error": ""
+            }
+          }
+        },
+        {
+          "mode": "note",
+          "ms": 5226.342699999999,
+          "audioMs": 5804.988662131519,
+          "audio": "9dc7037eda908a474956554a7b2b2a8b3efde2161dc3884f304f9a98b5975a4b",
+          "lcd": "d522b6f8f671aaad83756351f729303bf7870824a57b03da1d17eef0904eec18",
+          "flash": "0ed23ea4fb3415512b125c1af2c27d947c66f96c053791540e838ed326d12282",
+          "stats": {
+            "booted": true,
+            "board": 0,
+            "mhz": 100,
+            "ms": 17744,
+            "idleMs": 7101,
+            "starved": 3,
+            "halted": false,
+            "cpu1Fault": false,
+            "shortRenders": 0,
+            "framesRendered": 768000,
+            "lcdRevision": 144949,
+            "flashRevision": 103,
+            "flashBusy": false,
+            "budgetMinsns": 1064,
+            "jit": {
+              "enabled": true,
+              "regions": 2882,
+              "failed": 0,
+              "bytes": 2693776,
+              "tableSlots": 3181,
+              "compileMs": 915.9897999999963,
+              "compileMaxMs": 8.78570000000036,
+              "error": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "label": "after",
+      "sha256": "a7fb8efbb07d43421a61551348e9f8c2f6c895306492bf09dc79bcbe04609053",
+      "stages": [
+        {
+          "mode": "boot",
+          "ms": 5255.776199999999,
+          "audioMs": 5804.988662131519,
+          "audio": "d015be772a86be2500cb9e20f1d78216c5d9e43bd8e674d5c5cdeed420828f01",
+          "lcd": "56b7a5e299094ee2367be0e28769b19ebeb9b955099965be423a0140778ea31f",
+          "flash": "0ed23ea4fb3415512b125c1af2c27d947c66f96c053791540e838ed326d12282",
+          "stats": {
+            "booted": true,
+            "board": 0,
+            "mhz": 100,
+            "ms": 6138,
+            "idleMs": 2398,
+            "starved": 0,
+            "halted": false,
+            "cpu1Fault": false,
+            "shortRenders": 0,
+            "framesRendered": 256000,
+            "lcdRevision": 66273,
+            "flashRevision": 103,
+            "flashBusy": false,
+            "budgetMinsns": 374,
+            "jit": {
+              "enabled": true,
+              "regions": 1559,
+              "failed": 0,
+              "bytes": 1837972,
+              "tableSlots": 1901,
+              "compileMs": 360.81909999998607,
+              "compileMaxMs": 4.5233999999998105,
+              "error": ""
+            }
+          }
+        },
+        {
+          "mode": "idle",
+          "ms": 4205.8392,
+          "audioMs": 5804.988662131519,
+          "audio": "e09534d59390e996d03db62710722cd319f787613231ec0ab6b4d53b0837c94f",
+          "lcd": "56b7a5e299094ee2367be0e28769b19ebeb9b955099965be423a0140778ea31f",
+          "flash": "0ed23ea4fb3415512b125c1af2c27d947c66f96c053791540e838ed326d12282",
+          "stats": {
+            "booted": true,
+            "board": 0,
+            "mhz": 100,
+            "ms": 11941,
+            "idleMs": 4775,
+            "starved": 0,
+            "halted": false,
+            "cpu1Fault": false,
+            "shortRenders": 0,
+            "framesRendered": 512000,
+            "lcdRevision": 66273,
+            "flashRevision": 103,
+            "flashBusy": false,
+            "budgetMinsns": 716,
+            "jit": {
+              "enabled": true,
+              "regions": 2159,
+              "failed": 0,
+              "bytes": 2175123,
+              "tableSlots": 2413,
+              "compileMs": 528.4362999999867,
+              "compileMaxMs": 5.992900000000191,
+              "error": ""
+            }
+          }
+        },
+        {
+          "mode": "note",
+          "ms": 5687.574200000001,
+          "audioMs": 5804.988662131519,
+          "audio": "9dc7037eda908a474956554a7b2b2a8b3efde2161dc3884f304f9a98b5975a4b",
+          "lcd": "d522b6f8f671aaad83756351f729303bf7870824a57b03da1d17eef0904eec18",
+          "flash": "0ed23ea4fb3415512b125c1af2c27d947c66f96c053791540e838ed326d12282",
+          "stats": {
+            "booted": true,
+            "board": 0,
+            "mhz": 100,
+            "ms": 17744,
+            "idleMs": 7101,
+            "starved": 3,
+            "halted": false,
+            "cpu1Fault": false,
+            "shortRenders": 0,
+            "framesRendered": 768000,
+            "lcdRevision": 144949,
+            "flashRevision": 103,
+            "flashBusy": false,
+            "budgetMinsns": 1064,
+            "jit": {
+              "enabled": true,
+              "regions": 2882,
+              "failed": 0,
+              "bytes": 2678301,
+              "tableSlots": 3181,
+              "compileMs": 732.3610999999964,
+              "compileMaxMs": 5.992900000000191,
+              "error": ""
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

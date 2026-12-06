@@ -23,6 +23,7 @@ const navEntity = () => navigatorApi.active();
  * Mod+1..7, reset layout) and Help (shortcuts Mod+/ or ?, setup wizard). Call once at startup.
  */
 export function registerShellCommands(): void {
+  registerCommand({ id: 'shell.terminal', title: 'Terminal & Profiler', group: 'View', keys: 'Mod+Shift+T', allowInInputs: true, run: () => useDialog.getState().show('shell.terminal') });
   // -- File ---------------------------------------------------------------------------------------
   registerCommand({ id: 'shell.newProject', title: 'New project…', group: 'File', keys: 'Mod+N', run: showNewProjectDialog });
   registerCommand({ id: 'shell.openProject', title: 'Open project…', group: 'File', keys: 'Mod+O', run: showOpenProjectDialog });

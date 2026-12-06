@@ -12,11 +12,12 @@
  * the desktop main process, apps/desktop/src/main/docs.ts).
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync, readdirSync, renameSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import { getHardwareProfile, type HardwareProfile } from '@fm1box/project-model';
+import {zipSync,strToU8} from 'fflate';
+import { cmd,getHardwareProfile, type HardwareProfile } from '@fm1box/project-model';
 import { defineTool, fail, type HostServices, type ToolContext, type ToolRegistry } from '@fm1box/tools';
 import { generateAppHotkeys, generateAppReference, type AppUiInfo } from './app-docs';
 import { renderDocHtml } from './export';
@@ -24,7 +25,23 @@ import { fileSlug } from './mdutil';
 import { buildDocModel, DOC_KINDS, filterDoc, type DocKind } from './model';
 import { safeExportName, validateExportPath } from './paths';
 import { generateProjectDoc, PROJECT_DOC_KINDS, type BudgetSummaryLike, type HistoryEntry, type ProjectDocKind } from './project';
-import { defaultStyleFor, getDocStyle, listDocStyles } from './styles';
+import { defaultStyleFor, getDocStyle, listDocStyles, registerDocProfile } from './styles';
+import {DocProfile,assimilateDocProfile} from './profiles';
+
+/** Persist a reusable style without executable CSS, scripts or external assets. */
+export function saveDocProfile(host:HostServices,input:unknown):DocProfile {
+  const p=DocProfile.parse(input),dir=join(host.userDataDir,'doc-styles');
+  mkdirSync(dir,{recursive:true});const path=join(dir,p.id+'.json');
+  writeFileSync(path+'.tmp',JSON.stringify(p,null,2));renameSync(path+'.tmp',path);registerDocProfile(p);return p;
+}
+/** Load the user's portable style library and the current project's embedded profile, ignoring damaged records. */
+function profiles(host:HostServices):DocProfile[] {
+  const dir=join(host.userDataDir,'doc-styles');const found:DocProfile[]=[];
+  if(existsSync(dir))for(const file of readdirSync(dir).filter(f=>f.endsWith('.json')))try{found.push(DocProfile.parse(JSON.parse(readFileSync(join(dir,file),'utf8'))));}catch{/* damaged profile is ignored */}
+  const current=DocProfile.safeParse(host.getStore()?.project.settings.docTemplate);
+  if(current.success)found.push(current.data);
+  const unique=[...new Map(found.map(p=>[p.id,p])).values()];unique.forEach(registerDocProfile);return unique;
+}
 
 const sha256 = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
 
@@ -83,6 +100,15 @@ export function registerDocsTools(registry: ToolRegistry, host: HostServices, op
   const projectDoc = async (kind: ProjectDocKind, screenshots: boolean, ctx?: Pick<ToolContext, 'signal' | 'progress'>) => {
     const project = host.requireProject();
     const dir = host.requireProjectDir();
+    if((project.settings.starter as {kind?:string}|undefined)?.kind==='source' && kind!=='changelog') {
+      const inventory=await call<{name:string;revision:string;url:string;license:string;files:string[];analysisKey?:string;analysisStale?:boolean}>('project.source.list',{},ctx);
+      const paths=inventory.files.filter(p=>/(^|\/)(README|MANUAL)\.md$/i.test(p)).sort((a,b)=>a.split('/').length-b.split('/').length).slice(0,4);
+      const references:string[]=[];
+      for(const file of paths){const r=await call<{text:string;modified:boolean}>('project.source.read',{file},ctx);references.push(`## ${file}${r.modified?' (edited)':''}\n\n${r.text.slice(0,40000).replace(/^#/gm,'##')}`);}
+      let anatomy='Analyse & dissect the working source to generate its system inventory.';
+      if(inventory.analysisKey&&!inventory.analysisStale){const r=await call<{items:Array<{name:string;kind:string}>;total:number}>('anatomy.entities',{key:inventory.analysisKey,limit:200},ctx);anatomy=`${r.total} analysed entities (first ${r.items.length} shown):\n\n`+r.items.map(e=>`- ${e.kind}: ${e.name.replace(/[<>]/g,'')}`).join('\n');}
+      return {kind,docKind:kind==='hotkeys'?'hotkeys' as const:'manual' as const,title:`${project.name} — ${kind}`,markdown:`# ${project.name}\n\nSource: ${inventory.url}\n\nRevision: ${inventory.revision}. Licence: ${inventory.license}.\n\nGenerated from this project's editable source. Upstream usage instructions below retain their attribution; custom behaviour needs validation.\n\n## System inventory\n\n${anatomy}\n\n${references.join('\n\n')}`,images:{},warnings:inventory.analysisStale?['Source analysis is missing or stale; run Analyse & dissect.']:[]};
+    }
     const shots: Record<string, string> = {};
     const images: Record<string, string> = {};
     const warnings: string[] = [];
@@ -142,6 +168,7 @@ export function registerDocsTools(registry: ToolRegistry, host: HostServices, op
   };
 
   const renderHtml = (r: Resolved, styleId: string | undefined) => {
+    profiles(host);
     const style = styleId ?? defaultStyleFor(r.kind);
     if (!getDocStyle(style)) fail('invalid_input', `Unknown style "${style}"`, { hint: `One of ${listDocStyles().map((s) => s.id).join(', ')}` });
     const model = filterDoc(buildDocModel(r.markdown, { id: r.id, kind: r.kind, title: r.title }), { query: r.query, version: r.version ?? null });
@@ -163,8 +190,25 @@ export function registerDocsTools(registry: ToolRegistry, host: HostServices, op
       name: 'docs.styles', family: 'docs', version: '1.0.0', readOnly: true, permissions: [],
       description: 'List the documentation styles (id, display name naming the layout it emulates, description, document kinds it is designed for). Every style renders every document.',
       input: z.object({}),
-      handler: () => ({ styles: listDocStyles().map((s) => ({ id: s.id, name: s.name, description: s.description, kinds: s.kinds })), defaults: Object.fromEntries(DOC_KINDS.map((k) => [k, defaultStyleFor(k)])) }),
+      handler: () => {const custom=profiles(host);return { profiles:custom,projectStyle:(host.getStore()?.project.settings.docTemplate as DocProfile|undefined)?.id,styles:listDocStyles().map(s=>({id:s.id,name:s.name,description:s.description,kinds:s.kinds})),defaults:Object.fromEntries(DOC_KINDS.map(k=>[k,defaultStyleFor(k)]))};},
     }),
+    defineTool({name:'docs.style.save',family:'docs',version:'1.0.0',permissions:['fs.write'],description:'Save an editable reusable documentation style profile. Uses constrained layout, colours and system-font settings.',input:DocProfile,handler:i=>saveDocProfile(host,i)}),
+    defineTool({name:'docs.style.capture',family:'docs',version:'1.0.0',permissions:['fs.write'],description:'Create a reusable documentation visualization style from a cached firmware document or selected passage. Infers editable structure and safe palette/font tokens; records provenance without copying executable markup or branding.',input:z.object({firmwareId:z.string().max(200),docId:z.string().max(200),name:z.string().min(1).max(80).optional(),selection:z.string().max(100000).optional()}),handler:async(i,ctx)=>{
+      const source=await call<{title:string;text:string;url:string}>('hub.docs.styleSource',{id:i.firmwareId,docId:i.docId},ctx);
+      const id=`import-${sha256(i.firmwareId+i.docId+Date.now()).slice(0,20)}`;
+      const p=assimilateDocProfile(id,(i.name??source.title).slice(0,75),source.url,source.text);
+      if(i.selection){const section=assimilateDocProfile(id,p.name,source.url,i.selection);p.sections=section.sections;p.selection=i.selection.slice(0,2000);p.evidence.push('Structure captured from the selected passage; visual tokens inferred from its source page.');}
+      return saveDocProfile(host,{...p,sourceFirmware:i.firmwareId,sourceDocument:i.docId});
+    }}),
+    defineTool({name:'docs.style.apply',family:'docs',version:'1.0.0',permissions:['project.write'],description:'Embed a saved visual documentation profile in the current project. Future generated docs use current project content with this reusable style.',input:z.object({id:z.string().max(40)}),handler:(i,ctx)=>{const p=profiles(host).find(p=>p.id===i.id);if(!p)fail('not_found','Style not found');host.apply(cmd.setSetting('docTemplate',p),ctx);return p;}}),
+    defineTool({name:'docs.style.import',family:'docs',version:'1.0.0',permissions:['fs.write'],description:'Import a portable versioned documentation-style library. Validates all profiles before saving; conflicting ids receive fresh ids so existing styles remain intact.',input:z.object({library:z.object({format:z.literal('fbox-doc-styles'),version:z.literal(1),profiles:z.array(DocProfile).max(200)})}),handler:i=>{const existing=new Set(profiles(host).map(p=>p.id));return {profiles:i.library.profiles.map(p=>{const value={...p};if(existing.has(value.id))value.id=`import-${sha256(JSON.stringify(p)+Date.now()+existing.size).slice(0,20)}`;existing.add(value.id);return saveDocProfile(host,value);})};}}),
+    defineTool({name:'docs.style.export',family:'docs',version:'1.0.0',permissions:['fs.write'],description:'Export reusable data-only documentation profiles as a versioned JSON library in workspace/docs-exports, independent of project content.',input:z.object({ids:z.array(z.string().max(40)).optional()}),handler:async i=>{const selected=profiles(host).filter(p=>!i.ids||i.ids.includes(p.id));const library={format:'fbox-doc-styles',version:1,profiles:selected};const targets=await exportTargets(),dir=join(targets.workspaceDir!,'docs-exports');mkdirSync(dir,{recursive:true});const path=join(dir,'documentation-styles.json');writeFileSync(path,JSON.stringify(library,null,2));return {path,library};}}),
+    defineTool({name:'docs.package.export',family:'docs',version:'1.0.0',permissions:['fs.write'],description:'Export a product-independent browser documentation viewer package with dynamic layouts, reusable profiles, an embedding API and a working example. Includes no project content or firmware binaries.',input:z.object({}),handler:async()=>{
+      const dir=join(host.resourcesDir,'docs-kit');if(!existsSync(join(dir,'index.js')))fail('unavailable','Rebuild fBox to generate the portable documentation package.');
+      const files:Record<string,Uint8Array>={};for(const file of readdirSync(dir))if(statSync(join(dir,file)).isFile())files[file]=readFileSync(join(dir,file));
+      files['styles.json']=strToU8(JSON.stringify({format:'fbox-doc-styles',version:1,profiles:profiles(host)},null,2));
+      const targets=await exportTargets(),out=join(targets.workspaceDir!,'docs-exports');mkdirSync(out,{recursive:true});const path=join(out,'documentation-viewer-kit.zip');writeFileSync(path,zipSync(files,{level:6}));return {path,files:Object.keys(files),profiles:profiles(host).length};
+    }}),
     defineTool({
       name: 'docs.render', family: 'docs', version: '1.0.0', readOnly: true, permissions: ['project.read'], timeoutMs: 120_000,
       permissionsFor: (i) => (i.source.type === 'project' && i.source.screenshots ? ['project.write'] : []),

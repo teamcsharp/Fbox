@@ -2,7 +2,7 @@
  * fBox main process: lifecycle, secure window, typed IPC, tool registry, project service and the
  * registration point for every package service.
  */
-import { app, BrowserWindow, ipcMain, Menu, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, shell, type IpcMainInvokeEvent } from 'electron';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DEFAULT_POLICY_SETTINGS, DefaultPolicy, ToolRegistry, type ApprovalRequest, type PolicySettings, type ToolCallRecord, type ToolResult } from '@fm1box/tools';
@@ -14,7 +14,10 @@ import { registerDocsTools } from './docs';
 import { runSelfTest, selfTestTarget } from './selftest';
 import { mcpStdioRequested, startMcpStdio } from './mcp-stdio';
 import { loadWindowState, trackWindowState } from './window-state';
+import { installRebuildShortcut } from './rebuild';
+import { registerHubPortalTools } from './hub-portal';
 import { registerServices } from './services';
+import { captureDiagnosticOutput } from './diagnostics';
 import { APP_ORIGIN, DEV_URL, SECURE_WEB_PREFERENCES, hardenApp, hardenSession, installAppProtocol, isAppUrl, registerAppScheme } from './security';
 
 declare const __FM1BOX_VERSION__: string;
@@ -37,7 +40,9 @@ function emit<C extends keyof BridgeEvents>(channel: C, payload: BridgeEvents[C]
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('fm1box:event', channel, payload);
 }
 
+/** Publish app logs to the renderer, bounded diagnostic capture and persistent app log; filesystem failures do not interrupt app work. */
 function log(level: 'debug' | 'info' | 'warn' | 'error', scope: string, message: string): void {
+  captureDiagnosticOutput(`${scope}:${level}`, message);
   const at = new Date().toISOString();
   emit('log', { level, scope, message, at });
   void appendFile(join(logDir(), 'app.log'), `${at} ${level.toUpperCase()} [${scope}] ${message}\n`).catch(() => undefined);
@@ -76,9 +81,13 @@ function truncate(value: unknown, max = 2000): unknown {
   } catch { return '[unserializable]'; }
 }
 
+/** Retain tool audit records and a compact diagnostic status, suppressing recursive profiling polls and duplicate project-history records. */
 function recordCall(record: ToolCallRecord): void {
+  if (!record.tool.startsWith('diagnostics.') && record.tool !== 'twin.live.status') captureDiagnosticOutput('tool', `${record.tool}: ${record.ok ? 'ok' : 'failed'}`);
   if (record.tool === 'project.apply' && record.ok) return; // high-frequency; project history.jsonl already records it
-  const line = JSON.stringify({ ...record, input: truncate(record.input), result: truncate(record.result) });
+  // Renderer replies can contain a complete emulator heap; never JSON-expand binary scenes into audit logs.
+  const binaryScene = record.tool === 'renderer.reply' || record.tool.startsWith('app.restart.');
+  const line = JSON.stringify({ ...record, input: binaryScene ? '[renderer/restart payload omitted]' : truncate(record.input), result: record.tool==='renderer.reply' ? {ok:record.ok} : truncate(record.result) });
   void appendFile(join(logDir(), 'tool-calls.jsonl'), line + '\n').catch(() => undefined);
 }
 
@@ -90,6 +99,10 @@ const registry = new ToolRegistry({
 
 const getWorkspaceDir = () => process.env.FM1BOX_WORKSPACE ?? workspaceOverride() ?? join(app.getPath('documents'), 'fBox');
 const projects = new ProjectService({
+  draftsDir: join(app.getPath('temp'), 'fbox-drafts'),
+  trashItem: path => shell.trashItem(path),
+  userTemplatesDir: join(app.getPath('userData'), 'templates'),
+  resourcesDir: app.isPackaged ? join(process.resourcesPath, 'fm1box') : join(__dirname, '../../resources'),
   getWorkspaceDir,
   emit,
   log: (level, message) => log(level, 'project', message),
@@ -144,6 +157,10 @@ function installIpc(): void {
 // Window and lifecycle
 // ---------------------------------------------------------------------------------------------
 
+/** Create and show the secure main window, restore its saved bounds and install F5 rebuild handling.
+ * @returns Resolves after the renderer has loaded and the window has been shown.
+ * @throws If window state or renderer loading fails; startup reports the failure and exits.
+ */
 async function createWindow(): Promise<void> {
   const stateFile = join(app.getPath('userData'), 'window-state.json');
   const saved = loadWindowState(stateFile, { width: 1100, height: 700 });
@@ -152,23 +169,35 @@ async function createWindow(): Promise<void> {
     minWidth: 1100,
     minHeight: 700,
     show: false,
+    frame: false,
     backgroundColor: '#14161a',
     title: 'fBox',
     autoHideMenuBar: true,
     ...(process.env.FM1BOX_E2E === '1' ? { focusable: false, skipTaskbar: true } : {}),
-    webPreferences: { ...SECURE_WEB_PREFERENCES, preload: join(__dirname, '../preload/index.js') },
+    webPreferences: { ...SECURE_WEB_PREFERENCES, backgroundThrottling: false, preload: join(__dirname, '../preload/index.js') },
   });
   trackWindowState(mainWindow, stateFile);
-  mainWindow.once('ready-to-show', () => {
+  mainWindow.webContents.on('console-message', (_event, _level, message) => captureDiagnosticOutput('renderer', message));
+  mainWindow.webContents.on('render-process-gone', (_event, details) => captureDiagnosticOutput('renderer-crash', JSON.stringify(details)));
+  installRebuildShortcut(mainWindow);
+  const win = mainWindow;
+  let presented = false;
+  const present = () => {
+    if (win.isDestroyed() || (presented && win.isVisible())) return;
+    presented = true;
     if (saved?.maximized) mainWindow?.maximize();
     if (saved?.fullScreen) mainWindow?.setFullScreen(true);
     // Automated test runs must not steal focus from the person using the computer.
     if (process.env.FM1BOX_E2E === '1') mainWindow?.showInactive();
     else mainWindow?.show();
-  });
+  };
+  mainWindow.once('ready-to-show', present);
   mainWindow.on('closed', () => { mainWindow = null; });
   if (DEV_URL && !app.isPackaged) await mainWindow.loadURL(DEV_URL);
   else await mainWindow.loadURL(`${APP_ORIGIN}/index.html`);
+  // Some Windows/GPU configurations never deliver ready-to-show while hidden.
+  // A loaded renderer must not leave a live, invisible single-instance process.
+  present();
 }
 
 const gotLock = process.env.FM1BOX_ALLOW_MULTI === '1' || !!selfTestTarget() || mcpStdioRequested() || app.requestSingleInstanceLock();
@@ -176,7 +205,7 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); }
+    if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus(); }
   });
 
   app.whenReady().then(async () => {
@@ -186,6 +215,7 @@ if (!gotLock) {
     installAppProtocol(join(__dirname, '../renderer'));
     hardenSession();
     registerProjectTools(registry, projects);
+    registerHubPortalTools(registry,{getWindow:()=>mainWindow,offline:()=>Boolean(policyOverlay().offline??policySettings.offline)});
     registerArchiveTools(registry, projects, { getWorkspaceDir, appVersion: app.getVersion() });
     registerDocsTools(registry, { resourcesDir: app.isPackaged ? join(process.resourcesPath, 'fm1box') : join(__dirname, '../../resources') });
     registerCustomerCopyTools(registry, {

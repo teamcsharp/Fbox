@@ -1,0 +1,21 @@
+{
+  "ranAt": "2026-12-02T18:39:14.486Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "43-link-templates.e2e.mjs",
+      "name": "Bodhi links become persistent source and documentation templates",
+      "status": "PASS",
+      "durationMs": 40501,
+      "metrics": {
+        "bodhiFiles": 762,
+        "imported": "source-user-85c8e408a9f3",
+        "style": "import-85c8e408a9f3",
+        "generatedDocs": true,
+        "htmlExport": true
+      },
+      "error": null
+    }
+  ]
+}

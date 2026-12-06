@@ -4,7 +4,7 @@
  * peripherals). The lists below cite where each statement comes from — nothing here is inferred.
  */
 
-export type FidelityTier = 'project-sim' | 'binary-emu' | 'hardware';
+export type FidelityTier = 'project-sim' | 'binary-emu' | 'source-wasm' | 'hardware';
 
 export interface UnmodelledItem {
   /** Short stable key. */
@@ -99,6 +99,15 @@ export const HARDWARE_UNOBSERVABLE: readonly UnmodelledItem[] = [
 ];
 
 export const TIER_INFO: Readonly<Record<FidelityTier, TierInfo>> = {
+  'source-wasm': {
+    tier: 'source-wasm', label: 'Converted firmware (WebAssembly)',
+    summary: 'Explicitly selected source-converted FM-1 firmware, hosted through the VIBE ABI.',
+    proves: ['The converted module produces this audio and its exported original screen.'],
+    doesNotProve: ['Original binary compatibility, hardware timing or exact musical equivalence.'],
+    unmodelled: [
+      { id: 'converted-host', peripheral: 'Device CPU/peripherals, snapshots, audio input, MIDI/SysEx output, media folders, LEDs and native VIBE editor/stage', effect: 'Unavailable. Converted storage is bounded session memory only; MASTER is host gain and the highest black key uses MIDI.', source: 'fBox converted-session.ts host contract; VIBE FM SDK and tools/fm1 ABI' },
+    ],
+  },
   'project-sim': {
     tier: 'project-sim', label: 'Project simulation',
     summary: 'Host simulation of an fBox project from shared DSP / screen / flow code. Fast and editable, but no target binary runs.',

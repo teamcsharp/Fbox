@@ -13,6 +13,8 @@ paths, no PASS without evidence) and emits `system/tests/results/traceability.js
 
 | ID | Requirement | Implementation | Test | Evidence | Status |
 |---|---|---|---|---|---|
+| OP-18 | One-click firmware flashing without a project or typed phrases; simulated flow verified, physical run pending operator approval | system/packages/bridge/src/ui.tsx; system/packages/bridge/src/oneclick.ts | system/tests/e2e/23-oneclick-flash.e2e.mjs | system/tests/results/e2e-results-23-.json; system/tests/results/handoff-bridge-mcp-unit.json | IN PROGRESS |
+| OP-20 | Editable starter templates inspired by popular firmware; native interpretations shipped, automatic upstream source-derived starters pending | system/packages/composer/src/starters.ts; system/apps/desktop/src/renderer/src/shell/Welcome.tsx | system/packages/composer/src/starters.test.ts; system/tests/e2e/41-starters.e2e.mjs | system/tests/results/e2e-results-41-.json; system/tests/results/handoff-starters-mcp-unit.json | IN PROGRESS |
 | OP-1 | Project root contains a single executable `fbox.exe` | system/apps/desktop/electron-builder.yml; system/scripts/place-exe.mjs |  | system/tests/results/windows-exe-self-test.json; system/distribution/artifacts/fbox.exe.json | PASS |
 | OP-2 | Everything else lives under `system/` or `docs/` | system/; docs/ |  | docs/HANDOFF.md | PASS |
 | OP-3 | Pull and fully dissect the official FM-1 firmware; examine and modify every version | system/packages/hub; system/packages/anatomy |  | system/tests/results/hub-official-versions.json; system/tests/results/firmware-matrix.json | IN PROGRESS |

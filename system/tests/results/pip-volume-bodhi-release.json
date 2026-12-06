@@ -1,0 +1,22 @@
+﻿{
+    "checkedAt":  "2026-12-03T04:31:52.8718330-06:00",
+    "visible":  [
+                    {
+                        "Id":  114764,
+                        "MainWindowTitle":  "fBox",
+                        "Path":  "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp\\nso4AB7.tmp\\app\\fbox.exe"
+                    }
+                ],
+    "executableSha256":  "234CADD1BE4952A6EB71E0D83BE26476B2CD63569F6111C91DC93BE3296DD4F1",
+    "coreSha256":  "A7FB8EFBB07D43421A61551348E9F8C2F6C895306492BF09DC79BCBE04609053",
+    "validation":  [
+                       "Typecheck passed",
+                       "Strict changelog passed",
+                       "API and bundled documentation regenerated",
+                       "Playback queue tests: 6 passed",
+                       "PiP E2E 57 passed",
+                       "Bodhi sustained gapless acceptance FAILED: 175 interrupted quanta, 2 additional recoveries in 60 seconds"
+                   ],
+    "hardwarePlayed":  false,
+    "hardwareFlashed":  false
+}

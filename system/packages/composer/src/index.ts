@@ -23,3 +23,4 @@ export * from './extract.ts';
 export * from './compose.ts';
 export * from './adapters.ts';
 export * from './fetables.ts';
+export * from './starters.ts';

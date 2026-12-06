@@ -2,8 +2,9 @@
  * TwinEngine — the renderer side of the live Twin: owns the AudioContext and the AudioWorklet node that
  * hosts the session, the shared state block, Web MIDI, recording, and the UI store.
  *
- * Renderer only (Web Audio, Web MIDI, DOM timers). Everything real-time happens in the worklet; this
- * class only moves control messages, MIDI and recorded audio between it, the devices and the panels.
+ * Renderer only (Web Audio, Web MIDI, DOM timers). Emulation runs in a dedicated worker feeding a
+ * shared playback queue; a direct worklet remains available for comparison or non-isolated hosts.
+ * This class moves control messages, MIDI and recorded audio between the backend, devices and panels.
  *
  * DAW integration, plainly: a web renderer cannot create OS MIDI ports or audio devices. fBox reaches a
  * DAW only through ports that already exist on the machine — a user-installed loopback MIDI port
@@ -14,15 +15,25 @@
  * which then appears here as an ordinary port.
  */
 import { create } from 'zustand';
-import { callTool, getProject } from '@fm1box/editor/ui';
-import { TWIN_WASM_URL, TWIN_WORKLET_URL } from './assets.ts';
+import { callTool, getProject, useSelection } from '@fm1box/editor/ui';
+import { TWIN_WASM_URL, TWIN_WORKLET_URL, PLAYBACK_WORKER_URL, PLAYBACK_WORKLET_URL } from './assets.ts';
+import { P, createPlaybackRing, mapPlaybackRing, queuedFrames, type PlaybackRing } from './playback-ring.ts';
 import { AudioCapture, type AudioAnalysis } from './audio.ts';
 import { FM1_CONTROL_BINDINGS } from './controls.ts';
+import { observeTwinControl, getTwinControlObservation } from './live.ts';
 import { HARDWARE_UNAVAILABLE, getHardwareIo, openHardwareSession, type HardwareIoDevice, type HardwareOpenOptions, type HardwareSession } from './device.ts';
 import { DEFAULT_MHZ, LCD_HEIGHT, LCD_WIDTH, type Fm1Snapshot } from './emulator.ts';
 import { ClockFollower, DEFAULT_ROUTE, MIDI, MidiRecorder, applyRoute, describeMidi, learnFromMessage, readSmf, smfTimeline, writeSmf, type LearnedSource, type MidiRoute } from './midi.ts';
 import { decodeSnapshot, encodeSnapshot, lcdToPng, litPixels } from './png.ts';
-import { PROCESSOR_NAME, type BootRequest, type ConfigRequest, type WorkletReply, type WorkletRequest } from './processor.ts';
+import { PROCESSOR_NAME, type BootRequest, type ConfigRequest, type WorkletReply, type WorkletRequest, type ProcessorCheckpoint } from './processor.ts';
+
+/** Local rebuild scene; binary checkpoints require identical core bytes. Hardware connections are not resumed. */
+export interface TwinRestartScene {
+  version: 1;
+  state: Pick<TwinUiState, 'source' | 'sourceLabel' | 'status' | 'mhz' | 'jit' | 'gain' | 'muted' | 'globalVolume' | 'masterPot' | 'seq' | 'transport' | 'timeline' | 'sinkId'>;
+  coreHash?: string;
+  checkpoint?: ProcessorCheckpoint;
+}
 import { SEQ_STEPS, packMidi, type ScriptEvent } from './scheduler.ts';
 import { EV_MIDI, ProjectSimSession, controlEvent, type ControlAction, type SessionStatus, type SimProject } from './session.ts';
 import { FLAG, H, M, OUT_SRC, allocateSharedBuffer, drainOut, drainRecording, framesRendered, mapSharedState, pushCommand, readLcd, readScope, sharedArrayBufferAvailable, type SharedState } from './shared.ts';
@@ -36,15 +47,20 @@ export type TwinSourceRef =
   | { kind: 'file'; path: string; label?: string }
   | { kind: 'project-build'; label?: string }
   | { kind: 'project-sim'; instrumentId?: string; graphId?: string; screenId?: string; label?: string }
-  | { kind: 'bytes'; label: string; data: Uint8Array };
+  | { kind: 'bytes'; label: string; data: Uint8Array; format?: 'vibe-wasm' };
 
 export interface MidiInputState { id: string; name: string; manufacturer: string; connected: boolean; route: MidiRoute; followClock: boolean }
 export interface MidiOutputState { id: string; name: string; manufacturer: string; connected: boolean; sendNotes: boolean; sendClock: boolean }
 export interface MonitorEntry { n: number; timeMs: number; direction: 'in' | 'out'; port: string; text: string; channel: number | null; hex: string }
 
+/** Live processor diagnostics sampled for the UI. `displayHz` counts changed emulator images
+ * submitted to canvas per wall-clock second (zero is valid for static/hidden screens). Load is
+ * processing cost, not measured playback speed; actual output starvation is in liveStatus.playback. */
 export interface TwinPerf {
   /** Fraction of a quantum's wall time the audio callback used (smoothed), and the worst quantum of the last interval. */
   load: number; loadWorst: number;
+  /** Changed emulator LCD images actually submitted to the canvas per wall-clock second; static screens can be zero. */
+  displayHz: number;
   /** Session short renders (audible gaps), firmware-starved halves, quanta over budget, quanta throttled by the load guard. */
   underruns: number; starved: number; overloads: number; throttled: number;
   clipped: number;
@@ -71,6 +87,10 @@ export interface TwinUiState {
   audioState: string;
   sinkId: string;
   gain: number;
+  /** Application output level, independent of firmware gain; resets to 5% on app launch. */
+  globalVolume: number;
+  /** Normalized device master pot, retained separately from the application output volume. */
+  masterPot: number;
   muted: boolean;
   recordingAudio: boolean;
   recordingMidi: boolean;
@@ -88,13 +108,13 @@ export interface TwinUiState {
 }
 
 const EMPTY_PERF: TwinPerf = {
-  load: 0, loadWorst: 0, underruns: 0, starved: 0, overloads: 0, throttled: 0, clipped: 0, emulatedMs: 0, framesRendered: 0, lateEvents: 0, droppedEvents: 0, recDropped: 0,
+  load: 0, loadWorst: 0, displayHz: 0, underruns: 0, starved: 0, overloads: 0, throttled: 0, clipped: 0, emulatedMs: 0, framesRendered: 0, lateEvents: 0, droppedEvents: 0, recDropped: 0,
   outputLatencyMs: null, inputLatencyMs: 0, roundTripMs: null, overloaded: false, halted: false, cpu1Fault: false, audioStarted: false,
 };
 
 export const useTwin = create<TwinUiState>(() => ({
   status: 'off', error: null, source: null, sourceLabel: null, tier: null, tierInfo: null, notes: [], board: 0, mhz: DEFAULT_MHZ, jit: true, shared: false,
-  audioState: 'closed', sinkId: '', gain: 1, muted: false, recordingAudio: false, recordingMidi: false, recordedSeconds: 0, lastSaved: null,
+  audioState: 'closed', sinkId: '', gain: 1, globalVolume: 0.05, masterPot:900/1023, muted: false, recordingAudio: false, recordingMidi: false, recordedSeconds: 0, lastSaved: null,
   transport: { playing: false, bpm: 120, metronome: false, sendClock: false, followedBpm: null },
   seq: { enabled: false, on: new Array(SEQ_STEPS).fill(0), notes: new Array(SEQ_STEPS).fill(60), velocities: new Array(SEQ_STEPS).fill(100), length: SEQ_STEPS, channel: 1, gate: 0.5 },
   timeline: null,
@@ -124,9 +144,30 @@ interface MidiAccessLike { inputs: Map<string, MidiInputLike>; outputs: Map<stri
 
 type LearnListener = (source: LearnedSource, bytes: Uint8Array) => void;
 
+/** Own the window's live emulator, output queue, MIDI routing and display diagnostics.
+ * `displayPresented(): void` records one changed image after successful canvas submission; call
+ * once per rendered emulator image, never for idle RAF ticks or physical Big Screen frames.
+ * `liveStatus(): Record<string, unknown>` returns a read-only diagnostic snapshot: display contains
+ * canvasUpdatesHz (one-second sample), publishedFrames (shared LCD seqlock count) and targetHz
+ * (60 shared, 30 fallback). Static/hidden displays can report zero. Playback gaps are counted
+ * separately from core short renders and recordings. These two diagnostic methods perform no
+ * device I/O and require no firmware to be running.
+ * `captureRestart(): Promise<TwinRestartScene>` captures source/settings and, for original binaries,
+ * CPU memory plus queued musical state, then suspends playback. It allocates and rejects capture
+ * failures without starting a rebuild. Other tiers retain source/settings for reboot only.
+ * `cancelRestart(): void` unpauses the current engine after a failed rebuild; no source is replaced.
+ * `restoreRestart(scene: TwinRestartScene): Promise<{exact:boolean}>` restores source, output volume,
+ * master pot and musical state. Exact binary resume requires the saved SHA-256 to match the current
+ * core; otherwise it boots the source with an explicit limitation note and returns exact:false.
+ * Invalid scenes or failed worker boot/restore reject. Physical ports, Big Screen capture and active
+ * recording buffers are not restored, and these methods never send physical-device MIDI. */
 export class TwinEngine {
   private ctx: AudioContext | null = null;
+  private output: GainNode | null = null;
   private node: AudioWorkletNode | null = null;
+  private renderWorker: Worker | null = null;
+  private playback: PlaybackRing | null = null;
+  private preferredBackend: 'buffered-worker' | 'audio-worklet' = 'buffered-worker';
   private auditionNode: AudioWorkletNode | null = null;
   private state: SharedState | null = null;
   private wasm: ArrayBuffer | null = null;
@@ -135,6 +176,9 @@ export class TwinEngine {
   private pending = new Map<string, { resolve: (m: WorkletReply) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
   private pump: ReturnType<typeof setInterval> | null = null;
   private lastPerfAt = 0;
+  private displayCount = 0;
+  private displaySampleAt = 0;
+  private displayHz = 0;
   private capture: AudioCapture | null = null;
   private readonly recScratch = new Float32Array(2 * 16384);
   private midiAccess: MidiAccessLike | null = null;
@@ -146,12 +190,14 @@ export class TwinEngine {
   private learnListeners = new Set<LearnListener>();
   private view: ProjectSimSession | null = null;     // project-sim: screens + flow on the UI thread
   private viewFrames = 0;
+  private viewProject: ReturnType<typeof getProject> = null;
+  private viewSelection: string | null = null;
   private device: HardwareSession | null = null;
   private ahead = 0;
 
   // ---- audio graph ----------------------------------------------------------------------------------
 
-  /** Create the AudioContext + worklet node and deliver the core. Must follow a user gesture (autoplay policy). */
+  /** Create the audio context and attenuated volume bus. Prefer worker emulation with buffered playback when shared memory is available; direct worklet remains an explicit comparison/fallback. Requires a user gesture; throws on core/worker initialization failure. */
   async ensureAudio(): Promise<void> {
     if (this.node && this.ctx) { this.resume(); return; }
     const AC = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
@@ -164,23 +210,38 @@ export class TwinEngine {
     const ctx = new AC({ sampleRate: 44100, latencyHint: 'interactive' });
     try {
       if (ctx.sampleRate !== 44100) throw Object.assign(new Error(`The audio device refused 44.1 kHz (got ${ctx.sampleRate} Hz); the FM-1 runs at 44.1 kHz`), { code: 'sample_rate' });
-      await ctx.audioWorklet.addModule(TWIN_WORKLET_URL);
-      const node = new AudioWorkletNode(ctx, PROCESSOR_NAME, { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
-      node.connect(ctx.destination);
+      const isolated = (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated === true;
+      const buffered = this.preferredBackend === 'buffered-worker' && isolated && sharedArrayBufferAvailable();
+      const playbackBuffer = buffered ? createPlaybackRing() : null;
+      this.playback = playbackBuffer ? mapPlaybackRing(playbackBuffer) : null;
+      await ctx.audioWorklet.addModule(buffered ? PLAYBACK_WORKLET_URL : TWIN_WORKLET_URL);
+      const node = new AudioWorkletNode(ctx, buffered ? 'fm1box-buffered-playback' : PROCESSOR_NAME, { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], ...(playbackBuffer ? { processorOptions: { ring: playbackBuffer } } : {}) });
+      if (buffered) {
+        this.renderWorker = new Worker(PLAYBACK_WORKER_URL, { name: 'fBox firmware audio' });
+        this.renderWorker.onmessage = (event: MessageEvent) => this.onReply(event.data as WorkletReply);
+        this.renderWorker.onerror = event => set({ status: 'error', error: `Firmware worker failed: ${event.message}` });
+      }
+      const output = ctx.createGain();
+      output.gain.value = useTwin.getState().globalVolume;
+      output.connect(ctx.destination);
+      node.connect(output);
+      this.output = output;
       node.port.onmessage = (e: MessageEvent) => this.onReply(e.data as WorkletReply);
       node.onprocessorerror = () => set({ status: 'error', error: 'The audio worklet processor crashed.' });
       ctx.onstatechange = () => set({ audioState: ctx.state });
       this.ctx = ctx; this.node = node;
       // SharedArrayBuffer needs cross-origin isolation (the app origin is isolated); otherwise the worklet posts throttled frames.
-      const isolated = (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated === true;
       const buffer = allocateSharedBuffer(isolated && sharedArrayBufferAvailable());
       this.state = mapSharedState(buffer, true);
       const ready = this.expect('ready', 20_000);
-      this.post({ type: 'init', wasm: this.wasm.slice(0), state: this.state.shared ? buffer : null });
+      const init = { type: 'init' as const, wasm: this.wasm.slice(0), state: this.state.shared ? buffer : null };
+      if (this.renderWorker) this.renderWorker.postMessage({ ...init, ring: playbackBuffer, frame: Math.floor(ctx.currentTime * 44100) });
+      else this.post(init);
       const r = await ready;
       set({ shared: r.type === 'ready' ? r.shared : false, audioState: ctx.state });
     } catch (err) {
-      this.ctx = null; this.node = null; this.state = null;
+      this.ctx = null; this.node = null; this.state = null; this.output = null;
+      this.renderWorker?.terminate(); this.renderWorker = null; this.playback = null;
       void ctx.close().catch(() => undefined);
       throw err;
     }
@@ -193,9 +254,20 @@ export class TwinEngine {
     if (ctx && ctx.state === 'suspended') void ctx.resume().then(() => set({ audioState: ctx.state })).catch(() => undefined);
   }
 
+  /** Send a validated session command to the selected backend; throws before audio initialization. */
   private post(m: WorkletRequest, transfer: Transferable[] = []): void {
     if (!this.node) throw Object.assign(new Error('The Twin audio engine is not started'), { code: 'not_started' });
-    this.node.port.postMessage(m, transfer);
+    if (this.renderWorker) this.renderWorker.postMessage(m, transfer);
+    else this.node.port.postMessage(m, transfer);
+  }
+  /** Select a backend while powered off for controlled A/B profiling; tears down old audio resources without changing the firmware selection or volume. */
+  async setAudioBackend(backend: 'buffered-worker' | 'audio-worklet'): Promise<Record<string, unknown>> {
+    if (useTwin.getState().status === 'running' || useTwin.getState().status === 'starting') throw new Error('Power off the Twin before changing its audio backend.');
+    this.node?.disconnect(); this.auditionNode?.disconnect(); this.auditionNode = null; this.output?.disconnect(); this.renderWorker?.terminate();
+    await this.ctx?.close();
+    this.ctx = null; this.node = null; this.output = null; this.state = null; this.renderWorker = null; this.playback = null;
+    this.preferredBackend = backend;
+    return { backend };
   }
   private expect(key: string, timeoutMs = 15_000): Promise<WorkletReply> {
     return new Promise((resolve, reject) => {
@@ -216,6 +288,7 @@ export class TwinEngine {
       case 'ready': this.settle('ready', m); break;
       case 'booted': this.settle(`boot:${m.seq}`, m); break;
       case 'snapshot': this.settle(`req:${m.request}`, m); break;
+      case 'checkpoint': this.settle(`req:${m.request}`, m); break;
       case 'restored': this.settle(`req:${m.request}`, m); break;
       case 'status': this.settle(`req:${m.request}`, m); break;
       case 'error': {
@@ -240,7 +313,7 @@ export class TwinEngine {
 
   // ---- sessions -------------------------------------------------------------------------------------
 
-  /** Boot a source in the audio worklet. Resolves once the session runs; rejects with the reason otherwise. */
+  /** Boot an original source or explicitly selected converted module in the active audio backend. Converted modules require the buffered worker. Resolves after successful boot; rejects without replacing a valid session on validation failure. */
   async start(source: TwinSourceRef, opts: { mhz?: number; jit?: boolean; flashImage?: Uint8Array } = {}): Promise<void> {
     const before = useTwin.getState();
     const mhz = opts.mhz ?? before.mhz, jit = opts.jit ?? before.jit;
@@ -257,6 +330,8 @@ export class TwinEngine {
         if (!project) throw Object.assign(new Error('No project is open'), { code: 'no_project' });
         const deps = projectSimDeps();
         const sim = project as unknown as SimProject;
+        this.viewProject = project;
+        this.viewSelection = useSelection.getState().screenId;
         const graphId = source.graphId ?? (source.instrumentId ? sim.instruments?.[source.instrumentId]?.graphId : Object.values(sim.instruments ?? {}).find((i) => i.graphId)?.graphId) ?? Object.keys(sim.graphs ?? {})[0];
         label = source.label ?? `${project.name} (simulation)`;
         // screens + flow are simulated here; only the DSP graph goes to the audio thread
@@ -279,7 +354,7 @@ export class TwinEngine {
           data = base64ToBytes(r.dataBase64); label = source.label ?? r.label;
         }
         this.ahead = 1024;
-        boot = { type: 'boot', seq, tier: 'binary-emu', package: data, mhz, jit, ahead: this.ahead, flashImage: opts.flashImage };
+        boot = { type: 'boot', seq, tier: source.kind === 'bytes' && source.format === 'vibe-wasm' ? 'source-wasm' : 'binary-emu', package: data, mhz, jit, ahead: this.ahead, flashImage: opts.flashImage };
       }
       const booted = this.expect(`boot:${seq}`, 30_000);
       this.post(boot);
@@ -294,19 +369,24 @@ export class TwinEngine {
       throw err;
     }
   }
+  /** Adopt a successful boot and reset source-specific display measurements, preview state and control observation. */
   private afterBoot(source: TwinSourceRef, label: string, tier: FidelityTier, board: number, notes: string[], mhz: number, jit: boolean, view: ProjectSimSession | null): void {
+    this.displayCount = 0; this.displayHz = 0; this.displaySampleAt = performance.now();
     this.view?.dispose();
     this.view = view;
     this.viewFrames = 0;
     liveValues().clearParams();
     this.publishParams();
+    observeTwinControl(null);
     set({ status: 'running', error: null, source, sourceLabel: label, tier, tierInfo: TIER_INFO[tier], board, notes, mhz, jit });
+    set({masterPot:900/1023});
   }
 
   async stop(): Promise<void> {
     if (this.node) this.post({ type: 'shutdown' });
     this.view?.dispose(); this.view = null;
     liveValues().clearParams();
+    observeTwinControl(null);
     set({ status: 'off', tier: null, tierInfo: null, sourceLabel: null, notes: [], error: null, perf: EMPTY_PERF, recordingAudio: false });
     this.capture = null;
     void this.ctx?.suspend().catch(() => undefined);
@@ -330,7 +410,17 @@ export class TwinEngine {
     this.post(c);
     this.post({ type: 'sequence', notes: s.seq.notes, velocities: s.seq.velocities, on: s.seq.on });
   }
-  config(patch: Partial<Pick<TwinUiState, 'gain' | 'muted'>>): void { set(patch); this.pushConfig(); }
+  /** Update Twin gain/mute or application output volume (0–1). Nonfinite volume is ignored; changes ramp over 10 ms and cover playback plus auditions without changing recorded samples. */
+  config(patch: Partial<Pick<TwinUiState, 'gain' | 'muted' | 'globalVolume'>>): void {
+    const next = { ...patch };
+    if (next.globalVolume !== undefined) {
+      if (!Number.isFinite(next.globalVolume)) delete next.globalVolume;
+      else next.globalVolume = Math.max(0, Math.min(1, next.globalVolume));
+    }
+    set(next);
+    if (this.output && this.ctx) this.output.gain.setTargetAtTime(useTwin.getState().globalVolume, this.ctx.currentTime, 0.01);
+    this.pushConfig();
+  }
   setTransport(patch: Partial<TwinUiState['transport']>): void { set((s) => ({ transport: { ...s.transport, ...patch } })); this.pushConfig(); }
   setSequence(patch: Partial<TwinUiState['seq']>): void { set((s) => ({ seq: { ...s.seq, ...patch } })); this.pushConfig(); }
   transport(command: 'start' | 'stop' | 'continue'): void {
@@ -347,11 +437,13 @@ export class TwinEngine {
     if (st.shared) { if (!pushCommand(st, delayFrames, kind, a, b)) this.post({ type: 'event', delayFrames, kind, a, b }); }
     else this.post({ type: 'event', delayFrames, kind, a, b });
   }
-  /** A panel control by hardware-profile id. */
+  /** Submit a hardware-profile control to the running session and publish its input observation for inspection. */
   control(controlId: string, action: ControlAction, value?: number, delayMs = 0): void {
     if (!this.running) return;
     const e = controlEvent({ controls: FM1_CONTROL_BINDINGS }, controlId, action, value);
     this.sendEvent(e.kind, e.a, e.b, Math.round(delayMs * 44.1));
+    if(controlId==='pot.MASTER'&&action==='set'&&value!==undefined)set({masterPot:Math.max(0,Math.min(1,value))});
+    observeTwinControl({controlId,label:FM1_CONTROL_BINDINGS.find(c=>c.id===controlId)?.label??controlId,action,value});
     this.view?.event(e.kind, e.a, e.b);
     this.publishParams();
   }
@@ -420,6 +512,24 @@ export class TwinEngine {
   private tick(): void {
     const st = this.state;
     if (!st) return;
+    if (this.view && this.running && useTwin.getState().source?.kind === 'project-sim') {
+      const project = getProject(), previous = this.viewProject;
+      if (!project) { void this.stop(); return; }
+      if (project !== previous) {
+        this.viewProject = project;
+        if (!previous || project.id !== previous.id || project.graphs !== previous.graphs || project.instruments !== previous.instruments || project.controlMap !== previous.controlMap) {
+          // Recompile audio and mappings when their editable model changes. Invalid graphs surface in the Twin.
+          void this.start({kind:'project-sim'}).catch(() => undefined);
+          return;
+        }
+        this.view.updateProject(project as unknown as SimProject);
+      }
+      const selected = useSelection.getState().screenId;
+      if (selected !== this.viewSelection) {
+        this.viewSelection = selected;
+        if (selected) this.view.previewScreen(selected);
+      }
+    }
     if (st.shared) {
       drainOut(st, (frame, packed, length, source) => this.onSessionMidi(frame, packed, length, source));
       if (this.capture) {
@@ -442,15 +552,26 @@ export class TwinEngine {
     if (now - this.lastPerfAt > 250) { this.lastPerfAt = now; this.publishPerf(); }
   }
 
+  /** Count a changed emulator image after canvas submission. This excludes RAF ticks and blank power-off frames. */
+  displayPresented(): void { this.displayCount++; }
+
+  /** Publish measured LCD submissions and core timing plus estimated queue/control latency. Worker render overloads are not audio-thread deadline misses; playback-ring counters report actual queue starvation. */
   private publishPerf(): void {
     const st = this.state, ctx = this.ctx;
     if (!st) return;
+    const now = performance.now();
+    if (!this.displaySampleAt) { this.displaySampleAt = now; this.displayCount = 0; }
+    else if (now - this.displaySampleAt >= 1000) {
+      this.displayHz = this.displayCount * 1000 / (now - this.displaySampleAt);
+      this.displaySampleAt = now; this.displayCount = 0;
+    }
     const h = st.header, flags = h[H.FLAGS]!;
     const base = ctx ? ctx.baseLatency : NaN, out = ctx ? (ctx as AudioContext & { outputLatency?: number }).outputLatency ?? NaN : NaN;
     const outputLatencyMs = Number.isFinite(base) || Number.isFinite(out) ? ((Number.isFinite(base) ? base : 0) + (Number.isFinite(out) ? out : 0)) * 1000 : null;
     // a control reaches the session at the next quantum (<= 128 frames) and, in binary-emu, up to `ahead` frames later
-    const inputLatencyMs = ((128 + (useTwin.getState().tier === 'binary-emu' ? this.ahead : 0)) * 1000) / 44100;
+    const inputLatencyMs = ((128 + (this.playback ? Atomics.load(this.playback.header, P.TARGET) : 0) + (useTwin.getState().tier === 'binary-emu' ? this.ahead : 0)) * 1000) / 44100;
     const perf: TwinPerf = {
+      displayHz: this.displayHz,
       load: st.meters[M.LOAD]!, loadWorst: st.meters[M.LOAD_WORST]!, underruns: h[H.UNDERRUNS]!, starved: h[H.STARVED]!, overloads: h[H.OVERLOADS]!, throttled: h[H.THROTTLED]!, clipped: h[H.CLIPPED]!,
       emulatedMs: h[H.EMU_MS]!, framesRendered: framesRendered(st), lateEvents: h[H.EVENTS_LATE]!, droppedEvents: h[H.EVENTS_DROPPED]! + h[H.CMD_DROPPED]!, recDropped: h[H.REC_DROPPED]!,
       outputLatencyMs, inputLatencyMs, roundTripMs: outputLatencyMs === null ? null : outputLatencyMs + inputLatencyMs,
@@ -518,6 +639,55 @@ export class TwinEngine {
 
   // ---- snapshots -----------------------------------------------------------------------------------------
 
+  /** Capture the running original binary and musical scene for F5. Other tiers retain source/settings and reboot.
+   * Allocates off the audio thread, then suspends output/processing until restart or cancellation. */
+  async captureRestart(): Promise<TwinRestartScene> {
+    const s = useTwin.getState();
+    const state = structuredClone({ source:s.source, sourceLabel:s.sourceLabel, status:s.status, mhz:s.mhz, jit:s.jit,
+      gain:s.gain, muted:s.muted, globalVolume:s.globalVolume, masterPot:s.masterPot, seq:s.seq, transport:s.transport, timeline:s.timeline, sinkId:s.sinkId });
+    let checkpoint: ProcessorCheckpoint | undefined, coreHash: string | undefined;
+    if (s.status === 'running' && s.tier === 'binary-emu') {
+      this.post({type:'config',paused:true});
+      try {
+        checkpoint = (await this.request(request=>({type:'checkpoint',request}), 'checkpoint')).checkpoint;
+        coreHash = await this.coreDigest();
+      } catch (error) { this.post({type:'config',paused:false}); throw error; }
+    }
+    await this.ctx?.suspend();
+    return {version:1,state,checkpoint,coreHash};
+  }
+
+  /** Resume the old session after a cancelled/failed rebuild without rebooting firmware. */
+  cancelRestart(): void { this.post({type:'config',paused:false}); this.resume(); }
+
+  /** Restore firmware, CPU scene and musical timing after an F5 restart. A changed core causes an explicit reboot notice.
+   * No physical MIDI port, capture, recording or external-output connection is restored. */
+  async restoreRestart(scene: TwinRestartScene): Promise<{exact:boolean}> {
+    if (scene.version !== 1) throw Error('Unsupported restart scene.');
+    const s = scene.state;
+    this.config({gain:s.gain,muted:s.muted,globalVolume:s.globalVolume});
+    this.setTransport({...s.transport,playing:false}); this.setSequence(s.seq);
+    set({source:s.source,mhz:s.mhz,jit:s.jit});
+    if (s.status !== 'running' || !s.source) return {exact:false};
+    const source = scene.checkpoint ? {kind:'bytes' as const,label:s.sourceLabel??'Restored firmware',data:scene.checkpoint.emulator.package} : s.source;
+    await this.start(source,{mhz:s.mhz,jit:s.jit});
+    const exact = !!scene.checkpoint && scene.coreHash === await this.coreDigest();
+    if (exact) {
+      await this.request(request=>({type:'resume-checkpoint',request,checkpoint:scene.checkpoint!}), 'restored');
+      set({source:s.source,sourceLabel:s.sourceLabel,masterPot:s.masterPot,transport:s.transport,timeline:s.timeline});
+    } else {
+      set({notes:[...useTwin.getState().notes,'Firmware rebooted: exact scene restore requires an unchanged original-binary core.']});
+    }
+    if (s.sinkId) await this.setAudioOutput(s.sinkId).catch(()=>undefined);
+    return {exact};
+  }
+
+  /** SHA-256 binds an internal memory checkpoint to the exact executable core; never apply heap images to another build. */
+  private async coreDigest(): Promise<string> {
+    if (!this.wasm) throw Error('Emulator core is unavailable.');
+    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',this.wasm)),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+
   private async request<T extends WorkletReply['type']>(make: (request: number) => WorkletRequest, _type: T, transfer: Transferable[] = []): Promise<Extract<WorkletReply, { type: T }>> {
     const request = ++this.requestSeq;
     const reply = this.expect(`req:${request}`);
@@ -534,6 +704,7 @@ export class TwinEngine {
     const snapshot: Fm1Snapshot = decodeSnapshot(base64ToBytes(file.dataBase64)).snapshot;
     await this.request((request) => ({ type: 'restore', request, snapshot }), 'restored');
   }
+  /** Request full core status, including JIT compilation failures/timing. Returns null while off; rejects if the backend does not answer. */
   async sessionStatus(): Promise<SessionStatus | null> {
     if (!this.node || !this.running) return this.view ? this.view.status() : null;
     const r = await this.request((request) => ({ type: 'status', request }), 'status');
@@ -693,6 +864,7 @@ export class TwinEngine {
 
   // ---- audition (a second, independent worklet voice so a running emulation is not disturbed) ---------------------
 
+  /** Play a temporary DSP voice through the application volume bus without interrupting firmware playback. Throws when no project/graph/backend is available or the voice times out. */
   async audition(req: { instrumentId?: string; graphId?: string; note?: number; velocity?: number; ms?: number }): Promise<{ played: boolean; graphId: string; note: number; ms: number; tier: 'project-sim' }> {
     const project = getProject();
     if (!project) throw Object.assign(new Error('No project is open'), { code: 'no_project' });
@@ -705,8 +877,9 @@ export class TwinEngine {
     await this.ensureAudio();
     const ctx = this.ctx!;
     if (!this.auditionNode) {
+      await ctx.audioWorklet.addModule(TWIN_WORKLET_URL);
       this.auditionNode = new AudioWorkletNode(ctx, PROCESSOR_NAME, { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
-      this.auditionNode.connect(ctx.destination);
+      this.auditionNode.connect(this.output!);
       this.auditionNode.port.postMessage({ type: 'init', wasm: null, state: null } satisfies WorkletRequest);
     }
     const port = this.auditionNode.port;
@@ -769,7 +942,11 @@ export class TwinEngine {
     return { wav: wav.path, mid: mid.path, seconds: rec.frames / dev.sampleRate, analysis: rec.analysis };
   }
 
-  /** What the on-screen Twin is doing, for the twin.live.status renderer service. */
+  /** Snapshot core, actual canvas-update rate and playback state, including queue starvation/latency.
+   * Core recordings/meters are pre-output. LCD updates count changed images, not monitor refreshes;
+   * a static screen can correctly report zero. Publication counters include partial firmware draws.
+   * Playback recoveries count shortage episodes; rebuffering reports bounded refill waits. Gap/missing
+   * counters include all recovery silence, so output fades cannot conceal discontinuity in diagnostics. */
   liveStatus(): Record<string, unknown> {
     const s = useTwin.getState();
     const m = this.meters();
@@ -777,6 +954,12 @@ export class TwinEngine {
       status: s.status, error: s.error, source: s.source && s.source.kind !== 'bytes' ? s.source : s.source ? { kind: 'bytes', label: s.source.label } : null, sourceLabel: s.sourceLabel,
       tier: s.tier, tierLabel: s.tierInfo?.label ?? null, unmodelled: s.tierInfo?.unmodelled.map((u) => u.id) ?? [], notes: s.notes, mhz: s.tier === 'binary-emu' ? s.mhz : null, jit: s.tier === 'binary-emu' ? s.jit : null,
       audio: { state: s.audioState, sampleRate: this.ctx?.sampleRate ?? null, sharedArrayBuffer: s.shared, gain: s.gain, muted: s.muted, peak: m ? [+m[M.PEAK_L]!.toFixed(4), +m[M.PEAK_R]!.toFixed(4)] : null, rms: m ? [+m[M.RMS_L]!.toFixed(4), +m[M.RMS_R]!.toFixed(4)] : null },
+      globalVolume: s.globalVolume,
+      backend: this.renderWorker ? 'buffered-worker' : this.node ? 'audio-worklet' : this.preferredBackend,
+      playback: this.playback ? { queuedFrames: queuedFrames(this.playback), targetFrames: Atomics.load(this.playback.header, P.TARGET), bufferMs: Atomics.load(this.playback.header, P.TARGET) / 44.1, gaps: Atomics.load(this.playback.header, P.GAPS), missingFrames: Atomics.load(this.playback.header, P.MISSING), recoveries: Atomics.load(this.playback.header, P.RECOVERIES), rebuffering: !!Atomics.load(this.playback.header, P.RECOVERING), worstRenderMs: Atomics.load(this.playback.header, P.WORST_US) / 1000 } : null,
+      display: { canvasUpdatesHz: s.perf.displayHz, publishedFrames: this.state ? (Atomics.load(this.state.header, H.LCD_SEQ) >>> 1) : 0, targetHz: this.state?.shared ? 60 : 30 },
+      lastControl: getTwinControlObservation(),
+      outputVolume: this.output?.gain.value ?? null,
       perf: s.perf, transport: s.transport, recording: { audio: s.recordingAudio, midi: s.recordingMidi },
       device: { available: s.device.available, reason: s.device.reason, open: s.device.open, label: s.device.label },
     };

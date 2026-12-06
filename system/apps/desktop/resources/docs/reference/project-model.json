@@ -171,14 +171,14 @@
      "kind": "function",
      "line": 325,
      "documented": true,
-     "summary": "Pack one instrument and its DSP graph (presets included) as a `.fm1instrument` archive. Throws `ArchiveError('invalid_content')` if the id is unknown.",
-     "signature": "function exportInstrument(project: Project, instrumentId: string): Uint8Array",
+     "summary": "Pack an instrument, graph and presets with an optional dependency snapshot. Source paths are validated and namespaced under source/; the caller supplies source and licence bytes, never executable host actions.",
+     "signature": "function exportInstrument(project: Project, instrumentId: string, sourceFiles:Record<string,Uint8Array>={}): Uint8Array { const instrument = project.instruments[instrumentId]; if (!instrument) throw new ArchiveError('invalid_content', `Inst",
      "tags": []
     },
     {
      "name": "exportScreen",
      "kind": "function",
-     "line": 336,
+     "line": 340,
      "documented": true,
      "summary": "Pack one screen with the components it instantiates and every asset they reference (bytes via `read`; missing bytes are skipped) as a `.fm1screen` archive.",
      "signature": "function exportScreen(project: Project, screenId: string, read: AssetReader): Uint8Array",
@@ -187,7 +187,7 @@
     {
      "name": "exportMotion",
      "kind": "function",
-     "line": 350,
+     "line": 354,
      "documented": true,
      "summary": "Pack one motion and its sprite asset (if any) as a `.fm1motion` archive. Throws `ArchiveError('invalid_content')` if the id is unknown.",
      "signature": "function exportMotion(project: Project, motionId: string, read: AssetReader): Uint8Array",
@@ -196,7 +196,7 @@
     {
      "name": "exportComponent",
      "kind": "function",
-     "line": 360,
+     "line": 364,
      "documented": true,
      "summary": "Pack one reusable component and the assets its widget tree references as a `.fm1component` archive.",
      "signature": "function exportComponent(project: Project, componentId: string, read: AssetReader): Uint8Array",
@@ -205,7 +205,7 @@
     {
      "name": "ElementImport",
      "kind": "interface",
-     "line": 381,
+     "line": 385,
      "documented": true,
      "summary": "An element archive ready to insert into a project: all entities carry fresh ids and asset references are remapped; the caller writes `assetFiles` and applies the commands.",
      "signature": "interface ElementImport",
@@ -214,16 +214,16 @@
     {
      "name": "importElement",
      "kind": "function",
-     "line": 396,
+     "line": 403,
      "documented": true,
-     "summary": "Parse + validate an element archive and re-id its contents for insertion into a project.",
+     "summary": "Validate an element archive and allocate fresh IDs. Instrument source snapshots move under a unique module directory; no archive contents are executed. Missing declared source files reject the import before writes.",
      "signature": "function importElement(bytes: Uint8Array, opts: { limits?: Partial<ArchiveLimits> } = {}): ElementImport",
      "tags": []
     },
     {
      "name": "readProjectFromArchive",
      "kind": "function",
-     "line": 446,
+     "line": 462,
      "documented": true,
      "summary": "Validate the project document inside an unpacked `.fm1box` and give it a new identity (fork/import).",
      "signature": "function readProjectFromArchive(unpacked: UnpackedArchive, opts: { keepId?: boolean } = {}): Project",

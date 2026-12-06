@@ -1,0 +1,31 @@
+{
+  "ranAt": "2026-12-02T21:43:31.341Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "47-document-library.e2e.mjs",
+      "name": "public manual tree, style library and independent viewer package",
+      "status": "PASS",
+      "durationMs": 43340,
+      "metrics": {
+        "documents": 124,
+        "discovered": 124,
+        "complete": true,
+        "notes": [],
+        "failures": [],
+        "style": "import-a3ae4da0a0c467be5f7a",
+        "packageFiles": [
+          "example.html",
+          "index.js",
+          "package.json",
+          "README.md",
+          "styles.json",
+          "THIRD-PARTY-NOTICES.txt"
+        ],
+        "standaloneViewer": true
+      },
+      "error": null
+    }
+  ]
+}

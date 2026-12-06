@@ -1,0 +1,80 @@
+{
+  "ranAt": "2026-12-02T13:55:59.120Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "44-demo-dissection.e2e.mjs",
+      "name": "studio demo previews live and saves contextual requests",
+      "status": "PASS",
+      "durationMs": 9685,
+      "metrics": {
+        "screens": 2,
+        "flowEdges": 2,
+        "liveEdits": true,
+        "requestSaved": true
+      },
+      "error": null
+    },
+    {
+      "file": "44-demo-dissection.e2e.mjs",
+      "name": "seven source templates populate editors and preserve recovered edits",
+      "status": "PASS",
+      "durationMs": 32145,
+      "metrics": {
+        "templates": [
+          {
+            "name": "Bodhi",
+            "screens": 43,
+            "instruments": 0,
+            "entities": 557,
+            "unconverted": 0
+          },
+          {
+            "name": "h1",
+            "screens": 24,
+            "instruments": 0,
+            "entities": 437,
+            "unconverted": 0
+          },
+          {
+            "name": "Skiff",
+            "screens": 181,
+            "instruments": 16,
+            "entities": 624,
+            "unconverted": 3
+          },
+          {
+            "name": "Felucca",
+            "screens": 101,
+            "instruments": 16,
+            "entities": 601,
+            "unconverted": 0
+          },
+          {
+            "name": "CHOPPAH",
+            "screens": 18,
+            "instruments": 0,
+            "entities": 261,
+            "unconverted": 0
+          },
+          {
+            "name": "LOAF BREAKER",
+            "screens": 14,
+            "instruments": 0,
+            "entities": 373,
+            "unconverted": 0
+          },
+          {
+            "name": "JIANT FM",
+            "screens": 141,
+            "instruments": 14,
+            "entities": 740,
+            "unconverted": 1
+          }
+        ]
+      },
+      "error": null
+    }
+  ]
+}

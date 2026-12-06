@@ -1,0 +1,22 @@
+{
+  "ranAt": "2026-12-02T23:32:03.816Z",
+  "platform": "win32",
+  "arch": "x64",
+  "results": [
+    {
+      "file": "52-hub-portal.e2e.mjs",
+      "name": "Firmware Hub browser isolation and connection",
+      "status": "PASS",
+      "durationMs": 16633,
+      "metrics": {
+        "actualWebsite": true,
+        "noAppBridge": true,
+        "webMidiAvailable": true,
+        "connection": "On your FM-1: JIANT FM or Felucca [Salt]",
+        "offlineBlocked": true,
+        "flashed": false
+      },
+      "error": null
+    }
+  ]
+}

@@ -92,13 +92,13 @@ export const tests = {
         const read = () => (window.__fm1boxPerf?.firstRenderMs !== undefined ? resolve(window.__fm1boxPerf) : setTimeout(read, 20));
         read();
       }));
-      assert.equal(await a.page.textContent('[data-testid="project-title"]'), 'No project open');
-      assert.equal(await a.page.locator('.fm-workspace-tabs .fm-tab').count(), 7, 'seven workspaces');
+      assert.equal(await a.page.locator('[data-testid="project-title"]').count(), 0);
+      assert.equal(await a.page.locator('.fm-workspace-tabs .fm-tab').count(), 0, 'workspaces hidden before opening a project');
       // the persistent resource bar is always present: the budget engine's bar, or the explicit "not loaded" state
       const engine = await a.page.getAttribute('[data-testid="resource-bar"]', 'data-engine');
       if (engine === 'missing') assert.match(await a.page.textContent('[data-testid="resource-engine-missing"]'), /Resource engine not loaded/);
       else assert.equal(engine, 'loaded');
-      assert.equal(await a.page.isDisabled('[data-testid="tb-save"]'), true, 'save is disabled without a project');
+      assert.equal(await a.page.locator('[data-testid="tb-save"]').count(), 0, 'save hidden without a project');
       await a.shot('shell-welcome');
 
       await createViaWelcome(a, 'Shell Synth');
@@ -114,6 +114,7 @@ export const tests = {
       // hardware facts carry their evidence level
       assert.ok(await a.page.locator('[data-testid="inspector"] [data-confidence]').count() >= 5, 'hardware facts show confidence badges');
       await a.shot('shell-project-created');
+      await a.tool('project.save', {});
 
       // close → welcome lists the project (workspace list and recent)
       await a.page.click('[data-testid="menu-file"]');

@@ -3,7 +3,7 @@
  *
  *   controls   hardware-profile control ids <-> emulator core ids, faceplate geometry, computer-keyboard map
  *   emulator   Fm1Emulator: typed wrapper over the vendored fm1-emu core (assets/fm1_web.wasm)
- *   tiers      fidelity tiers (project-sim | binary-emu | hardware), unmodelled peripherals, snapshot limits
+ *   tiers      fidelity tiers (project-sim | binary-emu | source-wasm | hardware), unmodelled peripherals, snapshot limits
  *   session    TwinSession + BinaryEmuSession / ProjectSimSession
  *   device     hardware tier: injectable HardwareIo, HardwareSession, captureFromDevice
  *   scheduler  sample-accurate event queue, scripts, transport / clock / step sequencer / metronome / timeline

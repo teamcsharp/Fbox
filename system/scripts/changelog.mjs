@@ -52,7 +52,12 @@ if (cmd === 'add') {
   console.log(`changelog: ${log.releases.length} release(s), ${log.releases.reduce((n, r) => n + r.items.length, 0)} entries, newest ${log.releases[0]?.version ?? '-'}`);
   if (stale.length) console.log(`${stale.length} product commit(s) since the changelog was last updated:\n${stale.map((s) => `  ${s}`).join('\n')}`);
   if (problems.length) { console.error(problems.map((p) => `  x ${p}`).join('\n')); process.exit(1); }
-  if (stale.length && args.includes('--strict')) { console.error('  x the changelog is stale (run "changelog.mjs add …" for each change)'); process.exit(1); }
+  // Release builds may include an uncommitted fix. Count real new entries, not whitespace or deletions.
+  const committed = git(['show', 'HEAD:docs/changelog.md']);
+  const previousEntries = new Set(committed ? parseChangelog(committed).releases.flatMap((r) => r.items.map((i) => i.text)) : []);
+  const pendingEntries = committed ? log.releases.flatMap((r) => r.items).filter((i) => !previousEntries.has(i.text)) : [];
+  if (pendingEntries.length) console.log(`changelog: ${pendingEntries.length} new working-tree entries cover the pending release`);
+  if (stale.length && !pendingEntries.length && args.includes('--strict')) { console.error('  x the changelog is stale (run "changelog.mjs add …" for each change)'); process.exit(1); }
 } else if (cmd === 'list') {
   for (const r of parseChangelog(readFileSync(file, 'utf8')).releases) console.log(`${r.version}  ${r.date ?? '(no date)'}  ${r.items.length} entries`);
 } else {
