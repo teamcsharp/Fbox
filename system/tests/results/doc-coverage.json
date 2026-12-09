@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T11:05:48.814Z",
+  "generatedAt": "2026-12-09T11:47:13.931Z",
   "appVersion": "0.1.0",
   "extractor": "packages/docs/src/coverage.ts (TS-aware tokenizer; TypeScript 7 has no JS compiler API)",
   "packages": {
@@ -46,8 +46,8 @@
         "total": 77,
         "documented": 75,
         "missing": [
-          "packages/blender/src/node.ts:1091 IrChange",
-          "packages/blender/src/node.ts:1091 IrDiff"
+          "packages/blender/src/node.ts:1096 IrChange",
+          "packages/blender/src/node.ts:1096 IrDiff"
         ]
       },
       "tools": {

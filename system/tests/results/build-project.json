@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T15:44:18.264Z",
-  "note": "Produced by `pnpm exec jiti packages/sdk/src/cli.ts project`: a designed FM1box project (2 screens with widgets, a slide transition on HOME, the FM Bell DSP instrument) through buildProject -> emulator.",
+  "generatedAt": "2026-12-09T11:20:17.132Z",
+  "note": "Produced by `pnpm exec jiti packages/sdk/src/cli.ts project`: a designed fBox project (2 screens with widgets, a slide transition on HOME, the FM Bell DSP instrument) through buildProject -> emulator.",
   "verdict": "PASS: built, reproducible, boots; the LCD equals the TypeScript rasterizer pixel for pixel on both screens; a MIDI note produces audio; HOME runs the transition.",
   "project": {
     "screens": 2,
@@ -16,7 +16,7 @@
         "id": "s1",
         "name": "Main",
         "symbol": "fm1box_screen_main",
-        "romBytes": 333
+        "romBytes": 353
       },
       {
         "id": "s2",
@@ -65,7 +65,7 @@
   "meta": {
     "platform": "community-felucca-bsp",
     "licence": "MPL-2.0 (platform files) + the project's own licence (application) + Apache-2.0 (three JieLi SDK files in the package)",
-    "licenceNote": "felucca-bsp and the FM1box adapter are MPL-2.0 (file-level copyleft: publish changes to those files). Application and generated code are separate files and may carry any licence. No GPL source and no closed library is linked.",
+    "licenceNote": "felucca-bsp and the fBox adapter are MPL-2.0 (file-level copyleft: publish changes to those files). Application and generated code are separate files and may carry any licence. No GPL source and no closed library is linked.",
     "source": [
       {
         "repo": "hugelton/felucca-bsp",
@@ -85,7 +85,7 @@
   },
   "firstBuild": {
     "ok": true,
-    "ms": 4933,
+    "ms": 3126,
     "executed": {
       "compiled": 16,
       "compileCached": 0,
@@ -111,9 +111,9 @@
       "fm1box_rt.c"
     ],
     "package": {
-      "sha256": "51c7730189797f816a68ba561bcbe7f67e9574122f40cc7a2fecb89a606deb78",
+      "sha256": "8e72f53d974bf4b3d5d6ca8e9d79d46d5cd731304b6fc2f19b6b91592fec5cd0",
       "bytes": 616816,
-      "appBytes": 39948,
+      "appBytes": 42048,
       "appSlot": 581564
     },
     "errors": [],
@@ -650,10 +650,10 @@
           },
           {
             "path": "build/obj/platform_fm1box_hal_fm1.o",
-            "bytes": 29684,
-            "sha256": "1c1a3e3f9edd423371a7743749df5facef2cf2e8e801c5d19aac8a7445183c60",
+            "bytes": 29680,
+            "sha256": "997fc10ef1fe149c1ed2cc7f2ca131b04683cf245ac3f917da8bf60c5f2ff9a6",
             "src": "<repo>/system/packages/sdk/native/fm1box_hal_fm1.c",
-            "role": "platform: FM1box adapter + felucca-bsp drivers",
+            "role": "platform: fBox adapter + felucca-bsp drivers",
             "cached": false,
             "deps": 30
           },
@@ -686,8 +686,8 @@
           },
           {
             "path": "build/obj/rt_fm1box_gfx.o",
-            "bytes": 7680,
-            "sha256": "31f54405d7ca7a8924af926a57be81918ff43603c76d430c3a34b460e5a9347f",
+            "bytes": 8400,
+            "sha256": "242b630c4d6e9180f450b98c3728400ecd1681089af030e9e311116521898eb4",
             "src": "<repo>/system/packages/canvas/native/fm1box_gfx.c",
             "role": "runtime: band renderer (@fm1box/canvas)",
             "cached": false,
@@ -695,8 +695,8 @@
           },
           {
             "path": "build/obj/gen_fm1box_screens.o",
-            "bytes": 2524,
-            "sha256": "1ff54bed46f90c22e93dbeca3da16501d66f39efa107a741c70350ec11c2701f",
+            "bytes": 2544,
+            "sha256": "211c6bdd79353f48bdabf094121318a6a6cb81a5de4d0282865b4b4537d89a17",
             "src": "build/gen/fm1box_screens.c",
             "role": "generated: screens (display lists, fonts, images)",
             "cached": false,
@@ -731,8 +731,8 @@
           },
           {
             "path": "build/obj/fm1box_main.o",
-            "bytes": 19836,
-            "sha256": "a0f3bc78dfb9aa08a9133a32c39ea8855579083f0058d9198d7dd1dc854dad46",
+            "bytes": 21800,
+            "sha256": "8e6543b9125ec6053c1d560435e6c630367e2449be561b551d5de356183eb981",
             "src": "<repo>/system/packages/sdk/native/fm1box_main.c",
             "role": "application glue: fm1box_app.h on the generated screens, flow and instrument (MIT)",
             "cached": false,
@@ -750,15 +750,15 @@
         ],
         "elf": {
           "path": "build/firmware.elf",
-          "bytes": 50932,
-          "sha256": "5f135150efb703bf12a39383186dbfd5acce1408723e2496f056fd199305eac9",
+          "bytes": 54140,
+          "sha256": "e44c11ba6114cb976b0f2003edeb33e9f26b504008ac82da3bcb62d93d9b9838",
           "entry": 33554720,
           "machine": 241,
           "sections": [
             {
               "name": ".text",
               "addr": 33554720,
-              "size": 36708,
+              "size": 38804,
               "kind": "code",
               "nobits": false
             },
@@ -772,14 +772,14 @@
             {
               "name": ".data",
               "addr": 29392896,
-              "size": 96,
+              "size": 100,
               "kind": "data",
               "nobits": false
             },
             {
               "name": ".bss",
-              "addr": 29392992,
-              "size": 14448,
+              "addr": 29393008,
+              "size": 14604,
               "kind": "bss",
               "nobits": true
             },
@@ -798,36 +798,36 @@
               "nobits": true
             }
           ],
-          "loadBytes": 39948,
-          "bssBytes": 30204
+          "loadBytes": 42048,
+          "bssBytes": 30360
         },
         "map": {
           "path": "build/firmware.map",
-          "bytes": 20566,
-          "sha256": "7bf67254795f30f8800cabd1b68d7fc3ab0ecfbcf1f2a9f9c3ac95860b7bb2ca"
+          "bytes": 21012,
+          "sha256": "f7f545275552c0feedf33d27df9fd71639939a715fe19b023dbd14e68dee4f7b"
         },
         "image": {
           "path": "build/firmware.bin",
-          "bytes": 39948,
-          "sha256": "ea191ac908eb6b0b49294345f696970d22fb56768ea3a8737aa3bebd545976f3",
+          "bytes": 42048,
+          "sha256": "fabd1a7c59be73669390891222257316614c63df1c5919b190efac0b98e53ca0",
           "parts": [
             {
               "section": ".text",
               "offset": 0,
-              "size": 36708,
+              "size": 38804,
               "loadAddress": 33554720
             },
             {
               "section": ".ram_text",
-              "offset": 36708,
+              "offset": 38804,
               "size": 3144,
-              "loadAddress": 33591428
+              "loadAddress": 33593524
             },
             {
               "section": ".data",
-              "offset": 39852,
-              "size": 96,
-              "loadAddress": 33594572
+              "offset": 41948,
+              "size": 100,
+              "loadAddress": 33596668
             }
           ],
           "maxBytes": 581564
@@ -839,7 +839,7 @@
   "incremental": {
     "noChange": {
       "ok": true,
-      "ms": 270,
+      "ms": 131,
       "executed": {
         "compiled": 0,
         "compileCached": 16,
@@ -848,9 +848,9 @@
       },
       "recompiled": [],
       "package": {
-        "sha256": "51c7730189797f816a68ba561bcbe7f67e9574122f40cc7a2fecb89a606deb78",
+        "sha256": "8e72f53d974bf4b3d5d6ca8e9d79d46d5cd731304b6fc2f19b6b91592fec5cd0",
         "bytes": 616816,
-        "appBytes": 39948,
+        "appBytes": 42048,
         "appSlot": 581564
       },
       "errors": [],
@@ -858,7 +858,7 @@
     },
     "designEdit": {
       "ok": true,
-      "ms": 520,
+      "ms": 352,
       "executed": {
         "compiled": 1,
         "compileCached": 15,
@@ -869,9 +869,9 @@
         "fm1box_screens.c"
       ],
       "package": {
-        "sha256": "c3c80b66e8c0816af693c3c428cdb2945203bdebb0b12cff52279a0807db811e",
+        "sha256": "872a51102eba658ff2dbd76e38d5fed9054d12824889fff25332e80082c3223e",
         "bytes": 616816,
-        "appBytes": 39952,
+        "appBytes": 42052,
         "appSlot": 581564
       },
       "errors": [],
@@ -879,7 +879,7 @@
     },
     "designEditReverted": {
       "ok": true,
-      "ms": 164,
+      "ms": 130,
       "executed": {
         "compiled": 0,
         "compileCached": 16,
@@ -888,9 +888,9 @@
       },
       "recompiled": [],
       "package": {
-        "sha256": "51c7730189797f816a68ba561bcbe7f67e9574122f40cc7a2fecb89a606deb78",
+        "sha256": "8e72f53d974bf4b3d5d6ca8e9d79d46d5cd731304b6fc2f19b6b91592fec5cd0",
         "bytes": 616816,
-        "appBytes": 39948,
+        "appBytes": 42048,
         "appSlot": 581564
       },
       "errors": [],
@@ -898,7 +898,7 @@
     },
     "userSourceAdded": {
       "ok": true,
-      "ms": 347,
+      "ms": 376,
       "executed": {
         "compiled": 1,
         "compileCached": 16,
@@ -909,9 +909,9 @@
         "extra.c"
       ],
       "package": {
-        "sha256": "51c7730189797f816a68ba561bcbe7f67e9574122f40cc7a2fecb89a606deb78",
+        "sha256": "8e72f53d974bf4b3d5d6ca8e9d79d46d5cd731304b6fc2f19b6b91592fec5cd0",
         "bytes": 616816,
-        "appBytes": 39948,
+        "appBytes": 42048,
         "appSlot": 581564
       },
       "errors": [],
@@ -919,7 +919,7 @@
     },
     "headerChanged": {
       "ok": true,
-      "ms": 381,
+      "ms": 349,
       "executed": {
         "compiled": 1,
         "compileCached": 16,
@@ -930,9 +930,9 @@
         "extra.c"
       ],
       "package": {
-        "sha256": "51c7730189797f816a68ba561bcbe7f67e9574122f40cc7a2fecb89a606deb78",
+        "sha256": "8e72f53d974bf4b3d5d6ca8e9d79d46d5cd731304b6fc2f19b6b91592fec5cd0",
         "bytes": 616816,
-        "appBytes": 39948,
+        "appBytes": 42048,
         "appSlot": 581564
       },
       "errors": [],
@@ -940,7 +940,7 @@
     },
     "userSourceRemoved": {
       "ok": true,
-      "ms": 196,
+      "ms": 110,
       "executed": {
         "compiled": 0,
         "compileCached": 16,
@@ -949,9 +949,9 @@
       },
       "recompiled": [],
       "package": {
-        "sha256": "51c7730189797f816a68ba561bcbe7f67e9574122f40cc7a2fecb89a606deb78",
+        "sha256": "8e72f53d974bf4b3d5d6ca8e9d79d46d5cd731304b6fc2f19b6b91592fec5cd0",
         "bytes": 616816,
-        "appBytes": 39948,
+        "appBytes": 42048,
         "appSlot": 581564
       },
       "errors": [],
@@ -961,7 +961,7 @@
   "reproducibility": {
     "cleanRebuildNoCache": {
       "ok": true,
-      "ms": 4425,
+      "ms": 2852,
       "executed": {
         "compiled": 16,
         "compileCached": 0,
@@ -987,9 +987,9 @@
         "fm1box_rt.c"
       ],
       "package": {
-        "sha256": "51c7730189797f816a68ba561bcbe7f67e9574122f40cc7a2fecb89a606deb78",
+        "sha256": "8e72f53d974bf4b3d5d6ca8e9d79d46d5cd731304b6fc2f19b6b91592fec5cd0",
         "bytes": 616816,
-        "appBytes": 39948,
+        "appBytes": 42048,
         "appSlot": 581564
       },
       "errors": [],
@@ -999,23 +999,23 @@
   },
   "measurement": {
     "target": "fm1/community-felucca-bsp",
-    "packageSha256": "51c7730189797f816a68ba561bcbe7f67e9574122f40cc7a2fecb89a606deb78",
-    "appImageBytes": 39948,
-    "staticRamBytes": 33444,
+    "packageSha256": "8e72f53d974bf4b3d5d6ca8e9d79d46d5cd731304b6fc2f19b6b91592fec5cd0",
+    "appImageBytes": 42048,
+    "staticRamBytes": 33604,
     "stackBytes": 32256,
     "flashByCategory": {
-      "Platform / board support": 17449,
-      "Application code": 13560,
-      "Application constants": 7961,
+      "Platform / board support": 17445,
+      "Application code": 15594,
+      "Application constants": 8025,
       "Fonts": 834,
-      "Initialised data (.data)": 93,
+      "Initialised data (.data)": 100,
       "DSP tables": 130,
       "Graphics assets": 6
     },
     "ramByCategory": {
       "Platform / board support": 11178,
-      "Zero-initialised RAM (.bss)": 22160,
-      "Initialised data (.data)": 93
+      "Zero-initialised RAM (.bss)": 22316,
+      "Initialised data (.data)": 100
     },
     "topSymbols": [
       {
@@ -1049,16 +1049,16 @@
         "object": "build/obj/gen_fm1box_dsp.o"
       },
       {
+        "name": "fm1box_gfx_render_band",
+        "bytes": 4006,
+        "region": "flash",
+        "object": "build/obj/rt_fm1box_gfx.o"
+      },
+      {
         "name": "fm1_timer5_irq",
         "bytes": 3514,
         "region": "flash",
         "object": "build/obj/platform_fm1box_hal_fm1.o"
-      },
-      {
-        "name": "fm1box_gfx_render_band",
-        "bytes": 3310,
-        "region": "flash",
-        "object": "build/obj/rt_fm1box_gfx.o"
       },
       {
         "name": "abuf",
@@ -1112,13 +1112,13 @@
     "topObjects": [
       {
         "name": "build/obj/platform_fm1box_hal_fm1.o",
-        "flashBytes": 16549,
+        "flashBytes": 16545,
         "ramBytes": 11178
       },
       {
         "name": "build/obj/fm1box_main.o",
-        "flashBytes": 935,
-        "ramBytes": 16369
+        "flashBytes": 1826,
+        "ramBytes": 16532
       },
       {
         "name": "build/obj/gen_fm1box_graph.o",
@@ -1132,7 +1132,7 @@
       },
       {
         "name": "build/obj/rt_fm1box_gfx.o",
-        "flashBytes": 4804,
+        "flashBytes": 5756,
         "ramBytes": 0
       },
       {
@@ -1142,12 +1142,17 @@
       },
       {
         "name": "build/obj/gen_fm1box_screens.o",
-        "flashBytes": 1347,
+        "flashBytes": 1367,
         "ramBytes": 0
       },
       {
         "name": "build/obj/platform_fm1_vec.o",
         "flashBytes": 812,
+        "ramBytes": 0
+      },
+      {
+        "name": "build/obj/fm1box_rt.o",
+        "flashBytes": 242,
         "ramBytes": 0
       },
       {
@@ -1218,7 +1223,8 @@
       },
       "changed": true
     },
-    "wallMs": 8387,
+    "script": [],
+    "wallMs": 5837,
     "screenshot": "<repo>\\system\\tests\\results\\screenshots\\build-project-main.bmp",
     "pixels": {
       "bootVsMainReference": {

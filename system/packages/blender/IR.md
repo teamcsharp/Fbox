@@ -213,6 +213,13 @@ local paths out of projects and makes the output byte-identical for the same sce
 stable across runs). For the same reason `provenance.blendFile` and an asset's `provenance.path` hold the
 `.blend` file *name*, never its absolute path.
 
+## Blender versions
+
+The add-on targets Blender 3.6 to 5.x (`SUPPORTED_BLENDER` in `src/node.ts`); the live suite runs on 4.0 by default
+and has passed on 5.3.1 (set `FM1BOX_BLENDER` to choose the build). Blender 5 keeps F-curves in slotted actions: the
+add-on writes them into the channel bag of the object's slot and assigns that slot. The IR's generator version is the
+plain `MAJOR.MINOR.PATCH` (no "Release Candidate"/"Alpha" suffix).
+
 ## 2D meshes
 
 Flat meshes travel separately from the Scene IR, as clipboard payloads (`addon/fm1box_blender/mesh2d.py`,

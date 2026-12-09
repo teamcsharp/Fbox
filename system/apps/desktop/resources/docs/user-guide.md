@@ -128,5 +128,10 @@ rotate; `skin` or `cone` scale; `slide` moves sideways; `press` moves down). In 
 values **a1–a4** to a MIDI note, a parameter or state. The "Instrument pictures (h1 style)" starter shows
 a drum picture that reacts to velocity, a parameter and the mod wheel.
 
+On the device, bindings to MIDI (note, velocity, gate, a controller such as cc:1, pitch bend, aftertouch,
+program) are live: the picture follows the latest message on any channel. Bindings to parameters, audio, device
+values and state show their bottom value on the device for now; the preview and the simulator show them live.
+
 Limits: up to 1024 vertices, 512 edges and 512 triangles per mesh. Rotation moves points in a straight line
-between its two ends, so keep a rotation at or under 60 degrees. Keyframed loops cannot drive meshes yet.
+between its two ends, so keep a rotation at or under 60 degrees. Keyframed loops cannot drive meshes yet. The
+add-on works with Blender 3.6 to 5.x.

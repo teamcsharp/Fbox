@@ -963,7 +963,7 @@
     {
      "name": "LcdCapture",
      "kind": "interface",
-     "line": 42,
+     "line": 47,
      "documented": true,
      "summary": "One captured LCD frame.",
      "signature": "interface LcdCapture",
@@ -972,7 +972,7 @@
     {
      "name": "AudioMeasure",
      "kind": "interface",
-     "line": 45,
+     "line": 50,
      "documented": true,
      "summary": "Level of a stretch of emulator audio (left channel, DC removed): RMS, peak and an estimated fundamental.",
      "signature": "interface AudioMeasure",
@@ -981,7 +981,7 @@
     {
      "name": "EmuCheckResult",
      "kind": "interface",
-     "line": 48,
+     "line": 53,
      "documented": true,
      "summary": "Outcome of emuCheck(): boot / halt state, LCD statistics, audio before, during and after a MIDI note, optional key and navigation results.",
      "signature": "interface EmuCheckResult",
@@ -990,7 +990,7 @@
     {
      "name": "measureAudio",
      "kind": "function",
-     "line": 122,
+     "line": 129,
      "documented": true,
      "summary": "RMS, peak and zero-crossing frequency estimate of mono samples (the estimate is the fundamental only for simple waveforms).",
      "signature": "function measureAudio(samples: Float32Array, sampleRate = 44100): AudioMeasure",
@@ -999,7 +999,7 @@
     {
      "name": "lcdToBmp",
      "kind": "function",
-     "line": 144,
+     "line": 151,
      "documented": true,
      "summary": "24-bit BMP of the 240x240 RGB565 LCD.",
      "signature": "function lcdToBmp(lcd: Uint16Array, w = 240, h = 240): Buffer",
@@ -1008,7 +1008,7 @@
     {
      "name": "emuCheck",
      "kind": "function",
-     "line": 157,
+     "line": 164,
      "documented": true,
      "summary": "Boot a .fwsc in the fm1-emu instruction emulator and measure it: LCD after boot, silence, a MIDI note held and released, optionally a panel key and a navigation (button press with mid / settled LCD captures).",
      "signature": "async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult>",

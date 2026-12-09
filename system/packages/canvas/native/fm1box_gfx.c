@@ -11,7 +11,11 @@
  *  - right shifts are only applied to non-negative values; signed rounding is done on magnitudes;
  *  - 64-bit integers are used only for the ellipse inside test and for slot scaling.
  *
- * UNVERIFIED: not yet compiled or compared against the TypeScript golden hashes.
+ * HOST-VERIFIED: src/native-gfx.test.ts compiles this file with emitted screens (every widget type, 2D
+ * meshes) on a host C compiler and compares every pixel row with the TypeScript rasterizer. Built with
+ * the device toolchain by the SDK project build and run in the original-binary emulator with pixel-equal
+ * LCD output (system/tests/firmware-mesh-midi.test.ts, tests/results/build-project.json). Not yet run on a
+ * physical FM-1.
  */
 #include "fm1box_gfx.h"
 

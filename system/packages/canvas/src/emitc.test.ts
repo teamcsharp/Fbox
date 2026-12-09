@@ -161,15 +161,15 @@ describe('native runtime source stays in step with the TypeScript rasterizer', (
     expect(Number(/#define GFX_MAX_ELLIPSE (\d+)/.exec(src)![1])).toBe(MAX_ELLIPSE);
     expect(Number(/#define GFX_MAX_ARC_RADIUS (\d+)/.exec(src)![1])).toBe(MAX_ARC_RADIUS);
   });
-  it('is plain C99 without heap, floats or library calls, and says it is unverified', () => {
+  it('is plain C99 without heap, floats or library calls, and states the limits of its verification', () => {
     const code = src.replace(/\/\*[\s\S]*?\*\//g, '');
     expect(code).not.toMatch(/\b(malloc|calloc|realloc|free|printf|sprintf|memcpy|memset|strlen)\s*\(/);
     expect(code).not.toMatch(/\b(float|double)\b/);
     expect(code).not.toMatch(/#include <(?!stdint\.h|stddef\.h)/);
     expect(code.match(/#include/g)).toHaveLength(1);
-    expect(src).toMatch(/UNVERIFIED/);
-    expect(hdr).toMatch(/NOT been[\s*]+verified/);
-    // balanced braces / parentheses (cheap syntax sanity; there is no C compiler on the build machine)
+    expect(src).toMatch(/HOST-VERIFIED/);
+    expect(hdr).toMatch(/NOT been run on a[\s*]+physical FM-1/);
+    // balanced braces / parentheses (cheap syntax sanity; native-gfx.test.ts compiles it when a host compiler exists)
     for (const [open, close] of [['{', '}'], ['(', ')'], ['[', ']']] as const) expect(code.split(open).length, open).toBe(code.split(close).length);
     // every font the emitter can reference fits the uint8 fields of fm1box_font_t
     for (const f of FONTS) expect(Math.max(f.glyphW, f.glyphH, f.advance, f.first, f.count)).toBeLessThan(256);

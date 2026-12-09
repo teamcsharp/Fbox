@@ -86,7 +86,7 @@
   "assets": [],
   "motions": [
     {
-      "id": "mot_bl0fe53df905",
+      "id": "mot_bl6baa91f2e7",
       "name": "MoverAction",
       "kind": "custom",
       "direction": "left",
@@ -182,7 +182,7 @@
       "timeUnit": "ms"
     },
     {
-      "id": "mot_bl956ec0861e",
+      "id": "mot_blb38245112b",
       "name": "BlinkAction",
       "kind": "custom",
       "direction": "left",
@@ -268,6 +268,6 @@
   },
   "provenance": {
     "source": "blender",
-    "exportedAt": "2026-12-09T10:41:13.000Z"
+    "exportedAt": "2026-12-09T11:35:04.000Z"
   }
 }

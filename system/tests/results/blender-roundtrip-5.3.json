@@ -1,0 +1,615 @@
+{
+  "generatedAt": "2026-12-09T11:13:43.519Z",
+  "skipped": false,
+  "blender": {
+    "path": "<home>/Desktop/Blender/builds/daily/blender-5.3.1-candidate+daily.7eac5d92fa3a/blender.exe",
+    "version": "5.3.1"
+  },
+  "platform": "win32 x64",
+  "irVersion": 1,
+  "summary": {
+    "assertions": 75,
+    "passed": 75,
+    "failed": 0,
+    "groups": [
+      "roundtrip",
+      "idempotency",
+      "render",
+      "animation",
+      "mesh2d",
+      "copybuffer",
+      "addon"
+    ]
+  },
+  "timings": {
+    "roundTrip": {
+      "blenderProcessMs": 1477,
+      "importMs": 108.1,
+      "exportMs": 7.2,
+      "totalMs": 1496
+    },
+    "motionMaxAbsError": {
+      "tMs": 0,
+      "value": 0
+    },
+    "blenderReimportMs": 184.6,
+    "render": {
+      "blenderProcessMs": 3235,
+      "renderMs": 750.2,
+      "engine": "BLENDER_WORKBENCH"
+    },
+    "renderTool": {
+      "blenderProcessMs": 3334,
+      "exportMs": 784.1
+    },
+    "animation": {
+      "blenderProcessMs": 1227,
+      "scriptMs": 9
+    },
+    "mesh2dCopyMs": 1455,
+    "copyBufferReadMs": 1482,
+    "liveLink": {
+      "blenderImportMs": 16.6,
+      "blenderExportMs": 6.9,
+      "blenderPollIntervalMs": 500,
+      "blenderDebounceMs": 600,
+      "fm1boxWatchDebounceMs": 250
+    },
+    "installAddonMs": 3840
+  },
+  "assertions": [
+    {
+      "group": "roundtrip",
+      "id": "blender-detected-and-supported",
+      "pass": true,
+      "detail": "5.3.1"
+    },
+    {
+      "group": "roundtrip",
+      "id": "structural-diff-is-empty",
+      "pass": true,
+      "detail": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    {
+      "group": "roundtrip",
+      "id": "tool-reports-equal",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "evidence-files-exist",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "project-not-changed-by-check",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "returned-ir-is-from-blender",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "scale",
+      "pass": true,
+      "detail": {
+        "screens": 2,
+        "widgets": 22,
+        "distinctTypes": 18
+      }
+    },
+    {
+      "group": "roundtrip",
+      "id": "rebuilt-project-is-valid",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "one-undo-step",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "widget-types-equal",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "rects-equal-exactly",
+      "pass": true,
+      "detail": "tolerance 0 (all integers)"
+    },
+    {
+      "group": "roundtrip",
+      "id": "props-equal",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "bindings-equal",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "focus-index-equal",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "focus-order-per-screen",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "layer-order-and-groups",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "names-visible-locked-component",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "screens-deep-equal",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "components-equal",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "assets-equal",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "motion-keyframes-within-tolerance",
+      "pass": true,
+      "detail": "tolerance: t ±0.5 ms, value ±1e-4, easing exact"
+    },
+    {
+      "group": "roundtrip",
+      "id": "motions-deep-equal",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "all-easings-and-targets-covered",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "no-diagnostics-for-a-clean-design",
+      "pass": true
+    },
+    {
+      "group": "roundtrip",
+      "id": "blender-state-captured-opaquely",
+      "pass": true
+    },
+    {
+      "group": "idempotency",
+      "id": "second-import-yields-no-commands",
+      "pass": true
+    },
+    {
+      "group": "idempotency",
+      "id": "import-into-source-project-only-stores-blender-state",
+      "pass": true
+    },
+    {
+      "group": "idempotency",
+      "id": "importing-twice-is-a-no-op",
+      "pass": true
+    },
+    {
+      "group": "idempotency",
+      "id": "second-generation-identical-including-blender-blocks",
+      "pass": true,
+      "detail": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0
+      }
+    },
+    {
+      "group": "idempotency",
+      "id": "second-generation-design-diff-empty",
+      "pass": true
+    },
+    {
+      "group": "idempotency",
+      "id": "blender-reimport-updates-in-place",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "mode": "reimport",
+        "blenderVersion": "5.3.1 Release Candidate",
+        "first": {
+          "created": 22,
+          "updated": 0
+        },
+        "second": {
+          "created": 0,
+          "updated": 22
+        },
+        "objects": [
+          37,
+          37
+        ],
+        "actions": 9,
+        "sameSignature": true,
+        "totalMs": 184.6
+      }
+    },
+    {
+      "group": "render",
+      "id": "marked-object-becomes-image-widget-with-asset",
+      "pass": true
+    },
+    {
+      "group": "render",
+      "id": "png-dimensions-exact",
+      "pass": true,
+      "detail": "48x48"
+    },
+    {
+      "group": "render",
+      "id": "pixels-non-empty",
+      "pass": true,
+      "detail": {
+        "opaque": 1780,
+        "redDominant": 1613,
+        "total": 2304
+      }
+    },
+    {
+      "group": "render",
+      "id": "transparent-film-and-no-anti-aliasing",
+      "pass": true,
+      "detail": {
+        "alphaValues": [
+          0,
+          255
+        ]
+      }
+    },
+    {
+      "group": "render",
+      "id": "sha256-and-size-recorded",
+      "pass": true,
+      "detail": {
+        "sha256": "c79c2ef063543231d9af1eca14c36bb36696130b968ed9598ae554878bfeaaaa",
+        "bytes": 2832
+      }
+    },
+    {
+      "group": "render",
+      "id": "png-carries-no-metadata",
+      "pass": true
+    },
+    {
+      "group": "render",
+      "id": "sprite-sequence-strip",
+      "pass": true,
+      "detail": {
+        "strip": "136x34",
+        "frame": "34x34"
+      }
+    },
+    {
+      "group": "render",
+      "id": "semantic-object-stays-a-real-widget",
+      "pass": true
+    },
+    {
+      "group": "render",
+      "id": "rgb565-quantisation-preview",
+      "pass": true,
+      "detail": {
+        "uniqueBefore": 475,
+        "uniqueAfter": 107,
+        "maxError": 7,
+        "meanError": 3.7107,
+        "transparent": 524,
+        "opaque": 1780,
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl8529d6930d.rgb565.png",
+        "targetFormat": "rgb565"
+      }
+    },
+    {
+      "group": "render",
+      "id": "import-copies-assets-and-creates-widgets",
+      "pass": true
+    },
+    {
+      "group": "render",
+      "id": "blender.render-tool-rerenders-from-the-blend",
+      "pass": true
+    },
+    {
+      "group": "render",
+      "id": "rerender-is-byte-identical",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "location-x-to-x-track",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "location-y-negated-with-bounce",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "scale-to-w-with-constant-as-step",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "bezier-approximated-and-reported",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "custom-opacity-property",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "visibility-to-stepped-opacity",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "unsupported-channel-reported-not-exported",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "motion-settings-derived",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "rest-rect-independent-of-playhead",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "validator-flags-the-off-screen-start",
+      "pass": true
+    },
+    {
+      "group": "animation",
+      "id": "imports-as-valid-project-motions",
+      "pass": true
+    },
+    {
+      "group": "mesh2d",
+      "id": "operator-registered-and-finished",
+      "pass": true
+    },
+    {
+      "group": "mesh2d",
+      "id": "payload-valid-for-fbox",
+      "pass": true,
+      "detail": {
+        "vertices": 32,
+        "edges": 0,
+        "tris": 60
+      }
+    },
+    {
+      "group": "mesh2d",
+      "id": "geometry-preserved",
+      "pass": true
+    },
+    {
+      "group": "mesh2d",
+      "id": "vertex-group-and-material-colour",
+      "pass": true
+    },
+    {
+      "group": "mesh2d",
+      "id": "animates-with-midi-in-fbox",
+      "pass": true
+    },
+    {
+      "group": "mesh2d",
+      "id": "clipboard-in-background-mode",
+      "pass": true,
+      "detail": {
+        "clipboardMatches": false,
+        "note": "Blender --background has no system clipboard; the exchange-folder copy is authoritative here"
+      }
+    },
+    {
+      "group": "copybuffer",
+      "id": "written-by-blender",
+      "pass": true
+    },
+    {
+      "group": "copybuffer",
+      "id": "keeps-selected-drops-cutter",
+      "pass": true,
+      "detail": {
+        "copied": [
+          "Button",
+          "Cutter",
+          "Panel"
+        ],
+        "kept": [
+          "Button",
+          "Panel"
+        ],
+        "skipped": [
+          "Cutter"
+        ],
+        "rule": "selection saved in the copy buffer",
+        "items": [
+          {
+            "name": "Panel",
+            "vertices": 8,
+            "edges": 8,
+            "tris": 8,
+            "placement": {
+              "x": 0,
+              "y": 53,
+              "w": 178,
+              "h": 134
+            }
+          },
+          {
+            "name": "Button",
+            "vertices": 4,
+            "edges": 4,
+            "tris": 2,
+            "placement": {
+              "x": 204,
+              "y": 109,
+              "w": 36,
+              "h": 22
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "copybuffer",
+      "id": "valid-set-with-layout",
+      "pass": true
+    },
+    {
+      "group": "copybuffer",
+      "id": "boolean-applied",
+      "pass": true
+    },
+    {
+      "group": "copybuffer",
+      "id": "version-from-header",
+      "pass": true
+    },
+    {
+      "group": "addon",
+      "id": "registers-and-unregisters",
+      "pass": true
+    },
+    {
+      "group": "addon",
+      "id": "setup-scene-matches-the-display",
+      "pass": true
+    },
+    {
+      "group": "addon",
+      "id": "operators-finish",
+      "pass": true
+    },
+    {
+      "group": "addon",
+      "id": "artist-object-exported-as-semantic-widget-with-stable-id",
+      "pass": true
+    },
+    {
+      "group": "addon",
+      "id": "live-link-import-then-debounced-export",
+      "pass": true
+    },
+    {
+      "group": "addon",
+      "id": "live-link-does-not-feed-back-or-rewrite-unchanged-scenes",
+      "pass": true
+    },
+    {
+      "group": "addon",
+      "id": "limits-and-foreign-tracks-carried-through",
+      "pass": true
+    },
+    {
+      "group": "addon",
+      "id": "installs-and-enables-in-isolated-profile",
+      "pass": true,
+      "detail": {
+        "files": 12,
+        "addonsDir": "temp profile",
+        "preferencesFile": "temp profile"
+      }
+    },
+    {
+      "group": "addon",
+      "id": "detect-reports-installed-up-to-date-enabled",
+      "pass": true
+    },
+    {
+      "group": "addon",
+      "id": "real-user-profile-untouched",
+      "pass": true,
+      "detail": {
+        "realProfileHadAddonBefore": false,
+        "realUserprefFingerprintUnchanged": true
+      }
+    }
+  ],
+  "survived": [
+    "widget types (all 18 WidgetType values)",
+    "pixel rectangles",
+    "layer order",
+    "group structure with group-relative children",
+    "names, visible, locked",
+    "props (nested JSON, unicode)",
+    "bindings (source, ref, map, format)",
+    "focus order",
+    "screen name/kind/background/notes and screen order",
+    "components",
+    "asset records",
+    "motions: settings, tracks, keyframe times/values/easing (all 6 easings, all layer targets, custom properties)",
+    "preset motions without tracks"
+  ],
+  "lossy": {
+    "known": [
+      "numbers: rectangles and keyframe values are rounded to 4 decimals (Blender stores 32-bit floats); integers are exact",
+      "keyframe time: rounded to whole milliseconds (the fBox motion convention); Blender frames are fractional at 60 fps",
+      "z: renumbered 0..n-1 per sibling list (the ORDER is preserved)",
+      "focusOrder: recomputed from focusIndex",
+      "generator / provenance.exportedAt / diagnostics: rewritten by each exporter",
+      "easing authored in Blender with Bezier, Sine, Cubic, Quart, Quint, Expo, Circ, Back or Elastic is approximated by linear / easeIn / easeOut / easeInOut / bounce (reported as easing_approximated)",
+      "animation channels with no fBox equivalent (rotation, location Z, scale Z, colour ...) are not exported (reported as unsupported_channel)",
+      "components: carried through verbatim, not editable in Blender",
+      "3D source geometry of rendered assets exists only in the .blend; a scene rebuilt from IR shows the rendered PNG on a plane",
+      "provenance paths: an absolute local path (provenance.blendFile, asset/component provenance.path) is reduced to its file name on both sides, so no user or directory names enter a project"
+    ],
+    "measuredInThisRun": [
+      "animation test: easing_approximated: \"Mover\" h @ 0 ms: Bezier handles are approximated as easeInOut.",
+      "animation test: easing_approximated: \"Mover\" h @ 400 ms: Bezier handles are approximated as easeInOut.",
+      "animation test: unsupported_channel: \"Mover\": animation channel rotation_euler[2] is not exported: rotation cannot be animated on the device (render it into a sprite sheet instead)."
+    ]
+  },
+  "artifacts": {
+    "roundtripIrIn": "tests/results/blender/roundtrip/fm1box.ir.json",
+    "roundtripIrOut": "tests/results/blender/roundtrip/blender.ir.json",
+    "roundtripDiff": "tests/results/blender/roundtrip/diff.json",
+    "roundtripLog": "tests/results/blender/roundtrip/blender.log",
+    "roundtripBlenderReport": "tests/results/blender/roundtrip/blender.report.json",
+    "roundtripSecondGeneration": "tests/results/blender/roundtrip/blender.second-generation.ir.json",
+    "renderIr": "tests/results/blender/render/blender.ir.json",
+    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_bl8529d6930d.png",
+    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bla99aeb9ca5.png",
+    "renderBlend": "tests/results/blender/render/scene.blend",
+    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_bl8529d6930d.rgb565.png",
+    "animIr": "tests/results/blender/anim/blender.ir.json",
+    "mesh2dPayload": "tests/results/blender/mesh2d/mesh2d/clipboard.json",
+    "copyBufferSet": "tests/results/blender/copybuffer/mesh2d-set.json",
+    "operatorsIr": "tests/results/blender/operators/blender.ir.json"
+  }
+}

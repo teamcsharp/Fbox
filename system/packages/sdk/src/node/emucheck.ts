@@ -34,8 +34,13 @@ export interface EmuCheckOptions {
    * `midSeconds` after the press (inside a transition) and again after `settleSeconds`.
    */
   navigate?: { keyId: number; holdSeconds?: number; midSeconds: number; settleSeconds: number; midScreenshotPath?: string; screenshotPath?: string };
-  /** Receives each captured LCD frame ("boot", "navigate-mid", "navigate-settled"), e.g. to compare pixels. */
+  /** Receives each captured LCD frame ("boot", "navigate-mid", "navigate-settled", script labels), e.g. to compare pixels. */
   onFrame?: (name: string, lcd: Uint16Array) => void;
+  /**
+   * Right after the boot capture (before the audio tests): send each step's MIDI bytes, run the emulator for
+   * `seconds`, then capture the LCD under the step's `label` (passed to onFrame and returned in `script`).
+   */
+  midiScript?: { label: string; midi: number[]; seconds: number }[];
 }
 
 /** One captured LCD frame. */
@@ -57,6 +62,8 @@ export interface EmuCheckResult {
   key: { id: number; held: AudioMeasure } | null;
   /** Result of the `navigate` step, when requested. */
   navigation: { keyId: number; mid: LcdCapture; settled: LcdCapture; changed: boolean } | null;
+  /** One capture per `midiScript` step, in order (empty without a script). */
+  script: Array<{ label: string } & LcdCapture>;
   wallMs: number;
   screenshot: string | null;
 }
@@ -164,6 +171,12 @@ export async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult> {
   let lit = 0;
   const colours = new Set<number>();
   for (let i = 0; i < lcd.length; i++) { if (lcd[i]) lit++; colours.add(lcd[i]); }
+  const script: EmuCheckResult['script'] = [];
+  for (const step of o.midiScript ?? []) {
+    for (const b of step.midi) x.fm1_midi(b);
+    render(x, step.seconds, budget(5000));
+    script.push({ label: step.label, ...capture(x, step.label, undefined, o.onFrame) });
+  }
   const quiet = measureAudio(render(x, 0.5, budget(3000)).samples);
   const note = o.midiNote ?? 60;
   for (const b of [0x90, note, 100]) x.fm1_midi(b);
@@ -203,7 +216,7 @@ export async function emuCheck(o: EmuCheckOptions): Promise<EmuCheckResult> {
   return {
     booted: true, halted: x.fm1_halted() !== 0, audioFramesDuringBoot: bootRun.frames, audioRunning: !bootRun.starved,
     lcd: { litPixels: lit, distinctColours: colours.size, sha256: sha256Hex(new Uint8Array(lcd.buffer)) },
-    quiet, midiNote: { note, expectedHz: +(440 * 2 ** ((note - 69) / 12)).toFixed(2), held, afterRelease }, key, navigation,
+    quiet, midiNote: { note, expectedHz: +(440 * 2 ** ((note - 69) / 12)).toFixed(2), held, afterRelease }, key, navigation, script,
     wallMs: Math.round(performance.now() - t0), screenshot,
   };
 }

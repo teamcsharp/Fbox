@@ -462,16 +462,16 @@
     {
      "name": "SUPPORTED_BLENDER",
      "kind": "const",
-     "line": 107,
+     "line": 110,
      "documented": true,
-     "summary": "Blender versions the add-on targets: 3.6 up to the last 4.x.",
+     "summary": "Blender versions the add-on targets: 3.6 up to the last 5.x. 5.x (slotted/layered actions, new console messages) is covered since the live suite passed on 5.3.1; 3.6/4.0 remain covered by the same suite.",
      "signature": "const SUPPORTED_BLENDER",
      "tags": []
     },
     {
      "name": "AddonState",
      "kind": "interface",
-     "line": 110,
+     "line": 113,
      "documented": true,
      "summary": "State of the fBox add-on inside one Blender install.",
      "signature": "interface AddonState",
@@ -480,7 +480,7 @@
     {
      "name": "BlenderInstall",
      "kind": "interface",
-     "line": 122,
+     "line": 125,
      "documented": true,
      "summary": "A Blender executable found on this machine.",
      "signature": "interface BlenderInstall",
@@ -489,7 +489,7 @@
     {
      "name": "DetectResult",
      "kind": "interface",
-     "line": 136,
+     "line": 139,
      "documented": true,
      "summary": "Result of blender.detect.",
      "signature": "interface DetectResult",
@@ -498,7 +498,7 @@
     {
      "name": "SyncInfo",
      "kind": "interface",
-     "line": 146,
+     "line": 149,
      "documented": true,
      "summary": "The last export/import between fBox and Blender (also sent in the `service:status` event).",
      "signature": "interface SyncInfo",
@@ -507,7 +507,7 @@
     {
      "name": "BlenderServiceOptions",
      "kind": "interface",
-     "line": 158,
+     "line": 161,
      "documented": true,
      "summary": "Options for `createBlenderService`; everything that touches the machine can be injected for tests.",
      "signature": "interface BlenderServiceOptions",
@@ -516,7 +516,7 @@
     {
      "name": "blendFileVersion",
      "kind": "function",
-     "line": 201,
+     "line": 204,
      "documented": true,
      "summary": "Blender version that wrote a .blend file, from its header: legacy \"BLENDER-v405\" (3 digits) or the large-file header \"BLENDER17-01v0503\" (4 digits).",
      "signature": "function blendFileVersion(header: string): string | null",
@@ -538,7 +538,7 @@
     {
      "name": "BlenderService",
      "kind": "class",
-     "line": 237,
+     "line": 240,
      "documented": true,
      "summary": "Main-process Blender integration: discovery, add-on install, exchange folder, headless runs, live reload.",
      "signature": "class BlenderService",
@@ -547,7 +547,7 @@
     {
      "name": "createBlenderService",
      "kind": "function",
-     "line": 973,
+     "line": 978,
      "documented": true,
      "summary": "Create the Blender service for a host (one per app; call `dispose()` on quit to stop the live-link watcher).",
      "signature": "function createBlenderService(host: HostServices, opts: BlenderServiceOptions = {}): BlenderService",
@@ -556,7 +556,7 @@
     {
      "name": "registerBlenderTools",
      "kind": "function",
-     "line": 985,
+     "line": 990,
      "documented": true,
      "summary": "Register the `blender.*` tools (family \"blender\") on a tool registry.",
      "signature": "function registerBlenderTools(registry: ToolRegistry, service: BlenderService): void",
@@ -565,7 +565,7 @@
     {
      "name": "IrChange",
      "kind": "const",
-     "line": 1091,
+     "line": 1096,
      "documented": false,
      "summary": "",
      "signature": "",
@@ -574,7 +574,7 @@
     {
      "name": "IrDiff",
      "kind": "const",
-     "line": 1091,
+     "line": 1096,
      "documented": false,
      "summary": "",
      "signature": "",

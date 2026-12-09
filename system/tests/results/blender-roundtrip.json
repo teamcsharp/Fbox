@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T10:41:45.474Z",
+  "generatedAt": "2026-12-09T11:35:32.981Z",
   "skipped": false,
   "blender": {
     "path": "C:/Program Files/Blender Foundation/Blender 4.0/blender.exe",
@@ -23,39 +23,39 @@
   },
   "timings": {
     "roundTrip": {
-      "blenderProcessMs": 16250,
-      "importMs": 24.4,
-      "exportMs": 13,
-      "totalMs": 16280
+      "blenderProcessMs": 14160,
+      "importMs": 52,
+      "exportMs": 65.6,
+      "totalMs": 14204
     },
     "motionMaxAbsError": {
       "tMs": 0,
       "value": 0
     },
-    "blenderReimportMs": 428.3,
+    "blenderReimportMs": 143.7,
     "render": {
-      "blenderProcessMs": 29184,
-      "renderMs": 5943.9,
+      "blenderProcessMs": 48209,
+      "renderMs": 32723.1,
       "engine": "BLENDER_WORKBENCH"
     },
     "renderTool": {
-      "blenderProcessMs": 7541,
-      "exportMs": 1962.2
+      "blenderProcessMs": 4617,
+      "exportMs": 1537.6
     },
     "animation": {
-      "blenderProcessMs": 4955,
-      "scriptMs": 12.8
+      "blenderProcessMs": 3217,
+      "scriptMs": 9
     },
-    "mesh2dCopyMs": 4424,
-    "copyBufferReadMs": 4871,
+    "mesh2dCopyMs": 3322,
+    "copyBufferReadMs": 3791,
     "liveLink": {
-      "blenderImportMs": 17.9,
-      "blenderExportMs": 8.2,
+      "blenderImportMs": 10.5,
+      "blenderExportMs": 15.8,
       "blenderPollIntervalMs": 500,
       "blenderDebounceMs": 600,
       "fm1boxWatchDebounceMs": 250
     },
-    "installAddonMs": 12737
+    "installAddonMs": 11903
   },
   "assertions": [
     {
@@ -248,7 +248,7 @@
         ],
         "actions": 9,
         "sameSignature": true,
-        "totalMs": 428.3
+        "totalMs": 143.7
       }
     },
     {
@@ -322,7 +322,7 @@
         "meanError": 3.7399,
         "transparent": 524,
         "opaque": 1780,
-        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_ble55e8409bd.rgb565.png",
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_bl5e356b0341.rgb565.png",
         "targetFormat": "rgb565"
       }
     },
@@ -603,10 +603,10 @@
     "roundtripBlenderReport": "tests/results/blender/roundtrip/blender.report.json",
     "roundtripSecondGeneration": "tests/results/blender/roundtrip/blender.second-generation.ir.json",
     "renderIr": "tests/results/blender/render/blender.ir.json",
-    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_ble55e8409bd.png",
-    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bl88537100de.png",
+    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_bl5e356b0341.png",
+    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_blefaf318b15.png",
     "renderBlend": "tests/results/blender/render/scene.blend",
-    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_ble55e8409bd.rgb565.png",
+    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_bl5e356b0341.rgb565.png",
     "animIr": "tests/results/blender/anim/blender.ir.json",
     "mesh2dPayload": "tests/results/blender/mesh2d/mesh2d/clipboard.json",
     "copyBufferSet": "tests/results/blender/copybuffer/mesh2d-set.json",

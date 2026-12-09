@@ -29,15 +29,27 @@ one-click/MCP notes and adds the first editable starter templates. OP-19, OP-21 
   operator "Copy as fBox 2D mesh"; running Blender builds are detected. The "Instrument pictures (h1 style)" starter
   is included. Format: `system/packages/blender/IR.md` § 2D meshes.
 
-Validation: typecheck clean; canvas 266, blender 55 (incl. live Blender (e) copy-as-mesh and (f) copy buffer),
-docs 53, starters 6, Python add-on 40, docs gate 3. The operator's real Blender 5.3 copy buffer (Plane with
-three boolean cutters) was read with the running 5.3.1 RC: Plane kept, cutters skipped, 46 vertices / 60
-triangles, rendered as expected.
+Validation (updated 2026-12-09, second pass):
+- Typecheck clean. Canvas 269, Blender 55 (Blender 4.0 default) and the live Blender suite 6/6 on **Blender 5.3.1 RC**
+  (`tests/results/blender-roundtrip-5.3.json`), docs 53, starters 6, Python add-on 40, docs gate 3.
+- **C renderer compiled.** `packages/canvas/src/native-gfx.test.ts` compiles `native/fm1box_gfx.c` with emitted screens
+  (every widget type, bench, 2D meshes) on the host compiler (MSVC 2022 here) and matches the TypeScript rasterizer on
+  every pixel row for 18 slot vectors. Mutation checks: disabling `tri` or flipping its edge rule makes it fail.
+- **Firmware reacts to MIDI.** `system/tests/firmware-mesh-midi.test.ts` builds the h1 starter with the device toolchain,
+  boots it in the original-binary emulator and sends notes and CC 1: every frame equals the TypeScript reference
+  (57600/57600 pixels); the drum picture changes by 83 px (velocity 40), 77 px (127), 164 px (mod wheel up and back).
+  Evidence: `tests/results/firmware-mesh-midi.json` + BMPs. `cli.ts project` still PASSes (`build-project.json`).
+- Simulator (project-sim) evidence for the same picture: `system/tests/mesh-midi-sim.test.ts` → `tests/results/mesh-midi-sim.json`.
+- Full unit suite: see the run recorded in section "Full suite" below.
 
-Limitations: rotation channels are interpolated along a straight line between the two ends (keep at or under 60°;
-exact large sweeps would need a polar op); keyframed motion tracks cannot drive mesh channels; a headless Blender
-start costs about 3 s per paste; Blender 5.x is still marked "untested" (`SUPPORTED_BLENDER` max major 4); the C
-renderer's `tri` is checked structurally, not compiled in tests; there is no emulator or device evidence that a mesh animation reacts to MIDI.
+What changed to get there: `fm1box_main.c` now feeds MIDI-bound screen slots (it left every slot at 0 before, so no
+bound widget animated in firmware); the add-on writes Blender 5 slotted actions, recognises Blender 5's preferences
+messages and records the numeric Blender version; `SUPPORTED_BLENDER.maxMajor` is 5.
+
+Limitations: rotation channels are interpolated along a straight line between the two ends (keep at or under 60°);
+keyframed motion tracks cannot drive mesh channels; in firmware only MIDI bindings are live (parameter, audio, device
+and state bindings are drawn at their bottom value); a headless Blender start costs about 3 s per paste; nothing here
+has been run on a physical FM-1.
 
 ## Current continuation ? media, studies, PiP (2026-12-02)
 

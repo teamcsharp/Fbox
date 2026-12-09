@@ -1,6 +1,6 @@
 {
   "schema": "fm1box.twin.control-map/1",
-  "ranAt": "2026-12-09T10:39:07.690Z",
+  "ranAt": "2026-12-09T11:33:10.527Z",
   "tier": "binary-emu",
   "claims": "Each row is what happened in the fm1-emu model when that control id was operated on that firmware from (near) its home screen. \"No reaction\" means none was observable in that state, not a mapping error.",
   "firmwares": {

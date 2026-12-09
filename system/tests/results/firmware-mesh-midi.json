@@ -1,0 +1,78 @@
+{
+  "generatedAt": "2026-12-09T11:33:47.760Z",
+  "scope": "Built with the device toolchain and run in the original-binary FM-1 emulator; not run on a physical FM-1.",
+  "starter": "h1-instrument-pictures",
+  "meshRect": {
+    "x": 70,
+    "y": 50,
+    "w": 100,
+    "h": 100
+  },
+  "bindings": {
+    "a1": {
+      "source": "midi",
+      "ref": "velocity"
+    },
+    "a2": {
+      "source": "param",
+      "ref": "gr_mxg1unlm33r6oz.kickTune"
+    },
+    "a3": {
+      "source": "midi",
+      "ref": "cc:1"
+    }
+  },
+  "build": {
+    "ok": true,
+    "packageSha256": "9cde304ece7a781840b2accede76afa40a79cdfcde070493421302501e021914",
+    "appBytes": 39848,
+    "toolchain": {
+      "id": "jieli-pi32v2-2.5.3",
+      "name": "JieLi Windows toolchain 2.5.3 (PI32v2 clang 4.0.1, r3)",
+      "version": "2.5.3",
+      "identity": "402c2923cb4575a10e27ed556c4bbba0eb52492fd6d508b773040b42f54b1605",
+      "root": "C:\\_tools\\Fbox\\system\\.cache\\toolchains\\jieli-pi32v2-2.5.3\\pi32",
+      "filesVerified": 22
+    }
+  },
+  "emulator": {
+    "booted": true,
+    "halted": false,
+    "audioRunning": true,
+    "midiNoteHeldRms": 0
+  },
+  "pixels": {
+    "boot": {
+      "equalToReference": 57600,
+      "meshPixelsChangedFromPrevious": 0
+    },
+    "note60-v40": {
+      "equalToReference": 57600,
+      "meshPixelsChangedFromPrevious": 83
+    },
+    "note60-off": {
+      "equalToReference": 57600,
+      "meshPixelsChangedFromPrevious": 0
+    },
+    "note62-v127": {
+      "equalToReference": 57600,
+      "meshPixelsChangedFromPrevious": 77
+    },
+    "cc1-127": {
+      "equalToReference": 57600,
+      "meshPixelsChangedFromPrevious": 164
+    },
+    "cc1-0": {
+      "equalToReference": 57600,
+      "meshPixelsChangedFromPrevious": 164
+    }
+  },
+  "screenshots": [
+    "tests/results/screenshots/firmware-mesh-midi-boot.bmp",
+    "tests/results/screenshots/firmware-mesh-midi-note60-v40.bmp",
+    "tests/results/screenshots/firmware-mesh-midi-note60-off.bmp",
+    "tests/results/screenshots/firmware-mesh-midi-note62-v127.bmp",
+    "tests/results/screenshots/firmware-mesh-midi-cc1-127.bmp",
+    "tests/results/screenshots/firmware-mesh-midi-cc1-0.bmp"
+  ]
+}

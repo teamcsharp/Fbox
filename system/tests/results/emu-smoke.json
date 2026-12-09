@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-09T10:39:32.228Z",
+  "ranAt": "2026-12-09T11:33:34.152Z",
   "wasm": {
     "file": "fm1_web.wasm",
     "bytes": 3527843,
@@ -32,8 +32,8 @@
       "litPixels": 55823,
       "rmsQuiet": 0,
       "rmsAfterMidiNote": 0.04742,
-      "wallMsFor3s": 6565,
-      "realtimeFactor": 0.46
+      "wallMsFor3s": 7107,
+      "realtimeFactor": 0.42
     },
     {
       "id": "felucca-1.8.4",
@@ -44,8 +44,8 @@
       "litPixels": 57600,
       "rmsQuiet": 0,
       "rmsAfterMidiNote": 0.03514,
-      "wallMsFor3s": 3862,
-      "realtimeFactor": 0.78
+      "wallMsFor3s": 4251,
+      "realtimeFactor": 0.71
     },
     {
       "id": "sloop-2.8.5",
@@ -56,8 +56,8 @@
       "litPixels": 13471,
       "rmsQuiet": 0,
       "rmsAfterMidiNote": 0.09144,
-      "wallMsFor3s": 3934,
-      "realtimeFactor": 0.76
+      "wallMsFor3s": 4564,
+      "realtimeFactor": 0.66
     },
     {
       "id": "dinghy-0.6.1",
@@ -68,8 +68,8 @@
       "litPixels": 9944,
       "rmsQuiet": 0,
       "rmsAfterMidiNote": 0.07354,
-      "wallMsFor3s": 2934,
-      "realtimeFactor": 1.02
+      "wallMsFor3s": 2516,
+      "realtimeFactor": 1.19
     }
   ]
 }

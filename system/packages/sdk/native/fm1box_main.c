@@ -97,14 +97,103 @@ static uint16_t band[FM1BOX_LCD_W * BAND_ROWS] __attribute__((section(".pool"), 
 static uint16_t scratch[FM1BOX_LCD_W * BAND_ROWS] __attribute__((section(".pool"), aligned(4)));
 static fm1box_flow_t flow;
 #endif
-static int32_t slot_values[FM1BOX_GEN_MAX_SLOTS];  /* Q16 binding values; 0 until live bindings exist (see below) */
+/* Q16 binding values of the screen being rendered. MIDI-bound slots follow the latest MIDI values (see
+ * bind_slots); slots bound to other sources stay 0 (parameters, audio, device and state are not fed yet). */
+static int32_t slot_values[FM1BOX_GEN_MAX_SLOTS];
 static const fm1box_gfx_state_t gfx_state = { slot_values, 0 };
-static uint8_t shown_state = 0xFFu, was_moving, screen_dirty = 1;
+static uint8_t shown_state = 0xFFu, was_moving, screen_dirty = 1, midi_dirty;
 static uint32_t last_ms, last_draw_ms;
+
+/* Latest MIDI values for `midi` bindings, in the units of @fm1box/canvas sourceRange(): note / velocity /
+ * cc / aftertouch / program 0..127, gate 0..1, pitch bend -8192..8191. Before the first message each one has
+ * the value the editor preview uses (the bottom of its range). Written only by fm1box_app_midi (main loop). */
+static int32_t midi_note, midi_velocity, midi_gate, midi_aftertouch, midi_program, midi_bend = -8192;
+static uint8_t midi_cc[128];
+
+/* Binding reference kinds understood by midi_value(). */
+#define MREF_NONE 0
+#define MREF_NOTE 1
+#define MREF_VELOCITY 2
+#define MREF_GATE 3
+#define MREF_AFTERTOUCH 4
+#define MREF_PROGRAM 5
+#define MREF_BEND 6
+#define MREF_CC 7
+
+/* Whether NUL-terminated `s` equals `lit` (no library calls in this unit). */
+static int ref_is(const char *s, const char *lit)
+{
+    while (*s && *s == *lit) { s++; lit++; }
+    return *s == *lit;
+}
+
+/* Classify a midi binding ref ("note", "velocity", "gate", "aftertouch", "program", "pitchbend", "cc:N").
+ * Returns an MREF_* kind; for "cc:N" stores N (0..127) in *cc. Unknown refs (e.g. "clock") give MREF_NONE. */
+static int midi_ref(const char *ref, int32_t *cc)
+{
+    if (!ref) return MREF_NONE;
+    if (ref_is(ref, "note")) return MREF_NOTE;
+    if (ref_is(ref, "velocity")) return MREF_VELOCITY;
+    if (ref_is(ref, "gate")) return MREF_GATE;
+    if (ref_is(ref, "aftertouch")) return MREF_AFTERTOUCH;
+    if (ref_is(ref, "program")) return MREF_PROGRAM;
+    if (ref_is(ref, "pitchbend")) return MREF_BEND;
+    if (ref[0] == 'c' && ref[1] == 'c' && ref[2] == ':' && ref[3] >= '0' && ref[3] <= '9') {
+        int32_t n = 0;
+        const char *p = ref + 3;
+        while (*p >= '0' && *p <= '9' && n < 1000) n = n * 10 + (*p++ - '0');
+        if (*p || n > 127) return MREF_NONE;
+        *cc = n;
+        return MREF_CC;
+    }
+    return MREF_NONE;
+}
+
+/* Current value of a midi binding ref, in source units; 0 for unknown refs. */
+static int32_t midi_value(const char *ref)
+{
+    int32_t cc = 0;
+    switch (midi_ref(ref, &cc)) {
+    case MREF_NOTE: return midi_note;
+    case MREF_VELOCITY: return midi_velocity;
+    case MREF_GATE: return midi_gate;
+    case MREF_AFTERTOUCH: return midi_aftertouch;
+    case MREF_PROGRAM: return midi_program;
+    case MREF_BEND: return midi_bend;
+    case MREF_CC: return midi_cc[cc];
+    default: return 0;
+    }
+}
+
+/* Fill slot_values for screen `s` before rendering it: MIDI-bound slots get the latest MIDI value mapped
+ * through the slot's range (fm1box_gfx_slot_q16, value in thousandths), every other slot 0. Called per
+ * rendered band because a transition renders two screens whose slot tables differ. */
+static void bind_slots(const fm1box_screen_t *s)
+{
+    uint32_t i;
+    for (i = 0; i < s->slot_count && i < FM1BOX_GEN_MAX_SLOTS; i++) {
+        const fm1box_slot_t *slot = &s->slots[i];
+        slot_values[i] = slot->source == FM1BOX_SRC_MIDI ? fm1box_gfx_slot_q16(slot, midi_value(slot->ref) * 1000) : 0;
+    }
+}
 
 static const fm1box_screen_t *screen_of(uint32_t state)
 {
     return state < FM1BOX_GEN_STATE_COUNT ? fm1box_state_screen[state] : 0;
+}
+
+/* Whether the screen shown in `state` has a slot bound to the MIDI ref kind `kind` (and controller `cc`). */
+static int screen_uses_midi(uint32_t state, int kind, int32_t cc)
+{
+    const fm1box_screen_t *s = screen_of(state);
+    uint32_t i;
+    if (!s) return 0;
+    for (i = 0; i < s->slot_count; i++) {
+        int32_t c = -1;
+        if (s->slots[i].source == FM1BOX_SRC_MIDI && midi_ref(s->slots[i].ref, &c) == kind && (kind != MREF_CC || c == cc))
+            return 1;
+    }
+    return 0;
 }
 
 static void render_rows(void *user, uint8_t state, uint16_t y, uint16_t rows, uint16_t *dst)
@@ -112,6 +201,7 @@ static void render_rows(void *user, uint8_t state, uint16_t y, uint16_t rows, ui
     const fm1box_screen_t *s = screen_of(state);
     (void)user;
     if (s) {
+        bind_slots(s);
         fm1box_gfx_render_band(s, &gfx_state, y, rows, dst);
     } else {
         uint32_t i;
@@ -209,10 +299,12 @@ void fm1box_app_tick(uint32_t now_ms)
             draw_screen();
             last_draw_ms = now_ms;
         }
-    } else if (screen_dirty || was_moving || state != shown_state) {
+    } else if (screen_dirty || was_moving || state != shown_state
+               || (midi_dirty && now_ms - last_draw_ms >= FM1BOX_GEN_FRAME_MS)) {   /* MIDI-bound widgets, rate-limited */
         draw_screen();                                       /* includes the final frame of a transition */
         last_draw_ms = now_ms;
         screen_dirty = 0;
+        midi_dirty = 0;
     }
     was_moving = moving;
     shown_state = (uint8_t)state;
@@ -257,9 +349,39 @@ void fm1box_app_encoder(uint32_t encoder, int32_t steps)
 #endif
 }
 
+/* Incoming MIDI (main loop): note / controller events go to the DSP queue and the flow; the latest values are
+ * also kept for `midi` widget bindings, and the screen is marked for a (rate-limited) redraw when the shown
+ * screen has a binding to the value that changed. Channel is ignored for bindings (any channel). */
 void fm1box_app_midi(uint8_t status, uint8_t data1, uint8_t data2)
 {
     uint8_t kind = status & 0xF0u;
+#if FM1BOX_HAS_SCREENS
+    {
+        uint32_t shown = current_state();
+        int changed = 0;
+        if (kind == 0x90u && data2) {
+            midi_note = data1; midi_velocity = data2; midi_gate = 1;
+            changed = screen_uses_midi(shown, MREF_NOTE, 0) || screen_uses_midi(shown, MREF_VELOCITY, 0) || screen_uses_midi(shown, MREF_GATE, 0);
+        } else if (kind == 0x80u || kind == 0x90u) {
+            midi_gate = 0;                           /* note and velocity keep their last values, as in the preview */
+            changed = screen_uses_midi(shown, MREF_GATE, 0);
+        } else if (kind == 0xB0u && data1 < 128u) {
+            midi_cc[data1] = data2;
+            changed = screen_uses_midi(shown, MREF_CC, data1);
+        } else if (kind == 0xC0u) {
+            midi_program = data1;
+            changed = screen_uses_midi(shown, MREF_PROGRAM, 0);
+        } else if (kind == 0xD0u) {
+            midi_aftertouch = data1;
+            changed = screen_uses_midi(shown, MREF_AFTERTOUCH, 0);
+        } else if (kind == 0xE0u) {
+            midi_bend = (int32_t)(((uint32_t)data2 << 7) | data1) - 8192;
+            changed = screen_uses_midi(shown, MREF_BEND, 0);
+        }
+        if (changed)
+            midi_dirty = 1;
+    }
+#endif
 #if FM1BOX_HAS_DSP
     if (kind == 0x90u && data2)
         post(EV_NOTE_ON, data1, data2);

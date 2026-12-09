@@ -1628,7 +1628,7 @@ Exported functions, types and constants of every package, with their docstrings 
 - **spawnDetached** (const) — Start a GUI program that outlives the tool call (Blender's window).
   `const spawnDetached: DetachedSpawner`
 
-- **SUPPORTED\_BLENDER** (const) — Blender versions the add-on targets: 3.6 up to the last 4.x.
+- **SUPPORTED\_BLENDER** (const) — Blender versions the add-on targets: 3.6 up to the last 5.x. 5.x (slotted/layered actions, new console messages) is covered since the live suite passed on 5.3.1; 3.6/4.0 remain covered by the same suite.
   `const SUPPORTED_BLENDER`
 
 - **AddonState** (interface) — State of the fBox add-on inside one Blender install.

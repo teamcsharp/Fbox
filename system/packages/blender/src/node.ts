@@ -103,8 +103,11 @@ function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
 // Types
 // ---------------------------------------------------------------------------------------------
 
-/** Blender versions the add-on targets: 3.6 up to the last 4.x. */
-export const SUPPORTED_BLENDER = { min: [3, 6] as const, maxMajor: 4 };
+/**
+ * Blender versions the add-on targets: 3.6 up to the last 5.x. 5.x (slotted/layered actions, new console
+ * messages) is covered since the live suite passed on 5.3.1; 3.6/4.0 remain covered by the same suite.
+ */
+export const SUPPORTED_BLENDER = { min: [3, 6] as const, maxMajor: 5 };
 
 /** State of the fBox add-on inside one Blender install. */
 export interface AddonState {
@@ -763,9 +766,11 @@ export class BlenderService {
       try { json = line ? JSON.parse(line) : null; } catch { json = null; }
       if (r.error === 'ENOENT') fail('blender_not_found', `Blender could not be started (${install.path}).`, { hint: NOT_FOUND_HINT });
       if (!json) fail('blender_failed', `Blender did not answer the add-on ${command} request (exit code ${r.code}${r.timedOut ? ', timed out' : ''}).`, { details: { argv, stderr: r.stderr.slice(-600) } });
-      // Ground truth from Blender's own console output: which preferences files it touched.
-      const prefsRead = /^Read prefs: "([^"]+)"/m.exec(r.stdout)?.[1] ?? null;
-      const prefsWritten = /^Writing userprefs: "([^"]+)"/m.exec(r.stdout)?.[1] ?? null;
+      // Ground truth from Blender's own console output: which preferences files it touched. Blender 3.6-4.x
+      // prints 'Read prefs: "…"' / 'Writing userprefs: "…"'; 5.x prints 'Read user preferences: "…"' /
+      // 'Writing user preferences: "…"' after a timestamped log prefix.
+      const prefsRead = /Read (?:prefs|user preferences): "([^"]+)"/.exec(r.stdout)?.[1] ?? null;
+      const prefsWritten = /Writing (?:userprefs|user preferences): "([^"]+)"/.exec(r.stdout)?.[1] ?? null;
       return { ...(json as { ok: boolean; error?: string; addonsDir: string | null; configDir: string; installed: boolean; installedPath: string | null; installedVersion: string | null; enabled: boolean }), prefsRead, prefsWritten };
     };
     const outsideIsolated = (p: string | null): boolean => !!isolatedConfig && !!p && !isInside(isolatedConfig, resolve(p));

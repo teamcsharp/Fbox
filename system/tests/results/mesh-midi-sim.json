@@ -1,0 +1,38 @@
+{
+  "tier": "project-sim",
+  "starter": "h1-instrument-pictures",
+  "meshRect": {
+    "x": 70,
+    "y": 50,
+    "w": 100,
+    "h": 100
+  },
+  "bindings": {
+    "a1": {
+      "source": "midi",
+      "ref": "velocity"
+    },
+    "a2": {
+      "source": "param",
+      "ref": "gr_mxg1wglr39n4gr.kickTune"
+    },
+    "a3": {
+      "source": "midi",
+      "ref": "cc:1"
+    }
+  },
+  "regionHashes": {
+    "rest": "2e1fc092",
+    "note60 v40": "65b196f3",
+    "note62 v127": "f979c87c",
+    "cc1 127": "b6ddfe3c",
+    "cc1 0": "f979c87c"
+  },
+  "changedPixels": {
+    "velocity40VsRest": 83,
+    "velocity127Vs40": 77,
+    "modWheelUp": 164,
+    "modWheelBack": 164
+  },
+  "scope": "fBox project simulator; not the original-binary emulator and not the physical device"
+}

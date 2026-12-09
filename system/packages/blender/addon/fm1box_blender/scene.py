@@ -339,8 +339,17 @@ def screen_root_of(obj):
 
 
 # ---------------------------------------------------------------------------------------------
-# Animation plumbing (works on Blender 3.6 - 4.3 legacy actions; guarded for layered actions)
+# Animation plumbing (legacy actions on Blender 3.6 - 4.x; slotted/layered actions on Blender 5.x)
 # ---------------------------------------------------------------------------------------------
+
+def blender_version():
+    """Blender's version as plain "MAJOR.MINOR.PATCH" (no "Release Candidate"/"Alpha" suffix).
+
+    ``bpy.app.version_string`` carries a cycle label on pre-release builds (e.g. "5.3.1 Release Candidate");
+    the IR records the numeric version so it compares equal to what fBox's Blender detection reports.
+    """
+    return "%d.%d.%d" % tuple(bpy.app.version[:3])
+
 
 def action_fcurves(action):
     """All F-curves of an Action (legacy actions, and the channel bags of layered actions in Blender 5)."""
@@ -370,17 +379,60 @@ def object_actions(obj):
     return out
 
 
+def _is_layered(action):
+    """True when the Action has no legacy ``fcurves`` collection (Blender 5.x slotted/layered actions)."""
+    return getattr(action, "fcurves", None) is None
+
+
+def _action_slot(action, obj):
+    """The Action slot that animates ``obj`` (Blender 5.x), created when missing.
+
+    Args:
+        action: a layered ``bpy.types.Action``.
+        obj: the object the slot is for; the slot is named after the object and has id type OBJECT.
+    Returns:
+        The ``ActionSlot`` (reused when one with the object's name exists, else the first OBJECT slot).
+    """
+    for slot in action.slots:
+        if slot.target_id_type == "OBJECT" and slot.name_display == obj.name:
+            return slot
+    for slot in action.slots:
+        if slot.target_id_type == "OBJECT":
+            return slot
+    return action.slots.new(id_type="OBJECT", name=obj.name)
+
+
+def _channelbag(action, obj):
+    """The F-curve container of ``obj``'s slot in a layered Action, creating layer, keyframe strip and bag as needed."""
+    slot = _action_slot(action, obj)
+    layer = action.layers[0] if len(action.layers) else action.layers.new("Layer")
+    strip = layer.strips[0] if len(layer.strips) else layer.strips.new(type="KEYFRAME")
+    return strip.channelbag(slot, ensure=True)
+
+
 def _write_curves(action, obj, curves):
-    """Replace an Action's F-curves with the given channel descriptions (creating custom properties they animate)."""
-    for fc in action_fcurves(action):
-        action.fcurves.remove(fc)
+    """Replace an Action's F-curves with the given channel descriptions (creating custom properties they animate).
+
+    Works with legacy actions (``action.fcurves``, Blender 3.6 - 4.x) and with layered actions (Blender 5.x),
+    where the curves go into the channel bag of the object's slot.
+
+    Args:
+        action: the ``bpy.types.Action`` to rewrite (its existing curves are removed).
+        obj: the object the curves animate; custom properties named by ``["..."]`` paths are created on it.
+        curves: channel descriptions from ``fcurves.tracks_to_curves`` (data_path, array_index, keys).
+    Side effects:
+        Removes and creates F-curves; on Blender 5.x may create a slot, layer, keyframe strip and channel bag.
+    """
+    container = _channelbag(action, obj).fcurves if _is_layered(action) else action.fcurves
+    for fc in list(container):
+        container.remove(fc)
     for curve in curves:
         path = curve["data_path"]
         if path.startswith('["') and curve["keys"]:
             name = path[2:-2]
             if name not in obj:
                 obj[name] = float(curve["keys"][0]["value"])
-        fc = action.fcurves.new(path, index=curve["array_index"])
+        fc = container.new(path, index=curve["array_index"])
         fc.keyframe_points.add(len(curve["keys"]))
         for point, key in zip(fc.keyframe_points, curve["keys"]):
             point.co = (key["frame"], key["value"])
@@ -392,16 +444,30 @@ def _write_curves(action, obj, curves):
 
 
 def _attach_action(obj, action, motion_id, frame_start):
-    """Make the Action the object's active one, or store it on a muted NLA track when another is active."""
+    """Make the Action the object's active one, or store it on a muted NLA track when another is active.
+
+    On Blender 5.x the object's Action slot is assigned as well, so the curves actually animate the object.
+
+    Args:
+        obj: the animated object.
+        action: the Action written by ``_write_curves``.
+        motion_id: fBox motion id, used to name the NLA track.
+        frame_start: scene frame where an NLA strip starts.
+    """
     if action in object_actions(obj):
         return
     ad = obj.animation_data_create()
+    layered = _is_layered(action)
     if ad.action is None:
         ad.action = action
+        if layered:
+            ad.action_slot = _action_slot(action, obj)
         return
     track = ad.nla_tracks.new()
     track.name = "FM1:%s" % motion_id
-    track.strips.new(action.name, int(frame_start), action)
+    strip = track.strips.new(action.name, int(frame_start), action)
+    if layered:
+        strip.action_slot = _action_slot(action, obj)
     track.mute = True  # extra motions are stored, not blended into the pose
 
 
@@ -948,7 +1014,7 @@ def export_ir(scene, exchange_dir=None, render=False, engine="BLENDER_WORKBENCH"
     order = {sid: i for i, sid in enumerate(passthrough.get("screenOrder") or [])}
     roots.sort(key=lambda o: (order.get(o.get(IR.P_ID), len(order) + int(o.get(IR.P_ORDER, 0))), o.location.x, o.name))
     doc = IR.new_ir(passthrough.get("project"), display, "blender",
-                    (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), bpy.app.version_string)
+                    (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), blender_version())
     doc["limits"] = passthrough.get("limits") or {}
     for root in roots:
         if root.get(P_AUTO):

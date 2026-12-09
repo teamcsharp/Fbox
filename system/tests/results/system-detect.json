@@ -22,17 +22,17 @@
         {
           "role": "workspace",
           "path": "C:\\Users\\Ehm Ecks\\Documents\\fBox",
-          "freeGiB": 159.9
+          "freeGiB": 158.1
         },
         {
           "role": "models",
           "path": "E:\\_ai models\\",
-          "freeGiB": 703.8
+          "freeGiB": 703.7
         },
         {
           "role": "appData",
           "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp",
-          "freeGiB": 159.9
+          "freeGiB": 158.1
         }
       ],
       "audioEndpoints": 7,
@@ -64,8 +64,8 @@
         "name": "Blender",
         "state": "found",
         "need": "optional",
-        "version": "4.0.2",
-        "detail": "Blender 4.0.2 (3 installs found; using the newest).",
+        "version": "5.4.0",
+        "detail": "Blender 5.4.0 (3 installs found; using the newest).",
         "remediation": ""
       },
       {
@@ -101,17 +101,17 @@
         "state": "found",
         "need": "optional",
         "version": "2.38.1",
-        "detail": "Git 2.38.1.",
+        "detail": "Git 2.38.1 (2 installs found; using the newest).",
         "remediation": ""
       },
       {
         "id": "python",
         "name": "Python",
-        "state": "outdated",
+        "state": "found",
         "need": "optional",
-        "version": "2.7",
-        "detail": "Python 2.7 is older than the required 3.9.",
-        "remediation": "Update Python to 3.9 or newer. Install Python 3.9+ from https://www.python.org/downloads/."
+        "version": "3.12.5",
+        "detail": "Python 3.12.5 (3 installs found; using the newest).",
+        "remediation": ""
       },
       {
         "id": "c-compiler",
@@ -125,11 +125,11 @@
       {
         "id": "docker",
         "name": "Docker",
-        "state": "missing",
+        "state": "found",
         "need": "optional",
-        "version": null,
-        "detail": "Docker was not found (optional containerised build workers).",
-        "remediation": "Install Docker Desktop / Docker Engine only if you want containerised build workers."
+        "version": "27.4.0",
+        "detail": "Docker 27.4.0. Daemon state unknown (docker info timed out).",
+        "remediation": ""
       },
       {
         "id": "jieli-toolchain",
@@ -143,8 +143,8 @@
     ]
   },
   "system": {
-    "detectedAt": "2026-12-09T10:39:44.661Z",
-    "durationMs": 32666,
+    "detectedAt": "2026-12-09T11:33:49.683Z",
+    "durationMs": 34311,
     "os": {
       "platform": {
         "value": "win32",
@@ -256,7 +256,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 171723284480,
+          "value": 169811623936,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -276,7 +276,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 755709222912,
+          "value": 755612598272,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -296,7 +296,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 171723284480,
+          "value": 169811623936,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -622,8 +622,8 @@
     "warnings": []
   },
   "dependencies": {
-    "discoveredAt": "2026-12-09T10:40:16.180Z",
-    "durationMs": 31517,
+    "discoveredAt": "2026-12-09T11:34:09.450Z",
+    "durationMs": 19763,
     "reports": [
       {
         "id": "ollama",
@@ -632,7 +632,7 @@
         "instances": [
           {
             "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
-            "version": null,
+            "version": "0.40.19",
             "source": "PATH"
           }
         ],
@@ -708,14 +708,14 @@
         "name": "Blender",
         "need": "optional",
         "state": "found",
-        "version": "4.0.2",
-        "path": "C:\\Program Files\\Blender Foundation\\Blender 4.0\\blender.exe",
+        "version": "5.4.0",
+        "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Blender\\blender.exe",
         "instances": [
           {
             "path": "C:\\Program Files\\Blender Foundation\\Blender 3.5\\blender.exe",
-            "version": "3.5",
+            "version": "3.5.0",
             "source": "Program Files\\Blender Foundation",
-            "detail": "version from the install folder name (blender --version did not answer)"
+            "detail": "version from `blender --version`"
           },
           {
             "path": "C:\\Program Files\\Blender Foundation\\Blender 4.0\\blender.exe",
@@ -725,12 +725,12 @@
           },
           {
             "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Blender\\blender.exe",
-            "version": null,
+            "version": "5.4.0",
             "source": "Steam library",
-            "detail": "version unknown"
+            "detail": "version from `blender --version`"
           }
         ],
-        "detail": "Blender 4.0.2 (3 installs found; using the newest).",
+        "detail": "Blender 5.4.0 (3 installs found; using the newest).",
         "remediation": ""
       },
       {
@@ -778,27 +778,42 @@
             "path": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
             "version": "2.38.1",
             "source": "PATH"
+          },
+          {
+            "path": "C:\\Program Files\\Git\\cmd\\git.exe",
+            "version": "2.38.1",
+            "source": "PATH"
           }
         ],
-        "detail": "Git 2.38.1.",
+        "detail": "Git 2.38.1 (2 installs found; using the newest).",
         "remediation": ""
       },
       {
         "id": "python",
         "name": "Python",
         "need": "optional",
-        "state": "outdated",
-        "version": "2.7",
-        "path": "C:\\Python27\\python.exe",
+        "state": "found",
+        "version": "3.12.5",
+        "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
         "instances": [
+          {
+            "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+            "version": "3.12.5",
+            "source": "PATH / Python launcher"
+          },
           {
             "path": "C:\\Python27\\python.exe",
             "version": "2.7",
             "source": "PATH / Python launcher"
+          },
+          {
+            "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
+            "version": "3.10.6",
+            "source": "PATH / Python launcher"
           }
         ],
-        "detail": "Python 2.7 is older than the required 3.9.",
-        "remediation": "Update Python to 3.9 or newer. Install Python 3.9+ from https://www.python.org/downloads/."
+        "detail": "Python 3.12.5 (3 installs found; using the newest).",
+        "remediation": ""
       },
       {
         "id": "c-compiler",
@@ -831,12 +846,22 @@
         "id": "docker",
         "name": "Docker",
         "need": "optional",
-        "state": "missing",
-        "version": null,
-        "path": null,
-        "instances": [],
-        "detail": "Docker was not found (optional containerised build workers).",
-        "remediation": "Install Docker Desktop / Docker Engine only if you want containerised build workers."
+        "state": "found",
+        "version": "27.4.0",
+        "path": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+        "instances": [
+          {
+            "path": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+            "version": "27.4.0",
+            "source": "PATH"
+          }
+        ],
+        "detail": "Docker 27.4.0. Daemon state unknown (docker info timed out).",
+        "remediation": "",
+        "extra": {
+          "daemonRunning": null,
+          "daemonVersion": null
+        }
       },
       {
         "id": "jieli-toolchain",
@@ -1023,7 +1048,7 @@
     {
       "id": "import-blender",
       "kind": "reuse",
-      "title": "Reuse Blender 4.0.2",
+      "title": "Reuse Blender 5.4.0",
       "downloadBytes": 0,
       "selectedByDefault": false
     }

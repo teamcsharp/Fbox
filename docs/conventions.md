@@ -83,8 +83,12 @@ without an added changelog line, or that changes a tool-defining source (`define
   add an icon in the screen editor, mirror the type list in the Blender add-on (`ir.py`), and add a golden
   hash. Keep `agent/src/vision.ts` in mind when the type should not be proposed by image layouts.
 - **A display-list op:** append an op code (never reorder), implement it identically in
-  `packages/canvas/src/raster.ts` and `native/fm1box_gfx.c`, document its argument order in `fm1box_gfx.h`
-  and extend the parity test in `emitc.test.ts`.
+  `packages/canvas/src/raster.ts` and `native/fm1box_gfx.c`, document its argument order in `fm1box_gfx.h`,
+  extend the structural test in `emitc.test.ts` and make sure `native-gfx.test.ts` (host-compiled C vs
+  TypeScript, every pixel row) exercises it.
+- **A live binding source in firmware:** fill its slots in `packages/sdk/native/fm1box_main.c` (`bind_slots`)
+  with the same units and default as `sourceRange`/`sourceDefault` in `packages/canvas/src/compile.ts`, and
+  prove it with an emulator test like `system/tests/firmware-mesh-midi.test.ts`.
 - **A documentation style:** register it in `packages/docs/src/styles.tsx` with self-contained export CSS;
   styles render the shared document model and never change content.
 

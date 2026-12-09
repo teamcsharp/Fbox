@@ -40,7 +40,7 @@ beforeAll(async () => {
   archiveSha = createHash('sha256').update(archive).digest('hex');
   zigArchive = await fsp.readFile(path.join(fixtures, 'zig.tar.gz'));
   zigSha = createHash('sha256').update(zigArchive).digest('hex');
-});
+}, 90_000); // two tar runs of up to 30 s each: the default 10 s hook limit failed under full-suite load
 afterAll(() => removeDir(fixtures));
 
 let dir: string;

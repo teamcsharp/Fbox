@@ -133,7 +133,7 @@ def mode_anim(exchange):
             obj.keyframe_insert(path, frame=frame)
         else:
             obj.keyframe_insert(path, index=index, frame=frame)
-        for fc in obj.animation_data.action.fcurves:
+        for fc in S.action_fcurves(obj.animation_data.action):
             if fc.data_path == path and (index is None or fc.array_index == index):
                 point = min(fc.keyframe_points, key=lambda p: abs(p.co[0] - frame))
                 point.interpolation = interpolation

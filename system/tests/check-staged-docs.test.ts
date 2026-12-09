@@ -23,4 +23,11 @@ describe('docs gate (OP-19)', () => {
     expect(p.join('\n')).toMatch(/mcp-reference\.md/);
     expect(checkStaged(['system/packages/canvas/src/node.ts', 'docs/changelog.md', 'docs/mcp-reference.md'], { changelogAdded: 1, read })).toEqual([]);
   });
+  it('ignores edits to a tool-defining file that do not touch tool definitions', () => {
+    const files = ['system/packages/canvas/src/node.ts', 'docs/changelog.md'];
+    const helperOnly = () => ['export const SUPPORTED = { maxMajor: 5 };', '  const rx = /Writing (?:a|b)/;'];
+    expect(checkStaged(files, { changelogAdded: 1, read, changed: helperOnly })).toEqual([]);
+    const toolEdit = () => ["      description: 'Read the copy buffer.',"];
+    expect(checkStaged(files, { changelogAdded: 1, read, changed: toolEdit }).join('\n')).toMatch(/mcp-reference\.md/);
+  });
 });
