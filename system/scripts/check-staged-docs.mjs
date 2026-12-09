@@ -6,7 +6,8 @@
 //   node system/scripts/check-staged-docs.mjs --files a b check an explicit file list (tests / dry runs)
 //
 // Rules (see docs/conventions.md, "Documentation with every commit"):
-//   1. Product files staged (anything outside docs/, system/tests/results/, .vscode/ and lock/ignore files)
+//   1. Product files staged (anything outside docs/, its generated copy system/apps/desktop/resources/docs/,
+//      system/tests/results/, .vscode/ and lock/ignore files)
 //      => docs/changelog.md must be staged with at least one ADDED non-blank line.
 //   2. A tool-defining source staged (packages/*/src/*.ts, apps/desktop/src/main/*.ts using defineTool) whose
 //      staged diff touches tool-definition lines (defineTool, a tool name, description, permissions, readOnly,
@@ -35,6 +36,7 @@ function git(args) {
  */
 export function isProductFile(f) {
   if (f.startsWith('docs/') || f.startsWith('system/tests/results/') || f.startsWith('.vscode/')) return false;
+  if (f.startsWith('system/apps/desktop/resources/docs/')) return false; // generated copy of docs/ (gen-resources, gen-api-docs)
   if (/(^|\/)(\.gitignore|pnpm-lock\.yaml|package-lock\.json)$/.test(f)) return false;
   return true;
 }

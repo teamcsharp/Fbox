@@ -69,7 +69,9 @@ git config core.hooksPath system/githooks
 
 The hook runs `node system/scripts/check-staged-docs.mjs`. It refuses a commit that stages product files
 without an added changelog line, or that changes a tool-defining source (`defineTool(` in a package
-`src/*.ts` or `apps/desktop/src/main/*.ts`) without staging `docs/mcp-reference.md`. Files under `docs/`,
+`src/*.ts` or `apps/desktop/src/main/*.ts`) when the staged change touches tool-definition lines (name, description,
+permissions, schemas, version) without staging `docs/mcp-reference.md`. Files under `docs/`, its generated copy
+`system/apps/desktop/resources/docs/`,
 `system/tests/results/` and lock files do not count as product changes. Bypass only in an emergency with
 `git commit --no-verify`, and write down why in the handoff.
 

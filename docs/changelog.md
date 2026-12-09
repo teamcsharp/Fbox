@@ -201,6 +201,7 @@ in several visual styles (Help → Changelog, or the fBox icon in the top-left c
 - Tests: the native band renderer (fm1box_gfx.c) is now compiled on the host and compared pixel row by pixel row with the TypeScript renderer for every widget type and 2D meshes, and the Instrument pictures starter is built with the device toolchain and run in the original-binary emulator, where the drum picture follows MIDI velocity and the mod wheel with every pixel equal to the preview. The device simulator test also covers the same picture. None of this has been run on a physical FM-1.
 - Tests: the device-tool provisioning tests' setup (which runs tar twice) gets a 90 s limit instead of 10 s; it timed out when the whole suite ran at once.
 - Docs gate: a commit that edits a file defining tools only needs the regenerated MCP reference when the staged change touches tool-definition lines (name, description, permissions, schemas, version); other edits in such files no longer block the commit.
+- Docs gate: the generated copy of the docs bundled with the app (system/apps/desktop/resources/docs/) no longer counts as a product change on its own.
 
 ### Fixes
 - Settings: an API key typed for an endpoint (or stored as a credential) no longer appears in the tool-call log; it is kept only in the operating system's credential storage

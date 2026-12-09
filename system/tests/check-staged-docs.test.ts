@@ -10,6 +10,7 @@ describe('docs gate (OP-19)', () => {
     expect(isProductFile('docs/HANDOFF.md')).toBe(false);
     expect(isProductFile('system/tests/results/unit-results.json')).toBe(false);
     expect(isProductFile('system/pnpm-lock.yaml')).toBe(false);
+    expect(isProductFile('system/apps/desktop/resources/docs/changelog.md')).toBe(false);
   });
   it('requires a changelog entry for product changes', () => {
     expect(checkStaged(['system/packages/canvas/src/widgets.ts'], { changelogAdded: 0, read })).toHaveLength(1);
