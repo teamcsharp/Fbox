@@ -7,6 +7,7 @@
 
 Commands
     roundtrip   empty scene -> import <ir-in> -> export blender.ir.json     (round-trip check)
+    copybuffer  Blender's Ctrl+C copy buffer -> fbox/mesh2d-set JSON (--copybuffer FILE --out FILE [--projection auto|top|front|side] [--all-edges])
     import      import <ir-in> into the loaded .blend (or an empty scene)   (--blend-out saves it)
     export      export the loaded .blend to blender.ir.json                 (--render renders marked objects)
     render      same as export --render
@@ -41,7 +42,7 @@ import bpy  # noqa: E402
 from fm1box_blender import ir as IR  # noqa: E402
 from fm1box_blender import scene as S  # noqa: E402
 
-FLAGS = ("--render", "--antialias", "--no-preview", "--prune")
+FLAGS = ("--render", "--antialias", "--no-preview", "--prune", "--all-edges")
 
 
 def parse_args(argv):
@@ -94,6 +95,25 @@ def run(command, opts):
               "addonVersion": IR.ADDON_VERSION, "irVersion": IR.IR_VERSION, "timings": {}, "files": {}}
     started = time.perf_counter()
     scene = bpy.context.scene
+    if command == "copybuffer":
+        # OP-22: Blender's Ctrl+C copy buffer -> fbox/mesh2d-set JSON (selected objects, modifiers applied)
+        from fm1box_blender import copybuffer as CB
+        from fm1box_blender import mesh2d as M2
+        if not opts.get("copybuffer") or not opts.get("out"):
+            raise IR.IrError("invalid_args", "--copybuffer and --out are required")
+        empty_scene()
+        t0 = time.perf_counter()
+        screen = (int(opts.get("width", 240)), int(opts.get("height", 240)))
+        try:
+            payload, info = CB.extract(os.path.abspath(opts["copybuffer"]), opts.get("projection", "auto"), screen, not opts.get("all-edges"))
+        except ValueError as err:
+            raise IR.IrError("mesh_too_large" if isinstance(err, M2.MeshTooLarge) else "nothing_to_paste", str(err))
+        IR.write_json_atomic(os.path.abspath(opts["out"]), payload)
+        report["mesh2d"] = dict(info, items=[{"name": i["name"], "vertices": len(i["vertices"]), "edges": len(i["edges"]), "tris": len(i["tris"]), "placement": i.get("placement")} for i in payload["items"]])
+        report["files"]["out"] = os.path.abspath(opts["out"]).replace("\\", "/")
+        report["timings"]["extractMs"] = round((time.perf_counter() - t0) * 1000, 1)
+        report["timings"]["totalMs"] = round((time.perf_counter() - started) * 1000, 1)
+        return report
     if command in ("roundtrip", "import"):
         if not exchange:
             raise IR.IrError("invalid_args", "--exchange is required")

@@ -1,10 +1,10 @@
 {
  "appVersion": "0.1.0",
  "totals": {
-  "exports": 3543,
-  "documented": 2691,
-  "tools": 386,
-  "toolsDescribed": 386,
+  "exports": 3565,
+  "documented": 2713,
+  "tools": 389,
+  "toolsDescribed": 389,
   "controls": 671,
   "controlsWithTooltip": 627
  },
@@ -39,12 +39,12 @@
   },
   "@fm1box/blender": {
    "exports": {
-    "total": 76,
-    "documented": 74
+    "total": 77,
+    "documented": 75
    },
    "tools": {
-    "total": 10,
-    "described": 10
+    "total": 12,
+    "described": 12
    },
    "controls": {
     "total": 9,
@@ -81,12 +81,12 @@
   },
   "@fm1box/canvas": {
    "exports": {
-    "total": 276,
-    "documented": 148
+    "total": 296,
+    "documented": 168
    },
    "tools": {
-    "total": 24,
-    "described": 24
+    "total": 25,
+    "described": 25
    },
    "controls": {
     "total": 73,
@@ -109,8 +109,8 @@
   },
   "@fm1box/docs": {
    "exports": {
-    "total": 133,
-    "documented": 127
+    "total": 134,
+    "documented": 128
    },
    "tools": {
     "total": 12,

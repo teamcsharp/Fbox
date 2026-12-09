@@ -1,6 +1,6 @@
 {
   "test": "emitGraphC output compiled natively and compared with GraphProcessor (signed Q23, 128-frame blocks)",
-  "measuredAt": "2026-12-01T18:53:57.736Z",
+  "measuredAt": "2026-12-09T10:41:12.098Z",
   "compiler": "MSVC cl (vswhere, x64)",
   "compilerVersion": "cl",
   "platform": "win32 x64",

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-01T19:19:27.328Z",
+  "ranAt": "2026-12-09T10:41:28.580Z",
   "tool": "twin.bench (Node worker_threads; not the Electron audio thread)",
   "host": {
     "platform": "win32",
@@ -10,15 +10,18 @@
   },
   "emulator": {
     "file": "fm1_web.wasm",
-    "bytes": 3517729,
-    "sha256": "b1679a6cca4789de73ab5b8ce0ef567ce18b1b442830eb3543dcc480251ce8aa",
+    "bytes": 3527843,
+    "sha256": "a7fb8efbb07d43421a61551348e9f8c2f6c895306492bf09dc79bcbe04609053",
     "upstream": "https://github.com/joakimeriksson/fm1-emu",
     "commit": "364138f70a030d95d2003dbf16f5d191ffaffe01",
     "version": "0.5.1",
     "license": "MIT",
+    "localPatches": [
+      "wasm-wide-arithmetic: inline route 21 multiply/accumulate and non-saturating immediate shifts with exact flags and interpreter differential self-tests"
+    ],
     "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
     "target": "wasm32-unknown-unknown",
-    "builtAt": "2026-12-01T13:54:42.484Z"
+    "builtAt": "2026-12-03T02:46:56.255Z"
   },
   "definitions": {
     "coldLoadMs": "compile the core from bytes + instantiate + load the package",
@@ -35,13 +38,13 @@
       "runs": [
         {
           "jit": true,
-          "coldLoadMs": 29,
-          "coldBootToAudioMs": 611.5,
+          "coldLoadMs": 20.7,
+          "coldBootToAudioMs": 506.5,
           "sessionMsAtAudio": 380.2,
-          "rtfP50": 0.98,
-          "rtfP95Slowest": 0.37,
-          "rtfMin": 0.36,
-          "rtfMean": 0.84,
+          "rtfP50": 0.81,
+          "rtfP95Slowest": 0.43,
+          "rtfMin": 0.31,
+          "rtfMean": 0.76,
           "windows": 33,
           "measuredSeconds": 3.07,
           "jitRegions": 1785,
@@ -50,13 +53,13 @@
         },
         {
           "jit": false,
-          "coldLoadMs": 18.8,
-          "coldBootToAudioMs": 1055.2,
+          "coldLoadMs": 26.1,
+          "coldBootToAudioMs": 1458.6,
           "sessionMsAtAudio": 380.2,
-          "rtfP50": 0.38,
-          "rtfP95Slowest": 0.23,
-          "rtfMin": 0.19,
-          "rtfMean": 0.37,
+          "rtfP50": 0.41,
+          "rtfP95Slowest": 0.26,
+          "rtfMin": 0.26,
+          "rtfMean": 0.4,
           "windows": 33,
           "measuredSeconds": 3.07,
           "jitRegions": 0,
@@ -65,8 +68,8 @@
         }
       ],
       "workerMemory": {
-        "rss": 286916608,
-        "heapUsed": 5807008
+        "rss": 321126400,
+        "heapUsed": 5833840
       }
     },
     {
@@ -76,13 +79,13 @@
       "runs": [
         {
           "jit": true,
-          "coldLoadMs": 22.9,
-          "coldBootToAudioMs": 182,
+          "coldLoadMs": 29.6,
+          "coldBootToAudioMs": 208.6,
           "sessionMsAtAudio": 333.8,
-          "rtfP50": 1.42,
-          "rtfP95Slowest": 1.16,
-          "rtfMin": 1.02,
-          "rtfMean": 1.39,
+          "rtfP50": 1.33,
+          "rtfP95Slowest": 0.86,
+          "rtfMin": 0.62,
+          "rtfMean": 1.24,
           "windows": 33,
           "measuredSeconds": 3.07,
           "jitRegions": 1172,
@@ -91,13 +94,13 @@
         },
         {
           "jit": false,
-          "coldLoadMs": 17.4,
-          "coldBootToAudioMs": 764.8,
+          "coldLoadMs": 18.8,
+          "coldBootToAudioMs": 982,
           "sessionMsAtAudio": 333.8,
-          "rtfP50": 0.47,
-          "rtfP95Slowest": 0.35,
-          "rtfMin": 0.27,
-          "rtfMean": 0.45,
+          "rtfP50": 0.35,
+          "rtfP95Slowest": 0.26,
+          "rtfMin": 0.26,
+          "rtfMean": 0.34,
           "windows": 33,
           "measuredSeconds": 3.07,
           "jitRegions": 0,
@@ -106,8 +109,8 @@
         }
       ],
       "workerMemory": {
-        "rss": 259059712,
-        "heapUsed": 11254920
+        "rss": 252026880,
+        "heapUsed": 11347016
       }
     },
     {
@@ -117,13 +120,13 @@
       "runs": [
         {
           "jit": true,
-          "coldLoadMs": 20.1,
-          "coldBootToAudioMs": 199.3,
+          "coldLoadMs": 17.2,
+          "coldBootToAudioMs": 253.6,
           "sessionMsAtAudio": 267,
-          "rtfP50": 1.43,
-          "rtfP95Slowest": 1.21,
-          "rtfMin": 0.85,
-          "rtfMean": 1.43,
+          "rtfP50": 1.25,
+          "rtfP95Slowest": 0.71,
+          "rtfMin": 0.59,
+          "rtfMean": 1.13,
           "windows": 33,
           "measuredSeconds": 3.07,
           "jitRegions": 1139,
@@ -132,13 +135,13 @@
         },
         {
           "jit": false,
-          "coldLoadMs": 14.7,
-          "coldBootToAudioMs": 632.7,
+          "coldLoadMs": 17.6,
+          "coldBootToAudioMs": 753.7,
           "sessionMsAtAudio": 267,
-          "rtfP50": 0.48,
-          "rtfP95Slowest": 0.38,
-          "rtfMin": 0.36,
-          "rtfMean": 0.47,
+          "rtfP50": 0.4,
+          "rtfP95Slowest": 0.3,
+          "rtfMin": 0.24,
+          "rtfMean": 0.38,
           "windows": 33,
           "measuredSeconds": 3.07,
           "jitRegions": 0,
@@ -147,8 +150,8 @@
         }
       ],
       "workerMemory": {
-        "rss": 278675456,
-        "heapUsed": 6020840
+        "rss": 306954240,
+        "heapUsed": 6057696
       }
     },
     {
@@ -158,13 +161,13 @@
       "runs": [
         {
           "jit": true,
-          "coldLoadMs": 13.6,
-          "coldBootToAudioMs": 117,
+          "coldLoadMs": 22.6,
+          "coldBootToAudioMs": 171.1,
           "sessionMsAtAudio": 330.9,
-          "rtfP50": 3.61,
-          "rtfP95Slowest": 2.75,
-          "rtfMin": 2.58,
-          "rtfMean": 3.5,
+          "rtfP50": 2.74,
+          "rtfP95Slowest": 1.41,
+          "rtfMin": 1.03,
+          "rtfMean": 2.46,
           "windows": 33,
           "measuredSeconds": 3.07,
           "jitRegions": 122,
@@ -173,13 +176,13 @@
         },
         {
           "jit": false,
-          "coldLoadMs": 12.7,
-          "coldBootToAudioMs": 656.6,
+          "coldLoadMs": 23,
+          "coldBootToAudioMs": 829.7,
           "sessionMsAtAudio": 330.9,
-          "rtfP50": 0.6,
-          "rtfP95Slowest": 0.47,
-          "rtfMin": 0.45,
-          "rtfMean": 0.6,
+          "rtfP50": 0.46,
+          "rtfP95Slowest": 0.31,
+          "rtfMin": 0.28,
+          "rtfMean": 0.44,
           "windows": 33,
           "measuredSeconds": 3.07,
           "jitRegions": 0,
@@ -188,8 +191,8 @@
         }
       ],
       "workerMemory": {
-        "rss": 303792128,
-        "heapUsed": 11777496
+        "rss": 323317760,
+        "heapUsed": 11920104
       }
     }
   ]

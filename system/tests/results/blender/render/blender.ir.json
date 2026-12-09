@@ -26,7 +26,7 @@
       "background": "#000000",
       "widgets": [
         {
-          "id": "w_bl38f55242d3",
+          "id": "w_bl8f6a89256d",
           "type": "meter",
           "name": "Level",
           "rect": {
@@ -54,7 +54,7 @@
           }
         },
         {
-          "id": "w_bl170650567e",
+          "id": "w_bl88537100de",
           "type": "image",
           "name": "Spinner",
           "rect": {
@@ -67,7 +67,7 @@
           "visible": true,
           "locked": false,
           "props": {
-            "assetId": "ast_w_bl170650567e"
+            "assetId": "ast_w_bl88537100de"
           },
           "bindings": {},
           "blender": {
@@ -78,7 +78,7 @@
           }
         },
         {
-          "id": "w_blc9d98a1b89",
+          "id": "w_ble55e8409bd",
           "type": "image",
           "name": "Orb",
           "rect": {
@@ -91,7 +91,7 @@
           "visible": true,
           "locked": false,
           "props": {
-            "assetId": "ast_w_blc9d98a1b89"
+            "assetId": "ast_w_ble55e8409bd"
           },
           "bindings": {},
           "blender": {
@@ -103,7 +103,7 @@
         }
       ],
       "focusOrder": [
-        "w_bl38f55242d3"
+        "w_bl8f6a89256d"
       ],
       "blender": {
         "object": "FM1 Screen Render test",
@@ -118,10 +118,10 @@
   "components": [],
   "assets": [
     {
-      "id": "ast_w_bl170650567e",
+      "id": "ast_w_bl88537100de",
       "name": "Spinner",
       "kind": "sprite",
-      "path": "assets/blender/ast_w_bl170650567e.png",
+      "path": "assets/blender/ast_w_bl88537100de.png",
       "bytes": 1265,
       "sha256": "0ba8e1c0b846e6e0b483c8f850066bade5ee0b8a47481004ffd66b22ebb2d37b",
       "width": 34,
@@ -144,10 +144,10 @@
       "frames": 4
     },
     {
-      "id": "ast_w_blc9d98a1b89",
+      "id": "ast_w_ble55e8409bd",
       "name": "Orb",
       "kind": "image",
-      "path": "assets/blender/ast_w_blc9d98a1b89.png",
+      "path": "assets/blender/ast_w_ble55e8409bd.png",
       "bytes": 3006,
       "sha256": "d54dfd8481152699c4bb964eef2bc4cf63e24f069874756e07b5461f3e4cc9ce",
       "width": 48,
@@ -216,6 +216,6 @@
   },
   "provenance": {
     "source": "blender",
-    "exportedAt": "2026-12-01T18:53:46.000Z"
+    "exportedAt": "2026-12-09T10:40:40.000Z"
   }
 }

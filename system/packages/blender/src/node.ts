@@ -13,10 +13,10 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, watch as fsWatch, writeFileSync,
+  copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, watch as fsWatch, writeFileSync,
   type FSWatcher,
 } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
@@ -190,6 +190,21 @@ function versionSupported(version: string | null): boolean {
   if (v[0] > SUPPORTED_BLENDER.maxMajor) return false;
   return v[0] > SUPPORTED_BLENDER.min[0] || (v[0] === SUPPORTED_BLENDER.min[0] && v[1] >= SUPPORTED_BLENDER.min[1]);
 }
+/**
+ * Blender version that wrote a .blend file, from its header: legacy "BLENDER-v405" (3 digits) or the
+ * large-file header "BLENDER17-01v0503" (4 digits).
+ *
+ * @param header The first bytes of the file as latin1 text.
+ * @returns "major.minor" (e.g. "5.3"), or null when the header carries no version.
+ * @example blendFileVersion('BLENDER17-01v0503') === '5.3'
+ */
+export function blendFileVersion(header: string): string | null {
+  const m = /^BLENDER.*?v(\d{3,4})/.exec(header.slice(0, 24));
+  if (!m) return null;
+  const d = m[1]!;
+  return d.length === 4 ? `${Number(d.slice(0, 2))}.${Number(d.slice(2))}` : `${Number(d[0])}.${Number(d.slice(1))}`;
+}
+
 function compareVersions(a: string | null, b: string | null): number {
   const x = parseVersion(a) ?? [0, 0, 0], y = parseVersion(b) ?? [0, 0, 0];
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
@@ -294,6 +309,91 @@ export class BlenderService {
     return out;
   }
 
+  /**
+   * Windows: executables of Blender processes that are running now (portable and daily builds are often
+   * not installed anywhere else). Read with PowerShell's Get-Process; empty elsewhere or when it fails.
+   *
+   * @returns Candidates tagged "running Blender process".
+   */
+  private async runningCandidates(): Promise<Array<{ path: string; source: string }>> {
+    if (this.platform !== 'win32' || this.opts.candidates) return [];
+    const r = await this.run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Get-Process blender -ErrorAction SilentlyContinue | ForEach-Object { $_.Path }'], { timeoutMs: 10_000, env: this.env });
+    if (r.code !== 0) return [];
+    return [...new Set(r.stdout.split(/\r?\n/).map((l) => l.trim()).filter((l) => /blender\.exe$/i.test(l)))].map((path) => ({ path, source: 'running Blender process' }));
+  }
+
+  // ---- Blender's own copy buffer (Ctrl+C in Object mode) -------------------------------------------
+
+  /**
+   * Where Blender may have written its Object-mode copy buffer, newest first. Blender uses its temporary
+   * directory (the OS temp folder unless changed in Preferences > File Paths); `extra` adds a known path.
+   *
+   * @param extra Explicit copy-buffer file to consider first.
+   * @returns Existing files with their modification time.
+   */
+  copyBufferCandidates(extra?: string): Array<{ path: string; mtimeMs: number }> {
+    const dirs = [tmpdir(), this.env.TEMP, this.env.TMP, this.platform === 'win32' ? 'C:\\tmp' : '/tmp'].filter((d): d is string => !!d);
+    const files = [...(extra ? [extra] : []), ...dirs.map((d) => join(d, 'copybuffer.blend'))];
+    const out: Array<{ path: string; mtimeMs: number }> = [];
+    const seen = new Set<string>();
+    for (const f of files) {
+      const key = resolve(f).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      try { const st = statSync(f); if (st.isFile()) out.push({ path: resolve(f), mtimeMs: st.mtimeMs }); } catch { /* not there */ }
+    }
+    if (extra && out[0]?.path !== resolve(extra)) fail('not_found', `No Blender copy buffer at ${extra}.`);
+    return extra ? out.slice(0, 1) : out.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  }
+
+  /**
+   * Read the objects last copied with Ctrl+C in Blender and turn the SELECTED ones into an fbox/mesh2d-set
+   * payload: evaluated geometry (booleans, mirrors, geometry nodes applied), unselected helpers such as
+   * boolean cutters left out, the layout fitted into the screen. Runs Blender headless on a private copy of
+   * the copy buffer with a Blender at least as new as the one that wrote it; nothing is changed.
+   *
+   * @param input.copybuffer Explicit copy-buffer file (default: the newest in Blender's temp folders).
+   * @param input.path Blender executable to use (default: the newest install or running Blender that can read the file).
+   * @param input.projection Flattening view; "auto" looks along the flattest axis.
+   * @param input.width Screen width the layout is fitted into (default 240).
+   * @param input.height Screen height (default 240).
+   * @param input.allEdges Keep inner seams between faces as edges too (default: outlines only).
+   * @returns { payload, info, copyBuffer, blender, timings }.
+   * @throws ToolFailure not_found (no copy buffer), blender_not_found (no Blender new enough), nothing_to_paste,
+   *   mesh_too_large, blender_failed.
+   */
+  async readCopyBuffer(input: { copybuffer?: string; path?: string; projection?: 'auto' | 'top' | 'front' | 'side'; width?: number; height?: number; allEdges?: boolean } = {}, signal?: AbortSignal) {
+    const found = this.copyBufferCandidates(input.copybuffer);
+    if (!found.length) fail('not_found', 'Blender has no copy buffer yet.', { hint: 'In Blender select the objects in Object mode and press Ctrl+C, then paste in fBox again.' });
+    const source = found[0]!;
+    const header = readFileSync(source.path).subarray(0, 32).toString('latin1');
+    if (!header.startsWith('BLENDER')) fail('invalid_input', `${slash(source.path)} is not a .blend file (compressed copy buffers are not supported).`);
+    const need = blendFileVersion(header);
+    let install: BlenderInstall;
+    if (input.path) install = await this.requireBlender(input.path, signal);
+    else {
+      const pick = (d: DetectResult): BlenderInstall | undefined => [...d.installs].sort((a, b) => compareVersions(b.version, a.version)).find((i) => !need || compareVersions(i.version, need) >= 0);
+      install = pick(await this.detect({}, signal)) ?? pick(await this.detect({ refresh: true }, signal)) as BlenderInstall;
+      if (!install) fail('blender_not_found', `The copy buffer was written by Blender ${need ?? '(unknown version)'}; no installed or running Blender that new was found.`, { hint: 'Keep that Blender open while pasting, or set its path in Settings (toolchains.blenderPath).' });
+    }
+    const dir = mkdtempSync(join(tmpdir(), 'fbox-copybuffer-'));
+    try {
+      const copy = join(dir, 'copybuffer.blend'), out = join(dir, 'mesh2d.json'), reportPath = join(dir, 'report.json');
+      copyFileSync(source.path, copy);
+      const args = ['--copybuffer', copy, '--out', out, '--report', reportPath, '--projection', input.projection ?? 'auto', '--width', String(input.width ?? 240), '--height', String(input.height ?? 240), ...(input.allEdges ? ['--all-edges'] : [])];
+      const { report, run } = await this.headless(install, 'copybuffer', args, { timeoutMs: 90_000, signal });
+      const payload = JSON.parse(readFileSync(out, 'utf8')) as unknown;
+      return {
+        payload, info: report.mesh2d ?? null,
+        copyBuffer: { path: slash(source.path), modified: new Date(source.mtimeMs).toISOString(), blenderVersion: need },
+        blender: { path: install.path, version: report.blenderVersion ?? install.version },
+        timings: { blenderProcessMs: run.durationMs, extractMs: report.timings?.extractMs ?? null },
+      };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   private userAddonsDir(version: string | null): string | null {
     const mm = version ? /^(\d+\.\d+)/.exec(version)?.[1] : null;
     if (this.env.BLENDER_USER_SCRIPTS) return join(this.env.BLENDER_USER_SCRIPTS, 'addons');
@@ -348,7 +448,7 @@ export class BlenderService {
   /** Find Blender installs (cached after the first run unless `refresh` or an explicit `path`), with versions and add-on state. */
   async detect(input: { path?: string; refresh?: boolean } = {}, signal?: AbortSignal): Promise<DetectResult> {
     if (this.detected && !input.refresh && !input.path) return this.refreshAddonState(this.detected);
-    const all = [...this.candidates(input.path), ...(await this.registryCandidates())];
+    const all = [...this.candidates(input.path), ...(await this.registryCandidates()), ...(await this.runningCandidates())];
     const seen = new Set<string>();
     const found: Array<{ path: string; source: string }> = [];
     const searched: string[] = [];
@@ -932,6 +1032,26 @@ export function registerBlenderTools(registry: ToolRegistry, service: BlenderSer
         allowOtherProject: z.boolean().default(false),
       }),
       handler: async (input, ctx) => { await needBlender(ctx); return service.importScene(input, ctx); },
+    }),
+    /** Tool blender.copyBufferInfo: where Blender's newest Ctrl+C copy buffer is and when it was written (file stat only). */
+    defineTool({
+      name: 'blender.copyBufferInfo', family: 'blender', version: '1.0.0', readOnly: true, permissions: ['fs.read'], timeoutMs: 5_000,
+      description: 'Where Blender\'s newest Object-mode Ctrl+C copy buffer is and when it was written (milliseconds since 1970), or null. Only checks the file; Blender is not started. The screen editor uses it to decide whether Ctrl+V should paste from Blender.',
+      input: z.object({}),
+      handler: () => { const f = service.copyBufferCandidates()[0]; return f ? { path: f.path.replace(/\\/g, '/'), modifiedMs: Math.round(f.mtimeMs) } : null; },
+    }),
+    /** Tool blender.readCopyBuffer: Blender's Ctrl+C copy buffer → fbox/mesh2d-set payload (read-only, headless Blender). */
+    defineTool({
+      name: 'blender.readCopyBuffer', family: 'blender', version: '1.0.0', readOnly: true, permissions: ['fs.read', 'exec'], timeoutMs: 120_000,
+      description: 'Read the objects last copied with Ctrl+C in Blender (Object mode) as 2D meshes: the SELECTED objects only, with modifiers applied (booleans, mirror, arrays, geometry nodes), unselected helpers such as boolean cutters left out, flattened along their flattest axis, faces as filled triangles, layout fitted into the screen. Returns an fbox/mesh2d-set payload for screen.addMesh2d or the screen editor paste. Uses a Blender at least as new as the one that wrote the copy buffer (installed or running).',
+      input: z.object({
+        copybuffer: z.string().max(1024).optional().describe('Copy-buffer file (default: the newest copybuffer.blend in Blender\'s temp folders).'),
+        path: BlenderPath,
+        projection: z.enum(['auto', 'top', 'front', 'side']).default('auto'),
+        width: z.number().int().min(8).max(4096).optional(), height: z.number().int().min(8).max(4096).optional(),
+        allEdges: z.boolean().optional().describe('Keep inner seams between faces as edges (default: outlines only).'),
+      }),
+      handler: (input, ctx) => service.readCopyBuffer(input, ctx.signal),
     }),
     /** Tool blender.roundTrip: headless export → Blender → export → diff; the project is not changed. */
     defineTool({

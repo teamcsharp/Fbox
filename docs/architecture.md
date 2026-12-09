@@ -271,6 +271,12 @@ every user-facing action/control needs a tooltip or equivalent accessible help. 
 returns, errors, side effects and constraints. Regenerate bundled manuals and the API reference in the
 same task; check actual coverage instead of claiming undocumented APIs are complete. See `AGENTS.md`.
 
+
+A pre-commit hook (OP-19) enforces the changelog and MCP-reference parts of this rule: enable it with
+`git config core.hooksPath system/githooks`; it runs `system/scripts/check-staged-docs.mjs`. Intended-use
+conventions (naming, evidence labels, safety, adding tools/widgets/display-list ops/doc styles) are in
+[conventions.md](conventions.md).
+
 ## 5. Evidence rules for engineers
 
 Documentation collection and presentation are independent. Hub document-tree manifests describe cached

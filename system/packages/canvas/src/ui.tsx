@@ -17,7 +17,7 @@ import {
   Activity, AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalSpaceAround, AlignStartHorizontal,
   AlignStartVertical, AlignVerticalSpaceAround, AudioWaveform, Box, BringToFront, ChartNoAxesColumn, Circle, Component as ComponentIcon, Copy, Eye, EyeOff,
   FileUp, Gauge, Grid2x2, Grid3x3, Group as GroupIcon, Image as ImageIcon, Link, List as ListIcon, ListOrdered, Lock, LockOpen, Magnet, Maximize, Minus,
-  PenTool, Piano, Play, Plus, Rows3, SendToBack, SlidersVertical, Spline, Square, Star, Table, Trash2, Type, Ungroup, Unlink, X, ZoomIn, ZoomOut,
+  PenTool, Piano, Shapes, Play, Plus, Rows3, SendToBack, SlidersVertical, Spline, Square, Star, Table, Trash2, Type, Ungroup, Unlink, X, ZoomIn, ZoomOut,
   ArrowBigUp, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleDot, Gamepad2, RotateCcw, RotateCw, Undo2,
 } from 'lucide-react';
 import { cmd, getHardwareProfile, getIn, newId, type Binding, type Command, type Project, type Screen, type Widget, type WidgetType } from '@fm1box/project-model';
@@ -27,7 +27,7 @@ import {
   type MenuItem, type SelectionState, type SelectOption,
 } from '@fm1box/editor/ui';
 import {
-  ALIGN_MODES, ASSET_OPTIONS_SETTING, bindableProps, canvasCmd, centerView, checkBindingRef, compileScreen, createWidget, DEFAULT_BAND_ROWS, deviceRefs,
+  ALIGN_MODES, mesh2dFitSize, mesh2dPropsFromPayload, parseMesh2dItems, type Mesh2dPayload, ASSET_OPTIONS_SETTING, bindableProps, canvasCmd, centerView, checkBindingRef, compileScreen, createWidget, DEFAULT_BAND_ROWS, deviceRefs,
   estimateScreenCost, findWidget, fitZoom, flattenWidgets, FONT_IDS, getWidgetDef, handlePoints, HANDLES, hitTest, IDLE, keyAction, listWidgetDefs, parseClipboard,
   pointerDown, pointerMove, pointerUp, quantizeHex, rasterFromWire, rasterize, rectOf, scaleChildren, screenGeometry, screenToView, selectionBounds,
   serializeClipboard, toRGBA, unionRects, validateScreen, viewToScreen, ZOOM_LEVELS, zoomAt,
@@ -402,6 +402,42 @@ function useScreenAssets(): Record<string, RasterImage> {
 let clipboardText: string | null = null;
 /** Pastes since the last copy: each paste lands one step further so repeated pastes do not stack exactly. */
 let pasteCount = 0;
+/** When this editor last copied widgets (ms since 1970). */
+let copiedAt = 0;
+/** Modification time of Blender's Ctrl+C copy buffer, refreshed whenever the fBox window gains focus. */
+let blenderCopyMs = 0;
+
+/**
+ * Refresh `blenderCopyMs` from the `blender.copyBufferInfo` tool (a file stat; Blender is not started).
+ * Called on window focus so that coming back from Blender and pressing Ctrl+V pastes Blender's copy.
+ *
+ * @returns A promise that settles when the time is known (errors are ignored: no Blender integration).
+ */
+export function refreshBlenderCopyTime(): Promise<void> {
+  return callTool<{ modifiedMs: number } | null>('blender.copyBufferInfo', {})
+    .then((r) => { blenderCopyMs = r?.modifiedMs ?? 0; })
+    .catch(() => undefined);
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('focus', () => { void refreshBlenderCopyTime(); });
+}
+
+/**
+ * Turn pasted meshes into widgets: items with a `placement` (copied as a layout) keep their screen
+ * rectangle; others are centred and fitted into half the screen.
+ *
+ * @param items Parsed mesh payloads.
+ * @param geo Screen size.
+ * @returns New widgets (ids are replaced again by the paste command).
+ */
+function meshWidgets(items: readonly Mesh2dPayload[], geo: { width: number; height: number }): Widget[] {
+  return items.map((it) => {
+    const size = it.placement ? { w: Math.max(1, Math.round(it.placement.w)), h: Math.max(1, Math.round(it.placement.h)) } : mesh2dFitSize(it, Math.floor(geo.width / 2), Math.floor(geo.height / 2));
+    const x = it.placement ? Math.round(it.placement.x) : Math.round((geo.width - size.w) / 2);
+    const y = it.placement ? Math.round(it.placement.y) : Math.round((geo.height - size.h) / 2);
+    return createWidget('mesh2d', { id: newId('w'), name: it.name, x, y, w: size.w, h: size.h, props: mesh2dPropsFromPayload(it) });
+  });
+}
 
 interface ActionCtx { p: Project; sid: string; screen: Screen; ids: string[]; topIds: string[] }
 function actionCtx(): ActionCtx | null {
@@ -438,10 +474,17 @@ export const canvasActions = {
     if (!c || c.topIds.length === 0) return false;
     clipboardText = serializeClipboard(c.screen.widgets.filter((w) => c.topIds.includes(w.id)));
     pasteCount = 0;
+    copiedAt = Date.now();
     try { void navigator.clipboard?.writeText(clipboardText).catch(() => undefined); } catch { /* clipboard access is best effort */ }
     return true;
   },
   cut(): void { if (canvasActions.copy()) canvasActions.deleteSelection(); },
+  /**
+   * Paste (Ctrl+V). Order: Blender's Ctrl+C copy buffer when it is newer than this editor's last copy
+   * (see refreshBlenderCopyTime); otherwise fBox widgets copied here; otherwise the system clipboard
+   * (fBox widgets, or an `fbox/mesh2d` / `fbox/mesh2d-set` payload from the Blender add-on); and as a last
+   * resort Blender's copy buffer.
+   */
   paste(): void {
     const apply = (text: string | null): boolean => {
       const widgets = text ? parseClipboard(text) : null;
@@ -450,8 +493,61 @@ export const canvasActions = {
       run('Paste', () => { const step = 8 * ++pasteCount; const r = canvasCmd.paste(c.p, c.sid, widgets, newId, { dx: step, dy: step }); commit(r.command); select(r.ids); });
       return true;
     };
+    if (blenderCopyMs > copiedAt && blenderCopyMs > 0) { canvasActions.pasteFromBlender(); return; }
     if (apply(clipboardText)) return;
-    try { void navigator.clipboard?.readText().then((t) => { apply(t); }).catch(() => undefined); } catch { /* best effort */ }
+    try {
+      void navigator.clipboard?.readText()
+        .then((t) => { if (!apply(t) && !canvasActions.pasteMesh(t)) canvasActions.pasteFromBlender({ quiet: true }); })
+        .catch(() => canvasActions.pasteFromBlender({ quiet: true }));
+    } catch { /* best effort */ }
+  },
+  /**
+   * Create `mesh2d` widgets from an `fbox/mesh2d` or `fbox/mesh2d-set` payload text (the Blender add-on's
+   * "Copy as fBox 2D mesh"). Layout items keep their screen placement; one paste is one undo step.
+   *
+   * @param text Payload text.
+   * @returns true when the text was a mesh payload and widgets were added.
+   */
+  pasteMesh(text: string | null | undefined): boolean {
+    const items = parseMesh2dItems(text);
+    const c = actionCtx();
+    if (!items || !c) return false;
+    run('Paste mesh', () => {
+      const r = canvasCmd.paste(c.p, c.sid, meshWidgets(items, screenGeometry(c.p)), newId, { dx: 0, dy: 0 });
+      commit(r.command);
+      select(r.ids);
+      const v = items.reduce((n, i) => n + i.vertices.length, 0), t = items.reduce((n, i) => n + i.tris.length, 0);
+      toast(`Pasted ${items.length === 1 ? `mesh "${items[0]!.name}"` : `${items.length} meshes`}`, { kind: 'ok', detail: `${v} vertices, ${t} filled triangles. Bind channel values a1–a4 to animate; give a mesh a focus index to make it a control.` });
+    });
+    return true;
+  },
+  /**
+   * Paste from Blender (Ctrl+Shift+V): a mesh payload on the system clipboard, else the objects last
+   * copied with Ctrl+C in Blender, read through `blender.readCopyBuffer` (selected objects only,
+   * modifiers applied, boolean cutters left out, layout fitted into the screen).
+   *
+   * @param opts.quiet Do not report "nothing to paste" (used as Ctrl+V's last resort).
+   */
+  pasteFromBlender(opts: { quiet?: boolean } = {}): void {
+    const c = actionCtx();
+    if (!c) return;
+    const geo = screenGeometry(c.p);
+    const fromCopyBuffer = (): void => {
+      if (!opts.quiet) toast('Reading Blender\'s copy…', { kind: 'info', detail: 'Selected objects with modifiers applied; cutters are left out.' });
+      callTool<{ payload: unknown; info?: { kept?: string[]; skipped?: string[] } }>('blender.readCopyBuffer', { width: geo.width, height: geo.height })
+        .then((r) => {
+          if (!canvasActions.pasteMesh(JSON.stringify(r.payload))) { toast('Blender\'s copy holds no usable geometry', { kind: 'error' }); return; }
+          blenderCopyMs = 0;
+          copiedAt = Date.now();
+          if (r.info?.skipped?.length) toast(`Left out ${r.info.skipped.length} unselected object(s)`, { kind: 'info', detail: r.info.skipped.join(', ') });
+        })
+        .catch((err: unknown) => { if (!opts.quiet) toast('Paste from Blender failed', { kind: 'error', detail: err instanceof Error ? err.message : String(err) }); });
+    };
+    try {
+      const read = navigator.clipboard?.readText();
+      if (!read) { fromCopyBuffer(); return; }
+      void read.then((t) => { if (!canvasActions.pasteMesh(t)) fromCopyBuffer(); }).catch(fromCopyBuffer);
+    } catch { fromCopyBuffer(); }
   },
   duplicate(): void {
     const c = actionCtx();
@@ -557,6 +653,7 @@ function contextMenuItems(): MenuItem[] {
     { label: 'Cut', shortcut: 'Ctrl+X', disabled: n === 0, onSelect: canvasActions.cut },
     { label: 'Copy', shortcut: 'Ctrl+C', disabled: n === 0, onSelect: () => { canvasActions.copy(); } },
     { label: 'Paste', shortcut: 'Ctrl+V', onSelect: canvasActions.paste },
+    { label: 'Paste from Blender', shortcut: 'Ctrl+Shift+V', onSelect: () => canvasActions.pasteFromBlender() },
     { label: 'Duplicate', shortcut: 'Ctrl+D', disabled: n === 0, onSelect: canvasActions.duplicate },
     { label: 'Delete', shortcut: 'Del', danger: true, disabled: !any, onSelect: canvasActions.deleteSelection },
     { separator: true },
@@ -1074,6 +1171,7 @@ class EditorController {
       case 'copy': canvasActions.copy(); break;
       case 'cut': canvasActions.cut(); break;
       case 'paste': canvasActions.paste(); break;
+      case 'pasteMesh': canvasActions.pasteFromBlender(); break;
       case 'duplicate': canvasActions.duplicate(); break;
       case 'selectAll': canvasActions.selectAll(); break;
       case 'group': canvasActions.group(); break;
@@ -1317,7 +1415,7 @@ const TYPE_ICONS: Record<WidgetType, ReactNode> = {
   text: <Type size={16} />, rect: <Square size={16} />, line: <Minus size={16} />, ellipse: <Circle size={16} />, image: <ImageIcon size={16} />, icon: <Star size={16} />,
   knob: <Gauge size={16} />, fader: <SlidersVertical size={16} />, meter: <ChartNoAxesColumn size={16} />, waveform: <AudioWaveform size={16} />, scope: <Activity size={16} />,
   envelope: <Spline size={16} />, tracker: <Table size={16} />, pianoroll: <Piano size={16} />, sequencer: <Grid2x2 size={16} />, list: <ListIcon size={16} />,
-  group: <Box size={16} />, custom: <PenTool size={16} />,
+  group: <Box size={16} />, custom: <PenTool size={16} />, mesh2d: <Shapes size={16} />,
 };
 const CATEGORY_LABEL: Record<string, string> = { basic: 'Basic', control: 'Controls', display: 'Displays', music: 'Music', structure: 'Structure' };
 

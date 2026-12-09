@@ -208,7 +208,7 @@ export type Binding = z.infer<typeof Binding>;
 /** Every widget kind the screen editor, renderer and firmware emitter understand; `group` holds `children`. */
 export const WidgetType = z.enum([
   'text', 'rect', 'line', 'ellipse', 'image', 'icon', 'knob', 'fader', 'meter', 'waveform', 'scope',
-  'envelope', 'tracker', 'pianoroll', 'sequencer', 'list', 'group', 'custom',
+  'envelope', 'tracker', 'pianoroll', 'sequencer', 'list', 'group', 'custom', 'mesh2d',
 ]);
 export type WidgetType = z.infer<typeof WidgetType>;
 

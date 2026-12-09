@@ -158,7 +158,9 @@ LAN: `lilspark` 10.89.1.246 (Ollama on :11434 with tool-capable ~3–4B models),
 | T-048 | Finish OP-18 simulated one-click verification | Codex | DONE | `system/tests/results/e2e-results-23-.json`: 3/3; physical flash still needs operator approval and hardware evidence. |
 | T-049 | Working MCP stdio transport | Codex | DONE | Windows uses `system/scripts/mcp-launcher.mjs`; source and packaged process tests in `system/tests/results/mcp-stdio*.json`; 321 exposed tools. |
 | T-050 | OP-20 editable starter templates | Codex | DONE (native interpretations) | Four offline starters; `system/tests/results/e2e-results-41-.json`; source-derived/faithful upstream templates remain future work. |
-| T-051 | OP-19 pre-commit docs hook and conventions | Codex | TODO | Deferred to keep this pass focused at operator request. |
+| T-051 | OP-19 pre-commit docs hook and conventions | Claude | DONE | `docs/conventions.md`; `system/githooks/pre-commit` → `system/scripts/check-staged-docs.mjs`; `system/tests/check-staged-docs.test.ts` 3/3. |
+| T-052 | OP-21 feature-index defect + Skiff-learn style | Claude | DONE | `packages/docs` styles tests; assimilation (`docs.assimilateStyle`) existed already. |
+| T-053 | OP-22 mesh2d widget, tri op, Blender copy-buffer paste, h1 starter | Claude | DONE (emulator/device animation not evidenced) | canvas `mesh2d.test.ts`; `blender-live.test.ts` (e)(f) with real Blender; real 5.3 copy buffer read. |
 
 | ID | Blocker | Needed to resolve |
 |---|---|---|

@@ -1,0 +1,4 @@
+#!/bin/sh
+# fBox pre-commit hook (OP-19): changelog and MCP reference must accompany product changes.
+# Installed with: git config core.hooksPath system/githooks   (see docs/conventions.md)
+exec node "$(git rev-parse --show-toplevel)/system/scripts/check-staged-docs.mjs"

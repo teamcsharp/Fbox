@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {callTool} from '@fm1box/editor/ui';
 import {buildDocModel} from './model';
 import {registerDocProfile,getDocStyle,BASE_CSS} from './styles';
-import type {DocProfile} from './profiles';
+import {DOC_PROFILE_BASES, type DocProfile} from './profiles';
 
 const EXAMPLE='# Your product\n\nDocumentation that grows with your product.\n\n## Getting started\n\n- Create a workspace\n- Configure your tools\n\n## Controls\n\n| Control | Action |\n| --- | --- |\n| Search | Find a topic |\n\n## Updates\n\nDescribe what changed and how to use it.';
 
@@ -27,7 +27,7 @@ export function DocumentationStyleLibrary(){
       <button className="fm-btn" title="Create a new editable, product-independent style without copying a firmware manual" onClick={()=>setEdit({id:`import-${Date.now().toString(36)}`,name:'My documentation style',base:'readable',accent:'#6d9cff',background:'#161b22',foreground:'#e6edf3',font:'sans',fontSize:16,sections:[],sourceUrl:'',evidence:['User-created documentation style.']})}>New style</button>
       {edit&&<>
         <label>Name<input className="fm-input" aria-label="Style name" title="Name shown in the reusable style library" value={edit.name} onChange={e=>change('name',e.target.value)}/></label>
-        <label>Layout<select className="fm-input" aria-label="Style layout" title="Switch the underlying visual layout while keeping the current content" value={edit.base} onChange={e=>change('base',e.target.value)}>{['readable','pdf-manual','feature-index','hotkeys','firmware-card','ledger'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label>Layout<select className="fm-input" aria-label="Style layout" title="Switch the underlying visual layout while keeping the current content" value={edit.base} onChange={e=>change('base',e.target.value)}>{DOC_PROFILE_BASES.map(v=><option key={v}>{v}</option>)}</select></label>
         {(['accent','background','foreground'] as const).map(k=><label key={k}>{k} <input type="color" aria-label={`Style ${k}`} title={`Change the ${k} colour for this reusable style`} value={edit[k]} onChange={e=>change(k,e.target.value)}/></label>)}
         <label>Typeface<select className="fm-input" aria-label="Style font" title="System font family; no external fonts are loaded" value={edit.font} onChange={e=>change('font',e.target.value)}>{['sans','serif','mono'].map(v=><option key={v}>{v}</option>)}</select></label>
         <label>Text size<input aria-label="Style font size" title="Adjust the documentation text size from 12 to 22 pixels" type="range" min={12} max={22} value={edit.fontSize} onChange={e=>change('fontSize',Number(e.target.value))}/>{edit.fontSize}px</label>

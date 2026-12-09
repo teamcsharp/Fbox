@@ -213,6 +213,30 @@ local paths out of projects and makes the output byte-identical for the same sce
 stable across runs). For the same reason `provenance.blendFile` and an asset's `provenance.path` hold the
 `.blend` file *name*, never its absolute path.
 
+## 2D meshes
+
+Flat meshes travel separately from the Scene IR, as clipboard payloads (`addon/fm1box_blender/mesh2d.py`,
+mirrored by `packages/canvas/src/mesh2d.ts`):
+
+- `fbox/mesh2d` v1: `vertices` (`[x, y]` in a `viewW` × `viewH` box, y down), `edges`, `tris`, `triColor`,
+  `groups` (`name`, `color`, `pivot`), `vertexGroup` (per-vertex group index or -1), `channels`
+  (`group`, `kind` = rotate | scale | offsetX | offsetY, `amount`) and an optional `placement` rectangle in
+  screen pixels.
+- `fbox/mesh2d-set` v1: `items`, each a `fbox/mesh2d` payload with a placement, for several objects copied
+  together.
+
+Sources: the add-on operator **Copy as fBox 2D mesh** (evaluated selected meshes → system clipboard and
+`<exchange>/mesh2d/clipboard.json`), and Blender's own Ctrl+C copy buffer (`copybuffer.blend` in the temp
+folder), which `blender.readCopyBuffer` reads with `headless.py copybuffer`. The copy buffer keeps each
+object's saved selection flag; only objects that were selected are kept, with modifiers applied. When no flag
+is set, modifier operands (boolean cutters) and wire/bounds display objects are skipped.
+
+Projection is `auto` (drop the flattest axis), `top`, `front` or `side`. Outline edges are edges used by one
+face (or by none); interior edges are dropped unless `--all-edges` is given. A vertex group becomes an animation
+group when it holds most of a vertex's weight; its colour comes from the material of faces inside it, and its
+pivot is its centroid. Channel kinds are suggested from group names. Limits: 1024 vertices, 512 edges,
+512 triangles, 8 groups, 32 set items.
+
 ## Diagnostics
 
 `off_screen`, `partly_off_screen`, `non_integer_rect`, `empty_rect`, `unknown_widget_type`, `duplicate_focus`,

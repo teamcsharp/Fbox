@@ -514,9 +514,31 @@
      "tags": []
     },
     {
+     "name": "blendFileVersion",
+     "kind": "function",
+     "line": 201,
+     "documented": true,
+     "summary": "Blender version that wrote a .blend file, from its header: legacy \"BLENDER-v405\" (3 digits) or the large-file header \"BLENDER17-01v0503\" (4 digits).",
+     "signature": "function blendFileVersion(header: string): string | null",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "header The first bytes of the file as latin1 text."
+      },
+      {
+       "tag": "returns",
+       "text": "\"major.minor\" (e.g. \"5.3\"), or null when the header carries no version."
+      },
+      {
+       "tag": "example",
+       "text": "blendFileVersion('BLENDER17-01v0503') === '5.3'"
+      }
+     ]
+    },
+    {
      "name": "BlenderService",
      "kind": "class",
-     "line": 222,
+     "line": 237,
      "documented": true,
      "summary": "Main-process Blender integration: discovery, add-on install, exchange folder, headless runs, live reload.",
      "signature": "class BlenderService",
@@ -525,7 +547,7 @@
     {
      "name": "createBlenderService",
      "kind": "function",
-     "line": 873,
+     "line": 973,
      "documented": true,
      "summary": "Create the Blender service for a host (one per app; call `dispose()` on quit to stop the live-link watcher).",
      "signature": "function createBlenderService(host: HostServices, opts: BlenderServiceOptions = {}): BlenderService",
@@ -534,7 +556,7 @@
     {
      "name": "registerBlenderTools",
      "kind": "function",
-     "line": 885,
+     "line": 985,
      "documented": true,
      "summary": "Register the `blender.*` tools (family \"blender\") on a tool registry.",
      "signature": "function registerBlenderTools(registry: ToolRegistry, service: BlenderService): void",
@@ -543,7 +565,7 @@
     {
      "name": "IrChange",
      "kind": "const",
-     "line": 971,
+     "line": 1091,
      "documented": false,
      "summary": "",
      "signature": "",
@@ -552,7 +574,7 @@
     {
      "name": "IrDiff",
      "kind": "const",
-     "line": 971,
+     "line": 1091,
      "documented": false,
      "summary": "",
      "signature": "",

@@ -86,39 +86,7 @@
   "assets": [],
   "motions": [
     {
-      "id": "mot_bl90f167ccd2",
-      "name": "BlinkAction",
-      "kind": "custom",
-      "direction": "left",
-      "durationMs": 300,
-      "easing": "linear",
-      "tracks": [
-        {
-          "target": "w_blink",
-          "property": "opacity",
-          "keyframes": [
-            {
-              "t": 0,
-              "value": 0,
-              "easing": "step"
-            },
-            {
-              "t": 100,
-              "value": 255,
-              "easing": "step"
-            },
-            {
-              "t": 300,
-              "value": 0,
-              "easing": "step"
-            }
-          ]
-        }
-      ],
-      "timeUnit": "ms"
-    },
-    {
-      "id": "mot_bla8f3ed9c51",
+      "id": "mot_bl0fe53df905",
       "name": "MoverAction",
       "kind": "custom",
       "direction": "left",
@@ -212,6 +180,38 @@
         }
       ],
       "timeUnit": "ms"
+    },
+    {
+      "id": "mot_bl956ec0861e",
+      "name": "BlinkAction",
+      "kind": "custom",
+      "direction": "left",
+      "durationMs": 300,
+      "easing": "linear",
+      "tracks": [
+        {
+          "target": "w_blink",
+          "property": "opacity",
+          "keyframes": [
+            {
+              "t": 0,
+              "value": 0,
+              "easing": "step"
+            },
+            {
+              "t": 100,
+              "value": 255,
+              "easing": "step"
+            },
+            {
+              "t": 300,
+              "value": 0,
+              "easing": "step"
+            }
+          ]
+        }
+      ],
+      "timeUnit": "ms"
     }
   ],
   "diagnostics": [
@@ -268,6 +268,6 @@
   },
   "provenance": {
     "source": "blender",
-    "exportedAt": "2026-12-01T18:54:02.000Z"
+    "exportedAt": "2026-12-09T10:41:13.000Z"
   }
 }

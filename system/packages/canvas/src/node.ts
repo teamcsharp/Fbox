@@ -18,6 +18,7 @@ import { describeScreen, fromLayoutSpec, LayoutSpec, summarizeWidget, validateSc
 import { ASSET_OPTIONS_SETTING, assetConvertOptions, convertImage, decodePng, frameToPng, rasterBytes, rasterToWire, type ConvertOptions } from './png';
 import { countNonBackground, renderBanded, renderToBuffer } from './raster';
 import { bindableProps, createWidget, getWidgetDef, validateProps, WIDGET_TYPES } from './widgets';
+import { mesh2dBudget, mesh2dFitSize, mesh2dPropsFromPayload, Mesh2dPayload, meshIssues, parseMesh2dItems, sampleInstrumentMesh } from './mesh2d';
 
 const MAX_IMAGE_FILE_BYTES = 8 * 1024 * 1024;
 
@@ -202,6 +203,43 @@ export function createCanvasTools(host: HostServices): ToolDef[] {
         apply(cmd.addWidget(p, i.screenId, w, i.index != null ? Math.min(i.index, s.widgets.length) : undefined), ctx);
         const warnings = placementWarnings(host.requireProject(), i.screenId, w);
         return { widgetId: w.id, type: w.type, name: w.name, rect: rectArr(w), ...(warnings.length ? { warnings } : {}) };
+      },
+    }),
+
+    defineTool({
+      name: 'screen.addMesh2d', family: 'screen', version: '1.1.0', permissions: [...WRITE],
+      description: 'Add 2D mesh widgets (mesh2d: filled faces + outline edges, vertex groups animated by bindable channels a1..a4) from an fbox/mesh2d payload or an fbox/mesh2d-set layout — what blender.readCopyBuffer returns and what the "Copy as fBox 2D mesh" operator of the Blender add-on puts on the clipboard — or the built-in drum/speaker sample when payload is omitted. Set items keep their screen placement; a single mesh without placement is centred (x/y/w/h override). Returns widget ids and budget figures. Bind a1..a4 with screen.bindWidget; give a mesh a focusIndex to make it a hardware-focusable control.',
+      input: z.object({
+        screenId: z.string(),
+        /** fbox/mesh2d v1 or fbox/mesh2d-set v1 payload (object or JSON text). Omitted: the built-in sample. */
+        payload: z.union([z.string(), z.record(z.string(), z.unknown())]).optional(),
+        x: z.number().optional(), y: z.number().optional(), w: z.number().positive().optional(), h: z.number().positive().optional(),
+        name: z.string().max(64).optional(),
+      }),
+      summarize: (i) => `Add 2D mesh to screen ${i.screenId}`,
+      handler: (i, ctx) => {
+        const p = host.requireProject();
+        screenOf(p, i.screenId);
+        const text = i.payload === undefined ? JSON.stringify(sampleInstrumentMesh()) : typeof i.payload === 'string' ? i.payload : JSON.stringify(i.payload);
+        const items = parseMesh2dItems(text);
+        if (!items) {
+          let detail = 'not JSON';
+          try { const r = Mesh2dPayload.safeParse(JSON.parse(text)); detail = r.success ? `inconsistent mesh: ${meshIssues(r.data).slice(0, 3).join('; ')}` : r.error.issues.slice(0, 3).map((x) => `${x.path.join('.')}: ${x.message}`).join('; '); } catch { /* keep "not JSON" */ }
+          fail('invalid_input', `Not an fbox/mesh2d or fbox/mesh2d-set v1 payload (${detail}).`, { retryable: true });
+        }
+        const g = screenGeometry(p);
+        const out: Array<{ widgetId: string; name: string; rect: number[]; budget: ReturnType<typeof mesh2dBudget> }> = [];
+        for (const item of items!) {
+          const fit = item.placement ? { w: Math.round(item.placement.w), h: Math.round(item.placement.h) } : mesh2dFitSize(item, Math.floor(g.width / 2), Math.floor(g.height / 2));
+          const single = items!.length === 1;
+          const ww = (single ? i.w : undefined) ?? fit.w, wh = (single ? i.h : undefined) ?? fit.h;
+          const x = (single ? i.x : undefined) ?? (item.placement ? Math.round(item.placement.x) : Math.round((g.width - ww) / 2));
+          const y = (single ? i.y : undefined) ?? (item.placement ? Math.round(item.placement.y) : Math.round((g.height - wh) / 2));
+          const w = createWidget('mesh2d', { id: newId('w'), name: (single ? i.name : undefined) ?? item.name, x, y, w: ww, h: wh, props: mesh2dPropsFromPayload(item) });
+          apply(cmd.addWidget(host.requireProject(), i.screenId, w), ctx);
+          out.push({ widgetId: w.id, name: w.name, rect: rectArr(w), budget: mesh2dBudget(item, item.channels) });
+        }
+        return { widgetId: out[0]!.widgetId, widgets: out };
       },
     }),
 

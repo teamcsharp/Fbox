@@ -10,7 +10,34 @@ Last commit at handoff: `6ef4ce9` on `main` (local repository only; nothing has 
 operator authorization; no remote is configured).
 
 **Continuation update (Codex, 2026-12-01): see section 9 first.** It supersedes the unfinished
-one-click/MCP notes and adds the first editable starter templates. OP-19, OP-21 and OP-22 remain open.
+one-click/MCP notes and adds the first editable starter templates. OP-19, OP-21 and OP-22 are done as of
+2026-12-09 (see "OP-19/21/22 completion" below).
+
+## OP-19/21/22 completion (2026-12-09)
+
+- **OP-19.** `docs/conventions.md` holds the intended-use conventions and points to the MCP glossary in
+  `docs/mcp-reference.md`. Pre-commit hook: `system/githooks/pre-commit` runs `system/scripts/check-staged-docs.mjs`
+  (product files need an added changelog line; files that define tools need `docs/mcp-reference.md` staged).
+  Each clone enables it with `git config core.hooksPath system/githooks`. Tests: `system/tests/check-staged-docs.test.ts`.
+- **OP-21.** Feature-index defect fixed in `packages/docs/src/model.ts` (`sectionItems`: paragraph rows or one
+  row per section, never "0 features", no repeated paragraphs). New `skiff-learn` style (layout from the page
+  structure only; its CSS could not be fetched, fonts are named fallbacks). Imported styles can use it as their
+  layout (`DOC_PROFILE_BASES`).
+- **OP-22.** `mesh2d` widget + `tri` display-list op (code 13, TS rasterizer and C band renderer with the same
+  ownership rule). Blender: Ctrl+C in Blender → Ctrl+V / Ctrl+Shift+V in the screen editor, via
+  `blender.readCopyBuffer` (headless Blender, evaluated mesh, saved selection flags, cutters left out); add-on
+  operator "Copy as fBox 2D mesh"; running Blender builds are detected. The "Instrument pictures (h1 style)" starter
+  is included. Format: `system/packages/blender/IR.md` § 2D meshes.
+
+Validation: typecheck clean; canvas 266, blender 55 (incl. live Blender (e) copy-as-mesh and (f) copy buffer),
+docs 53, starters 6, Python add-on 40, docs gate 3. The operator's real Blender 5.3 copy buffer (Plane with
+three boolean cutters) was read with the running 5.3.1 RC: Plane kept, cutters skipped, 46 vertices / 60
+triangles, rendered as expected.
+
+Limitations: rotation channels are interpolated along a straight line between the two ends (keep at or under 60°;
+exact large sweeps would need a polar op); keyframed motion tracks cannot drive mesh channels; a headless Blender
+start costs about 3 s per paste; Blender 5.x is still marked "untested" (`SUPPORTED_BLENDER` max major 4); the C
+renderer's `tri` is checked structurally, not compiled in tests; there is no emulator or device evidence that a mesh animation reacts to MIDI.
 
 ## Current continuation ? media, studies, PiP (2026-12-02)
 
@@ -367,7 +394,7 @@ Open work, in priority order:
 | `git push` | No remote was configured in this checkout; the operator is pushing it | `git remote add origin <url>` then `git push -u origin main`. A full-history bundle is at `system/distribution/artifacts/fbox-repo.bundle` (git-ignored; copy it manually) |
 | `fbox.exe` on another computer | Build outputs are git-ignored | Clone, then `cd system && pnpm install && pnpm dist:win` (see docs/README.md) |
 
-### Latest operator requests (not started)
+### Latest operator requests (done 2026-12-09; see "OP-19/21/22 completion")
 
 - **OP-21 — documentation styles.** (a) Add a "Skiff learn" style modelled on
   https://illuminus5.github.io/skiff/learn/#sounds (study the page once; emulate layout and typography, not its
@@ -382,7 +409,7 @@ Open work, in priority order:
   documents without bullet lists under H2, the style should use H2 as groups and paragraphs/H3 as feature rows
   (never a group with 0 features), and must not duplicate the paragraph. Fix in `packages/docs` styles + test.
 
-- **OP-22 — h1-style animated instrument pictures from Blender meshes (not started).** Goal: the operator pastes
+- **OP-22 — h1-style animated instrument pictures from Blender meshes (done; original brief below).** Goal: the operator pastes
   or exports a mesh from Blender and it becomes a 2D "instrument picture" on the 240×240 screen that animates with
   the sound and the controls, like h1 (handy-1, Jake Handy, MIT — study its source once the templates engineer has
   cloned it). Build on what exists: `packages/blender` (Scene IR v1, add-on, round-trip), `packages/canvas`

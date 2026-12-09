@@ -445,3 +445,79 @@ class Validate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMesh2d(unittest.TestCase):
+    """fbox/mesh2d payloads built from mesh data (OP-22: Blender copy -> fBox paste)."""
+
+    def frame(self):
+        """A 4x4 square frame in the XY plane with a 2x2 hole (8 quads), like a boolean-cut panel."""
+        from fm1box_blender import mesh2d as M
+        pts = [(0, 0, 0), (4, 0, 0), (4, 4, 0), (0, 4, 0), (1, 1, 0), (3, 1, 0), (3, 3, 0), (1, 3, 0)]
+        faces = [([0, 1, 5, 4], "#808080"), ([1, 2, 6, 5], "#808080"), ([2, 3, 7, 6], "#808080"), ([3, 0, 4, 7], "#808080")]
+        edges = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4), (0, 4), (1, 5), (2, 6), (3, 7)]
+        tris = []
+        for f, c in faces:
+            tris += [(f[0], f[1], f[2], c), (f[0], f[2], f[3], c)]
+        return M.mesh_data("Frame", pts, edges, faces, tris)
+
+    def test_outline_drops_inner_seams_and_keeps_holes(self):
+        d = self.frame()
+        self.assertEqual(sorted(d["edges"]), sorted([(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4)]))
+        from fm1box_blender import mesh2d as M
+        self.assertEqual(len(M.mesh_data("x", d["points"], [(0, 4)], [], outline=True)["edges"]), 1)  # loose edge kept
+
+    def test_single_payload_projection_fit_and_fill(self):
+        from fm1box_blender import mesh2d as M
+        p = M.build_payload(self.frame(), "auto", 100, 2)
+        self.assertEqual((p["kind"], p["version"]), ("fbox/mesh2d", 1))
+        self.assertEqual(p["source"]["projection"], "top")  # flat in Z
+        self.assertEqual((p["viewW"], p["viewH"]), (100, 100))
+        # +Y is screen up: vertex 0 (y=0) at the bottom-left, vertex 3 (y=4) at the top-left
+        self.assertEqual(p["vertices"][0], [2, 98])
+        self.assertEqual(p["vertices"][3], [2, 2])
+        self.assertEqual(len(p["tris"]), 8)
+        self.assertEqual(set(p["triColor"]), {"#808080"})
+        self.assertNotIn("placement", p)
+        json.loads(M.to_clipboard_text(p))
+
+    def test_set_keeps_layout_and_fits_screen(self):
+        from fm1box_blender import mesh2d as M
+        panel = self.frame()
+        button = M.mesh_data("Button", [(5, 0, 0), (7, 0, 0), (7, 1, 0), (5, 1, 0)], [(0, 1), (1, 2), (2, 3), (3, 0)],
+                             [([0, 1, 2, 3], None)], [(0, 1, 2, None), (0, 2, 3, None)])
+        s = M.build_set([panel, button], "auto", (240, 240))
+        self.assertEqual(s["kind"], "fbox/mesh2d-set")
+        a, b = s["items"]
+        # union is 7 x 4 units -> 240 / 7 px per unit, centred vertically
+        self.assertEqual(a["placement"]["x"], 0)
+        self.assertEqual(b["placement"]["x"] + b["placement"]["w"], 240)
+        self.assertEqual(a["placement"]["y"], round((240 - 4 * 240 / 7) / 2))
+        self.assertEqual(b["triColor"], ["", ""])
+        self.assertAlmostEqual(b["viewW"], 2 * 240 / 7, places=1)
+
+    def test_groups_names_and_limits(self):
+        from fm1box_blender import mesh2d as M
+        n = M.MAX_GROUPS + 2
+        pts = [(i, 0, i % 3) for i in range(n)]
+        d = M.mesh_data("many", pts, [(i, i + 1) for i in range(n - 1)], vertex_groups=[[(i, 1.0)] for i in range(n)], group_names=["g%d" % i for i in range(n)])
+        p = M.build_payload(d, "front")
+        self.assertEqual(len(p["groups"]), M.MAX_GROUPS)
+        self.assertEqual(p["vertexGroup"][-2:], [-1, -1])
+        self.assertEqual(len(p["channels"]), M.MAX_CHANNELS)
+        self.assertEqual(M.suggest_channel("Speaker cone")["kind"], "scale")
+        self.assertEqual(M.suggest_channel("knob pointer")["kind"], "rotate")
+        self.assertEqual(M.hex_color((1, 0.5, 0, 1)), "#FF8000")
+        self.assertEqual(M.project_point((1, 2, 3), "side"), (2, -3))
+        self.assertEqual(M.auto_projection([(0, 0, 0), (1, 0, 5), (2, 0.1, 9)]), "front")
+        with self.assertRaises(ValueError):
+            M.project_point((0, 0, 0), "iso")
+        with self.assertRaises(M.MeshTooLarge):
+            M.build_payload(M.mesh_data("big", [(i, 0, 0) for i in range(M.MAX_VERTICES + 1)], []))
+        with self.assertRaises(ValueError):
+            M.build_payload(M.mesh_data("bad", [(0, 0, 0)], [(0, 3)]))
+        with self.assertRaises(ValueError):
+            M.build_set([])
+
+    def test_widget_type_list_includes_mesh2d(self):
+        self.assertIn("mesh2d", IR.WIDGET_TYPES)

@@ -372,7 +372,7 @@
     {
      "name": "WidgetCost",
      "kind": "interface",
-     "line": 481,
+     "line": 482,
      "documented": false,
      "summary": "",
      "signature": "interface WidgetCost",
@@ -381,7 +381,7 @@
     {
      "name": "ScreenCost",
      "kind": "interface",
-     "line": 497,
+     "line": 498,
      "documented": false,
      "summary": "",
      "signature": "interface ScreenCost",
@@ -390,7 +390,7 @@
     {
      "name": "estimateScreenCost",
      "kind": "function",
-     "line": 510,
+     "line": 511,
      "documented": true,
      "summary": "Estimate ROM/RAM/draw cost of a screen and of each widget on it (top-level widgets; groups include children).",
      "signature": "function estimateScreenCost(project: Project, screenId: string, opts: CompileOptions & { bandRows?: number } = {}): ScreenCost",
@@ -413,7 +413,7 @@
     {
      "name": "OpKind",
      "kind": "type",
-     "line": 38,
+     "line": 44,
      "documented": false,
      "summary": "",
      "signature": "type OpKind",
@@ -422,7 +422,7 @@
     {
      "name": "OP_FIELDS",
      "kind": "const",
-     "line": 41,
+     "line": 47,
      "documented": true,
      "summary": "Integer argument order per op. This is the wire/patch layout — append only, never reorder.",
      "signature": "const OP_FIELDS",
@@ -431,7 +431,7 @@
     {
      "name": "OP_CODES",
      "kind": "const",
-     "line": 56,
+     "line": 63,
      "documented": false,
      "summary": "",
      "signature": "const OP_CODES: Record<OpKind, number>",
@@ -440,7 +440,7 @@
     {
      "name": "OP_KINDS",
      "kind": "const",
-     "line": 59,
+     "line": 66,
      "documented": false,
      "summary": "",
      "signature": "const OP_KINDS: OpKind[]",
@@ -449,16 +449,25 @@
     {
      "name": "MAX_POLY_POINTS",
      "kind": "const",
-     "line": 63,
+     "line": 70,
      "documented": true,
      "summary": "Longest polyline one op may carry (bounded so the C renderer can use a fixed argument buffer).",
      "signature": "const MAX_POLY_POINTS",
      "tags": []
     },
     {
+     "name": "TRI_MAX_COORD",
+     "kind": "const",
+     "line": 72,
+     "documented": true,
+     "summary": "Largest absolute coordinate a `tri` op is drawn with (larger triangles are skipped, in TS and C alike).",
+     "signature": "const TRI_MAX_COORD",
+     "tags": []
+    },
+    {
      "name": "TURN",
      "kind": "const",
-     "line": 65,
+     "line": 74,
      "documented": true,
      "summary": "Full turn in angle units.",
      "signature": "const TURN",
@@ -467,7 +476,7 @@
     {
      "name": "RasterImage",
      "kind": "interface",
-     "line": 67,
+     "line": 76,
      "documented": false,
      "summary": "",
      "signature": "interface RasterImage",
@@ -476,7 +485,7 @@
     {
      "name": "DisplayList",
      "kind": "interface",
-     "line": 79,
+     "line": 88,
      "documented": false,
      "summary": "",
      "signature": "interface DisplayList",
@@ -485,7 +494,7 @@
     {
      "name": "opArgs",
      "kind": "function",
-     "line": 89,
+     "line": 98,
      "documented": true,
      "summary": "Logical integer arguments of an op (the patchable fields), in wire order.",
      "signature": "function opArgs(op: Op): number[]",
@@ -494,7 +503,7 @@
     {
      "name": "withOpArg",
      "kind": "function",
-     "line": 98,
+     "line": 107,
      "documented": true,
      "summary": "Copy of `op` with logical argument `index` replaced.",
      "signature": "function withOpArg(op: Op, index: number, value: number): Op",
@@ -503,7 +512,7 @@
     {
      "name": "SIN_Q14",
      "kind": "const",
-     "line": 114,
+     "line": 123,
      "documented": true,
      "summary": "sin(i * pi/128) * 16384 for i = 0..64.",
      "signature": "const SIN_Q14: readonly number[]",
@@ -512,7 +521,7 @@
     {
      "name": "sinQ14",
      "kind": "function",
-     "line": 127,
+     "line": 136,
      "documented": true,
      "summary": "Sine of an angle in 1/4096 turns, Q14 (-16384..16384).",
      "signature": "function sinQ14(a: number): number",
@@ -521,7 +530,7 @@
     {
      "name": "cosQ14",
      "kind": "function",
-     "line": 137,
+     "line": 146,
      "documented": false,
      "summary": "",
      "signature": "function cosQ14(a: number): number",
@@ -530,7 +539,7 @@
     {
      "name": "mulQ14",
      "kind": "function",
-     "line": 141,
+     "line": 150,
      "documented": true,
      "summary": "r * q14 rounded half away from zero (identical in C; no reliance on arithmetic shifts of negatives).",
      "signature": "function mulQ14(r: number, q: number): number",
@@ -539,7 +548,7 @@
     {
      "name": "scaleQ16",
      "kind": "function",
-     "line": 146,
+     "line": 155,
      "documented": true,
      "summary": "delta * q / 65536 rounded half away from zero; q is a Q16 slot value 0..65536.",
      "signature": "function scaleQ16(delta: number, q: number): number",
@@ -548,7 +557,7 @@
     {
      "name": "EncodedOps",
      "kind": "interface",
-     "line": 154,
+     "line": 163,
      "documented": false,
      "summary": "",
      "signature": "interface EncodedOps",
@@ -557,7 +566,7 @@
     {
      "name": "encodeOps",
      "kind": "function",
-     "line": 168,
+     "line": 177,
      "documented": false,
      "summary": "",
      "signature": "function encodeOps(ops: readonly Op[]): EncodedOps",
@@ -566,7 +575,7 @@
     {
      "name": "decodeOps",
      "kind": "function",
-     "line": 201,
+     "line": 210,
      "documented": false,
      "summary": "",
      "signature": "function decodeOps(words: ArrayLike<number>, strings: readonly string[]): Op[]",
@@ -575,7 +584,7 @@
     {
      "name": "clampCoord",
      "kind": "function",
-     "line": 229,
+     "line": 238,
      "documented": true,
      "summary": "Clamp to the int16 coordinate range of the wire format.",
      "signature": "function clampCoord(v: number): number",
@@ -1347,14 +1356,14 @@
     {
      "name": "PACKAGE",
      "kind": "const",
-     "line": 18,
+     "line": 19,
      "documented": false,
      "summary": "",
      "signature": "const PACKAGE",
      "tags": [
       {
        "tag": "fm1box",
-       "text": "/canvas — pixel-accurate screen designer core (pure: no DOM, React or node APIs).  color        RGB565 colour utilities, toRGBA(), pixel hashing fonts        built-in bitmap fonts + text measuring / wrapping / ellipsis displaylist  display-list IR, integer trig, wire encoding raster       deterministic software rasterizer (full frame and device-style bands) widgets      widget library (prop schemas, inspector fields, bindable props, renderers) compile      screen -> template (ops + binding slots + patches) -> display list; cost estimates png          PNG decode/encode, RGBA -> RGB565 / 1-bit conversion geometry     editor geometry (hit-test, snap, align, distribute, resize, z-order, clipboard, groups, focus) interaction  pointer / keyboard state machine of the editor edit         command builders for screen edits navigation   hardware navigation preview (encoder / buttons / push / Shift over the focus order) layout       describe / validate / layout-spec -> widgets emitc        C table emission for the firmware band renderer (native/fm1box_gfx.c)"
+       "text": "/canvas — pixel-accurate screen designer core (pure: no DOM, React or node APIs).  color        RGB565 colour utilities, toRGBA(), pixel hashing fonts        built-in bitmap fonts + text measuring / wrapping / ellipsis displaylist  display-list IR, integer trig, wire encoding raster       deterministic software rasterizer (full frame and device-style bands) widgets      widget library (prop schemas, inspector fields, bindable props, renderers) compile      screen -> template (ops + binding slots + patches) -> display list; cost estimates png          PNG decode/encode, RGBA -> RGB565 / 1-bit conversion geometry     editor geometry (hit-test, snap, align, distribute, resize, z-order, clipboard, groups, focus) interaction  pointer / keyboard state machine of the editor edit         command builders for screen edits navigation   hardware navigation preview (encoder / buttons / push / Shift over the focus order) layout       describe / validate / layout-spec -> widgets emitc        C table emission for the firmware band renderer (native/fm1box_gfx.c) mesh2d       2D instrument meshes (Blender paste payload, vertex-group animation channels)"
       }
      ]
     }
@@ -1650,6 +1659,261 @@
    ]
   },
   {
+   "file": "packages/canvas/src/mesh2d.ts",
+   "symbols": [
+    {
+     "name": "MESH2D_CHANNELS",
+     "kind": "const",
+     "line": 30,
+     "documented": true,
+     "summary": "Number of animation channels a mesh2d widget carries (props `a1` … `a4`).",
+     "signature": "const MESH2D_CHANNELS",
+     "tags": []
+    },
+    {
+     "name": "MESH2D_LIMITS",
+     "kind": "const",
+     "line": 32,
+     "documented": true,
+     "summary": "Hard limits that keep one widget within the band renderer's per-frame budget.",
+     "signature": "const MESH2D_LIMITS",
+     "tags": []
+    },
+    {
+     "name": "MESH2D_ROTATE_EXACT_DEG",
+     "kind": "const",
+     "line": 34,
+     "documented": true,
+     "summary": "Rotation sweep (degrees) up to which chord interpolation stays visually close to a true arc.",
+     "signature": "const MESH2D_ROTATE_EXACT_DEG",
+     "tags": []
+    },
+    {
+     "name": "MESH2D_KIND",
+     "kind": "const",
+     "line": 36,
+     "documented": true,
+     "summary": "Clipboard / exchange payload kind.",
+     "signature": "const MESH2D_KIND",
+     "tags": []
+    },
+    {
+     "name": "MESH2D_SET_KIND",
+     "kind": "const",
+     "line": 38,
+     "documented": true,
+     "summary": "Clipboard payload kind for several meshes copied together (a layout).",
+     "signature": "const MESH2D_SET_KIND",
+     "tags": []
+    },
+    {
+     "name": "Mesh2dGroup",
+     "kind": "const",
+     "line": 44,
+     "documented": true,
+     "summary": "A named vertex group: the unit an animation channel moves.",
+     "signature": "const Mesh2dGroup",
+     "tags": []
+    },
+    {
+     "name": "Mesh2dGeometry",
+     "kind": "const",
+     "line": 54,
+     "documented": true,
+     "summary": "Geometry of a mesh2d widget (also the core of the clipboard payload).",
+     "signature": "const Mesh2dGeometry",
+     "tags": []
+    },
+    {
+     "name": "Mesh2dChannel",
+     "kind": "const",
+     "line": 70,
+     "documented": true,
+     "summary": "What one animation channel does to its group.",
+     "signature": "const Mesh2dChannel",
+     "tags": []
+    },
+    {
+     "name": "Mesh2dPayload",
+     "kind": "const",
+     "line": 83,
+     "documented": true,
+     "summary": "The `fbox/mesh2d` v1 clipboard / exchange payload.",
+     "signature": "const Mesh2dPayload",
+     "tags": []
+    },
+    {
+     "name": "Mesh2dSetPayload",
+     "kind": "const",
+     "line": 100,
+     "documented": true,
+     "summary": "Several meshes copied together; each item carries its `placement` so the layout survives the paste.",
+     "signature": "const Mesh2dSetPayload",
+     "tags": []
+    },
+    {
+     "name": "parseMesh2dItems",
+     "kind": "function",
+     "line": 114,
+     "documented": true,
+     "summary": "Parse clipboard text as one mesh or a mesh set and return the meshes it holds.",
+     "signature": "function parseMesh2dItems(text: string | null | undefined): Mesh2dPayload[] | null",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "text Raw clipboard text (JSON, `fbox/mesh2d` or `fbox/mesh2d-set`)."
+      },
+      {
+       "tag": "returns",
+       "text": "The validated meshes (one for a single payload), or null when the text is neither (never throws)."
+      }
+     ]
+    },
+    {
+     "name": "parseMesh2dClipboard",
+     "kind": "function",
+     "line": 132,
+     "documented": true,
+     "summary": "Parse clipboard text as an `fbox/mesh2d` payload.",
+     "signature": "function parseMesh2dClipboard(text: string | null | undefined): Mesh2dPayload | null",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "text Raw clipboard text (JSON)."
+      },
+      {
+       "tag": "returns",
+       "text": "The validated payload, or null when the text is not a valid mesh payload (never throws)."
+      },
+      {
+       "tag": "example",
+       "text": "parseMesh2dClipboard('{\"kind\":\"fbox/mesh2d\",\"version\":1,...}')?.vertices.length"
+      }
+     ]
+    },
+    {
+     "name": "meshIssues",
+     "kind": "function",
+     "line": 148,
+     "documented": true,
+     "summary": "Structural problems of a mesh that the schema cannot express (edge indices out of range, vertex group indices pointing at missing groups, duplicate group names).",
+     "signature": "function meshIssues(g: Pick<Mesh2dGeometry, 'vertices' | 'edges' | 'groups' | 'vertexGroup'> & { tris?: Mesh2dGeometry['tris'] }): string[]",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "g Geometry to check."
+      },
+      {
+       "tag": "returns",
+       "text": "Human-readable issues; empty when the mesh is consistent."
+      }
+     ]
+    },
+    {
+     "name": "poseMesh2d",
+     "kind": "function",
+     "line": 169,
+     "documented": true,
+     "summary": "Pose a mesh: apply every channel at its value to the vertices of its group.",
+     "signature": "function poseMesh2d(g: Pick<Mesh2dGeometry, 'vertices' | 'groups' | 'vertexGroup'>, channels: readonly Mesh2dChannel[], values: readonly number[]): [number, number][]",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "g Mesh geometry in view units."
+      },
+      {
+       "tag": "param",
+       "text": "channels Channel definitions (index i is driven by `values[i]`)."
+      },
+      {
+       "tag": "param",
+       "text": "values Channel values 0..1 (missing = 0, the rest pose)."
+      },
+      {
+       "tag": "returns",
+       "text": "New vertex positions in view units (same order as `g.vertices`)."
+      }
+     ]
+    },
+    {
+     "name": "mesh2dBudget",
+     "kind": "function",
+     "line": 202,
+     "documented": true,
+     "summary": "Per-frame budget figures of a mesh2d widget, reported next to the display-list cost estimate.",
+     "signature": "function mesh2dBudget(g: Pick<Mesh2dGeometry, 'vertices' | 'edges' | 'groups'> & { tris?: Mesh2dGeometry['tris'] }, channels: readonly Mesh2dChannel[]):",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "g Mesh geometry."
+      },
+      {
+       "tag": "param",
+       "text": "channels Channel definitions."
+      },
+      {
+       "tag": "returns",
+       "text": "Counts plus `unsupported` reasons (empty when the mesh fits the limits and the IR)."
+      }
+     ]
+    },
+    {
+     "name": "mesh2dPropsFromPayload",
+     "kind": "function",
+     "line": 225,
+     "documented": true,
+     "summary": "Turn a pasted payload into the props of a mesh2d widget.",
+     "signature": "function mesh2dPropsFromPayload(p: Mesh2dPayload): Record<string, unknown>",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "p Parsed payload."
+      },
+      {
+       "tag": "returns",
+       "text": "Props for `createWidget('mesh2d', { props })` (channel values start at the rest pose)."
+      }
+     ]
+    },
+    {
+     "name": "mesh2dFitSize",
+     "kind": "function",
+     "line": 240,
+     "documented": true,
+     "summary": "Pixel size for a pasted mesh: the view box scaled to fit `maxW` × `maxH` (aspect kept, at least 8 px).",
+     "signature": "function mesh2dFitSize(p: Pick<Mesh2dPayload, 'viewW' | 'viewH'>, maxW = 120, maxH = 120):",
+     "tags": [
+      {
+       "tag": "param",
+       "text": "p Payload (its view box)."
+      },
+      {
+       "tag": "param",
+       "text": "maxW Largest width in pixels."
+      },
+      {
+       "tag": "param",
+       "text": "maxH Largest height in pixels."
+      }
+     ]
+    },
+    {
+     "name": "sampleInstrumentMesh",
+     "kind": "function",
+     "line": 253,
+     "documented": true,
+     "summary": "A small built-in instrument picture (a drum with a beater and a speaker cone) used by the \"Instrument pictures (h1 style)\" starter screen and as the widget's default.",
+     "signature": "function sampleInstrumentMesh(): Mesh2dPayload",
+     "tags": [
+      {
+       "tag": "returns",
+       "text": "A valid payload in a 100 × 100 view box."
+      }
+     ]
+    }
+   ]
+  },
+  {
    "file": "packages/canvas/src/navigation.ts",
    "symbols": [
     {
@@ -1741,7 +2005,7 @@
     {
      "name": "loadProjectAssets",
      "kind": "function",
-     "line": 42,
+     "line": 43,
      "documented": true,
      "summary": "Decode and convert the project's image assets (all, or only `ids`). Failures are returned, not thrown.",
      "signature": "function loadProjectAssets(host: HostServices, project: Project, ids?: Iterable<string>):",
@@ -1750,7 +2014,7 @@
     {
      "name": "createCanvasTools",
      "kind": "function",
-     "line": 79,
+     "line": 80,
      "documented": false,
      "summary": "",
      "signature": "function createCanvasTools(host: HostServices): ToolDef[]",
@@ -1759,7 +2023,7 @@
     {
      "name": "registerCanvasTools",
      "kind": "function",
-     "line": 609,
+     "line": 647,
      "documented": true,
      "summary": "Register the screen / component tools. Called once by the desktop main process.",
      "signature": "function registerCanvasTools(registry: ToolRegistry, host: HostServices): void",
@@ -2003,7 +2267,7 @@
     {
      "name": "rasterize",
      "kind": "function",
-     "line": 316,
+     "line": 345,
      "documented": true,
      "summary": "Render the whole display list into `target` (which must match the list's size).",
      "signature": "function rasterize(dl: DisplayList, target: RasterTarget, opts: { clip?: Rect } = {}): void",
@@ -2012,7 +2276,7 @@
     {
      "name": "rasterizeBand",
      "kind": "function",
-     "line": 327,
+     "line": 356,
      "documented": true,
      "summary": "Render rows [y0, y0+rows) into `band` (dl.width * rows words, row 0 = screen row y0). Produces exactly the pixels `rasterize()` produces for those rows.",
      "signature": "function rasterizeBand(dl: DisplayList, y0: number, rows: number, band: Uint16Array, opts: { clip?: Rect } = {}): void",
@@ -2021,7 +2285,7 @@
     {
      "name": "renderToBuffer",
      "kind": "function",
-     "line": 333,
+     "line": 362,
      "documented": true,
      "summary": "Convenience: full render to a fresh buffer.",
      "signature": "function renderToBuffer(dl: DisplayList): Uint16Array",
@@ -2030,7 +2294,7 @@
     {
      "name": "renderBanded",
      "kind": "function",
-     "line": 340,
+     "line": 369,
      "documented": true,
      "summary": "Render by bands of `bandRows` (as the device does) and return the assembled frame.",
      "signature": "function renderBanded(dl: DisplayList, bandRows: number): Uint16Array",
@@ -2039,7 +2303,7 @@
     {
      "name": "diffBands",
      "kind": "function",
-     "line": 352,
+     "line": 381,
      "documented": true,
      "summary": "Which bands differ between two frames (true = must be re-sent to the panel).",
      "signature": "function diffBands(a: Uint16Array, b: Uint16Array, width: number, bandRows: number): boolean[]",
@@ -2048,7 +2312,7 @@
     {
      "name": "bandsForRect",
      "kind": "function",
-     "line": 365,
+     "line": 394,
      "documented": true,
      "summary": "Indices of the bands a rectangle touches.",
      "signature": "function bandsForRect(r: Rect, bandRows: number, height: number): number[]",
@@ -2057,7 +2321,7 @@
     {
      "name": "countNonBackground",
      "kind": "function",
-     "line": 374,
+     "line": 403,
      "documented": true,
      "summary": "Count pixels that differ from `background`.",
      "signature": "function countNonBackground(buf: Uint16Array, background: number): number",
@@ -2285,9 +2549,23 @@
      "tags": []
     },
     {
+     "name": "refreshBlenderCopyTime",
+     "kind": "function",
+     "line": 416,
+     "documented": true,
+     "summary": "Refresh `blenderCopyMs` from the `blender.copyBufferInfo` tool (a file stat; Blender is not started). Called on window focus so that coming back from Blender and pressing Ctrl+V pastes Blender's copy.",
+     "signature": "function refreshBlenderCopyTime(): Promise<void>",
+     "tags": [
+      {
+       "tag": "returns",
+       "text": "A promise that settles when the time is known (errors are ignored: no Blender integration)."
+      }
+     ]
+    },
+    {
      "name": "canvasActions",
      "kind": "const",
-     "line": 426,
+     "line": 462,
      "documented": true,
      "summary": "Editing actions of the screen editor (toolbar, context menu, keyboard and layer list call these). Each one acts on the current screen and widget selection and applies one undoable command.",
      "signature": "const canvasActions",
@@ -2296,7 +2574,7 @@
     {
      "name": "NAV_FOCUS_COLOR",
      "kind": "const",
-     "line": 584,
+     "line": 681,
      "documented": true,
      "summary": "Overlay colour of the navigation-preview focus ring while navigating.",
      "signature": "const NAV_FOCUS_COLOR",
@@ -2305,7 +2583,7 @@
     {
      "name": "NAV_EDIT_COLOR",
      "kind": "const",
-     "line": 586,
+     "line": 683,
      "documented": true,
      "summary": "Overlay colour of the navigation-preview focus ring while the encoder edits the focused value.",
      "signature": "const NAV_EDIT_COLOR",
@@ -2314,7 +2592,7 @@
     {
      "name": "ScreenEditor",
      "kind": "function",
-     "line": 1279,
+     "line": 1377,
      "documented": true,
      "summary": "Centre panel: screen tabs, toolbar and the pixel-accurate canvas of the selected screen.",
      "signature": "function ScreenEditor()",
@@ -2323,7 +2601,7 @@
     {
      "name": "WidgetLibrary",
      "kind": "function",
-     "line": 1355,
+     "line": 1453,
      "documented": true,
      "summary": "Left panel: draggable widget types, saved components and image import.",
      "signature": "function WidgetLibrary()",
@@ -2332,7 +2610,7 @@
     {
      "name": "LayersPanel",
      "kind": "function",
-     "line": 1412,
+     "line": 1510,
      "documented": true,
      "summary": "Left panel: layers of the current screen, top-most first. Does not re-render on pure moves.",
      "signature": "function LayersPanel()",
@@ -2341,7 +2619,7 @@
     {
      "name": "defaultMap",
      "kind": "function",
-     "line": 1587,
+     "line": 1685,
      "documented": true,
      "summary": "Map a binding starts with when \"Map range\" is switched on: the source's natural range (MIDI CC 0..127, pitch bend -8192..8191, a parameter's min..max, battery 0..100; 0..1 for sources without one) onto the widget's min..max, so switching the map on does not change what the widget shows.",
      "signature": "function defaultMap(binding: Binding, widget: Widget, project: Project): NonNullable<Binding['map']>",
@@ -2350,7 +2628,7 @@
     {
      "name": "WidgetInspector",
      "kind": "function",
-     "line": 1704,
+     "line": 1802,
      "documented": true,
      "summary": "Inspector for the selected widget(s): geometry, generated property fields, bindings and cost.",
      "signature": "function WidgetInspector()",
@@ -2359,7 +2637,7 @@
     {
      "name": "ScreenInspector",
      "kind": "function",
-     "line": 1825,
+     "line": 1923,
      "documented": true,
      "summary": "Inspector for the current screen: settings, cost, validation findings, focus order and display facts.",
      "signature": "function ScreenInspector()",
@@ -2368,7 +2646,7 @@
     {
      "name": "registerCanvasUi",
      "kind": "function",
-     "line": 1903,
+     "line": 2001,
      "documented": true,
      "summary": "Register the canvas panels and inspectors with the shell. Safe to call more than once.",
      "signature": "function registerCanvasUi(): void",
@@ -2377,7 +2655,7 @@
     {
      "name": "canvasCss",
      "kind": "const",
-     "line": 1914,
+     "line": 2012,
      "documented": true,
      "summary": "Extra styles for the canvas panels (the shell injects this once).",
      "signature": "const canvasCss",
@@ -2391,7 +2669,7 @@
     {
      "name": "FieldType",
      "kind": "type",
-     "line": 19,
+     "line": 20,
      "documented": false,
      "summary": "",
      "signature": "type FieldType",
@@ -2400,7 +2678,7 @@
     {
      "name": "FieldDesc",
      "kind": "interface",
-     "line": 21,
+     "line": 22,
      "documented": false,
      "summary": "",
      "signature": "interface FieldDesc",
@@ -2409,7 +2687,7 @@
     {
      "name": "DynProp",
      "kind": "interface",
-     "line": 38,
+     "line": 39,
      "documented": false,
      "summary": "",
      "signature": "interface DynProp",
@@ -2418,7 +2696,7 @@
     {
      "name": "WidgetRenderCtx",
      "kind": "interface",
-     "line": 48,
+     "line": 49,
      "documented": false,
      "summary": "",
      "signature": "interface WidgetRenderCtx",
@@ -2427,7 +2705,7 @@
     {
      "name": "WidgetDef",
      "kind": "interface",
-     "line": 66,
+     "line": 67,
      "documented": false,
      "summary": "",
      "signature": "interface WidgetDef",
@@ -2436,7 +2714,7 @@
     {
      "name": "coerceProps",
      "kind": "function",
-     "line": 106,
+     "line": 107,
      "documented": true,
      "summary": "Fill in defaults and coerce invalid values without throwing (rendering must never fail on bad props).",
      "signature": "function coerceProps(def: WidgetDef, raw: Record<string, unknown> | undefined): Record<string, any>",
@@ -2445,7 +2723,7 @@
     {
      "name": "BUILTIN_ICONS",
      "kind": "const",
-     "line": 168,
+     "line": 169,
      "documented": false,
      "summary": "",
      "signature": "const BUILTIN_ICONS: readonly string[]",
@@ -2454,7 +2732,7 @@
     {
      "name": "builtinIcon",
      "kind": "function",
-     "line": 170,
+     "line": 171,
      "documented": false,
      "summary": "",
      "signature": "function builtinIcon(name: string): RasterImage | undefined",
@@ -2463,7 +2741,7 @@
     {
      "name": "pushPolyline",
      "kind": "function",
-     "line": 203,
+     "line": 204,
      "documented": true,
      "summary": "Push a polyline, splitting it so no op exceeds MAX_POLY_POINTS.",
      "signature": "function pushPolyline(ops: Op[], pts: number[], color: number, closed: boolean): void",
@@ -2472,7 +2750,7 @@
     {
      "name": "waveShape",
      "kind": "function",
-     "line": 224,
+     "line": 225,
      "documented": true,
      "summary": "Deterministic integer wave shapes for static previews (-127..127).",
      "signature": "function waveShape(shape: string, n: number, cycles = 1): Int8Array",
@@ -2481,7 +2759,7 @@
     {
      "name": "CustomDrawOp",
      "kind": "const",
-     "line": 249,
+     "line": 250,
      "documented": false,
      "summary": "",
      "signature": "const CustomDrawOp",
@@ -2490,7 +2768,7 @@
     {
      "name": "WIDGET_TYPES",
      "kind": "const",
-     "line": 848,
+     "line": 908,
      "documented": false,
      "summary": "",
      "signature": "const WIDGET_TYPES: readonly WidgetType[]",
@@ -2499,7 +2777,7 @@
     {
      "name": "getWidgetDef",
      "kind": "function",
-     "line": 849,
+     "line": 909,
      "documented": false,
      "summary": "",
      "signature": "function getWidgetDef(type: string): WidgetDef",
@@ -2508,7 +2786,7 @@
     {
      "name": "listWidgetDefs",
      "kind": "function",
-     "line": 854,
+     "line": 914,
      "documented": false,
      "summary": "",
      "signature": "function listWidgetDefs(): WidgetDef[]",
@@ -2517,7 +2795,7 @@
     {
      "name": "bindableProps",
      "kind": "function",
-     "line": 858,
+     "line": 918,
      "documented": true,
      "summary": "Props a prop key may be bound through, with the kind of binding it accepts.",
      "signature": "function bindableProps(type: string):",
@@ -2526,7 +2804,7 @@
     {
      "name": "defaultProps",
      "kind": "function",
-     "line": 861,
+     "line": 921,
      "documented": false,
      "summary": "",
      "signature": "function defaultProps(type: string): Record<string, unknown>",
@@ -2535,7 +2813,7 @@
     {
      "name": "validateProps",
      "kind": "function",
-     "line": 867,
+     "line": 927,
      "documented": true,
      "summary": "Validate props strictly (tools / inspector); returns human-readable issues.",
      "signature": "function validateProps(type: string, props: Record<string, unknown>): string[]",
@@ -2544,7 +2822,7 @@
     {
      "name": "createWidget",
      "kind": "function",
-     "line": 873,
+     "line": 933,
      "documented": true,
      "summary": "Create a widget of `type` with library defaults.",
      "signature": "function createWidget( type: WidgetType, init: { id: string; x?: number; y?: number; w?: number; h?: number; name?: string; props?: Record<string, unknown>; bindings?: Record<string, Binding>; focusIndex?: number }, ): Widget",
@@ -2553,7 +2831,7 @@
     {
      "name": "KNOB_A0",
      "kind": "const",
-     "line": 410,
+     "line": 411,
      "documented": false,
      "summary": "",
      "signature": "const KNOB_A0",
@@ -2562,7 +2840,7 @@
     {
      "name": "KNOB_SWEEP",
      "kind": "const",
-     "line": 890,
+     "line": 950,
      "documented": false,
      "summary": "",
      "signature": "",

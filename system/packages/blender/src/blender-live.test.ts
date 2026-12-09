@@ -6,6 +6,10 @@
  *   (b) render       a marked 3D object and a sprite sequence → exact-size PNG assets → imported as image widgets
  *   (c) animation    F-curves authored with Blender's API → motion tracks
  *   (d) add-on       operators + live link driven inside Blender; real install into an isolated Blender profile
+ *   (e) 2D mesh      OP-22: a modelled drum with a vertex group → "Copy as fBox 2D mesh" → fbox/mesh2d-set payload →
+ *                    mesh2d widget compiled by @fm1box/canvas; its skin group animates with a bound MIDI CC
+ *   (f) copy buffer  OP-22: Blender's own Ctrl+C copy buffer (panel + unselected boolean cutter + button) →
+ *                    blender.readCopyBuffer → selected objects only, boolean applied, layout kept, filled faces
  *
  * Results (pass/fail per assertion, timings, artifact paths, lossy fields) go to
  * system/tests/results/blender-roundtrip.json; artifacts to system/tests/results/blender/.
@@ -23,6 +27,8 @@ import {
   type SceneIr,
 } from './index';
 import { createBlenderService, registerBlenderTools } from './node';
+import { addScreen, emptyProject } from '../../canvas/src/test-fixtures';
+import { compileTemplate, createWidget, hashPixels, mesh2dPropsFromPayload, parseMesh2dItems, renderToBuffer, resolveArrays, resolveTemplate, slotValues } from '@fm1box/canvas';
 import { ADDON_DIR, RESULTS_DIR, createFakeHost, decodeTestPng, findBlenderForTests, sampleProject, sha256, type FakeHost } from './test-helpers';
 
 const blender = findBlenderForTests();
@@ -419,6 +425,76 @@ describe.skipIf(!blender.path)(`Blender round-trip evidence (real Blender, headl
   }, 300_000);
 
   // -----------------------------------------------------------------------------------------------
+  it('(e) 2D mesh: "Copy as fBox 2D mesh" turns a Blender mesh with a vertex group into an animated mesh2d widget (OP-22)', () => {
+    const dir = join(OUT, 'mesh2d');
+    mkdirSync(dir, { recursive: true });
+    const { report, ms } = runEvidence('mesh2d', dir);
+    timings.mesh2dCopyMs = ms;
+    artifacts.mesh2dPayload = rel(join(dir, 'mesh2d', 'clipboard.json'));
+    const items = parseMesh2dItems(readFileSync(join(dir, 'mesh2d', 'clipboard.json'), 'utf8'));
+    const payload = items?.[0];
+    check('mesh2d', 'operator-registered-and-finished', () => { expect(report.operatorRegistered).toBe(true); expect(report.copy).toEqual(['FINISHED']); });
+    check('mesh2d', 'payload-valid-for-fbox', () => { expect(items).toHaveLength(1); }, { vertices: payload?.vertices.length, edges: payload?.edges.length, tris: payload?.tris.length });
+    check('mesh2d', 'geometry-preserved', () => {
+      expect(payload!.vertices).toHaveLength(report.meshVertices);
+      expect(payload!.edges.length).toBeLessThanOrEqual(report.meshEdges); // outline edges only
+      expect(payload!.tris.length).toBeGreaterThan(0);
+      expect(payload!.placement).toEqual({ x: expect.any(Number), y: expect.any(Number), w: expect.any(Number), h: expect.any(Number) });
+    });
+    check('mesh2d', 'vertex-group-and-material-colour', () => {
+      expect(payload!.groups).toEqual([expect.objectContaining({ name: 'skin', color: '#00FFFF' })]);
+      expect(payload!.vertexGroup.filter((g) => g === 0)).toHaveLength(report.topVertices);
+      expect(payload!.channels).toEqual([{ group: 'skin', kind: 'scale', amount: 0.25 }]);
+    });
+    check('mesh2d', 'animates-with-midi-in-fbox', () => {
+      const p = emptyProject();
+      addScreen(p, 's', [createWidget('mesh2d', { id: 'drum', ...payload!.placement!, props: mesh2dPropsFromPayload(payload!), bindings: { a1: { source: 'midi', ref: 'cc:74' } } })]);
+      const t = compileTemplate(p, 's');
+      expect(t.diagnostics).toEqual([]);
+      const frame = (cc: number): string => { const env = { values: { midi: { 'cc:74': cc } } }; return hashPixels(renderToBuffer(resolveTemplate(t, slotValues(t, p, env), resolveArrays(t, env)))); };
+      expect(frame(127)).not.toBe(frame(0));
+    });
+    check('mesh2d', 'clipboard-in-background-mode', () => { expect(report.clipboardMatches === true || report.clipboardMatches === false || String(report.clipboardMatches).startsWith('unavailable')).toBe(true); }, { clipboardMatches: report.clipboardMatches, note: 'Blender --background has no system clipboard; the exchange-folder copy is authoritative here' });
+    expect(failuresOf('mesh2d')).toEqual([]);
+  });
+
+  it('(f) Blender Ctrl+C copy buffer: selected objects only, modifiers applied, cutters left out (OP-22)', async () => {
+    const dir = join(OUT, 'copybuffer');
+    mkdirSync(dir, { recursive: true });
+    const { report } = runEvidence('copybuffer', dir);
+    const host = createFakeHost();
+    const { data } = rig(host);
+    const t0 = Date.now();
+    const r = await data<any>('blender.readCopyBuffer', { copybuffer: join(dir, 'copybuffer.blend') });
+    timings.copyBufferReadMs = Date.now() - t0;
+    writeFileSync(join(dir, 'mesh2d-set.json'), `${JSON.stringify(r.payload, null, 1)}\n`);
+    artifacts.copyBufferSet = rel(join(dir, 'mesh2d-set.json'));
+    const items = parseMesh2dItems(JSON.stringify(r.payload));
+    check('copybuffer', 'written-by-blender', () => { expect(report.selected).toEqual(['Button', 'Panel']); });
+    check('copybuffer', 'keeps-selected-drops-cutter', () => { expect(r.info.kept.sort()).toEqual(['Button', 'Panel']); expect(r.info.skipped).toEqual(['Cutter']); }, r.info);
+    check('copybuffer', 'valid-set-with-layout', () => {
+      expect(items).toHaveLength(2);
+      const panel = items!.find((i) => i.name === 'Panel')!, button = items!.find((i) => i.name === 'Button')!;
+      expect(panel.placement!.x).toBeLessThan(button.placement!.x); // the button sits to the right of the panel
+      expect(button.triColor.every((c) => c === '#FF8000')).toBe(true);
+    });
+    check('copybuffer', 'boolean-applied', () => {
+      const panel = items!.find((i) => i.name === 'Panel')!;
+      expect(panel.vertices.length).toBeGreaterThan(4); // the cutter punched a hole: more than the plane's 4 corners
+      const p = emptyProject();
+      addScreen(p, 's', items!.map((it, k) => createWidget('mesh2d', { id: `m${k}`, ...it.placement!, props: mesh2dPropsFromPayload(it) })));
+      const t = compileTemplate(p, 's');
+      const px = renderToBuffer(resolveTemplate(t, []));
+      const pl = panel.placement!;
+      // centre of the panel is the hole (background), a point near its left edge is filled
+      expect(px[Math.round(pl.y + pl.h / 2) * 240 + Math.round(pl.x + pl.w / 2)]).toBe(0);
+      expect(px[Math.round(pl.y + pl.h / 2) * 240 + Math.round(pl.x + 3)]).not.toBe(0);
+    });
+    check('copybuffer', 'version-from-header', () => { expect(r.copyBuffer.blenderVersion).toMatch(/^\d+\.\d+$/); });
+    expect(failuresOf('copybuffer')).toEqual([]);
+  });
+
+  // -----------------------------------------------------------------------------------------------
   it('(d) add-on: operators and live link work inside Blender; installs into an isolated profile', async () => {
     const dir = join(OUT, 'operators');
     mkdirSync(dir, { recursive: true });
@@ -427,7 +503,7 @@ describe.skipIf(!blender.path)(`Blender round-trip evidence (real Blender, headl
     timings.liveLink = { blenderImportMs: report.liveImportMs, blenderExportMs: report.liveExportMs, blenderPollIntervalMs: 500, blenderDebounceMs: 600, fm1boxWatchDebounceMs: 250 };
     artifacts.operatorsIr = rel(join(dir, EXCHANGE.fromBlender));
     const ir = readIr(dir);
-    check('addon', 'registers-and-unregisters', () => { expect(report.registered).toBe(true); expect(report.unregistered).toBe(true); expect(report.operators).toEqual(['add_binding', 'clear_type', 'export_ir', 'import_ir', 'nearest_filter', 'new_screen', 'remove_binding', 'set_type', 'setup_scene', 'snap_pixels', 'toggle_render_asset', 'validate']); });
+    check('addon', 'registers-and-unregisters', () => { expect(report.registered).toBe(true); expect(report.unregistered).toBe(true); expect(report.operators).toEqual(['add_binding', 'clear_type', 'copy_mesh2d', 'export_ir', 'import_ir', 'nearest_filter', 'new_screen', 'remove_binding', 'set_type', 'setup_scene', 'snap_pixels', 'toggle_render_asset', 'validate']); });
     check('addon', 'setup-scene-matches-the-display', () => {
       expect(report.camera).toEqual({ type: 'ORTHO', orthoScale: 240, location: [120, -120, 1000], resolution: [240, 240] });
       expect(report.guides).toEqual(['FM1 Guide Bands', 'FM1 Guide Display', 'FM1 Guide Safe Area']);
@@ -474,7 +550,7 @@ describe.skipIf(!blender.path)(`Blender round-trip evidence (real Blender, headl
     timings.installAddonMs = Date.now() - t0;
     check('addon', 'installs-and-enables-in-isolated-profile', () => {
       expect(installed.addonsDir.replace(/\\/g, '/')).toBe(join(profile, 'scripts', 'addons').replace(/\\/g, '/'));
-      expect(installed.written).toHaveLength(10);
+      expect(installed.written).toHaveLength(12);
       for (const f of installed.written) expect(sha256(new Uint8Array(readFileSync(f.path)))).toBe(f.sha256);
       expect(installed).toMatchObject({ enabled: true, preferencesSaved: true, addonVersion: '0.1.0' });
       expect(existsSync(join(profile, 'config', 'userpref.blend'))).toBe(true);

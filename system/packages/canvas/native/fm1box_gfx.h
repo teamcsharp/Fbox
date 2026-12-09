@@ -41,7 +41,8 @@ enum {
   FM1BOX_OP_TEXT = 9,        /* x, y, font, scale, color, string */
   FM1BOX_OP_NUMBER = 10,     /* x, y, w, align, font, scale, color, decimals, flags, value, prefix, suffix   (value is two words: lo, hi) */
   FM1BOX_OP_BLIT = 11,       /* x, y, image, frame, scale, color */
-  FM1BOX_OP_PLOT = 12        /* x, y, w, h, array, mode, color */
+  FM1BOX_OP_PLOT = 12,       /* x, y, w, h, array, mode, color */
+  FM1BOX_OP_TRI = 13         /* x0, y0, x1, y1, x2, y2, color   (filled; |coordinate| <= 4095, else skipped) */
 };
 
 /* Binding sources (fm1box_slot_t.source / fm1box_array_t.source). */

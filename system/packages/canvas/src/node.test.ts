@@ -77,7 +77,7 @@ describe('registration', () => {
     const names = f.registry.list().map((t) => t.name);
     expect(names).toEqual([
       'component.instantiate', 'component.list', 'component.save',
-      'screen.add', 'screen.addWidget', 'screen.align', 'screen.assetData', 'screen.bindWidget', 'screen.describe', 'screen.duplicate', 'screen.duplicateWidgets', 'screen.fromLayoutSpec', 'screen.get',
+      'screen.add', 'screen.addMesh2d', 'screen.addWidget', 'screen.align', 'screen.assetData', 'screen.bindWidget', 'screen.describe', 'screen.duplicate', 'screen.duplicateWidgets', 'screen.fromLayoutSpec', 'screen.get',
       'screen.group', 'screen.importImage', 'screen.list', 'screen.remove', 'screen.removeWidgets', 'screen.rename', 'screen.render', 'screen.reorder', 'screen.setFocusOrder',
       'screen.updateWidget', 'screen.validate',
     ]);

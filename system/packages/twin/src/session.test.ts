@@ -17,7 +17,7 @@ import { BINARY_EMU_UNMODELLED, SNAPSHOT_LIMITS, TIER_INFO, TwinUnavailableError
 
 describe('tier metadata', () => {
   it('labels every tier and lists what binary-emu does not model, with sources', () => {
-    expect(Object.keys(TIER_INFO).sort()).toEqual(['binary-emu', 'hardware', 'project-sim']);
+    expect(Object.keys(TIER_INFO).sort()).toEqual(['binary-emu', 'hardware', 'project-sim', 'source-wasm']);
     for (const t of Object.values(TIER_INFO)) { expect(t.label.length).toBeGreaterThan(3); expect(t.doesNotProve.length).toBeGreaterThan(0); }
     expect(BINARY_EMU_UNMODELLED.map((u) => u.id)).toEqual(expect.arrayContaining(['bluetooth', 'usb', 'midi-out', 'audio-in', 'timing', 'cpu-state']));
     for (const u of BINARY_EMU_UNMODELLED) { expect(u.source).toMatch(/fm1-emu/); expect(u.effect.length).toBeGreaterThan(20); }

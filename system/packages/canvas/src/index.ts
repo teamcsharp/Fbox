@@ -14,6 +14,7 @@
  *   navigation   hardware navigation preview (encoder / buttons / push / Shift over the focus order)
  *   layout       describe / validate / layout-spec -> widgets
  *   emitc        C table emission for the firmware band renderer (native/fm1box_gfx.c)
+ *   mesh2d       2D instrument meshes (Blender paste payload, vertex-group animation channels)
  */
 export const PACKAGE = '@fm1box/canvas';
 
@@ -30,3 +31,4 @@ export * from './edit';
 export * from './navigation';
 export * from './layout';
 export * from './emitc';
+export * from './mesh2d';

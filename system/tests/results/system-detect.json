@@ -22,22 +22,22 @@
         {
           "role": "workspace",
           "path": "C:\\Users\\Ehm Ecks\\Documents\\fBox",
-          "freeGiB": 198.8
+          "freeGiB": 159.9
         },
         {
           "role": "models",
           "path": "E:\\_ai models\\",
-          "freeGiB": 277.1
+          "freeGiB": 703.8
         },
         {
           "role": "appData",
           "path": "C:\\Users\\EHMECK~1\\AppData\\Local\\Temp",
-          "freeGiB": 198.8
+          "freeGiB": 159.9
         }
       ],
-      "audioEndpoints": 8,
-      "midiEndpoints": 5,
-      "usbDevices": 37,
+      "audioEndpoints": 7,
+      "midiEndpoints": 3,
+      "usbDevices": 36,
       "warnings": 0
     },
     "dependencies": [
@@ -47,9 +47,10 @@
         "state": "found",
         "need": "required",
         "version": "0.40.19",
-        "detail": "Ollama 0.40.19 running at http://127.0.0.1:11434, 6 model(s); it will be reused.",
+        "detail": "Ollama 0.40.19 running at http://127.0.0.1:11434, 7 model(s); it will be reused.",
         "remediation": "",
         "models": [
+          "nomic-embed-text:v1.5",
           "qwen3.5:4b-q4_K_M",
           "glm-5.3-flash:cloud",
           "qwen3:4b",
@@ -63,8 +64,8 @@
         "name": "Blender",
         "state": "found",
         "need": "optional",
-        "version": "5.4.0",
-        "detail": "Blender 5.4.0 (3 installs found; using the newest).",
+        "version": "4.0.2",
+        "detail": "Blender 4.0.2 (3 installs found; using the newest).",
         "remediation": ""
       },
       {
@@ -100,17 +101,17 @@
         "state": "found",
         "need": "optional",
         "version": "2.38.1",
-        "detail": "Git 2.38.1 (2 installs found; using the newest).",
+        "detail": "Git 2.38.1.",
         "remediation": ""
       },
       {
         "id": "python",
         "name": "Python",
-        "state": "found",
+        "state": "outdated",
         "need": "optional",
-        "version": "3.12.5",
-        "detail": "Python 3.12.5 (3 installs found; using the newest).",
-        "remediation": ""
+        "version": "2.7",
+        "detail": "Python 2.7 is older than the required 3.9.",
+        "remediation": "Update Python to 3.9 or newer. Install Python 3.9+ from https://www.python.org/downloads/."
       },
       {
         "id": "c-compiler",
@@ -124,11 +125,11 @@
       {
         "id": "docker",
         "name": "Docker",
-        "state": "found",
+        "state": "missing",
         "need": "optional",
-        "version": "27.4.0",
-        "detail": "Docker 27.4.0. Daemon state unknown (docker info timed out).",
-        "remediation": ""
+        "version": null,
+        "detail": "Docker was not found (optional containerised build workers).",
+        "remediation": "Install Docker Desktop / Docker Engine only if you want containerised build workers."
       },
       {
         "id": "jieli-toolchain",
@@ -142,8 +143,8 @@
     ]
   },
   "system": {
-    "detectedAt": "2026-12-01T18:53:14.707Z",
-    "durationMs": 17491,
+    "detectedAt": "2026-12-09T10:39:44.661Z",
+    "durationMs": 32666,
     "os": {
       "platform": {
         "value": "win32",
@@ -247,7 +248,7 @@
         "role": "workspace",
         "path": "C:\\Users\\Ehm Ecks\\Documents\\fBox",
         "measuredAt": {
-          "value": "C:\\Users\\Ehm Ecks\\Documents",
+          "value": "C:\\Users\\Ehm Ecks\\Documents\\fBox",
           "source": "nearest existing directory"
         },
         "volume": {
@@ -255,7 +256,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 213463212032,
+          "value": 171723284480,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -275,7 +276,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 297484496896,
+          "value": 755709222912,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -295,7 +296,7 @@
           "source": "path root"
         },
         "freeBytes": {
-          "value": 213463212032,
+          "value": 171723284480,
           "source": "statfs (space available to this user)"
         },
         "totalBytes": {
@@ -332,11 +333,6 @@
           "id": "SWD\\MMDEVAPI\\{0.0.0.00000000}.{1E7CB079-D211-4E18-9E46-CF4835ED38C5}"
         },
         {
-          "name": "Line (3- Felucca)",
-          "direction": "input",
-          "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{68E08788-0AFE-431B-90BA-150C9A2F0EDA}"
-        },
-        {
           "name": "Analogue 1/2 (2- Audient iD14)",
           "direction": "input",
           "id": "SWD\\MMDEVAPI\\{0.0.1.00000000}.{E1B93643-73EC-4A69-B5BB-A994234F6A8E}"
@@ -356,19 +352,11 @@
           "direction": "input"
         },
         {
-          "name": "Felucca",
-          "direction": "input"
-        },
-        {
           "name": "Microsoft GS Wavetable Synth",
           "direction": "output"
         },
         {
           "name": "EP-136",
-          "direction": "output"
-        },
-        {
-          "name": "Felucca",
           "direction": "output"
         }
       ],
@@ -559,13 +547,6 @@
           "serial": null
         },
         {
-          "vid": "1209",
-          "pid": "0001",
-          "name": "Felucca",
-          "manufacturer": null,
-          "serial": null
-        },
-        {
           "vid": "1038",
           "pid": "183C",
           "name": "SteelSeries Rival 5",
@@ -641,8 +622,8 @@
     "warnings": []
   },
   "dependencies": {
-    "discoveredAt": "2026-12-01T18:53:25.951Z",
-    "durationMs": 11242,
+    "discoveredAt": "2026-12-09T10:40:16.180Z",
+    "durationMs": 31517,
     "reports": [
       {
         "id": "ollama",
@@ -651,7 +632,7 @@
         "instances": [
           {
             "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
-            "version": "0.40.19",
+            "version": null,
             "source": "PATH"
           }
         ],
@@ -660,6 +641,13 @@
           "baseUrl": "http://127.0.0.1:11434",
           "apiVersion": "0.40.19",
           "models": [
+            {
+              "name": "nomic-embed-text:v1.5",
+              "sizeBytes": 274302450,
+              "parameterSize": "137M",
+              "quantization": "F16",
+              "family": "nomic-bert"
+            },
             {
               "name": "qwen3.5:4b-q4_K_M",
               "sizeBytes": 3324173934,
@@ -712,7 +700,7 @@
         "state": "found",
         "version": "0.40.19",
         "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Ollama\\ollama.exe",
-        "detail": "Ollama 0.40.19 running at http://127.0.0.1:11434, 6 model(s); it will be reused.",
+        "detail": "Ollama 0.40.19 running at http://127.0.0.1:11434, 7 model(s); it will be reused.",
         "remediation": ""
       },
       {
@@ -720,14 +708,14 @@
         "name": "Blender",
         "need": "optional",
         "state": "found",
-        "version": "5.4.0",
-        "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Blender\\blender.exe",
+        "version": "4.0.2",
+        "path": "C:\\Program Files\\Blender Foundation\\Blender 4.0\\blender.exe",
         "instances": [
           {
             "path": "C:\\Program Files\\Blender Foundation\\Blender 3.5\\blender.exe",
-            "version": "3.5.0",
+            "version": "3.5",
             "source": "Program Files\\Blender Foundation",
-            "detail": "version from `blender --version`"
+            "detail": "version from the install folder name (blender --version did not answer)"
           },
           {
             "path": "C:\\Program Files\\Blender Foundation\\Blender 4.0\\blender.exe",
@@ -737,12 +725,12 @@
           },
           {
             "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Blender\\blender.exe",
-            "version": "5.4.0",
+            "version": null,
             "source": "Steam library",
-            "detail": "version from `blender --version`"
+            "detail": "version unknown"
           }
         ],
-        "detail": "Blender 5.4.0 (3 installs found; using the newest).",
+        "detail": "Blender 4.0.2 (3 installs found; using the newest).",
         "remediation": ""
       },
       {
@@ -790,42 +778,27 @@
             "path": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
             "version": "2.38.1",
             "source": "PATH"
-          },
-          {
-            "path": "C:\\Program Files\\Git\\cmd\\git.exe",
-            "version": "2.38.1",
-            "source": "PATH"
           }
         ],
-        "detail": "Git 2.38.1 (2 installs found; using the newest).",
+        "detail": "Git 2.38.1.",
         "remediation": ""
       },
       {
         "id": "python",
         "name": "Python",
         "need": "optional",
-        "state": "found",
-        "version": "3.12.5",
-        "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+        "state": "outdated",
+        "version": "2.7",
+        "path": "C:\\Python27\\python.exe",
         "instances": [
-          {
-            "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
-            "version": "3.12.5",
-            "source": "PATH / Python launcher"
-          },
           {
             "path": "C:\\Python27\\python.exe",
             "version": "2.7",
             "source": "PATH / Python launcher"
-          },
-          {
-            "path": "C:\\Users\\Ehm Ecks\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
-            "version": "3.10.6",
-            "source": "PATH / Python launcher"
           }
         ],
-        "detail": "Python 3.12.5 (3 installs found; using the newest).",
-        "remediation": ""
+        "detail": "Python 2.7 is older than the required 3.9.",
+        "remediation": "Update Python to 3.9 or newer. Install Python 3.9+ from https://www.python.org/downloads/."
       },
       {
         "id": "c-compiler",
@@ -858,22 +831,12 @@
         "id": "docker",
         "name": "Docker",
         "need": "optional",
-        "state": "found",
-        "version": "27.4.0",
-        "path": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
-        "instances": [
-          {
-            "path": "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
-            "version": "27.4.0",
-            "source": "PATH"
-          }
-        ],
-        "detail": "Docker 27.4.0. Daemon state unknown (docker info timed out).",
-        "remediation": "",
-        "extra": {
-          "daemonRunning": null,
-          "daemonVersion": null
-        }
+        "state": "missing",
+        "version": null,
+        "path": null,
+        "instances": [],
+        "detail": "Docker was not found (optional containerised build workers).",
+        "remediation": "Install Docker Desktop / Docker Engine only if you want containerised build workers."
       },
       {
         "id": "jieli-toolchain",
@@ -1024,9 +987,9 @@
     },
     {
       "id": "model-embedding",
-      "kind": "model-pull",
-      "title": "Download embedding model nomic-embed-text:v1.5",
-      "downloadBytes": 274302450,
+      "kind": "reuse",
+      "title": "Reuse nomic-embed-text:v1.5 (already downloaded)",
+      "downloadBytes": 0,
       "selectedByDefault": true
     },
     {
@@ -1060,7 +1023,7 @@
     {
       "id": "import-blender",
       "kind": "reuse",
-      "title": "Reuse Blender 5.4.0",
+      "title": "Reuse Blender 4.0.2",
       "downloadBytes": 0,
       "selectedByDefault": false
     }

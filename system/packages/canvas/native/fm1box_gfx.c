@@ -425,6 +425,46 @@ static void gfx_plot(gfx_t *g, int32_t x, int32_t y, int32_t w, int32_t h, const
   }
 }
 
+/* Edge function in doubled coordinates (see gfx_tri). */
+static int32_t gfx_edge(int32_t ax, int32_t ay, int32_t bx, int32_t by, int32_t px, int32_t py) {
+  return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+}
+
+/* Edge a->b owns pixel centres lying exactly on it when it runs downwards (or leftwards when flat). */
+static int32_t gfx_owns(int32_t ax, int32_t ay, int32_t bx, int32_t by) {
+  return by > ay || (by == ay && bx < ax);
+}
+
+/* Filled triangle; bit-identical to Raster.tri in src/raster.ts. Pixel centres are (2x+1, 2y+1) in doubled
+ * coordinates, so with |coordinate| <= 4095 every edge-function product stays below 2^28. */
+static void gfx_tri(gfx_t *g, int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint16_t color) {
+  int32_t area, o0, o1, o2, ya, yb, xa, xb, x, y;
+  if (gfx_abs(x0) > 4095 || gfx_abs(y0) > 4095 || gfx_abs(x1) > 4095 || gfx_abs(y1) > 4095 || gfx_abs(x2) > 4095 || gfx_abs(y2) > 4095) return;
+  area = gfx_edge(x0, y0, x1, y1, x2, y2);
+  if (area == 0) return;
+  if (area < 0) { int32_t tx = x1, ty = y1; x1 = x2; y1 = y2; x2 = tx; y2 = ty; }
+  o0 = gfx_owns(x1, y1, x2, y2);
+  o1 = gfx_owns(x2, y2, x0, y0);
+  o2 = gfx_owns(x0, y0, x1, y1);
+  ya = gfx_max(gfx_min(y0, gfx_min(y1, y2)), g->cy0);
+  yb = gfx_min(gfx_max(y0, gfx_max(y1, y2)) + 1, g->cy1);
+  xa = gfx_max(gfx_min(x0, gfx_min(x1, x2)), g->cx0);
+  xb = gfx_min(gfx_max(x0, gfx_max(x1, x2)) + 1, g->cx1);
+  for (y = ya; y < yb; y++) {
+    int32_t py = 2 * y + 1, run = -1;
+    for (x = xa; x < xb; x++) {
+      int32_t px = 2 * x + 1;
+      int32_t w0 = gfx_edge(2 * x1, 2 * y1, 2 * x2, 2 * y2, px, py);
+      int32_t w1 = gfx_edge(2 * x2, 2 * y2, 2 * x0, 2 * y0, px, py);
+      int32_t w2 = gfx_edge(2 * x0, 2 * y0, 2 * x1, 2 * y1, px, py);
+      int32_t inside = (w0 > 0 || (w0 == 0 && o0)) && (w1 > 0 || (w1 == 0 && o1)) && (w2 > 0 || (w2 == 0 && o2));
+      if (inside) { if (run < 0) run = x; }
+      else if (run >= 0) { gfx_span(g, y, run, x, color); run = -1; }
+    }
+    if (run >= 0) gfx_span(g, y, run, xb, color);
+  }
+}
+
 /* ---- band renderer ----------------------------------------------------------------------------- */
 
 void fm1box_gfx_render_band(const fm1box_screen_t *screen, const fm1box_gfx_state_t *state,
@@ -509,6 +549,7 @@ void fm1box_gfx_render_band(const fm1box_screen_t *screen, const fm1box_gfx_stat
           gfx_plot(&g, a[0], a[1], a[2], a[3], data, arr->n, a[5], (uint16_t)a[6]);
         }
         break;
+      case FM1BOX_OP_TRI: gfx_tri(&g, a[0], a[1], a[2], a[3], a[4], a[5], (uint16_t)a[6]); break;
       default: break; /* unknown op: skip (forward compatibility) */
     }
     off += 1u + (uint32_t)words;

@@ -8,6 +8,9 @@ Modes
     anim     F-curves authored through Blender's own API -> export (no rendering)
     reimport import <exchange>/fm1box.ir.json twice into one scene, export after each (update-in-place check)
     operators register the add-on and drive its operators and live-link functions as the N-panel would
+    mesh2d   build a drum (cylinder + vertex groups + materials) and run "Copy as fBox 2D mesh" (OP-22)
+    copybuffer  a panel cut by an UNSELECTED boolean cutter + a selected button, written as Blender's Ctrl+C
+             copy buffer (<exchange>/copybuffer.blend) for fBox's blender.readCopyBuffer
 
 Each mode writes <exchange>/blender.ir.json and <exchange>/evidence.report.json.
 """
@@ -271,6 +274,91 @@ def mode_operators(exchange):
     return out
 
 
+def mode_mesh2d(exchange):
+    """OP-22: a modelled drum with vertex groups -> registered "Copy as fBox 2D mesh" operator -> payload file."""
+    import fm1box_blender
+    from fm1box_blender import mesh2d as M2
+    scene = empty_scene()
+    fm1box_blender.register()
+    out = {}
+    try:
+        scene.fm1box.exchange_dir = exchange
+        coll = scene.collection
+        mesh = bpy.data.meshes.new("Drum mesh")
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=1.0, radius2=1.0, depth=1.2)
+        bm.to_mesh(mesh)
+        bm.free()
+        mesh.materials.append(material("Shell", (1.0, 1.0, 1.0, 1.0)))
+        mesh.materials.append(material("Skin", (0.0, 1.0, 1.0, 1.0)))
+        drum = bpy.data.objects.new("Drum", mesh)
+        coll.objects.link(drum)
+        top = [v.index for v in mesh.vertices if v.co.z > 0]
+        for poly in mesh.polygons:
+            poly.material_index = 1 if all(mesh.vertices[i].co.z > 0 for i in poly.vertices) else 0
+        skin = drum.vertex_groups.new(name="skin")
+        skin.add(top, 1.0, "REPLACE")
+        drum.rotation_euler = (0.35, 0.0, 0.0)  # tilted so the front projection shows the drum as ellipses
+        drum.location = (5.0, 0.0, 2.0)
+        bpy.context.view_layer.update()
+        for obj in bpy.context.view_layer.objects:
+            obj.select_set(False)
+        drum.select_set(True)
+        bpy.context.view_layer.objects.active = drum
+        out["operatorRegistered"] = "copy_mesh2d" in dir(bpy.ops.fm1box)
+        out["copy"] = sorted(bpy.ops.fm1box.copy_mesh2d(projection="front"))
+        path = os.path.join(exchange, "mesh2d", "clipboard.json")
+        with open(path, encoding="utf-8") as fh:
+            out["payload"] = json.load(fh)
+        try:
+            out["clipboardMatches"] = bpy.context.window_manager.clipboard == M2.to_clipboard_text(out["payload"])
+        except Exception as err:  # background mode may have no system clipboard
+            out["clipboardMatches"] = "unavailable: %s" % err
+        out["meshVertices"] = len(mesh.vertices)
+        out["meshEdges"] = len(mesh.edges)
+        out["topVertices"] = len(top)
+    finally:
+        fm1box_blender.unregister()
+    return out
+
+
+def mode_copybuffer(exchange):
+    """OP-22: write a real copy buffer the way Ctrl+C does: a 'Panel' plane with a boolean modifier whose
+    cutter is NOT selected, plus a selected 'Button' with its own material."""
+    scene = empty_scene()
+    coll = scene.collection
+
+    def plane(name, sx, sy, loc):
+        """A flat quad in the XY plane."""
+        mesh = bpy.data.meshes.new(name + " mesh")
+        bm = bmesh.new()
+        bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=1.0)
+        bm.to_mesh(mesh)
+        bm.free()
+        obj = bpy.data.objects.new(name, mesh)
+        obj.scale = (sx, sy, 1.0)
+        obj.location = loc
+        coll.objects.link(obj)
+        return obj
+
+    panel = plane("Panel", 2.0, 1.5, (0.0, 0.0, 0.0))
+    panel.data.materials.append(material("Panel grey", (0.5, 0.5, 0.5, 1.0)))
+    cutter = solid("Cutter", "cube", 0.5, coll, material("Cutter mat", (1, 0, 0, 1)))
+    cutter.display_type = "WIRE"
+    cutter.hide_render = True
+    mod = panel.modifiers.new("Bool", "BOOLEAN")
+    mod.object = cutter
+    mod.operation = "DIFFERENCE"
+    button = plane("Button", 0.4, 0.25, (3.0, 0.0, 0.0))
+    button.data.materials.append(material("Button orange", (1.0, 0.5, 0.0, 1.0)))
+    bpy.context.view_layer.update()
+    for obj in bpy.context.view_layer.objects:
+        obj.select_set(obj in (panel, button))
+    path = os.path.join(exchange, "copybuffer.blend")
+    bpy.data.libraries.write(path, {panel, cutter, button}, fake_user=False)
+    return {"copybuffer": path.replace("\\", "/"), "selected": ["Button", "Panel"], "unselected": ["Cutter"]}
+
+
 def main():
     """Run the evidence mode named on the command line and write evidence.report.json."""
     args = sys.argv[sys.argv.index("--") + 1:]
@@ -279,7 +367,7 @@ def main():
     report = {"ok": True, "mode": mode, "blenderVersion": bpy.app.version_string}
     started = time.perf_counter()
     try:
-        report.update({"render": mode_render, "anim": mode_anim, "reimport": mode_reimport, "operators": mode_operators}[mode](exchange))
+        report.update({"render": mode_render, "anim": mode_anim, "reimport": mode_reimport, "operators": mode_operators, "mesh2d": mode_mesh2d, "copybuffer": mode_copybuffer}[mode](exchange))
     except Exception as err:
         report.update({"ok": False, "error": str(err), "traceback": traceback.format_exc()[-4000:]})
     report["totalMs"] = round((time.perf_counter() - started) * 1000, 1)

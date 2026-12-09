@@ -475,6 +475,7 @@ export function opDrawCost(op: Op, dl: Pick<DisplayList, 'images' | 'arrays'>): 
     case 'number': { const f = FONTS[op.font] ?? FONTS[0]!; return OVERHEAD + 24 + 8 * f.glyphW * f.glyphH * op.scale * op.scale; }
     case 'blit': { const img = dl.images[op.img]; return OVERHEAD + (img ? img.w * Math.trunc(img.h / Math.max(1, img.frames)) * op.scale * op.scale : 0); }
     case 'plot': return OVERHEAD + Math.max(0, op.w) * (Math.max(0, op.h) >> 1) + op.w * 4;
+    case 'tri': { const w = Math.max(op.x0, op.x1, op.x2) - Math.min(op.x0, op.x1, op.x2) + 1, h = Math.max(op.y0, op.y1, op.y2) - Math.min(op.y0, op.y1, op.y2) + 1; return OVERHEAD + w * h; }
   }
 }
 

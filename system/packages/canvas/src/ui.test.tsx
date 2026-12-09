@@ -344,7 +344,7 @@ describe('renderToString smoke tests', () => {
     const order = [...html.matchAll(/data-layer="([^"]+)"/g)].map((m) => m[1]);
     const expected = layerRows(screenNow().widgets).map((r) => r.id);
     expect(order).toEqual(expected);
-    expect(order[0]).toBe('w_custom');
+    expect(order[0]).toBe('w_mesh2d');
     expect(order).toContain('w_group_b');
     expect(html).toMatch(/aria-selected="true" data-layer="w_knob"/);
     expect(html).toContain('knob sample');

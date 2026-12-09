@@ -6,7 +6,7 @@ import { EXCHANGE, IR_VERSION, flattenIrWidgets, parseIr, serializeIr, type Scen
 import { createBlenderService, registerBlenderTools, type BlenderService, type RunResult, type Runner } from './node';
 import { ADDON_DIR, createFakeHost, encodeTestPng, sampleProject, sha256, type FakeHost } from './test-helpers';
 
-const BLENDER_TOOLS = ['blender.detect', 'blender.exportScene', 'blender.importScene', 'blender.installAddon', 'blender.openInBlender', 'blender.render', 'blender.roundTrip', 'blender.status', 'blender.unwatch', 'blender.watch'];
+const BLENDER_TOOLS = ['blender.copyBufferInfo', 'blender.detect', 'blender.exportScene', 'blender.importScene', 'blender.installAddon', 'blender.openInBlender', 'blender.readCopyBuffer', 'blender.render', 'blender.roundTrip', 'blender.status', 'blender.unwatch', 'blender.watch'];
 const ok = (stdout: string): RunResult => ({ code: 0, stdout, stderr: '', timedOut: false, error: null, durationMs: 5 });
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const until = async (cond: () => boolean, ms = 5000): Promise<void> => {
@@ -117,7 +117,7 @@ describe('Blender is optional', () => {
     expect(perms['blender.openInBlender']).toContain('exec');
     expect(perms['blender.roundTrip']).toContain('exec');
     expect(perms['blender.importScene']).toEqual(['project.read', 'project.write']);
-    expect(tools.filter((t) => t.readOnly).map((t) => t.name)).toEqual(['blender.detect', 'blender.status']);
+    expect(tools.filter((t) => t.readOnly).map((t) => t.name).sort()).toEqual(['blender.copyBufferInfo', 'blender.detect', 'blender.readCopyBuffer', 'blender.status']);
     for (const t of tools) expect(t.permissions).not.toContain('network');
   });
 
@@ -382,7 +382,7 @@ describe('tools that start Blender', () => {
     writeFileSync(join(target, '__pycache__', 'x.pyc'), 'x');
     const res = await r.data('blender.installAddon');
     const names = res.written.map((f: any) => f.path.split('/fm1box_blender/')[1]).sort();
-    expect(names).toEqual(['__init__.py', 'fcurves.py', 'headless.py', 'ir.py', 'pngio.py', 'quantize.py', 'render.py', 'scene.py', 'ui.py', 'validate.py']);
+    expect(names).toEqual(['__init__.py', 'copybuffer.py', 'fcurves.py', 'headless.py', 'ir.py', 'mesh2d.py', 'pngio.py', 'quantize.py', 'render.py', 'scene.py', 'ui.py', 'validate.py']);
     for (const f of res.written) {
       expect(f.path.startsWith(target.replace(/\\/g, '/'))).toBe(true);
       expect(sha256(new Uint8Array(readFileSync(f.path)))).toBe(f.sha256);
@@ -459,12 +459,12 @@ describe('add-on packaging', () => {
   it('ships a GPL-compatible, network-free add-on whose pure modules never import bpy', () => {
     const dir = join(ADDON_DIR, 'fm1box_blender');
     const files = readdirSync(dir).filter((f) => f.endsWith('.py')).sort();
-    expect(files).toEqual(['__init__.py', 'fcurves.py', 'headless.py', 'ir.py', 'pngio.py', 'quantize.py', 'render.py', 'scene.py', 'ui.py', 'validate.py']);
+    expect(files).toEqual(['__init__.py', 'copybuffer.py', 'fcurves.py', 'headless.py', 'ir.py', 'mesh2d.py', 'pngio.py', 'quantize.py', 'render.py', 'scene.py', 'ui.py', 'validate.py']);
     for (const f of files) {
       const src = readFileSync(join(dir, f), 'utf8');
       expect(src.split('\n')[0], f).toBe('# SPDX-License-Identifier: GPL-3.0-or-later');
       expect(src, f).not.toMatch(/^\s*(import|from)\s+(socket|urllib|http|requests|subprocess|ftplib|smtplib)\b/m);
-      if (['fcurves.py', 'ir.py', 'pngio.py', 'quantize.py', 'validate.py'].includes(f)) expect(src, f).not.toMatch(/^\s*(import|from)\s+(bpy|mathutils|bmesh)\b/m);
+      if (['fcurves.py', 'ir.py', 'mesh2d.py', 'pngio.py', 'quantize.py', 'validate.py'].includes(f)) expect(src, f).not.toMatch(/^\s*(import|from)\s+(bpy|mathutils|bmesh)\b/m);
     }
     expect(readFileSync(join(dir, 'ir.py'), 'utf8')).toMatch(new RegExp(`^IR_VERSION = ${IR_VERSION}$`, 'm'));
     expect(existsSync(join(ADDON_DIR, '..', 'LICENSE-NOTE.md'))).toBe(true);

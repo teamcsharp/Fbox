@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "mode": "copybuffer",
+  "blenderVersion": "4.0.2",
+  "copybuffer": "C:/_tools/Fbox/system/tests/results/blender/copybuffer/copybuffer.blend",
+  "selected": [
+    "Button",
+    "Panel"
+  ],
+  "unselected": [
+    "Cutter"
+  ],
+  "totalMs": 22.6
+}

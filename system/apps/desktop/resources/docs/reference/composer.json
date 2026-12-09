@@ -751,7 +751,7 @@
     {
      "name": "createStarterProject",
      "kind": "function",
-     "line": 15,
+     "line": 16,
      "documented": true,
      "summary": "Create a complete independent project; all graphs, widgets and control bindings remain editable.",
      "signature": "function createStarterProject(templateId: string, name: string): Project",
@@ -760,7 +760,7 @@
     {
      "name": "createStudioDemo",
      "kind": "function",
-     "line": 64,
+     "line": 77,
      "documented": true,
      "summary": "Complete native demo: playable DSP, parameter mappings, screen flow and animated transitions.",
      "signature": "function createStudioDemo(name='fBox studio demo'):Project",
@@ -769,7 +769,7 @@
     {
      "name": "inspectStarterProject",
      "kind": "function",
-     "line": 85,
+     "line": 98,
      "documented": true,
      "summary": "Dissect the current editable design, including any edits made since template creation.",
      "signature": "function inspectStarterProject(project: Project)",

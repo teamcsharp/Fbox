@@ -284,7 +284,8 @@ describe('determinism and golden hashes', () => {
     list: 'd8a01066f1589ea5',
     group: '114cbf61915470b4',
     custom: 'f99b819625569621',
-    all: '3aa50886344946bc',
+    mesh2d: '169b8b50033f36b5',
+    all: '28cfb489c08ef73f',
   };
   for (const type of WIDGET_TYPES) {
     it(`renders ${type} identically twice and matches its golden hash`, () => {

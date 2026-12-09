@@ -646,7 +646,7 @@
     {
      "name": "DocKind",
      "kind": "type",
-     "line": 16,
+     "line": 17,
      "documented": true,
      "summary": "Kinds of document the generators produce and the styles declare support for.",
      "signature": "type DocKind",
@@ -655,7 +655,7 @@
     {
      "name": "DOC_KINDS",
      "kind": "const",
-     "line": 18,
+     "line": 19,
      "documented": true,
      "summary": "Every document kind, in menu order.",
      "signature": "const DOC_KINDS: readonly DocKind[]",
@@ -664,7 +664,7 @@
     {
      "name": "DocItem",
      "kind": "interface",
-     "line": 21,
+     "line": 22,
      "documented": true,
      "summary": "One feature / change / entry row.",
      "signature": "interface DocItem",
@@ -673,7 +673,7 @@
     {
      "name": "DocGroup",
      "kind": "interface",
-     "line": 41,
+     "line": 42,
      "documented": true,
      "summary": "An H2 section (or a changelog area).",
      "signature": "interface DocGroup",
@@ -682,7 +682,7 @@
     {
      "name": "DocRelease",
      "kind": "interface",
-     "line": 56,
+     "line": 62,
      "documented": true,
      "summary": "A changelog release in the document model.",
      "signature": "interface DocRelease",
@@ -691,7 +691,7 @@
     {
      "name": "DocModel",
      "kind": "interface",
-     "line": 66,
+     "line": 72,
      "documented": true,
      "summary": "The style-independent document.",
      "signature": "interface DocModel",
@@ -700,7 +700,7 @@
     {
      "name": "firstSentence",
      "kind": "function",
-     "line": 93,
+     "line": 99,
      "documented": true,
      "summary": "First sentence (or the whole string when short), at most `max` characters, never mid-word.",
      "signature": "function firstSentence(text: string, max = 72): string",
@@ -709,7 +709,7 @@
     {
      "name": "splitEntry",
      "kind": "function",
-     "line": 104,
+     "line": 110,
      "documented": true,
      "summary": "Split an entry into a name and a description: \"**Name** — desc\", \"Name: desc\", \"Name — desc\".",
      "signature": "function splitEntry(inline: readonly Inline[]):",
@@ -718,7 +718,7 @@
     {
      "name": "shortName",
      "kind": "function",
-     "line": 118,
+     "line": 124,
      "documented": true,
      "summary": "A short name for a free-text entry: the phrase before the first clause break (2–7 words), else its first words.",
      "signature": "function shortName(text: string): string",
@@ -727,7 +727,7 @@
     {
      "name": "summaryRest",
      "kind": "function",
-     "line": 130,
+     "line": 136,
      "documented": true,
      "summary": "The part of a summary that the title does not already say (for one-line row descriptions).",
      "signature": "function summaryRest(item: { title: string; summary: string }): string",
@@ -736,7 +736,7 @@
     {
      "name": "buildDocModel",
      "kind": "function",
-     "line": 199,
+     "line": 246,
      "documented": true,
      "summary": "Build the model from a product / generated markdown document.",
      "signature": "function buildDocModel(markdown: string, opts: { id?: string; kind?: DocKind; title?: string } = {}): DocModel",
@@ -745,7 +745,7 @@
     {
      "name": "inferKind",
      "kind": "function",
-     "line": 244,
+     "line": 293,
      "documented": true,
      "summary": "Kind from front-matter `kind:`, the document id, or the presence of changelog release headings.",
      "signature": "function inferKind(markdown: string, id?: string): DocKind",
@@ -754,7 +754,7 @@
     {
      "name": "areaTitle",
      "kind": "function",
-     "line": 259,
+     "line": 308,
      "documented": true,
      "summary": "Human title for a changelog area prefix.",
      "signature": "function areaTitle(area: string): string",
@@ -763,7 +763,7 @@
     {
      "name": "buildChangelogModel",
      "kind": "function",
-     "line": 264,
+     "line": 313,
      "documented": true,
      "summary": "Build the model of a changelog (docs/changelog.md conventions, see @fm1box/editor changelog.ts).",
      "signature": "function buildChangelogModel(markdown: string, opts: { id?: string; title?: string } = {}): DocModel",
@@ -772,7 +772,7 @@
     {
      "name": "DocFilter",
      "kind": "interface",
-     "line": 306,
+     "line": 355,
      "documented": true,
      "summary": "Filter options shared by every viewer.",
      "signature": "interface DocFilter",
@@ -781,7 +781,7 @@
     {
      "name": "itemMatches",
      "kind": "function",
-     "line": 316,
+     "line": 365,
      "documented": true,
      "summary": "True when an item matches every term of the query.",
      "signature": "function itemMatches(item: DocItem, terms: readonly string[]): boolean",
@@ -790,7 +790,7 @@
     {
      "name": "queryTerms",
      "kind": "const",
-     "line": 323,
+     "line": 372,
      "documented": true,
      "summary": "Split a search query into lower-case terms.",
      "signature": "const queryTerms",
@@ -799,7 +799,7 @@
     {
      "name": "filterDoc",
      "kind": "function",
-     "line": 329,
+     "line": 378,
      "documented": true,
      "summary": "Narrow a model (search, version, group). The result is still a complete model, so every style shows the same filtered content. Groups without matching items are dropped only when a filter is active.",
      "signature": "function filterDoc(doc: DocModel, f: DocFilter): DocModel",
@@ -808,7 +808,7 @@
     {
      "name": "docCounts",
      "kind": "function",
-     "line": 349,
+     "line": 398,
      "documented": true,
      "summary": "Counts used by headers (\"140 FEATURES IN 14 GROUPS\").",
      "signature": "function docCounts(doc: DocModel):",
@@ -978,9 +978,18 @@
    "file": "packages/docs/src/profiles.ts",
    "symbols": [
     {
+     "name": "DOC_PROFILE_BASES",
+     "kind": "const",
+     "line": 4,
+     "documented": true,
+     "summary": "Built-in style ids an imported profile can use as its layout; order is the order shown in the style editor.",
+     "signature": "const DOC_PROFILE_BASES",
+     "tags": []
+    },
+    {
      "name": "DocProfile",
      "kind": "const",
-     "line": 3,
+     "line": 5,
      "documented": false,
      "summary": "",
      "signature": "const DocProfile",
@@ -989,11 +998,36 @@
     {
      "name": "assimilateDocProfile",
      "kind": "function",
-     "line": 16,
+     "line": 26,
      "documented": true,
-     "summary": "Infer a reusable presentation profile from document headings and constrained CSS tokens. Returns editable values and evidence, not a pixel-perfect clone; never copies scripts, assets or executable CSS.",
+     "summary": "Infer a reusable presentation profile from document headings and constrained CSS tokens. The layout is chosen from the text: keycap/hotkey wording → `hotkeys`; collapsible or feature-index wording → `feature-index`; \"learn\" pages or numbered chapters/lessons/steps → `skiff-learn`; four or more headings → `pdf-manual`; otherwise `readable`.",
      "signature": "function assimilateDocProfile(id:string,name:string,sourceUrl:string,text:string):DocProfile",
-     "tags": []
+     "tags": [
+      {
+       "tag": "param",
+       "text": "id Profile id (`import-…`, validated by {@link DocProfile})."
+      },
+      {
+       "tag": "param",
+       "text": "name Source name; \" documentation\" is appended."
+      },
+      {
+       "tag": "param",
+       "text": "sourceUrl Where the text came from, kept for attribution."
+      },
+      {
+       "tag": "param",
+       "text": "text Markdown or HTML (including inline CSS) of the source document."
+      },
+      {
+       "tag": "returns",
+       "text": "Editable values and evidence, not a pixel-perfect clone; never copies scripts, assets or executable CSS."
+      },
+      {
+       "tag": "throws",
+       "text": "ZodError when the id is malformed."
+      }
+     ]
     }
    ]
   },
@@ -1179,7 +1213,7 @@
     {
      "name": "FirmwareCardMedia",
      "kind": "interface",
-     "line": 468,
+     "line": 471,
      "documented": true,
      "summary": "What the firmware hub can tell this style about a firmware it names: the maker's cached hero, logo and accent colour (raster data URIs, in the app only — exported files never embed maker imagery) and a credit with the source.",
      "signature": "interface FirmwareCardMedia",

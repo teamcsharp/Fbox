@@ -33,7 +33,13 @@ export type Op =
   /** Image `img` (index into DisplayList.images), frame `frame`, integer `scale`; `color` tints 1-bit images. */
   | { k: 'blit'; x: number; y: number; img: number; frame: number; scale: number; color: number }
   /** Plot of sample array `arr` (int8) in a box. mode 0 = line, 1 = filled from the centre, 2 = bars from the bottom. */
-  | { k: 'plot'; x: number; y: number; w: number; h: number; arr: number; mode: number; color: number };
+  | { k: 'plot'; x: number; y: number; w: number; h: number; arr: number; mode: number; color: number }
+  /**
+   * Filled triangle. A pixel is covered when its centre is inside; centres exactly on an edge belong to the
+   * triangle on one side only (shared-edge rule), so meshes of adjacent triangles have no gaps or overlaps.
+   * Coordinates outside ±TRI_MAX_COORD are not drawn (keeps the integer edge functions inside 32 bits).
+   */
+  | { k: 'tri'; x0: number; y0: number; x1: number; y1: number; x2: number; y2: number; color: number };
 
 export type OpKind = Op['k'];
 
@@ -51,16 +57,19 @@ export const OP_FIELDS = {
   number: ['x', 'y', 'w', 'align', 'font', 'scale', 'color', 'decimals', 'flags', 'value'],
   blit: ['x', 'y', 'img', 'frame', 'scale', 'color'],
   plot: ['x', 'y', 'w', 'h', 'arr', 'mode', 'color'],
+  tri: ['x0', 'y0', 'x1', 'y1', 'x2', 'y2', 'color'],
 } as const satisfies Record<OpKind, readonly string[]>;
 
 export const OP_CODES: Record<OpKind, number> = {
-  clip: 1, fillRect: 2, strokeRect: 3, line: 4, ellipse: 5, arc: 6, needle: 7, polyline: 8, text: 9, number: 10, blit: 11, plot: 12,
+  clip: 1, fillRect: 2, strokeRect: 3, line: 4, ellipse: 5, arc: 6, needle: 7, polyline: 8, text: 9, number: 10, blit: 11, plot: 12, tri: 13,
 };
 export const OP_KINDS: OpKind[] = Object.keys(OP_CODES) as OpKind[];
 const KIND_BY_CODE = new Map<number, OpKind>(OP_KINDS.map((k) => [OP_CODES[k], k]));
 
 /** Longest polyline one op may carry (bounded so the C renderer can use a fixed argument buffer). */
 export const MAX_POLY_POINTS = 30;
+/** Largest absolute coordinate a `tri` op is drawn with (larger triangles are skipped, in TS and C alike). */
+export const TRI_MAX_COORD = 4095;
 /** Full turn in angle units. */
 export const TURN = 4096;
 

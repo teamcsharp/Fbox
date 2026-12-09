@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T12:30:06.453Z",
+  "generatedAt": "2026-12-09T11:05:48.814Z",
   "appVersion": "0.1.0",
   "extractor": "packages/docs/src/coverage.ts (TS-aware tokenizer; TypeScript 7 has no JS compiler API)",
   "packages": {
@@ -43,16 +43,16 @@
     },
     "@fm1box/blender": {
       "exports": {
-        "total": 76,
-        "documented": 74,
+        "total": 77,
+        "documented": 75,
         "missing": [
-          "packages/blender/src/node.ts:971 IrChange",
-          "packages/blender/src/node.ts:971 IrDiff"
+          "packages/blender/src/node.ts:1091 IrChange",
+          "packages/blender/src/node.ts:1091 IrDiff"
         ]
       },
       "tools": {
-        "total": 10,
-        "described": 10,
+        "total": 12,
+        "described": 12,
         "missing": []
       },
       "controls": {
@@ -233,8 +233,8 @@
     },
     "@fm1box/canvas": {
       "exports": {
-        "total": 276,
-        "documented": 148,
+        "total": 296,
+        "documented": 168,
         "missing": [
           "packages/canvas/src/color.ts:32 hexToRgb565",
           "packages/canvas/src/color.ts:37 rgb565ToHex",
@@ -250,17 +250,17 @@
           "packages/canvas/src/compile.ts:145 ScreenTemplate",
           "packages/canvas/src/compile.ts:338 CompileOptions",
           "packages/canvas/src/compile.ts:458 imageRomBytes",
-          "packages/canvas/src/compile.ts:481 WidgetCost",
-          "packages/canvas/src/compile.ts:497 ScreenCost",
-          "packages/canvas/src/displaylist.ts:38 OpKind",
-          "packages/canvas/src/displaylist.ts:56 OP_CODES",
-          "packages/canvas/src/displaylist.ts:59 OP_KINDS",
-          "packages/canvas/src/displaylist.ts:67 RasterImage",
-          "packages/canvas/src/displaylist.ts:79 DisplayList",
-          "packages/canvas/src/displaylist.ts:137 cosQ14",
-          "packages/canvas/src/displaylist.ts:154 EncodedOps",
-          "packages/canvas/src/displaylist.ts:168 encodeOps",
-          "packages/canvas/src/displaylist.ts:201 decodeOps",
+          "packages/canvas/src/compile.ts:482 WidgetCost",
+          "packages/canvas/src/compile.ts:498 ScreenCost",
+          "packages/canvas/src/displaylist.ts:44 OpKind",
+          "packages/canvas/src/displaylist.ts:63 OP_CODES",
+          "packages/canvas/src/displaylist.ts:66 OP_KINDS",
+          "packages/canvas/src/displaylist.ts:76 RasterImage",
+          "packages/canvas/src/displaylist.ts:88 DisplayList",
+          "packages/canvas/src/displaylist.ts:146 cosQ14",
+          "packages/canvas/src/displaylist.ts:163 EncodedOps",
+          "packages/canvas/src/displaylist.ts:177 encodeOps",
+          "packages/canvas/src/displaylist.ts:210 decodeOps",
           "packages/canvas/src/edit.ts:24 WidgetPatch",
           "packages/canvas/src/edit.ts:32 canvasCmd",
           "packages/canvas/src/emitc.ts:16 EmitOptions",
@@ -309,7 +309,7 @@
           "packages/canvas/src/geometry.ts:404 serializeClipboard",
           "packages/canvas/src/geometry.ts:444 isFocusable",
           "packages/canvas/src/geometry.ts:13 Rect",
-          "packages/canvas/src/index.ts:18 PACKAGE",
+          "packages/canvas/src/index.ts:19 PACKAGE",
           "packages/canvas/src/interaction.ts:13 PointerInput",
           "packages/canvas/src/interaction.ts:28 InteractionContext",
           "packages/canvas/src/interaction.ts:40 InteractionState",
@@ -331,7 +331,7 @@
           "packages/canvas/src/layout.ts:167 LayoutItem",
           "packages/canvas/src/layout.ts:188 LayoutSpec",
           "packages/canvas/src/layout.ts:203 LayoutResult",
-          "packages/canvas/src/node.ts:79 createCanvasTools",
+          "packages/canvas/src/node.ts:80 createCanvasTools",
           "packages/canvas/src/png.ts:9 RgbaImage",
           "packages/canvas/src/png.ts:13 crc32",
           "packages/canvas/src/png.ts:175 ConvertOptions",
@@ -350,44 +350,44 @@
           "packages/canvas/src/ui.tsx:166 midiRefOptions",
           "packages/canvas/src/ui.tsx:251 getCanvasUi",
           "packages/canvas/src/ui.tsx:252 setCanvasUi",
-          "packages/canvas/src/widgets.ts:19 FieldType",
-          "packages/canvas/src/widgets.ts:21 FieldDesc",
-          "packages/canvas/src/widgets.ts:38 DynProp",
-          "packages/canvas/src/widgets.ts:48 WidgetRenderCtx",
-          "packages/canvas/src/widgets.ts:66 WidgetDef",
-          "packages/canvas/src/widgets.ts:168 BUILTIN_ICONS",
-          "packages/canvas/src/widgets.ts:170 builtinIcon",
-          "packages/canvas/src/widgets.ts:249 CustomDrawOp",
-          "packages/canvas/src/widgets.ts:848 WIDGET_TYPES",
-          "packages/canvas/src/widgets.ts:849 getWidgetDef",
-          "packages/canvas/src/widgets.ts:854 listWidgetDefs",
-          "packages/canvas/src/widgets.ts:861 defaultProps",
-          "packages/canvas/src/widgets.ts:410 KNOB_A0",
-          "packages/canvas/src/widgets.ts:890 KNOB_SWEEP"
+          "packages/canvas/src/widgets.ts:20 FieldType",
+          "packages/canvas/src/widgets.ts:22 FieldDesc",
+          "packages/canvas/src/widgets.ts:39 DynProp",
+          "packages/canvas/src/widgets.ts:49 WidgetRenderCtx",
+          "packages/canvas/src/widgets.ts:67 WidgetDef",
+          "packages/canvas/src/widgets.ts:169 BUILTIN_ICONS",
+          "packages/canvas/src/widgets.ts:171 builtinIcon",
+          "packages/canvas/src/widgets.ts:250 CustomDrawOp",
+          "packages/canvas/src/widgets.ts:908 WIDGET_TYPES",
+          "packages/canvas/src/widgets.ts:909 getWidgetDef",
+          "packages/canvas/src/widgets.ts:914 listWidgetDefs",
+          "packages/canvas/src/widgets.ts:921 defaultProps",
+          "packages/canvas/src/widgets.ts:411 KNOB_A0",
+          "packages/canvas/src/widgets.ts:950 KNOB_SWEEP"
         ]
       },
       "tools": {
-        "total": 24,
-        "described": 24,
+        "total": 25,
+        "described": 25,
         "missing": []
       },
       "controls": {
         "total": 73,
         "withTooltip": 60,
         "missing": [
-          "packages/canvas/src/ui.tsx:1301 <Button>",
-          "packages/canvas/src/ui.tsx:1349 <Button>",
-          "packages/canvas/src/ui.tsx:1693 <Button>",
-          "packages/canvas/src/ui.tsx:1694 <Button>",
-          "packages/canvas/src/ui.tsx:1695 <Button>",
-          "packages/canvas/src/ui.tsx:1696 <Button>",
-          "packages/canvas/src/ui.tsx:1748 <Checkbox>",
-          "packages/canvas/src/ui.tsx:1749 <Checkbox>",
-          "packages/canvas/src/ui.tsx:1776 <Button>",
-          "packages/canvas/src/ui.tsx:1860 <Button>",
-          "packages/canvas/src/ui.tsx:1861 <Button>",
-          "packages/canvas/src/ui.tsx:1862 <Button>",
-          "packages/canvas/src/ui.tsx:1863 <Checkbox>"
+          "packages/canvas/src/ui.tsx:1399 <Button>",
+          "packages/canvas/src/ui.tsx:1447 <Button>",
+          "packages/canvas/src/ui.tsx:1791 <Button>",
+          "packages/canvas/src/ui.tsx:1792 <Button>",
+          "packages/canvas/src/ui.tsx:1793 <Button>",
+          "packages/canvas/src/ui.tsx:1794 <Button>",
+          "packages/canvas/src/ui.tsx:1846 <Checkbox>",
+          "packages/canvas/src/ui.tsx:1847 <Checkbox>",
+          "packages/canvas/src/ui.tsx:1874 <Button>",
+          "packages/canvas/src/ui.tsx:1958 <Button>",
+          "packages/canvas/src/ui.tsx:1959 <Button>",
+          "packages/canvas/src/ui.tsx:1960 <Button>",
+          "packages/canvas/src/ui.tsx:1961 <Checkbox>"
         ]
       }
     },
@@ -429,15 +429,15 @@
     },
     "@fm1box/docs": {
       "exports": {
-        "total": 133,
-        "documented": 127,
+        "total": 134,
+        "documented": 128,
         "missing": [
           "packages/docs/src/portable.tsx:8 DocumentationOptions",
           "packages/docs/src/portable.tsx:39 buildDocModel",
           "packages/docs/src/portable.tsx:39 registerDocProfile",
           "packages/docs/src/portable.tsx:39 listDocStyles",
           "packages/docs/src/portable.tsx:40 DocProfile",
-          "packages/docs/src/profiles.ts:3 DocProfile"
+          "packages/docs/src/profiles.ts:5 DocProfile"
         ]
       },
       "tools": {
@@ -1224,10 +1224,10 @@
     }
   },
   "totals": {
-    "exports": 3543,
-    "documented": 2691,
-    "tools": 386,
-    "toolsDescribed": 386,
+    "exports": 3565,
+    "documented": 2713,
+    "tools": 389,
+    "toolsDescribed": 389,
     "controls": 671,
     "controlsWithTooltip": 627
   }

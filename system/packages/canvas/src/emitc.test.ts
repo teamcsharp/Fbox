@@ -139,7 +139,7 @@ describe('native runtime source stays in step with the TypeScript rasterizer', (
   it('declares the same op codes and argument layouts', () => {
     const names: Record<string, string> = {
       clip: 'CLIP', fillRect: 'FILL_RECT', strokeRect: 'STROKE_RECT', line: 'LINE', ellipse: 'ELLIPSE', arc: 'ARC', needle: 'NEEDLE', polyline: 'POLYLINE',
-      text: 'TEXT', number: 'NUMBER', blit: 'BLIT', plot: 'PLOT',
+      text: 'TEXT', number: 'NUMBER', blit: 'BLIT', plot: 'PLOT', tri: 'TRI',
     };
     for (const [kind, code] of Object.entries(OP_CODES)) {
       const m = new RegExp(`FM1BOX_OP_${names[kind]} = (\\d+),?\\s*/\\* ([^*]*)\\*/`).exec(hdr);

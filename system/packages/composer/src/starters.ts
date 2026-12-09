@@ -1,6 +1,6 @@
 /** Editable, original fBox starter projects inspired by community firmware workflows (OP-20). */
 import { createEmptyProject, getHardwareProfile, newId, Project, type Provenance, type Widget } from '@fm1box/project-model';
-import { createWidget } from '@fm1box/canvas';
+import { createWidget, mesh2dPropsFromPayload, sampleInstrumentMesh } from '@fm1box/canvas';
 import { instantiateInstrument } from '@fm1box/instruments';
 
 /** Offline starter catalogue. These are native designs, not copied engines or recovered firmware. */
@@ -8,6 +8,7 @@ export const STARTER_TEMPLATES = [
   { id: 'dinghy-keys', name: 'Dinghy-style keys', upstream: 'Dinghy', url: 'https://github.com/zvenson/dinghy', instrument: 'fm1box.fmKeys', color: '#FFCB70', layout: 'keys', description: 'Playable FM keys, four bound controls and a MIDI note display.' },
   { id: 'felucca-synth', name: 'Felucca-style synth', upstream: 'Felucca-Engines', url: 'https://github.com/hugelton/Felucca-Engines', instrument: 'fm1box.subBass', color: '#76DDB5', layout: 'synth', description: 'Subtractive bass with an editable oscillator, filter and envelope graph.' },
   { id: 'sloop-pads', name: 'SLOOP-style pads', upstream: 'SLOOP', url: 'https://github.com/isod89/sloop-fm1', instrument: 'fm1box.drumKit', color: '#EE92CD', layout: 'pads', description: 'Drum graph and editable pad-grid layout; sequencing and sample recording are not included.' },
+  { id: 'h1-instrument-pictures', name: 'Instrument pictures (h1 style)', upstream: 'h1', url: 'https://github.com/jakehandy/h1', instrument: 'fm1box.drumKit', color: '#FFA200', layout: 'pictures', description: 'An animated 2D instrument picture (mesh2d) that reacts to note velocity, a DSP parameter and CC 1, plus two mapped knobs. Paste your own Blender meshes with Ctrl+V.' },
   { id: 'fm1-base-minimal', name: 'fm1-base minimal', upstream: 'fm1-base', url: 'https://github.com/charlesvestal/fm1-base', instrument: 'fm1box.pluck', color: '#91BDFF', layout: 'minimal', description: 'One plucked instrument and a compact control screen to extend.' },
 ] as const;
 
@@ -27,10 +28,11 @@ export function createStarterProject(templateId: string, name: string): Project 
   text('Title', template.name, 10, 10);
   text('Instrument', made.instrument.name, 10, 29);
   const controls = getHardwareProfile(project.hardwareProfileId).controls.filter((c) => c.type === 'encoder').slice(2, 6);
-  graph.params.slice(0, template.layout === 'minimal' ? 2 : 4).forEach((param, i) => {
+  const pictures = template.layout === 'pictures';
+  graph.params.slice(0, template.layout === 'minimal' || pictures ? 2 : 4).forEach((param, i) => {
     const ref = `${graph.id}.${param.id}`;
     widgets.push(createWidget('knob', {
-      id: newId('w'), name: param.name, x: 10 + (i % 2) * 116, y: 52 + Math.floor(i / 2) * 60, w: 104, h: 54,
+      id: newId('w'), name: param.name, x: 10 + (i % 2) * 116, y: pictures ? 160 : 52 + Math.floor(i / 2) * 60, w: 104, h: pictures ? 50 : 54,
       props: { label: param.name, value: param.default, min: param.min, max: param.max, color: template.color, showValue: true },
       bindings: { value: { source: 'param', ref } }, focusIndex: i,
     }));
@@ -38,7 +40,18 @@ export function createStarterProject(templateId: string, name: string): Project 
       project.controlMap.push({ id: newId('map'), controlId: controls[i]!.id, event, scope: screenId, action: { type: 'param.inc', ref, value: direction * (param.step ?? (param.max - param.min) / 100) } });
     }
   });
-  if (template.layout === 'pads') {
+  if (pictures) {
+    // OP-22: h1-style animated instrument picture; channel 1 = beater (velocity), 2 = skin (first parameter), 3 = cone (CC 1)
+    const first = graph.params[0];
+    widgets.push(createWidget('mesh2d', {
+      id: newId('w'), name: 'Drum picture', x: 70, y: 50, w: 100, h: 100, props: mesh2dPropsFromPayload(sampleInstrumentMesh()),
+      bindings: {
+        a1: { source: 'midi', ref: 'velocity' },
+        ...(first ? { a2: { source: 'param', ref: `${graph.id}.${first.id}` } } : {}),
+        a3: { source: 'midi', ref: 'cc:1' },
+      },
+    }));
+  } else if (template.layout === 'pads') {
     for (let i = 0; i < 8; i++) {
       widgets.push(createWidget('rect', { id: newId('w'), name: `Pad ${i + 1} layout`, x: 10 + (i % 4) * 56, y: 177 + Math.floor(i / 4) * 22, w: 50, h: 18, props: { fill: template.color } }));
     }

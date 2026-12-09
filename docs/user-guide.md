@@ -105,3 +105,28 @@ the local emulator and never flashes the connected FM-1.
 
 See [the playback investigation](emulation-analysis.md) for website comparisons, measurements and
 remaining stock-patch/performance limitations.
+
+## 2D meshes from Blender
+
+Model panels, borders, button shapes, knob faces or instrument pictures as flat meshes in Blender. Modifiers
+are fine: fBox uses the result after booleans, mirrors, arrays and geometry nodes.
+
+1. In Blender, select the objects you want (Object mode) and press **Ctrl+C**.
+2. In fBox, open the screen editor and press **Ctrl+V**. fBox reads Blender's copy buffer when it is newer
+   than your last fBox copy. **Ctrl+Shift+V** (or right-click → Paste from Blender) always takes the
+   Blender copy.
+3. Only the selected objects arrive. Unselected helpers, such as boolean cutters, are left out. Several
+   objects keep their layout and are fitted into the screen; faces become filled shapes in their material
+   colour and boundary edges become outlines.
+
+fBox starts Blender in the background to read the copy, which takes a few seconds. It picks a running or
+installed Blender that is at least as new as the one that made the copy. With the fBox add-on, **Copy as
+fBox 2D mesh** in the sidebar puts the mesh on the system clipboard instead.
+
+To animate a mesh, put parts in vertex groups named after their motion (`beater`, `needle` or `pointer`
+rotate; `skin` or `cone` scale; `slide` moves sideways; `press` moves down). In fBox, bind the mesh's channel
+values **a1–a4** to a MIDI note, a parameter or state. The "Instrument pictures (h1 style)" starter shows
+a drum picture that reacts to velocity, a parameter and the mod wheel.
+
+Limits: up to 1024 vertices, 512 edges and 512 triangles per mesh. Rotation moves points in a straight line
+between its two ends, so keep a rotation at or under 60 degrees. Keyframed loops cannot drive meshes yet.

@@ -16,8 +16,8 @@
   {
    "package": "@fm1box/blender",
    "file": "blender.json",
-   "exports": 76,
-   "documented": 74
+   "exports": 77,
+   "documented": 75
   },
   {
    "package": "@fm1box/bridge",
@@ -34,8 +34,8 @@
   {
    "package": "@fm1box/canvas",
    "file": "canvas.json",
-   "exports": 276,
-   "documented": 148
+   "exports": 296,
+   "documented": 168
   },
   {
    "package": "@fm1box/composer",
@@ -46,8 +46,8 @@
   {
    "package": "@fm1box/docs",
    "file": "docs.json",
-   "exports": 133,
-   "documented": 127
+   "exports": 134,
+   "documented": 128
   },
   {
    "package": "@fm1box/editor",

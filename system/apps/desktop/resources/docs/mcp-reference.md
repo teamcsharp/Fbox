@@ -1,7 +1,7 @@
 # fBox MCP interface: glossary and tool reference
 
 Generated from the live tool registry of fBox 0.1.0 by `system/scripts/gen-tool-reference.mjs` — do not edit by hand.
-389 tools in 43 families; 380 are available over MCP.
+392 tools in 43 families; 383 are available over MCP.
 
 ## Connecting
 
@@ -901,6 +901,14 @@ Permissions: none · timeout 60 s · v1.0.0
 
 ### blender
 
+#### `blender.copyBufferInfo` — MCP `blender__copyBufferInfo`
+
+Where Blender's newest Object-mode Ctrl+C copy buffer is and when it was written (milliseconds since 1970), or null. Only checks the file; Blender is not started. The screen editor uses it to decide whether Ctrl+V should paste from Blender.
+
+Permissions: `fs.read` · read-only · timeout 5 s · v1.0.0
+
+No input.
+
 #### `blender.detect` — MCP `blender__detect`
 
 Find Blender installs (configured path, PATH, registry / Program Files, /Applications, Linux paths) with versions and whether the fBox add-on is installed. Blender is optional; status "blender_not_found" comes with a remediation.
@@ -958,6 +966,21 @@ Permissions: `project.read`, `project.write`, `fs.write`, `exec` · timeout 120 
 | `blend` | string | no | Project-relative .blend to open (default blender/scene.blend when it exists). |
 | `liveLink` | boolean | no |  |
 | `path` | string | no | Blender executable to use (default: the configured or newest supported install). |
+
+#### `blender.readCopyBuffer` — MCP `blender__readCopyBuffer`
+
+Read the objects last copied with Ctrl+C in Blender (Object mode) as 2D meshes: the SELECTED objects only, with modifiers applied (booleans, mirror, arrays, geometry nodes), unselected helpers such as boolean cutters left out, flattened along their flattest axis, faces as filled triangles, layout fitted into the screen. Returns an fbox/mesh2d-set payload for screen.addMesh2d or the screen editor paste. Uses a Blender at least as new as the one that wrote the copy buffer (installed or running).
+
+Permissions: `fs.read`, `exec` · read-only · timeout 120 s · v1.0.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `copybuffer` | string | no | Copy-buffer file (default: the newest copybuffer.blend in Blender's temp folders). |
+| `path` | string | no | Blender executable to use (default: the configured or newest supported install). |
+| `projection` | string | no |  |
+| `width` | integer | no |  |
+| `height` | integer | no |  |
+| `allEdges` | boolean | no | Keep inner seams between faces as edges (default: outlines only). |
 
 #### `blender.render` — MCP `blender__render`
 
@@ -3596,9 +3619,25 @@ Permissions: `project.read`, `project.write` · timeout 60 s · v1.0.0
 | `background` | string | no |  |
 | `instrumentId` | string | no |  |
 
+#### `screen.addMesh2d` — MCP `screen__addMesh2d`
+
+Add 2D mesh widgets (mesh2d: filled faces + outline edges, vertex groups animated by bindable channels a1..a4) from an fbox/mesh2d payload or an fbox/mesh2d-set layout — what blender.readCopyBuffer returns and what the "Copy as fBox 2D mesh" operator of the Blender add-on puts on the clipboard — or the built-in drum/speaker sample when payload is omitted. Set items keep their screen placement; a single mesh without placement is centred (x/y/w/h override). Returns widget ids and budget figures. Bind a1..a4 with screen.bindWidget; give a mesh a focusIndex to make it a hardware-focusable control.
+
+Permissions: `project.read`, `project.write` · timeout 60 s · v1.1.0
+
+| Input | Type | Required | Description |
+|---|---|---|---|
+| `screenId` | string | yes |  |
+| `payload` | any | no |  |
+| `x` | number | no |  |
+| `y` | number | no |  |
+| `w` | number | no |  |
+| `h` | number | no |  |
+| `name` | string | no |  |
+
 #### `screen.addWidget` — MCP `screen__addWidget`
 
-Add a widget to a screen at pixel position x,y (top-left origin). Types: text, rect, line, ellipse, image, icon, knob, fader, meter, waveform, scope, envelope, tracker, pianoroll, sequencer, list, group, custom. Size and props default from the widget library; value widgets take props value/min/max. Use screen.bindWidget to connect data.
+Add a widget to a screen at pixel position x,y (top-left origin). Types: text, rect, line, ellipse, image, icon, knob, fader, meter, waveform, scope, envelope, tracker, pianoroll, sequencer, list, group, custom, mesh2d. Size and props default from the widget library; value widgets take props value/min/max. Use screen.bindWidget to connect data.
 
 Permissions: `project.read`, `project.write` · timeout 60 s · v1.0.0
 

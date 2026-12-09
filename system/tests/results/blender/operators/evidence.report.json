@@ -6,6 +6,7 @@
   "operators": [
     "add_binding",
     "clear_type",
+    "copy_mesh2d",
     "export_ir",
     "import_ir",
     "nearest_filter",
@@ -58,18 +59,18 @@
     "FINISHED"
   ],
   "warnings": 0,
-  "artistId": "w_bldc68beab35",
+  "artistId": "w_bla84a6abf71",
   "liveIdle": "Live link on",
-  "liveImportMs": 8.4,
-  "liveImport": "Imported 5 widgets at 12:54:05",
+  "liveImportMs": 17.9,
+  "liveImport": "Imported 5 widgets at 04:41:30",
   "liveImportedRest": null,
   "dirty": true,
   "exportedBeforeDebounce": false,
   "liveExportMs": 8.2,
-  "liveExport": "Exported at 12:54:06",
+  "liveExport": "Exported at 04:41:31",
   "selfTriggered": false,
   "rewroteUnchanged": false,
   "tickAfterOff": null,
   "unregistered": true,
-  "totalMs": 1141.9
+  "totalMs": 1295.0
 }

@@ -17,7 +17,7 @@ import { ProviderError, type ChatMessage, type ChatMetrics, type ModelOptions, t
 export const IMAGE_LAYOUT_REFERENCE = { width: 240, height: 240 } as const;
 
 /** Widget types a vision reply may use: everything editable. No `image` (flattened screenshot), no containers. */
-export const IMAGE_LAYOUT_TYPES = WidgetType.options.filter((t) => t !== 'image' && t !== 'group' && t !== 'custom');
+export const IMAGE_LAYOUT_TYPES = WidgetType.options.filter((t) => t !== 'image' && t !== 'group' && t !== 'custom' && t !== 'mesh2d');
 
 const coord = z.number().min(0).max(IMAGE_LAYOUT_REFERENCE.width);
 const size = z.number().min(1).max(IMAGE_LAYOUT_REFERENCE.width);

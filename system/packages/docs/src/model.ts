@@ -6,7 +6,8 @@
  *   H1 (or front-matter `title`)      → title; the first paragraph / front-matter `tagline` → subtitle
  *   H2 sections                       → groups (numbered 01, 02 …)
  *   H3 subsections / list items /     → items of a group (code "M6", bold name, one-line summary, body)
- *   table rows (in that preference)
+ *   table rows / paragraphs (in that preference; a section with none of these becomes one item, so
+ *   index styles never show a group with 0 entries)
  *   changelog releases                → releases; changelog items are also grouped by their `area:` prefix
  */
 import { parseChangelog, type ChangelogRelease, type InlineToken } from '@fm1box/editor';
@@ -50,6 +51,11 @@ export interface DocGroup {
   items: DocItem[];
   /** First image in the section (hero), if any. */
   hero: { src: string; alt: string } | null;
+  /**
+   * Where the items came from. "paragraphs" / "section": the rows already show the section's text, so
+   * styles must not repeat the lead paragraph as a headline or the blocks below the group head.
+   */
+  itemsFrom?: 'h3' | 'list' | 'table' | 'paragraphs' | 'section' | 'changelog';
 }
 
 /** A changelog release in the document model. */
@@ -130,7 +136,7 @@ export function shortName(text: string): string {
 export function summaryRest(item: { title: string; summary: string }): string {
   const t = item.title.replace(/…$/, '').trim();
   if (item.summary === item.title) return '';
-  if (t && item.summary.toLowerCase().startsWith(t.toLowerCase())) return item.summary.slice(t.length).replace(/^[\s,;:—–-]+/, '').trim();
+  if (t && item.summary.toLowerCase().startsWith(t.toLowerCase())) return item.summary.slice(t.length).replace(/^[\s,;:.!?—–-]+/, '').trim();
   return item.summary;
 }
 
@@ -147,7 +153,48 @@ function firstImage(blocks: readonly Block[]): { src: string; alt: string } | nu
   return null;
 }
 
-function itemsOf(groupId: string, groupTitle: string, blocks: readonly Block[]): DocItem[] {
+/**
+ * Items of a section and where they came from (see DocGroup.itemsFrom).
+ *
+ * Preference: H3 subsections, top-level list items, table rows, then paragraphs (each non-image
+ * paragraph is a row: "**Name** — text" / "Name: text" splits, else a short name of its first phrase,
+ * with following non-paragraph blocks such as code or quotes kept in that row's body). A section with
+ * none of these (only code, images, …) becomes a single row named after the section.
+ *
+ * @param groupId Anchor id of the section.
+ * @param groupTitle Its H2 text (row codes use its first letter).
+ * @param blocks The section's blocks.
+ * @returns Items and their source; empty only for an empty section.
+ */
+function sectionItems(groupId: string, groupTitle: string, blocks: readonly Block[]): { items: DocItem[]; from: NonNullable<DocGroup['itemsFrom']> } {
+  const structured = itemsOf(groupId, groupTitle, blocks);
+  if (structured.items.length) return structured;
+  const items: DocItem[] = [];
+  const paras = blocks.filter((b) => b.t === 'paragraph' && !b.c.every((n) => n.t === 'image'));
+  if (paras.length) {
+    let cur: { inline: Inline[]; body: Block[] } | null = null;
+    const flush = () => {
+      if (!cur) return;
+      const { title, summary } = splitEntry(cur.inline);
+      const code = codeFor(groupTitle, items.length);
+      items.push({ id: `${groupId}-${code.toLowerCase()}`, code, title: title || groupTitle, summary: summary || title, body: cur.body.length > 1 ? cur.body : [], inline: cur.inline, group: groupId });
+    };
+    for (const b of blocks) {
+      if (b.t === 'paragraph' && !b.c.every((n) => n.t === 'image')) { flush(); cur = { inline: b.c, body: [b] }; }
+      else if (cur) cur.body.push(b);
+    }
+    flush();
+    return { items, from: 'paragraphs' };
+  }
+  if (blocks.length) {
+    const code = codeFor(groupTitle, 0);
+    items.push({ id: `${groupId}-${code.toLowerCase()}`, code, title: groupTitle, summary: firstSentence(blocksText(blocks), 140) || groupTitle, body: [...blocks], inline: [{ t: 'text', v: groupTitle }], group: groupId });
+    return { items, from: 'section' };
+  }
+  return { items, from: 'section' };
+}
+
+function itemsOf(groupId: string, groupTitle: string, blocks: readonly Block[]): { items: DocItem[]; from: NonNullable<DocGroup['itemsFrom']> } {
   const items: DocItem[] = [];
   const add = (title: string, summary: string, body: Block[], inline: Inline[], anchor?: string) => {
     const code = codeFor(groupTitle, items.length);
@@ -167,7 +214,7 @@ function itemsOf(groupId: string, groupTitle: string, blocks: readonly Block[]):
       else if (cur) cur.body.push(b);
     }
     flush();
-    return items;
+    return { items, from: 'h3' };
   }
   // 2. top-level list items
   const lists = blocks.filter((b): b is Extract<Block, { t: 'list' }> => b.t === 'list');
@@ -179,7 +226,7 @@ function itemsOf(groupId: string, groupTitle: string, blocks: readonly Block[]):
       if (!title) continue;
       add(title, summary, it.blocks.slice(head && head.t === 'paragraph' ? 1 : 0).length ? it.blocks : [], inline);
     }
-    return items;
+    return { items, from: 'list' };
   }
   // 3. table rows: first cell is the name, the rest the description
   for (const b of blocks) {
@@ -192,7 +239,7 @@ function itemsOf(groupId: string, groupTitle: string, blocks: readonly Block[]):
       add(title, rest.join(' · ') || title, [], inline);
     }
   }
-  return items;
+  return { items, from: 'table' };
 }
 
 /** Build the model from a product / generated markdown document. */
@@ -220,9 +267,10 @@ export function buildDocModel(markdown: string, opts: { id?: string; kind?: DocK
   const flush = () => {
     if (!cur) return;
     const lead = cur.body.find((b) => b.t === 'paragraph' && !b.c.every((n) => n.t === 'image'));
+    const { items, from } = sectionItems(cur.h.id, cur.h.text, cur.body);
     groups.push({
       id: cur.h.id, number: groups.length + 1, title: cur.h.text, lead: lead && lead.t === 'paragraph' ? lead.c : null,
-      blocks: cur.body, items: itemsOf(cur.h.id, cur.h.text, cur.body), hero: firstImage(cur.body),
+      blocks: cur.body, items, itemsFrom: from, hero: firstImage(cur.body),
     });
   };
   for (const b of firstH2 < 0 ? [] : blocks.slice(firstH2)) {
@@ -234,7 +282,8 @@ export function buildDocModel(markdown: string, opts: { id?: string; kind?: DocK
   if (!groups.length && intro.length) {
     // a document without sections is one group, so index-like styles still have rows
     const id = slugify(title);
-    groups.push({ id, number: 1, title, lead: null, blocks: intro, items: itemsOf(id, title, intro), hero: firstImage(intro) });
+    const { items, from } = sectionItems(id, title, intro);
+    groups.push({ id, number: 1, title, lead: null, blocks: intro, items, itemsFrom: from, hero: firstImage(intro) });
     intro = [];
   }
   return { id: opts.id ?? slugify(title), kind, title, subtitle, frontMatter: md.frontMatter, intro, blocks, groups, releases: [], outline: outlineOf(blocks), markdown };

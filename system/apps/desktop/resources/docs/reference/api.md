@@ -6,7 +6,7 @@ version: 0.1.0
 
 # fBox API reference
 
-Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2691 of 3543 exports are documented (76%).
+Exported functions, types and constants of every package, with their docstrings (extracted from the source). 2713 of 3565 exports are documented (76.1%).
 
 ## @fm1box/agent
 
@@ -1646,6 +1646,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **BlenderServiceOptions** (interface) — Options for \`createBlenderService\`; everything that touches the machine can be injected for tests.
   `interface BlenderServiceOptions`
 
+- **blendFileVersion** (function) — Blender version that wrote a .blend file, from its header: legacy "BLENDER-v405" (3 digits) or the large-file header "BLENDER17-01v0503" (4 digits).
+  `function blendFileVersion(header: string): string | null`
+
 - **BlenderService** (class) — Main-process Blender integration: discovery, add-on install, exchange folder, headless runs, live reload.
   `class BlenderService`
 
@@ -3172,6 +3175,9 @@ Exported functions, types and constants of every package, with their docstrings 
 - **MAX\_POLY\_POINTS** (const) — Longest polyline one op may carry (bounded so the C renderer can use a fixed argument buffer).
   `const MAX_POLY_POINTS`
 
+- **TRI\_MAX\_COORD** (const) — Largest absolute coordinate a \`tri\` op is drawn with (larger triangles are skipped, in TS and C alike).
+  `const TRI_MAX_COORD`
+
 - **TURN** (const) — Full turn in angle units.
   `const TURN`
 
@@ -3570,6 +3576,62 @@ Exported functions, types and constants of every package, with their docstrings 
 - **fromLayoutSpec** (function) — Turn a rough layout into clean widgets: scale to the screen, apply library defaults, snap to the grid, align near-equal edges, equalise near-equal sizes per widget type, keep everything on screen, separate overlapping controls and assign hardware focus order. Deterministic for a given spec and id generator.
   `function fromLayoutSpec(specInput: LayoutSpec, geometry: Pick<ScreenGeometry, 'width' | 'height'>, idGen: IdGen): LayoutResult`
 
+### packages/canvas/src/mesh2d.ts
+
+- **MESH2D\_CHANNELS** (const) — Number of animation channels a mesh2d widget carries (props \`a1\` … \`a4\`).
+  `const MESH2D_CHANNELS`
+
+- **MESH2D\_LIMITS** (const) — Hard limits that keep one widget within the band renderer's per-frame budget.
+  `const MESH2D_LIMITS`
+
+- **MESH2D\_ROTATE\_EXACT\_DEG** (const) — Rotation sweep (degrees) up to which chord interpolation stays visually close to a true arc.
+  `const MESH2D_ROTATE_EXACT_DEG`
+
+- **MESH2D\_KIND** (const) — Clipboard / exchange payload kind.
+  `const MESH2D_KIND`
+
+- **MESH2D\_SET\_KIND** (const) — Clipboard payload kind for several meshes copied together (a layout).
+  `const MESH2D_SET_KIND`
+
+- **Mesh2dGroup** (const) — A named vertex group: the unit an animation channel moves.
+  `const Mesh2dGroup`
+
+- **Mesh2dGeometry** (const) — Geometry of a mesh2d widget (also the core of the clipboard payload).
+  `const Mesh2dGeometry`
+
+- **Mesh2dChannel** (const) — What one animation channel does to its group.
+  `const Mesh2dChannel`
+
+- **Mesh2dPayload** (const) — The \`fbox/mesh2d\` v1 clipboard / exchange payload.
+  `const Mesh2dPayload`
+
+- **Mesh2dSetPayload** (const) — Several meshes copied together; each item carries its \`placement\` so the layout survives the paste.
+  `const Mesh2dSetPayload`
+
+- **parseMesh2dItems** (function) — Parse clipboard text as one mesh or a mesh set and return the meshes it holds.
+  `function parseMesh2dItems(text: string | null | undefined): Mesh2dPayload[] | null`
+
+- **parseMesh2dClipboard** (function) — Parse clipboard text as an \`fbox/mesh2d\` payload.
+  `function parseMesh2dClipboard(text: string | null | undefined): Mesh2dPayload | null`
+
+- **meshIssues** (function) — Structural problems of a mesh that the schema cannot express (edge indices out of range, vertex group indices pointing at missing groups, duplicate group names).
+  `function meshIssues(g: Pick<Mesh2dGeometry, 'vertices' | 'edges' | 'groups' | 'vertexGroup'> & { tris?: Mesh2dGeometry['tris'] }): string[]`
+
+- **poseMesh2d** (function) — Pose a mesh: apply every channel at its value to the vertices of its group.
+  `function poseMesh2d(g: Pick<Mesh2dGeometry, 'vertices' | 'groups' | 'vertexGroup'>, channels: readonly Mesh2dChannel[], values: readonly number[]): [number, number][]`
+
+- **mesh2dBudget** (function) — Per-frame budget figures of a mesh2d widget, reported next to the display-list cost estimate.
+  `function mesh2dBudget(g: Pick<Mesh2dGeometry, 'vertices' | 'edges' | 'groups'> & { tris?: Mesh2dGeometry['tris'] }, channels: readonly Mesh2dChannel[]):`
+
+- **mesh2dPropsFromPayload** (function) — Turn a pasted payload into the props of a mesh2d widget.
+  `function mesh2dPropsFromPayload(p: Mesh2dPayload): Record<string, unknown>`
+
+- **mesh2dFitSize** (function) — Pixel size for a pasted mesh: the view box scaled to fit \`maxW\` × \`maxH\` (aspect kept, at least 8 px).
+  `function mesh2dFitSize(p: Pick<Mesh2dPayload, 'viewW' | 'viewH'>, maxW = 120, maxH = 120):`
+
+- **sampleInstrumentMesh** (function) — A small built-in instrument picture (a drum with a beater and a speaker cone) used by the "Instrument pictures (h1 style)" starter screen and as the widget's default.
+  `function sampleInstrumentMesh(): Mesh2dPayload`
+
 ### packages/canvas/src/navigation.ts
 
 - **NavInput** (type) — One virtual hardware input of the navigation preview.
@@ -3783,6 +3845,9 @@ Exported functions, types and constants of every package, with their docstrings 
 
 - **navPreviewInput** (function) — Feed one virtual hardware input to the navigation preview (\`shift\` adds to the latched Shift modifier).
   `function navPreviewInput(input: NavInput, shift = false): void`
+
+- **refreshBlenderCopyTime** (function) — Refresh \`blenderCopyMs\` from the \`blender.copyBufferInfo\` tool (a file stat; Blender is not started). Called on window focus so that coming back from Blender and pressing Ctrl+V pastes Blender's copy.
+  `function refreshBlenderCopyTime(): Promise<void>`
 
 - **canvasActions** (const) — Editing actions of the screen editor (toolbar, context menu, keyboard and layer list call these). Each one acts on the current screen and widget selection and applies one undoable command.
   `const canvasActions`
@@ -4569,10 +4634,13 @@ Exported functions, types and constants of every package, with their docstrings 
 
 ### packages/docs/src/profiles.ts
 
+- **DOC\_PROFILE\_BASES** (const) — Built-in style ids an imported profile can use as its layout; order is the order shown in the style editor.
+  `const DOC_PROFILE_BASES`
+
 - **DocProfile** (const) — _undocumented_
   `const DocProfile`
 
-- **assimilateDocProfile** (function) — Infer a reusable presentation profile from document headings and constrained CSS tokens. Returns editable values and evidence, not a pixel-perfect clone; never copies scripts, assets or executable CSS.
+- **assimilateDocProfile** (function) — Infer a reusable presentation profile from document headings and constrained CSS tokens. The layout is chosen from the text: keycap/hotkey wording → \`hotkeys\`; collapsible or feature-index wording → \`feature-index\`; "learn" pages or numbered chapters/lessons/steps → \`skiff-learn\`; four or more headings → \`pdf-manual\`; otherwise \`readable\`.
   `function assimilateDocProfile(id:string,name:string,sourceUrl:string,text:string):DocProfile`
 
 ### packages/docs/src/project.ts

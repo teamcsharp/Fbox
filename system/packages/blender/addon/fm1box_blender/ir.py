@@ -24,7 +24,7 @@ FILE_REPORT = "blender.report.json"
 
 WIDGET_TYPES = (
     "text", "rect", "line", "ellipse", "image", "icon", "knob", "fader", "meter", "waveform", "scope",
-    "envelope", "tracker", "pianoroll", "sequencer", "list", "group", "custom",
+    "envelope", "tracker", "pianoroll", "sequencer", "list", "group", "custom", "mesh2d",
 )
 BINDING_SOURCES = ("param", "audio", "midi", "device", "storage", "state", "const")
 MOTION_PROPERTIES = (

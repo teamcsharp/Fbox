@@ -11,6 +11,7 @@ import type { Binding, Widget, WidgetType } from '@fm1box/project-model';
 import { hexToRgb565, isNoColor } from './color';
 import { MAX_POLY_POINTS, mulQ14, sinQ14, TURN, clampCoord, type Op, type RasterImage } from './displaylist';
 import { DEFAULT_FONT, FONT_IDS, fitText, fontIndex, getFont, layoutText, measureText, parseNumberFormat, type HAlign, type VAlign } from './fonts';
+import { MESH2D_CHANNELS, MESH2D_LIMITS, MESH2D_ROTATE_EXACT_DEG, Mesh2dChannel, Mesh2dGeometry, meshIssues, poseMesh2d, sampleInstrumentMesh } from './mesh2d';
 
 // ---------------------------------------------------------------------------------------------
 // Field descriptors
@@ -842,7 +843,66 @@ const custom = def({
   },
 });
 
-const DEFS: WidgetDef[] = [text, rect, lineDef, ellipse, image, icon, knob, fader, meter, waveform, scope, envelope, tracker, pianoroll, sequencer, list, group, custom];
+const MESH_CHANNEL_KEYS = ['a1', 'a2', 'a3', 'a4'] as const;
+const SAMPLE_MESH = sampleInstrumentMesh();
+
+/**
+ * Animated 2D instrument picture (OP-22, h1 style): a wireframe mesh whose vertex groups rotate, scale or
+ * move with up to four bindable channel values. One `line` op per edge keeps the op structure constant;
+ * see mesh2d.ts for the exactness rules of each channel kind.
+ */
+const mesh2d = def({
+  type: 'mesh2d', label: '2D mesh', description: 'Animated instrument picture: a 2D wireframe (pasted from Blender) whose vertex groups rotate, scale or move with bound values.', category: 'display',
+  defaultSize: { w: 96, h: 96 }, minSize: { w: 8, h: 8 }, clips: true,
+  fields: [
+    { key: 'viewW', label: 'View width', type: 'number', default: SAMPLE_MESH.viewW, min: 1, max: 4096, group: 'View', help: 'Width of the mesh coordinate box; it scales to the widget width.' },
+    { key: 'viewH', label: 'View height', type: 'number', default: SAMPLE_MESH.viewH, min: 1, max: 4096, group: 'View', help: 'Height of the mesh coordinate box; it scales to the widget height.' },
+    {
+      key: 'mesh', label: 'Mesh', type: 'json', group: 'Mesh', schema: Mesh2dGeometry,
+      default: { vertices: SAMPLE_MESH.vertices, edges: SAMPLE_MESH.edges, groups: SAMPLE_MESH.groups, vertexGroup: SAMPLE_MESH.vertexGroup, tris: SAMPLE_MESH.tris, triColor: SAMPLE_MESH.triColor },
+      help: `vertices [[x,y]], edges [[a,b]], tris [[a,b,c]] + triColor, groups [{name,pivot,color}], vertexGroup [index per vertex]. Copy in Blender (Ctrl+C, or fBox → Copy as fBox 2D mesh) and paste here with Ctrl+V. Limits: ${MESH2D_LIMITS.vertices} vertices, ${MESH2D_LIMITS.edges} edges, ${MESH2D_LIMITS.tris} triangles, ${MESH2D_LIMITS.groups} groups.`,
+    },
+    {
+      key: 'channels', label: 'Animation channels', type: 'json', group: 'Animation', schema: z.array(Mesh2dChannel).max(MESH2D_CHANNELS), default: SAMPLE_MESH.channels,
+      help: `Up to ${MESH2D_CHANNELS} channels: {group, kind: rotate|scale|offsetX|offsetY, amount}. Channel n is driven by value a<n>. Rotation is exact at both ends and linear in between; keep sweeps ≤ ${MESH2D_ROTATE_EXACT_DEG}°.`,
+    },
+    ...MESH_CHANNEL_KEYS.map((key, i): FieldDesc => ({ key, label: `Channel ${i + 1} value`, type: 'number', default: 0, min: 0, max: 1, step: 0.01, bindable: 'value', group: 'Animation', help: `0 = rest pose, 1 = full amount of channel ${i + 1}. Bind to MIDI, a parameter, an audio level or state.` })),
+    { key: 'color', label: 'Edge colour', type: 'color', default: '#FFFFFF', group: 'Style', help: 'Colour of edges whose group has no colour of its own; empty hides edges.' },
+    { key: 'fill', label: 'Fill colour', type: 'color', default: '#848284', group: 'Style', help: 'Colour of filled faces without a material colour; empty hides faces.' },
+    { key: 'bg', label: 'Background', type: 'color', default: '', group: 'Style' },
+  ],
+  dynamic: MESH_CHANNEL_KEYS.map((key) => ({ key, range: unit })),
+  render(c) {
+    const p = c.props;
+    if (has(p.bg)) fill(c.ops, c.x, c.y, c.w, c.h, col(p.bg));
+    const g = p.mesh as Mesh2dGeometry;
+    const issues = meshIssues(g);
+    if (issues.length) { c.warn(`mesh2d: ${issues[0]}`); missingImage(c); return; }
+    const channels = (p.channels as Mesh2dChannel[]).slice(0, MESH2D_CHANNELS);
+    for (const ch of channels) if (!g.groups.some((grp) => grp.name === ch.group)) c.warn(`mesh2d channel targets missing group "${ch.group}"`);
+    const posed = poseMesh2d(g, channels, MESH_CHANNEL_KEYS.map((k) => c.t(k)));
+    const X = (v: number): number => c.x + R((v * c.w) / p.viewW), Y = (v: number): number => c.y + R((v * c.h) / p.viewH);
+    const base = col(p.color);
+    const groupColor = g.groups.map((grp) => (grp.color && has(grp.color) ? col(grp.color) : base));
+    if (has(p.fill) || g.triColor.some((x) => has(x))) {
+      g.tris.forEach(([a, b, d], i) => {
+        const tc = g.triColor[i];
+        const color = tc && has(tc) ? col(tc) : has(p.fill) ? col(p.fill) : -1;
+        if (color < 0) return;
+        c.ops.push({ k: 'tri', x0: clampCoord(X(posed[a]![0])), y0: clampCoord(Y(posed[a]![1])), x1: clampCoord(X(posed[b]![0])), y1: clampCoord(Y(posed[b]![1])), x2: clampCoord(X(posed[d]![0])), y2: clampCoord(Y(posed[d]![1])), color });
+      });
+    }
+    if (!has(p.color)) return;
+    for (const [a, b] of g.edges) {
+      const gi = g.vertexGroup[a] ?? -1;
+      // the far border of the view box maps to x + w / y + h; keep outlines on the widget's last pixel row / column
+      const ex = (v: number): number => Math.min(X(v), c.x + c.w - 1), ey = (v: number): number => Math.min(Y(v), c.y + c.h - 1);
+      line(c.ops, ex(posed[a]![0]), ey(posed[a]![1]), ex(posed[b]![0]), ey(posed[b]![1]), gi >= 0 ? groupColor[gi] ?? base : base);
+    }
+  },
+});
+
+const DEFS: WidgetDef[] = [text, rect, lineDef, ellipse, image, icon, knob, fader, meter, waveform, scope, envelope, tracker, pianoroll, sequencer, list, group, custom, mesh2d];
 const BY_TYPE = new Map<string, WidgetDef>(DEFS.map((d) => [d.type, d]));
 
 export const WIDGET_TYPES: readonly WidgetType[] = DEFS.map((d) => d.type);

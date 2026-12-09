@@ -1,6 +1,6 @@
 {
   "benchmark": "GraphProcessor, 8-voice 4-operator FM patch (fm1box.fmKeys), 10 s in 128-frame blocks",
-  "measuredAt": "2026-12-01T18:53:17.817Z",
+  "measuredAt": "2026-12-09T10:39:44.028Z",
   "host": {
     "cpu": "Intel(R) Core(TM) i9-10900X CPU @ 3.70GHz",
     "threads": 20,
@@ -20,39 +20,39 @@
   "blocks": 3445,
   "blockFrames": 128,
   "blockBudgetMs": 2.9025,
-  "wallMs": 809.26,
-  "processMs": 805.92,
-  "realTimeFactor": 12.4,
-  "realTimeFactorAtMedianBlock": 17,
-  "realTimeFactorColdIncludingJit": 10.6,
+  "wallMs": 887.38,
+  "processMs": 883.81,
+  "realTimeFactor": 11.3,
+  "realTimeFactorAtMedianBlock": 17.1,
+  "realTimeFactorColdIncludingJit": 13.6,
   "blockMs": {
-    "p50": 0.1704,
-    "p95": 0.4705,
-    "p99": 1.6088,
-    "max": 6.02,
-    "mean": 0.2339
+    "p50": 0.1701,
+    "p95": 0.3721,
+    "p99": 0.9044,
+    "max": 36.4688,
+    "mean": 0.2565
   },
-  "cpuLoadAtP95Percent": 16.21,
-  "blocksOverBudget": 14,
+  "cpuLoadAtP95Percent": 12.82,
+  "blocksOverBudget": 13,
   "control": {
-    "p50": 0.0919,
-    "p95": 0.2672,
-    "p99": 0.9178,
-    "max": 13.4815,
-    "mean": 0.14,
-    "over2xMedian": 259
+    "p50": 0.1868,
+    "p95": 0.7075,
+    "p99": 2.3927,
+    "max": 44.795,
+    "mean": 0.3315,
+    "over2xMedian": 346
   },
   "note": "Slow blocks occur at random positions, not at note events. Compare blockMs with `control` (same loop, no DSP): a similar tail there means scheduler / garbage-collector noise of the measuring process on a shared machine. The audio path itself allocates nothing in steady state (graph.test.ts).",
   "interpreter": {
     "kernel": "fm.op",
-    "generatedNsPerFrame": 44.61,
-    "interpretedNsPerFrame": 1313.71,
-    "slowdown": 29.4
+    "generatedNsPerFrame": 61.33,
+    "interpretedNsPerFrame": 937.86,
+    "slowdown": 15.3
   },
   "hotSwap": {
-    "constructMsP50": 0.154,
-    "constructMsMax": 1.173,
-    "compileMsMean": 0.683,
+    "constructMsP50": 0.176,
+    "constructMsMax": 0.497,
+    "compileMsMean": 1.085,
     "memoryBytes": 18324
   }
 }

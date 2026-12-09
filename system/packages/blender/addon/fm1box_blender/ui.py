@@ -16,6 +16,7 @@ from bpy.app.handlers import persistent
 from bpy.props import BoolProperty, EnumProperty, IntProperty, PointerProperty, StringProperty
 
 from . import ir as IR
+from . import mesh2d as M2
 from . import scene as S
 
 LIVE_POLL_SECONDS = 0.5
@@ -495,6 +496,8 @@ class FM1BOX_PT_object(_Base, bpy.types.Panel):
         row.operator_menu_enum("fm1box.set_type", "type", text=obj.get(IR.P_TYPE) or "Mark as widget")
         row.operator("fm1box.clear_type", text="", icon="X")
         layout.operator("fm1box.toggle_render_asset", depress=bool(obj.get(IR.P_RENDER)), icon="RENDER_STILL")
+        if obj.type in {"MESH", "CURVE", "SURFACE", "FONT", "META"}:
+            layout.operator("fm1box.copy_mesh2d", icon="COPYDOWN")
         if not S.is_widget(obj):
             layout.label(text="Not exported (no fm1box_type)")
             return
@@ -518,6 +521,58 @@ class FM1BOX_PT_object(_Base, bpy.types.Panel):
         row = layout.row(align=True)
         row.operator("fm1box.snap_pixels", icon="SNAP_GRID")
         row.operator("fm1box.nearest_filter", icon="TEXTURE")
+
+
+class FM1BOX_OT_copy_mesh2d(bpy.types.Operator):
+    """Flatten the selected objects (modifiers applied) to fBox 2D meshes and copy them to the clipboard; paste in fBox's screen editor with Ctrl+V. Unselected helpers such as boolean cutters are left out"""
+    bl_idname = "fm1box.copy_mesh2d"
+    bl_label = "Copy as fBox 2D mesh"
+    bl_options = {"REGISTER"}
+
+    projection: EnumProperty(name="Projection", items=[
+        ("auto", "Auto", "Look along the axis in which the selection is flattest"),
+        ("top", "Top (X/Y)", "Orthographic top view"), ("front", "Front (X/Z)", "Orthographic front view"),
+        ("side", "Side (Y/Z)", "Orthographic right-side view")], default="auto")
+    outline: BoolProperty(name="Outline edges only", default=True,
+                          description="Draw boundary and loose edges only (inner seams between faces are left out)")
+
+    @classmethod
+    def poll(cls, context):
+        """Available when at least one selected object has geometry."""
+        return any(o.type in {"MESH", "CURVE", "SURFACE", "FONT", "META"} for o in context.selected_objects)
+
+    def execute(self, context):
+        """Build an fbox/mesh2d-set payload of the selected objects (evaluated, world space), put it on the
+        clipboard and, when an exchange folder is set, also write <exchange>/mesh2d/clipboard.json."""
+        depsgraph = context.evaluated_depsgraph_get()
+        items = []
+        for obj in context.selected_objects:
+            if obj.type not in {"MESH", "CURVE", "SURFACE", "FONT", "META"}:
+                continue
+            evaluated = obj.evaluated_get(depsgraph)
+            mesh = evaluated.to_mesh()
+            try:
+                if mesh is not None and len(mesh.vertices):
+                    items.append(M2.gather_object(obj, mesh, self.outline))
+            finally:
+                evaluated.to_mesh_clear()
+        try:
+            payload = M2.build_set(items, self.projection)
+        except ValueError as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        text = M2.to_clipboard_text(payload)
+        context.window_manager.clipboard = text
+        settings = getattr(context.scene, "fm1box", None)
+        where = ""
+        if settings is not None and settings.exchange_dir:
+            folder = os.path.join(bpy.path.abspath(settings.exchange_dir), "mesh2d")
+            os.makedirs(folder, exist_ok=True)
+            with open(os.path.join(folder, "clipboard.json"), "w", encoding="utf-8") as fh:
+                fh.write(text)
+            where = " (also mesh2d/clipboard.json)"
+        self.report({"INFO"}, "Copied %d object(s) as fBox 2D meshes%s; paste in fBox with Ctrl+V" % (len(payload["items"]), where))
+        return {"FINISHED"}
 
 
 class FM1BOX_PT_render(_Base, bpy.types.Panel):
@@ -566,7 +621,7 @@ class FM1BOX_PT_warnings(_Base, bpy.types.Panel):
 CLASSES = (
     FM1BoxSettings, FM1BOX_OT_setup_scene, FM1BOX_OT_new_screen, FM1BOX_OT_import, FM1BOX_OT_export, FM1BOX_OT_validate,
     FM1BOX_OT_set_type, FM1BOX_OT_clear_type, FM1BOX_OT_toggle_render, FM1BOX_OT_add_binding, FM1BOX_OT_remove_binding,
-    FM1BOX_OT_snap_pixels, FM1BOX_OT_nearest, FM1BOX_PT_link, FM1BOX_PT_object, FM1BOX_PT_render, FM1BOX_PT_warnings,
+    FM1BOX_OT_snap_pixels, FM1BOX_OT_nearest, FM1BOX_OT_copy_mesh2d, FM1BOX_PT_link, FM1BOX_PT_object, FM1BOX_PT_render, FM1BOX_PT_warnings,
 )
 
 

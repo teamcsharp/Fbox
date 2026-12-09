@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T18:54:16.391Z",
+  "generatedAt": "2026-12-09T10:41:45.474Z",
   "skipped": false,
   "blender": {
     "path": "C:/Program Files/Blender Foundation/Blender 4.0/blender.exe",
@@ -8,50 +8,54 @@
   "platform": "win32 x64",
   "irVersion": 1,
   "summary": {
-    "assertions": 64,
-    "passed": 64,
+    "assertions": 75,
+    "passed": 75,
     "failed": 0,
     "groups": [
       "roundtrip",
       "idempotency",
       "render",
       "animation",
+      "mesh2d",
+      "copybuffer",
       "addon"
     ]
   },
   "timings": {
     "roundTrip": {
-      "blenderProcessMs": 25133,
-      "importMs": 120.7,
-      "exportMs": 18.3,
-      "totalMs": 25180
+      "blenderProcessMs": 16250,
+      "importMs": 24.4,
+      "exportMs": 13,
+      "totalMs": 16280
     },
     "motionMaxAbsError": {
       "tMs": 0,
       "value": 0
     },
-    "blenderReimportMs": 143.2,
+    "blenderReimportMs": 428.3,
     "render": {
-      "blenderProcessMs": 13600,
-      "renderMs": 3513.5,
+      "blenderProcessMs": 29184,
+      "renderMs": 5943.9,
       "engine": "BLENDER_WORKBENCH"
     },
     "renderTool": {
-      "blenderProcessMs": 5628,
-      "exportMs": 1124
+      "blenderProcessMs": 7541,
+      "exportMs": 1962.2
     },
     "animation": {
-      "blenderProcessMs": 2941,
-      "scriptMs": 6.4
+      "blenderProcessMs": 4955,
+      "scriptMs": 12.8
     },
+    "mesh2dCopyMs": 4424,
+    "copyBufferReadMs": 4871,
     "liveLink": {
-      "blenderImportMs": 8.4,
+      "blenderImportMs": 17.9,
       "blenderExportMs": 8.2,
       "blenderPollIntervalMs": 500,
       "blenderDebounceMs": 600,
       "fm1boxWatchDebounceMs": 250
     },
-    "installAddonMs": 9023
+    "installAddonMs": 12737
   },
   "assertions": [
     {
@@ -244,7 +248,7 @@
         ],
         "actions": 9,
         "sameSignature": true,
-        "totalMs": 143.2
+        "totalMs": 428.3
       }
     },
     {
@@ -318,7 +322,7 @@
         "meanError": 3.7399,
         "transparent": 524,
         "opaque": 1780,
-        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_blc9d98a1b89.rgb565.png",
+        "preview": "C:/_tools/Fbox/system/tests/results/blender/render/preview/ast_w_ble55e8409bd.rgb565.png",
         "targetFormat": "rgb565"
       }
     },
@@ -393,6 +397,111 @@
       "pass": true
     },
     {
+      "group": "mesh2d",
+      "id": "operator-registered-and-finished",
+      "pass": true
+    },
+    {
+      "group": "mesh2d",
+      "id": "payload-valid-for-fbox",
+      "pass": true,
+      "detail": {
+        "vertices": 32,
+        "edges": 0,
+        "tris": 60
+      }
+    },
+    {
+      "group": "mesh2d",
+      "id": "geometry-preserved",
+      "pass": true
+    },
+    {
+      "group": "mesh2d",
+      "id": "vertex-group-and-material-colour",
+      "pass": true
+    },
+    {
+      "group": "mesh2d",
+      "id": "animates-with-midi-in-fbox",
+      "pass": true
+    },
+    {
+      "group": "mesh2d",
+      "id": "clipboard-in-background-mode",
+      "pass": true,
+      "detail": {
+        "clipboardMatches": false,
+        "note": "Blender --background has no system clipboard; the exchange-folder copy is authoritative here"
+      }
+    },
+    {
+      "group": "copybuffer",
+      "id": "written-by-blender",
+      "pass": true
+    },
+    {
+      "group": "copybuffer",
+      "id": "keeps-selected-drops-cutter",
+      "pass": true,
+      "detail": {
+        "copied": [
+          "Button",
+          "Cutter",
+          "Panel"
+        ],
+        "kept": [
+          "Button",
+          "Panel"
+        ],
+        "skipped": [
+          "Cutter"
+        ],
+        "rule": "selection saved in the copy buffer",
+        "items": [
+          {
+            "name": "Panel",
+            "vertices": 8,
+            "edges": 8,
+            "tris": 8,
+            "placement": {
+              "x": 0,
+              "y": 53,
+              "w": 178,
+              "h": 134
+            }
+          },
+          {
+            "name": "Button",
+            "vertices": 4,
+            "edges": 4,
+            "tris": 2,
+            "placement": {
+              "x": 204,
+              "y": 109,
+              "w": 36,
+              "h": 22
+            }
+          }
+        ]
+      }
+    },
+    {
+      "group": "copybuffer",
+      "id": "valid-set-with-layout",
+      "pass": true
+    },
+    {
+      "group": "copybuffer",
+      "id": "boolean-applied",
+      "pass": true
+    },
+    {
+      "group": "copybuffer",
+      "id": "version-from-header",
+      "pass": true
+    },
+    {
       "group": "addon",
       "id": "registers-and-unregisters",
       "pass": true
@@ -432,7 +541,7 @@
       "id": "installs-and-enables-in-isolated-profile",
       "pass": true,
       "detail": {
-        "files": 10,
+        "files": 12,
         "addonsDir": "temp profile",
         "preferencesFile": "temp profile"
       }
@@ -494,11 +603,13 @@
     "roundtripBlenderReport": "tests/results/blender/roundtrip/blender.report.json",
     "roundtripSecondGeneration": "tests/results/blender/roundtrip/blender.second-generation.ir.json",
     "renderIr": "tests/results/blender/render/blender.ir.json",
-    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_blc9d98a1b89.png",
-    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bl170650567e.png",
+    "renderOrbPng": "tests/results/blender/render/assets/blender/ast_w_ble55e8409bd.png",
+    "renderSpritePng": "tests/results/blender/render/assets/blender/ast_w_bl88537100de.png",
     "renderBlend": "tests/results/blender/render/scene.blend",
-    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_blc9d98a1b89.rgb565.png",
+    "renderOrbRgb565Preview": "tests/results/blender/render/preview/ast_w_ble55e8409bd.rgb565.png",
     "animIr": "tests/results/blender/anim/blender.ir.json",
+    "mesh2dPayload": "tests/results/blender/mesh2d/mesh2d/clipboard.json",
+    "copyBufferSet": "tests/results/blender/copybuffer/mesh2d-set.json",
     "operatorsIr": "tests/results/blender/operators/blender.ir.json"
   }
 }

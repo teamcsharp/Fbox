@@ -32,7 +32,7 @@ describe('docs tools', () => {
   it('lists styles and renders any source to self-contained HTML', async () => {
     const { registry } = setup();
     const styles = await run(registry, 'docs.styles', {});
-    expect(styles.ok && styles.data.styles.length).toBe(6);
+    expect(styles.ok && styles.data.styles.length).toBe(7);
     const r = await run(registry, 'docs.render', { source: { type: 'product', id: 'changelog.md' } });
     expect(r.ok).toBe(true);
     if (!r.ok) return;

@@ -6,7 +6,7 @@
  * pixel from the op's own geometry, never from the clip, so the bands are byte-identical to the full
  * render. native/fm1box_gfx.c mirrors this file function by function.
  */
-import { cosQ14, mulQ14, sinQ14, TURN, type DisplayList, type Op, type RasterImage } from './displaylist';
+import { cosQ14, mulQ14, sinQ14, TRI_MAX_COORD, TURN, type DisplayList, type Op, type RasterImage } from './displaylist';
 import { FONTS, formatScaledInt, glyphIndex, measureText, type BitmapFont } from './fonts';
 
 export interface RasterTarget {
@@ -113,6 +113,35 @@ class Raster {
       }
       case 'blit': { const img = this.dl.images[op.img]; if (img) this.blit(op.x, op.y, img, op.frame, op.scale, op.color); break; }
       case 'plot': { const arr = this.dl.arrays[op.arr]; if (arr) this.plot(op.x, op.y, op.w, op.h, arr, op.mode, op.color); break; }
+      case 'tri': this.tri(op.x0, op.y0, op.x1, op.y1, op.x2, op.y2, op.color); break;
+    }
+  }
+
+  /**
+   * Filled triangle, bit-identical to gfx_tri in native/fm1box_gfx.c. Works in doubled coordinates so pixel
+   * centres (2x+1, 2y+1) and vertices (2x, 2y) are integers; the edge functions stay below 2^28.
+   */
+  private tri(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, color: number): void {
+    for (const v of [x0, y0, x1, y1, x2, y2]) if (v > TRI_MAX_COORD || v < -TRI_MAX_COORD) return;
+    const edge = (ax: number, ay: number, bx: number, by: number, px: number, py: number): number => (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+    let area = edge(x0, y0, x1, y1, x2, y2);
+    if (area === 0) return;
+    if (area < 0) { const tx = x1, ty = y1; x1 = x2; y1 = y2; x2 = tx; y2 = ty; area = -area; }
+    // shared-edge rule: an edge a->b owns the centres exactly on it when it runs downwards (or leftwards when flat)
+    const owns = (ax: number, ay: number, bx: number, by: number): boolean => by > ay || (by === ay && bx < ax);
+    const o0 = owns(x1, y1, x2, y2), o1 = owns(x2, y2, x0, y0), o2 = owns(x0, y0, x1, y1);
+    const ya = Math.max(Math.min(y0, y1, y2), this.cy0), yb = Math.min(Math.max(y0, y1, y2) + 1, this.cy1);
+    const xa = Math.max(Math.min(x0, x1, x2), this.cx0), xb = Math.min(Math.max(x0, x1, x2) + 1, this.cx1);
+    for (let y = ya; y < yb; y++) {
+      const py = 2 * y + 1;
+      let run = -1;
+      for (let x = xa; x < xb; x++) {
+        const px = 2 * x + 1;
+        const w0 = edge(2 * x1, 2 * y1, 2 * x2, 2 * y2, px, py), w1 = edge(2 * x2, 2 * y2, 2 * x0, 2 * y0, px, py), w2 = edge(2 * x0, 2 * y0, 2 * x1, 2 * y1, px, py);
+        const inside = (w0 > 0 || (w0 === 0 && o0)) && (w1 > 0 || (w1 === 0 && o1)) && (w2 > 0 || (w2 === 0 && o2));
+        if (inside) { if (run < 0) run = x; } else if (run >= 0) { this.span(y, run, x, color); run = -1; }
+      }
+      if (run >= 0) this.span(y, run, xb, color);
     }
   }
 

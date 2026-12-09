@@ -197,7 +197,7 @@ export function pointerUp(state: InteractionState, ctx: InteractionContext, p: P
 export interface KeyInput { key: string; shift?: boolean; ctrl?: boolean; alt?: boolean }
 export type KeyAction =
   | { type: 'nudge'; dx: number; dy: number }
-  | { type: 'delete' } | { type: 'copy' } | { type: 'cut' } | { type: 'paste' } | { type: 'duplicate' } | { type: 'selectAll' }
+  | { type: 'delete' } | { type: 'copy' } | { type: 'cut' } | { type: 'paste' } | { type: 'pasteMesh' } | { type: 'duplicate' } | { type: 'selectAll' }
   | { type: 'group' } | { type: 'ungroup' } | { type: 'deselect' } | { type: 'undo' } | { type: 'redo' }
   | { type: 'zorder'; op: ZOrderOp }
   | { type: 'zoom'; dir: 1 | -1 | 0 };
@@ -227,7 +227,7 @@ export function keyAction(k: KeyInput): KeyAction | null {
   switch (key) {
     case 'c': return { type: 'copy' };
     case 'x': return { type: 'cut' };
-    case 'v': return { type: 'paste' };
+    case 'v': return k.shift ? { type: 'pasteMesh' } : { type: 'paste' };
     case 'd': return { type: 'duplicate' };
     case 'a': return { type: 'selectAll' };
     case 'g': return k.shift ? { type: 'ungroup' } : { type: 'group' };

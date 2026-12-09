@@ -22,12 +22,12 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 describe('doc styles', () => {
   it('ships the six required styles with neutral ids and inspiration-naming display names', () => {
     const ids = listDocStyles().map((s) => s.id);
-    for (const id of ['ledger', 'feature-index', 'pdf-manual', 'firmware-card', 'hotkeys', 'readable']) expect(ids).toContain(id);
+    for (const id of ['ledger', 'feature-index', 'pdf-manual', 'firmware-card', 'hotkeys', 'skiff-learn', 'readable']) expect(ids).toContain(id);
     expect(listDocStyles().find((s) => s.id === 'feature-index')!.name).toMatch(/Groove OS/);
     for (const s of listDocStyles()) expect(s.exportCss).toContain(`.fmd-${s.id}`);
   });
 
-  for (const style of ['ledger', 'feature-index', 'pdf-manual', 'firmware-card', 'hotkeys', 'readable']) {
+  for (const style of ['ledger', 'feature-index', 'pdf-manual', 'firmware-card', 'hotkeys', 'skiff-learn', 'readable']) {
     it(`${style} renders every document kind in app and export mode without throwing`, () => {
       const s = listDocStyles().find((x) => x.id === style)!;
       for (const kind of DOC_KINDS) {
@@ -73,6 +73,24 @@ describe('doc styles', () => {
     expect(html).toMatch(/\d+ changes in \d+ groups/);
     expect(html).toContain('data-testid="fmd-index-search"');
     expect(html).toContain('Expand all');
+  });
+
+  it('the feature index turns paragraph-only sections into rows: never 0 entries, never a repeated paragraph (OP-21 defect)', () => {
+    const md = "# fBox user guide\n\nIntro.\n\n## Starting a project\n\nOpen File > New and choose a template from the list.\n\nSave it with Ctrl+S when you are happy with it.\n\n## Flashing\n\nConnect the FM-1 and press Flash on a firmware card.\n\n## Only code\n\n```\nfbox --mcp\n```\n";
+    const doc = buildDocModel(md, { kind: 'manual' });
+    expect(doc.groups.map((g) => [g.title, g.items.length, g.itemsFrom])).toEqual([['Starting a project', 2, 'paragraphs'], ['Flashing', 1, 'paragraphs'], ['Only code', 1, 'section']]);
+    const Index = listDocStyles().find((s) => s.id === 'feature-index')!.Component;
+    for (const mode of ['app', 'export'] as const) {
+      const html = renderToString(<Index doc={doc} mode={mode} />);
+      expect(html).not.toMatch(/>\s*0\s+\w+</);
+      // the section head shows the H2 only; the paragraph lives in its row (collapsed body in export mode)
+      const heads = [...html.matchAll(/<div class="fmd-fi-group-text">([\s\S]*?)<\/div>/g)].map((m) => m[1]!).join('\n');
+      expect(heads, mode).not.toContain('Open File');
+      expect(heads, mode).not.toContain('Connect the FM-1');
+      expect(html).not.toContain('fmd-fi-blocks');
+      expect(html.split('a template from the list.').length - 1, mode).toBe(mode === 'app' ? 1 : 2); // export: row line + its collapsed body
+      expect(html).toMatch(/<h2>Starting a project<\/h2>/);
+    }
   });
 
   it('exports self-contained HTML (inline CSS, no scripts, no external references)', () => {
@@ -129,5 +147,19 @@ describe('firmware-card: maker imagery from the hub', () => {
     const Card = listDocStyles().find((x) => x.id === 'firmware-card')!.Component;
     const plain = renderToString(<Card doc={buildDocModel(md, { kind: 'firmware-page' })} mode="app" />);
     expect(plain).not.toContain('Built on');
+  });
+});
+describe('skiff-learn style (OP-21)', () => {
+  it('renders chapters with numbers and kickers, numbered steps and keycap controls', () => {
+    const md = '# Learn the synth\n\nPlay first, then shape.\n\n## Start here\n\n### Power on\n\nHold `SHIFT` and turn `KNOB 1`.\n\n### Pick a sound\n\nPress `F3`.\n\n## Make music\n\n- **Record** — press `REC` to arm.\n';
+    const doc = buildDocModel(md, { kind: 'manual' });
+    const Learn = listDocStyles().find((s) => s.id === 'skiff-learn')!.Component;
+    const html = renderToString(<Learn doc={doc} mode="app" />);
+    expect(html).toContain('class="fmd-sl-num" aria-hidden="true">01');
+    expect(html).toContain('2 steps');
+    expect(html).toMatch(/<h3>Power on<\/h3>/);
+    expect(html).toContain('<code');
+    expect(html).toMatch(/href="#start-here"/);
+    expect(renderDocHtml(doc, 'skiff-learn')).toContain('.fmd-sl-steps');
   });
 });

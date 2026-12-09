@@ -9,7 +9,7 @@
  */
 import { useMemo, useRef, useState, type ComponentType, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { Blocks, DocEnvContext, DocImage, DocLink, Inlines, type DocRenderEnv, type RenderMode } from './blocks';
-import { inlineText, type Block } from './markdown';
+import { inlineText, type Block, type Inline } from './markdown';
 import {DocProfile} from './profiles';
 
 /** Register a validated data-only custom style in either the renderer or HTML exporter. */
@@ -251,10 +251,13 @@ function FeatureIndex(p: DocStyleProps) {
 }
 
 function IndexGroup({ g, items, unit, live, open, toggle, hidden, onHide }: { g: DocGroup; items: DocItem[]; unit: string; live: boolean; open: ReadonlySet<string>; toggle: (id: string) => void; hidden: boolean; onHide: () => void }) {
-  const lead = g.lead ? inlineText(g.lead) : '';
+  // rows made from the section's own paragraphs already show its text: use the H2 as the headline and do
+  // not repeat the paragraph above or below the rows (defect seen 2026-12-01)
+  const textRows = g.itemsFrom === 'paragraphs' || g.itemsFrom === 'section';
+  const lead = g.lead && !textRows ? inlineText(g.lead) : '';
   const headline = lead ? firstSentence(lead, 110) : g.title;
   const rest = lead && headline.length < lead.length ? lead.slice(headline.replace(/…$/, '').length).trim() : '';
-  const extraBlocks = g.items.length === 0 ? g.blocks : [];
+  const extraBlocks = g.items.length === 0 && !textRows ? g.blocks : [];
   return (
     <section className="fmd-fi-group" id={g.id} data-group-id={g.id}>
       <div className="fmd-fi-group-head">
@@ -726,6 +729,100 @@ function Readable(p: DocStyleProps) {
   );
 }
 
+// =============================================================================================
+// 7. skiff-learn — OP-21: a tutorial "learn" layout modelled on the structure of Skiff's learn page
+//    (illuminus5.github.io/skiff/learn): numbered chapters with an uppercase kicker and an underlined
+//    title, a short "what you'll learn" lead, numbered step rows and keycap control labels. Original
+//    CSS and palette; no text, fonts or images are copied (only generic condensed font fallbacks).
+// =============================================================================================
+
+/**
+ * Skiff-learn style: chapters (H2 groups) as numbered lessons, items as numbered steps, inline code as
+ * keycaps (write controls as `SHIFT`, `KNOB 1`). Changelogs render releases as chapters.
+ *
+ * @param p Style props (document, render mode, image resolver).
+ * @returns The rendered document.
+ */
+function SkiffLearn(p: DocStyleProps) {
+  const { doc } = p;
+  const chapters = doc.releases.length
+    ? doc.releases.map((r, i) => ({ id: r.id, n: i + 1, kicker: r.date ?? 'Release', title: r.version, lead: null as Inline[] | null, steps: r.items, blocks: [] as Block[] }))
+    : doc.groups.map((g) => ({ id: g.id, n: g.number, kicker: g.items.length ? `${g.items.length} ${g.items.length === 1 ? 'step' : 'steps'}` : 'Read', title: g.title, lead: g.itemsFrom === 'paragraphs' || g.itemsFrom === 'section' ? null : g.lead, steps: g.items, blocks: g.items.length ? [] : g.blocks }));
+  return (
+    <Root id="skiff-learn" env={envOf(p)} label={doc.title}>
+      <header className="fmd-sl-hero">
+        <div className="fmd-sl-eyebrow">Learn</div>
+        <h1>{doc.title}</h1>
+        {doc.subtitle ? <p className="fmd-sl-sub">{doc.subtitle}</p> : null}
+        {chapters.length ? (
+          <nav className="fmd-sl-toc" aria-label="Chapters">
+            {chapters.map((c) => <a key={c.id} href={`#${c.id}`} title={`Go to chapter ${pad2(c.n)}: ${c.title}`}><span>{pad2(c.n)}</span>{c.title}</a>)}
+          </nav>
+        ) : null}
+      </header>
+      {doc.intro.length && !doc.releases.length ? <div className="fmd-sl-intro"><Blocks blocks={doc.intro} /></div> : null}
+      {chapters.map((c) => (
+        <section key={c.id} id={c.id} className="fmd-sl-chapter">
+          <div className="fmd-sl-num" aria-hidden="true">{pad2(c.n)}</div>
+          <div className="fmd-sl-body">
+            <div className="fmd-sl-kicker">{c.kicker}</div>
+            <h2>{c.title}</h2>
+            {c.lead ? <p className="fmd-sl-lead"><Inlines nodes={c.lead} /></p> : null}
+            {c.steps.length ? (
+              <ol className="fmd-sl-steps">
+                {c.steps.map((it, i) => (
+                  <li key={it.id} id={it.id}>
+                    <span className="fmd-sl-step" aria-hidden="true">{i + 1}</span>
+                    <div>
+                      <h3>{it.title}</h3>
+                      {it.body.length ? <Blocks blocks={it.body} /> : summaryRest(it) ? <p>{summaryRest(it)}</p> : null}
+                      {it.meta ? <div className="fmd-sl-meta">since {it.meta}</div> : null}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : <Blocks blocks={c.blocks} />}
+          </div>
+        </section>
+      ))}
+    </Root>
+  );
+}
+
+const SKIFF_LEARN_CSS = `
+.fmd-skiff-learn { background: #f4f1ea; color: #1d1f24; font-family: "Inter Tight", "Inter", "Segoe UI", Roboto, Arial, sans-serif; padding: 40px 40px 120px; min-height: 100%; font-size: 16px; line-height: 1.6; }
+.fmd-skiff-learn h1, .fmd-skiff-learn h2, .fmd-sl-num, .fmd-sl-kicker, .fmd-sl-eyebrow, .fmd-sl-toc span, .fmd-sl-step { font-family: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Segoe UI", sans-serif; }
+.fmd-sl-hero { max-width: 980px; margin: 0 auto 40px; }
+.fmd-sl-eyebrow { text-transform: uppercase; letter-spacing: .18em; font-size: 13px; color: #d4502a; font-weight: 700; }
+.fmd-skiff-learn h1 { font-size: 56px; line-height: 1; margin: 6px 0 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .01em; }
+.fmd-sl-sub { font-size: 19px; color: #4a4d55; max-width: 62ch; margin: 0 0 20px; }
+.fmd-sl-toc { display: flex; flex-wrap: wrap; gap: 8px; }
+.fmd-sl-toc a { display: inline-flex; gap: 8px; align-items: baseline; padding: 6px 12px; border: 1.5px solid #1d1f24; border-radius: 999px; color: #1d1f24; text-decoration: none; font-size: 14px; }
+.fmd-sl-toc a:hover { background: #1d1f24; color: #f4f1ea; }
+.fmd-sl-toc span { font-weight: 700; color: #d4502a; }
+.fmd-sl-intro { max-width: 980px; margin: 0 auto 24px; }
+.fmd-sl-chapter { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: 96px 1fr; gap: 24px; padding: 36px 0; border-top: 2px solid #1d1f24; }
+.fmd-sl-num { font-size: 64px; line-height: .9; font-weight: 700; color: #d4502a; }
+.fmd-sl-kicker { text-transform: uppercase; letter-spacing: .16em; font-size: 13px; font-weight: 700; color: #6b6e76; }
+.fmd-skiff-learn h2 { font-size: 36px; line-height: 1.05; margin: 4px 0 14px; text-transform: uppercase; padding-bottom: 8px; border-bottom: 2px dashed #b9b3a6; }
+.fmd-sl-lead { font-size: 17px; color: #3a3d44; margin: 0 0 16px; }
+.fmd-sl-steps { list-style: none; margin: 0; padding: 0; counter-reset: none; }
+.fmd-sl-steps > li { display: grid; grid-template-columns: 36px 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid #ddd7cb; }
+.fmd-sl-step { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #1d1f24; color: #f4f1ea; font-weight: 700; font-size: 16px; }
+.fmd-sl-steps h3 { margin: 2px 0 4px; font-size: 18px; }
+.fmd-sl-steps p { margin: 0 0 6px; }
+.fmd-sl-meta { font-size: 12px; color: #8a8d94; text-transform: uppercase; letter-spacing: .08em; }
+.fmd-skiff-learn a { color: #b33f1c; }
+.fmd-skiff-learn :not(pre) > code { display: inline-block; padding: 1px 7px; margin: 0 1px; border: 1.5px solid #1d1f24; border-bottom-width: 3px; border-radius: 5px; background: #fff; font: 600 13px/1.4 "Barlow Condensed", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.fmd-skiff-learn pre.fmd-code { background: #1d1f24; color: #f4f1ea; border-radius: 8px; font-size: 14px; }
+.fmd-skiff-learn table.fmd-table { font-size: 15px; background: #fff; border: 1.5px solid #1d1f24; }
+.fmd-skiff-learn table.fmd-table th { background: #1d1f24; color: #f4f1ea; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+.fmd-skiff-learn table.fmd-table td { border-bottom: 1px solid #ddd7cb; }
+.fmd-skiff-learn blockquote { margin: 12px 0; padding: 10px 16px; background: #fff3ea; border-left: 4px solid #d4502a; }
+@media (max-width: 760px) { .fmd-sl-chapter { grid-template-columns: 1fr; } .fmd-sl-num { font-size: 44px; } .fmd-skiff-learn h1 { font-size: 40px; } }
+@media print { .fmd-skiff-learn { background: #fff; } .fmd-sl-toc { display: none; } }
+`;
+
 const READABLE_CSS = `
 .fmd-readable { background: #fdfcfa; color: #232323; font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif; padding: 48px 32px 96px; min-height: 100%; font-size: 17px; line-height: 1.65; }
 .fmd-rd-article { max-width: 72ch; margin: 0 auto; }
@@ -749,4 +846,5 @@ registerDocStyle({ id: 'feature-index', name: 'Feature index (Groove OS layout)'
 registerDocStyle({ id: 'pdf-manual', name: 'Printable manual (PDF manual layout)', description: 'Paged manual with cover, contents and numbered chapters; prints and exports to PDF.', kinds: ['manual', 'reference', 'changelog', 'pitch'], Component: PdfManual, exportCss: PDF_MANUAL_CSS });
 registerDocStyle({ id: 'firmware-card', name: 'Firmware page (Firmware Hub layout)', description: 'Product page: hero, badges, specs, feature list and an install box.', kinds: ['firmware-page', 'pitch', 'changelog'], Component: FirmwareCard, exportCss: FIRMWARE_CARD_CSS });
 registerDocStyle({ id: 'hotkeys', name: 'Controls reference (H1 hotkeys layout)', description: 'Grid of control groups with keycaps and the action of each control.', kinds: ['hotkeys', 'reference'], Component: Hotkeys, exportCss: HOTKEYS_CSS });
+registerDocStyle({ id: 'skiff-learn', name: 'Learn chapters (Skiff learn layout)', description: 'Tutorial layout: numbered chapters with kickers, numbered steps and keycap control labels (write controls as `SHIFT`).', kinds: ['manual', 'hotkeys', 'pitch', 'firmware-page', 'reference', 'changelog'], Component: SkiffLearn, exportCss: SKIFF_LEARN_CSS });
 registerDocStyle({ id: 'readable', name: 'Readable (plain article)', description: 'Plain, comfortable reading layout of the markdown.', kinds: ['changelog', 'manual', 'reference', 'hotkeys', 'pitch', 'firmware-page'], Component: Readable, exportCss: READABLE_CSS });
